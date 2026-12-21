@@ -25,7 +25,7 @@ import {
   color, alpha, SUN_EYES, sunPainted, Juice, tuned, clearOf, HINT_SECS, slot, gridOf, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot,
   sfx, SONG_DATA, beatAt, pulseOf, SOFT, Avatars, createFx, landSquash, sprite, clamp} from '../../../kit/index.js';
 import { drawCount, countBottomB, countWidthB, POP_MAX } from './count-looks.js';
-import { beachScene, sunPose, bakedBall, ballShadow, seagull, crab, sandMound, dolphin } from './beach.js';
+import { beachScene, seaGlints, sunPose, bakedBall, ballShadow, seagull, crab, dolphin } from './beach.js';
 
 /* The song's sections give the round its times: the game's clock is the master, the song follows it. */
 const SONG = SONG_DATA['keep-it-up'];
@@ -110,6 +110,11 @@ export const SCHEDULE = [
   { at: at(6), kind: 'rain', twist: true },
   { at: ROUND - 2, kind: 'wink' }
 ];
+/* The beach's visitors (the owner, 2026-12-21: "a little boring"): each animal comes by once in every stage, and a seagull in the ball rain,
+   none near a twist. The schedule's seagull, crab and dolphin are three of them. dir: which way each one goes (they take turns). */
+export const VISIT_SECS = { seagull: 8, crab: 6.5, dolphin: 2.6 };
+export const VISITS = [[8, 'dolphin'], [at(1), 'seagull'], [20, 'crab'], [32, 'dolphin'], [at(3), 'crab'], [45, 'seagull'], [58, 'crab'], [at(5), 'dolphin'], [70, 'seagull'], [82, 'seagull']]
+  .map(([t, kind], i, all) => ({ t, kind, dir: all.slice(0, i).filter(v => v[1] === kind).length % 2 ? -1 : 1 }));
 /* The places of the round: the three stages of 26 s and the ball rain for the last 12 s. */
 export const ZONES = [
   { id: 'more-balls', t0: 0, t1: at(2), kind: 'zone', energy: 'warm' },
@@ -173,7 +178,7 @@ class KeepItUp {
     this.j = new Juice(); this.moment = new MomentSlot();
     this.fx = null;
     this.avatars = new Avatars();
-    this.crabX = 0.8;
+    this.crabX = {};            /* (each crab's place, by its visit) */
   }
 
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
@@ -344,15 +349,19 @@ class KeepItUp {
       const s = SCHEDULE[n];
       if (this.t < s.at || this.fired.has('s' + n)) continue;
       this.fired.add('s' + n);
-      if (s.kind === 'seagull') sfx.chirp?.(2);
-      else if (s.kind === 'crab'){ let m = 0.5; if (here.length) m = here.reduce((a, i) => a + this.reach[i].x, 0) / here.length; this.crabX = m < 0.5 ? 0.82 : 0.18; sfx.plop?.(); }
-      else if (s.kind === 'breeze') sfx.whoosh?.();
-      else if (s.kind === 'dolphin'){ sfx.splash?.(); }
+      if (s.kind === 'breeze') sfx.whoosh?.();
       else if (s.kind === 'rain'){ for (const x of [0.2, 0.8]) this.fx.confetti(W * x, H * 0.02, 18, 0.5); sfx.tada?.(2); }
       else if (s.kind === 'wink' && !this.beatOn) this._celebrate(W, H);     /* (with the beat on it lands on the song's last big hit instead: _onBeat) */
     }
-    /* the dolphin's squeak at the top of its jump */
-    if (this.t >= at(5) + 1.2 && !this.fired.has('squeak')){ this.fired.add('squeak'); sfx.squeak?.(); }
+    /* the visitors' sounds; a crab comes up on the side away from the players, clear of the umbrella's things and the sandcastle (where: crabX), a dolphin squeaks at the top of its jump */
+    VISITS.forEach((v, n) => {
+      if (this.t < v.t || this.fired.has('v' + n)) return;
+      this.fired.add('v' + n);
+      if (v.kind === 'seagull') sfx.chirp?.(2);
+      else if (v.kind === 'dolphin') sfx.splash?.();
+      else { const m = here.length ? here.reduce((a, i) => a + this.reach[i].x, 0) / here.length : 0.5; this.crabX[n] = m < 0.5 ? 0.7 : 0.4; sfx.plop?.(); }
+    });
+    VISITS.forEach((v, n) => { if (v.kind === 'dolphin' && this.t >= v.t + 1.2 && !this.fired.has('q' + n)){ this.fired.add('q' + n); sfx.squeak?.(); } });
   }
 
   /* the end celebration: confetti and a cheer (no shake of the picture: the owner, 2026-12-21); the sun winks from now on (this.celebrated is when) */
@@ -519,10 +528,10 @@ class KeepItUp {
   draw(c, W, H){
     const t = this.t;
     beachScene(c, W, H, { warm: this.stage === 3 ? 1 : 0, beat: this.beatOn ? this.bt : null });
+    seaGlints(c, W, H, this.beatOn ? this.bt : null);
     if (t > STAGES[3] - 14 && !this.warmed) this._warm(W, H);
     this._sun(c, W, H);
-    this._critters(c, W, H);
-    this._sand(c, W, H);
+    this._visitors(c, W, H);
     for (const b of this.balls){
       /* its shadow on the sand: smaller and fainter the higher it is */
       const hgt = clamp((this._floor(b) - b.y) / 0.8, 0, 1), k = ease(b.show) * (1 - clamp(b.fade, 0, 1));
@@ -603,35 +612,30 @@ class KeepItUp {
     c.restore();
   }
 
-  /* the seagull glides across the sky (0:14) and the dolphin jumps in the sea strip (1:04) */
-  _critters(c, W, H){
-    const t = this.t;
-    if (t >= at(1) && t < at(1) + 8){
-      const u = (t - at(1)) / 8;
-      seagull(c, W * (-0.1 + 1.2 * u), H * (0.28 + 0.025 * Math.sin(u * 9)), H * 0.2, 0.2 + 0.25 * Math.sin(t * 3), 1);
-    }
-    if (t >= at(5) && t < at(5) + 2.6){
-      const u = (t - at(5)) / 2.6, x = W * (0.2 + 0.32 * u), surf = H * 0.665, y = H * (0.7 - 0.23 * Math.sin(u * Math.PI));
-      const lean = Math.atan2(-0.23 * Math.PI * Math.cos(u * Math.PI) * H, 0.32 * W);
-      c.save(); c.beginPath(); c.rect(0, 0, W, surf); c.clip();
-      if (u > 0.05 && u < 0.95) dolphin(c, x, y, H * 0.24, lean);
-      c.restore();
-      /* a splash of foam where it goes in and where it comes out */
-      for (const [e, ux] of [[u < 0.3 ? u / 0.3 : -1, 0.2], [u > 0.7 ? (1 - u) / 0.3 : -1, 0.52]]) if (e >= 0){
-        c.fillStyle = alpha('earth.snow', 0.8 * (1 - e)); const sxp = W * (ux + 0.0);
-        for (let n = 0; n < 4; n++){ c.beginPath(); c.ellipse(sxp + (n - 1.5) * H * 0.04, surf - e * H * 0.05 * (1 + (n % 2)), H * 0.018, H * 0.012 + e * H * 0.02, 0, 0, TAU); c.fill(); }
+  /* the visitors (VISITS): the seagull glides across the sky, the crab pops out of the sand and waves, the dolphin jumps in the sea strip */
+  _visitors(c, W, H){
+    VISITS.forEach((v, n) => {
+      const s = this.t - v.t, u = s / VISIT_SECS[v.kind], d = v.dir;
+      if (s < 0 || u > 1) return;
+      if (v.kind === 'seagull') seagull(c, W * (0.5 + d * (1.2 * u - 0.6)), H * (0.28 + 0.025 * Math.sin(u * 9)), H * 0.2, 0.2 + 0.25 * Math.sin(this.t * 3), d);
+      else if (v.kind === 'crab'){
+        const up = ease(s / 0.6) * (1 - ease((s - VISIT_SECS.crab + 0.7) / 0.7)), x = W * (this.crabX[n] ?? 0.8);
+        if (up > 0.01) crab(c, x, H * 0.9, H * 0.26, s * 7, up);
+      } else {
+        /* (drawn going right, and mirrored about the middle for the other way) */
+        const surf = H * 0.665, y = H * (0.7 - 0.23 * Math.sin(u * Math.PI)), lean = Math.atan2(-0.23 * Math.PI * Math.cos(u * Math.PI) * H, 0.32 * W);
+        c.save(); if (d < 0){ c.translate(W, 0); c.scale(-1, 1); }
+        c.save(); c.beginPath(); c.rect(0, 0, W, surf); c.clip();
+        if (u > 0.05 && u < 0.95) dolphin(c, W * (0.2 + 0.32 * u), y, H * 0.24, lean);
+        c.restore();
+        /* a splash of foam where it goes in and where it comes out */
+        for (const [e, ux] of [[u < 0.3 ? u / 0.3 : -1, 0.2], [u > 0.7 ? (1 - u) / 0.3 : -1, 0.52]]) if (e >= 0){
+          c.fillStyle = alpha('earth.snow', 0.8 * (1 - e));
+          for (let k = 0; k < 4; k++){ c.beginPath(); c.ellipse(W * ux + (k - 1.5) * H * 0.04, surf - e * H * 0.05 * (1 + (k % 2)), H * 0.018, H * 0.012 + e * H * 0.02, 0, 0, TAU); c.fill(); }
+        }
+        c.restore();
       }
-    }
-  }
-
-  /* the crab pops out of the sand and waves (0:38) */
-  _sand(c, W, H){
-    const t = this.t, t0 = at(3), len = 6.5;
-    if (t < t0 || t > t0 + len) return;
-    const up = ease((t - t0) / 0.6) * (1 - ease((t - t0 - len + 0.7) / 0.7));
-    if (up <= 0.01) return;
-    crab(c, W * this.crabX, H * 0.9, H * 0.26, (t - t0) * 7, up);
-    sandMound(c, W * this.crabX, H * 0.9, H * 0.3);
+    });
   }
 
   /* the breeze: a few soft streaks blowing the way the wind goes */
