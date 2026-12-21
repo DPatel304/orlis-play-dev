@@ -145,7 +145,7 @@ export function dolphin(c, x, y, s, lean = -0.5){
   c.restore();
 }
 
-/* ---------- the beach umbrella (no longer on the beach, owner 2026-12; kept for the kit): pale-coral and white panels, tilted a little, a pale pole (scenery: no edge). (x, y) is where the pole meets the sand; s is its height ---------- */
+/* ---------- the beach umbrella (back on the beach, far left, the owner 2026-12-21: "I thought there used to be an umbrella"): pale-coral and white panels, tilted a little, a pale pole (scenery: no edge). (x, y) is where the pole meets the sand; s is its height ---------- */
 export function umbrella(c, x, y, s, tilt = -0.12){
   /* the painted umbrella (Summer, 2026-12-14) when the pictures are on; the code umbrella below is the fallback */
   const im = aiOn('umbrella') && pic('umbrella');
@@ -198,14 +198,14 @@ export function pennant(c, flutter = 0){
 
 /* ---------- the whole beach: sky, the sun, soft clouds, a calm sea strip, a gentle wave line, light sand. ----------
    The sun is the shared sun asset (Pop Party's meadow sun, games/assets/props.js drawSun), laid on the sky as its own layer, not painted into the
-   backdrop drawers; the umbrella left the beach (owner, 2026-12). With no beat the still picture is baked once; on the beat each layer is.
-   warm 0..1: the sky a touch warmer (the finale). props: the sandcastle far at the right edge (false: the bare beach, for the library card).
+   backdrop drawers; the umbrella stands far at the left, the sandcastle far at the right. With no beat the still picture is baked once; on the beat each layer is.
+   warm 0..1: the sky a touch warmer (the finale). props: the umbrella and the sandcastle far at the edges (false: the bare beach, for the library card).
    beat: { on, n, pulse, accent } (audio/beat.js, as Pop Party's scene takes it): with it on the scenery moves a little on the beat (see beachDance);
    without it (or with the system's reduced-motion setting on, when the game gives none) it is the one baked picture it always was. */
 export const HORIZON = 0.54, SHORE = 0.7;
 const SUN = { x: 0.77, y: 0.19, r: 0.075 };
 const CLOUDS = [[0.12, 0.22, 0.2], [0.64, 0.32, 0.14], [0.92, 0.46, 0.09]];
-const CASTLE = { x: 0.915, y: 0.79, s: 0.1 };
+const CASTLE = { x: 0.915, y: 0.79, s: 0.1 }, UMB = { x: 0.085, y: 0.8, s: 0.24, tilt: -0.1 };
 export function beachScene(c, W, H, { warm = 0, props = true, beat = null } = {}){
   if (summerBeach(c, W, H, warm, props, beat && beat.on ? beat : null)) return;
   if (aiOn('beach-backdrop') && paintedBeach(c, W, H, warm, props, beat && beat.on ? beat : null)) return;
@@ -243,7 +243,7 @@ function paintBeach(c, W, H, warm, props){
   paintSea(c, W, H);
   paintSand(c, W, H);
   /* the far prop, calm and low, at the edge */
-  if (props) sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s);
+  if (props){ umbrella(c, W * UMB.x, H * UMB.y, H * UMB.s, UMB.tilt); sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s); }
 }
 
 /* ---------- the painted beach (the art slots, batch 3, 2026-12-11): the picture's sea and sand under the scene's own sky, the shared sun and
@@ -264,6 +264,7 @@ function summerBeach(c, W, H, warm, props, beat){
   drawTheme(c, W, H, 'summer', { sky: false });
   /* (the sandcastle stands lower here, on the dry sand, clear of the damp band under the foam: the owner) */
   if (props){
+    umbrella(c, W * 0.1, H * 0.93, H * 0.3, UMB.tilt);   /* (on the dry sand, as the sandcastle; the same size against it as on the plain beach) */
     /* bigger, with a soft shadow on its right and a warmer sand, so it reads against the pale sand (the owner: "The sand castle isn't noticeable") */
     const x = W * 0.89, y = H * 0.93, s = H * CASTLE.s * 1.6;
     c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(x + s * 0.18, y - s * 0.02, s * 0.62, s * 0.11, 0, 0, Math.PI * 2); c.fill();
@@ -286,7 +287,7 @@ function paintedBeach(c, W, H, warm, props, beat){
     c.drawImage(cl, Math.round(W * cx - w / 2 + W * BOB.cloudDrift * a * Math.sin(n * Math.PI * 0.5 + i * 2) * near), Math.round(H * cy - h / 2 - H * BOB.cloud * a * near), w, h);
   });
   c.drawImage(land, 0, 0);
-  if (props) sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s, false);
+  if (props){ umbrella(c, W * UMB.x, H * UMB.y, H * UMB.s, UMB.tilt); sandcastle(c, W * CASTLE.x, H * CASTLE.y, H * CASTLE.s, false); }
   return true;
 }
 
@@ -321,6 +322,7 @@ function beachDance(c, W, H, warm, props, beat){
   });
   c.drawImage(sand, 0, top);
   if (props){
+    umbrella(c, W * UMB.x, H * UMB.y, H * UMB.s, UMB.tilt);
     c.save(); c.translate(W * CASTLE.x, H * CASTLE.y); c.drawImage(cas, -cw / 2, -cBase, cw, ch);
     c.scale(cs, cs); pennant(c, sw * (0.5 + 0.5 * a)); c.restore();
   }
