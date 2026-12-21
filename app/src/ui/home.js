@@ -296,7 +296,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const head = h('div', 'hhead'), blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
   info.append(head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
-  box.append(top, info, rowsEl);
+  /* the down arrow (the owner, 2026-12-21: "add a down arrow to the main page so it's obvious we can move down"): bottom centre, while there are rows below the lit one */
+  const more = h('i', 'hmore'); more.setAttribute('aria-hidden', 'true');
+  box.append(top, info, rowsEl, more);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
   let cuboT = null, cuboBtn = null, closet = null, cuboName = null;
   /* Cubo is a button too (0173): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
@@ -642,6 +644,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
        the next row at the top; the owner, 2026-12-16) */
     const onBox = bentoOn && rows[0].id === 'bento' && (r === 0 || (grows && r === 1));
     if (bentoOn) s.classList.toggle('deep', !onBox);
+    more.classList.toggle('on', bentoOn && !discovering && r < rows.length - 1);
     const grid = bentoOn && rows[0].id === 'bento' && !onBox && !discovering;
     s.classList.toggle('hgrid', grid);
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);
@@ -779,6 +782,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       remote.mark(cuboBtn);
     } });
   }
+  /* the tile of row r right under the lit one on screen (down out of the box: the owner, 2026-12-21, "the cursor should stay in the same position") */
+  const midX = (el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; };
+  const under = (r) => { const x = midX(currentEl()), d = tiles[r].map(t => Math.abs(midX(t.el) - x)); return d.indexOf(Math.min(...d)); };
   let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
   /* ---------- the category menu (2026-12-15, the owner: "categories to the left ... on a hidden menu"): below the box, Left from a row's first tile slides it in over the rows,
      one line per row (its colour and title) and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings). Up and Down move, OK jumps to that row's
@@ -860,7 +866,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       stop();
       const next = bentoMove(rows[pos.row].items, pos.col, dir, boxAnchor);
       if (next){ focusAt({ row: pos.row, col: next.idx }, { remote: true }); boxAnchor = { ...boxAnchor, ...Object.fromEntries(Object.entries(next.anchor).filter(([, v]) => v != null)) }; }
-      else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: 0 }, { remote: true });
+      else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: under(pos.row + 1) }, { remote: true });
       /* down past the doors: All games, the whole library, right below Home (the owner, 2026-12-15) */
       else if (dir === 'down' && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }
       else if (dir === 'up') toFace();

@@ -361,14 +361,15 @@ export function startFocus(rows, { session = null, sessionRow = null, last = nul
   return (session && ((sessionRow && find(session, sessionRow)) || find(session))) || { row: 0, col: 0 };
 }
 
-/* One step of focus. mem: the column last used in each row (kept by the caller). Returns { row, col } or null (nowhere to go). */
+/* One step of focus. Up and down keep the column (the owner, 2026-12-21: "the cursor should stay in the same position"; every row's tiles are the same size, so the same column is the
+   same place on screen once the row slides to it); up into the bento box goes back to the tile it was left from (mem: the column last used in each row, kept by the caller).
+   Returns { row, col } or null (nowhere to go). */
 export function step(rows, pos, dir, mem = {}){
   const { row, col } = pos;
   if (dir === 'left') return col > 0 ? { row, col: col - 1 } : null;
   if (dir === 'right') return col < rows[row].items.length - 1 ? { row, col: col + 1 } : null;
-  if (dir === 'up') return row > 0 ? { row: row - 1, col: Math.min(mem[row - 1] ?? col, rows[row - 1].items.length - 1) } : null;
-  if (dir === 'down') return row < rows.length - 1 ? { row: row + 1, col: Math.min(mem[row + 1] ?? col, rows[row + 1].items.length - 1) } : null;
-  return null;
+  const r = row + (dir === 'up' ? -1 : dir === 'down' ? 1 : NaN);
+  return rows[r] ? { row: r, col: Math.min(rows[r].id === 'bento' ? mem[r] ?? 0 : col, rows[r].items.length - 1) } : null;
 }
 
 /* A whole row up or down (a controller's L and R, 0101): the first tile of the row above or below; null at the first or last row. */

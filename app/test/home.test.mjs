@@ -158,7 +158,7 @@ test('focus starts back on the pick made this session, else on the first tile of
   assert.deepEqual(startFocus(two, { session: 'sleepy-bear' }), { row: 0, col: 3 }, 'no row said: the first');
 });
 
-test('focus: left and right stay in the row; up and down change row and keep the column last used there', () => {
+test('focus: left and right stay in the row; up and down change row and keep the column', () => {
   const rows = homeRows({ play: playItems({ pool: POOL }), fresh: [{ kind: 'get', g: GET[0] }, { kind: 'get', g: GET[1] }], discover: true, made: madeItems({}) });
   const mem = {};
   assert.equal(step(rows, { row: 0, col: 0 }, 'left', mem), null);
@@ -166,7 +166,9 @@ test('focus: left and right stay in the row; up and down change row and keep the
   assert.equal(step(rows, { row: 0, col: 3 }, 'right', mem), null, 'the end of a row');
   assert.deepEqual(step(rows, { row: 0, col: 3 }, 'down', mem), { row: 1, col: 2 }, 'New for you has three tiles: the column is clamped');
   mem[0] = 3;
-  assert.deepEqual(step(rows, { row: 1, col: 0 }, 'up', mem), { row: 0, col: 3 }, 'back to where it was in that row');
+  assert.deepEqual(step(rows, { row: 1, col: 0 }, 'up', mem), { row: 0, col: 0 }, 'the same column, not the one last used there (the owner, 2026-12-21)');
+  const boxed = [{ id: 'bento', items: [{}, {}, {}] }, ...rows];
+  assert.deepEqual(step(boxed, { row: 1, col: 2 }, 'up', { 0: 1 }), { row: 0, col: 1 }, 'up into the box: back to the tile it was left from');
   assert.deepEqual(step(rows, { row: 1, col: 1 }, 'down', mem), { row: 2, col: 1 }, 'into the open slots');
   assert.equal(step(rows, { row: 2, col: 0 }, 'down', mem), null, 'nothing below the last row');
 });
