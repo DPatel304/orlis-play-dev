@@ -1,5 +1,5 @@
 import { FilesetResolver, PoseLandmarker, HandLandmarker } from '@mediapipe/tasks-vision';
-import { CAM, HD, posesWanted, nextSkip, isIdle, IDLE_EVERY_MS, zoomBudget, ZOOM_MAX_MS, handBudget, spareStep, posesNow } from './budget.js';
+import { CAM, HD, STANDBY, posesWanted, nextSkip, isIdle, IDLE_EVERY_MS, zoomBudget, ZOOM_MAX_MS, handBudget, spareStep, posesNow } from './budget.js';
 import { switchOn, twoCamIds, setTwoCamIds, swapTwoCams } from './switches.js';
 import { TwoCam } from './crossview.js';
 import { invertCalibration, loadCalibration, saveCalibration, resetCalibration } from './stereo.js';
@@ -255,8 +255,9 @@ export const pose = {
   mouse:{ active:false, x:.5, y:.5, clicks:0 },     /* clicks: how many presses so far (a game that wants a click for "pick up, put down" compares it with what it saw) */
 
   /* The camera is on only while it's wanted - in a game, or the camera
-     check - and off everywhere else (the home screen is the mouse's), so
-     the laptop isn't watching anyone, or working, for nothing. on() turns it
+     check - in standby on Home and its pages (standby(): small, slow, no
+     tracker), and off everywhere else, so the laptop isn't watching anyone,
+     or working, for nothing. on() turns it
      on (the first time, loading the body tracker as well) and off() turns it
      off; the tracker stays loaded, so the next on() takes a moment, not
      seconds. Each on() tries the camera afresh: one that was missing or
@@ -267,6 +268,7 @@ export const pose = {
     if (forceMouse){ this.reason = 'debug'; this.enableMouse(); }
   },
   async wake(){
+    this._goal = 'on';
     if (this.reason === 'debug') return false;
     if (this.on && this.ready) return true;
     if (this._waking) return this._waking;
@@ -275,7 +277,11 @@ export const pose = {
   },
   async _wake(){
     try {
-      await this._open(this.preferred(), false);
+      if (this._pend) await this._pend;
+      /* (from Home's standby: the same camera back to full size, no new getUserMedia) */
+      const t = this._keep();
+      if (t){ this._want = true; await t.applyConstraints(this._ask(this._size())).catch(() => {}); if (switchOn('camera')) this._sharpen(t); }
+      else await this._open(this.preferred(), false);
     } catch (e){
       if (e && e.name === 'Off') return false;
       this.reason = (e && e.name) === 'NotAllowedError' ? 'denied' : 'nocamera';
@@ -338,9 +344,34 @@ export const pose = {
   },
   /* the camera off: the light goes out, and nobody's tracked */
   sleep(){
-    this._want = false;
-    this.on = false;
+    this._goal = 'off'; this._want = false;
     this._close();
+    this._forget();
+  },
+  /* Home and its pages (the owner, 2026-12-21): the camera stays on, but costs next to nothing - STANDBY's small, slow picture and no
+     tracker (pose.update is not called there). A game's wake() takes the same camera back to full size, with no wait and no new light. */
+  standby(){
+    this._goal = 'standby';
+    if (this.reason === 'debug') return;
+    const busy = this._waking || this._pend;          /* (still starting: standby once it has, unless a game or sleep() came since) */
+    if (busy) return busy.then(() => this._goal === 'standby' && this.standby());
+    this._forget();
+    const t = this._keep();
+    return this._pend = (t ? t.applyConstraints(this._ask(STANDBY)) : this._open(this.preferred(), false, STANDBY))
+      .catch(() => {}).finally(() => { this._pend = null; });
+  },
+  /* the live camera track, if it is the camera wanted (a camera picked in Settings since is opened afresh) */
+  _keep(){
+    try {
+      const t = this.video && this.video.srcObject && this.video.srcObject.getVideoTracks()[0], id = this.preferred();
+      return t && t.readyState === 'live' && (!id || t.getSettings().deviceId === id) ? t : null;
+    } catch (e){ return null; }
+  },
+  _size(){ return this.sharp() ? HD : CAM; },
+  _ask(c){ return { width:{ideal:c.width}, height:{ideal:c.height}, frameRate:(c !== STANDBY && switchOn('camera') && frameRateIdeal(true)) || {ideal:c.frameRate} }; },
+  /* nobody's tracked */
+  _forget(){
+    this.on = false;
     for (const p of this.players){ p.lm = null; p.present = false; p.lostFor = 99; }
     this.personCount = 0; this.seenCount = 0; this.fps = 0;
     this.skip = 1; this._n = 0; this._acc = 0; this._emptyFor = 0; this._wbusy = false;
@@ -359,12 +390,10 @@ export const pose = {
   infoOn(){ return switchOn('info'); },
   bandsOn(){ return switchOn('bands'); },
   handsOn(){ return switchOn('hands'); },
-  async _open(deviceId, exact){
+  async _open(deviceId, exact, size = this._size()){
     this._want = true;
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: Object.assign(
-        (() => { const c = this.sharp() ? HD : CAM;
-                 return { width:{ideal:c.width}, height:{ideal:c.height}, frameRate:(switchOn('camera') && frameRateIdeal(true)) || {ideal:c.frameRate} }; })(),
+      video: Object.assign(this._ask(size),
         /* Ask for the remembered camera by id. The moment a second one exists -
            a phone running Camo, a USB webcam beside the laptop's built-in -
            whatever Windows calls default is as likely to be the wrong one, and
@@ -376,10 +405,11 @@ export const pose = {
     });
     if (!this._want){ stream.getTracks().forEach(t => t.stop()); throw Object.assign(new Error('off'), { name:'Off' }); }
     this.activeId = stream.getVideoTracks()[0].getSettings().deviceId || deviceId || '';
+    this._close(true);                                  /* (a standby camera being swapped for another: its light goes out) */
     this.video.srcObject = stream;
     await this.video.play();
     /* Sharper camera (camera.js; Settings > Testing, off unless on): never holds up the start, never throws */
-    if (switchOn('camera')) this._sharpen(stream.getVideoTracks()[0]);
+    if (switchOn('camera') && size !== STANDBY) this._sharpen(stream.getVideoTracks()[0]);
   },
   /* Ask for 60 fps once more if the camera can and isn't, and start watching the light for a shorter exposure. */
   async _sharpen(track){
@@ -465,7 +495,7 @@ export const pose = {
     try { localStorage.setItem('orlis_camera', deviceId); } catch (e){}
     this.activeId = deviceId;
     if (switchOn('twocam')) setTwoCamIds({ ...twoCamIds(), a: deviceId });
-    if (!this.on) return;
+    if (!this.on){ if (this._goal === 'standby' && !this._keep()) await this.standby(); return; }      /* (on Home: the standby camera becomes the new one) */
     this._close();
     await this._open(deviceId, true);
     if (switchOn('twocam')) this._twoOpen().catch(() => {});

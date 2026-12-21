@@ -1,4 +1,4 @@
-/* Home is the remote's, the keyboard's and the mouse's (decision 0049): no hand mode, no camera. */
+/* Home is the remote's, the keyboard's and the mouse's (decision 0049): no hand mode, no tracking (the camera only in standby, 0201). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -19,12 +19,12 @@ test('home has no hand mode: no hand.js, no hand cursor, no pose use, no ?hand=1
   assert.ok(!/\.hedge|\.hcur|\.hsay|\.sface|\.home\.hand/.test(css), 'no hand-mode CSS');
 });
 
-test('the camera never starts for home, whatever the build or address says', () => {
+test('home never tracks: the camera is only in standby there (0201), whatever the build or address says', () => {
   const main = read('../src/main.js');
   assert.ok(!/handWanted|pose\.lite|LOOKS/.test(main), 'main has no home hand mode');
   assert.ok(!/'menu'/.test(main.match(/const CAMERA = new Set\(\[([^\]]*)\]\)/)[1]), 'menu is not a camera page');
   assert.ok(/'create'/.test(main.match(/const CAMERA = new Set\(\[([^\]]*)\]\)/)[1]), 'Create is (Cubo\'s Create, decision 0060)');
-  assert.match(main, /if \(CAMERA\.has\(next\)\) pose\.wake\(\); else pose\.sleep\(\)/);
+  assert.match(main, /if \(CAMERA\.has\(next\)\) pose\.wake\(\); else if \(HOMEY\.has\(next\)\) pose\.standby\(\); else pose\.sleep\(\)/);
   assert.match(main, /if \(!away && \(!CALM\.has\(mode\) \|\| BODY_PAGES\.has\(mode\)\)\) pose\.update/, 'calm pages (home) never run the tracker, but Create (made with the body) does');
   assert.match(main, /const BODY_PAGES = new Set\(\['create'\]\)/, 'Create is the only calm page with a body');
 });
