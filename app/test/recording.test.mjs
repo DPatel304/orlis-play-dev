@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, sizeOf, seated, CLOSE, STAY_CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
-import { Recorder, fileName, saveRecording, unpack } from '../src/tracking/recorder.js';
+import { Recorder, fileName, saveRecording, saveRound, autoRecordOn, AUTO_DAYS, unpack } from '../src/tracking/recorder.js';
 import { forceSwitches } from '../src/tracking/switches.js';
 import * as rig from '../tools/playtest/rig.mjs';
 import { TrackMetrics } from '../tools/playtest/metrics.mjs';
@@ -85,6 +85,27 @@ test('pose records only while a round is playing and the switch is on', () => {
   assert.equal(pose.recorder.rounds.length, 1);
   pose.recordRound(null); assert.equal(pose._recRound, false);
   forceSwitches(null); pose.recorder = null;
+});
+
+test('the owner\'s rounds record by themselves (auto), and a finished round is saved into Recordings and emptied', async () => {
+  forceSwitches({ record: false });
+  pose.recorder = null; pose._recRound = false;
+  pose.recordRound({ game: 'x', lineup: 2, auto: true });
+  assert.equal(pose._recRound, true, 'auto records with the switch off');
+  pose.recordRound(null); forceSwitches(null); pose.recorder = null;
+  const { rec } = record(3), calls = [];
+  await saveRound(rec, async (cmd, args) => calls.push([cmd, args]));
+  assert.equal(calls[0][0], 'recording_save');
+  assert.match(calls[0][1].name, /^orlis-track-[0-9-]+\.json(\.gz)?$/);
+  assert.ok(calls[0][1].data.length > 100 && calls[0][1].data.every(n => Number.isInteger(n) && n >= 0 && n < 256), 'the file\'s bytes');
+  assert.equal(rec.count, 0, 'emptied: each file is one round');
+  await saveRound(new Recorder(), async () => { throw new Error('no'); });      /* (never throws) */
+  /* it turns itself off after AUTO_DAYS sessions (days with a saved round) */
+  localStorage.setItem('orlis_autorec_days', JSON.stringify(Array.from({ length: AUTO_DAYS - 1 }, (_, i) => `2026-01-${String(i + 1).padStart(2, '0')}`)));
+  assert.equal(autoRecordOn(), true);
+  await saveRound(record(1).rec, async () => {});
+  assert.equal(autoRecordOn(), false, 'off after the tenth session');
+  localStorage.removeItem('orlis_autorec_days');
 });
 
 test('clothes can be replayed from the colour counts that were recorded (no picture in the file)', async () => {

@@ -297,3 +297,18 @@ mod tests {
         }
     }
 }
+
+/// A finished round's tracking recording (points only, never the picture; the owner's full rounds with two or more players),
+/// saved by the page into Documents\Orlis Play\Recordings without a download. Only a name Orlis gives it is taken.
+#[tauri::command]
+pub fn recording_save(app: AppHandle, name: String, data: Vec<u8>) -> Result<(), String> {
+    let ok = name.starts_with("orlis-track-")
+        && (name.ends_with(".json") || name.ends_with(".json.gz"))
+        && name.len() <= 64
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
+    if !ok { return Err("Not a recording's name.".into()); }
+    let docs = app.path().document_dir().map_err(|_| "Couldn't find the Documents folder.".to_string())?;
+    let dir = docs.join("Orlis Play").join("Recordings");
+    fs::create_dir_all(&dir).map_err(|e| format!("Couldn't make the Recordings folder: {e}"))?;
+    fs::write(dir.join(&name), data).map_err(|e| format!("Couldn't save the recording: {e}"))
+}

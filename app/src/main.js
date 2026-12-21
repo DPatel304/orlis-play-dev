@@ -12,6 +12,7 @@ import { toast } from './ui/toast.js';
 import { shortRound } from './ui/testing.js';
 import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
+import { saveRound, autoRecordOn } from './tracking/recorder.js';
 import { appMode } from './ui/mode.js';
 import { FLAGS } from './flags.js';
 import { watchTests } from './ui/tvwatch.js';
@@ -474,6 +475,7 @@ function makeReport(){
 function startRound(){
   frameMs.length = 0;
   joined = new Set(); moves = new Map();
+  if (pose.recorder) pose.recorder.clear();      /* (a recording is one round: saved at its end, or dropped here) */
   stillUp = false; idle.reset();
   hud.quiet = false;
   introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); moments.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
@@ -615,6 +617,8 @@ function showResults(){
   let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, game.unit)}`, best: isBest } : null;
   lastReport = makeReport();
   /* how smoothly it ran is the owner's, kept quietly for Settings > Testing > Last round (it was a line on the results screen; the family's screen has no numbers on it) */
+  /* the owner's full rounds with two or more players are saved by themselves (points only; the owner, 2026-12-20), for docs/playtest/family-sessions.md */
+  if (account.isOwner && joined.size >= 2 && pose.recorder && pose.recorder.count && autoRecordOn()) saveRound(pose.recorder);
   if (account.isOwner && !game.passive) rememberRound({ game: game.name, ms: frameMs, mode: inst.stage ? (inst.stage.mode === 'gl' ? '3D stage' : 'stage, painted on the canvas') : '', extra: inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '' });
   /* told to the family's server, for the management page's numbers (not a game being tried out - from Create, or waiting for the owner's OK) */
   /* this week's Family challenge (ui/family-challenge.js) counts it too: everyone's total in the challenge's game, or the round itself */
@@ -959,7 +963,7 @@ function frame(now){
   /* Brighten the screen in dark rooms (Settings > Testing): the room's brightness from the camera, a veil on the screen eased in and out */
   { const li = pose.lightLook(); screenLight.step(dt, mode, li ? li.mean : null); }
   /* Record tracking (Settings > Testing; points only): kept while a round is playing */
-  if (account.isOwner) pose.recordRound(mode === 'play' && !paused && game ? { game: game.id, lineup: players } : null);
+  if (account.isOwner) pose.recordRound(mode === 'play' && !paused && game ? { game: game.id, lineup: players, auto: autoRecordOn() } : null);
 
   /* paper, under the menus; dark under a game while it loads */
   c.fillStyle = mode === 'play' || mode === 'outro' || mode === 'results' || mode === 'starting' || mode === 'framing' ? '#0d0b1a' : PAPER;

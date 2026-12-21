@@ -117,6 +117,26 @@ export async function toBlob(rec){
   return { blob: raw, gz: false };
 }
 
+/* A finished round, saved by itself (the owner's full rounds with two or more players, main.js): in the Windows app straight into
+   Documents\Orlis Play\Recordings (recording_save, no download bubble on the TV), elsewhere as a download. The recorder is emptied
+   after, so each file is one round. Never throws.
+   It stops by itself after AUTO_DAYS sessions (days with a saved round; the owner, 2026-12-20: "Once you've recorded 10 good sessions,
+   then turn off this auto record feature"): autoRecordOn() is false from then on. */
+export const AUTO_DAYS = 10;
+const DAYS_KEY = 'orlis_autorec_days';
+const savedDays = () => { try { return JSON.parse(localStorage.getItem(DAYS_KEY)) || []; } catch (e){ return []; } };
+export const autoRecordOn = () => savedDays().length < AUTO_DAYS;
+function countDay(){ const d = new Date().toISOString().slice(0, 10), days = savedDays(); if (!days.includes(d)) try { localStorage.setItem(DAYS_KEY, JSON.stringify([...days, d])); } catch (e){} }
+export async function saveRound(rec, invoke = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke){
+  try {
+    if (!invoke){ await saveRecording(rec); return countDay(); }
+    const { blob, gz } = await toBlob(rec);
+    await invoke('recording_save', { name: fileName(gz).replace(/(\.json)/, `-${Date.now() % 100000}$1`), data: Array.from(new Uint8Array(await blob.arrayBuffer())) });
+    countDay();
+  } catch (e){ /* (not kept: nothing in the game depends on it) */ }
+  finally { rec.clear(); }
+}
+
 /* Save it. The app has no file-save route of its own (no save dialog in the Tauri app, nothing in the page), so this is the browser's
    download: an <a download> on a Blob link. In the Windows app's webview (WebView2) that is a normal download to the Downloads
    folder. Gives { name, bytes, gz } or throws (the caller shows a short message). */
