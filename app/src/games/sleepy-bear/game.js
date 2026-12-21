@@ -145,7 +145,7 @@ class SleepyBear {
     if (this.phase === 'dance'){
       /* notes bob up with the music; the bear snores */
       this.noteT -= dt;
-      if (this.noteT <= 0){ this.noteT = 0.45 + Math.random() * 0.3; this.notes.push({ x: 0.15 + Math.random() * 0.55, y: 0.75, vy: -0.09 - Math.random() * 0.04, ph: Math.random() * 6, age: 0 }); }
+      if (this.noteT <= 0){ this.noteT = 0.45 + Math.random() * 0.3; this.notes.push({ x: 0.24 + Math.random() * 0.3, y: 0.75, vy: -0.09 - Math.random() * 0.04, ph: Math.random() * 6, age: 0 }); }
       this.bear.snore -= dt;
       if (this.bear.snore <= 0){ this.bear.snore = 3 + Math.random() * 2; sfx.snore?.(); }
       for (let i = 0; i < this.players; i++){ for (let k = 0; k < 2; k++) this.hfrost[i][k] = Math.max(0, this.hfrost[i][k] - dt * 2); this.frost[i] = Math.max(...this.hfrost[i]); }
