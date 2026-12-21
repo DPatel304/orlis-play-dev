@@ -18,6 +18,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { isLaptop, LAPTOP_3D } from '../tracking/budget.js';
 
 /* the polish as data: one place to tune it for every polished game (a game may pass its own copy with a few numbers changed) */
 export const POLISH = {
@@ -47,7 +48,7 @@ POLISH_TIERS.start = 2;
 
 /* the picture's pixel size for a game drawn at w x h page units with the page's pixel ratio dpr, on this tier (the old kit drew at most 1920 wide whatever the TV) */
 export function pictureSize(w, h, dpr, tier){
-  const want = Math.max(1, w * Math.max(1, dpr || 1)), pw = Math.max(2, Math.round(Math.min(want, tier.cap || 1920)));
+  const want = Math.max(1, w * Math.max(1, dpr || 1) * (isLaptop() ? LAPTOP_3D : 1)), pw = Math.max(2, Math.round(Math.min(want, tier.cap || 1920)));
   return { pw, ph: Math.max(2, Math.round(pw / w * h)) };
 }
 
