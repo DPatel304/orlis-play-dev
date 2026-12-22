@@ -182,6 +182,29 @@ test('every built-in game asks by dock: only the known keys, icons from the libr
   }
 });
 
+test('every game on Home keeps the HUD rules (0215): faces top left, one meter on the right, nothing else in the faces\' corner, no bottom bar', async () => {
+  const { GAMES } = await import('../src/games/index.js'); const { pose } = await import('../src/tracking/pose.js');
+  const { loadGame } = await import('../src/games/index.js');
+  pose.players.forEach((p, i) => { p.present = i < 2; });
+  for (const { id } of GAMES){
+    const inst = (await loadGame({ id })).create(2); if (id === 'last-known-position') inst.inIntro = false;
+    const h = inst.hud(), ps = layoutDocks(1920, 1080, h, { players: [0, 1] });
+    assert.equal(ps.filter(p => p.kind === 'score' && p.style === 'faces').length, 2, `${id}: both faces, top left`);
+    assert.ok(!(h.corner || h.panel || []).length, `${id}: nothing but the faces in the top left corner (a team count goes under the clock, a second meter on the left edge)`);
+    assert.ok(!h.bottom && !h.badge, `${id}: no bottom bar or badge`);
+    assert.ok(h.goal == null || h.goal === false || !h.right, `${id}: one meter on the right`);
+    assert.ok(!(h.top && h.top.badges && h.top.badges.length > 2), `${id}: at most a count and what is waiting`);
+  }
+});
+
+test('the players\' faces never dim (a faded face means the camera cannot see that child, 0215)', () => {
+  hud.resetPieces(); const alphas = [];
+  const c = new Proxy(fakeCanvas(), { set: (o, k, v) => { if (k === 'globalAlpha') alphas.push(v); o[k] = v; return true; } });
+  for (const now of [0, IDLE_SECS * 1000 + 500]) drawShellHud(c, 1920, 1080, { score: [0, 0], scoreStyle: 'faces', hideClock: true }, { players: [0, 1], now });
+  assert.ok(!alphas.includes(IDLE_ALPHA), 'full strength after 3 s');
+  hud.resetPieces();
+});
+
 test('the move card, settled, sits wholly on screen at every size (it is only off the edge while it slides in or out)', () => {
   for (const [W, H] of [...SIZES, [1366, 768], [2560, 1440]]){
     const b = slotBlock(W, H, 'card');

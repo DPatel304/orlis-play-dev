@@ -232,3 +232,4 @@ Date: YYYY-MM-DD
 | 0212 | Paint Plane's pencils are bigger, their hearts sit in a row under them, and erasers slide apart instead of piling up (amends 0179's pencil size and 0138's heart column) | Accepted |
 | 0213 | Ninja Course keeps its camera; later the level gets fuller and the run faster instead (replaces 0211) | Accepted |
 | 0214 | Paint Plane is up in the clouds, and the children are their own Cubos flying face down, arms out (amends 0133 and 0212) | Accepted |
+| 0215 | One HUD for every game: six rules, six allowed extras each with one place; the faces never dim (amends 0034) | Accepted |

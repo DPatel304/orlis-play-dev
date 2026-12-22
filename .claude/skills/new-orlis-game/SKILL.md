@@ -68,6 +68,7 @@ ask the owner before building. A rule changes only by a new decision record.
    the game does nothing for them. Any screen or overlay change uses `ui/transition.js`
    and its two durations (0113). No fades, timings or countdowns of your own.
 10. **The Orlis look.** One kit (2D in Phase 1, 0074/0076); reuse the Orlis set first;
+    the HUD is the shell's, by the short rules at the top of `app/src/games/UI-STANDARD.md` (0215);
     palette colours by name; player colours only for players, things in the four object
     colours (0078, 0111); hints and big moments as 0092; a game's name has no "!".
     A 3D game uses the bright 3D look (0130): colours at full strength through `strong(name)` from

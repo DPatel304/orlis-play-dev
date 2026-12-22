@@ -324,11 +324,11 @@ class SaveTheHarvest {
 
   /* the move card: the move this round asks for, while it's being done */
   card(){ return this.phase === 'move' ? KINDS[this.kind].move : null; }
-  /* the game's own corner: how close the raven is (a bar, full when he's at the tree) */
+  /* the left meter: how close the raven is (full when he's at the tree) */
   hud(){
-    return { score: this.score, showLives: false, hideScore: true, hideClock: true,
+    return { score: this.score, showLives: false, scoreStyle: 'faces', hideClock: true,
       goal: (this.picked.apple + this.picked.pear + this.picked.berry) / (FRUIT_EACH * 3), words: this.say,
-      corner: [{ icon: 'raven', fill: clamp((this.ravenShown - RAVEN_START) / (RAVEN_STEPS - RAVEN_START)), color: 'rose' }] };
+      left: { icon: 'raven', fill: clamp((this.ravenShown - RAVEN_START) / (RAVEN_STEPS - RAVEN_START)), color: 'rose' } };
   }
   tally(){
     const rows = [];

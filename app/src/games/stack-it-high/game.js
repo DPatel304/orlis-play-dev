@@ -426,7 +426,7 @@ class StackItHigh {
   card(){ return this.t < 8 ? 'lift' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */
   howTo(){ return { move: 'lift', text: 'Build one tall tower!', icon: 'block' }; }
-  hud(){ return { score: this.score, scoreStyle: 'faces', showLives: false, corner: this.peak ? [{ icon: 'block', value: this.peak }] : [], words: this.say, moment: this.moment.spec }; }
+  hud(){ return { score: this.score, scoreStyle: 'faces', showLives: false, top: this.peak ? { badges: [{ icon: 'block', value: this.peak }] } : null, words: this.say, moment: this.moment.spec }; }
   /* lifting a block with both arms is how you play; Back on the remote pauses */
   pausable(){ return false; }
   tally(){

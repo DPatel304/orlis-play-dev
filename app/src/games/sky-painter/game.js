@@ -703,7 +703,7 @@ class SkyPainter {
   card(){ return this.t < 8 ? 'scrub' : null; }
   /* no goal bar (a picture is a surprise: nothing says how far there is to go); the badge is the team's number: the pictures uncovered so far.
      It sits top right, under the clock: bottom right, it was drawn over the Cubo of a child standing at that side (the playtest of 2026-12-13, four players). */
-  hud(){ return { score: this.score, showLives: false, hideScore: true, words: this._words(), top: { badges: [{ icon: 'star', value: this.done }] }, moment: this.moment.spec }; }
+  hud(){ return { score: this.score, showLives: false, scoreStyle: 'faces', words: this._words(), top: { badges: [{ icon: 'star', value: this.done }] }, moment: this.moment.spec }; }
   /* big arm sweeps go everywhere; Back on the remote still pauses */
   pausable(){ return false; }
   /* one team number (owner): no per-player numbers on the results; the shell asks teamTotal() for the big count */
