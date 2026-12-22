@@ -40,7 +40,7 @@ export const LEVELS = [
            its trees and crystals keep their odd shapes and soft lilacs. */
         key: 'verdant-painted-1',
         sky: ['#8fbde0', '#b9d6e6', '#e4e6dc', '#f6ead2'], sun: '#fff3cf', haze: '#e6e4d6',
-        cloud: '#fbf8f0', cloudShade: '#ced8e4', planet: ['#e7dccb', '#b9b2c9'], planetAlpha: 0.45, smoke: '#8a8478', ship: '#7d7a8a',
+        cloud: '#fbf8f0', cloudShade: '#ced8e4', planet: ['#e7dccb', '#b9b2c9'], planetAlpha: 0.45, smoke: '#e6e2ea', ship: '#7d7a8a',
         hillLit: '#b4c79a', hillDark: '#8ea383', rim: '#fff3dc',
         ground: ['#b2cc8e', '#93bb72', '#7eaa60'], grass: ['#a3c98a', '#5f8a4c'], path: ['#dcc8a2', '#c8b28a'],
         rock: ['#b8b2c4', '#8a8399'], crystal: ['#d9cdf0', '#a99ad0', '#7a6aa6'], trunk: ['#6a5848', '#9a8268'], wood: '#c9a77a',

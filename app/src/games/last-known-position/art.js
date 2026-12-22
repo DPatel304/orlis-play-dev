@@ -143,7 +143,7 @@ export function drawCorridor(c, W, H, z, t, alarm = 0){
 }
 
 /* Over the path, before the HUD: the world's finish (bloom, grade,
-   vignette, grain). None in the greybox. */
+   grain). None in the greybox. */
 export function drawGloom(c, W, H){ if (PAL.world) finish(c, W, H, PAL.world); }
 
 /* Trees along both sides of the way, sliding past: greybox ones, a
