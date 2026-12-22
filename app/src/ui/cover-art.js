@@ -40,8 +40,7 @@ import { GENERIC } from './crew.js';
 import { normalizeLook } from './look.js';
 const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the four generic players, for a cover's riders */
 import { body as charBody } from './avatar-art.js';
-import { ground as ppGround, plane as ppPlane, paintDrop as ppDrop, bigBalloon as ppBalloon, gloomBalloon as ppGloom, gloomKite as ppKite, cloud as ppCloud, splat as ppSplat } from '../games/paint-plane/art.js';
-import { zoneAt as ppZoneAt } from '../games/paint-plane/game.js';
+import { coverArt as ppCover } from '../games/paint-plane/game.js';
 import * as PW from '../games/pips-way-home/art.js';
 import { flower as ggFlower, rainCloud as ggCloud, drop as ggDrop } from './garden.js';
 import { dizzyStars as hhDizzy } from './hedgehog.js';
@@ -190,19 +189,8 @@ export const ART = {
     const [fx, fy] = gbFly(W, H, 0.4325, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
     gbPad(c, ...at(0.4325, 0.21), R); gbBurst(c, ...at(0.4325, 0.21), R, PLAYER_COLORS[0], 0.35);
   },
-  /* Paint Plane: two planes over the half-lit town, grey glum balloons and kites, two already burst into colour and smiling, the Big Balloon half coloured (the game's own pieces) */
-  'paint-plane': (c, W, H) => {
-    const s = H, cx = W / 2;
-    ppGround(c, W, H, 1.2, ppZoneAt, (z, w) => w < 0.7 ? 1 : 0);
-    ppBalloon(c, cx, s * 0.24, s * 0.12, { painted: 4, mood: 0.6, t: 1 });
-    ppGloom(c, cx - s * 0.42, s * 0.45, s * 0.05, { id: 0, painted: true }); ppSplat(c, cx - s * 0.42, s * 0.45, s * 0.06, 0.3, PLAYER_COLORS[0]);
-    ppGloom(c, cx + s * 0.4, s * 0.38, s * 0.05, { id: 2 }); ppKite(c, cx + s * 0.16, s * 0.5, s * 0.045, { id: 1, painted: true });
-    ppKite(c, cx - s * 0.2, s * 0.36, s * 0.045, { id: 3 }); ppCloud(c, cx + s * 0.62, s * 0.55, s * 0.06);
-    for (const [i, dx] of [[0, -0.22], [3, 0.22]]){
-      for (let k = 0; k < 3; k++) ppDrop(c, cx + dx * s, s * (0.7 - k * 0.08), s * 0.011, PLAYER_COLORS[i]);
-      ppPlane(c, cx + dx * s, s * 0.86, s * 0.1, { tint: PLAYER_COLORS[i], look: { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, tilt: dx * 0.3, t: 0.3 });
-    }
-  },
+  /* Paint Plane: two children flying up through the clouds, arms out like planes, their paint on its way to the Eraser King and two erasers, one already in its colours (the game's own pieces) */
+  'paint-plane': (c, W, H) => ppCover(c, W, H, (i) => ({ ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] })),
   /* Move Train: the toy train in the meadow, Cubo on the cab roof showing a move, carriages with their move cards and a few stars in the players' colours (the title is the cover's) */
   'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
@@ -377,7 +365,7 @@ export const ART = {
 const CLOSE = {
   'pop-party': [0.02, 0.02, 0.7], 'white-water': [0.3, 0.08, 0.68], 'sleepy-bear': [0.2, 0.14, 0.6], 'leaf-pile': [0.04, 0.18, 0.8], 'stack-it-high': [0.28, 0.28, 0.72],
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
-  'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.15, 0.1, 0.7],
+  'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
   'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7]
 };

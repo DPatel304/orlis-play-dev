@@ -70,3 +70,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200).
 - End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202).
 - Games on one theme must not look alike: "All the spring games are start to look too similar". Give each its own place (sky, trees, one landmark; PLACES in `app/src/ui/themes.js`) (2026-12-21).
+- Every game in the same look, and the children are always Cubo: "should we redraw paint plane to be more in line with the rest of the games?", "cubo should replace the pencils honestly, so its consistent". No plane wings on Cubo, just arms out (Paint Plane, 2026-12-22, 0214).

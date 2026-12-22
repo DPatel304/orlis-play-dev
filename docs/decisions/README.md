@@ -231,3 +231,4 @@ Date: YYYY-MM-DD
 | 0211 | Ninja Course's camera comes in a little more for one runner; a family round stays as it was (amends 0178's one-player number) | Superseded by 0213 |
 | 0212 | Paint Plane's pencils are bigger, their hearts sit in a row under them, and erasers slide apart instead of piling up (amends 0179's pencil size and 0138's heart column) | Accepted |
 | 0213 | Ninja Course keeps its camera; later the level gets fuller and the run faster instead (replaces 0211) | Accepted |
+| 0214 | Paint Plane is up in the clouds, and the children are their own Cubos flying face down, arms out (amends 0133 and 0212) | Accepted |
