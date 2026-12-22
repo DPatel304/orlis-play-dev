@@ -275,7 +275,7 @@ class SandcastleGuard {
     for (const s of this.stars){ const left = STAR.fall + STAR.wait - s.age; drawPop(c, 'star', s.x * W, s.y * H, H * 0.095, { rot: Math.sin(s.age * 2.5) * 0.2, alpha: clamp(left * 2, 0, 1) }); }
     this.avatars.targets(this.targets());
     this.avatars.drawMitts(c, W, H, this.players);
-    for (const h of this.carry.values()) drawPic(c, 'star', h.x * W, h.y * H, H * 0.075, { rot: t * 2 });
+    for (const [key, h] of this.carry){ const o = this.avatars.feel.orbs.get(key[0] + (key[1] === 'l' ? 'L' : 'R'))?.orb || h; drawPic(c, 'star', o.x * W, o.y * H, H * 0.075, { rot: t * 2 }); }   /* (on the orb as drawn, which trails the hand a little) */
     this.j.draw(c, H); this.fx?.draw(c);
   }
   /* a tower: its buckets stacked up, the next one rising as it fills; an empty place shows a faint one, and all of them glow a little while a star is in a hand */
