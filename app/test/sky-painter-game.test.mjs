@@ -239,6 +239,8 @@ test('the finale with nothing half-finished (or a picture just coming alive): no
 
 test('draws the whole round without trouble (scrub, layers, bubble, reveal, finale, gallery) on canvases', () => {
   const log = []; const mk = () => { const ctx = new Proxy({ log }, { get(t, k){ if (k in t) return t[k]; if (k === 'createLinearGradient' || k === 'createRadialGradient' || k === 'createPattern') return () => ({ addColorStop(){} }); if (k === 'measureText') return () => ({ width: 10 }); return (...a) => { log.push(k); }; }, set(t, k, v){ t[k] = v; return true; } }); return { width: 1, height: 1, getContext: () => ctx }; };
+  /* the same luck every run: these scripted hands miss finishing a picture in about one shuffle of covers in sixty (CI, 2026-12-22) */
+  const luck = Math.random; let s = 7919; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const was = document.createElement; document.createElement = (tag) => tag === 'canvas' ? mk() : was.call(document, tag);
   try {
     players(4);
@@ -251,7 +253,7 @@ test('draws the whole round without trouble (scrub, layers, bubble, reveal, fina
     }
     assert.ok(seenGuess && seenFin && seenGallery && seenAlive, JSON.stringify({ seenGuess, seenFin, seenGallery, seenAlive }));
     assert.ok(g.done >= 1);
-  } finally { document.createElement = was; }
+  } finally { document.createElement = was; Math.random = luck; }
 });
 
 test('stepping out of view never stops the game (0083): nobody in view, or one who leaves and comes back, and the round plays on to its end', () => {
