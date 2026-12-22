@@ -270,8 +270,8 @@ export class Scene {
     const sy = y - H * 0.006 * bt.accent;
     const sr = H * 0.065 * (1 + this.joy * 0.12) * (1 + 0.05 * bt.accent);
     /* the sun itself is the shared sun asset (games/assets/props.js drawSun); lite mode goes without the glow, a gradient worked out for every pixel it covers */
-    /* its light on the air round it: one wide soft glow, made once and stamped */
-    const R = Math.round(H * 0.55), halo = sprite('sun-halo|' + R, R * 2, R * 2, g => {
+    /* its light on the air round it: one soft glow, made once and stamped (kept small: it is blended over all it covers; none in lite mode) */
+    const R = Math.round(H * 0.36), halo = !this.lite && sprite('sun-halo|' + R, R * 2, R * 2, g => {
       const s = g.createRadialGradient(R, R, 0, R, R, R);
       for (const [o, a] of [[0, 0.9], [0.25, 0.5], [0.55, 0.16], [1, 0]]) s.addColorStop(o, alpha('sky.sun', a));
       g.fillStyle = s; g.fillRect(0, 0, R * 2, R * 2);
