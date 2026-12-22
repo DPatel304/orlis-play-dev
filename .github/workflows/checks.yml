@@ -45,7 +45,10 @@ jobs:
       # with headless Chromium, found by require('playwright') (NODE_PATH) or PLAYWRIGHT_PATH.
       - name: ffmpeg, Playwright and Chromium
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          # Ubuntu's download server sometimes stalls (25 of the job's 30 minutes, 2026-12-22): give up on a stuck download and try again.
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99stall > /dev/null
+          for try in 1 2 3; do sudo timeout 120 sh -c 'apt-get update -qq && apt-get install -y -qq --download-only ffmpeg > /dev/null' && break; echo "try $try stalled"; done
+          sudo apt-get install -y -qq ffmpeg > /dev/null
           npm install -g playwright@1.63.0
           playwright install --with-deps chromium
           echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
