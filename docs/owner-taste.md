@@ -32,7 +32,8 @@ the line here points there. Keep this page short: one line each, no stories.
 - New looks that stray far from today's: bold flat shapes and a painted storybook, "I don't think I like either" (2026-12-22). Improve the look he has instead.
 - Felt, stitches and layer shadows on the 2D look: he chose "Keep the sunlight look" (2026-12-22, 0209), though he loves LittleBigPlanet.
 - "3d doesn't really pop in the same way 2d does" (the 3D games, 2026-12-22): matte shapes, a muddy ground and a dull sky. Light tops, a soft shine, clean ground, crisp edges, a pale distance (0209). After it: "looks great!"
-- "The volcano looks weird though, looks too fake" (Pterry Flight, 2026-12-22): a plain cone with a hard hem and balls of lilac smoke. A mountain flares into the grass, with worn ridges.
+- "The volcano looks weird though, looks too fake" (Pterry Flight, 2026-12-22): a plain cone with a hard hem and balls of lilac smoke. A mountain flares into the grass, with worn ridges. After it: "volcano look great!"
+- "some of the trees are overlapping, please fix that" (Pterry Flight, 2026-12-22): scattered trees each keep room for their own crown and a little air.
 
 **Play**
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).

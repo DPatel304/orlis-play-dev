@@ -21,6 +21,8 @@ const TAU = Math.PI * 2;
 export const U = 3, VS = 10, FLY0 = 14, CHUNK = 240, SEG = 36, RING = 2, LAND_RING = 3, WATER = 0.4;
 /* RING: the chunks round Pterry that have trees, herds and clouds (5 by 5); LAND_RING: the bare land goes one ring further (7 by 7), into the haze, so hills and volcanoes come out of the haze instead of popping in */
 export const TREES_PER_CHUNK = 45;
+/* the widest crown (scene units, at size 1), and the half gap trees keep from each other at size 1; no tree stands within WONDER_GAP of a wonder */
+export const TREE_R = 5.4, TREE_GAP = 7, WONDER_GAP = 32;
 /* the time a frame may spend building land ahead (ms) */
 export const CHUNK_MS = 3;
 /* the layer only the sun's shadow camera sees: the shadow twins of the trees and herds (see cull) */
@@ -251,14 +253,15 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     }
     const tries = TREES_PER_CHUNK;      /* (all of them; refill shows only some in the outer tree ring and none beyond it) */
     for (let n = 0; n < tries * 3 && trees.length < tries; n++){
-      const X = x0 + hash2(ci * 977 + n, cj, 1) * CHUNK, Z = z0 + hash2(ci, cj * 977 + n, 2) * CHUNK, y = hHere(X, Z), above = y - WATER;
+      const s = 0.8 + 0.7 * hash2(n, ci + cj, 6), e = TREE_R * s, X = x0 + e + hash2(ci * 977 + n, cj, 1) * (CHUNK - 2 * e), Z = z0 + e + hash2(ci, cj * 977 + n, 2) * (CHUNK - 2 * e), y = hHere(X, Z), above = y - WATER;
       if (above < 1.4 || y > 34 || herds.some(d => Math.hypot(d[1] - X, d[3] - Z) < 20)) continue;
       const forest = fbm(X / 90 + 11, Z / 90 - 4, 3);
       if (forest < 0.6 && hash2(n, ci, cj) > 0.015) continue;      /* small groves with open meadow between (the owner, 2026-12-21: "too many trees") */
       const gi = Math.round((X - x0) / step), gj = Math.round((Z - z0) / step);
       if ((Math.abs(hAt(gi + 1, gj) - hAt(gi - 1, gj)) + Math.abs(hAt(gi, gj + 1) - hAt(gi, gj - 1))) * 3 / step > 5) continue;
+      if (trees.some(q => Math.hypot(q[1] - X, q[3] - Z) < TREE_GAP * (q[4] + s))) continue;      /* room for its own crown and a little air (the owner, 2026-12-22: "some of the trees are overlapping") */
       const kind = above > 16 ? 1 : (riverOf(X, Z) < 0.05 && hash2(n, cj, 5) < 0.5 ? 2 : (hash2(n, ci, 4) < 0.6 ? 0 : 1));
-      trees.push([kind, X, y - 0.3, Z, 0.8 + 0.7 * hash2(n, ci + cj, 6), hash2(n, 3, ci) * TAU]);
+      trees.push([kind, X, y - 0.3, Z, s, hash2(n, 3, ci) * TAU]);
     }
     yield;
     for (let q = 0; q < 2; q++) if (hash2(ci, cj, 50 + q) < 0.7){ const hi = hash2(ci, q, cj); clouds.push([x0 + hash2(ci, cj, 52 + q) * CHUNK, 0, z0 + hash2(ci, cj, 54 + q) * CHUNK, hi < 0.3 ? 0.5 + hash2(ci, cj, 56 + q) * 0.4 : 0.9 + hash2(ci, cj, 56 + q) * 0.8, hash2(q, ci, cj) * TAU, 34 + hi * 70]); }
@@ -401,11 +404,13 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     if (!S.lists) return;
     cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
     const sun = S.sunL, sf = sun.castShadow ? (sun.updateMatrixWorld(), sun.target.updateMatrixWorld(), sun.shadow.updateMatrices(sun), sun.shadow.getFrustum()) : null;
+    const wonders = S.wonders.filter(w => w.g.visible).map(w => w.g.position);
     for (const [m, list] of S.lists){
       const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
       const bs = g.boundingSphere, rr = bs.radius + Math.hypot(bs.center.x, bs.center.z), tw = m.userData.twin, a = m.instanceMatrix.array, ta = tw ? tw.instanceMatrix.array : null;
       let n = 0, ns = 0;
       for (const it of list){
+        if (wonders.some(w => Math.hypot(w.x - it[0], w.z - it[2]) < WONDER_GAP)) continue;
         _sph.center.set(it[0], it[1] + bs.center.y * it[3], it[2]); _sph.radius = rr * it[3];        /* (only turned about the up axis: a sphere round every way it can face) */
         if (_fr.intersectsSphere(_sph)) a.set(it[4], 16 * n++);
         if (ta && sf && sf.intersectsSphere(_sph)) ta.set(it[4], 16 * ns++);
