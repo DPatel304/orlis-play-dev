@@ -70,7 +70,7 @@ export class CuboBoard {
     this.board = KEPT.rules ? KEPT.rules.board : makeBoard();
     /* a new play opens in 3D, like Snowman Rescue (0216, 2026-12-22; for the flat look first, make this '25d'). V switches, and a switch is kept when coming back from a game time */
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
-    this.lookName = KEPT.look; this.view = null; this._makeView();
+    this.lookName = KEPT.look; this._makeView();
     CURRENT = this; listenOnce();
     this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.got = null; this.wheel = null; this.taken = {};
     if (KEPT.resume && KEPT.rules){
@@ -88,15 +88,13 @@ export class CuboBoard {
     }
     this.cam = { ...this._camFor('far') }; this.view.cam = { ...this.cam };
   }
+  /* the 2.5D look at once; the 3D one is made beside it (it loads its code and models) and takes over when it is whole: see draw() */
   _makeView(){
-    if (this.lookName === '3d'){
-      if (View3D){ try { this.view = new View3D(this.board); return; } catch { View3D = false; } }
-      if (View3D !== false){ load3D().then(() => { if (this.lookName === '3d' && View3D){ try { this.view = new View3D(this.board); this._reframe(); } catch {} } }); }
-    }
-    this.view = this.view && this.view instanceof View25D ? this.view : new View25D(this.board);
+    this.view = new View25D(this.board); this.coming = null;
+    if (this.lookName === '3d') load3D().then(() => { if (View3D && this.lookName === '3d') this.coming = new View3D(this.board); });
   }
   /* V: the other look (kept for the rest of the play, and the next) */
-  switchLook(){ this.lookName = KEPT.look = this.lookName === '3d' ? '25d' : '3d'; this.view = null; this._makeView(); this._reframe(); }
+  switchLook(){ this.lookName = KEPT.look = this.lookName === '3d' ? '25d' : '3d'; this.view.dispose?.(); this._makeView(); this._reframe(); }
   /* each look has its own camera for the whole board */
   _reframe(){ if (this.board.far) this.cam = { ...this._camFor('far') }; this.view.cam = this.cam; }
 
@@ -278,13 +276,14 @@ export class CuboBoard {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     this.W = W; this.H = H;
+    if (this.coming?.load(c, W, H)){ this.view = this.coming; this.coming = null; this._reframe(); }
+    if (this.view.broken) this.switchLook();   /* (3D stopped working: the 2.5D look) */
     const t = this.t > 0 ? this.t : this.idle;
     const kids = this.seats.map(s => { const [X, Z] = this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / HOP_SECS : 0;
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
       return { seat: s, X, Z, air: hopU ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'sun' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    const scene = { kids, t, taken: this.taken, now: this.t }; this.view.draw(c, W, H, scene);
-    if (this.view.broken){ this.switchLook(); this.view.draw(c, W, H, scene); }   /* (no WebGL here: the 2.5D look) */
+    this.view.draw(c, W, H, { kids, t, taken: this.taken, now: this.t });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);

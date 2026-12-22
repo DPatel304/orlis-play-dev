@@ -19,6 +19,7 @@ import { SUNNY } from './sunny.js';
 const PITCH = 0.85, FOV = 36, DIST = 34, ZOOM0 = 58;          /* the angle (about 49 degrees down), the lens, and the distance at zoom 58 */
 export const BOARD3D = { tileR: 0.62, tileTop: 0.2, zoom: ZOOM0, free: [0.145, 0.21, 0.905, 0.94] };   /* a space's radius and the height of its top above the ground; the part of the screen for the board */
 let GL = null;      /* has this machine WebGL? (asked once) */
+let LIVE = null;    /* the board on the screen: each round makes a new one, and the last one's WebGL is freed then (a browser allows only a few) */
 const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
 
 /* a rounded rectangle as a path of a shape */
@@ -86,6 +87,7 @@ export class Board3D {
     if (!GL) return null;
     const renderer = makeRenderer(makeCanvas(W, H), LOOK, true);
     if (!renderer){ GL = false; return null; }
+    LIVE?.dispose(); LIVE = this;
     const scene = new THREE.Scene(); scene.background = new THREE.Color(strong('sky.horizon')); scene.fog = new THREE.Fog(strong('sky.horizon'), 45 * SUNNY.sky.fogScale, 100 * SUNNY.sky.fogScale);
     const LL = LOOK.light, hemi = new THREE.HemisphereLight(strong(LL.hemiSky), strong(LL.hemiGround), LL.hemi); scene.add(hemi);
     const sun = new THREE.DirectionalLight(strong(LL.sun), LL.sunI); sun.position.set(-14, 26, 16); scene.add(sun, sun.target);
@@ -114,25 +116,28 @@ export class Board3D {
     for (const [seat, k] of [...this.kids]) if (!seen.has(seat)){ A.scene.remove(k.R.root); disposeCharacter(k.R); this.kids.delete(seat); }
   }
 
+  /* the world and its standing things, made as soon as they can be: true once draw() can show them (a game shows its 2D look until then) */
+  load(c, W, H){
+    if (this.built || this.broken) return this.ready;
+    try { if (!this._gl(W, H, dprOf(c))) this.broken = true; else this.built = this.stand(); } catch { this.broken = true; }
+    return this.ready;
+  }
+
   /* scene: { kids: [{ seat, X, Z, air, pose, look }], t } */
   draw(c, W, H, scene){
     this.W = W; this.H = H;
     let ok = false;
-    if (!this.broken){
+    if (this.load(c, W, H)){
       try {
-        const A = this._gl(W, H, dprOf(c));
-        if (!A) this.broken = true;
-        else if (this.built ||= this.stand()){
-          const t = scene.t || 0, dt = this._prev ? Math.min(0.1, Math.max(0.001, t - this._prev)) : 0.016; this._prev = t;
-          const px = pictureSize(W, H, dprOf(c), A.tier);
-          if (A.pw !== px.pw || A.ph !== px.ph){ A.renderer.setSize(px.pw, px.ph, false); A.polish.resize(px.pw, px.ph, A.tier); A.pw = px.pw; A.ph = px.ph; }
-          this.frame(scene, t, dt);
-          this._kids(scene.kids || [], t, dt);
-          this._aim(W, H);
-          A.polish.render(A.scene, this.camera);
-          c.save(); c.drawImage(A.renderer.domElement, 0, 0, W, H); c.restore();
-          ok = true;
-        }
+        const A = this.A, t = scene.t || 0, dt = this._prev ? Math.min(0.1, Math.max(0.001, t - this._prev)) : 0.016; this._prev = t;
+        const px = pictureSize(W, H, dprOf(c), A.tier);
+        if (A.pw !== px.pw || A.ph !== px.ph){ A.renderer.setSize(px.pw, px.ph, false); A.polish.resize(px.pw, px.ph, A.tier); A.pw = px.pw; A.ph = px.ph; }
+        this.frame(scene, t, dt);
+        this._kids(scene.kids || [], t, dt);
+        this._aim(W, H);
+        A.polish.render(A.scene, this.camera);
+        c.save(); c.drawImage(A.renderer.domElement, 0, 0, W, H); c.restore();
+        ok = true;
       } catch { this.broken = true; }
     }
     if (!ok){ c.save(); c.fillStyle = color(this.season.ground); c.fillRect(0, 0, W, H); c.restore(); }

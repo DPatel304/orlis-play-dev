@@ -196,5 +196,5 @@ test('the 3D board has the spaces in the 2D order and keeps the whole board on t
 test('without WebGL the game draws its 2D look', () => {
   players(2); const { c, st } = counting(), g = game.create(2, {}); g.step(DT, W, H);
   assert.equal(g._draw3D(c, W, H, 0), false); assert.equal(g._is3D(), false);
-  g.draw(c, W, H); assert.equal(st.depth, 0); g.dispose();
+  g.draw(c, W, H); assert.equal(st.depth, 0);
 });

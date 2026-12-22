@@ -247,8 +247,6 @@ class SnowmanRescue {
     if (this.fx) for (const [x, y] of [[0.2, 0.35], [0.5, 0.25], [0.8, 0.35]]) this.fx.confetti(this.W * x, this.H * y, 40, 1.3); }
   _melt(){ this._phase('melt'); this._to('melt'); sfx.splash?.(); sfx.noodle?.(); }
 
-  dispose(){ this.view.dispose(); if (CURRENT === this) CURRENT = null; }
-
   /* ---------- the end: the shell's results stage (0088) ---------- */
   holdStep(dt, W, H){ dt = Math.min(dt, 0.1); this.t += dt; this.pt += dt; this.W = W; this.H = H; this.j.step(dt); this.fx && this.fx.step(dt); }
   startStep(dt){ this.idle += dt; }
