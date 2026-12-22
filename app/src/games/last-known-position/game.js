@@ -1652,7 +1652,7 @@ class LastKnownPosition {
         SKY.above = H * 0.08 * up; SKY.wide = W * 0.06 * up;
       }
       /* (down: their feet brought up the screen, closer - the water round them filling the view; over to the right, clear of the move card) */
-      if (dn > 0){ const ay = P(0, RUN, W, H).y, z = 1 + (this.here.length > 3 ? 0.25 : 0.45) * dn, sy = ay + (H * 0.62 - ay) * dn; c.translate(W * (0.5 + 0.08 * dn), sy); c.scale(z, z); c.translate(-W / 2, -ay); }
+      if (dn > 0){ const ay = P(0, RUN, W, H).y, z = 1 + (this.here.length > 3 ? 0.25 : 0.45) * dn, sy = ay + (H * 0.62 - ay) * dn; c.translate(W * (0.5 + 0.095 * dn), sy); c.scale(z, z); c.translate(-W / 2, -ay); }
       /* herd: the camera swinging over to watch the glimmerbacks zoom away, off the path to the right */
       if (hd > 0){ c.translate(-W * 0.26 * hd, -H * 0.04 * hd); c.translate(W * 0.75, H * 0.5); c.scale(1 + 0.18 * hd, 1 + 0.18 * hd); c.translate(-W * 0.75, -H * 0.5); SKY.wide = Math.max(SKY.wide, W * 0.45 * hd); }
       /* far: one camera move, no cuts - away from the crew, across the land and all the way in on what's going on at its far edge */
