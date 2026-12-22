@@ -71,10 +71,10 @@ export const toScene = (x, z) => ({ X: -x * U, Z: z * U });
 
 /* ---------- the art ---------- */
 /* Outer World (the owner, 2026-12-13; was Dino Valley, 2026-12-12: "Dino valley for pterry flight"): when the game hands in the theme's painted pictures (`pics`), the far
-   mountain ring wears the painted far strip, the trees are the painted cycad, tall fern and fern bush, each a picture turned to face the camera, and the land wears the painted ground tile's detail (in grey) under its own colours. The kit
+   mountain ring wears the painted far strip, the trees are the painted cycad, tall fern and fern bush, each a picture turned to face the camera. The kit
    still loads no picture itself (test/kit3d.test.mjs); without pics everything is the code's own, as before.
-     createSkyArt(LOOK, { far: img, ground: img, planet: img }) */
-export const DINO3D = { ring: { reps: 5, top: 175, foot: -60 }, tree: { mushroom: 0.25 }, ground: { tile: 26, lift: 0.14, grey: 'grayscale(1) brightness(2.5) contrast(0.6)' }, glow: 0.45 };
+     createSkyArt(LOOK, { far: img, planet: img }) */
+export const DINO3D = { ring: { reps: 5, top: 175, foot: -60 }, tree: { mushroom: 0.25 }, glow: 0.45 };
 /* The Blender trial (the owner, 2026-12-13: "try it on pterry flight"): the trees, the herds and the clouds can be models made in Blender
    (app/tools/blender/pterry-scenery.py). The game hands in `models(slot)` (kit model(): a geometry, or null while it loads or when it is off);
    each kind swaps to its model the frame it is ready, and the code shapes below stay as the fallback. */
@@ -87,7 +87,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   let W = 0, H = 0, S = null;
   const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.5, 3200);
   /* the bright 3D look (owner, 2026-12-09, as Tumble Town): bold palette colours with no washed-out pastel tint, more sun and less flat fill light */
-  const BRIGHT = { tint: 0, hemi: 2.2, sun: 3.3, back: 0.5 };
+  const BRIGHT = { tint: 0, hemi: 2.7, sun: 4.2, back: 0.5 };
   const tint = (n, k = 0.1, t) => pastel(col(n, t), k * BRIGHT.tint);
   const st = { base: null, roll: 0, t: 0, seen: false };
 
@@ -105,10 +105,12 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   /* ---------- the scene, made once with the renderer ---------- */
   function buildScene(){
     const scene = new THREE.Scene();
-    const FOG = col('sky.low').clone().lerp(col('zone.rugSky'), 0.35);
-    scene.fog = new THREE.Fog(FOG, 300, 800);   /* nearly all haze by the edge of the land ring (the nearest unbuilt land is 720 away), so new land comes out of the haze */
+    const FOG = col('sky.bright').clone();
+    scene.fog = new THREE.Fog(FOG, 160, 780);   /* nearly all haze by the edge of the land ring (the nearest unbuilt land is 720 away), so new land comes out of the haze */
     S = { scene, lit: litMaterial(look), geos: new Set(), mats: new Set(), texs: new Set(), chunks: new Map(), free: [], queue: [], FOG, FOG0: FOG.clone() };
     S.mats.add(S.lit);
+    /* the trees and the clouds catch more of the sun than the land (their models' own colours are a step darker) */
+    S.leafy = litMaterial(look); S.leafy.color.setRGB(1.3, 1.45, 1.15); S.fluffy = litMaterial(look); S.fluffy.color.setRGB(1.2, 1.2, 1.25); S.mats.add(S.leafy).add(S.fluffy);
     buildSky(); buildLights(); buildWater(); buildChunks(); buildInstanced(); buildPterry(); buildThings();
     applyTier(true);
   }
@@ -116,12 +118,12 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   const SUN_DIR = new THREE.Vector3(-0.7, 0.85, 0.45).normalize();
   function buildSky(){
     const g = new THREE.SphereGeometry(2600, 32, 16), n = g.attributes.position.count, a = new Float32Array(n * 3);
-    const top = col('zone.rugSky'), mid = col('sky.high'), low = S.FOG, glow = col('sky.sunGlow');
+    const top = col('sky.clear').clone(), mid = top.clone().lerp(col('touch.skyBlue'), 0.6), low = S.FOG, glow = col('sky.sunGlow');
     const v = new THREE.Vector3(), c = new THREE.Color();
     for (let i = 0; i < n; i++){
       v.fromBufferAttribute(g.attributes.position, i).normalize();
       const y = Math.max(0, v.y), toSun = Math.max(0, v.dot(SUN_DIR));
-      c.copy(low).lerp(top, sstep(0, 0.22, y)).lerp(mid, sstep(0.3, 0.8, y)).lerp(glow, Math.pow(toSun, 5) * 0.85);
+      c.copy(low).lerp(top, sstep(0, 0.14, y)).lerp(mid, sstep(0.1, 0.5, y)).lerp(glow, Math.pow(toSun, 5) * 0.85);
       a.set([c.r, c.g, c.b], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); S.geos.add(g);
@@ -150,7 +152,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
       const D = DINO3D.ring, pp = [], uv = [], ix = [];
       for (let i = 0; i <= N; i++){ const a = i / N * TAU, u = i / N * D.reps; pp.push(Math.cos(a) * R, D.foot, Math.sin(a) * R, Math.cos(a) * R, D.top, Math.sin(a) * R); uv.push(u, 0, u, 1); if (i < N){ const b = i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
       const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(ix); S.geos.add(rg);
-      const rm = new THREE.MeshBasicMaterial({ map: farTex, color: col('earth.snow').clone().lerp(S.FOG, 0.25), fog: false, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05, depthWrite: false }); S.mats.add(rm);
+      const rm = new THREE.MeshBasicMaterial({ map: farTex, color: col('earth.snow').clone().multiplyScalar(1.45), fog: false, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05, depthWrite: false }); S.mats.add(rm);
       S.painted = new THREE.Mesh(rg, rm); S.painted.renderOrder = -1; S.scene.add(S.painted);
     }
   }
@@ -166,26 +168,32 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   }
 
   function buildWater(){
-    const m = new THREE.MeshStandardMaterial({ color: col('touch.lagoon').clone().lerp(col('sea.sunlit'), 0.45), roughness: 0.45, metalness: 0, transparent: true, opacity: 0.92 }); S.mats.add(m);
+    const m = new THREE.MeshStandardMaterial({ color: col('touch.lagoon').clone().lerp(col('sky.clear'), 0.6), roughness: 0.25, metalness: 0, transparent: true, opacity: 0.6 }); S.mats.add(m);
     const g = new THREE.PlaneGeometry(CHUNK * (LAND_RING * 2 + 2), CHUNK * (LAND_RING * 2 + 2)).rotateX(-Math.PI / 2); S.geos.add(g);
-    S.water = new THREE.Mesh(g, m); S.water.position.y = WATER; S.water.receiveShadow = true; S.scene.add(S.water);
+    S.water = new THREE.Mesh(g, m); S.water.position.y = WATER; S.scene.add(S.water);
   }
 
   /* ---------- the land in chunks ---------- */
   const C = {};
   function landColours(){
-    C.sand = tint('earth.sand', 0.1); C.g1 = col('touch.mint').clone().lerp(col('meadow.lawn'), 0.2); C.g2 = col('meadow.fresh').clone().lerp(col('touch.mint'), 0.35); C.g3 = col('meadow.lawn').clone(); C.g4 = col('meadow.soft').clone();   /* fresh light greens: bold, never muddy (owner, 2026-12-09) */
+    C.sand = tint('earth.sand', 0.1); C.g1 = col('meadow.sunny').clone(); C.g2 = col('meadow.fresh').clone();    /* fresh light greens: bold, never muddy (owner, 2026-12-09), the 2D meadow's own (0208) */
+    C.lit = col('meadow.sunlit');
     C.rock = tint('earth.sand', 0.05); C.rockW = tint('earth.path', 0.25); C.ash = tint('fur.brown', 0.05); C.ashD = tint('fur.charcoal', 0.15); C.rust = null;
     if (P.far){ C.ash = col('outer.mint').clone(); C.ashD = col('outer.mintDeep').clone(); C.rust = col('outer.rust'); }   /* Outer World: soft mint volcanoes with rust tops, as the painted far hills */
-    C.flowers = [col('touch.sunflower'), col('shade.light')];
   }
   function buildChunks(){
     landColours();
-    /* Dino Valley: the painted ground tile, repeated over the land and tinted by the land's own colours (its detail in grey, lightened a touch) */
-    /* (the tile's painted detail only, in grey, so the land keeps its own sand, grass, rock and ash colours) */
-    const gt = P.ground ? canvasTex(P.ground.width, P.ground.height, (x, w, h) => { x.filter = DINO3D.ground.grey; x.drawImage(P.ground, 0, 0, w, h); }) : null;
-    if (gt){ gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.anisotropy = 4; }
-    if (gt){ S.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gt, roughness: 0.85, metalness: 0 }); S.mats.add(S.landMat); }
+    /* the shore, drawn by height for every pixel so it stays crisp from any distance: pale shallows, a line of foam, clean sand and a sunlit lip of grass (0209) */
+    const m = S.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), g3 = (c) => `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(3))})`; S.mats.add(m);
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand;').replace('#include <color_fragment>', `#include <color_fragment>
+float up = vLand.y - ${WATER.toFixed(1)} + 0.22 * sin(vLand.x * 0.21 + sin(vLand.z * 0.13) * 2.0) + 0.12 * sin(vLand.z * 0.47), px = fwidth(up);
+vec3 land = mix(diffuseColor.rgb, ${g3(C.lit)}, 0.6 * smoothstep(3.0, 1.7, up));
+land = mix(${g3(C.sand)}, land, smoothstep(1.7 - px, 1.7 + px, up));
+land = mix(${g3(col('earth.snow'))}, land, smoothstep(0.42 - px, 0.42 + px, up));
+diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))}, smoothstep(-3.0, -0.2, up)), land, smoothstep(0.05 - px, 0.05 + px, up));`);
+    };
     const n = (SEG + 1) * (SEG + 1), idx = [];
     for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++){ const a = j * (SEG + 1) + i, b = a + 1, c = a + SEG + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
     for (let k = 0; k < (LAND_RING * 2 + 1) ** 2; k++){
@@ -193,9 +201,8 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-      if (S.landMat) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
       g.setIndex(idx); S.geos.add(g);
-      const m = new THREE.Mesh(g, S.landMat || S.lit); m.receiveShadow = true; m.visible = false; S.scene.add(m);
+      const m = new THREE.Mesh(g, S.landMat); m.receiveShadow = true; m.visible = false; S.scene.add(m);
       S.free.push({ mesh: m, key: null, trees: [], herds: [], clouds: [], volc: null });
     }
   }
@@ -204,7 +211,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   const GN = SEG + 3, HG = new Float32Array(GN * GN);
   const hAt = (i, j) => HG[(j + 1) * GN + (i + 1)];
   function* fillChunk(ch, ci, cj){
-    const g = ch.mesh.geometry, P = g.attributes.position.array, Nn = g.attributes.normal.array, Cc = g.attributes.color.array, UV = g.attributes.uv ? g.attributes.uv.array : null, TL = DINO3D.ground.tile, LIFT = DINO3D.ground.lift;
+    const g = ch.mesh.geometry, P = g.attributes.position.array, Nn = g.attributes.normal.array, Cc = g.attributes.color.array;
     const x0 = ci * CHUNK, z0 = cj * CHUNK, step = CHUNK / SEG, t = new THREE.Color(), nv = new THREE.Vector3();
     for (let j = -1; j <= SEG + 1; j++){ for (let i = -1; i <= SEG + 1; i++) HG[(j + 1) * GN + (i + 1)] = landH(x0 + i * step, z0 + j * step); if (j % 4 === 3) yield; }
     let k = 0;
@@ -215,21 +222,17 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
         nv.set(hAt(i - 1, j) - hAt(i + 1, j), 2 * step, hAt(i, j - 1) - hAt(i, j + 1)).normalize();
         Nn[k * 3] = nv.x; Nn[k * 3 + 1] = nv.y; Nn[k * 3 + 2] = nv.z;
         const above = y - WATER, m = fbm(X / 34, Z / 34, 3), up = nv.y;
-        t.copy(C.g1).lerp(C.g2, sstep(0.35, 0.65, m)).lerp(C.g3, sstep(10, 22, above) * 0.8).lerp(C.g4, sstep(20, 40, above) * 0.6);
-        const fl = fbm(X / 11 + 50, Z / 11, 2);
-        if (fl > 0.66 && above > 1.5 && above < 30) t.lerp(C.flowers[Math.floor(hash2(Math.floor(X / 40), Math.floor(Z / 40)) * 2)], sstep(0.66, 0.76, fl) * 0.35);
-        if (above < 2) t.lerp(C.sand, 1 - sstep(0.5, 2, above));
-        t.lerp(_c.copy(C.rock).lerp(C.rockW, m), (1 - sstep(0.62, 0.86, up)) * 0.85);
+        /* broad soft patches of two greens, and the crowns of the hills in full sun, as in the 2D meadow */
+        t.copy(C.g1).lerp(C.g2, sstep(0.4, 0.6, fbm(X / 110, Z / 110, 2)) * 0.6).lerp(C.lit, sstep(7, 24, above) * 0.5);
+        t.lerp(_c.copy(C.rock).lerp(C.rockW, m), (1 - sstep(0.5, 0.72, up)) * 0.6);
         const v = nearVolcano(X, Z);
         if (v && v.r < VR * 0.85) t.lerp(_c.copy(C.ash).lerp(C.ashD, m), sstep(VR * 0.85, VR * 0.45, v.r));
         if (v && C.rust && v.r < VR * 0.3) t.lerp(C.rust, sstep(VR * 0.3, VR * 0.18, v.r) * 0.9);
-        if (UV){ UV[k * 2] = X / TL; UV[k * 2 + 1] = Z / TL; t.lerp(_w, LIFT); }
         Cc[k * 3] = t.r; Cc[k * 3 + 1] = t.g; Cc[k * 3 + 2] = t.b;
       }
       if (j % 6 === 5) yield;
     }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true;
-    if (g.attributes.uv) g.attributes.uv.needsUpdate = true;
     g.computeBoundingSphere(); g.computeBoundingBox();
     /* its trees (fewer in the outer ring: they are far and small), herds and clouds; heights and slopes read off the grid */
     const hHere = (X, Z) => { const fx = (X - x0) / step, fz = (Z - z0) / step, i = Math.min(SEG - 1, Math.floor(fx)), j = Math.min(SEG - 1, Math.floor(fz)), u = fx - i, w = fz - j;
@@ -365,10 +368,10 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   }
   function buildInstanced(){
     const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
-    S.trees = (P.far ? [0, 1, 2, 3, 4] : [0, 1, 2]).map(k => instanced(k > 2 ? mushroomGeo(k) : (P.far ? roundTreeGeo : treeGeo)(k), cap, P.far ? { cast: true } : undefined));
+    S.trees = (P.far ? [0, 1, 2, 3, 4] : [0, 1, 2]).map(k => instanced(k > 2 ? mushroomGeo(k) : (P.far ? roundTreeGeo : treeGeo)(k), cap, { mat: S.leafy, cast: !!P.far }));
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
     S.lists = new Map([...S.trees, ...S.herd].map(m => [m, []])); [...S.trees, ...S.herd].forEach(m => { if (m.castShadow) twinFor(m); });
-    S.cloudI = instanced(cloudGeo(4), 60, { cast: true });
+    S.cloudI = instanced(cloudGeo(4), 60, { cast: true, mat: S.fluffy });
     const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), emissive: tint('shade.light', 0.1), emissiveIntensity: 0.35, roughness: 1, transparent: true, opacity: 0.85 }); S.mats.add(sm);
     const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
     S.smoke = instanced(sp, 36, { mat: sm });
@@ -381,7 +384,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     for (const [x, z, r] of [[0.12, -0.08, 0.42], [-0.3, 0.2, 0.22], [0.36, 0.3, 0.16]]) Sp(gp, r, col('toy.yellow'), { x, y: 0.2, z, sy: 0.3 }, 12, 5);
     S.glow = instanced(gp, 4, { mat: gm });
   }
-  const _w = new THREE.Color(1, 1, 1), _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
   function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
   /* ---------- only what can be seen (2026-12-15, the performance audit) ----------
      Trees and herds are kept in lists (refill) and each frame (cull, just before the picture) a tree or dinosaur is drawn only if it is inside the camera's
@@ -448,7 +451,10 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     const cr = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0)), true, 'centripetal'), sh = new THREE.Shape();
     cr.getPoints(40).forEach((v, i) => i ? sh.lineTo(v.x, v.y) : sh.moveTo(v.x, v.y)); sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 8 });
-    g.rotateX(-Math.PI / 2); if (sgn < 0) g.scale(-1, 1, 1); return g;
+    g.rotateX(-Math.PI / 2); if (sgn > 0) return g;
+    g.scale(-1, 1, 1); const f = g.index ? g.toNonIndexed() : g;      /* (mirrored, so its triangles are turned round again: inside out, the left wing had no sun on it) */
+    for (const at of Object.values(f.attributes)) for (let i = 0; i < at.count; i += 3) for (let k = 0; k < at.itemSize; k++){ const a = at.getComponent(i + 1, k); at.setComponent(i + 1, k, at.getComponent(i + 2, k)); at.setComponent(i + 2, k, a); }
+    return f;
   }
   function wingParts(sgn, k = 1){
     const p = new Parts(), o = scaled(k);

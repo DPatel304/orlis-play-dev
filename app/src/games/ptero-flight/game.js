@@ -20,9 +20,9 @@ export const LANE = 9, DRIFT = 6, BEND = 0.3, BEND_LEN = 70, ROUTE_TURN = 0.06, 
 
 let ART = null;
 /* Outer World (the owner, 2026-12-13; was Dino Valley, 2026-12-12): the theme's painted pictures, handed to the 3D kit when they are all here (else the code's
-   own valley): the Strange Planet far hills (mint volcanoes with rust tops), Dino Valley's ground tile and the ringed planet for the sky */
-export const DINO_PICS = ['layer-far@planet', 'ground-top@dino', 'planet-day'];
-export const dinoPics = () => DINO_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@planet'), ground: pic('ground-top@dino'), planet: pic('planet-day') } : null;
+   own valley): the Strange Planet far hills (mint volcanoes with rust tops) and the ringed planet for the sky */
+export const DINO_PICS = ['layer-far@planet', 'planet-day'];
+export const dinoPics = () => DINO_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@planet'), planet: pic('planet-day') } : null;
 export function artOf(){ if (!ART || ART.disposed) ART = createSkyArt(undefined, dinoPics(), model); return ART; }
 export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 

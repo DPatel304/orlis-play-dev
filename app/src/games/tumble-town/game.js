@@ -49,8 +49,8 @@ const MODE = (p) => p;      /* (the art's modes are the phases' names) */
 /* the one 3D picture (a WebGL canvas) is made once and kept, like Tiny Dash's: a game played again reuses it */
 let ART = null;
 /* Candy Town (the owner, 2026-12-12): the theme's painted pictures, handed to the 3D kit when they are all here (else the code's own candy land) */
-export const CANDY_PICS = ['layer-far@candy', 'layer-mid@candy', 'layer-near@candy', 'ground-top@candy', 'lollipop-tree', 'cotton-candy-tree', 'candy-cane', 'gumdrop-bush'];
-export const candyPics = () => CANDY_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@candy'), mid: pic('layer-mid@candy'), near: pic('layer-near@candy'), ground: pic('ground-top@candy'), lolly: pic('lollipop-tree'), cotton: pic('cotton-candy-tree'), cane: pic('candy-cane'), bush: pic('gumdrop-bush') } : null;
+export const CANDY_PICS = ['layer-far@candy', 'layer-mid@candy', 'layer-near@candy', 'lollipop-tree', 'cotton-candy-tree', 'candy-cane', 'gumdrop-bush'];
+export const candyPics = () => CANDY_PICS.every(id => aiOn(id)) ? { far: pic('layer-far@candy'), mid: pic('layer-mid@candy'), near: pic('layer-near@candy'), lolly: pic('lollipop-tree'), cotton: pic('cotton-candy-tree'), cane: pic('candy-cane'), bush: pic('gumdrop-bush') } : null;
 export function artOf(){ if (!ART || ART.disposed) ART = createTownArt(undefined, candyPics()); return ART; }
 export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 

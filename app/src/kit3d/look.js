@@ -24,6 +24,7 @@ export const LOOK = {
   tint: (c) => c,                                                        /* full strength (the bright look, 0130; it was pastel(c, 0.2)) */
   runnerTint: (c) => pastel(c, 0.02),                                    /* the characters are less washed out than the scenery */
   sheen: 0,
+  gloss: 0.3,                                                            /* the soft glossy spot on every rounded thing (gl.js litMaterial), as on the painted balloons */
   rim: { color: 'sky.sunGlow', power: 3.0, strength: 0.28 },             /* the soft glow at the edges, on top of the back light */
   shadow: { type: 'vsm', size: 1024, radius: 4, bias: -0.0005, normalBias: 0.05, strength: 0.85 },
   blob: { soft: true, alpha: 0.34 },                                     /* the soft round shadow under things */

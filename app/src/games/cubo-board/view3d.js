@@ -13,6 +13,8 @@ const TILE_TOP = 0.2;                                          /* the top of a s
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
 const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
 
+/* the lawn: part of the way to the 2D meadow's sunny green (0208), still calm */
+const GRASS = () => new THREE.Color(strong('meadow.lawn')).lerp(strong('meadow.sunny'), 0.4);
 const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
 const _o = new THREE.Object3D(), _up = new THREE.Vector3(0, 1, 0), _n = new THREE.Vector3();
 const normalAt = (X, Z) => _n.set(elev(X - 0.2, Z) - elev(X + 0.2, Z), 0.4, elev(X, Z - 0.2) - elev(X, Z + 0.2)).normalize();
@@ -60,7 +62,7 @@ export class View3D {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
     const rim = new THREE.DirectionalLight(strong(LL.rim.color), LL.rim.i * 0.6); rim.position.set(...LL.rim.pos); scene.add(rim);
     const polish = createPolish(renderer, { look: SUNNY.polish });   /* the sunny painted look (kit3d/sunny.js, the owner 2026-12-15) */
-    polish.environment(scene, { top: strong('sky.high'), horizon: strong('sky.horizon'), ground: strong('meadow.grass'), sun: strong(LL.sun), sunDir: sun.position.clone().normalize(), hemi });
+    polish.environment(scene, { top: strong('sky.clear'), horizon: strong('sky.horizon'), ground: strong('meadow.sunny'), sun: strong(LL.sun), sunDir: sun.position.clone().normalize(), hemi });
     this.A = { renderer, scene, polish, hemi, sun, tier: POLISH_TIERS[1], pw: 0, ph: 0 };
     this._land(scene);
     return this.A;
@@ -71,13 +73,13 @@ export class View3D {
     const world = new THREE.Group(); scene.add(world); this.world = world;
     const add = (o) => { world.add(o); return o; };
     /* the meadow beyond the land */
-    const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), lam('meadow.lawn')); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; far.receiveShadow = true; add(far);
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: GRASS() })); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; far.receiveShadow = true; add(far);
     /* the land: coloured by height and steepness, so the high ground reads */
     { const g = new THREE.PlaneGeometry(90, 60, 360, 240); g.rotateX(-Math.PI / 2);
       const v = g.attributes.position; for (let i = 0; i < v.count; i++) v.setY(i, elev(v.getX(i), v.getZ(i)));
       g.computeVertexNormals();
       /* calm grass (the owner, 2026-12-15: "the grass is too busy"): one soft lawn with a very gentle swell of light, so the spaces stand out */
-      const lo = new THREE.Color(strong('meadow.lawn')), hi = new THREE.Color(strong('meadow.soft')), sl = new THREE.Color(strong('meadow.grass')), n = g.attributes.normal, cols = new Float32Array(v.count * 3), k = new THREE.Color();
+      const lo = GRASS(), hi = new THREE.Color(strong('meadow.sunlit')), sl = new THREE.Color(strong('meadow.grass')), n = g.attributes.normal, cols = new Float32Array(v.count * 3), k = new THREE.Color();
       for (let i = 0; i < v.count; i++){
         const h = v.getY(i) / 3, steep = 1 - n.getY(i), X = v.getX(i), Z = v.getZ(i), nz = 0.5 * Math.sin(X * 0.45 + Math.sin(Z * 0.3) * 2) + 0.5 * Math.sin(Z * 0.55 + Math.cos(X * 0.25) * 2);
         k.copy(lo).lerp(hi, 0.15 + h * 0.3 + 0.06 * (nz + 1) / 2).lerp(sl, Math.min(0.85, steep * 2.6)); cols.set([k.r, k.g, k.b], i * 3);
