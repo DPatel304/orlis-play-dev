@@ -9,7 +9,7 @@ import { poster } from './posters.js';
 import { aiOn, pic, drawPic, drawRecoloured, drawTinted } from './art-slots.js';
 import { drawTheme, themeOn } from './themes.js';
 import { drawSun } from '../games/assets/props.js';
-import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, SPRING_TREES as SH_TREES, plantedTree as SH_PLANTED } from '../games/save-the-harvest/game.js';
+import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, plantedTree as SH_PLANTED } from '../games/save-the-harvest/game.js';
 import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../games/big-swing/ballfield.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { drawLook, objectColours } from '../games/balloon-look.js';
@@ -241,7 +241,7 @@ export const ART = {
   },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {
-    if (!drawTheme(c, W, H, 'spring', { t: 0, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
+    if (!drawTheme(c, W, H, 'blossom', { t: 0, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
     c.save(); c.translate(W * 0.84, H * 0.2); drawSun(c, H * 0.08); c.restore();
     const cols = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'touch.bubblegum', 'touch.tangerine', 'touch.skyBlue'], r = seeded(5);
     for (let i = 0; i < 26; i++) ggDrop(c, W * (0.2 + r() * 0.32), H * (0.3 + r() * 0.42), H * 0.013, false);
@@ -250,7 +250,7 @@ export const ART = {
       ggFlower(c, W * x, H * y, st, H * h, cols[k], { sway: (k - 3) * 0.02 });
   },
   'sleepy-bear': (c, W, H) => {
-    const s = new Scene(); s.step(1 / 60, { t: 3, p: 0.3, storm: false, wind: 0, joy: 0.5, look: 0.5, rainbow: false });
+    const s = new Scene({ place: 'bedtime' }); s.step(1 / 60, { t: 3, p: 0.3, storm: false, wind: 0, joy: 0.5, look: 0.5, rainbow: false });
     s.drawBack(c, W, H);
     /* (the owner, 2026-12-12: "The thumbnail for sleepy bear looks out of date": the game's painted cave on its hill, the bear peeking out with one eye, and its notes) */
     if (['bear-cave', 'bear-sleep-peek'].every(id => aiOn(id))){
@@ -258,8 +258,8 @@ export const ART = {
       drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw });
       const h = ch * 0.294; drawPic(c, 'bear-sleep-peek', cx, top + ch * 0.8 - h / 2, h);
       s.drawFront(c, W, H);
-      c.fillStyle = color('dusk.deep');
-      for (const [x, y, k] of [[0.08, 0.28, 1], [0.165, 0.17, 0.8], [0.76, 0.18, 0.9], [0.88, 0.28, 0.8]]){
+      c.fillStyle = alpha('earth.snow', 0.85);
+      for (const [x, y, k] of [[0.08, 0.28, 1], [0.165, 0.17, 0.8], [0.88, 0.28, 0.8]]){
         const r = H * 0.026 * k; c.beginPath(); c.ellipse(W * x, H * y, r * 1.2, r, -0.4, 0, TAU); c.fill();
         c.fillRect(W * x + r * 0.9, H * y - r * 4.2, r * 0.38, r * 4.2);
       }
@@ -335,7 +335,7 @@ export const ART = {
   /* Save the Harvest: the game's own orchard (aligned with the game, the owner 2026-12-12): Spring, the painted green tree hung with fruit, the wicker basket with apples in it,
      the raven hopping in on his stones */
   'save-the-harvest': (c, W, H) => {
-    if (!drawTheme(c, W, H, 'spring', { t: 0, trees: SH_TREES })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
+    if (!drawTheme(c, W, H, 'farm', { t: 0 })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
     const s = Math.max(W / SH_W, H / SH_H), ox = (W - SH_W * s) / 2, oy = (H - SH_H * s) / 2;
     c.save(); c.translate(ox, oy); c.scale(s, s);
     c.save(); c.translate(150, 110); drawSun(c, 44, { spin: 0 }); c.restore();
@@ -355,7 +355,7 @@ export const ART = {
   },
   'stack-it-high': (c, W, H) => {
     /* the game's own meadow at the start of a round (the shared Spring theme when its pictures are there), as the game shows it */
-    const s = new Scene(); s.step(1 / 60, { t: 2, p: 0, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: false });
+    const s = new Scene({ place: 'hilltop' }); s.step(1 / 60, { t: 2, p: 0, storm: false, wind: 0, joy: 1, look: 0.5, rainbow: false });
     s.drawBack(c, W, H); s.drawFront(c, W, H);
     /* a little building of big painted blocks: two cubes, a plank across them, an arch beside, a roof on top, and a dome */
     const u = H * 0.17, ground = H * 0.97, x0 = W * 0.72;

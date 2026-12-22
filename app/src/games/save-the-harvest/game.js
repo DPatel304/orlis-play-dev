@@ -52,8 +52,6 @@ export const VW = 1280, VH = 720;
 export const TREE = [560, 450], BASKET = [1010, 616];
 /* where the trunk meets the front grass */
 const FOOT = 678;
-/* the Spring theme's far trees here ([x, h, sink, flip], see ui/themes.js): clear of the big tree, the move card and the goal bar */
-export const SPRING_TREES = [[0.025, 0.13, 0.035, false], [0.7, 0.11, 0.04, true], [0.765, 0.16, 0.03, false], [0.835, 0.1, 0.045, true]];
 const RAVEN = [[1200, 120], [1100, 165], [1000, 125], [900, 185], [820, 150], [760, 205], [690, 235]];     /* 0 .. RAVEN_STEPS: the last is the tree */
 /* where each kind hangs: apples high, pears in the middle of the crown, strawberries in the grass */
 const SLOTS = {
@@ -194,8 +192,8 @@ class SaveTheHarvest {
   /* ---------- the picture ---------- */
   draw(c, W, H){
     const s = Math.min(W / VW, H / VH), ox = (W - VW * s) / 2, oy = (H - VH * s) / 2;
-    /* sky and meadow fill the whole screen: the shared Spring theme (the owner, 2026-12-11: "save the harvest can also use the spring theme"),
-       with a few far trees clear of the big one; else the code's own (the old orchard picture, its trees painted in, went with 0146) */
+    /* sky and meadow fill the whole screen: Spring as a farm late in the day (ui/themes.js PLACES),
+       else the code's own (the old orchard picture, its trees painted in, went with 0146) */
     if (drawTheme(c, W, H, 'farm', { t: this.t })){ /* drawn */ }
     else {
     const stops = [[0, color('sky.high')], [0.3, color('sky.low')], [0.31, color('meadow.lawn')], [1, color('meadow.fresh')]];

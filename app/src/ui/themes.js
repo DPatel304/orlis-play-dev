@@ -7,7 +7,7 @@
    o.t: the time (the clouds drift); o.sky / o.clouds: false leaves them out (a game with its own sky and weather, Pop Party's day); o.trees: the game's own tree spots instead of the theme's ([x, h, sink, flip]: x and h shares of W
    and H, sink how far the foot is below the hilltop, share of H), [] for none.
    themeOn(name): are its pictures ready? */
-import { color } from '../games/assets/palette.js';
+import { color, alpha } from '../games/assets/palette.js';
 import { aiOn, pic, drawPic, treeAt } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
 import { sprite, vband, newCanvas } from './draw-cache.js';
@@ -68,19 +68,33 @@ export const THEMES = {
     trees: [[0.08, 0.2, 0.035, false], [0.33, 0.15, 0.04, true], [0.62, 0.19, 0.035, false], [0.9, 0.17, 0.04, true]]
   }
 };
-/* PLACES: a theme's own hills made into a different place for a game, so the Spring games don't all look alike (the owner, 2026-12-21: "All the
-   spring games are start to look too similar"): a sky at its own hour, the hills tinted to match, its own trees, and one or two shared pieces that say
-   where it is. Drawn by name like a theme (drawTheme(c, W, H, 'farm')). tint(col, [far, mid, near]): a palette colour laid over the hills, and how much.
+/* PLACES: a theme's own hills made into a different place for one game, so the Spring games don't all look alike (the owner, 2026-12-21: "All the
+   spring games are start to look too similar"; he picked these, all outdoors): a sky at its own hour, the hills tinted to match, its own trees, and one
+   or two shared pieces that say where it is. Drawn by name like a theme: drawTheme(c, W, H, 'farm'), or new Scene({ place: 'farm' }).
+   tint(col, [far, mid, near]): a palette colour laid over the hills, and how much of it. haze: [colour, how much] over the trees. stars: how many.
    props: [slot, x (share of W), foot, height (shares of H), flip], standing on the meadow; 'cottage' is the house front with its roof on. */
 const S = THEMES.spring, tint = (col, amt) => Object.fromEntries(['far', 'mid', 'near'].map((k, i) => [k, [...S[k], col, amt[i]]]));
 const PLACES = {
+  /* Apple Catch: the orchard at noon */
   orchard: { ...S, sky: ['fav.sky', 'beach.skyLow'] },
-  farm: { ...S, sky: ['earth.peach', 'sky.sun'], ...tint('touch.sunflower', [0.4, 0.38, 0.2]), trees: [[0.03, 0.2, 0.03, false], [0.56, 0.13, 0.04, true], [0.97, 0.17, 0.035, false]],
+  /* Save the Harvest: a farm late in the afternoon (its house clear of the big tree and the goal bar) */
+  farm: { ...S, sky: ['earth.peach', 'sky.sun'], ...tint('touch.sunflower', [0.4, 0.38, 0.2]),
+    trees: [[0.03, 0.2, 0.03, false]],
     props: [['cottage', 0.78, 0.72, 0.17], ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => ['fence-panel', 0.07 + k * 0.125, 0.76, 0.081])] },
-  bedtime: { ...S, sky: ['night.sky', 'night.dusk'], clouds: [['moon', 0.14, 0.27, 0.17, 0]], stars: 40, ...tint('night.hills', [0.75, 0.62, 0.5]), haze: ['night.hills', 0.7] },
-  seaside: { ...S, sky: ['beach.sky', 'beach.skyLow'], far: null, mid: ['layer-sea', 0.72, 0.22, 0, 1.2], near: ['layer-near', 0.74, 0.3, 0.3, 1.5], tree: null, trees: [], props: [['boat', 0.2, 0.57, 0.05]] },
-  blossom: { ...S, sky: ['dusk.rose', 'sky.sun'], ...tint('touch.sunflower', [0.22, 0.14, 0.06]), trees: [], props: [['blossom-bush', 0.07, 0.72, 0.17], ['blossom-bush', 0.19, 0.69, 0.1, true], ['blossom-bush', 0.62, 0.69, 0.1], ['blossom-bush', 0.93, 0.73, 0.2, true]] },
-  evening: { ...S, sky: ['dusk.deep', 'earth.peach'], ...tint('dusk.deep', [0.3, 0.3, 0.3]) }
+  /* Garden Grow: a hill of blossom bushes at sunrise (none behind the goal bar) */
+  blossom: { ...S, sky: ['dusk.rose', 'sky.sun'], ...tint('touch.sunflower', [0.22, 0.14, 0.06]), trees: [],
+    props: [['blossom-bush', 0.07, 0.72, 0.17], ['blossom-bush', 0.19, 0.69, 0.1, true], ['blossom-bush', 0.64, 0.69, 0.09], ['blossom-bush', 0.84, 0.73, 0.18, true]] },
+  /* Sleepy Bear: bedtime under the moon */
+  bedtime: { ...S, sky: ['night.sky', 'night.dusk'], clouds: [['moon', 0.76, 0.17, 0.17, 0]], stars: 40, ...tint('night.hills', [0.75, 0.62, 0.5]), haze: ['night.hills', 0.7],
+    trees: [[0.03, 0.2, 0.03, false], [0.1, 0.15, 0.04, true], [0.955, 0.18, 0.035, false]] },
+  /* Stack It High: a hilltop at sunset, the sun going down beside the tower behind low hills (the trees clear of the spare blocks) */
+  hilltop: { ...S, sky: ['dusk.high', 'dusk.rose'], clouds: [['sun', 0.68, 0.66, 0.24, 0], ['cloud-puffy', 0.16, 0.42, 0.1, 0], ['cloud-long', 0.8, 0.5, 0.045, 2]],
+    far: ['layer-far', 0.88, 0.24, 0.1, 1.5, 'dusk.deep', 0.3], mid: ['layer-mid', 0.96, 0.2, 0.55, 1.5, 'dusk.deep', 0.22], near: ['layer-near', 1, 0.42, 0.3, 1.5, 'earth.peach', 0.12],
+    trees: [[0.36, 0.12, 0.03, false], [0.405, 0.085, 0.04, true]] },
+  /* Move Train: a grassy shore, a rowing boat out on the sea */
+  seaside: { ...S, sky: ['beach.sky', 'beach.skyLow'], far: null, mid: ['layer-sea', 0.72, 0.22, 0, 1.2], near: ['layer-near', 0.74, 0.3, 0.3, 1.5], tree: null, props: [['boat', 0.2, 0.57, 0.05]] },
+  /* Mirror Me: an evening show, the first stars out */
+  evening: { ...S, sky: ['night.dusk', 'dusk.rose'], clouds: [], stars: 24, ...tint('dusk.deep', [0.45, 0.45, 0.4]), haze: ['dusk.deep', 0.5] }
 };
 const themeOf = (name) => THEMES[name] || PLACES[name];
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : [], (th.props || []).map(p => p[0] === 'cottage' ? 'house-front' : p[0]));
@@ -130,7 +144,10 @@ export function drawTheme(c, W, H, name, o = {}){
   }
   /* o.cam(c, near): a 2.5D camera (Pop Party 2.5D): moves the canvas for a layer as near as `near` (0 the sky, 1 the stage) before it is drawn, so the layers slide past each other */
   const at = (near, draw) => { if (!o.cam) return draw(); c.save(); o.cam(c, near); draw(); c.restore(); };
-  if (th.stars) for (let i = 0; i < th.stars; i++){ c.fillStyle = color('night.star'); c.globalAlpha = 0.35 + 0.25 * Math.sin(t + i); c.beginPath(); c.arc((i * 0.618 % 1) * W, (i * 0.377 % 0.5) * H, (1.2 + i % 3) * H / 1080, 0, 7); c.fill(); c.globalAlpha = 1; }
+  for (let i = 0; i < (th.stars || 0); i++){   /* (scattered over the upper half, twinkling slowly) */
+    c.fillStyle = alpha('night.star', 0.35 + 0.25 * Math.sin(t + i));
+    c.beginPath(); c.arc(i * 0.618 % 1 * W, i * 0.377 % 0.5 * H, (1.2 + i % 3) * H / 1080, 0, 7); c.fill();
+  }
   if (o.clouds !== false) at(0.05, () => { for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h); });
   if (o.strips === false) return true;   /* just the sky and its clouds (a game drawing its own ground) */
   if (th.far) at(0.25, () => strip(c, W, H, th.far));

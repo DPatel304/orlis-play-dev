@@ -88,10 +88,10 @@ const NO_BEAT = { on: false, n: 0, pulse: 0, accent: 0 };
 
 export class Scene {
   /* theme: { ground: colours to use instead of GROUND's (an autumn meadow,
-     say), petals: the colours drifting on the wind } */
+     say), petals: the colours drifting on the wind, place: one of ui/themes.js PLACES instead of the meadow and its day } */
   constructor(theme = {}){
     this.G = { ...GROUND, ...(theme.ground || {}) };
-    this.petalCols = theme.petals || null;
+    this.petalCols = theme.petals || null; this.place = theme.place;
     /* the painted meadow (the slot 'meadow-backdrop', the art rollout 2026-12-11) stands in for the code hills on the plain meadow only (not a themed one, Leaf Pile's autumn) */
     this.paintable = !theme.ground;
     /* on the plain meadow that painted land is the shared Spring theme's (the owner, 2026-12-11) when its pictures are there, else the meadow picture */
@@ -157,6 +157,7 @@ export class Scene {
   _shift(depth, W){ return -(this.look + Math.sin(this.t * 0.04) * 0.08) * depth * W; }
 
   drawBack(c, W, H){
+    if (this.place && drawTheme(c, W, H, this.place, { t: this.t })) return;
     const L = lighting(this.p);
     const ground = (base) => mix(mix(base, L.light, L.amt), BLACK, L.dark);
 
