@@ -69,21 +69,25 @@ function cel(c, path, col, shade = alpha('shade.shadow', 0.2), ox = 0.6, oy = 0.
   c.fillStyle = col; path(); c.fill();
   c.save(); path(); c.clip(); c.fillStyle = shade; c.beginPath(); c.ellipse(ox, oy, r, r, 0, 0, TAU); c.fill(); c.restore();
 }
-/* (the fifth thing, once an outline, is kept so the menu's cover can still call this: it is never used) */
+/* one smooth, round shape with two soft tail lobes (the fifth thing, once an outline, is kept so the menu's cover can still call this: it is never used) */
 export function whale(c, x, y, s, _unused, t){
-  const WH = WHALE(), WS = tone(WH, 'shade'), BELLY = color('shade.line');
-  const body = () => { c.beginPath(); c.ellipse(x, y, 260 * s, 120 * s, -0.08, 0, TAU); };
-  const tail = () => { c.beginPath(); c.moveTo(x - 240 * s, y - 10 * s); c.lineTo(x - 380 * s, y - 110 * s); c.lineTo(x - 350 * s, y + 20 * s); c.lineTo(x - 390 * s, y + 110 * s); c.closePath(); };
-  c.fillStyle = WS; tail(); c.fill();
-  cel(c, body, WH, WS, x + 80 * s, y + 70 * s, 260 * s);
-  c.save(); body(); c.clip(); c.fillStyle = BELLY; c.beginPath(); c.ellipse(x + 20 * s, y + 95 * s, 230 * s, 60 * s, 0, 0, TAU); c.fill(); c.restore();
-  c.fillStyle = WS; c.beginPath(); c.ellipse(x + 40 * s, y + 70 * s, 70 * s, 26 * s, 0.5 + Math.sin(t * 3) * 0.15, 0, TAU); c.fill();
-  c.fillStyle = color('shade.ink'); c.beginPath(); c.arc(x + 170 * s, y - 20 * s, 14 * s, 0, TAU); c.fill();
-  c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(x + 166 * s, y - 25 * s, 5 * s, 0, TAU); c.fill();
-  c.strokeStyle = color('shade.ink'); c.lineWidth = 6 * s; c.lineCap = 'round'; c.beginPath(); c.arc(x + 200 * s, y + 20 * s, 34 * s, 0.2, 1.3); c.stroke();
-  c.fillStyle = alpha('earth.brick', 0.4); c.beginPath(); c.ellipse(x + 120 * s, y + 10 * s, 22 * s, 13 * s, 0, 0, TAU); c.fill();
+  const WH = WHALE(), WS = tone(WH, 'shade');
+  const body = () => { c.beginPath(); c.moveTo(-268, -62); c.bezierCurveTo(-200, -34, -150, -142, 30, -142); c.bezierCurveTo(180, -142, 272, -72, 272, 8);
+    c.bezierCurveTo(272, 96, 160, 128, 20, 128); c.bezierCurveTo(-130, 128, -250, 50, -300, -34); c.closePath(); };
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = WH; c.beginPath(); c.moveTo(-262, -44); c.bezierCurveTo(-250, -120, -290, -168, -340, -166); c.bezierCurveTo(-366, -160, -352, -104, -322, -78);
+  c.bezierCurveTo(-364, -84, -396, -56, -388, -34); c.bezierCurveTo(-366, 4, -300, 0, -262, -44); c.closePath(); c.fill();
+  cel(c, body, WH, WS, 90, 180, 262);
+  c.save(); body(); c.clip(); c.fillStyle = color('shade.line'); c.beginPath(); c.ellipse(50, 128, 250, 74, -0.06, 0, TAU); c.fill(); c.restore();
+  c.save(); c.translate(20, 62); c.rotate(0.5 + Math.sin(t * 3) * 0.15); c.fillStyle = tone(WS, 'shade'); c.beginPath(); c.ellipse(24, 14, 66, 30, 0, 0, TAU); c.fill(); c.restore();
+  c.fillStyle = alpha('earth.snow', 0.3); c.beginPath(); c.ellipse(-50, -92, 62, 17, -0.24, 0, TAU); c.fill();
+  c.fillStyle = color('shade.ink'); c.beginPath(); c.arc(176, -14, 17, 0, TAU); c.fill();
+  c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(171, -20, 6, 0, TAU); c.fill();
+  c.strokeStyle = color('shade.ink'); c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.arc(214, 12, 28, 0.5, 2.2); c.stroke();
+  c.fillStyle = alpha('earth.brick', 0.4); c.beginPath(); c.ellipse(140, 24, 24, 14, 0, 0, TAU); c.fill();
   c.fillStyle = color('touch.lagoon', 'light');
-  for (const [dx, dy, r] of [[0, -150, 16], [-30, -185, 12], [30, -185, 12], [-50, -215, 9], [50, -215, 9]]){ c.beginPath(); c.arc(x + 60 * s + dx * s, y + dy * s - Math.abs(Math.sin(t * 2)) * 10 * s, r * s, 0, TAU); c.fill(); }
+  for (const [dx, dy, r] of [[50, -166, 15], [18, -204, 21], [84, -210, 25]]){ c.beginPath(); c.arc(dx, dy - Math.abs(Math.sin(t * 2)) * 10, r, 0, TAU); c.fill(); }
+  c.restore();
 }
 export function hotAir(c, x, y, s, _unused){
   const env = () => { c.beginPath(); c.moveTo(x, y + 180 * s); c.bezierCurveTo(x - 260 * s, y + 20 * s, x - 200 * s, y - 230 * s, x, y - 230 * s); c.bezierCurveTo(x + 200 * s, y - 230 * s, x + 260 * s, y + 20 * s, x, y + 180 * s); c.closePath(); };
@@ -418,25 +422,25 @@ function ladybug(c, x, y, s, t, a){
 const ease = (a, k = 1) => 1 - Math.pow(1 - clamp(a / k, 0, 1), 2);
 
 export const PICS = [
-  { id: 'whale', wide: 390, name: 'whale', say: 'a whale', icon: 'whale', sky: 'sky.mid', extent: [-231, 125],
+  { id: 'whale', air: true, wide: 390, name: 'whale', say: 'a whale', icon: 'whale', sky: 'sky.mid', extent: [-245, 128],
     draw: (c, x, y, s, t, a) => whale(c, x, y, s, false, t), go: (a) => ({ dx: 40 + a * 300, dy: -Math.sin(a * 2) * 28 }), sound: (f) => { f.splash?.(); f.warble?.(0.3); } },
-  { id: 'balloon', wide: 260, name: 'hot-air balloon', say: 'a hot-air balloon', icon: 'balloonemoji', sky: 'sky.mid', extent: [-230, 320],
+  { id: 'balloon', air: true, wide: 260, name: 'hot-air balloon', say: 'a hot-air balloon', icon: 'balloonemoji', sky: 'sky.mid', extent: [-230, 320],
     draw: (c, x, y, s, t, a) => hotAir(c, x, y, s, false), go: (a, t) => ({ dx: Math.sin(t * 0.8) * 8 + a * 70, dy: -a * a * 70 }), sound: (f) => { f.whoosh?.(); f.rise?.(0.3); } },
-  { id: 'butterfly', wide: 260, name: 'butterfly', say: 'a butterfly', icon: 'butterfly', sky: 'meadow.far', extent: [-225, 150],
+  { id: 'butterfly', air: true, wide: 260, name: 'butterfly', say: 'a butterfly', icon: 'butterfly', sky: 'meadow.far', extent: [-225, 150],
     draw: (c, x, y, s, t, a) => butterfly(c, x, y, s, a ? t : 0), go: (a) => ({ dx: a * 190 + Math.sin(a * 3) * 48, dy: -a * 70 + Math.sin(a * 5) * 18 }), sound: (f) => { f.chirp?.(2); f.flyaway?.(); } },
-  { id: 'rocket', wide: 140, name: 'rocket', say: 'a rocket', icon: 'rocket', sky: 'dusk.high', extent: [-250, 196], draw: rocket,
+  { id: 'rocket', air: true, wide: 140, name: 'rocket', say: 'a rocket', icon: 'rocket', sky: 'dusk.high', extent: [-250, 196], draw: rocket,
     go: (a) => ({ dy: -(a * a * 330 + a * 24) }), sound: (f) => { f.liftoff?.(); } },
-  { id: 'rainbow', wide: 350, name: 'rainbow', say: 'a rainbow', icon: 'rainbow', sky: 'sky.low', extent: [-190, 230], draw: rainbow,
+  { id: 'rainbow', air: true, wide: 350, name: 'rainbow', say: 'a rainbow', icon: 'rainbow', sky: 'sky.low', extent: [-190, 230], draw: rainbow,
     go: (a) => ({ dy: -ease(a, 1.2) * 40, sc: 1 + ease(a, 1.2) * 0.08 }), sound: (f) => { f.rainbow?.(); } },
-  { id: 'turtle', wide: 330, name: 'turtle', say: 'a turtle', icon: 'turtle', sky: 'sea.sunlit', extent: [-160, 190], draw: turtle,
+  { id: 'turtle', air: true, wide: 330, name: 'turtle', say: 'a turtle', icon: 'turtle', sky: 'sea.sunlit', extent: [-160, 190], draw: turtle,
     go: (a) => ({ dx: a * a * 150 + a * 40, dy: Math.sin(a * 3) * 10 }), sound: (f) => { f.splash?.(); f.pat?.(); } },
   { id: 'dinosaur', wide: 400, name: 'dinosaur', say: 'a dinosaur', icon: 'dinosaur', sky: 'meadow.far', extent: [-240, 216], draw: dinosaur,
     go: (a) => ({ dx: a * a * 90 + a * 20, dy: -Math.abs(Math.sin(a * 5)) * 10 }), sound: (f) => { f.grumble?.(); } },
-  { id: 'icecream', wide: 140, name: 'ice-cream cone', say: 'an ice-cream cone', icon: 'icecream', sky: 'sky.low', extent: [-300, 230], draw: iceCream,
+  { id: 'icecream', air: true, wide: 140, name: 'ice-cream cone', say: 'an ice-cream cone', icon: 'icecream', sky: 'sky.low', extent: [-300, 230], draw: iceCream,
     go: (a) => ({ dy: -ease(a, 1.5) * 24 + Math.sin(a * 6) * 6 }), sound: (f) => { f.boing?.(2); f.tada?.(2); } },
   { id: 'castle', wide: 330, name: 'castle', say: 'a castle', icon: 'castle', sky: 'sky.mid', extent: [-330, 192], draw: castle,
     go: (a) => ({ sc: 1 + ease(a, 1) * 0.06 }), sound: (f) => { f.toot?.(); f.hooray?.(); } },
-  { id: 'octopus', wide: 270, name: 'octopus', say: 'an octopus', icon: 'octopus', sky: 'sea.sunlit', extent: [-200, 230], draw: octopus,
+  { id: 'octopus', air: true, wide: 270, name: 'octopus', say: 'an octopus', icon: 'octopus', sky: 'sea.sunlit', extent: [-200, 230], draw: octopus,
     go: (a) => ({ dx: Math.sin(a * 2.2) * 120, dy: -a * a * 70 - a * 20 }), sound: (f) => { f.pop?.(0.4); f.spray?.(); f.pop?.(0.8, 2); } },
   { id: 'sailboat', wide: 330, name: 'sailboat', say: 'a sailboat', icon: 'sailboat', sky: 'sky.mid', extent: [-246, 200], draw: sailboat,
     go: (a) => ({ dx: a * a * 140 + a * 40 }), sound: (f) => { f.honk?.(); } },
@@ -450,13 +454,13 @@ export const PICS = [
     go: (a) => ({ dx: a * a * 90 + a * 30, dy: -Math.abs(Math.sin(a * 6)) * 8 }), sound: (f) => { f.quack?.(); f.quack?.(); } },
   { id: 'snail', wide: 340, name: 'snail', say: 'a snail', icon: 'snail', sky: 'meadow.far', extent: [-220, 190], draw: snail,
     go: (a) => ({ dx: a * 55 }), sound: (f) => { f.warble?.(0.2); f.nibble?.(); } },
-  { id: 'cupcake', wide: 190, name: 'cupcake', say: 'a cupcake', icon: 'cupcake', sky: 'sky.low', extent: [-260, 224], draw: cupcake,
+  { id: 'cupcake', air: true, wide: 190, name: 'cupcake', say: 'a cupcake', icon: 'cupcake', sky: 'sky.low', extent: [-260, 224], draw: cupcake,
     go: (a) => ({ dy: -Math.abs(Math.sin(a * 5)) * 16 }), sound: (f) => { f.tada?.(0); f.sparkles?.(); } },
   { id: 'robot', wide: 200, name: 'robot', say: 'a robot', icon: 'robot', sky: 'dusk.high', extent: [-390, 226], draw: robot,
     go: (a) => ({ dx: a * a * 70, dy: -Math.abs(Math.sin(a * 8)) * 8 }), sound: (f) => { f.trill?.(); } },
   { id: 'treehouse', wide: 330, name: 'tree house', say: 'a tree house', icon: 'roundtree', sky: 'meadow.far', extent: [-400, 244], draw: treeHouse,
     go: (a) => ({ sc: 1 + ease(a, 1.5) * 0.05 }), sound: (f) => { f.rustle?.(); f.chirp?.(1); } },
-  { id: 'ladybug', wide: 270, name: 'ladybug', say: 'a ladybug', icon: 'ladybug', sky: 'meadow.far', extent: [-290, 230], draw: ladybug,
+  { id: 'ladybug', air: true, wide: 270, name: 'ladybug', say: 'a ladybug', icon: 'ladybug', sky: 'meadow.far', extent: [-290, 230], draw: ladybug,
     go: (a) => ({ dx: a * a * 80, dy: -a * a * 130 - a * 14 }), sound: (f) => { f.flyaway?.(); f.chirp?.(3); } }
 ];
 export const PIC_IDS = PICS.map(p => p.id);

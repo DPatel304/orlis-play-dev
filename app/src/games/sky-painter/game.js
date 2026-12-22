@@ -143,7 +143,7 @@ export function reachTop(p){
   return sh - torso * ARM;
 }
 /* the paper: never higher than this (a tall person can reach almost to the top; the sun stays up there), never lower than this */
-const TOP_MIN = 0.04, TOP_MAX = 0.56, BOTTOM = 0.94;
+const TOP_MIN = 0.04, TOP_MAX = 0.56, BOTTOM = 0.94, TREETOPS = 0.7;
 
 class SkyPainter {
   constructor(players){
@@ -277,7 +277,9 @@ class SkyPainter {
     /* the picture: as big as the paper allows (never bigger than it always was), centred on the paper's height */
     const pc = picOf(this._pic()), [e0, e1] = pc.extent, mid = (top + BOTTOM) / 2 * H, free = (BOTTOM - top) * H * 0.9;
     const s = Math.min(H / 900, free / (e1 - e0));
-    this.fit = { key, row, at: this.age, s, x: W * 0.5, y: mid - s * (e0 + e1) / 2 };
+    /* (one that floats is lifted clear of the trees, as far as they can reach) */
+    const y = mid - s * (e0 + e1) / 2, lift = Math.max(top * H - s * e0, TREETOPS * H - s * e1);
+    this.fit = { key, row, at: this.age, s, x: W * 0.5, y: pc.air ? Math.min(y, lift) : y };
     /* what each cell of paper counts for: all of it where the picture is (its box, with a margin), AROUND as much elsewhere */
     const bx = pc.wide * s * MARGIN / W, by0 = (this.fit.y + e0 * s * MARGIN) / H, by1 = (this.fit.y + e1 * s * MARGIN) / H;
     this.wsum = 0; this.wpaint = 0;

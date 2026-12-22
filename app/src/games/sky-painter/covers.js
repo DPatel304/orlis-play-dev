@@ -237,8 +237,8 @@ function sand2(c, W, H, r){
   const u = H / 1080; fillAll(c, W, H, W, H, color('earth.path'), tone(color('earth.peach'), 'light'));
   soft(c, W * 0.5, H * 0.5, H * 0.9, 'sky.sunGlow', 0.45);
   c.lineWidth = 5 * u; c.lineCap = 'round';
-  for (let i = 0; i < 40; i++){            /* swirls of blown dust */
-    const x = r() * W, y = r() * H, rad = between(r, 40, 140) * u;
+  for (let i = 0; i < 10; i++){            /* a few big swirls of blown dust */
+    const x = r() * W, y = r() * H, rad = between(r, 130, 240) * u;
     c.strokeStyle = alpha('earth.snow', 0.35); c.beginPath(); c.arc(x, y, rad, r() * 6, r() * 6 + 2.4); c.stroke();
   }
   grain(c, W, H, r, 7000, [color('earth.sand'), color('earth.snow'), color('earth.peach')], 0.7 * u, 1.9 * u, 0.55);
