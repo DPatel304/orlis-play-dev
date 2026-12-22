@@ -12,7 +12,7 @@
    THE VIEW climbs with the tower, so its top stays in reach and the blocks stay the same size (the owner, 2026-12-21: pan, not zoom); the
    spare blocks ride up on clouds at the sides. It pulls back to show it all when the tower topples and at the end.
    First person: the players are their hands, no Cubos (0204). */
-import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot, lighting, drawPic, clamp } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot, skyTop, drawPic, clamp } from '../../../kit/index.js';
 import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, PAD, TIP_SECS, topH, liftAt, FADE_SECS } from './blocks.js';
 
 /* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
@@ -357,7 +357,7 @@ class StackItHigh {
   draw(c, W, H){
     const up = this.yard.up;
     /* the meadow slides away below, and there is more sky above it */
-    if (up > 0){ const L = lighting(this.scene.p); c.fillStyle = `rgb(${L.top.map(Math.round)})`; c.fillRect(0, 0, W, H); }
+    if (up > 0){ c.fillStyle = skyTop(this.scene.p); c.fillRect(0, 0, W, H); }
     c.save(); c.translate(0, up * H); this.scene.drawBack(c, W, H); c.restore();
     for (const [x, y, h] of SKY) if (up > 0 && y - up < 1.2) drawPic(c, 'cloud-puffy', x * W, (0.1 - y + up) * H, h * H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
