@@ -9,6 +9,7 @@ import {
   LOOK, strong, litMaterial, makeCanvas, makeRenderer, Governor, createPolish, POLISH_TIERS, pictureSize, dprOf, skyFog, col, shapes, Parts,
   disposeTree, buildCharacter, poseCharacter, disposeCharacter
 } from '../../../kit/3d.js';
+import { drawSun } from '../../../kit/index.js';
 import { SET, TOWN, BALL_R, TAU } from './world.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u);
@@ -20,8 +21,8 @@ export const SPRINKLES = 1100, PUFFS = 90, DYN_MAX = 160;
 const WHITE = new THREE.Color(1, 1, 1);
 
 /* Candy Town (the owner, 2026-12-12): with the theme's pictures, the hills all round are three painted strips (far, middle, near), the meadow's
-   lollipops, canes and gumdrops are painted cut-outs that always face the camera, and the town square is a cookie. The town's pieces stay 3D. */
-export const CANDY3D = { rings: [['far', 1000, 5, -40], ['mid', 760, 6, -25], ['near', 520, 10, -8]], centre: [0, 0, 220], ground: 34, trees: { lolly: 6.5, cotton: 8, cane: 6, bush: 4.2 } };
+   lollipops, canes and gumdrops are painted cut-outs that always face the camera, and the town stands on the same sunny grass (0209). The town's pieces stay 3D. */
+export const CANDY3D = { rings: [['far', 1000, 5, -40], ['mid', 760, 6, -25], ['near', 520, 10, -8]], centre: [0, 0, 220], trees: { lolly: 6.5, cotton: 8, cane: 6, bush: 4.2 } };
 export function createTownArt(look = LOOK, pics = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, scene: null, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
@@ -44,13 +45,13 @@ export function createTownArt(look = LOOK, pics = null){
   const TO = (p, Rr, r, c, o = {}) => p.add(shapes.torus(Rr, r, 6, 20), typeof c === 'string' ? tint(c) : c, o);
 
   function buildScene(){
-    const scene = new THREE.Scene(), skyTop = col('sky.high'), skyLow = col('zone.bookRose'), horizon = skyLow.clone().lerp(skyTop, 0.1);
+    const scene = new THREE.Scene(), skyTop = col('sky.clear').clone().lerp(col('touch.skyBlue'), 0.4), horizon = col('sky.bright').clone().lerp(col('earth.snow'), 0.35);
     skyFog(scene, horizon, 180, 1150);      /* the polish kit: the fog is the sky's own colour at the horizon (it was sky.horizon against a pink horizon: a seam) */
     S = { scene, lit: litMaterial(look), kinds: new Map(), geos: new Set(), mats: new Set(), texs: new Set(), pieces: [], clouds: [], bears: [] };
     S.fogC = horizon;
     /* sky and light */
-    { const g = new THREE.SphereGeometry(1500, 24, 12), n = g.attributes.position.count, a = new Float32Array(n * 3), top = skyTop, low = skyLow;
-      for (let i = 0; i < n; i++){ const y = g.attributes.position.getY(i) / 1500, c = low.clone().lerp(top, clamp(y * 2.2 + 0.1, 0, 1)); a.set([c.r, c.g, c.b], i * 3); }
+    { const g = new THREE.SphereGeometry(1500, 24, 12), n = g.attributes.position.count, a = new Float32Array(n * 3), top = skyTop, low = horizon;
+      for (let i = 0; i < n; i++){ const y = g.attributes.position.getY(i) / 1500, c = low.clone().lerp(top, clamp(y * 3.2, 0, 1)); a.set([c.r, c.g, c.b], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3)); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }))); }
     const l = look.light;
     const hemi = new THREE.HemisphereLight(col(l.hemiSky), col(l.hemiGround), l.hemi); scene.add(hemi);
@@ -60,7 +61,7 @@ export function createTownArt(look = LOOK, pics = null){
     const rim = new THREE.DirectionalLight(col('sky.sun'), 0.9); rim.position.set(20, 30, -60); scene.add(rim);
     /* the polish kit's sky light, made of this sky's colours (it turns the flat hemisphere light down to match) */
     A.polish.environment(scene, { top: skyTop, horizon, ground: tint('zone.rugTeal'), sun: col(l.sun), sunDir: new THREE.Vector3(-40, 80, -30), hemi });
-    buildLand(); buildTrebuchet(); buildFx();
+    buildSun(); buildLand(); buildTrebuchet(); buildFx();
     S.cubo = null; S.ball = null; S.ballBand = null;
     applyTier(true);
   }
@@ -89,14 +90,31 @@ gl_Position = projectionMatrix * mvPosition;`); };
     spots.forEach(([x, z, s], i) => { tmp.position.set(x, 0, z); tmp.scale.setScalar(s); tmp.updateMatrix(); im2.setMatrixAt(i, tmp.matrix); });
     im2.frustumCulled = false; S.scene.add(im2);
   }
-  const candyOn = () => !!(P.far && P.mid && P.near && P.ground && P.lolly && P.cotton && P.cane && P.bush);
+  /* the meadow: flat to play on, coloured in wide soft swells of sun and shade, like the 2D meadow's folds (0208) */
+  function meadow(){
+    const g = new THREE.PlaneGeometry(2400, 2400, 110, 110).rotateX(-Math.PI / 2).toNonIndexed(), at = g.attributes.position, a = new Float32Array(at.count * 3), c = new THREE.Color();
+    const grass = col('meadow.sunny'), lit = col('meadow.sunlit'), cool = col('meadow.fresh', 'shade');
+    for (let i = 0; i < at.count; i++){
+      const x = at.getX(i), z = at.getZ(i), f = Math.sin(z / 58 + 1.4 * Math.sin(x / 95)) * 0.6 + Math.sin(x / 76 - z / 120) * 0.4;
+      c.copy(grass).lerp(f > 0 ? lit : cool, Math.abs(f) * (f > 0 ? 0.42 : 0.5)); a.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g;
+  }
+  const candyOn = () => !!(P.far && P.mid && P.near && P.lolly && P.cotton && P.cane && P.bush);
 
+  /* the painted sun every outdoor game shares, smiling over the candy hills */
+  function buildSun(){
+    const cv = makeCanvas(512, 512), g = cv && cv.getContext && cv.getContext('2d'); if (!g) return;
+    g.translate(256, 256); drawSun(g, 72, { glow: 3.5 });
+    const m = new THREE.SpriteMaterial({ map: picTex(cv), fog: false, depthWrite: false, transparent: true, toneMapped: false }); S.mats.add(m);
+    const s = new THREE.Sprite(m); s.position.set(-150, 235, 1280); s.scale.setScalar(420); s.renderOrder = -2; S.scene.add(s);
+  }
   /* the candy land: a long meadow from the trebuchet to the town */
   function buildLand(){
     if (candyOn()) return buildCandyLand();
     const r = rngOf(7), rd = r;
     mesh((p) => {
-      p.add(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), tint('zone.rugTeal', 0.05), {});
+      p.append(meadow(), {});
       p.add(new THREE.PlaneGeometry(10, 280).rotateX(-Math.PI / 2), tint('zone.bookRose', 0), { y: 0.02, z: 140 });
       for (let z = 2; z < 280; z += 6) p.add(new THREE.PlaneGeometry(1.2, 2.6).rotateX(-Math.PI / 2), tint('earth.snow', 0), { y: 0.04, z });
       p.add(new THREE.PlaneGeometry(TOWN.x * 2 + 30, TOWN.z1 - TOWN.z0 + 30).rotateX(-Math.PI / 2), tint('zone.cream', 0), { y: 0.03, z: (TOWN.z0 + TOWN.z1) / 2 });
@@ -115,7 +133,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     const lolly = (p, x, z, h, c) => { CY(p, 0.18, 0.18, h, 'earth.snow', { x, y: h / 2, z }); CY(p, h * 0.28, h * 0.28, 0.5, c, { x, y: h + h * 0.2, z, rx: Math.PI / 2 }); TO(p, h * 0.17, 0.12, 'earth.snow', { x, y: h + h * 0.2, z: z - 0.27 }); TO(p, h * 0.08, 0.1, 'earth.snow', { x, y: h + h * 0.2, z: z - 0.27 }); };
     const cane = (p, x, z, h) => { for (let j = 0; j < 8; j++) CY(p, 0.3, 0.3, h / 8, j % 2 ? 'earth.snow' : 'thing.scarlet', { x, y: h / 16 + j * h / 8, z }, 12); TO(p, 0.9, 0.3, 'thing.scarlet', { x: x + 0.9, y: h, z }); };
     mesh((p) => { for (let k = 0; k < 150; k++){ const s = rd() < 0.5 ? -1 : 1, x = s * (16 + rd() * 70), z = -10 + rd() * 270; if (Math.abs(z - 92) < 9 || Math.abs(z - 205) < 9) continue; const h = 3 + rd() * 4; if (k % 3) lolly(p, x, z, h, ['thing.scarlet', 'thing.teal', 'thing.orange', 'dusk.rose'][k % 4]); else cane(p, x, z, h + 1); } });
-    for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = 0; j < 5; j++) Sp(p, 5 + rd() * 5, j % 2 ? 'dusk.rose' : 'zone.bookRose', { x: j * 6 - 12, y: rd() * 4, z: rd() * 5 }); }, { cast: false, receive: false, pos: [x, y, z] })); }
+    for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = 0; j < 5; j++) Sp(p, 5 + rd() * 5, 'earth.snow', { x: j * 6 - 12, y: rd() * 4, z: rd() * 5 }); }, { cast: false, receive: false, pos: [x, y, z] })); }
     /* gummy bears watching from safe hills on both sides of the town (they only cheer) */
     bearsOn();
   }
@@ -124,15 +142,11 @@ gl_Position = projectionMatrix * mvPosition;`); };
   function buildCandyLand(){
     const rd = rngOf(7), C = CANDY3D;
     mesh((p) => {
-      p.add(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), tint('zone.rugTeal', 0.05), {});
+      p.append(meadow(), {});
       p.add(new THREE.PlaneGeometry(10, 280).rotateX(-Math.PI / 2), tint('zone.bookRose', 0), { y: 0.02, z: 140 });
       for (let z = 2; z < 280; z += 6) p.add(new THREE.PlaneGeometry(1.2, 2.6).rotateX(-Math.PI / 2), tint('earth.snow', 0), { y: 0.04, z });
       for (let k = 0; k < 12; k++) p.add(new THREE.CircleGeometry(14, 24, k / 12 * TAU, TAU / 12).rotateX(-Math.PI / 2), tint(k % 2 ? 'earth.snow' : 'thing.scarlet', 0.05), { y: 0.06, z: 297 });
     }, { cast: false });
-    /* the town square: a cookie */
-    { const w = TOWN.x * 2 + 30, d = TOWN.z1 - TOWN.z0 + 30, tex = picTex(P.ground, true); tex.repeat.set(w / C.ground, d / C.ground);
-      const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }); S.mats.add(m); const g = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2); S.geos.add(g);
-      const ms = new THREE.Mesh(g, m); ms.position.set(0, 0.03, (TOWN.z0 + TOWN.z1) / 2); ms.receiveShadow = true; S.scene.add(ms); }
     for (const zr of [92, 205]) mesh((p) => { p.add(new THREE.PlaneGeometry(2400, 12).rotateX(-Math.PI / 2), tint('thing.cocoa', 0.1), { y: 0.05, z: zr }); R(p, 12, 0.8, 16, 'earth.sand', { y: 0.4, z: zr }); for (let x = -5; x <= 5; x += 2.5){ R(p, 0.5, 2, 0.5, 'thing.scarlet', { x, y: 1.4, z: zr - 7 }); R(p, 0.5, 2, 0.5, 'thing.scarlet', { x, y: 1.4, z: zr + 7 }); } }, { cast: false });
     mesh((p) => { const cs = ['thing.scarlet', 'thing.orange', 'ui.gold', 'thing.teal', 'sea.far', 'dusk.rose']; cs.forEach((c, i) => p.add(new THREE.TorusGeometry(78 - i * 2.6, 1.4, 8, 60, Math.PI), tint(c, 0.05), { z: 150 })); for (const s of [-1, 1]){ Sp(p, 9, 'earth.snow', { x: s * 72, y: 2, z: 150 }); Sp(p, 7, 'earth.snow', { x: s * 80, y: 4, z: 153 }); } }, { cast: false });
     for (const [k, r, reps, foot] of C.rings) ring(P[k], r, reps, foot);
@@ -141,7 +155,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     for (let k = 0; k < 120; k++){ const x = (rd() < 0.5 ? -1 : 1) * (14 + rd() * 160), z = -20 + rd() * 520, s = 0.8 + rd() * 0.7; if (Math.abs(x) < TOWN.x + 14 && z > TOWN.z0 - 14) continue; if (Math.abs(x) < 34 && z < 60) continue; bush.push([x, z, s]); }
     for (let k = 0; k < 150; k++){ const sd = rd() < 0.5 ? -1 : 1, x = sd * (16 + rd() * 70), z = -10 + rd() * 270; if (Math.abs(z - 92) < 9 || Math.abs(z - 205) < 9) continue; const s = 0.75 + rd() * 0.6; (k % 3 ? (k % 2 ? lolly : cotton) : cane).push([x, z, s]); }
     cards(P.lolly, C.trees.lolly, lolly); cards(P.cotton, C.trees.cotton, cotton); cards(P.cane, C.trees.cane, cane); cards(P.bush, C.trees.bush, bush);
-    for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = 0; j < 5; j++) Sp(p, 5 + rd() * 5, j % 2 ? 'dusk.rose' : 'zone.bookRose', { x: j * 6 - 12, y: rd() * 4, z: rd() * 5 }); }, { cast: false, receive: false, pos: [x, y, z] })); }
+    for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = 0; j < 5; j++) Sp(p, 5 + rd() * 5, 'earth.snow', { x: j * 6 - 12, y: rd() * 4, z: rd() * 5 }); }, { cast: false, receive: false, pos: [x, y, z] })); }
     bearsOn();
   }
   function bearsOn(){

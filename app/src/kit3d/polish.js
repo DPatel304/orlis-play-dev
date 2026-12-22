@@ -22,10 +22,10 @@ import { isLaptop, LAPTOP_3D } from '../tracking/budget.js';
 
 /* the polish as data: one place to tune it for every polished game (a game may pass its own copy with a few numbers changed) */
 export const POLISH = {
-  exposure: 0.85,                                                        /* the tone mapping's exposure (neutral tone mapping keeps the palette's hues) */
+  exposure: 0.95,                                                        /* the tone mapping's exposure (neutral tone mapping keeps the palette's hues) */
   env: { intensity: 0.45, hemiScale: 0.55, sunGlow: 6 },                   /* the sky light's strength; how much of the game's hemisphere light it replaces (kept: 0.6); how bright the sun's spot in it is */
   bloom: { strength: 0.22, radius: 0.4, threshold: 1.5 },               /* threshold is in scene light before tone mapping: only things brighter than white glow */
-  grade: { saturation: 1.03, contrast: 1.08, warmth: 0.03, lift: 0.01, vignette: 0.2 }
+  grade: { saturation: 1.12, contrast: 1.06, warmth: 0.01, lift: 0.01, vignette: 0.1 }
 };
 
 /* a switch for the tools only (the before-and-after stills flip it to draw the same frame both ways): off draws the plain picture the kit drew before the polish (no tone mapping, no sky light,

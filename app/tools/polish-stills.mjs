@@ -52,6 +52,8 @@ const b = await launch(), p = await b.newPage({ viewport: { width: VW, height: V
 p.on('pageerror', e => console.log('pageerror', e.message.slice(0, 200)));
 await p.addInitScript(`(${VIRTUAL})()`);
 await p.goto(BASE + `?game=${ID}&splash=0${process.env.QUERY || ""}`);
+/* hold the quality a round starts at: drawing in software is slow, so the governor would step down to no shadows, no glow and no grade, which is not what a TV shows */
+await p.evaluate(async () => { (await import('/src/kit3d/gl.js')).Governor.prototype.frame = () => false; });
 const pump = (n) => p.evaluate((n) => window.__pump(n), n);
 /* the Blender models (ui/model-slots.js) load in real time while the page's clock is moved by hand: wait for them before the game starts */
 await p.evaluate(() => import('/src/ui/model-slots.js')).catch(() => {});

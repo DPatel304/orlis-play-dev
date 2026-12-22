@@ -57,13 +57,19 @@ export function makeRenderer(canvas, look, antialias = true){
 /* the lit material of a look: the soft D material (standard lighting, vertex colours, and a soft rim glow along the silhouette), or the look's own (`look.makeLit(look)`) */
 export function litMaterial(look){
   if (look.makeLit) return look.makeLit(look);
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0 });
   const rim = look.rim, rc = col(rim.color);
   m.onBeforeCompile = (sh) => {
     /* a fresnel-ish soft glow along the silhouette's edge, in the warm light colour */
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float rimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), ${rim.power.toFixed(2)});\noutgoingLight += vec3(${rc.r.toFixed(3)}, ${rc.g.toFixed(3)}, ${rc.b.toFixed(3)}) * rimF * ${rim.strength.toFixed(3)};\n#include <opaque_fragment>`);
+    /* POP (0209): painted light, as on the 2D pieces: every shape is warm and light on top and deeper, a little cool underneath, with one soft glossy spot high on the left */
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+float popUp = smoothstep(-0.9, 0.9, inverseTransformDirection(normalize(vNormal), viewMatrix).y);
+diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.88, 0.87, 0.98), min(diffuseColor.rgb * 1.16 + vec3(0.035, 0.03, 0.0), 1.0), popUp);`)
+      .replace('#include <opaque_fragment>', `float popSpot = max(dot(normalize(normal), normalize(normalize(vViewPosition) + vec3(-0.75, 0.95, 0.35))), 0.0);
+outgoingLight += vec3(1.0, 0.98, 0.92) * (smoothstep(0.955, 0.995, popSpot) * ${(look.gloss ?? 0).toFixed(2)});\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'kit3d-soft';
+  m.customProgramCacheKey = () => 'kit3d-soft' + (look.gloss ?? 0);
   return m;
 }
 
