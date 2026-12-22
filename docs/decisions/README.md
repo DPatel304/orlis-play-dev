@@ -223,3 +223,4 @@ Date: YYYY-MM-DD
 | 0203 | Pop Party shows only hands; balloons are orange, teal and scarlet (no cocoa); the one tree is redrawn smooth and round (amends 0111) | Accepted |
 | 0204 | Stack It High shows only hands, has rounder toy-like blocks in orange, teal and scarlet (no cocoa), and no gold height line; 3, 4 and 5 tall still cheer (amends 0111, 0180) | Accepted |
 | 0205 | A second, low and wide tree in 2D and 3D, every other tree in a row (amends the one-tree rule of 2026-12-12) | Accepted |
+| 0206 | Stack It High is a team game: one tower, as tall as you can; it can lean, be saved and topple; the view pans up with it (amends 0180, 0204) | Accepted |

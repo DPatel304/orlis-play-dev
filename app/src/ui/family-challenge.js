@@ -8,7 +8,7 @@ export const CHALLENGES = [
   { id: 'rounds', rounds: true, goal: 15, text: 'Play 15 games together' },
   { id: 'bounces', game: 'keep-it-up', goal: 300, text: 'Keep it up 300 times together' },
   { id: 'flowers', game: 'garden-grow', goal: 300, text: 'Grow 300 flowers together' },
-  { id: 'blocks', game: 'stack-it-high', goal: 150, text: 'Stack 150 blocks together' },
+  { id: 'blocks', game: 'stack-it-high', goal: 50, text: 'Build 50 blocks of tower together' },
   { id: 'fruit', game: 'save-the-harvest', goal: 400, text: 'Save 400 fruit together' }
 ];
 

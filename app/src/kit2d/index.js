@@ -29,7 +29,7 @@ export { sprite, peek, again, clearSprites, spriteStats, vband, vbandIn, scaledT
 export { TOY_NAMES, toySprite, putXY, footprint, warmToy, bake, isBaked, spritePic, cube, stackOf, Playroom } from '../ui/playroom.js';
 
 /* ---------- 6. Pop Party's painted scene and its balloon animals ---------- */
-export { Scene, lighting } from '../games/pop-party-scene.js';
+export { Scene, lighting, skyTop } from '../games/pop-party-scene.js';
 export { ANIMALS, animalParts, touches, animalCol, drawAnimal } from '../games/pop-party-animals.js';
 
 /* ---------- 7. Hand glow orbs (0062) ---------- */

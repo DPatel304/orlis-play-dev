@@ -20,7 +20,7 @@ export function countText(n, unit){
 
 /* The words under the big number on the results card: "balloons popped", "leaves swept"... (a game without its own says its unit).
    n = 1 gives the singular. Two lines at most. */
-const DONE = { 'pop-party': ['balloons', 'popped'], 'leaf-pile': ['leaves', 'swept'], 'stack-it-high': ['blocks', 'stacked'], 'keep-it-up': ['bounces', 'together'],
+const DONE = { 'pop-party': ['balloons', 'popped'], 'leaf-pile': ['leaves', 'swept'], 'stack-it-high': ['blocks', 'tall'], 'keep-it-up': ['bounces', 'together'],
   'rocket-race': ['miles', 'flown'], 'sleepy-bear': ['stars', 'earned'], 'animal-gym': ['moves', 'made'], 'ptero-flight': ['wonders', 'spotted'], 'sky-painter': ['bits of sky', 'painted'],
   'save-the-harvest': ['fruit', 'picked'] };
 export function resultWords(game, n = 2){

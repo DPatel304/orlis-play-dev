@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock, CHEERS } from '../src/games/stack-it-high/game.js';
-import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-it-high/blocks.js';
+import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock, CHEERS, VIEW_TOP } from '../src/games/stack-it-high/game.js';
+import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING, PAD, TIP_SECS } from '../src/games/stack-it-high/blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
 
@@ -25,13 +25,13 @@ function start(n = 1){ players(n); const g = stackItHigh.create(n); g.spawnT = 1
 /* a block already standing where it would come to rest at X */
 function stand(g, kind, X){
   const b = g.yard.add(kind, X, 0), l = g.yard.land(b, X);
-  b.Y = l.bottom - b.h / 2; b.supports = l.ids.filter(id => id !== 0); b.state = 'rest'; b.used = true;
+  b.Y = l.bottom - b.h / 2; b.supports = l.ids.filter(id => id !== 0); b.state = 'rest'; b.used = true; b.lo = X + l.minDx; b.hi = X + l.maxDx;
   return b;
 }
 /* both hands of player i on either side of a block, level with its middle */
 const grip = (g, i, b, dx = b.w / 2) => hands(i, b.X - dx, b.Y, b.X + dx, b.Y);
 
-test('the game has no rocket, no towers and no goal: a sandbox with a 90 s round', () => {
+test('one 90 s round: no rocket, no lanes and no goal bar, just one tower to build', () => {
   assert.equal(ROUND, 90); assert.equal(stackItHigh.secs, 90);
   const g = start(1);
   assert.equal(g.towers, undefined); assert.equal(g.lanes, undefined);
@@ -340,35 +340,33 @@ test('a carried block rides on top of what it is over, and a building is never k
 test('the results say what was built: how tall, how many placed, one row for each player', () => {
   const g = start(2);
   g.peak = 7; g.stacked = 23; g.score[0] = 14; g.score[1] = 9;
-  assert.equal(g.summary(), 'You built something 7 blocks tall! You stacked 23 blocks!');
-  assert.deepEqual(g.tally().map(r => r.value), [14, 9]); assert.equal(g.tally().length, 2);
+  assert.equal(g.summary(), 'Your tower was 7 blocks tall!');
+  assert.deepEqual(g.tally().map(r => r.value), [14, 9]); assert.ok(g.tally().every(r => r.quiet), 'one team number: no per-player numbers');
   assert.equal(g.tally()[0].color, PLAYER_COLORS[0]);
-  assert.equal(g.value(), 23); assert.equal(g.winner(), -1, 'nobody wins a sandbox');
-  g.peak = 1; g.stacked = 1; assert.equal(g.summary(), 'You stacked 1 block!');
+  assert.equal(g.value(), 7); assert.equal(g.teamTotal(), 7); assert.equal(g.winner(), -1, 'one team');
   g.peak = 0; g.stacked = 0; assert.equal(g.summary(), null);
   /* really built: a tower of four put up by hand counts four placed and four tall */
   const h = start(1);
   for (let n = 0; n < 4; n++){
-    const b = stand(h, 'cube', 0.5 + 1.0); h.yard.lift(b, 0); h.hold[0] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, vx: 0, vy: 0 };
-    b.from = { X: 1.5, Y: 0.8 }; b.X = 0.5; b.Y = 0.2 - n * 0.0; b.state = 'held';
+    const b = stand(h, 'cube', 1.5); h.yard.lift(b, 0); h.hold[0] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, vx: 0, vy: 0 };
+    b.from = { X: 1.5, Y: 0.8 }; b.X = A / 2; b.Y = h.yard.top() - 0.15; b.state = 'held';
     h.yard.drop(b); h.hold[0] = null; run(h, 4);
   }
   assert.equal(h.score[0], 4); assert.equal(h.stacked, 4); assert.equal(h.peak, 4);
-  assert.equal(h.summary(), 'You built something 4 blocks tall! You stacked 4 blocks!');
+  assert.equal(h.summary(), 'Your tower was 4 blocks tall!');
 });
 
-test('at the end the camera pans across what was built, and then the results can show', () => {
+test('at the end the view pulls back to show the whole tower, and then the results can show', () => {
   const g = start(1);
-  stand(g, 'cube', 0.5); stand(g, 'cube', 1.2); stand(g, 'plank', 2.4);
+  for (let n = 0; n < 7; n++) stand(g, 'cube', A / 2), run(g, 1.5);
+  assert.ok(g.yard.up > 0.5 && g.z === 1, 'climbed, not zoomed, while playing');
   g.t = ROUND; g.step(DT, W, H); assert.ok(g.over);
-  assert.ok(!g.cam, 'no camera move until the outro');
-  const xs = []; let done = false, t = 0, zmax = 1;
-  while (!done && t < 30){ done = g.outro(DT, W, H); t += DT; if (g.cam){ xs.push(g.cam.cx); zmax = Math.max(zmax, g.cam.z); } }
-  assert.ok(done, 'the pan ends'); assert.ok(t > 3 && t < 12, `a few seconds: ${t.toFixed(1)}`);
-  assert.ok(zmax > 1.1, 'it moves in a little');
-  const mid = xs.slice(30, -30); assert.ok(mid[mid.length - 1] > mid[0] + 0.3, 'and sweeps from one side to the other');
-  assert.ok(Math.abs(g.cam.z - 1) < 0.01 && Math.abs(g.cam.cx - A / 2) < 0.01, 'then settles back for the results');
-  /* an empty yard has nothing to pan over: it is quick */
+  let done = false, t = 0; while (!done && t < 30){ done = g.outro(DT, W, H); t += DT; }
+  assert.ok(t > 3 && t < 12, `a few seconds: ${t.toFixed(1)}`);
+  assert.ok(g.z < 0.9 && g.yard.up < 0.01, 'down on the grass and pulled back');
+  const top = g._screen(A / 2, g.yard.top())[1], foot = g._screen(A / 2, GROUND)[1];
+  assert.ok(top > 0.15 && foot < 1, `all of it in the picture: ${top.toFixed(2)} to ${foot.toFixed(2)}`);
+  /* nothing built: it is quick */
   const e = start(1); e.t = ROUND; let n = 0; while (!e.outro(DT, W, H) && n++ < 600);
   assert.ok(n < 100);
 });
@@ -399,27 +397,27 @@ test('a block carried up high is held at the ceiling, not in the clock; let go t
 
 test('a block let go over a tall building tips off instead of standing above the ceiling', () => {
   const g = start(1), y = g.yard;
-  for (let k = 0; k < 4; k++) stand(g, 'cube', 1.0);
+  for (let k = 0; k < 4; k++) stand(g, 'cube', 0.4);
   for (const kind of ['plank', 'arch', 'roof']){
-    const b = y.add(kind, 1.0, 0.1); b.used = true; y.lift(b, 0);
+    const b = y.add(kind, 0.4, 0.1); b.used = true; y.lift(b, 0);
     g.hold[0] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, mouse: false, vx: 0, vy: 0 };
-    hands(0, 1.0 - b.w / 2, 0.02, 1.0 + b.w / 2, 0.02); run(g, 1);
+    hands(0, 0.4 - b.w / 2, 0.02, 0.4 + b.w / 2, 0.02); run(g, 1);
     assert.ok(topOf(b) >= CEILING - 1e-9, `${kind} held below the ceiling`);
     away(0); run(g, 14);
-    for (const k of standing(g)) assert.ok(topOf(k) >= CEILING - 1e-6, `${kind}: a resting ${k.kind} has its top at ${topOf(k).toFixed(3)}, above the ceiling ${CEILING}`);
+    for (const k of standing(g)) assert.ok(topOf(k) + g.yard.up >= CEILING - 1e-6, `${kind}: a resting ${k.kind} has its top at ${topOf(k).toFixed(3)}, above the ceiling ${CEILING}`);
   }
 });
 
 test('no path leaves a block standing above the ceiling: drops over buildings that reach it, including against the sides of the picture', () => {
   const plank = Array(14).fill('plank'), cubes = Array(6).fill('cube');
-  for (const [X0, kinds] of [[A - 0.17, cubes], [0.17, cubes], [A - 0.3, plank], [1.0, ['pillar', 'pillar', 'pillar', 'pillar']]]){
+  for (const [X0, kinds] of [[A - 0.17, cubes], [0.17, cubes], [A - 0.3, plank], [0.45, ['pillar', 'pillar', 'pillar', 'pillar']]]){
     for (const drop of SHAPE_NAMES){
       for (const dx of [-0.1, 0, 0.12]){
         const g = start(1), y = g.yard;
         for (const k of kinds){ const l = y.land({ kind: k, w: SHAPES[k].w, h: SHAPES[k].h, X: X0 }, X0); if (l.bottom - SHAPES[k].h < CEILING) break; stand(g, k, X0); }
         const b = y.add(drop, Math.min(A - SHAPES[drop].w / 2, Math.max(SHAPES[drop].w / 2, X0 + dx)), -0.2); b.used = true;
         run(g, 20);
-        for (const k of standing(g)) assert.ok(topOf(k) >= CEILING - 1e-6, `${drop} dropped at ${(X0 + dx).toFixed(2)} on a building at ${X0.toFixed(2)}: a resting ${k.kind} reaches ${topOf(k).toFixed(3)}`);
+        for (const k of standing(g)) assert.ok(topOf(k) + g.yard.up >= CEILING - 1e-6, `${drop} dropped at ${(X0 + dx).toFixed(2)} on a building at ${X0.toFixed(2)}: a resting ${k.kind} reaches ${topOf(k).toFixed(3)}`);
       }
     }
   }
@@ -430,7 +428,7 @@ test('a block put down by a player who has since left is not credited to their e
   const put = (who) => {
     const b = stand(g, 'cube', 0.9 + who * 0.2);
     b.from = { X: b.X - 0.5, Y: b.Y }; b.by = who;       /* carried half a screen, then let go */
-    g._after([{ b, speed: 0, stable: true }]);
+    g._after([{ type: 'land', b, speed: 0, stable: true }]);
   };
   pose.players[1].present = false;
   put(1);
@@ -444,18 +442,60 @@ test('little hands: a hand counts as on a block a little way off its side (the p
   assert.ok(NEAR >= 0.08, 'NEAR ' + NEAR);
 });
 
-test('3, 4 and 5 blocks tall each get one cheer, and no line crosses the sky (0204)', () => {
-  assert.deepEqual(CHEERS, [3, 4, 5]);
-  const h = start(1);
-  const said = []; h.moment.say = (text) => said.push(text);
-  const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : /Gradient|Pattern/.test(k) ? () => ({ addColorStop(){} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
-  h.draw(ctx, W, H);
-  for (let n = 0; n < 3; n++){
-    const b = stand(h, 'cube', 1.5); h.yard.lift(b, 0); h.hold[0] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, vx: 0, vy: 0 };
-    b.from = { X: 1.5, Y: 0.8 }; b.X = 0.5; b.Y = 0.2; b.state = 'held';
-    h.yard.drop(b); h.hold[0] = null; run(h, 4);
-    if (n === 1) assert.deepEqual(said, [], 'two tall is not there yet');
-  }
-  assert.equal(h.peak, 3); assert.deepEqual(said, ['3 blocks tall!']);
-  h.draw(ctx, W, H);
+/* ---------- the tower (0206) ---------- */
+const CTX = () => new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : /Gradient|Pattern/.test(k) ? () => ({ addColorStop(){} }) : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+/* let a block fall on the tower, dx from its middle */
+const drop = (g, kind, dx = 0, secs = 1.5) => { const b = g.yard.add(kind, A / 2 + dx, g.yard.top() - 0.3); b.used = true; run(g, secs); return b; };
+
+test('3, 5, 7 and 10 blocks tall each get one cheer; only the tower in the middle counts', () => {
+  assert.deepEqual(CHEERS, [3, 5, 7, 10]);
+  const h = start(1), said = []; h.moment.say = (text) => said.push(text);
+  for (let n = 0; n < 4; n++) stand(h, 'cube', 0.3);
+  assert.equal(h.yard.tallest(), 0, 'a pile at the side is not the tower');
+  for (let n = 0; n < 4; n++) drop(h, 'cube');
+  assert.equal(h.peak, 4); assert.deepEqual(said, ['3 blocks tall!']);
+  drop(h, 'cube'); assert.deepEqual(said, ['3 blocks tall!', '5 blocks tall!']);
+  h.draw(CTX(), W, H);
+});
+
+test('the view climbs with the tower, the blocks stay the same size, and the spare ones ride up at the sides', () => {
+  const g = start(1), spare = stand(g, 'cube', 0.3);
+  for (let n = 0; n < 6; n++) drop(g, 'cube', 0, 2);
+  assert.ok(Math.abs(g._screen(0, g.yard.top())[1] - VIEW_TOP) < 0.03, 'its top stays in reach');
+  assert.equal(g.z, 1);
+  assert.ok(Math.abs(g._screen(0, spare.Y + spare.h / 2)[1] - GROUND) < 1e-6, 'the spare block is still where it was on the screen');
+  /* and it can be picked up there */
+  const [x, y] = g._screen(spare.X, spare.Y); hands(0, x - spare.w / 2, y, x + spare.w / 2, y); run(g, 0.6);
+  assert.equal(spare.held, 0);
+  g.draw(CTX(), W, H);
+});
+
+test('a tower built off centre leans, and topples if nobody saves it; the tallest height still counts and every block can be used again', () => {
+  const g = start(1);
+  for (let n = 0; n < 4; n++) drop(g, 'cube');
+  const n0 = g.blocks.length;
+  drop(g, 'cube', 0.07); drop(g, 'cube', 0.14, 1.2);
+  assert.ok(g.yard.tip && g.yard.tip.dir === 1, 'it leans to the right'); assert.equal(g.hud().words.text, 'Balance it!');
+  g.draw(CTX(), W, H);
+  run(g, TIP_SECS);
+  assert.ok(g.blocks.some(b => b.state === 'tumble'), 'it topples'); assert.ok(g.look > 0);
+  run(g, 6);
+  assert.equal(g.peak, 6); assert.ok(g.yard.tallest() < 6);
+  assert.equal(g.blocks.length, n0 + 2, 'no block is lost'); assert.ok(g.blocks.every(b => b.state === 'rest'), 'all at rest');
+  assert.ok(!g.over && g.z > 0.99, 'and the round goes on, the view back');
+});
+
+test('a block on the other side saves a leaning tower', () => {
+  const g = start(1);
+  for (let n = 0; n < 2; n++) drop(g, 'cube');
+  drop(g, 'plank', 0.05); drop(g, 'cube', 0.2, 1.2);
+  assert.ok(g.yard.tip, 'leaning');
+  g.yard.add('cube', A / 2 - 0.13, g.yard.top() - 0.05); run(g, 1.2);
+  assert.equal(g.yard.tip, null, 'balanced'); assert.equal(g.hud().words.text, 'You saved it!');
+  run(g, 5); assert.ok(!g.blocks.some(b => b.state === 'tumble')); assert.equal(g.yard.tallest(), 4);
+});
+
+test('new blocks come down at the sides, never on the tower', () => {
+  const g = start(2);
+  for (let i = 0; i < 200; i++){ g.spawnT = 0; g.step(DT, W, H); for (const b of g.blocks) assert.ok(Math.abs(b.X - A / 2) >= PAD, b.kind + ' at ' + b.X); g.yard.blocks.length = 0; }
 });
