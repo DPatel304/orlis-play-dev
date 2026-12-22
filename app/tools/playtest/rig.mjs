@@ -1246,6 +1246,22 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Sandcastle Guard: an empty hand goes for the nearest star it can reach, a hand with a star for a tower: one not full yet,
+     on the side with more crabs (a child just takes the nearest) */
+  'sandcastle-guard': {
+    act(ctx, p, now){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on';
+      const held = ['right', 'left'].find(s => g.carry.has(seat + s)), spots = held ? g.feedSpots() : g.targets();
+      const cands = spots.map(t => ({ t, r: p.reach(t.x, t.y) })).filter(({ t, r }) => r.kind !== 'no' && Math.abs(t.x - p.sx) < 0.35)
+        .map(c => ({ ...c, cost: Math.abs(c.t.x - p.sx) + (held ? (c.t.full ? 0.2 : 0) - (p.isChild ? 0 : 0.03 * c.t.crabs) : ctx.world.persons.some(q => q !== p && q.tgt === c.t.star && Math.abs(q.sx - c.t.x) < Math.abs(p.sx - c.t.x)) ? 0.5 : 0) }))
+        .sort((a, b) => a.cost - b.cost);
+      const pick = cands[0];
+      if (!pick){ p.tgt = null; p.state = 'idle'; idleStance(p, now, null); return; }
+      p.tgt = held ? pick.t : pick.t.star;
+      p.approach(pick.t.x, pick.t.y, now, { hand: held ? held[0] : pick.r.side });
+    }
+  },
+
   /* ------------------------------------------------------------ Bop the Bears (id hedgehog-hollow): reach out and bop the bears that are up (a child goes for the nearest
      one it can reach, and leaves one that somebody nearer is already going for) */
   'hedgehog-hollow': {
