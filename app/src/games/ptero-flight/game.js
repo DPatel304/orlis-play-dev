@@ -28,7 +28,7 @@ export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 
 export default {
   id: 'ptero-flight', moods: ['move', 'calm'], unit: 'wonders', name: 'Pterry Flight', stars: 1, accent: color('earth.clay'),
-  secs: ROUND, moves: ['steer', 'glide'],
+  secs: ROUND, moves: ['steer', 'glide'], noHands: true,
   create(n){ return new PterrySky(n); }
 };
 
@@ -130,6 +130,5 @@ export class PterrySky extends PteroFlight {
     if (!art.render(c, W, H)) return super.draw(c, W, H);      /* no WebGL: the painted picture (the game still plays) */
     this.j.draw(c, H);
     this._book(c, W, H);
-    this.avatars.drawMitts(c, W, H, this.players);
   }
 }
