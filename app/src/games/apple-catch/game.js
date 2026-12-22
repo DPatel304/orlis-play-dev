@@ -98,7 +98,7 @@ export const APPLE_R = 0.032;
    A holder is h tall (share of H, a little smaller with more children; made a little smaller on 2026-12-10, the owner: "zoom out a bit and
    make the level larger"); the basket is minW of that wide. The holder stands on FEET (with a shadow under them, the owner: "cubo is
    floating"); the rim is RIM of a holder's height above it. */
-export const HOLD = { h: [0.34, 0.31, 0.28, 0.26], minW: 0.95, depth: 0.3, rim: 0.34, feet: 0.985, edge: 0.02 };
+export const HOLD = { h: [0.34, 0.31, 0.28, 0.26], minW: 0.8, depth: 0.23, rim: 0.3, feet: 0.985, edge: 0.042 };
 /* a holder's cheer on their catch: a hop and a grin; a golden one is a bigger, longer hop with both arms thrown up (they let go of the rim for
    a moment). hop: share of a holder's height; secs: how long */
 export const CHEER = { apple: { hop: 0.06, secs: 0.38, arms: false }, gold: { hop: 0.13, secs: 0.75, arms: true }, big: { hop: 0.18, secs: 1.1, arms: true } };

@@ -224,8 +224,8 @@ export function recoloured(id, col){
     try {
       const d = t.getImageData(0, 0, cv.width, cv.height), p = d.data;
       const to = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
-      /* the body's middle grey maps to the colour itself; darker greys to its shade, lighter ones toward white */
-      const MID = 0.74;
+      /* the body's middle grey maps to the colour itself (the apple is painted paler than the rest); darker greys to its shade, lighter ones toward white */
+      const MID = id === 'apple-grey' ? 0.86 : 0.74;
       for (let i = 0; i < p.length; i += 4){
         if (!p[i + 3]) continue;
         const r = p[i], g = p[i + 1], b = p[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510;

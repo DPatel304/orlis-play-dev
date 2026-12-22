@@ -119,7 +119,7 @@ export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.
 /* Apple Catch draws the Spring theme (ui/themes.js: sky, painted clouds, layered land, the muted shared trees); without its pictures,
    the stamped meadow picture below */
 export function stampedOrchard(c, W, H, t = 0){
-  if (drawTheme(c, W, H, 'spring', { t })) return true;
+  if (drawTheme(c, W, H, 'orchard', { t })) return true;
   const tree = pic('tree-green');
   if (!aiOn('meadow-backdrop') || !tree) return false;
   const g = c.createLinearGradient(0, 0, 0, H * 0.62);
