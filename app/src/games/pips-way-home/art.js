@@ -5,7 +5,7 @@
 
    Everything draws in LOGICAL units: 1080 high, LW wide (the screen's width at that scale). The game calls begin(c, LW) once per frame, inside its
    own save/scale, and every function here draws on that context. */
-import { color, alpha, drawTheme, themeOn, drawLayer, ridgeAt, drawPic, aiOn, pic, clamp } from '../../../kit/index.js';
+import { color, alpha, drawTheme, themeOn, drawLayer, ridgeAt, aiOn, pic, clamp } from '../../../kit/index.js';
 import * as TT from './treasure-trail-art.js';
 
 let c = null, W = 1920;
@@ -170,7 +170,7 @@ export function polarSky(t = 0, { night = false } = {}){
   else { g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('sky.horizon')); }
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   if (night){ aurora(t); const r = rnd(4); c.fillStyle = color('night.star'); for (let i = 0; i < 40; i++){ c.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i)); c.beginPath(); c.arc(r() * W, r() * H * 0.45, 1.5 + r() * 2, 0, TAU); c.fill(); } c.globalAlpha = 1; }
-  else { c.fillStyle = alpha('shade.card', 0.8); for (const [x, y, s] of [[W * 0.15, H * 0.1, 1], [W * 0.6, H * 0.07, 0.8], [W * 0.85, H * 0.18, 0.7]]) for (const [dx, dy, r] of [[0, 0, 50], [50, -18, 60], [104, 0, 46], [52, 14, 52]]){ c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); c.fill(); } }
+  else { c.fillStyle = alpha('shade.card', 0.8); c.beginPath(); for (const [x, y, s] of [[W * 0.15, H * 0.1, 1], [W * 0.6, H * 0.07, 0.8], [W * 0.85, H * 0.18, 0.7]]) for (const [dx, dy, r] of [[0, 0, 50], [50, -18, 60], [104, 0, 46], [52, 14, 52]]){ c.moveTo(x + (dx + r) * s, y + dy * s); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); } c.fill(); }
 }
 /* the northern lights: soft green and teal ribbons that sway */
 export function aurora(t = 0, a = 1){
@@ -189,19 +189,27 @@ export const iceOn = () => ICE_PICS.every(id => aiOn(id));
 function tiled(id, x0, y, h, off = 0){ const im = pic(id), w = h * im.width / im.height, o = ((off % w) + w) % w; for (let x = x0 - o; x < W; x += w) c.drawImage(im, x, y, w + 1, h); }
 /* a painted floe: its top surface from x0 to x1 at y (the picture's flat top sits about a fifth of the way down) */
 function floe(id, x0, x1, y){ const im = pic(id), w = (x1 - x0) * 1.12, h = w * im.height / im.width; c.drawImage(im, (x0 + x1) / 2 - w / 2, y - h * 0.22, w, h); }
+/* a far snowy mountain: a rounded peak, sunlit on its left, blue shade folding down its right, fading into the haze at its foot */
+function mountain(x, base, w, h, night){
+  const [lit, dim, haze] = night ? ['dusk.high', 'dusk.deep', 'sea.shade'] : ['earth.snow', 'sky.bright', 'sky.low'];
+  const body = c.createLinearGradient(x - w * 0.3, base - h, x + w * 0.35, base); body.addColorStop(0, color(lit)); body.addColorStop(1, color(dim));
+  c.fillStyle = body; c.beginPath(); c.moveTo(x - w / 2, base); c.bezierCurveTo(x - w * 0.2, base - h * 0.42, x - w * 0.13, base - h * 0.98, x, base - h); c.bezierCurveTo(x + w * 0.13, base - h * 0.98, x + w * 0.2, base - h * 0.42, x + w / 2, base); c.closePath(); c.fill();
+  c.fillStyle = alpha(night ? 'night.hills' : 'sky.mid', 0.4);
+  c.beginPath(); c.moveTo(x, base - h); c.bezierCurveTo(x + w * 0.02, base - h * 0.7, x - w * 0.07, base - h * 0.6, x + w * 0.02, base - h * 0.4); c.quadraticCurveTo(x + w * 0.08, base - h * 0.2, x, base); c.lineTo(x + w / 2, base); c.bezierCurveTo(x + w * 0.2, base - h * 0.42, x + w * 0.13, base - h * 0.98, x, base - h); c.fill();
+  const foot = c.createLinearGradient(0, base - h * 0.55, 0, base); foot.addColorStop(0, alpha(haze, 0)); foot.addColorStop(1, alpha(haze, 0.9)); c.fillStyle = foot;
+  c.fillRect(x - w / 2, base - h * 0.55, w, h * 0.55);
+}
+const PEAKS = [[0.09, 520, 190], [0.25, 700, 270], [0.58, 560, 200], [0.7, 760, 290], [0.94, 620, 220]];
 export function farIce(y = H * 0.5, { sea = true, night = false } = {}){
-  if (!night && themeOn('winter')){   /* Winter's painted snowy hills along the horizon */
-    drawLayer(c, W, H, 'layer-far@winter', y / H, 0.3, { shift: 0.1, wide: 1.5, tint: color('sky.clear'), amt: 0.3 });
-    /* Winter's snowy pines on the far shore, standing on the middle hills (as the theme's trees do) */
-    for (const [x, h] of [[0.07, 0.11], [0.2, 0.08], [0.74, 0.1], [0.9, 0.13]]){ const foot = ridgeAt('layer-mid@winter', W, H, x * W, y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 }) + H * 0.02; drawPic(c, 'pine-snow', x * W, foot - h * H / 2, h * H); }
-    drawLayer(c, W, H, 'layer-mid@winter', y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 });
-    if (sea && iceOn()){ const sh = 70; tiled('sea-strip', 0, y - 4, H - y + 4); c.fillStyle = color('sky.low'); c.fillRect(0, y - sh * 0.75, W, sh * 0.75); tiled('ice-shelf', 0, y - sh, sh); }
-    else if (sea){ c.fillStyle = color('sea.far'); c.fillRect(0, y, W, H - y); }
-    return;
+  c.save(); c.beginPath(); c.rect(0, 0, W, y); c.clip(); for (const [mx, mw, mh] of PEAKS) mountain(W * mx, y, mw, mh, night); c.restore();
+  if (themeOn('winter')){   /* Winter's painted snowy hills along the horizon, dusky blue at night */
+    const [tint, amt] = night ? ['dusk.deep', 0.75] : ['sky.clear', 0.3];
+    drawLayer(c, W, H, 'layer-far@winter', y / H, 0.2, { shift: 0.1, wide: 1.5, tint: color(tint), amt });
+    if (!night) for (const [x, h] of [[0.07, 0.4], [0.2, 0.3], [0.74, 0.36], [0.9, 0.46]]) pine(x * W, ridgeAt('layer-mid@winter', W, H, x * W, y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 }) + H * 0.02, h);
+    drawLayer(c, W, H, 'layer-mid@winter', y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5, ...night && { tint: color('dusk.high'), amt: 0.6 } });
+    if (sea && iceOn() && !night){ const sh = 70; tiled('sea-strip', 0, y - 4, H - y + 4); c.fillStyle = color('sky.low'); c.fillRect(0, y - sh * 0.75, W, sh * 0.75); tiled('ice-shelf', 0, y - sh, sh); return; }
   }
-  c.fillStyle = color(night ? 'sky.low' : 'shade.card'); c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 6;
-  for (const [mx, mw, mh] of [[0.1, 300, 220], [0.32, 420, 300], [0.62, 360, 240], [0.88, 420, 280]]){ const x = W * mx; c.beginPath(); c.moveTo(x - mw / 2, y); c.lineTo(x - mw * 0.1, y - mh); c.lineTo(x + mw * 0.08, y - mh * 0.9); c.lineTo(x + mw / 2, y); c.closePath(); c.fill(); c.stroke(); }
-  if (sea){ c.fillStyle = color('sea.far'); c.fillRect(0, y, W, H - y); }
+  if (sea){ c.fillStyle = color(night ? 'sea.shade' : 'sea.far'); c.fillRect(0, y, W, H - y); }
 }
 /* a sheet of ice: a flat top at y, a blue edge below */
 export function iceSheet(x0, x1, y, depth = 60){
@@ -221,9 +229,29 @@ function snowGround(y = H * 0.52){
   c.fillStyle = color('shade.card'); c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * 0.3, y - 30, W * 0.7, y + 30, W, y - 10); c.lineTo(W, H); c.lineTo(0, H); c.fill();
   c.fillStyle = alpha('sky.low', 0.7); const r = rnd(9); for (let i = 0; i < 30; i++){ c.beginPath(); c.ellipse(r() * W, y + 40 + r() * (H - y), 30 + r() * 40, 6, 0, 0, TAU); c.fill(); }
 }
-function snowHill(x, base, w, h, col = 'shade.card'){ c.fillStyle = color(col); c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 6; c.beginPath(); c.moveTo(x - w / 2, base); c.quadraticCurveTo(x, base - h * 2, x + w / 2, base); c.closePath(); c.fill(); c.stroke(); }
-function pine(x, base, s){ c.save(); c.translate(x, base); c.scale(s, s); c.fillStyle = color('earth.bark'); c.fillRect(-12, -40, 24, 40);
-  for (const [w, y] of [[110, -40], [86, -110], [60, -170]]){ c.fillStyle = color('meadow.deep'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.moveTo(-w, y); c.lineTo(0, y - 110); c.lineTo(w, y); c.closePath(); c.fill(); c.stroke(); c.fillStyle = color('earth.snow'); c.beginPath(); c.moveTo(-w * 0.5, y - 55); c.lineTo(0, y - 110); c.lineTo(w * 0.5, y - 55); c.quadraticCurveTo(0, y - 70, -w * 0.5, y - 55); c.fill(); } c.restore(); }
+function snowHill(x, base, w, h){
+  const g = c.createLinearGradient(x - w * 0.2, base - h, x + w * 0.25, base); g.addColorStop(0, color('earth.snow')); g.addColorStop(1, color('sky.low'));
+  c.fillStyle = g; c.beginPath(); c.moveTo(x - w / 2, base); c.quadraticCurveTo(x, base - h * 2, x + w / 2, base); c.closePath(); c.fill();
+}
+/* a mound of blown snow: flat on the ground, steeper on one side, blue in its shade */
+function drift(x, base, w, h){
+  shadow(x + w * 0.05, base + 2, w * 0.46);
+  const g = c.createLinearGradient(x - w * 0.2, base - h, x + w * 0.2, base); g.addColorStop(0.3, color('earth.snow')); g.addColorStop(1, color('sky.mid'));
+  c.fillStyle = g; c.strokeStyle = alpha('sky.high', 0.9); c.lineWidth = 5; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(x - w / 2, base); c.bezierCurveTo(x - w * 0.34, base - h * 0.1, x - w * 0.3, base - h * 0.75, x - w * 0.16, base - h * 0.8); c.bezierCurveTo(x - w * 0.08, base - h * 0.84, x - w * 0.04, base - h, x + w * 0.08, base - h);
+  c.bezierCurveTo(x + w * 0.24, base - h, x + w * 0.26, base - h * 0.2, x + w / 2, base); c.closePath(); c.fill(); c.stroke();
+}
+/* the one snowy pine, near and far: three soft rounded tiers, lit from the left, snow lying on each */
+function pine(x, base, s){
+  c.save(); c.translate(x, base); c.scale(s, s); c.fillStyle = color('earth.bark'); c.fillRect(-13, -46, 26, 46);
+  const tier = (w, y, h, wave) => { c.beginPath(); c.moveTo(-w, y); c.quadraticCurveTo(-w * 0.35, y - h * 0.45, -10, y - h); c.quadraticCurveTo(0, y - h - 10, 10, y - h); c.quadraticCurveTo(w * 0.35, y - h * 0.45, w, y);
+    for (let k = 0; k < 4; k++) c.quadraticCurveTo(w - w * (k + 0.5) / 2, y + wave, w - w * (k + 1) / 2, y); c.closePath(); };
+  for (const [w, y, h] of [[108, -36, 130], [84, -112, 120], [58, -184, 106]]){
+    const g = c.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, color('meadow.leaf')); g.addColorStop(1, color('meadow.shade')); c.fillStyle = g; tier(w, y, h, 22); c.fill();
+    c.fillStyle = color('earth.snow'); tier(w * 0.62, y - h * 0.42, h * 0.58, 16); c.fill();
+  }
+  c.restore();
+}
 export function igloo(x, base, s, { open = 0, glow: gl = 0, prints: pr = false } = {}){
   c.save(); c.translate(x, base); c.scale(s / 300, s / 300); c.lineJoin = 'round';
   if (gl > 0) glow(0, -120, 300, GOLD, 0.35 * gl);
@@ -260,7 +288,7 @@ export function meetHare(t, k){
   pine(W * 0.08, H * 0.62, 0.9); pine(W * 0.92, H * 0.6, 1.1);
   const up = smooth((k - 0.5) / 0.7), hop = k > 1.4 ? Math.abs(Math.sin(t * 5)) : 0;
   c.save(); c.beginPath(); c.rect(0, 0, W, H * 0.74); c.clip(); hare(W * 0.5, H * 0.74 + (1 - up) * 300, 300, { pose: k > 1.4 ? 'cheer' : 'stand', face: k > 1.4 ? 'happy' : 'smile', bob: hop }); c.restore();
-  c.fillStyle = color('shade.card'); c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 6; fluffy(W * 0.5, H * 0.76, 230, 50, 18, 14, 3); c.fill(); c.stroke();
+  drift(W * 0.5, H * 0.79, 520, 100);
   prints(W * 0.6, H * 0.85, W * 0.95, H * 0.8, 6);
 }
 export function meetWalrus(t, k){
@@ -292,11 +320,11 @@ export function party(t, k, { friend = 'hare' } = {}){
 }
 
 /* ---------- the choice places (each draws its two or three ways; the cards go over them) ---------- */
-export const WAY2 = [0.28, 0.72], WAY3 = [0.2, 0.5, 0.8];
+export const WAY2 = [0.3, 0.72], WAY3 = [0.29, 0.55, 0.81];
 export function crossroads(t, { lit = [0, 0] } = {}){
   polarSky(t); farIce(H * 0.5, { sea: false });
   /* left: the snowy hills and pines; right: the icy shore and the sea */
-  snowHill(W * 0.2, H * 0.62, 1000, 230); pine(W * 0.12, H * 0.64, 0.9); pine(W * 0.3, H * 0.66, 0.7);
+  snowHill(W * 0.2, H * 0.62, 1000, 230); pine(W * 0.045, H * 0.64, 0.8); pine(W * 0.43, H * 0.64, 0.6);
   c.fillStyle = color('sea.far'); c.beginPath(); c.moveTo(W * 0.55, H * 0.56); c.lineTo(W, H * 0.52); c.lineTo(W, H * 0.7); c.lineTo(W * 0.62, H * 0.68); c.closePath(); c.fill();
   snowGround(H * 0.62);
   iceSheet(W * 0.7, W * 0.86, H * 0.58, 40); iceSheet(W * 0.86, W * 0.99, H * 0.55, 34);
@@ -306,7 +334,7 @@ export function crossroads(t, { lit = [0, 0] } = {}){
 export function hilltop(t, { lit = [0, 0] } = {}){
   polarSky(t); farIce(H * 0.58, { sea: false }); snowGround(H * 0.6);
   pine(W * 0.05, H * 0.66, 1); pine(W * 0.95, H * 0.66, 1.1);
-  sled(W * WAY2[0], H * 0.68, 0.9, { lit: lit[0] }); snowball(W * WAY2[1], H * 0.69, 110, { lit: lit[1] });
+  sled(W * WAY2[0], H * 0.68, 0.9, { lit: lit[0] }); snowball(W * WAY2[1], H * 0.73, 62, { lit: lit[1] });
   hare(W * 0.5, H * 0.68, 200, { pose: 'stand', bob: Math.abs(Math.sin(t * 3)) * 0.3 });
 }
 export function floes(t, { lit = [0, 0] } = {}){
@@ -351,8 +379,14 @@ export function sled(x, base, s, { lit = 0, tilt = 0 } = {}){
 }
 export function snowball(x, base, r, { lit = 0, rot = 0 } = {}){
   if (lit > 0) glow(x, base - r, r * 1.8, GOLD, 0.4 * lit);
-  c.save(); c.translate(x, base - r); c.rotate(rot); c.fillStyle = color('earth.snow'); c.strokeStyle = INK(); c.lineWidth = 7; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = alpha('sky.low', 0.8); for (const [dx, dy, rr2] of [[-0.3, 0.2, 0.2], [0.35, -0.25, 0.14], [0.1, 0.5, 0.12]]){ c.beginPath(); c.arc(dx * r, dy * r, rr2 * r, 0, TAU); c.fill(); } c.restore();
+  shadow(x, base, r * 0.9);
+  c.save(); c.translate(x, base - r); c.lineCap = 'round';
+  const g = c.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05); g.addColorStop(0.35, color('earth.snow')); g.addColorStop(1, color('sky.mid'));
+  c.rotate(rot); c.beginPath(); for (let k = 0; k <= 120; k++){ const a = k / 120 * TAU, q = r * (1 + 0.012 * Math.sin(a * 5) + 0.008 * Math.sin(a * 9 + 1)); c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.rotate(-rot);
+  c.fillStyle = g; c.fill(); c.strokeStyle = INK(); c.lineWidth = 7; c.lineJoin = 'round'; c.stroke();
+  c.rotate(rot); c.strokeStyle = alpha('sky.high', 0.55); c.lineWidth = r * 0.07;      /* the packed layers it has rolled up */
+  for (const [q, a, len] of [[0.72, 0.2, 1.1], [0.72, 2.6, 0.8], [0.72, 4.3, 0.6], [0.42, 1.2, 1.5], [0.42, 4, 1.1]]){ c.beginPath(); c.arc(0, 0, r * q, a, a + len); c.stroke(); }
+  c.restore();
 }
 
 /* ---------- the cards ---------- */
@@ -402,9 +436,7 @@ export function trail(t, k, { d = 1, speed = 520, theme = 'ice' } = {}){
   /* the snow: warm in the sun far off, cool blue toward us */
   const snow = c.createLinearGradient(0, H * 0.6, W * 0.12, H * 1.5); snow.addColorStop(0, color(night ? 'sky.low' : 'earth.snow')); snow.addColorStop(1, color(night ? 'sky.mid' : 'sky.bright'));
   c.fillStyle = snow; c.fillRect(0, H * 0.56, W, H * 0.44);
-  c.fillStyle = alpha('sky.low', night ? 1 : 0.8); c.fillRect(0, TRAIL_Y - 30, W, 80);
-  /* Pip's footprints along the path, scrolling by */
-  c.fillStyle = alpha('sky.mid', 0.9); for (let i = 0; i < 40; i++){ const x = wrap(off(1) + i * 90, 3600) - 300; c.beginPath(); c.ellipse(x, TRAIL_Y + 10 + (i % 2 ? 8 : -8), 7, 11, 0, 0, TAU); c.fill(); }
+  const path = c.createLinearGradient(0, TRAIL_Y - 30, 0, TRAIL_Y + 60); for (const [u, a] of [[0, 0], [0.4, 0.55], [0.7, 0.45], [1, 0]]) path.addColorStop(u, alpha('sky.mid', a)); c.fillStyle = path; c.fillRect(0, TRAIL_Y - 30, W, 90);
   for (let i = 0; i < 12; i++){ const x = wrap(off(1.3) + i * 300, 3600) - 300, y = H * 0.76 + (i % 4) * 50; c.fillStyle = alpha('sky.low', 0.8); c.beginPath(); c.ellipse(x, y, 36, 8, 0, 0, TAU); c.fill(); }
 }
 /* the things at the beats. act 'hop': a crack, a snowdrift, a gap of water, a little wave, a glowing stone; 'duck': an icicle arch (back and front parts);
@@ -413,7 +445,7 @@ export const ARCH_LOW = 170, HIGH = 380;
 export function thing(act, theme, x, base, t, { part = 'all', side = 1, got = false, seed = 0 } = {}){
   c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
   if (act === 'hop'){
-    if (theme === 'snow'){ c.fillStyle = color('earth.snow'); c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 6; fluffy(x, base - 20, 110, 46, 14, 14, seed + 3); c.fill(); c.stroke(); }
+    if (theme === 'snow'){ drift(x, base + 14, 260, 84); }
     else if (theme === 'sea'){ c.fillStyle = color('sea.sunlit'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.moveTo(x - 100, base); c.quadraticCurveTo(x - 20, base - 130, x + 60, base - 60); c.quadraticCurveTo(x + 20, base - 40, x + 100, base); c.closePath(); c.fill(); c.stroke(); }
     else if (theme === 'night'){ glow(x, base - 10, 140, 'meadow.fresh', 0.4); c.fillStyle = color('sky.low'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.ellipse(x, base - 10, 100, 26, 0, 0, TAU); c.fill(); c.stroke(); }
     else if (theme === 'cave'){ c.fillStyle = color('sea.sunlit'); c.strokeStyle = INK(); c.lineWidth = 6; rr(x - 70, base - 90, 140, 90, 14); c.fill(); c.stroke(); }
