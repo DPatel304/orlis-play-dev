@@ -276,10 +276,10 @@ export class Intro {
       c.restore();
     } else view(c);
     if (this.stage === 'out') this._beside(c, W, H, 1);
-    /* the edges: dark, pulsing red with the heartbeat */
+    /* the edges: red with each heartbeat */
     const beat = Math.exp(-(this.t - (this.beatAt ?? -9)) * 4) * (1 - clear * 0.7);
     const vg = c.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(${Math.round(60 + 120 * beat)},0,0,${0.55 + 0.25 * beat})`);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(${Math.round(60 + 120 * beat)},0,0,${0.7 * beat})`);
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
     this._visor(c, W, H);
   }
@@ -326,41 +326,18 @@ export class Intro {
   }
 
   /* The visor: you're inside a helmet - its rim round the edge of the
-     view, the glass's faint curve and gleam, thin HUD brackets in the
-     corners and a heading strip at the top - minimal, but clearly a
-     helmet; and the suit's display - damaged, half its power. */
+     view, the glass's faint curve and gleam; and the suit's health bar. */
   _visor(c, W, H){
     c.save();
-    const hud = this.stage === 'dark' ? 0 : this.stage === 'wake' ? Math.min(1, Math.max(0, (this.st - WAKE * 0.7) / (WAKE * 0.3))) : 1;
-    /* the helmet's rim: dark, rounded, round the whole view */
-    const rim = c.createRadialGradient(W / 2, H / 2, H * 0.62, W / 2, H / 2, W * 0.6);
-    /* (the house style's shade tone, not black: soft, like the inside of a toy helmet) */
-    rim.addColorStop(0, 'rgba(58,51,96,0)'); rim.addColorStop(0.7, 'rgba(58,51,96,.35)'); rim.addColorStop(1, 'rgba(48,42,80,.8)');
+    /* the helmet's rim: pale glass, brighter at the very edge, never dark (the owner's sunlit look) */
+    const rim = c.createRadialGradient(W / 2, H / 2, H * 0.7, W / 2, H / 2, W * 0.6);
+    rim.addColorStop(0, 'rgba(240,248,255,0)'); rim.addColorStop(1, 'rgba(240,248,255,.4)');
     c.fillStyle = rim; c.fillRect(0, 0, W, H);
     c.strokeStyle = 'rgba(230,240,255,.18)'; c.lineWidth = H * 0.008;
     c.beginPath(); c.ellipse(W / 2, H / 2, W * 0.52, H * 0.6, 0, 0, Math.PI * 2); c.stroke();
     /* a gleam across the glass */
     c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = H * 0.05; c.lineCap = 'round';
     c.beginPath(); c.ellipse(W / 2, H * 0.55, W * 0.46, H * 0.52, 0, Math.PI * 1.12, Math.PI * 1.36); c.stroke();
-    /* (coming away, as the camera pulls out: the brackets sliding off to the corners, the strip up off the top) */
-    const away = this.detach || 0;
-    if (hud > 0 && away < 1){
-      c.globalAlpha = hud * (0.75 + 0.05 * Math.sin(this.t * 3)) * (1 - away);
-      c.strokeStyle = '#a2dfe3'; c.lineWidth = Math.max(2, H * 0.003); c.lineCap = 'square';
-      /* corner brackets */
-      const m = H * 0.09, L = H * 0.05;
-      for (const [x0, y0, dx, dy] of [[W * 0.12, m, 1, 1], [W * 0.88, m, -1, 1], [W * 0.12, H - m, 1, -1], [W * 0.88, H - m, -1, -1]]){
-        const x = x0 - dx * away * W * 0.16, y = y0 - dy * away * H * 0.2;
-        c.beginPath(); c.moveTo(x, y + dy * L); c.lineTo(x, y); c.lineTo(x + dx * L, y); c.stroke();
-      }
-      /* a heading strip at the top, ticks sliding as you look round */
-      const look = this._looking(), y0 = H * (0.075 - 0.15 * away), off = (look.pan || 0) * W * 0.25;
-      c.lineWidth = Math.max(1.5, H * 0.002);
-      c.beginPath(); c.moveTo(W * 0.4, y0); c.lineTo(W * 0.6, y0); c.stroke();
-      for (let k = -12; k <= 12; k++){ const x = W / 2 + k * W * 0.015 + (off % (W * 0.015)); if (x < W * 0.4 || x > W * 0.6) continue; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 - H * (k % 4 === 0 ? 0.014 : 0.007)); c.stroke(); }
-      c.fillStyle = '#a2dfe3'; c.beginPath(); c.moveTo(W / 2, y0 + H * 0.006); c.lineTo(W / 2 - H * 0.008, y0 + H * 0.018); c.lineTo(W / 2 + H * 0.008, y0 + H * 0.018); c.fill();
-      c.globalAlpha = 1;
-    }
     /* your health bar, bottom left, once she asks: popping up, filling -
        and stopping short, three-quarters full */
     if (this.vitT != null && !this.detach) this._vitals(c, W, H, this.vitT);
