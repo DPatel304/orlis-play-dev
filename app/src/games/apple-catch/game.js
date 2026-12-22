@@ -271,7 +271,7 @@ class AppleCatch {
 
   /* an apple in child i's lane, at place v: hanging (wiggling) until `drop`, then falling to reach the rim at `at`; dv: its drift (v a second) */
   _apple(kind, v, at, o = {}, i = this.holders()[0]){
-    const b = this.basket(i), n = this.nid++, secs = o.secs || FALL.secs, y0 = o.y0 ?? CANOPY * (0.55 + 0.35 * this.rand());
+    const b = this.basket(i), n = this.nid++, secs = o.secs || FALL.secs, y0 = o.y0 ?? CANOPY * (0.82 + 0.1 * this.rand());      /* (just under the score, the clock and the scenery's apples) */
     const col = kind === 'apple' ? (n % 3 === 2 ? 'thing.orange' : 'thing.scarlet') : 'ui.gold';
     const a = { id: n, seat: i, kind, v, dv: 0, y: y0, y0, at, drop: at - secs, vy: (b.rim - y0) / secs, r: kind === 'big' ? BIG.r : APPLE_R, col, t: 0, state: 'hang', tilt: (this.rand() - 0.5) * 0.6, spin: (this.rand() - 0.5) * 2, ...o };
     a.x = xOfV(a.v, b);

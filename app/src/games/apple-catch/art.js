@@ -102,8 +102,9 @@ export const CANOPY = 0.2;                         /* the canopy's lower edge (s
 export const TOP_UP = 0.1;
 /* (kept for the kit: the old canopy-and-trunks picture's zoom) */
 export const ZOOM = { s: 1.2, top: -0.18 };
-/* the still-hanging apples on the canopy: [x, y (shares of W and H), k (which: its colour and tilt)] */
-const TREE_APPLES = [[0.09, 0.155, 0], [0.2, 0.113, 1], [0.33, 0.152, 2], [0.64, 0.168, 3], [0.8, 0.112, 4], [0.92, 0.153, 5]];      /* (just above the leaves' edge, clear of the score, the goal bar and the clock) */
+/* the still-hanging apples on the canopy: [x, y (shares of W and H), k (which: its colour and tilt)]: high in the leaves, between the score and the clock, above where
+   the falling ones hang, so no two apples ever overlap */
+const TREE_APPLES = [[0.4, 0.05, 0], [0.452, 0.034, 1], [0.6, 0.052, 2], [0.725, 0.036, 3], [0.775, 0.055, 4]];
 /* THE STAMPED ORCHARD (the owner, 2026-12-11: "is it easier to take trees out of the background and instead create a tree asset that we
    'stamp' along the background?", "one or two tree assets that we simply reuse throughout orlis games", "make backgrounds themselves pretty
    minimal"). The sky and its clouds are code; the ground is the shared treeless meadow (the slot 'meadow-backdrop', Pop Party's); the trees
