@@ -12,13 +12,14 @@ import { SEASONS } from '../ui/board-game.js';
 import { crew } from '../ui/crew.js';
 import { LOOK, strong } from './look.js';
 import { makeRenderer, makeCanvas, webglAvailable } from './gl.js';
-import { buildCharacter, poseCharacter, faceTo, disposeCharacter } from './character.js';
+import { PROPORTIONS, buildCharacter, poseCharacter, faceTo, disposeCharacter } from './character.js';
 import { createPolish, POLISH_TIERS, pictureSize, dprOf } from './polish.js';
 import { SUNNY } from './sunny.js';
 
 const PITCH = 0.85, FOV = 36, DIST = 34, ZOOM0 = 58;          /* the angle (about 49 degrees down), the lens, and the distance at zoom 58 */
 export const BOARD3D = { tileR: 0.62, tileTop: 0.2, zoom: ZOOM0, free: [0.145, 0.21, 0.905, 0.94] };   /* a space's radius and the height of its top above the ground; the part of the screen for the board */
 let GL = null;      /* has this machine WebGL? (asked once) */
+const CHIN = PROPORTIONS.head.h * 0.45;
 let LIVE = null;    /* the board on the screen: each round makes a new one, and the last one's WebGL is freed then (a browser allows only a few) */
 const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
 
@@ -102,6 +103,7 @@ export class Board3D {
   }
 
   /* ---------- the Cubos ---------- */
+  /* a kid with `head`: only the head shows (sitting in something), its chin at that height and its face tipped up to the camera */
   _kids(list, t, dt){
     const A = this.A, seen = new Set();
     for (const kd of list){
@@ -112,6 +114,8 @@ export class Board3D {
       /* feet on top of a space, never sunk into it (the owner, 2026-12-15: "cubos feet disappear into the pieces") */
       const onTile = !kd.aloft && (this.dry || []).some(sp => Math.hypot(sp.X - kd.X, sp.Z - kd.Z) < 0.64) ? BOARD3D.tileTop : 0;
       poseCharacter(k.R, LOOK, { X: kd.X, Z: -kd.Z, t: jump ? 0.4 : t + kd.seat, pose, air: this.groundY(kd.X, kd.Z) + 0.02 + onTile + (kd.air || 0), scale: kd.scale || 1.2, turn: kd.turn }, dt, kd.lean);
+      const { m, root } = k.R, only = kd.head != null; for (const part of ['body', 'armL', 'armR', 'legL', 'legR']) m[part].visible = !only;
+      m.head.rotation.x = only ? 0.6 : 0; if (only) root.position.y = kd.head - (m.head.position.y - CHIN) * root.scale.y;
     }
     for (const [seat, k] of [...this.kids]) if (!seen.has(seat)){ A.scene.remove(k.R.root); disposeCharacter(k.R); this.kids.delete(seat); }
   }

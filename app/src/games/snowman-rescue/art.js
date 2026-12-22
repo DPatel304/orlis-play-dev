@@ -4,7 +4,7 @@
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' own Cubos.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body, head } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -259,15 +259,19 @@ export function space(c, kind, x, y, r, { lit = 0, target = false, t = 0 } = {})
 }
 
 /* ================= the team, the die, the way cards ================= */
-/* where the team stands round its space, by how many they are: [x, towards the viewer] in board units, the child whose turn it is first (in front and bigger) */
-export const TEAM = [[], [[0, 0.1]], [[0.42, 0.2], [-0.5, 0]], [[0, 0.35], [-0.85, 0], [0.85, 0]], [[0, 0.35], [-0.85, 0], [0.85, 0], [-0.42, -0.5]]];
-/* the team, everyone's own Cubo together on a space (or walking to the next), the one whose turn it is leaning as they lean. looks: theirs, that one first; go: they are walking */
-export function team(c, x, y, s, looks, { go = false, lean = 0, t = 0, pose = 'stand' } = {}){
-  looks.map((look, k) => ({ look, k, at: TEAM[looks.length][k] })).sort((a, b) => a.at[1] - b.at[1]).forEach(({ look, k, at }) => {
-    c.save(); c.translate(x + at[0] * 118 * s, y + at[1] * 70 * s);
-    c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(0, 0, 40 * s, 11 * s, 0, 0, TAU); c.fill();
-    if (!k) c.rotate(lean * 0.25); body(c, 0, 0, (k ? 118 : 150) * s, look, t + k * 0.3, go ? 'stomp' : pose); c.restore();
-  });
+/* the team on a space: the one whose turn it is (looks[0]) walks in front, leaning as they lean, and pulls the others in a little sleigh, just their heads out. side: 1 right, -1 left */
+export function team(c, x, y, s, looks, { walks = false, side = 1, lean = 0, t = 0, pose = 'stand' } = {}){
+  const [me, ...rest] = looks, W = 150, n = rest.length;
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
+  c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(-side * 78, 4, 88, 14, 0, 0, TAU); c.ellipse(side * 72, 4, 44, 11, 0, 0, TAU); c.fill();
+  c.save(); c.scale(side, 1); c.translate(-78, 0);
+  c.strokeStyle = color('earth.bark'); c.lineWidth = 6; c.beginPath(); c.moveTo(W / 2, -34); c.lineTo(132, -48); c.stroke();
+  for (const [col, w] of [['shade.ink', 15], ['thing.scarlet', 8]]){ c.strokeStyle = color(col); c.lineWidth = w; c.beginPath(); c.moveTo(-W / 2, 0); c.lineTo(W / 2 - 4, 0); c.quadraticCurveTo(W / 2 + 22, 0, W / 2 + 18, -24); c.stroke(); }
+  c.restore();
+  rest.forEach((look, k) => head(c, -side * 78 + (n === 1 ? 0 : n === 2 ? [32, -32][k] : [44, -44, 0][k]) * side, k === 2 ? -126 : -92, n === 1 ? 36 : 31, look, t + k * 0.4));
+  c.fillStyle = color('room.wood'); c.strokeStyle = INK(); c.lineWidth = 5; rr(c, -side * 78 - W / 2, -56, W, 50, 12); c.fill(); c.stroke();
+  c.fillStyle = color(SNOW); rr(c, -side * 78 - W / 2 - 5, -62, W + 10, 17, 8); c.fill(); c.stroke();
+  c.translate(side * 72, 4); c.rotate(lean * 0.25); body(c, 0, 0, 146, me, t, walks ? 'stomp' : pose); c.restore();
 }
 /* the snowflake die: a round-cornered ice hexagon; face 1-3 shows that many snowflakes, 'sun' the sun; null shows a spinning blur of both */
 export function die(c, x, y, r, face, { spin = 0, glowK = 1 } = {}){

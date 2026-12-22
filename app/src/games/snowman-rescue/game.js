@@ -107,7 +107,7 @@ class SnowmanRescue {
     this.t = 0; this.idle = 0; this.over = false; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.b = new Board();
     this.turn = -1; this.active = 0; this.phase = 'roll'; this.pt = 0; this.face = null; this.hops = 0; this.dir = 0; this.fill = [0, 0]; this.helped = 0; this.leaning = 0;
-    this.from = 0; this.hopK = 0; this.landed = null; this.fly = []; this.sunShown = 0; this.sunFrom = 0;
+    this.from = 0; this.hopK = 0; this.side = 1; this.landed = null; this.fly = []; this.sunShown = 0; this.sunFrom = 0;
     this.waveShare = each(() => 0); this.waveTurns = each(() => 0); this.puffT = -9;
     this.endT = 0; this.scene = 'board'; this.fade = null; this.splash = -9; this.lostThing = null; this.lostAt = -9;
     this.cardMove = 'jump'; this.cardUntil = 3; this.leanShown = false; this.rolls = 0;
@@ -319,10 +319,10 @@ class SnowmanRescue {
       const x = f.from.x + (to.x - f.from.x) * k, y = f.from.y + (to.y - f.from.y) * k - Math.sin(k * Math.PI) * 180 * u; piece(c, f.kind, x, y, 84 * u * (1 - 0.3 * k), {}); }
     if (choosing) for (const d of [1, -1]) hopPath(c, (i) => spaceAt(B, i), u, n, b.at, this.hops, d, 0.9);
     /* the team: on its space, or walking along the board */
-    let sp = spaceAt(B, b.at), go = false;
-    if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f }; go = true; }
+    let sp = spaceAt(B, b.at);
+    if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f }; if (Math.abs(z.x - a.x) > 1) this.side = Math.sign(z.x - a.x); }
     const seats = this._seats(), looks = [this.active, ...seats.filter(s => s !== this.active)].map(lookOf);
-    team(c, sp.x, sp.y, u, looks, { go, t, lean: choosing ? this.leaning : 0, pose: this.phase === 'land' && this.landed.put.length ? 'cheer' : 'stand' });
+    team(c, sp.x, sp.y, u, looks, { walks: this.phase === 'hop' && !old, side: this.side, t, lean: choosing ? this.leaning : 0, pose: this.phase === 'land' && this.landed.put.length ? 'cheer' : 'stand' });
     if (this.phase === 'land' && this.landed && this.landed.kind === 'puddle' && !old){ const k = clamp((this.t - this.splash) / 0.8, 0, 1), p = spaceAt(B, b.at); c.save(); c.globalAlpha *= 1 - k; c.fillStyle = color('sea.sunlit'); c.strokeStyle = color('shade.ink'); c.lineWidth = 4 * u; for (let q = 0; q < 8; q++){ const a = Math.PI * (1.05 + q * 0.12), d = (60 + k * 90) * u; c.beginPath(); c.ellipse(p.x + Math.cos(a) * d, p.y - 30 * u + Math.sin(a) * d * 0.9, 10 * u, 16 * u, a + Math.PI / 2, 0, Math.PI * 2); c.fill(); c.stroke(); } c.restore(); }
     if (this.phase === 'again' && !old) snowfall(c, W, H, t, 60, 1 - this.pt / AGAIN_SECS);
   }

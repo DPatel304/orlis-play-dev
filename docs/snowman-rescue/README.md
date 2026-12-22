@@ -3,7 +3,7 @@
 **Status:** built, in LABS (Settings > Testing > Test games). The owner approved the mock-ups ("Looks great!! The snowman pieces need to be more obvious and visible"); the four mock-up questions took the recommended answers. Decision [0125](../decisions/0125-snowman-rescue-can-melt-and-has-no-clock.md). Code: `app/src/games/snowman-rescue/game.js` (rules and play), `art.js` (all the drawing), tests `app/test/snowman-rescue.test.mjs`.
 
 ## 1. Name and pitch
-**Snowman Rescue.** The village's snowman has to be built before the sun gets high. The team walks together round a snowy square board, one child's turn at a time: jump to roll the snowflake die, lean to choose which way round to go, and land on a snowman part to add it. Big ball, middle ball, head, carrot nose, coal eyes, scarf, hat. Finish it before the sun reaches noon and the snowman comes alive and dances with everyone; if the sun gets there first, it melts into a happy puddle with a "blub" and the game starts again straight away.
+**Snowman Rescue.** The village's snowman has to be built before the sun gets high. The team goes together, one child pulling the others in a sleigh, round a snowy square board, one child's turn at a time: jump to roll the snowflake die, lean to choose which way round to go, and land on a snowman part to add it. Big ball, middle ball, head, carrot nose, coal eyes, scarf, hat. Finish it before the sun reaches noon and the snowman comes alive and dances with everyone; if the sun gets there first, it melts into a happy puddle with a "blub" and the game starts again straight away.
 
 **Where the idea came from (0116):** roll-and-move family board games and the race-the-clock co-op board games for little children. What makes ours different: it is played with the whole body (jump to roll, lean to steer, wave together), everyone is on one team against a friendly sun, no reading or counting is needed, and every setback is a joke. The name, the snowman, the sun, the board and all the art are new.
 
@@ -18,7 +18,7 @@ New art: the board on a snowy village square, the snowman in its seven parts (an
 ## 4. The board (as built)
 18 spaces round a square board (six along the back and front, five down each side; the shared board look, 0216; an oval until 2026-12-22), the snowman's spot in the middle, the sun on the shell's meter at the right side (five steps to noon; gold, then rose when noon is near).
 
-The game opens in 3D (`view3d.js`, on the shared `kit3d/board-game-3d.js`; the owner, 2026-12-22: "I think this game needs to be 3d as well"). The Cubos walk from space to space as one team (the owner, 2026-12-22: "cubo in the sled looks weird", "or have cubo just walk"; until then they rode a sledge). **V** switches to the 2D look, and a machine without WebGL always gets 2D. The die, the way cards and the HUD are the same 2D drawings on top of both.
+The game opens in 3D (`view3d.js`, on the shared `kit3d/board-game-3d.js`; the owner, 2026-12-22: "I think this game needs to be 3d as well"). The child whose turn it is walks in front and pulls the others in a little sleigh, just their heads showing; a child alone pulls an empty one (the owner picked this on 2026-12-22 from four mock-ups, after "cubo in the sled looks weird" about everyone standing on a sledge). The sleigh turns the way the team goes. **V** switches to the 2D look, and a machine without WebGL always gets 2D. The die, the way cards and the HUD are the same 2D drawings on top of both.
 
 | Space | How many | What it does |
 |---|---|---|
@@ -39,7 +39,7 @@ still to come as a soft pale shape that fills in, the next one gold; Pip's Way H
 place of the small camera window, and the sun on the standard right meter in place of its own track along the top.
 
 ## 5. A turn
-1. **Whose turn:** the die appears on their side of the loop, and their own Cubo stands in front of the others, bigger, and leans as they lean.
+1. **Whose turn:** the die appears on their side of the loop, and their own Cubo stands in front, pulling the sleigh, and leans as they lean.
 2. **Jump to roll:** anyone may jump (the first jump rolls; every jump scores a star for the jumper). The snowflake die bursts up over the child whose turn it is. Faces: 1, 2, 3, 1, 2, 3 snowflakes (hop that many) and five **suns** (the sun climbs a step and the sledge still hops one space, so a turn is never wasted).
 3. **Lean to choose:** only the child whose turn it is (if they cannot be seen, the team's average lean). A round card at each side of the snowman, in the open middle, shows the piece that way lands on, with a dotted hop path on the board. Leaning holds a gold ring round the card for 1 s, then the sledge hops there. After 3 s the card toward the needed part bounces; from 7 s it fills by itself.
 4. **Land:** the part flies into place on the snowman with a pop, or the cloud or puddle plays out.

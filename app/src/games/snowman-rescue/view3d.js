@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { SEASONS, ringSpots } from '../../../kit/index.js';
 import { Board3D, BOARD3D, road3D, spaces3D, Parts, shapes, strong, painted, model } from '../../../kit/3d.js';
-import { PART_OF, BALLS, TEAM } from './art.js';
+import { PART_OF, BALLS } from './art.js';
 
 const GAP = 1.9, FRONT = 11, TAU = Math.PI * 2;
 const KINDS = Object.keys(PART_OF);
@@ -54,10 +54,18 @@ const ON_HIM = {
   scarf: (p) => scarf(p, 0.098, NECK),
   hat: (p) => hat(p, 0.105, BALL_Y[2] + HEAD_R * 0.78, 0.1)
 };
+/* the sleigh the others ride in, pulled the way of +x: runners, a wooden box with a snowy rim, two ropes */
+function sleigh(p){
+  for (const z of [-0.42, 0.42]){ p.add(shapes.rbox(1.2, 0.07, 0.09, 0.03), strong('thing.scarlet'), { y: 0.05, z }); p.add(shapes.torus(0.17, 0.04, 8, 14, Math.PI * 0.6), strong('thing.scarlet'), { x: 0.6, y: 0.22, z, rz: -Math.PI / 2 }); }
+  p.add(shapes.rbox(1.24, 0.46, 1.1, 0.12), strong('room.wood'), { y: 0.44 }); p.add(shapes.rbox(1.3, 0.12, 1.16, 0.05), SNOW, { y: 0.64 }); p.add(shapes.rbox(1.06, 0.06, 0.9, 0.02), COAL, { y: 0.69 });
+  for (const d of [-1, 1]) p.add(shapes.cyl(0.022, 0.022, 0.6, 6), strong('earth.bark'), { x: 0.88, y: 0.46, z: d * 0.17, rz: Math.PI / 2 - 0.12, ry: d * 0.12 });
+}
+/* where the heads sit in it, by how many the team is: [x, towards the viewer, chin height, size] */
+const SEATS = [[], [], [[0, 0.02, 0.86, 1.35]], [[0.31, 0.05, 0.86, 1.15], [-0.31, 0.05, 0.86, 1.15]], [[0.31, 0.2, 0.86, 1.1], [-0.31, 0.2, 0.86, 1.1], [0, -0.32, 1, 1.1]]];
 const built = (paint) => { const p = new Parts(); paint(p); return p.build(); };
 
 export class SnowView3D extends Board3D {
-  constructor(spaces){ super('winter'); this.spaces = spaces; this.far = this.fit(SPOTS); this.cam = { ...this.far }; }
+  constructor(spaces){ super('winter'); this.spaces = spaces; this.far = this.fit(SPOTS); this.cam = { ...this.far }; this.way = 0.2;   /* the way the team faces: 0 right, a quarter turn on is towards the viewer */ }
   /* the screen point over space i (for the 2D game's sparkles and the dotted way) */
   spot(i, h = 0.2){ const p = at(i), [x, y] = this.P(p.X, p.Z, h); return { x, y }; }
 
@@ -87,6 +95,7 @@ export class SnowView3D extends Board3D {
     this.man = new THREE.Group(); this.man.position.set(MAN.X, 0, MAN.Z); this.man.scale.setScalar(MAN.s); world.add(this.man);
     this.parts = KINDS.map(k => { const m = new THREE.Mesh(built(ON_HIM[k]), this.paint); m.castShadow = true; this.man.add(m); return m; });
     this.arms = [-1, 1].map(d => { const g = built((p) => { p.add(shapes.cyl(0.012, 0.016, 0.24, 8), strong('earth.bark'), { y: 0.12 }); for (const q of [-0.6, 0.6]) p.add(shapes.cyl(0.007, 0.01, 0.08, 6), strong('earth.bark'), { x: -Math.sin(q) * 0.035, y: 0.24, rz: q }); }), m = new THREE.Mesh(g, this.paint); m.position.set(d * BALLS[1] * 0.85, BALL_Y[1], 0); m.castShadow = true; this.man.add(m); return m; });
+    this.sleigh = add(built(sleigh), this.paint);
     this.melt = add(new THREE.CylinderGeometry(1, 1.04, 0.05, 48), lam('sea.sunlit'), MAN.X, 0.03, MAN.Z);
   }
   /* the basket is a Blender model: put in as soon as it has loaded */
@@ -117,10 +126,15 @@ export class SnowView3D extends Board3D {
         m.position.set(a.X + (b.X - a.X) * k, a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * 1.8, a.Z + (b.Z - a.Z) * k); }
       else if (lost >= 0) m.position.set(MAN.X + lost * 3, MAN.s * 0.8 + Math.sin(lost * Math.PI) * 1.2 - lost * 2.6, MAN.Z + 0.6);
     });
-    /* the team, everyone's own Cubo, walking together; the one whose turn it is in front and bigger */
-    const walks = to !== i0, spots = TEAM[sc.kids.length];
+    /* the team: the one whose turn it is walks in front and pulls the others in the sleigh; it swings round to the way they go */
+    const walks = to !== i0, hx = b.X - a.X, want2 = hx > 0.1 ? 0.2 : hx < -0.1 ? Math.PI - 0.2 : b.Z > a.Z ? Math.PI / 2 : -Math.PI / 2;
+    if (walks) this.way += Math.atan2(Math.sin(want2 - this.way), Math.cos(want2 - this.way)) * Math.min(1, dt * 9);
+    const cx = Math.cos(this.way), cz = Math.sin(this.way), S = { X: X - cx * 0.62, Z: Z - cz * 0.62 };
+    this.sleigh.visible = !sc.end; this.sleigh.position.set(S.X, BOARD3D.tileTop, S.Z); this.sleigh.rotation.y = -this.way;
+    const seats = SEATS[sc.kids.length];
     if (sc.end === 'melt') sc.kids = [];
-    else sc.kids = sc.kids.map((kd, k) => sc.end ? { ...kd, X: [-2.3, 2.3, -3.6, 3.6][k], Z: MAN.Z + 1, scale: 1.7, pose: 'cheer' }
-      : { ...kd, X: X + spots[k][0], Z: Z + spots[k][1], scale: k ? 1.05 : 1.35, lean: lean * 2.5, turn: walks ? Math.PI + Math.sign(b.X - a.X) * 0.7 : Math.PI, pose: walks ? 'run' : !k && Math.abs(lean) > 0.1 ? 'lean' : 'stand' });
+    else sc.kids = sc.kids.map((kd, k) => sc.end ? { ...kd, X: [-1.7, 1.7, -2.85, 2.85][k], Z: MAN.Z + (k < 2 ? 1 : 0.6), scale: 1.45, pose: 'cheer' }
+      : k ? { ...kd, X: S.X + seats[k - 1][0], Z: S.Z + seats[k - 1][1], head: seats[k - 1][2], scale: seats[k - 1][3], turn: Math.PI + cx * 0.2, aloft: true }
+      : { ...kd, X: X + cx * 0.6, Z: Z + cz * 0.6 + 0.08, scale: 1.35, lean: lean * 2.5, turn: Math.PI + cx * (walks ? 0.7 : 0.3), pose: walks ? 'run' : Math.abs(lean) > 0.1 ? 'lean' : 'stand' });
   }
 }
