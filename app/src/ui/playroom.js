@@ -131,12 +131,13 @@ export function toySprite(name){
   const cv = sprite(`pf|${name}|${u}${im ? '|' + chosen(art[0]) : ''}`, w, h, (g) => { g.save(); g.translate(ox, oy); g.scale(u, u); paint({ g, u }); g.restore(); });
   return cv && { cv, ox, oy, u, w, h };
 }
-/* the calm version of a picture (0161: busy scenes calm down; Tiny Dash's room first): its colours a third less strong and a soft pale wash over
-   it, so the far scenery sits back and the track, the obstacles and the runners read first. g is the picture's own canvas (transparent kept). */
+/* the calm version of a picture (0161: busy scenes calm down; Tiny Dash's room first): its colours a little less strong and a thin pale wash over
+   it, then the room's warm sunlight, flat (0208: calm, but never washed out), so the far scenery sits back and the track, the obstacles and the runners read first. g is the picture's own canvas (transparent kept). */
 export function calmOver(g, w, h){
   g.save();
-  g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.35; g.fillStyle = color('shade.paper'); g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.24; g.fillStyle = color('zone.rugWall'); g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.12; g.fillStyle = color('shade.paper'); g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.12; g.fillStyle = color('zone.rugWall'); g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.45; g.fillStyle = color('sky.sunGlow'); g.fillRect(0, 0, w, h);
   g.restore();
   /* (the saturation pass paints where the picture was empty too: keep only the picture's own pixels) */
 }

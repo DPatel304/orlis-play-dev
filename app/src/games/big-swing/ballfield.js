@@ -123,7 +123,7 @@ function summerSky(c, v, hy, shift, wrap){
 function hills(c, v){
   const { W, H } = v, h = horizon(v), hy = Math.max(-H, Math.min(H * 1.2, h.y)), shift = -h.turn * v.f;
   if (hy >= H) return;
-  for (const [id, low, tall, k] of [['layer-far', 0.05, 0.12, 0.97], ['layer-mid', 0.12, 0.13, 0.95]]) drawLayer(c, W, H, id, hy / H + low, tall, { shift: -(shift * k) / (H * tall * 12), wide: 1.5 });
+  for (const [id, low, tall, k, lit] of [['layer-far', 0.05, 0.12, 0.97, 0.15], ['layer-mid', 0.12, 0.13, 0.95, 0.55]]) drawLayer(c, W, H, id, hy / H + low, tall, { shift: -(shift * k) / (H * tall * 12), wide: 1.5, lit });
 }
 
 const SPRING_FAR = 0.24, SPRING_MID = 0.13;   /* the far and middle strips' heights (screen heights): lower than a 2D game's, the stadium's horizon is far away */
@@ -155,23 +155,25 @@ function trees(c, v){
   for (const [a, R, h, wide] of TREES){ const p = project(v, [Math.sin(a) * R, 0, Math.cos(a) * R]); if (p) drawPic(c, treeAt('tree-green', wide), p.x, p.y - h * p.s * 0.47, h * p.s); }
 }
 /* past: draws what is beyond the fence (a home run's ball), so the fence stands in front of it */
+/* the ground in the sun: a colour lit toward the horizon and deeper toward us */
+const sunlitGround = (c, v, far, near) => { const y = horizon(v).y, g = c.createLinearGradient(v.W * 0.35, y, v.W * 0.65, Math.max(v.H, y + v.H * 0.6)); g.addColorStop(0, far); g.addColorStop(1, near); return g; };
 export function field(c, v, { dusk = 0, t = 0, reveal = false, past = null } = {}){
-  const { W } = v;
+  const { W } = v, grass = sunlitGround(c, v, color('meadow.lawn'), color('meadow.fresh', 'shade'));
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence, the hills' own green so it runs on into them */
-  fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && (summerOn() || themeOn('spring')) ? 'meadow.grass' : 'meadow.lawn'));
+  fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && (summerOn() || themeOn('spring')) ? 'meadow.fresh' : 'meadow.lawn'));
   if (!(dusk > 0.5) && summerOn()) hills(c, v);
   if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
   trees(c, v);
-  fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.grass'));
+  fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], grass);
   /* mowing stripes: wedges fanning out from home */
-  for (let k = -6; k < 6; k += 2){ const a0 = k * 0.12, a1 = a0 + 0.12; fill(c, v, [[0, 0, 0], [Math.sin(a0) * FENCE, 0, Math.cos(a0) * FENCE], [Math.sin(a1) * FENCE, 0, Math.cos(a1) * FENCE]], alpha('meadow.lawn', 0.55)); }
+  for (let k = -6; k < 6; k += 2){ const a0 = k * 0.12, a1 = a0 + 0.12; fill(c, v, [[0, 0, 0], [Math.sin(a0) * FENCE, 0, Math.cos(a0) * FENCE], [Math.sin(a1) * FENCE, 0, Math.cos(a1) * FENCE]], alpha('meadow.sunlit', 0.22)); }
   /* the infield dirt (an arc round the mound) and the grass square inside the bases: rounded corners, and a soft paler rim where dirt meets grass */
-  const dirt = [[0, 0, -3.5], [D + 3, 0, D - 3], ...arcPts(27, FOUL + 0.06, -FOUL - 0.06, 18, 0, 0.5), [-D - 3, 0, D - 3]], g = 1.6, sand = color('earth.sand'), rim = alpha('earth.path', 0.7);
+  const dirt = [[0, 0, -3.5], [D + 3, 0, D - 3], ...arcPts(27, FOUL + 0.06, -FOUL - 0.06, 18, 0, 0.5), [-D - 3, 0, D - 3]], g = 1.6, sand = sunlitGround(c, v, color('earth.path'), color('earth.sand')), rim = alpha('earth.path', 0.7);
   const infield = [rounded(dirt, 3), arcPts(3.8, 0, TAU, 40)];
   for (const pts of infield) soft(c, v, pts, sand, rim, 0.9);
   for (const pts of infield) fill(c, v, pts, sand);      /* (over the rims where the two meet) */
-  soft(c, v, rounded([[0, 0, g], [D - g, 0, D], [0, 0, 2 * D - g], [-D + g, 0, D]], 2.6), color('meadow.grass'), rim, 0.7);
+  soft(c, v, rounded([[0, 0, g], [D - g, 0, D], [0, 0, 2 * D - g], [-D + g, 0, D]], 2.6), grass, rim, 0.7);
   soft(c, v, arcPts(2.8, 0, TAU, 40, 0, MOUND_Z), sand, rim, 0.6);
   /* the foul lines and the bases */
   const lw = Math.max(1.5, v.f * 0.0016);

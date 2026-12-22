@@ -191,7 +191,7 @@ function tiled(id, x0, y, h, off = 0){ const im = pic(id), w = h * im.width / im
 function floe(id, x0, x1, y){ const im = pic(id), w = (x1 - x0) * 1.12, h = w * im.height / im.width; c.drawImage(im, (x0 + x1) / 2 - w / 2, y - h * 0.22, w, h); }
 export function farIce(y = H * 0.5, { sea = true, night = false } = {}){
   if (!night && themeOn('winter')){   /* Winter's painted snowy hills along the horizon */
-    drawLayer(c, W, H, 'layer-far@winter', y / H, 0.3, { shift: 0.1, wide: 1.5, tint: color('sky.mid'), amt: 0.3 });
+    drawLayer(c, W, H, 'layer-far@winter', y / H, 0.3, { shift: 0.1, wide: 1.5, tint: color('sky.clear'), amt: 0.3 });
     /* Winter's snowy pines on the far shore, standing on the middle hills (as the theme's trees do) */
     for (const [x, h] of [[0.07, 0.11], [0.2, 0.08], [0.74, 0.1], [0.9, 0.13]]){ const foot = ridgeAt('layer-mid@winter', W, H, x * W, y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 }) + H * 0.02; drawPic(c, 'pine-snow', x * W, foot - h * H / 2, h * H); }
     drawLayer(c, W, H, 'layer-mid@winter', y / H + 0.01, 0.16, { shift: 0.55, wide: 1.5 });
@@ -399,7 +399,9 @@ export function trail(t, k, { d = 1, speed = 520, theme = 'ice' } = {}){
   if (theme === 'sea'){ farIce(H * 0.44); water(H * 0.5, t + k, 1); return; }
   farIce(H * 0.48, { sea: theme === 'ice', night });
   for (let i = 0; i < 6; i++){ const x = wrap(off(0.5) + i * 480, 2880) - 300; if (theme === 'snow') { snowHill(x, H * 0.56, 520, 80); if (i % 2) pine(x + 120, H * 0.58, 0.6); } else if (i % 3 === 0) iceSheet(x - 120, x + 120, H * 0.53, 30); }
-  c.fillStyle = color(night ? 'sky.low' : 'shade.card'); c.fillRect(0, H * 0.56, W, H * 0.44);
+  /* the snow: warm in the sun far off, cool blue toward us */
+  const snow = c.createLinearGradient(0, H * 0.6, W * 0.12, H * 1.5); snow.addColorStop(0, color(night ? 'sky.low' : 'earth.snow')); snow.addColorStop(1, color(night ? 'sky.mid' : 'sky.bright'));
+  c.fillStyle = snow; c.fillRect(0, H * 0.56, W, H * 0.44);
   c.fillStyle = alpha('sky.low', night ? 1 : 0.8); c.fillRect(0, TRAIL_Y - 30, W, 80);
   /* Pip's footprints along the path, scrolling by */
   c.fillStyle = alpha('sky.mid', 0.9); for (let i = 0; i < 40; i++){ const x = wrap(off(1) + i * 90, 3600) - 300; c.beginPath(); c.ellipse(x, TRAIL_Y + 10 + (i % 2 ? 8 : -8), 7, 11, 0, 0, TAU); c.fill(); }

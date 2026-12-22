@@ -60,6 +60,23 @@ export function litCloud(im){
   clouds.set(im, g ? cv : im);
   return clouds.get(im);
 }
+const sunnies = new Map();
+/* a painted piece of land that slides by or repeats (a strip of hills, a tile of grass), so its light can't be laid across the screen: brought `amt` of the way to a sunny green
+   (or `tone`), with the lit edge along its ridge (`edge`, a share of its height). Made once a picture and kept */
+export function sunny(im, amt = 0.5, { edge = 0, tone = DAYLIGHT.tone[0] } = {}){
+  const key = `${amt}|${edge}|${tone}`; let mine = sunnies.get(im); if (!mine) sunnies.set(im, mine = {});
+  if (mine[key]) return mine[key];
+  const [cv, rim] = [0, 1].map(() => newCanvas(im.width, im.height)), [g, r] = [cv, rim].map(v => v && v.getContext && v.getContext('2d'));
+  if (!g || !r) return mine[key] = im;
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = alpha(tone, amt); g.fillRect(0, 0, im.width, im.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+  for (const [k, a] of edge ? [[1, 0.22], [0.45, 0.25], [0.12, 0.5]] : []){      /* the picture less itself moved down: a band along its top */
+    r.globalCompositeOperation = 'copy'; r.drawImage(im, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = alpha(DAYLIGHT.edge, a); r.fillRect(0, 0, im.width, im.height);
+    r.globalCompositeOperation = 'destination-out'; r.drawImage(im, 0, edge * k * im.height);
+    g.globalCompositeOperation = 'source-atop'; g.drawImage(rim, 0, 0);
+  }
+  return mine[key] = cv;
+}
 const nights = new Map();
 /* a day-painted picture under the moon: its colours turned toward the night's violet, a pale light on its top. Made once a picture and kept */
 export function moonlit(im){
