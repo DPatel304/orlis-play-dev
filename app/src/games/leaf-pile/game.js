@@ -38,8 +38,9 @@ export const drawPile = (c, W, H, k) => LeafPile.prototype._pile.call({ ready: f
 export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_END;
 /* the AI tree: where its foot stands (screen fractions: on the near meadow of the autumn backdrop) and how tall it is (in 900ths of the screen's height) */
 export const TREE_AT = { x: 0.22, y: 0.83 }, TREE_TALL = 500;
-/* the Autumn theme's far trees here ([x, h, sink, flip], ui/themes.js): right of the big tree */
-export const AUTUMN_TREES = [[0.45, 0.13, 0.03, true], [0.6, 0.18, 0.035, false], [0.74, 0.22, 0.03, true], [0.87, 0.16, 0.04, false], [0.97, 0.2, 0.035, true]];
+/* the Autumn theme's far trees here ([x, h, sink, flip], ui/themes.js): either side of the big tree, a little way back over the hill, none touching another (the owner, 2026-12-21: "6 more trees") */
+export const AUTUMN_TREES = [[0.035, 0.15, 0.055, false], [0.1, 0.11, 0.05, true], [0.37, 0.12, 0.05, false], [0.44, 0.16, 0.055, true], [0.51, 0.11, 0.05, false], [0.585, 0.15, 0.05, true],
+  [0.665, 0.18, 0.055, false], [0.74, 0.12, 0.05, true], [0.815, 0.17, 0.05, false], [0.89, 0.13, 0.055, true], [0.965, 0.18, 0.05, false]];
 /* the pile is one pile for the whole game. Its size follows how many leaves are in it: GROW leaves make it about two thirds of its biggest, and it is
    still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
 export const GROW = 70, PILE_FLOOR = 0.14, PILE_BY = 60;
@@ -513,8 +514,8 @@ class LeafPile {
     const U = H / 900;
     /* the AI art pilot (the art slots, ui/art-slots.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
     /* the shared Autumn theme first (the owner, 2026-12-11), its trees kept clear of the big one on the left */
-    if (drawTheme(c, W, H, 'autumn', { t: this.t, trees: AUTUMN_TREES })){ /* drawn */ }
-    else this.scene.drawBack(c, W, H);
+    const painted = drawTheme(c, W, H, 'autumn', { t: this.t, trees: AUTUMN_TREES });
+    if (!painted) this.scene.drawBack(c, W, H);
     /* the big tree (it shakes in the leaf shower) */
     const tp = pic('autumn-tree');
     if (tp){
@@ -533,7 +534,7 @@ class LeafPile {
     for (const L of sorted) if (!L.air && L.y >= PILE.y) this._drawLeaf(c, L, W, H, U);
     const q = this.sq;
     if (q) this._squirrel(c, W, H, U, q);
-    this.scene.drawFront(c, W, H);
+    this.scene.drawFront(c, W, H, painted);
     for (const L of this.leaves) if (L.air) this._drawLeaf(c, L, W, H, U);
     /* the big burst of JUMP IN! (its first moments: leaves thrown high; the ones that stay are the real ones above) */
     if (this.burstAge < 1.5){
