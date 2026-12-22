@@ -27,8 +27,8 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
 
 ## The Game Brief (as built now)
 - **Type:** a batting game with no clock (`endless`), 2D kit with a small perspective world (`kit2d/ballfield.js`). **Moods:** move, versus.
-- **Players:** 1 to 4. One child bats at a time: three balls a turn, then the next child (seat order, left to right), three turns each, 9 balls each. With three or four batting, turns of two balls (still three turns, 6 balls each), shorter pauses between balls, and waiting children can swing along from the bench (a gold sparkle when they would have hit; not scored) (0142).
-  The others wait on a bench (bottom right), cheering every hit, a "Next" tag over who is up next.
+- **Players:** 1 to 4. One child bats at a time: three balls a turn, then the next child (seat order, left to right), three turns each, 9 balls each. With three or four batting, turns of two balls (still three turns, 6 balls each), and shorter pauses between balls (0142).
+  Only the batter is on the screen: the waiting bench, its "Next" tag and the swing-along are gone (the owner, 2026-12-21: "it's distracting"). A new batter pops in, in their own colour.
 - **Move:** swing only (the `sweep` card; River Row's stroke reading in the child's own shoulder widths). No new detector.
 - **Score:** each child's LONGEST hit in metres; the longest wins (a tie is -1). Timing and power decide the distance: quality = timing x (0.6 + 0.4 x power)
   (`qualityOf`, `powerOf`, `distanceOf`), plus or minus up to 6 m of luck. Power (the owner said yes to it on 2026-12-09) is 60% the hands' fastest sideways speed
@@ -63,7 +63,7 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 - `app/src/games/big-swing/game.js`: the game (turns, wind-up, pitch, hit, flight, fielders, camera, scoring, `tally()`, `winner()`).
 - `app/src/games/big-swing/ballfield.js`: the park as a perspective world (sky, hills, field, diamond, fence, bunting, trees) and the fielders.
 - `app/src/games/big-swing/animal-team.js`: the painted bear cubs that pitch and field (2026-12-21, in place of the drawn bear and bunnies of look B).
-- `app/src/games/big-swing/ballpark.js`: Lobbo (no longer used in the game), the bat and batter, balls, ring, bench, "Next" tag, fireworks (and the first build's painted backdrop, still used by the cover).
+- `app/src/games/big-swing/ballpark.js`: Lobbo (no longer used in the game), the bat and batter, balls, ring, fireworks (and the first build's painted backdrop, still used by the cover).
 - `app/src/ui/avatar-art.js`: the bat-holding poses. `app/src/ui/covers.js`, `menu.js`, `games/index.js` (`LABS`).
 - `app/test/big-swing.test.mjs`; the rig's player and probe (`tools/playtest/rig.mjs`, `tools/playtest.mjs`); `app/tools/big-swing-stills.mjs`.
 - In the app: Settings > Testing > Test games > Big Swing.
@@ -77,7 +77,7 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 - No pacing check: the game has no clock (0129).
 
 ## Not checked yet
-- Not played on the real TV with a real camera: whether children waiting on the bench through three turns stay happy (with four children a turn comes round
+- Not played on the real TV with a real camera: whether children waiting through three turns stay happy (with four children a turn comes round
   about every 75 s); how the moving camera feels on a big screen; whether the distance flag is read by the youngest.
 - The sounds have not been heard together.
 
