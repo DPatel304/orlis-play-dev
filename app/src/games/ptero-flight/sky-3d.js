@@ -101,7 +101,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   const app = (p, parts, o) => { const g = parts.build(); p.append(g, o); g.dispose(); };
   const canvasTex = (w, h, paint) => { const c = makeCanvas(w, h); const g = c && c.getContext && c.getContext('2d'); if (!g) return null; paint(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; S.texs.add(t); return t; };
 
-  const picTex = (im, repeat = false) => { if (!im) return null; const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.needsUpdate = true; S.texs.add(t); return t; };
+  const picTex = (im, repeat = false) => { if (!im) return null; const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = THREE.RepeatWrapping; /* (sideways only: wrapped up and down too, the hills' bottom edge showed as a thin line across the sky) */ t.needsUpdate = true; S.texs.add(t); return t; };
   /* ---------- the scene, made once with the renderer ---------- */
   function buildScene(){
     const scene = new THREE.Scene();
