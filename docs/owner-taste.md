@@ -34,6 +34,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - A bar or a number that means nothing in that game: "the progress bar doesn't make sense for apple catch, please remove it" (2026-12-11); Glow Beats lost its goal bar, hint words, captions and rating words (2026-12-08) and its move card.
 - Scores during play: "remove the scores during the game ... so people don't find out until the end who really won" (now 0088).
 - Things that crowd the screen: Cubo along the bottom of Keep It Up came out ("hands only", PR 206). Pop Party too: "We should not see cubo in this level" (2026-12-21, 0203). Ready Set GO alone on screen: "all you see is ready set go".
+- Things on screen with no clear use: Stack It High's gold height line, "Whats the point of the line?" (2026-12-21, 0204). It went; the cheers stayed.
 - Rules piled on: Cubo's Board Game went from golden sunflowers and spaces to "the most eggs wins" (PRs 220, 239). Start with the simplest rule that works.
 
 **Feel**

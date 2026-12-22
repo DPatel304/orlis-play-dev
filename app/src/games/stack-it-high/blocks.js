@@ -25,18 +25,18 @@ export const CEILING = 0.24;
 
 /* The shapes. w, h: the size in picture heights (a cube is about a sixth of the screen); rect: a plain box (it can be turned on its
    side); hole: the radius of an arch's doorway; col: its paint (palette names, never raw colours). Blocks are the four object colours
-   (orange, teal, cocoa, scarlet: 0078, 0111), never a touch or player colour. */
+   (orange, teal, scarlet: 0078, 0111; no brown, 0204), never a touch or player colour. */
 export const SHAPES = {
   cube:   { w: 0.167, h: 0.167, rect: true, col: 'thing.teal' },
   plank:  { w: 0.50, h: 0.075, rect: true, col: 'thing.orange' },
   pillar: { w: 0.085, h: 0.22, rect: true, col: 'thing.scarlet' },
   roof:   { w: 0.30, h: 0.15, col: 'thing.scarlet' },
-  arch:   { w: 0.30, h: 0.17, hole: 0.075, col: 'thing.cocoa' },
+  arch:   { w: 0.30, h: 0.17, hole: 0.075, col: 'thing.orange' },
   dome:   { w: 0.26, h: 0.13, col: 'thing.teal' }
 };
 export const SHAPE_NAMES = Object.keys(SHAPES);
 /* the paints a block may wear: the one of its shape most of the time, another now and then so a heap is not one colour each */
-export const PAINTS = ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet'];
+export const PAINTS = ['thing.orange', 'thing.teal', 'thing.scarlet'];
 /* the white patterns on a block's face (simple, so a child can tell one block from another by it) */
 export const MARKS = ['stripes', 'dots', 'stars', 'band'];
 

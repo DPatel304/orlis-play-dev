@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock, LINE, lineY } from '../src/games/stack-it-high/game.js';
+import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock, CHEERS } from '../src/games/stack-it-high/game.js';
 import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING } from '../src/games/stack-it-high/blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
@@ -43,20 +43,20 @@ test('the game has no rocket, no towers and no goal: a sandbox with a 90 s round
   assert.ok(g.over, 'the round is over at 90 s');
 });
 
-test('every block colour is a thing (object) colour (0111): no touch colour, no player colour, no purple; the arch stays cocoa', () => {
+test('every block colour is a thing (object) colour (0111): no touch colour, no player colour, no purple; no brown (0204)', () => {
   const all = [...Object.values(SHAPES).map(s => s.col), ...PAINTS];
   for (const col of all){
     const [g, n] = col.split('.');
     assert.equal(g, 'thing', col + ' is an object colour');
     assert.ok(PALETTE.thing[n], col + ' is a palette name');
   }
-  assert.deepEqual(PAINTS, ['thing.orange', 'thing.teal', 'thing.cocoa', 'thing.scarlet']);
-  assert.equal(SHAPES.arch.col, 'thing.cocoa');
+  assert.deepEqual(PAINTS, ['thing.orange', 'thing.teal', 'thing.scarlet']);
+  assert.ok(!all.includes('thing.cocoa'));
   /* every block a round makes, in every paint and with every pattern */
   const g = start(1);
   const seen = new Set(), marks = new Set();
   for (let i = 0; i < 300; i++){ g.spawnT = 0; g.step(DT, W, H); for (const b of g.blocks){ seen.add(b.col); marks.add(b.mark); } g.yard.blocks.length = 0; g.bag = []; }
-  for (const col of seen) assert.match(col, /^thing\.(orange|teal|cocoa|scarlet)$/, 'a block in ' + col);
+  for (const col of seen) assert.match(col, /^thing\.(orange|teal|scarlet)$/, 'a block in ' + col);
   for (const m of marks) assert.ok(MARKS.includes(m), 'a known pattern: ' + m);
 });
 
@@ -66,7 +66,7 @@ test('the blocks are big, painted in palette colours, and there are six shapes',
   for (const [k, s] of Object.entries(SHAPES)){ const [g, n] = s.col.split('.'); assert.ok(PALETTE[g] && PALETTE[g][n], `${k}: ${s.col} is a palette name`); }
   assert.ok(SHAPES.plank.w > 2.5 * SHAPES.cube.w, 'a long plank');
   /* a block of every shape can be painted */
-  const calls = []; const c = new Proxy({}, { get: (_, k) => (...a) => { calls.push(k); }, set: () => true });
+  const calls = []; const c = new Proxy({}, { get: (_, k) => (...a) => { calls.push(k); return { addColorStop(){} }; }, set: () => true });
   for (const k of SHAPE_NAMES) for (const m of MARKS) drawBlock(c, 100, 100, k, SHAPES[k].w * H, SHAPES[k].h * H, 0, SHAPES[k].col, m);
   assert.ok(calls.includes('fill'));
 });
@@ -444,20 +444,18 @@ test('little hands: a hand counts as on a block a little way off its side (the p
   assert.ok(NEAR >= 0.08, 'NEAR ' + NEAR);
 });
 
-test('a height line to build to: it starts 3 blocks up, cheers and moves up when a building reaches it, and stays under the ceiling (the playtest, 2026-12-16)', () => {
-  assert.deepEqual(LINE.goals, [3, 4, 5]);
-  for (const n of LINE.goals) assert.ok(lineY(n) > CEILING && lineY(n) < GROUND, 'line ' + n + ' is in the sky, under the ceiling');
+test('3, 4 and 5 blocks tall each get one cheer, and no line crosses the sky (0204)', () => {
+  assert.deepEqual(CHEERS, [3, 4, 5]);
   const h = start(1);
-  assert.equal(h.goal, 0);
+  const said = []; h.moment.say = (text) => said.push(text);
   const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : /Gradient|Pattern/.test(k) ? () => ({ addColorStop(){} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   h.draw(ctx, W, H);
   for (let n = 0; n < 3; n++){
     const b = stand(h, 'cube', 1.5); h.yard.lift(b, 0); h.hold[0] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, vx: 0, vy: 0 };
     b.from = { X: 1.5, Y: 0.8 }; b.X = 0.5; b.Y = 0.2; b.state = 'held';
     h.yard.drop(b); h.hold[0] = null; run(h, 4);
-    if (n === 1) assert.equal(h.goal, 0, 'two tall is not there yet');
+    if (n === 1) assert.deepEqual(said, [], 'two tall is not there yet');
   }
-  assert.equal(h.peak, 3); assert.equal(h.goal, 1, 'reached: the line moves up to 4');
+  assert.equal(h.peak, 3); assert.deepEqual(said, ['3 blocks tall!']);
   h.draw(ctx, W, H);
-  h.goal = LINE.goals.length; h.draw(ctx, W, H);
 });
