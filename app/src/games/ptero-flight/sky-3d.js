@@ -110,7 +110,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     S = { scene, lit: litMaterial(look), geos: new Set(), mats: new Set(), texs: new Set(), chunks: new Map(), free: [], queue: [], FOG, FOG0: FOG.clone() };
     S.mats.add(S.lit);
     /* the trees and the clouds catch more of the sun than the land (their models' own colours are a step darker) */
-    S.leafy = litMaterial(look); S.leafy.color.setRGB(1.3, 1.45, 1.15); S.fluffy = litMaterial(look); S.fluffy.color.setRGB(1.2, 1.2, 1.25); S.mats.add(S.leafy).add(S.fluffy);
+    S.leafy = litMaterial(look); S.leafy.color.setRGB(1.3, 1.45, 1.15); S.fluffy = litMaterial(look); S.fluffy.color.setRGB(1.2, 1.2, 1.25); S.rough = litMaterial({ ...look, gloss: 0 }); S.mats.add(S.leafy).add(S.fluffy).add(S.rough);
     buildSky(); buildLights(); buildWater(); buildChunks(); buildInstanced(); buildPterry(); buildThings();
     applyTier(true);
   }
@@ -372,7 +372,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
     S.lists = new Map([...S.trees, ...S.herd].map(m => [m, []])); [...S.trees, ...S.herd].forEach(m => { if (m.castShadow) twinFor(m); });
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true, mat: S.fluffy });
-    const sm = new THREE.MeshStandardMaterial({ color: tint('shade.light', 0.1), emissive: tint('shade.light', 0.1), emissiveIntensity: 0.35, roughness: 1, transparent: true, opacity: 0.85 }); S.mats.add(sm);
+    const sm = new THREE.MeshStandardMaterial({ color: col('earth.snow'), emissive: tint('shade.light', 0.1), emissiveIntensity: 0.35, roughness: 1 }); S.mats.add(sm);
     const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
     S.smoke = instanced(sp, 36, { mat: sm });
     /* the lava in a crater: a dark crust round the edge, molten orange inside it and a hot yellow heart, each a little higher, so it reads as a
@@ -498,7 +498,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
   /* ---------- the wonders, the rings and fruit, the soft clouds ---------- */
   /* the eight wonders of the game (games/ptero-flight.js WONDERS, in that order), big enough to spot from high up (the volcano wonder stays brown in Outer World: mint on the green land was too hard to spot, PR 160's check) */
   const WONDER_GEOS = [
-    (p) => { CY(p, 5, 28, 30, tint('fur.brown', 0.05), { y: 15 }, 16); CY(p, 5.2, 7, 4, tint('fur.charcoal', 0.15), { y: 29 }, 16); for (const a of [0.4, 2.2, 4.1]) p.add(shapes.capsule(0.7, 14, 2, 6), col('toy.orange'), { x: Math.cos(a) * 9, y: 22, z: Math.sin(a) * 9, rx: Math.sin(a) * 0.75, rz: -Math.cos(a) * 0.75 }); },
+    (p) => { const g = volcanoGeo(); p.append(g, {}); g.dispose(); },
     (p) => app(p, longneckGeo('dino.lilac'), { sx: 2.2, sy: 2.2, sz: 2.2 }),
     (p) => { p.add(shapes.torus(7, 2.2, 6, 16), tint('autumn.hay', 0.05), { y: 1.5, rx: Math.PI / 2 }); Sp(p, 6, tint('autumn.straw', 0.1), { y: 0.5, sy: 0.3 }); for (let k = 0; k < 4; k++){ const a = k / 4 * TAU; Sp(p, 2.6, k % 2 ? tint('toy.orange', 0.2) : col('earth.snow'), { x: Math.cos(a) * 2.6, y: 3.2, z: Math.sin(a) * 2.6, sy: 1.3 }, 12, 9); } },
     (p) => { const b = 'thing.cocoa'; Sp(p, 4, tint(b, 0.15), { y: 9, sx: 1.1, sy: 1.25 }); Sp(p, 3.2, tint('earth.sand', 0.1), { y: 8.5, z: 1.8, sx: 0.8, sy: 1.1 }); Sp(p, 3.6, tint(b, 0.15), { y: 16, z: 2.4, sz: 1.4 }); Sp(p, 0.5, col('shade.ink'), { x: 1.6, y: 17.4, z: 4.4 }, 6, 4); Sp(p, 0.5, col('shade.ink'), { x: -1.6, y: 17.4, z: 4.4 }, 6, 4); for (const s of [-1, 1]){ CY(p, 1.1, 1.3, 6, tint(b, 0.05, 'shade'), { x: s * 2, y: 3 }, 8); p.add(shapes.capsule(0.5, 2.2, 2, 6), tint(b, 0.15), { x: s * 3, y: 11, z: 3, rx: -1 }); } CO(p, 2.4, 11, tint(b, 0.15), { y: 6, z: -7, rx: -Math.PI / 2 - 0.4 }, 10); },
@@ -507,6 +507,23 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     (p) => { for (let k = 0; k < 8; k++) CY(p, 1.0 - k * 0.04, 1.1 - k * 0.04, 5, tint(k % 2 ? 'earth.bark' : 'autumn.amber', 0.1), { x: k * 0.25, y: 2.5 + k * 5, rz: -0.02 }, 7); for (let k = 0; k < 8; k++){ const a = k / 8 * TAU; CO(p, 2, 13, tint('meadow.leaf', 0.05), { x: 2 + Math.cos(a) * 5, y: 40, z: Math.sin(a) * 5, rz: Math.PI / 2 - 0.45, ry: -a, sz: 0.35 }, 5); } for (let k = 0; k < 3; k++) Sp(p, 1.1, tint('thing.cocoa', 0.1), { x: 2 + Math.cos(k * 2) * 1.2, y: 38.5, z: Math.sin(k * 2) * 1.2 }, 8, 6); },
     (p) => { p.add(shapes.rbox(34, 24, 16, 3, 2), tint('autumn.amber', 0.2), { y: 12, z: -9 }); Sp(p, 15, tint('meadow.fresh', 0.1), { y: 24, z: -9, sx: 1.15, sy: 0.18, sz: 0.55 }); CY(p, 14, 14, 0.8, tint('sea.sunlit', 0.05), { y: 0.6, z: 5 }, 20); for (let k = 0; k < 6; k++) Sp(p, 2.2 + (k % 3), col('earth.snow'), { x: (k - 2.5) * 2.2, y: 1.6, z: 1.5 + (k % 2) * 1.5 }, 8, 6); }
   ];
+  /* the volcano wonder: one smooth mountain that flares out into the grass, with worn ridges down its sides, a rusty top and lava running down in three soft streams (it was a plain cone: "looks too fake", 2026-12-22) */
+  function volcanoGeo(){
+    const N = 96, M = 26, pos = [], cl = [], idx = [], c = new THREE.Color(), [grass, rock, rust, dark, lava, hot] = [C.g1, tint('fur.brown'), tint('autumn.rust'), tint('fur.charcoal'), col('toy.orange'), col('toy.yellow')];
+    const RUNS = [[0.5, 0.62], [2.4, 0.45], [4.3, 0.72]];      /* [the way it runs, how far down (0 the rim, 1 the foot)] */
+    for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++){
+      const a = i / N * TAU, s = Math.max(0, (j - 2) / (M - 2)), x = Math.cos(a), z = Math.sin(a);      /* (the first two rings go down into the crater) */
+      const worn = fbm(x * 3.2 + 9, z * 3.2 + s * 1.5, 3) - 0.5, r = (j < 2 ? [3, 4.6][j] : 5.4 + 27 * Math.pow(s, 1.25)) * (1 + worn * 0.55 * Math.sin(Math.min(1, s * 1.3) * Math.PI));
+      const y = j < 2 ? [27.5, 29.5][j] : 31.2 * Math.pow(1 - s, 1.75) + worn * 5 * (1 - s) - s * 0.6;
+      const run = Math.max(...RUNS.map(([w, len]) => { const d = Math.abs(Math.atan2(Math.sin(a - w - Math.sin(s * 7 + w) * 0.12), Math.cos(a - w - Math.sin(s * 7 + w) * 0.12))) * r; return (1 - sstep(0.9, 1.9, d)) * (1 - sstep(len - 0.06, len, s)); }));
+      c.copy(rock).lerp(dark, sstep(0.05, -0.25, worn) * 0.35).lerp(rust, (1 - sstep(0.03, 0.2, s + worn * 0.3)) * 0.7).lerp(grass, sstep(0.52, 0.8, s + worn * 0.5));
+      if (j < 2) c.copy(dark); else c.lerp(_c.copy(hot).lerp(lava, sstep(0, 0.3, s)), run);
+      pos.push(x * r, y, z * r); cl.push(c.r, c.g, c.b);
+      if (j < M){ const q = j * N + i, n = j * N + (i + 1) % N; idx.push(q, n, q + N, n, n + N, q + N); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return g.toNonIndexed();
+  }
   /* each wonder's size: big enough to spot from high up, never taller than about 22, so Pterry (at least 21 over the land, and lower only to find it) never flies into one */
   const WONDER_SIZE = [0.7, 0.75, 2.2, 1.1, 1.2, 1.8, 0.55, 0.9];
   function buildThings(){
@@ -520,7 +537,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     S.wonders = [];
     for (let i = 0; i < 3; i++){
       const g = new THREE.Group(); g.visible = false; S.scene.add(g);
-      const kinds = WONDER_GEOS.map((b) => { const m = mesh(b, { parent: g }); m.visible = false; return m; });
+      const kinds = WONDER_GEOS.map((b, k) => { const m = mesh(b, { parent: g, mat: k ? S.lit : S.rough }); m.visible = false; return m; });
       const fall = new THREE.Mesh(fallGeo, fallMat); fall.position.set(0, 12, -0.6); fall.visible = false; g.add(fall);
       const beamM = glassMaterial(col('sky.sunGlow'), 0.3, { side: THREE.DoubleSide, map: S.beamTex }); S.mats.add(beamM);
       const beamG = new THREE.CylinderGeometry(8, 12, 60, 20, 1, true); S.geos.add(beamG);
@@ -618,7 +635,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     let si = 0, gi = 0;
     for (const v of vs.slice(0, 2)){
       setI(S.glow, gi++, v.x, v.small ? v.top - 0.3 * v.k : v.top - 6, v.z, v.small ? 4.6 * v.k : 10, 0);
-      for (let i = 0; i < 18; i++){ const k = (i / 18 + t * 0.035) % 1, r = (3 + 8 * k) * (0.7 + 0.6 * hash2(i, 3)) * (v.small ? 0.85 * v.k : 1); setI(S.smoke, si++, v.x - 50 * k + (hash2(i, 1) - 0.5) * 14 * k, v.top - 4 * (v.small ? v.k : 1) + 70 * k * (v.small ? 0.85 * v.k : 1) + (hash2(i, 2) - 0.5) * 10 * k, v.z + 20 * k, r * Math.min(1, 0.4 + k * 6), 0); }
+      for (let i = 0; i < 18; i++){ const k = (i / 18 + t * 0.035) % 1, r = (3 + 8 * k) * (0.7 + 0.6 * hash2(i, 3)) * (v.small ? 0.85 * v.k : 1); setI(S.smoke, si++, v.x - 30 * k * k + (hash2(i, 1) - 0.5) * 16 * k, v.top - 4 * (v.small ? v.k : 1) + 46 * k * (v.small ? 0.85 * v.k : 1) + (hash2(i, 2) - 0.5) * 10 * k, v.z + 14 * k, r * Math.min(1, 0.4 + k * 6) * Math.min(1, (1 - k) * 3), 0); }
     }
     S.smoke.count = si; S.smoke.instanceMatrix.needsUpdate = true; S.glow.count = gi; S.glow.instanceMatrix.needsUpdate = true;
     updateAir(view, t, view.head);
@@ -640,7 +657,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
       const top = w.g.position.y + tops[o.kind] * WONDER_SIZE[o.kind] * w.g.scale.y, pg = S.pterry.g.position;
       w.g.position.y -= Math.max(0, top - (pg.y - 2)) * sstep(45, 20, Math.hypot(X - pg.x, Z - pg.z));
       const near = Math.hypot(X - cam.position.x, Z - cam.position.z), k = (o.got ? Math.max(0, 1 - age / 1.0) : rise) * sstep(30, 90, near);
-      w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3)); w.ring.visible = k > 0.02; w.ringM.opacity = 0.9 * k; w.ring.scale.setScalar(1 + 0.06 * Math.sin(t * 4));
+      w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3)); w.ring.visible = k > 0.02; w.ringM.opacity = 0.9 * k; w.ring.scale.setScalar((o.kind === 0 ? 1.35 : 1) + 0.06 * Math.sin(t * 4));
       /* the volcano wonder's smoke and lava sit in its own crater, at its size as it is now (the rim's top is 31 up in the model; they were at a
          fixed 30 up, which floated them 8 above the smaller, scaled wonder as a disc in the sky) */
       if (o.kind === 0){ const k = WONDER_SIZE[0] * Math.max(0.01, pop); vs.unshift({ x: X, z: Z, top: w.g.position.y + 31 * k, small: true, k }); }
