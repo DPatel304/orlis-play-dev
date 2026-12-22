@@ -1,7 +1,7 @@
 /* Stack It High: a building sandbox. Big, heavy painted blocks - a cube, a long plank, a pillar, a roof, an arch, a dome - drop in
    from the sky, one every so often, slowly and with a soft thud and a puff of dust, and rest on the ground or on whatever they
-   land on. Nobody wins and nothing is "finished": build whatever you like, together, on one shared ground. A dashed gold line across the
-   sky shows a height to build to (3, then 4, then 5 blocks tall), so there is always something to aim for (LINE, 0180).
+   land on. Nobody wins and nothing is "finished": build whatever you like, together, on one shared ground. Three, four and five blocks tall
+   each get a cheer (CHEERS, 0204).
 
    A block is too big for one hand. Put both hands on it - one each side - and hold for a moment: it glows in your colour, and
    then it follows the middle of your hands, heavy and smooth, with a little lag and sway. Tilt your hands (one higher than the
@@ -40,12 +40,8 @@ export const FINALE = 15, FINALE_EVERY = 0.75;
    new-height marker: a gold badge with the height pops up on the top block each time the tallest thing gets taller (from 2 blocks), for MARK.life seconds */
 export const LAND = { squash: 0.55, fast: 0.6 };
 export const MARK = { from: 2, life: 1.8 };
-/* the height line (the playtest, 2026-12-16: a sandbox with nothing to aim for went quiet after a minute): a dashed gold line across the sky at
-   LINE.goals[0] blocks tall; when anything stands that tall it cheers and moves up to the next; past the last, the sky is the limit. It is drawn
-   LINE.unit picture heights a block above the ground (about one block's height: a cube is 0.167, a plank 0.075), so the last one stays
-   under the ceiling (blocks.js CEILING). */
-export const LINE = { goals: [3, 4, 5], unit: 0.13 };
-export const lineY = (n) => GROUND - n * LINE.unit;
+/* building this many blocks tall cheers, once each (0204; a gold line across the sky used to show the next one: the owner, 2026-12-21, "Whats the point of the line?") */
+export const CHEERS = [3, 4, 5];
 
 export default {
   id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
@@ -69,8 +65,6 @@ class StackItHigh {
     this.clicks = 0;
     this.stacked = 0;          /* blocks put down, all together */
     this.peak = 0;             /* the most blocks high anything has stood */
-    this.goal = 0;             /* which of LINE.goals the height line is at (LINE.goals.length: all reached) */
-    this.lineT = 0;            /* seconds since the line last moved up (it slides up and flashes) */
     this.moment = new MomentSlot();
     this.spawnT = FIRST; this.spawned = 0; this.bag = [];
     this.t = 0; this.over = false;
@@ -296,24 +290,19 @@ class StackItHigh {
       b.sky = false;
       const tall = this.yard.tallest();
       if (tall > this.peak){
+        const cheer = CHEERS.some(n => n > this.peak && n <= tall);
         this.peak = tall;
         if (tall >= 3 && this._present() < 2) this.say = { icon: 'block', text: `${tall} blocks tall!`, t: 0 };
         if (tall >= 3) sfx.pop?.(0.6 + tall * 0.1);
         if (tall >= MARK.from) this.mark = { id: b.id, n: tall, t: 0 };
-        /* the height line: reached, so it cheers and moves up */
-        let up = false;
-        while (this.goal < LINE.goals.length && tall >= LINE.goals[this.goal]){ this.goal++; up = true; }
-        if (up){
-          this.lineT = 0; sfx.tada?.();
-          this.moment.say(this.goal < LINE.goals.length ? `${tall} blocks tall!` : 'Sky high!', { warn: false });
-        }
+        if (cheer){ sfx.tada?.(); this.moment.say(tall < CHEERS.at(-1) ? `${tall} blocks tall!` : 'Sky high!', { warn: false }); }
       }
     }
   }
   _tidy(dt){
     for (const b of this.blocks) if (b.landT != null){ b.landT += dt; if (b.landT > 0.5) b.landT = null; }
     if (this.mark){ this.mark.t += dt; if (this.mark.t > MARK.life) this.mark = null; }
-    this.lineT += dt; this.moment.step(dt);
+    this.moment.step(dt);
     if (this.sparks) this.sparks.step(dt);
     for (const f of this.fx){ f.age += dt; f.X += f.vx * dt; f.Y += f.vy * dt; f.vx *= Math.pow(0.2, dt); }
     this.fx = this.fx.filter(f => f.age < f.life);
@@ -385,28 +374,7 @@ class StackItHigh {
       c.beginPath(); c.arc(f.X * H, f.Y * H, H * f.r * (1 + f.age * 2.2), 0, 6.2832); c.fill();
     }
     c.globalAlpha = 1;
-    if (!this.cam) this._line(c, W, H);
     if (!fxState.hidden) this._mark(c, H);
-  }
-  /* the height line: a dashed gold line across the sky with a flag showing how many blocks tall to build; it slides up from the last one
-     and flashes when it moves */
-  _line(c, W, H){
-    if (this.goal >= LINE.goals.length) return;
-    const n = LINE.goals[this.goal], from = this.goal ? lineY(LINE.goals[this.goal - 1]) : lineY(n);
-    const u = Math.min(1, this.lineT / 0.8), ease = 1 - (1 - u) * (1 - u), y = (from + (lineY(n) - from) * ease) * H;
-    const flash = this.goal && this.lineT < 1.2 ? 0.5 + 0.5 * Math.sin(this.lineT * 18) : 0;
-    c.save();
-    c.setLineDash([H * 0.03, H * 0.02]); c.lineCap = 'round';
-    c.strokeStyle = alpha('shade.ink', 0.25); c.lineWidth = H * 0.009; c.beginPath(); c.moveTo(0, y + H * 0.003); c.lineTo(W, y + H * 0.003); c.stroke();
-    c.strokeStyle = alpha('ui.gold', 0.75 + 0.25 * flash); c.lineWidth = H * 0.006; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
-    c.setLineDash([]);
-    /* the flag on the left: a gold pennant with the number */
-    const fx = W * 0.05, R = H * 0.035;
-    c.strokeStyle = color('shade.ink'); c.lineWidth = H * 0.005; c.beginPath(); c.moveTo(fx, y); c.lineTo(fx, y - R * 2.6); c.stroke();
-    c.fillStyle = color('ui.gold'); c.beginPath(); c.moveTo(fx, y - R * 2.6); c.lineTo(fx + R * 2.2, y - R * 2); c.lineTo(fx, y - R * 1.3); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = color('shade.ink'); c.font = `900 ${Math.round(R * 0.95)}px ${POP_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(String(n), fx + R * 0.75, y - R * 1.98);
-    c.restore(); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
   }
   /* the new-height marker: a gold badge with the tower's height pops in over its top block (with a burst of gold stars), floats a little and fades */
   _mark(c, H){
@@ -468,33 +436,27 @@ function shuffled(list, rnd){
 }
 
 /* ---------- the painting of a block ---------- */
-/* the outline of a shape, in pixels, middle at (0, 0): wp wide and hp high; the arch's doorway is a second path (even-odd) */
+/* the outline of a shape, in pixels, middle at (0, 0): wp wide and hp high, its corners round like a wooden toy's; the arch's doorway is a second path (even-odd) */
 function shapePath(c, kind, wp, hp, hole){
-  const w = wp / 2, h = hp / 2, r = Math.min(wp, hp) * 0.14;
+  const w = wp / 2, h = hp / 2, r = Math.min(wp, hp) * 0.2;
   c.beginPath();
   if (kind === 'roof'){
-    const ridge = wp * 0.07;
-    c.moveTo(-w, h); c.lineTo(-ridge, -h); c.lineTo(ridge, -h); c.lineTo(w, h); c.closePath();
+    c.moveTo(0, h); c.arcTo(-w, h, 0, -h, r * 0.6); c.arcTo(0, -h * 1.12, w, h, r); c.arcTo(w, h, 0, h, r * 0.6); c.closePath();
   } else if (kind === 'dome'){
-    c.moveTo(-w, h); c.arc(0, h, w, Math.PI, 2 * Math.PI); c.closePath();
+    c.moveTo(0, h); c.arcTo(-w, h, -w, 0, r * 0.4); c.arc(0, h, w, Math.PI * 1.06, Math.PI * 1.94); c.arcTo(w, h, 0, h, r * 0.4); c.closePath();
   } else {
-    c.roundRect(-w, -h, wp, hp, kind === 'arch' ? [r, r, 0, 0] : r);
+    c.roundRect(-w, -h, wp, hp, kind === 'arch' ? [r, r, r * 0.4, r * 0.4] : r);
     if (kind === 'arch'){ const q = hole * (wp / SHAPES.arch.w); c.moveTo(-q, h); c.arc(0, h, q, Math.PI, 2 * Math.PI); c.closePath(); }
   }
 }
 const MARK_ALIAS = { star: 'stars', dot: 'dots', heart: 'stars' };
-/* a painted block: flat colour, a shaded underside and side, a light edge on top, and a little mark. Used by the game and the cover. */
+/* a painted block: its colour, a white pattern, then soft light over both: lit from the top left, a darker rim and foot, and a shine along the top. Used by the game and the cover. */
 export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dots', { glow = null, alphaK = 1 } = {}){
   const s = SHAPES[kind];
   c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha *= alphaK;
-  const base = color(col), shade = color(col, 'shade'), light = color(col, 'light');
   const path = () => { shapePath(c, kind, wp, hp, s.hole); };
   if (glow){ c.save(); c.shadowColor = glow; c.shadowBlur = hp * 0.35 + 18; path(); c.fillStyle = glow; c.fill('evenodd'); c.restore(); }
-  path(); c.fillStyle = base; c.fill('evenodd');
-  c.save(); path(); c.clip('evenodd');
-  c.fillStyle = shade; c.globalAlpha *= 0.55; c.fillRect(wp * 0.22, -hp, wp, hp * 2); c.fillRect(-wp, hp * 0.3, wp * 2, hp);
-  c.globalAlpha = (c.globalAlpha / 0.55) * 0.6; c.fillStyle = light; c.fillRect(-wp * 0.5, -hp * 0.5, wp, Math.max(2, hp * 0.07));
-  c.restore();
+  path(); c.fillStyle = color(col); c.fill('evenodd');
   /* a white pattern on its face: stripes, dots, stars or a band, fewer and larger on a small block (0111) */
   c.save(); path(); c.clip('evenodd');
   c.fillStyle = alpha('earth.snow', 0.88);
@@ -512,10 +474,19 @@ export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dots', { glow
       c.beginPath(); for (let j = 0; j < 10; j++){ const a = -Math.PI / 2 + j * Math.PI / 5, d = j % 2 ? q * 0.45 : q; c.lineTo(x + Math.cos(a) * d, cy + Math.sin(a) * d); } c.closePath(); c.fill();
     }
   } else {
-    const n = Math.max(1, Math.min(5, Math.round(wp / (m * 0.6)))), gap = wp / n, rd = m * (n > 1 ? 0.09 : 0.17), rows = hp > m * 0.9 && kind !== 'roof' ? 2 : 1;
+    const n = Math.max(1, Math.min(5, Math.round(wp / (m * 0.6)))), gap = wp / n, rd = m * (n > 1 ? 0.09 : 0.17), rows = hp > m * 0.9 && kind !== 'roof' && kind !== 'arch' ? 2 : 1;
     for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++){
-      c.beginPath(); c.arc(-wp / 2 + gap * (k + 0.5) + (r ? gap * 0.25 : 0), cy + (rows > 1 ? (r - 0.5) * hp * 0.4 : 0), rd, 0, 6.2832); c.fill();
+      c.beginPath(); c.arc(-wp / 2 + gap * (k + 0.5) + (rows > 1 ? (r - 0.5) * gap * 0.25 : 0), cy + (rows > 1 ? (r - 0.5) * hp * 0.4 : 0), rd, 0, 6.2832); c.fill();
     }
+  }
+  /* the soft light */
+  const rim = m * 0.1, g = c.createLinearGradient(-hp * 0.12, -hp / 2, hp * 0.12, hp / 2);
+  for (const [at, name, a] of [[0, 'earth.snow', 0.3], [0.45, 'earth.snow', 0], [0.55, col, 0], [1, col, 0.75]]) g.addColorStop(at, alpha(name, a, name === col ? 'shade' : undefined));
+  c.fillStyle = g; c.fillRect(-wp, -hp, wp * 2, hp * 2);
+  c.strokeStyle = alpha(col, 0.35, 'shade'); c.lineWidth = rim * 2; path(); c.stroke();
+  if (kind !== 'roof' && kind !== 'dome'){
+    c.strokeStyle = alpha('earth.snow', 0.55); c.lineWidth = m * 0.055; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-wp / 2 + m * 0.24, -hp / 2 + m * 0.14); c.lineTo(-wp / 2 + m * 0.24 + wp * 0.3, -hp / 2 + m * 0.14); c.stroke();
   }
   c.restore();
   c.restore();
