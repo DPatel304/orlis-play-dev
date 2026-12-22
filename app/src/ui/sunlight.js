@@ -60,3 +60,19 @@ export function litCloud(im){
   clouds.set(im, g ? cv : im);
   return clouds.get(im);
 }
+const nights = new Map();
+/* a day-painted picture under the moon: its colours turned toward the night's violet, a pale light on its top. Made once a picture and kept */
+export function moonlit(im){
+  if (nights.has(im)) return nights.get(im);
+  const cv = newCanvas(im.width, im.height), g = cv && cv.getContext && cv.getContext('2d');
+  if (g){
+    const w = im.width, h = im.height;
+    g.drawImage(im, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = color('shade.mid'); g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'color'; g.fillStyle = alpha('night.hills', 0.35); g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
+    lightPic(g, w, h, alpha('shade.light', 0.4), alpha('night.sky', 0.35));
+  }
+  nights.set(im, g ? cv : im);
+  return nights.get(im);
+}

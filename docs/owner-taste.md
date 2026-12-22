@@ -28,6 +28,9 @@ the line here points there. Keep this page short: one line each, no stories.
 - Pieces too small to read: "The snowman pieces need to be more obvious and visible" (Snowman Rescue mock-ups).
 - Too close in: "can we make the boat smaller so that it looks like we can see further ahead? Basically zoom out" (Rapid Riders, 2026-12-21). Leave room to see what is coming.
 
+- A day-lit piece in a night scene: "the sleepy bear cave now looks out of place since it's at night time" (2026-12-22). Draw it `moonlit` (`ui/sunlight.js`).
+- New looks that stray far from today's: bold flat shapes and a painted storybook, "I don't think I like either" (2026-12-22). Improve the look he has instead.
+
 **Play**
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).
 - Too easy or scripted: Tumble Town "too scripted and easy" and "almost too easy to cause so much chaos" (2026-12-09).
@@ -49,6 +52,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
 
 ## He likes
+- Today's painted 2D look with sunlight on it: "Perfect!" (2026-12-22, 0208). A recognizable, versatile look (he named Fortnite, "I don't necessarily want to copy the look") and "I love the look of little big planet" (2026-12-22): handmade, touchable, soft light.
 - Pop Party and Keep It Up: the model for every new game (art bible).
 - 3D when it's done well: "3d looks gorgeous! Let's do it" (Pterry Flight, 0135).
 - The Summer theme: "Summer looks great". The bear cub in the autumn woods (Bop the Bears, 2026-12-17).

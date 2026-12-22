@@ -225,3 +225,4 @@ Date: YYYY-MM-DD
 | 0205 | A second, low and wide tree in 2D and 3D, every other tree in a row (amends the one-tree rule of 2026-12-12) | Accepted |
 | 0206 | Stack It High is a team game: one tower, as tall as you can; it can lean, be saved and topple; the view pans up with it (amends 0180, 0204) | Accepted |
 | 0207 | Big Swing shows only the child who bats: no bench, no "Next" tag, no practice swings (amends 0142) | Accepted |
+| 0208 | The 2D look is today's painted look with sunlight on it: lit hills, trees and clouds, richer colour, moonlit pieces at night (amends the muted background trees) | Accepted |

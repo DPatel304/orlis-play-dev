@@ -44,6 +44,7 @@ export {
 /* ---------- 9. Cubo's move cards (shared with the 3D kit) ---------- */
 /* the art slots (pictures by name, with the code art as the fallback; the Art picker, ?artpick): docs/kit-2d.md, "Art slots" */
 export { SLOTS, FILES, chosen, picksNow, setPick, aiOn, pic, drawPic, treeAt, tinted, drawTinted, recoloured, drawRecoloured } from '../ui/art-slots.js';
+export { moonlit } from '../ui/sunlight.js';
 export { layersOn, drawLayer, ridgeAt } from '../ui/layered-ground.js';
 export { THEMES, themeOn, drawTheme } from '../ui/themes.js';
 export { startTheme, themePieces, THEME_KIT, VIEWS, BASE, BASE_GROUPS, baseFor } from '../ui/theme-starter.js';

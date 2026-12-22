@@ -156,14 +156,14 @@ function opens(id){ const f = chosen(id); if (f) loadOne(f); return false; }
 /* the i-th tree of a row: every other one is the tree's low, wide sister ('autumn-tree-wide', 'tree-green-wide'), so a row does not repeat itself */
 export const treeAt = (id, i) => (i % 2 && aiOn(id + '-wide') ? id + '-wide' : id);
 
-/* draw a picture with its middle at (x, y), h pixels tall; o: { rot, flip (mirror left-right), sx, sy, alpha, w (a width: stretch to it) } */
+/* draw a picture with its middle at (x, y), h pixels tall; o: { rot, flip (mirror left-right), sx, sy, alpha, w (a width: stretch to it), as (a relit copy to paint in its place, ui/sunlight.js) } */
 export function drawPic(c, id, x, y, h, o = {}){
   const im = pic(id); if (!im) return false;
   const w = o.w || h * im.width / im.height;
   if (drawLog.on) drawLog.piece(c, id, x, y, w, h, o);
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
   if (o.alpha != null) c.globalAlpha *= o.alpha;
-  c.drawImage(im, -w / 2, -h / 2, w, h);
+  c.drawImage(o.as || im, -w / 2, -h / 2, w, h);
   c.restore();
   return true;
 }
