@@ -56,7 +56,7 @@ export function scenery(c, W, H, { t = 0, d = 0, reduced = false } = {}){
   c.save();
   /* the shared Spring theme when its pictures are here (the owner, 2026-12-11: "move train should be in spring"): its sky, painted clouds, hills and
      trees, with the track bed laid over its meadow; else the code meadow and clouds */
-  if (drawTheme(c, W, H, 'spring', { t: reduced ? t * 0.3 : t })){
+  if (drawTheme(c, W, H, 'seaside', { t: reduced ? t * 0.3 : t })){
     c.fillStyle = color('earth.sand'); c.globalAlpha = 0.55; c.fillRect(0, rail + 8 * u, W, 34 * u); c.globalAlpha = 1;
   } else {
   const bg = baked(c, 'mt|meadow|' + Math.round(W) + 'x' + Math.round(H), W, H, paintMeadow);

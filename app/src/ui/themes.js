@@ -68,13 +68,22 @@ export const THEMES = {
     trees: [[0.08, 0.2, 0.035, false], [0.33, 0.15, 0.04, true], [0.62, 0.19, 0.035, false], [0.9, 0.17, 0.04, true]]
   }
 };
-/* PLACES: a theme made into a different place for one game, so the Spring games don't all look alike (the owner, 2026-12-21: "All the spring games are
-   start to look too similar"). Drawn by name like a theme: drawTheme(c, W, H, 'orchard'). */
+/* PLACES: a theme's own hills made into a different place for a game, so the Spring games don't all look alike (the owner, 2026-12-21: "All the
+   spring games are start to look too similar"): a sky at its own hour, the hills tinted to match, its own trees, and one or two shared pieces that say
+   where it is. Drawn by name like a theme (drawTheme(c, W, H, 'farm')). tint(col, [far, mid, near]): a palette colour laid over the hills, and how much.
+   props: [slot, x (share of W), foot, height (shares of H), flip], standing on the meadow; 'cottage' is the house front with its roof on. */
+const S = THEMES.spring, tint = (col, amt) => Object.fromEntries(['far', 'mid', 'near'].map((k, i) => [k, [...S[k], col, amt[i]]]));
 const PLACES = {
-  orchard: { ...THEMES.spring, sky: ['fav.sky', 'beach.skyLow'] }   /* Apple Catch: a bright noon */
+  orchard: { ...S, sky: ['fav.sky', 'beach.skyLow'] },
+  farm: { ...S, sky: ['earth.peach', 'sky.sun'], ...tint('touch.sunflower', [0.4, 0.38, 0.2]), trees: [[0.03, 0.2, 0.03, false], [0.56, 0.13, 0.04, true], [0.97, 0.17, 0.035, false]],
+    props: [['cottage', 0.78, 0.72, 0.17], ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => ['fence-panel', 0.07 + k * 0.125, 0.76, 0.081])] },
+  bedtime: { ...S, sky: ['night.sky', 'night.dusk'], clouds: [['moon', 0.14, 0.27, 0.17, 0]], stars: 40, ...tint('night.hills', [0.75, 0.62, 0.5]), haze: ['night.hills', 0.7] },
+  seaside: { ...S, sky: ['beach.sky', 'beach.skyLow'], far: null, mid: ['layer-sea', 0.72, 0.22, 0, 1.2], near: ['layer-near', 0.74, 0.3, 0.3, 1.5], tree: null, trees: [], props: [['boat', 0.2, 0.57, 0.05]] },
+  blossom: { ...S, sky: ['dusk.rose', 'sky.sun'], ...tint('touch.sunflower', [0.22, 0.14, 0.06]), trees: [], props: [['blossom-bush', 0.07, 0.72, 0.17], ['blossom-bush', 0.19, 0.69, 0.1, true], ['blossom-bush', 0.62, 0.69, 0.1], ['blossom-bush', 0.93, 0.73, 0.2, true]] },
+  evening: { ...S, sky: ['dusk.deep', 'earth.peach'], ...tint('dusk.deep', [0.3, 0.3, 0.3]) }
 };
 const themeOf = (name) => THEMES[name] || PLACES[name];
-const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : []);
+const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : [], (th.props || []).map(p => p[0] === 'cottage' ? 'house-front' : p[0]));
 /* the height below which the theme's land is opaque (the first strip's bottom): a sky behind it need not be painted past that */
 export const fullBelow = (name, H) => (themeOf(name).far || themeOf(name).mid)[1] * H;
 export const themeOn = (name) => !!themeOf(name) && needs(themeOf(name)).every(id => aiOn(id));
@@ -82,21 +91,31 @@ export const themeOn = (name) => !!themeOf(name) && needs(themeOf(name)).every(i
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
 export const MUTE = { grey: 0.45, haze: 0.35 };
 const muted = new Map();
-function mutedOf(im){
-  let cv = muted.get(im);
+function mutedOf(im, [haze, amt] = ['sky.horizon', MUTE.haze]){
+  let mine = muted.get(im); if (!mine) muted.set(im, mine = {});
+  let cv = mine[haze];
   if (!cv){
     cv = newCanvas(im.width, im.height); if (!cv) return null;
     const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
     g.drawImage(im, 0, 0);
     g.globalCompositeOperation = 'saturation'; g.globalAlpha = MUTE.grey; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
-    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = MUTE.haze; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = amt; g.fillStyle = color(haze); g.fillRect(0, 0, cv.width, cv.height);
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
-    muted.set(im, cv);
+    mine[haze] = cv;
   }
   return cv;
 }
 const strip = (c, W, H, [id, bottom, h, shift, wide, tint, amt]) => drawLayer(c, W, H, id, bottom, h, { shift, wide, tint: tint && color(tint), amt });
 
+function prop(c, W, H, [id, x, foot, h, flip]){
+  if (id !== 'cottage'){ drawPic(c, id, x * W, (foot - h / 2) * H, h * H, { flip }); return; }
+  const front = pic('house-front'), roof = pic('house-roof'), fh = h * H * 0.6, w = fh * front.width / front.height, X = x * W, eave = foot * H - fh;
+  c.drawImage(front, X - w / 2, eave, w, fh);
+  if (!roof) return;
+  c.save(); c.beginPath(); c.moveTo(X - w * 0.56, eave + fh * 0.04); c.lineTo(X - w * 0.42, eave - h * H * 0.4); c.lineTo(X + w * 0.42, eave - h * H * 0.4); c.lineTo(X + w * 0.56, eave + fh * 0.04); c.closePath(); c.clip();
+  const s = h * H * 0.5; for (let rx = X - w * 0.56; rx < X + w * 0.56; rx += s) c.drawImage(roof, rx, eave - h * H * 0.42, s, s);
+  c.restore();
+}
 export function drawTheme(c, W, H, name, o = {}){
   const th = themeOf(name); if (!th || !themeOn(name)) return false;
   const t = o.t || 0;
@@ -111,6 +130,7 @@ export function drawTheme(c, W, H, name, o = {}){
   }
   /* o.cam(c, near): a 2.5D camera (Pop Party 2.5D): moves the canvas for a layer as near as `near` (0 the sky, 1 the stage) before it is drawn, so the layers slide past each other */
   const at = (near, draw) => { if (!o.cam) return draw(); c.save(); o.cam(c, near); draw(); c.restore(); };
+  if (th.stars) for (let i = 0; i < th.stars; i++){ c.fillStyle = color('night.star'); c.globalAlpha = 0.35 + 0.25 * Math.sin(t + i); c.beginPath(); c.arc((i * 0.618 % 1) * W, (i * 0.377 % 0.5) * H, (1.2 + i % 3) * H / 1080, 0, 7); c.fill(); c.globalAlpha = 1; }
   if (o.clouds !== false) at(0.05, () => { for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h); });
   if (o.strips === false) return true;   /* just the sky and its clouds (a game drawing its own ground) */
   if (th.far) at(0.25, () => strip(c, W, H, th.far));
@@ -119,7 +139,7 @@ export function drawTheme(c, W, H, name, o = {}){
   const trees = (c) => {
     const on = th[th.treesOn || 'mid'], [sid, sb, sh, ss, sw] = on;
     for (const [i, [x, h, sink, flip]] of (o.trees || th.trees).entries()){
-      const id = treeAt(th.tree, i), tree = pic(id), mt = !th.bright && tree && mutedOf(tree);
+      const id = treeAt(th.tree, i), tree = pic(id), mt = !th.bright && tree && mutedOf(tree, th.haze);
       const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
       const foot = ridgeAt(sid, W, H, cx, sb, sh, { shift: ss, wide: sw }) + sink * 0.7 * H;
       if (!mt){ drawPic(c, id, cx, foot - tH / 2, tH, { flip }); continue; }
@@ -132,6 +152,7 @@ export function drawTheme(c, W, H, name, o = {}){
     strip(g, W, H, th.mid);
     strip(g, W, H, th.near);
     if (th.tree && th.bright) trees(g);
+    for (const p of th.props || []) prop(g, W, H, p);
   };
   /* The land does not move (unless a 2.5D camera moves it): painted once at the screen's own pixels and laid down whole (ui/draw-cache.js),
      the clouds above drifting behind it as before. The key holds all that changes the picture: the theme, the size, the trees and which

@@ -12,7 +12,7 @@
    THE VIEW climbs with the tower, so its top stays in reach and the blocks stay the same size (the owner, 2026-12-21: pan, not zoom); the
    spare blocks ride up on clouds at the sides. It pulls back to show it all when the tower topples and at the end.
    First person: the players are their hands, no Cubos (0204). */
-import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot, skyTop, drawPic, clamp } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot, skyTop, drawPic, pic, clamp } from '../../../kit/index.js';
 import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, PAD, TIP_SECS, topH, liftAt, FADE_SECS } from './blocks.js';
 
 /* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
@@ -358,17 +358,23 @@ class StackItHigh {
     const up = this.yard.up;
     /* the meadow slides away below, and there is more sky above it */
     if (up > 0){ c.fillStyle = skyTop(this.scene.p); c.fillRect(0, 0, W, H); }
-    c.save(); c.translate(0, up * H); this.scene.drawBack(c, W, H); c.restore();
+    c.save(); c.translate(0, up * H); this._room(c, W, H, up); c.restore();
     for (const [x, y, h] of SKY) if (up > 0 && y - up < 1.2) drawPic(c, 'cloud-puffy', x * W, (0.1 - y + up) * H, h * H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     const view = (draw) => { c.save(); c.translate(W / 2, H); c.scale(this.z, this.z); c.translate(-this.A * H / 2, (up - 1) * H); draw(); c.restore(); };
     view(() => this._yard(c, H));
-    if (up < 0.12){ c.save(); c.translate(0, up * H); this.scene.drawFront(c, W, H); c.restore(); }
     if (shook) c.restore();
     c.globalAlpha = 1;
     /* carried blocks go under the hand markers, so both hands stay in sight on either side */
     view(() => { for (const b of this.blocks) if (b.held != null) drawPiece(c, b, H, this.t, b.held); });
     this.avatars.drawMitts(c, W, H, this.players);
+  }
+  _room(c, W, H, up){
+    const wall = pic('wall-playroom'), floor = pic('floor-playroom'), fy = H * 0.72, wh = H * 0.72, ww = wh * wall.width / wall.height;
+    for (let x = 0; x < W; x += ww){ c.drawImage(wall, x, 0, ww + 1, wh); if (up > 0) c.drawImage(wall, 0, 0, wall.width, wall.height * 0.5, x, -up * H, ww + 1, up * H + 1); }
+    const f = H * 0.34; for (let y = fy; y < H; y += f) for (let x = 0; x < W; x += f) c.drawImage(floor, x, y, f + 1, f + 1);
+    drawPic(c, 'window-playroom', W * 0.5, H * 0.33, H * 0.42);
+    drawPic(c, 'shelf-toys', W * 0.17, H * 0.6, H * 0.24); drawPic(c, 'playroom-toybox', W * 0.86, H * 0.64, H * 0.2);
   }
   _yard(c, H){
     const y = this.yard, mid = this.A / 2, puff = clamp(y.up / 0.1, 0, 1);

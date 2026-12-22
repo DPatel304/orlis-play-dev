@@ -196,7 +196,7 @@ class SaveTheHarvest {
     const s = Math.min(W / VW, H / VH), ox = (W - VW * s) / 2, oy = (H - VH * s) / 2;
     /* sky and meadow fill the whole screen: the shared Spring theme (the owner, 2026-12-11: "save the harvest can also use the spring theme"),
        with a few far trees clear of the big one; else the code's own (the old orchard picture, its trees painted in, went with 0146) */
-    if (drawTheme(c, W, H, 'spring', { t: this.t, trees: SPRING_TREES })){ /* drawn */ }
+    if (drawTheme(c, W, H, 'farm', { t: this.t })){ /* drawn */ }
     else {
     const stops = [[0, color('sky.high')], [0.3, color('sky.low')], [0.31, color('meadow.lawn')], [1, color('meadow.fresh')]];
     if (!vband(c, 0, 0, W, H, 0, H, stops)){      /* (a gradient over the whole screen: baked once, see ui/draw-cache.js) */

@@ -22,7 +22,7 @@
    only that hand's star - a little one who wobbles still earns one, and can
    keep up with a grown-up. A wobble of the body loses both.
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
-import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, drawTheme, Avatars, aiOn, pic, drawPic } from '../../../kit/index.js';
 
 /* a 90 s short round (0079): dance first (the main move, taught from the start), then a freeze every 10 s or so, and a quicker finale */
 export const ROUND = 90;
@@ -227,7 +227,7 @@ class SleepyBear {
   }
 
   draw(c, W, H){
-    this.scene.drawBack(c, W, H);
+    if (!drawTheme(c, W, H, 'bedtime', { t: this.t })) this.scene.drawBack(c, W, H);
     const shook = this.j.applyShake(c);           /* (the little jolt as the music stops) */
     this._cave(c, W, H);
     this._notes(c, W, H);
@@ -337,7 +337,7 @@ class SleepyBear {
   howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote' }; }
   hud(){
     const moment = this.phase === 'freeze' && this.inPhase < FREEZE_WORD && !this.over ? { text: 'Freeze!', t: this.inPhase, warn: false } : null;   /* (its own sound: the startle) */
-    return { score: this.score, showLives: false, words: this.say, moment };
+    return { nightClock: true, score: this.score, showLives: false, words: this.say, moment };
   }
   /* both hands up is a dance move here; Back on the remote still pauses */
   pausable(){ return false; }

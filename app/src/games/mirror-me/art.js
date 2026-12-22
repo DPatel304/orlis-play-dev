@@ -53,7 +53,7 @@ function paintStage(c, W, H){
   /* behind the stage, the shared Spring theme when its pictures are here (the owner, 2026-12-11: "mirror me should be on spring too"): its sky,
      clouds, hills and trees, scaled so its middle hills meet the stage floor; else the code sky and hills */
   c.save(); c.beginPath(); c.rect(0, 0, W, fy); c.clip();
-  const spring = drawTheme(c, W, fy / 0.86, 'spring');
+  const spring = drawTheme(c, W, fy / 0.86, 'evening');
   c.restore();
   if (!spring){
   const g = c.createLinearGradient(0, 0, 0, fy);
