@@ -37,6 +37,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Things that crowd the screen: Cubo along the bottom of Keep It Up came out ("hands only", PR 206). Pop Party too: "We should not see cubo in this level" (2026-12-21, 0203). Ready Set GO alone on screen: "all you see is ready set go".
 - Things on screen with no clear use: Stack It High's gold height line, "Whats the point of the line?" (2026-12-21, 0204). It went; the cheers stayed.
 - Rules piled on: Cubo's Board Game went from golden sunflowers and spaces to "the most eggs wins" (PRs 220, 239). Start with the simplest rule that works.
+- Trees in an even row: "The line of trees in the background looks too planned and too evenly spaced" (2026-12-21). Uneven groups, mixed sizes, open hill between (`GROVES`, `ui/themes.js`).
 
 **Feel**
 - Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
