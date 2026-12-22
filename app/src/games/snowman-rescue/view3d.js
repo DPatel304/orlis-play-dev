@@ -1,5 +1,5 @@
 /* Snowman Rescue in 3D (the owner, 2026-12-22: "I think this game needs to be 3d as well"): the shared 3D board (kit3d/board-game-3d.js, 0216) in its winter colours, the
-   snowman's parts standing on the spaces, the snowman himself on the frozen pond in the middle, and the team's sledge. The rules, the die, the way cards and the HUD are the
+   snowman's parts standing on the spaces, the snowman himself on the open snow in the middle, and the team's sledge. The rules, the die, the way cards and the HUD are the
    2D game's (game.js), drawn on top. Each thing is one merged geometry with vertex colours: one draw call apiece. */
 import * as THREE from 'three';
 import { SEASONS, ringSpots } from '../../../kit/index.js';
@@ -67,8 +67,6 @@ export class SnowView3D extends Board3D {
     const add = (geo, mat, X = 0, y = 0, Z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(X, y, Z); m.castShadow = m.receiveShadow = true; world.add(m); return m; };
     const ground = add(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: new THREE.Color(strong('sky.bright')).lerp(new THREE.Color(strong('shade.light')), 0.5) })); ground.castShadow = false;
     const a = SPOTS[0], b = SPOTS[9]; road3D(world, a.X, a.Z, b.X, b.Z, S); this.dry = SPOTS; spaces3D(world, SPOTS, S);
-    /* the frozen pond he stands on */
-    for (const [r, col, y] of [[3.3, 'earth.snow', 0.03], [3.05, 'sky.clear', 0.05], [2.6, 'sky.bright', 0.06]]){ const m = add(new THREE.CylinderGeometry(r, r + 0.05, 0.06, 56).scale(1, 1, 0.68), lam(col), 0, y, MAN.Z); m.castShadow = false; }
     /* snowy pines at the sides */
     const pine = built((p) => { p.add(shapes.cyl(0.14, 0.18, 0.6), strong('earth.bark'), { y: 0.3 });
       for (const [y, r, h] of [[1.05, 1.0, 1.3], [1.8, 0.78, 1.15], [2.5, 0.54, 1]]){ p.add(shapes.cone(r, h, 18), strong('meadow.fresh'), { y }); p.add(shapes.cone(r * 0.62, h * 0.62, 18), SNOW, { y: y + h * 0.215 }); } });
@@ -86,10 +84,10 @@ export class SnowView3D extends Board3D {
     /* the snowman: a part at a time; the next one a gold ghost, the rest blue ghosts */
     const ghost = (name, opacity) => new THREE.MeshLambertMaterial({ color: strong(name), transparent: true, opacity, depthWrite: false });
     this.ghosts = { next: ghost('ui.gold', 0.6), later: ghost('sky.clear', 0.25) };
-    this.man = new THREE.Group(); this.man.position.set(MAN.X, 0.08, MAN.Z); this.man.scale.setScalar(MAN.s); world.add(this.man);
+    this.man = new THREE.Group(); this.man.position.set(MAN.X, 0, MAN.Z); this.man.scale.setScalar(MAN.s); world.add(this.man);
     this.parts = KINDS.map(k => { const m = new THREE.Mesh(built(ON_HIM[k]), this.paint); m.castShadow = true; this.man.add(m); return m; });
     this.arms = [-1, 1].map(d => { const g = built((p) => { p.add(shapes.cyl(0.012, 0.016, 0.24, 8), strong('earth.bark'), { y: 0.12 }); for (const q of [-0.6, 0.6]) p.add(shapes.cyl(0.007, 0.01, 0.08, 6), strong('earth.bark'), { x: -Math.sin(q) * 0.035, y: 0.24, rz: q }); }), m = new THREE.Mesh(g, this.paint); m.position.set(d * BALLS[1] * 0.85, BALL_Y[1], 0); m.castShadow = true; this.man.add(m); return m; });
-    this.melt = add(new THREE.CylinderGeometry(1, 1.04, 0.05, 48), lam('sea.sunlit'), MAN.X, 0.12, MAN.Z);
+    this.melt = add(new THREE.CylinderGeometry(1, 1.04, 0.05, 48), lam('sea.sunlit'), MAN.X, 0.03, MAN.Z);
     this.sledge = new THREE.Group(); world.add(this.sledge);
   }
   /* the sledge and the basket are Blender models: put in as soon as they have loaded */

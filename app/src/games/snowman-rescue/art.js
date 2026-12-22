@@ -4,7 +4,7 @@
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, BOARD_TILT, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -78,8 +78,6 @@ export function square(c, W, H){
     g.fillStyle = color('sky.low'); g.fillRect(0, 0, W, H); boardGround(g, 0, 0, W, H, S);
     for (const [x, base, s] of [[0.966, 0.22, 0.7], [0.06, 0.8, 1], [0.13, 0.95, 0.8], [0.967, 0.94, 0.62]]) snowPine(g, W * x, H * base, s * u);
     boardRoad(g, B.x0, B.y0, B.x1, B.y1, TILE_R * u, S);
-    /* the snowman's place in the middle: a frozen pond */
-    for (const [r, col] of [[262, SNOW], [240, 'sky.high'], [205, 'sky.mid']]){ g.fillStyle = color(col); g.beginPath(); g.ellipse(B.cx, B.cy + 95 * u, r * u, r * u * BOARD_TILT * 0.8, 0, 0, TAU); g.fill(); }
   });
   c.drawImage(img, 0, 0, W, H);
 }
