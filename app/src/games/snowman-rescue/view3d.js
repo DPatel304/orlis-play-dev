@@ -1,10 +1,10 @@
 /* Snowman Rescue in 3D (the owner, 2026-12-22: "I think this game needs to be 3d as well"): the shared 3D board (kit3d/board-game-3d.js, 0216) in its winter colours, the
-   snowman's parts standing on the spaces, the snowman himself on the open snow in the middle, and the team's sledge. The rules, the die, the way cards and the HUD are the
+   snowman's parts standing on the spaces, the snowman himself on the open snow in the middle, and the team walking round. The rules, the die, the way cards and the HUD are the
    2D game's (game.js), drawn on top. Each thing is one merged geometry with vertex colours: one draw call apiece. */
 import * as THREE from 'three';
 import { SEASONS, ringSpots } from '../../../kit/index.js';
 import { Board3D, BOARD3D, road3D, spaces3D, Parts, shapes, strong, painted, model } from '../../../kit/3d.js';
-import { PART_OF, BALLS } from './art.js';
+import { PART_OF, BALLS, TEAM } from './art.js';
 
 const GAP = 1.9, FRONT = 11, TAU = Math.PI * 2;
 const KINDS = Object.keys(PART_OF);
@@ -88,20 +88,20 @@ export class SnowView3D extends Board3D {
     this.parts = KINDS.map(k => { const m = new THREE.Mesh(built(ON_HIM[k]), this.paint); m.castShadow = true; this.man.add(m); return m; });
     this.arms = [-1, 1].map(d => { const g = built((p) => { p.add(shapes.cyl(0.012, 0.016, 0.24, 8), strong('earth.bark'), { y: 0.12 }); for (const q of [-0.6, 0.6]) p.add(shapes.cyl(0.007, 0.01, 0.08, 6), strong('earth.bark'), { x: -Math.sin(q) * 0.035, y: 0.24, rz: q }); }), m = new THREE.Mesh(g, this.paint); m.position.set(d * BALLS[1] * 0.85, BALL_Y[1], 0); m.castShadow = true; this.man.add(m); return m; });
     this.melt = add(new THREE.CylinderGeometry(1, 1.04, 0.05, 48), lam('sea.sunlit'), MAN.X, 0.03, MAN.Z);
-    this.sledge = new THREE.Group(); world.add(this.sledge);
   }
-  /* the sledge and the basket are Blender models: put in as soon as they have loaded */
-  _models(){
-    const put = (slot, w, parent) => { const geo = model(slot); if (!geo) return null; geo.computeBoundingBox(); const b = geo.boundingBox, long = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), m = new THREE.Mesh(geo, painted(new THREE.MeshBasicMaterial({ vertexColors: true }))); m.scale.setScalar(w / long); m.position.y = -b.min.y * w / long; if (b.max.z - b.min.z > b.max.x - b.min.x) m.rotation.y = Math.PI / 2; m.castShadow = true; parent.add(m); return m; };
-    this.sled ||= put('base-sled', 1.7, this.sledge);
-    if (!this.basket && (this.basket = put('base-basket', 1.3, this.world))){ this.basket.position.x = BASKET.X; this.basket.position.z = BASKET.Z; }
+  /* the basket is a Blender model: put in as soon as it has loaded */
+  _basket(){
+    const geo = !this.basket && model('base-basket'); if (!geo) return;
+    geo.computeBoundingBox(); const b = geo.boundingBox, k = 1.3 / (b.max.x - b.min.x), m = this.basket = new THREE.Mesh(geo, painted(new THREE.MeshBasicMaterial({ vertexColors: true })));
+    m.scale.setScalar(k); m.position.set(BASKET.X, -b.min.y * k, BASKET.Z); m.castShadow = true; this.world.add(m);
   }
 
-  /* scene: { spaces lit and targeted, parts, next, waiting, fly: [{ kind, slot, k, from }], sledge: { i, to, f, hop, lean }, riders, end: null | 'win' | 'melt', u (0..1 of the melt), lost } */
+  /* scene: { spaces lit and targeted, parts, next, waiting, fly: [{ kind, slot, k, from }], team: { i, to, f, lean }, kids: [{ seat, look }] the active one first, end: null | 'win' | 'melt', u (0..1 of the melt), lost } */
   frame(sc, t, dt){
-    this._models();
+    this._basket();
     const want = sc.end ? CLOSE : this.far, e = Math.min(1, dt * 3); for (const k of ['x', 'z', 's']) this.cam[k] += (want[k] - this.cam[k]) * e;
-    this.things.forEach((m, i) => { const lit = sc.lit.includes(i); m.position.y = BOARD3D.tileTop + (lit ? (0.5 + 0.5 * Math.sin(t * 4 + i)) * 0.18 : 0); m.visible = sc.sledge.i !== i || sc.sledge.f > 0.1; this.rings[i].visible = lit || sc.ways.includes(i); this.rings[i].scale.setScalar(sc.ways.includes(i) ? 1.08 + 0.06 * Math.sin(t * 6) : 1); });
+    const { i: i0, to, f, lean } = sc.team, a = at(i0), b = at(to), X = a.X + (b.X - a.X) * f, Z = a.Z + (b.Z - a.Z) * f;   /* where the team is */
+    this.things.forEach((m, i) => { const lit = sc.lit.includes(i); m.position.y = BOARD3D.tileTop + (lit ? (0.5 + 0.5 * Math.sin(t * 4 + i)) * 0.18 : 0); m.scale.setScalar(Math.min(1, Math.max(0.001, Math.hypot(at(i).X - X, at(i).Z - Z) - 0.8))); this.rings[i].visible = lit || sc.ways.includes(i); this.rings[i].scale.setScalar(sc.ways.includes(i) ? 1.08 + 0.06 * Math.sin(t * 6) : 1); });
     /* him */
     const alive = sc.end === 'win', sunk = sc.end === 'melt' ? sc.u : 0;
     this.parts.forEach((m, i) => { const on = i < sc.parts; m.visible = on || !sc.end; m.material = on ? this.paint : i === sc.parts ? this.ghosts.next : this.ghosts.later; m.castShadow = on; });
@@ -113,15 +113,14 @@ export class SnowView3D extends Board3D {
     KINDS.forEach((kind) => {
       const n = sc.waiting.indexOf(kind), w = this.waiting[kind]; w.visible = waits && n >= 0; if (n >= 0) w.position.set(BASKET.X - 0.35 + (n % 3) * 0.35, 0.5 + Math.floor(n / 3) * 0.3, BASKET.Z - 0.05);
       const m = this.flying[kind], f = sc.fly.find(q => q.kind === kind && q.k > 0), lost = sc.lost && sc.lost.kind === kind ? sc.lost.k : -1; m.visible = !!f || lost >= 0;
-      if (f){ const k = f.k * f.k * (3 - 2 * f.k), a = f.basket ? { ...BASKET, y: 0.5 } : { ...at(sc.sledge.i), y: 0.2 }, b = f.slot ? { ...MAN, y: MAN.s * 0.5 } : { ...BASKET, y: 0.5 };
+      if (f){ const k = f.k * f.k * (3 - 2 * f.k), a = f.basket ? { ...BASKET, y: 0.5 } : { ...at(sc.team.i), y: 0.2 }, b = f.slot ? { ...MAN, y: MAN.s * 0.5 } : { ...BASKET, y: 0.5 };
         m.position.set(a.X + (b.X - a.X) * k, a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * 1.8, a.Z + (b.Z - a.Z) * k); }
       else if (lost >= 0) m.position.set(MAN.X + lost * 3, MAN.s * 0.8 + Math.sin(lost * Math.PI) * 1.2 - lost * 2.6, MAN.Z + 0.6);
     });
-    /* the team's sledge, everyone's own Cubo on it, the one whose turn it is in front */
-    const a = at(sc.sledge.i), b = at(sc.sledge.to), f = sc.sledge.f, X = a.X + (b.X - a.X) * f, Z = a.Z + (b.Z - a.Z) * f + 0.15, y = BOARD3D.tileTop + sc.sledge.hop * 0.7, n = sc.riders.length;
-    this.sledge.visible = !sc.end; this.sledge.position.set(X, y, Z); this.sledge.scale.set(0.85 + n * 0.14, 1, 1);
-    const seat = 0.42 + Math.max(0, 3 - n) * 0.06;
-    sc.kids = sc.end === 'win' ? sc.riders.map((r, k) => ({ ...r, X: [-2.3, 2.3, -3.6, 3.6][k], Z: MAN.Z + 1, scale: 1.7, pose: 'cheer', aloft: true }))
-      : sc.end ? [] : sc.riders.map((r, k) => ({ ...r, X: X + ((n - 1) / 2 - k) * seat, Z: Z + (k ? 0 : 0.06), air: y + 0.22, scale: k ? 0.95 : 1.3, pose: !k && Math.abs(sc.sledge.lean) > 0.1 ? 'lean' : 'stand', lean: sc.sledge.lean * 2.5, aloft: true }));
+    /* the team, everyone's own Cubo, walking together; the one whose turn it is in front and bigger */
+    const walks = to !== i0, spots = TEAM[sc.kids.length];
+    if (sc.end === 'melt') sc.kids = [];
+    else sc.kids = sc.kids.map((kd, k) => sc.end ? { ...kd, X: [-2.3, 2.3, -3.6, 3.6][k], Z: MAN.Z + 1, scale: 1.7, pose: 'cheer' }
+      : { ...kd, X: X + spots[k][0], Z: Z + spots[k][1], scale: k ? 1.05 : 1.35, lean: lean * 2.5, turn: walks ? Math.PI + Math.sign(b.X - a.X) * 0.7 : Math.PI, pose: walks ? 'run' : !k && Math.abs(lean) > 0.1 ? 'lean' : 'stand' });
   }
 }

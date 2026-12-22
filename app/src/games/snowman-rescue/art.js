@@ -1,7 +1,7 @@
 /* Snowman Rescue's art (LABS; the brief: docs/snowman-rescue/README.md). Everything is drawn at 1080 p sizes times u = H / 1080.
    The board (the shared board look, ui/board-game.js, in its winter colours) and the village (the endings and the cover) are baked once with sprite(); the board pieces, the snowman, the sun, the die,
-   the cloud and the sledge are drawn live. Colours by palette name only: snow earth.snow with shade.light shadows, the sky group, ui.gold for what to aim at,
-   the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
+   the cloud and the team are drawn live. Colours by palette name only: snow earth.snow with shade.light shadows, the sky group, ui.gold for what to aim at,
+   the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' own Cubos.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
 import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body } from '../../../kit/index.js';
@@ -249,7 +249,7 @@ export function piece(c, kind, x, y, r, { bob = 0 } = {}){
   c.restore();
 }
 /* one space: the ring (its colour says what kind: gold-cream for a part, sky for a puddle, lilac for a cloud), the piece standing on it.
-   lit: the part the snowman needs next (a gold ring and glow; its piece bobs); target: a way this turn; land: 0..1, the sledge just landed here */
+   lit: the part the snowman needs next (a gold ring and glow; its piece bobs); target: a way this turn; land: 0..1, the team just landed here */
 export function space(c, kind, x, y, r, { lit = 0, target = false, t = 0 } = {}){
   c.save();
   if (lit) glow(c, x, y - r * 0.3, r * 2.0, GOLD, 0.55 * lit);
@@ -258,17 +258,16 @@ export function space(c, kind, x, y, r, { lit = 0, target = false, t = 0 } = {})
   c.restore();
 }
 
-/* ================= the sledge, the die, the way cards ================= */
-/* the team's sledge: every child's own Cubo rides in it, the one whose turn it is at the front (bigger), leaning as they lean. riders: their looks, front first */
-export function sledge(c, x, y, s, riders, { hop = 0, lean = 0, t = 0, pose = 'stand' } = {}){
-  const w = 84 + riders.length * 62, x1 = w / 2;
-  c.save(); c.translate(x, y - hop * 60 * s); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
-  c.fillStyle = alpha('shade.shadow', 0.25 * (1 - hop * 0.5)); c.beginPath(); c.ellipse(0, 18 + hop * 60, w * 0.55, 16, 0, 0, TAU); c.fill();
-  for (let j = riders.length - 1; j >= 0; j--){ c.save(); c.translate(x1 - 66 - j * 62, -2); if (!j) c.rotate(lean * 0.25); body(c, 0, 0, j ? 104 : 140, riders[j], t + j, pose); c.restore(); }
-  c.strokeStyle = INK(); c.lineWidth = 14; c.beginPath(); c.moveTo(-x1, 10); c.lineTo(x1 - 10, 10); c.quadraticCurveTo(x1 + 20, 10, x1 + 16, -20); c.stroke();
-  c.strokeStyle = color('thing.teal'); c.lineWidth = 7; c.stroke();
-  c.fillStyle = color('room.wood'); c.strokeStyle = INK(); c.lineWidth = 5; rr(c, -x1, -30, w, 34, 12); c.fill(); c.stroke();
-  c.restore();
+/* ================= the team, the die, the way cards ================= */
+/* where the team stands round its space, by how many they are: [x, towards the viewer] in board units, the child whose turn it is first (in front and bigger) */
+export const TEAM = [[], [[0, 0.1]], [[0.42, 0.2], [-0.5, 0]], [[0, 0.35], [-0.85, 0], [0.85, 0]], [[0, 0.35], [-0.85, 0], [0.85, 0], [-0.42, -0.5]]];
+/* the team, everyone's own Cubo together on a space (or walking to the next), the one whose turn it is leaning as they lean. looks: theirs, that one first; go: they are walking */
+export function team(c, x, y, s, looks, { go = false, lean = 0, t = 0, pose = 'stand' } = {}){
+  looks.map((look, k) => ({ look, k, at: TEAM[looks.length][k] })).sort((a, b) => a.at[1] - b.at[1]).forEach(({ look, k, at }) => {
+    c.save(); c.translate(x + at[0] * 118 * s, y + at[1] * 70 * s);
+    c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(0, 0, 40 * s, 11 * s, 0, 0, TAU); c.fill();
+    if (!k) c.rotate(lean * 0.25); body(c, 0, 0, (k ? 118 : 150) * s, look, t + k * 0.3, go ? 'stomp' : pose); c.restore();
+  });
 }
 /* the snowflake die: a round-cornered ice hexagon; face 1-3 shows that many snowflakes, 'sun' the sun; null shows a spinning blur of both */
 export function die(c, x, y, r, face, { spin = 0, glowK = 1 } = {}){
