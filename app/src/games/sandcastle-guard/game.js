@@ -68,7 +68,8 @@ const LOOK = {
 export default {
   id: 'sandcastle-guard', moods: ['team'], unit: 'stars', name: 'Sandcastle Guard', stars: 1, accent: color('beach.crab'), secs: ROUND,
   theme: 'summer', moves: ['reach'],
-  layoutAllow: [['bucket', 'bucket'], ['shell', 'sandcastle'], ['sandcastle', 'sandcastle']],   /* (buckets stack into a tower; the shells lean on the castle; its darker edge is its own picture behind it) */
+  layoutAllow: [['bucket', 'bucket'], ['shell', 'sandcastle'], ['sandcastle', 'sandcastle'], ['star', 'star']],   /* (buckets stack into a tower; the shells lean on the castle; its darker edge is its own picture behind it;
+     a star held in a hand may pass over one still waiting: two waiting stars never share a lane) */
   create(n){ return new SandcastleGuard(n); },
   timeline
 };

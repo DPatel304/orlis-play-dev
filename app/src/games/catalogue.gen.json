@@ -29,7 +29,7 @@
  "ptero-flight": {"id":"ptero-flight","moods":["move","calm"],"unit":"wonders","name":"Pterry Flight","stars":1,"accent":"#d9895b","secs":90,"moves":["steer","glide"],"noHands":true},
  "garden-grow": {"id":"garden-grow","moods":["team"],"unit":"flowers","name":"Garden Grow","stars":1,"accent":"#ea53ab","theme":"spring","secs":90,"moves":["wave","reach","lean"]},
  "hedgehog-hollow": {"id":"hedgehog-hollow","moods":["move","versus"],"unit":"bops","name":"Bop the Bears","stars":1,"accent":"#e0893b","secs":90,"theme":"autumn","moves":["reach"]},
- "sandcastle-guard": {"id":"sandcastle-guard","moods":["team"],"unit":"stars","name":"Sandcastle Guard","stars":1,"accent":"#d9482f","secs":90,"theme":"summer","moves":["reach"],"layoutAllow":[["bucket","bucket"],["shell","sandcastle"],["sandcastle","sandcastle"]]},
+ "sandcastle-guard": {"id":"sandcastle-guard","moods":["team"],"unit":"stars","name":"Sandcastle Guard","stars":1,"accent":"#d9482f","secs":90,"theme":"summer","moves":["reach"],"layoutAllow":[["bucket","bucket"],["shell","sandcastle"],["sandcastle","sandcastle"],["star","star"]]},
  "cubo-board": {"id":"cubo-board","name":"Cubo's Board Game","moods":["versus","move"],"unit":"eggs","stars":1,"accent":"#5392ea","lab":true,"theme":"spring","miniGames":false,"endless":true,"secs":720,"noHands":true,"opensGames":true,"moves":["jump","lean"]},
  "cubo-board-3d": {"id":"cubo-board-3d","name":"Cubo's Board Game 3D","moods":["versus","move"],"unit":"eggs","stars":1,"accent":"#5392ea","lab":true,"theme":"spring","miniGames":false,"endless":true,"secs":720,"noHands":true,"opensGames":true,"moves":["jump","lean"],"look":"3d"}
 }
