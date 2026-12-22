@@ -21,7 +21,7 @@
              camera pulls back out over your shoulder into the game's view
              - the crew sat in the grass
      rise    "On your feet, crew!" - they get up, one after another
-     move    "Can you move?" - everyone wiggling, each astronaut bouncing
+     move    "Can you move?" - everyone wiggling, each Cubo bouncing
              with their own player: that one's you
      go      and off they go - a walk, then a run (lkp-game.js walkIn)
 
@@ -31,11 +31,11 @@
    a cracked visor and the suit's display. One "you": the whole team
    wakes it. The crew start hurt (START of their health) - the healing
    pond's a stop later on, along the first corridor (lkp-game.js). */
-import { pose, L, PLAYER_COLORS, sfx, MoveWatch } from '../../../kit/index.js';
+import { pose, L, PLAYER_COLORS, crew, sfx, MoveWatch } from '../../../kit/index.js';
 import { SKY } from './world.js';
 import { Radio, script, novaBox } from './captain.js';
 import { novaFeed } from './nova.js';
-import { commanderFace, mirrorBody, worldCrewFront } from './cast.js';
+import { commanderFace, mirrorBody, drawCrew } from './cast.js';
 import { cockpit, cockpitSound } from './cockpit.js';
 import { P } from './art.js';
 import { CREW_SIZE } from './game.js';
@@ -54,9 +54,9 @@ export const INTRO_BEATS = [
   { id: 'call', until: 'everyone answered', max: 15, shot: 'through the helmet, looking at the ship', blocking: 'their suits ring: INCOMING CALL - NOVA; a hand to the ear answers' },
   { id: 'answer', until: 'her lines said', lines: 'wakeup, vitals', shot: 'through the helmet; her window top left', blocking: 'Nova: do you read me? how are your vitals?' },
   { id: 'vitals', until: 'her line said', lines: 'hurt', max: 16, shot: 'through the helmet: each one\'s health bar popping up on the visor, filling - and stopping three-quarters of the way', blocking: 'Nova: you took some damage - can you stand?' },
-  { id: 'out', time: 6.8, shot: 'the head turning: your crew, sat right beside you - one waves, one shrugs; then the camera rising up and back out over your shoulder into the game\'s view, the helmet\'s display coming away with it - your health bar flying down onto your own astronaut', blocking: 'nothing asked' },
-  { id: 'rise', until: 'everyone up', max: 12, shot: 'the game\'s view: each astronaut, one after another, looking themselves over - an arm, a pat of the legs - then springing up onto their feet, ta-da', blocking: 'no words: they answer her by doing it' },
-  { id: 'move', until: 'everyone wiggled, and a while to play', max: 30, shot: 'the game\'s view: each astronaut bouncing as their player wiggles', blocking: 'Nova: can you move? - everyone wiggling' },
+  { id: 'out', time: 6.8, shot: 'the head turning: your crew, sat right beside you - one waves, one shrugs; then the camera rising up and back out over your shoulder into the game\'s view, the helmet\'s display coming away with it - your health bar flying down onto your own Cubo', blocking: 'nothing asked' },
+  { id: 'rise', until: 'everyone up', max: 12, shot: 'the game\'s view: each Cubo, one after another, looking themselves over - an arm, a pat of the legs - then springing up onto their feet, ta-da', blocking: 'no words: they answer her by doing it' },
+  { id: 'move', until: 'everyone wiggled, and a while to play', max: 30, shot: 'the game\'s view: each Cubo bouncing as their player wiggles', blocking: 'Nova: can you move? - everyone wiggling' },
   { id: 'go', time: 1, shot: 'behind them on the path, setting off', blocking: 'Nova: follow that path' }
 ];
 const BEAT = Object.fromEntries(INTRO_BEATS.map(b => [b.id, b]));
@@ -70,7 +70,7 @@ export const RING_FIRST = 2, SAID = 1.4;
    seconds of it each and you've done your share - it slips back DROOP a
    second when you stop. */
 export const STIR = 0.45, WIGGLE = 1.6, DROOP = 0.35;
-/* ...and then a while longer to play with it: each astronaut copying its
+/* ...and then a while longer to play with it: each Cubo copying its
    own player, arm for arm - PLAY seconds from Nova asking. */
 export const PLAY = 9;
 /* The call: a hand held at the ear HOLD seconds answers it. */
@@ -386,7 +386,7 @@ export class Intro {
   _sparkles(c, W, H){
     const here = this.g.here;
     c.save();
-    /* (round each one's own astronaut, rising off them, while they wiggle) */
+    /* (round each one's own Cubo, rising off them, while they wiggle) */
     here.forEach((i, k) => {
       const on = this.stirring && this.stirring[i], p = P(this._lane(i), RUN_AT, W, H), h = H * CREW_SIZE * p.k;
       for (let j = 0; j < 14; j++){
@@ -465,7 +465,7 @@ export class Intro {
   /* Out of your eyes: you're looking down the path - the way the game
      looks - so the camera just pulls straight back and up over your
      shoulder, one move, from your view (zoomed in, as through the visor)
-     to the game's own view behind the crew: your astronaut, then the
+     to the game's own view behind the crew: your Cubo, then the
      others, rising into the bottom of the picture as it goes; the
      helmet's dark edges and display fading away. */
   _pullBack(c, W, H, p){
@@ -496,7 +496,7 @@ export class Intro {
     }
     this.detach = 0;
     /* ...and your health bar coming with you: off the visor, flying down
-       onto your own astronaut - landing where it sits over their head */
+       onto your own Cubo - landing where it sits over their head */
     this._barFlies(c, W, H, u0, (x, y) => {
       const rot = POV.tilt * (1 - look.rise * 0.45) * (1 - look.up) * (1 - u);
       const px = (x - lerp(C[0], W / 2)) * s + lerp(A[0], W / 2) - W / 2, py = (y - lerp(C[1], H / 2)) * s + lerp(A[1], H / 2) - H / 2;
@@ -504,7 +504,7 @@ export class Intro {
     });
   }
   /* Your health bar, flying from the visor's corner to over your own
-     astronaut's head (world: where a point in the game's view is on the
+     Cubo's head (world: where a point in the game's view is on the
      screen right now, and the scale). */
   _barFlies(c, W, H, p, world){
     const i = this.g.here[0]; if (i == null || this.vitT == null) return;
@@ -529,10 +529,9 @@ export class Intro {
     const t = this.st, k0 = Math.max(0, Math.min(1, t / LOOK)), slide = (1 - k0 * k0 * (3 - 2 * k0)) * W * 0.75;
     c.save(); c.globalAlpha = a;
     for (let j = them.length - 1; j >= 0; j--){
-      const i = them[j], h = H * (0.95 - 0.12 * j), x = W * (0.5 + 0.24 * j) + slide, base = H + h * 0.3;
+      const i = them[j], h = H * (0.66 - 0.1 * j), x = W * (0.32 + 0.28 * j) + slide, base = H + h * 0.3;
       const pose = j === 0 ? (t >= WAVE ? 'wave' : null) : j === 1 ? (t >= SHRUG ? 'shrug' : null) : 'check';
-      const face = g.faces && g.faces.has(i) ? (fx, fy, r) => g.faces.draw(c, i, fx, fy, r, PLAYER_COLORS[i]) : null;
-      worldCrewFront(c, x, base, h, this.t + i, PLAYER_COLORS[i], { pose, look: -0.6 + 0.1 * j, air: j === 1 && t >= SHRUG && t < SHRUG + 0.4 ? Math.sin((t - SHRUG) / 0.4 * Math.PI) * h * 0.02 : 0 }, face);
+      drawCrew(c, x, base, h, this.t + i, crew.lookOf(i), { pose, look: -0.6 + 0.1 * j, air: j === 1 && t >= SHRUG && t < SHRUG + 0.4 ? Math.sin((t - SHRUG) / 0.4 * Math.PI) * h * 0.02 : 0 });
     }
     c.restore();
   }
@@ -618,7 +617,7 @@ const STEP = {
     const last = G.first + (here.length - 1) * G.gap + G.done;
     return this._settled(this.dt || 0, here.every(i => this.up[i] >= 1) && this.st >= last && !this.radio.busy);
   },
-  /* Nova: can you move? - everyone wiggling, each with their own astronaut */
+  /* Nova: can you move? - everyone wiggling, each with their own Cubo */
   move(dt){
     if (this.radio.busy && this.st < 1.2) return false;
     const here = this.g.here;
@@ -691,7 +690,7 @@ const FORCE = {
   move(){ for (const i of this.g.here) this.woke[i] = WIGGLE; },
   call(){ for (const i of this.g.here) this.answered[i] = true; }
 };
-/* Each astronaut copying its own player, standing its ground: their arms,
+/* Each Cubo copying its own player, standing its ground: their arms,
    legs, lean, head and hips. */
 Intro.prototype._mirror = function (dt){
   this.mirror = this.mirror || [];
@@ -700,7 +699,7 @@ Intro.prototype._mirror = function (dt){
     const body = mirrorBody(lm);
     if (!body){ this.mirror[i] = null; continue; }
     /* their hips, against where they've been standing (following slowly):
-       a hip shake sways the astronaut's, its feet staying put */
+       a hip shake sways the Cubo's, its feet staying put */
     const sw = Math.max(0.03, Math.abs(lm[L.R_SHOULDER].x - lm[L.L_SHOULDER].x));
     const hipsSeen = (lm[L.L_HIP].v ?? 1) > 0.4 && (lm[L.R_HIP].v ?? 1) > 0.4;
     const hx = hipsSeen ? (lm[L.L_HIP].x + lm[L.R_HIP].x) / 2 : null;

@@ -93,7 +93,7 @@ export const LEVELS = [
       hurt: [['nova', 'Hmm... looks like you took some damage when you crashed. Are you able to stand up, at least?', '']],
       /* ...and once they're up, on the path. */
       rise: [['nova', 'On your feet, crew!', '']],
-      /* ...and up: can they move? - everyone wiggling, each one their own astronaut */
+      /* ...and up: can they move? - everyone wiggling, each one their own Cubo */
       canMove: [['nova', 'Great! Can you move at all? Give your arms and legs a wiggle!', 'WIGGLE!']],
       ready: [['nova', 'There you all are! Now follow that path.', '']],
       /* The first corridor: the story, a piece at a time, in the quiet

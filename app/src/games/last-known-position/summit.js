@@ -114,11 +114,12 @@ export class Summit {
 
   /* each of them: where they stand (x, z), how high up (y), which way they face (0: away up the hill), walking? */
   _crew(k, n){
-    const off = (k - (n - 1) / 2) * 1.3, rock = PLACE.rocks[k % 2], ph = this.phase;
-    const nearShip = [PLACE.byShip[0] + off, PLACE.byShip[1] - Math.abs(off) * 0.3];
-    if (ph === 'ship'){ const u = smooth(Math.min(1, this.pt / (SHIP * 0.92))); const p = lerp2([PLACE.wake[0] + off, PLACE.wake[1] - Math.abs(off) * 0.3], nearShip, u); return { x: p[0], z: p[1], y: 0, walk: u < 0.99 }; }
+    const off = (k - (n - 1) / 2) * 1.7, right = n > 1 && k >= n / 2, rock = PLACE.rocks[+right], ph = this.phase;
+    const nearShip = [PLACE.byShip[0] + off, PLACE.byShip[1]];
+    if (ph === 'ship'){ const u = smooth(Math.min(1, this.pt / (SHIP * 0.92))); const p = lerp2([PLACE.wake[0] + off, PLACE.wake[1]], nearShip, u); return { x: p[0], z: p[1], y: 0, walk: u < 0.99 }; }
     if (ph === 'core') return { x: nearShip[0], z: nearShip[1], y: 0, look: 0.5 + 0.15 * Math.sin(this.t * 0.6 + k) };
-    const foot = [rock.at[0] + (k > 1 ? 0.9 : -0.6) * (k % 2 ? -1 : 1), rock.at[1] - rock.w * 0.42];
+    /* (in the order they walk: the left ones on the left rock, side by side) */
+    const half = n - (n >> 1), mine = right ? n >> 1 : half, foot = [rock.at[0] + (mine > 1 ? (k % half ? 0.75 : -0.75) : 0), rock.at[1] - rock.w * 0.42];
     if (ph === 'walk'){ const u = smooth(this.pt / WALK); const p = lerp2(nearShip, foot, u); return { x: p[0], z: p[1], y: 0, walk: u < 0.99 }; }
     /* the climb: up its face, to stand on top */
     const u = ph === 'climb' ? this.climb[this.g.here[k]] : 1;
@@ -131,13 +132,13 @@ export class Summit {
       /* a wide shot, from behind them and off to the left, low: them, the ship, the hill beyond */
       ship: (u) => ({ at: lerp2([-8, -9], [-5, -4], u), h: lerp(2.4, 2.8, u), to: [12, 16] }),
       /* closer, beside them, the ship filling the frame */
-      core: (u) => ({ at: lerp2([-2.5, -0.5], [-1.6, 0.8], u), h: 1.7, to: [13, 13] }),
+      core: (u) => ({ at: lerp2([-2.5, -0.5], [-1.6, 0.8], u), h: 1.7, to: [11.4, 13] }),
       /* following behind them up the slope, the boulders ahead */
       walk: (u) => { const m = mid(); return { at: [m[0] - 6, m[1] - 7], h: lerp(2.6, 2.2, u), to: [15, 30] }; },
       /* at the foot of the boulders */
-      climb: () => ({ at: [15, 20.5], h: 1.7, to: [15, 30] }),
+      climb: () => ({ at: [13.6, 19.8], h: 1.7, to: [13.9, 30] }),
       /* rising up past them, over the top */
-      crest: (u) => ({ at: [15, lerp(20.5, 18, u)], h: lerp(1.7, 5.5, u), to: [15, 60] }),
+      crest: (u) => ({ at: [lerp(13.6, 15, u), lerp(19.8, 18, u)], h: lerp(1.7, 5.5, u), to: [15, 60] }),
       look: () => ({ at: [15, 18], h: 5.5, to: [15, 60] }),
       slide: () => ({ at: [15, 18], h: 5.5, to: [15, 60] })
     };

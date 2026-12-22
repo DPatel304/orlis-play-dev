@@ -451,6 +451,14 @@ const BAT = {
 };
 export const BAT_POSES = Object.keys(BAT);
 function rigOf(pose, t, idle){
+  /* a pose of a game's own: a named one (of) with some of it changed - rot (leaning from the hips), yo (lower), k (shorter legs), squash..., and the limbs as
+     [left, right], each [upper angle, lower angle, length] (degrees from straight down, plus to the right). Give the numbers in steps, so the paper cut can keep each drawing */
+  if (typeof pose === 'object'){
+    const { of = 'stand', arms, legs, ...rest } = pose, m = { ...rigOf(of, t), ...rest };
+    if (arms) m.arms = arms.map(a => AR(...a));
+    if (legs) m.legs = legs.map(l => LG(...l));
+    return m;
+  }
   if (pose === 'stomp') return stompRig(t);
   if (BAT[pose]) return BAT[pose]();
   if (pose in ARMS){

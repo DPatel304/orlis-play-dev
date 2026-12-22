@@ -6,12 +6,10 @@
    for Pop Party. A game without a poster gets a soft wash of its accent colour. */
 import { Scene } from '../games/pop-party-scene.js';
 import { lookFor, drawLook } from '../games/balloon-look.js';
-import { P as lkpP, RUN as LKP_RUN, drawCorridor, drawBeam, drawCrystal, drawCrew as drawSpaceCrew, setPalette as setLkpPalette } from '../games/last-known-position/art.js';
+import { P as lkpP, RUN as LKP_RUN, drawCorridor, drawBeam, drawCrystal, drawCrew, setPalette as setLkpPalette } from '../games/last-known-position/art.js';
 import { LEVELS } from '../games/last-known-position/levels.js';
 import { finish as finishLkp } from '../games/last-known-position/world.js';
-import { head } from './avatar-art.js';
 import { GENERIC } from './crew.js';
-import { PLAYER_COLORS } from '../tracking/pose-shared.js';
 
 const hash = (i, k = 1) => (((i + 1) * 2654435761 * k) % 4294967296) / 4294967296;
 
@@ -37,8 +35,8 @@ function popParty(){
 }
 
 function lastKnownPosition(){
-  /* the painted look: level 1's world, the two crew running in their
-     glass helmets, crystals ahead */
+  /* the painted look: level 1's world, two Cubos running,
+     crystals ahead */
   return (c, W, H, t) => {
     setLkpPalette(LEVELS[0].palette);
     const z = t * 0.3;
@@ -48,8 +46,7 @@ function lastKnownPosition(){
     const hop = Math.max(0, Math.sin(t * 2.2)) * H * 0.08;
     [[0, -0.45], [1, 0.45]].forEach(([i, lane]) => {
       const p = lkpP(lane, LKP_RUN, W, H);
-      drawSpaceCrew(c, p.x, p.y, H * 0.3, t + i * 0.4, PLAYER_COLORS[i], { air: i === 1 ? hop : 0, duck: 0, lean: 0, run: 1, runPh: t * 9 + i * 1.7, avatar: GENERIC[i] },
-        (x, y, r) => head(c, x, y + r * 0.08, r * 0.86, GENERIC[i], t + i));
+      drawCrew(c, p.x, p.y, H * 0.3, t + i * 0.4, GENERIC[i], { air: i === 1 ? hop : 0, flying: i === 1 && hop > 0, run: 1, runPh: t * 9 + i * 1.7 });
     });
     finishLkp(c, W, H, LEVELS[0].palette.world);
   };

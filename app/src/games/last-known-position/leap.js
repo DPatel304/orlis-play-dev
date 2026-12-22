@@ -13,8 +13,9 @@
 
    lkp-game.js holds the corridor for it (speed), skips them over the gorge
    when the shot's done, and draws the shot (view) in place of the run. */
-import { PLAYER_COLORS, sfx, head, crew } from '../../../kit/index.js';
+import { PLAYER_COLORS, sfx, crew } from '../../../kit/index.js';
 import { glow, mix, rgba } from './world.js';
+import { drawCrew } from './cast.js';
 import { callout, card, INK } from './ui.js';
 
 export const READY = 3.5, HERO = 3.6, LAND = 0.7, FALL = 1.6;
@@ -101,7 +102,7 @@ export class TeamJump {
 
   /* The hero shot: from in front of them, the whole team floating across
      the gorge towards us in slow motion - sky behind, mist far below -
-     each in their helmet, their face in it. */
+     each of them their own Cubo. */
   view(c, W, H, Lw){
     const g = this.g, t = this.t, u = Math.min(1, t / HERO);
     /* the sky, and the far side of the gorge behind them, falling away */
@@ -133,8 +134,7 @@ export class TeamJump {
       const spread = n > 1 ? (k - (n - 1) / 2) / (n - 1) : 0;
       const h = H * (0.36 + 0.12 * u) * (n > 2 ? 0.86 : 1), x = W / 2 + spread * W * (n > 2 ? 0.62 : 0.4) + Math.sin(t * 0.8 + k) * W * 0.008;
       const y = H * (0.62 + 0.06 * Math.sin(k * 2.1) - 0.04 * u) + Math.sin(t * 1.1 + k * 1.7) * H * 0.012;
-      crewFront(c, x, y, h, PLAYER_COLORS[i], t + k, -spread * 0.25 + Math.sin(t * 0.7 + k) * 0.04,
-        (fx, fy, r) => g.faces && g.faces.drawMoment && g.faces.has(i) ? g.faces.drawMoment(c, i, fx, fy, r, PLAYER_COLORS[i]) : head(c, fx, fy + r * 0.08, r * 0.86, crew.lookOf(i), t + i));
+      drawCrew(c, x, y + h * 0.45, h, t + k, crew.lookOf(i), { flying: true, pose: 'star', lean: (-spread * 0.25 + Math.sin(t * 0.7 + k) * 0.04) * 3.3 });
     });
     /* letterbox bars: it's a moment */
     c.fillStyle = '#000'; c.fillRect(0, 0, W, H * 0.07); c.fillRect(0, H * 0.93, W, H * 0.07);
@@ -143,58 +143,6 @@ export class TeamJump {
     const f = Math.max(0, 1 - t / 0.25) + Math.max(0, (t - (HERO - 0.25)) / 0.25);
     if (f > 0){ c.fillStyle = `rgba(255,255,255,${Math.min(1, f)})`; c.fillRect(0, 0, W, H); }
   }
-}
-
-/* A crew member from the front, mid-leap, h tall, middle at (x, y),
-   turned `tilt`: arms flung out and up, legs kicked, a big round helmet
-   in their colour with the face showing through the visor (face(x, y, r)
-   draws it). */
-export function crewFront(c, x, y, h, col, t, tilt, face){
-  const u = h / 400;
-  const lite = mix(col, '#ffffff', 0.3), dark = mix(col, '#0a0f2a', 0.4), line = mix(col, '#05081a', 0.62);
-  c.save(); c.translate(x, y); c.rotate(tilt);
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  const limb = (pts, w) => {
-    for (const [lw, sc] of [[w + 7 * u, line], [w, col]]){ c.strokeStyle = sc; c.lineWidth = lw; c.beginPath(); pts.forEach(([a, b], k) => (k ? c.lineTo(a, b) : c.moveTo(a, b))); c.stroke(); }
-  };
-  const flap = Math.sin(t * 2.2) * 8 * u;
-  /* legs: kicked out, one bent */
-  limb([[-28 * u, 60 * u], [-60 * u, 120 * u], [-50 * u, 175 * u]], 34 * u);
-  limb([[28 * u, 60 * u], [70 * u, 100 * u], [110 * u, 130 * u]], 34 * u);
-  c.fillStyle = dark; for (const [bx, by] of [[-50, 182], [118, 134]]){ c.beginPath(); c.ellipse(bx * u, by * u, 26 * u, 18 * u, 0.3, 0, 6.2832); c.fill(); }
-  /* arms: flung out and up */
-  limb([[-62 * u, -40 * u], [-130 * u, -90 * u + flap], [-170 * u, -160 * u + flap]], 30 * u);
-  limb([[62 * u, -40 * u], [130 * u, -90 * u - flap], [170 * u, -160 * u - flap]], 30 * u);
-  c.fillStyle = dark; for (const [hx, hy] of [[-172, -168 + flap / u], [172, -168 - flap / u]]){ c.beginPath(); c.arc(hx * u, hy * u, 20 * u, 0, 6.2832); c.fill(); }
-  /* the body: the suit's front, a glowing panel on the chest */
-  const tg = c.createLinearGradient(-70 * u, 0, 70 * u, 0); tg.addColorStop(0, lite); tg.addColorStop(0.5, col); tg.addColorStop(1, dark);
-  c.fillStyle = tg; c.beginPath(); c.roundRect(-70 * u, -60 * u, 140 * u, 140 * u, 40 * u); c.fill();
-  c.strokeStyle = line; c.lineWidth = 4 * u; c.stroke();
-  glow(c, 0, 0, 40 * u, '#9ff6ff', 0.6);
-  c.fillStyle = '#e9fbff'; c.beginPath(); c.roundRect(-22 * u, -18 * u, 44 * u, 30 * u, 8 * u); c.fill();
-  c.fillStyle = dark; c.fillRect(-70 * u, 50 * u, 140 * u, 16 * u);
-  /* the helmet: big and round, in their colour, an antenna, the visor
-     open on their face */
-  const hy = -150 * u, hr = 112 * u;
-  c.strokeStyle = line; c.lineWidth = 6 * u; c.beginPath(); c.moveTo(60 * u, hy - 80 * u); c.lineTo(80 * u, hy - 140 * u); c.stroke();
-  glow(c, 80 * u, hy - 145 * u, 22 * u, col, 0.9); c.fillStyle = lite; c.beginPath(); c.arc(80 * u, hy - 145 * u, 10 * u, 0, 6.2832); c.fill();
-  const hg = c.createRadialGradient(-35 * u, hy - 45 * u, hr * 0.2, 0, hy, hr);
-  hg.addColorStop(0, lite); hg.addColorStop(0.6, col); hg.addColorStop(1, dark);
-  c.fillStyle = hg; c.beginPath(); c.arc(0, hy, hr, 0, 6.2832); c.fill();
-  c.strokeStyle = line; c.lineWidth = 5 * u; c.stroke();
-  /* the visor: dark glass round the face */
-  const vr = hr * 0.74;
-  c.fillStyle = '#0d1530'; c.beginPath(); c.arc(0, hy + 8 * u, vr, 0, 6.2832); c.fill();
-  c.restore();
-  /* (the face, upright, not tilted - drawn at the visor's middle) */
-  const fx = x - Math.sin(tilt) * (hy + 8 * u), fy = y + Math.cos(tilt) * (hy + 8 * u);
-  face(fx, fy, vr * 0.95);
-  /* the glass over it: a sheen across the top */
-  c.save(); c.translate(fx, fy);
-  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = vr * 0.09; c.lineCap = 'round';
-  c.beginPath(); c.arc(0, 0, vr * 0.78, Math.PI * 1.12, Math.PI * 1.45); c.stroke();
-  c.fillStyle = 'rgba(160,230,255,.08)'; c.beginPath(); c.arc(0, 0, vr * 0.95, 0, 6.2832); c.fill();
-  c.restore();
 }
 
 function banner(c, W, H, text, col, s = 1, y = H * 0.2){
