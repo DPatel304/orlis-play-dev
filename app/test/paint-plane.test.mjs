@@ -79,6 +79,13 @@ test('two planes never sit on top of each other, not even both steered into the 
   g.pods[0].want = g.pods[1].want = 0.92;
   run(g, 2);
   assert.ok(Math.abs(g.pods[0].x - g.pods[1].x) >= POD.apart - 0.01, `${g.pods[0].x} ${g.pods[1].x}`);
+  /* a wobble does not make them swap places back and forth */
+  g.pods[0].want = g.pods[1].want = 0.5; run(g, 1);
+  const left = g.pods[0].x < g.pods[1].x;
+  for (let k = 0; k < 60; k++){ g.pods[0].want = 0.5 + (k % 2 ? 0.01 : -0.01); g.pods[1].want = 0.5; g.step(DT, W, H); assert.equal(g.pods[0].x < g.pods[1].x, left); }
+  /* but one steered well past the other gets by */
+  g.pods[left ? 0 : 1].want = 0.8; run(g, 1);
+  assert.equal(g.pods[0].x < g.pods[1].x, !left);
 });
 
 test('lean on the TV (owner: "not working at all"): a gentle lean already moves the plane, a wobble standing still does not, and hips out of view still steer', () => {

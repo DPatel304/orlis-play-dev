@@ -181,8 +181,8 @@ class ScrollGame {
       if (this.steer === 'lean' && !(pose.mouse.active && i === 0)){ pd.want = clamp((pd.want ?? pd.x) + leanAmount(this._leanRaw(i, dt)) * LEAN.speed * dt, POD.edge, 1 - POD.edge); want = pd.want; }
       return want;
     });
-    /* they may pass each other, but never sit on top of each other */
-    spreadOut(wants, POD.apart, POD.edge, 1 - POD.edge);
+    /* they may pass each other, but never sit on top of each other (a flyer passes only when its child means it: well past the other, not a wobble) */
+    spreadOut(wants, POD.apart, POD.edge, 1 - POD.edge, here.map((i, n) => wants[n] + clamp(this.pods[i].x - wants[n], -0.03, 0.03)));
     here.forEach((i, n) => {
       const pd = this.pods[i];
       pd.lastX = pd.x; pd.x += (wants[n] - pd.x) * k;
