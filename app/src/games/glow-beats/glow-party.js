@@ -192,11 +192,19 @@ function paintBack(g, W, H){
 /* the backdrop on Outer World at night (the owner, 2026-12-14: "What if glow beats became outer worlds instead?", with a dark sky; Neon Night retired):
    Outer World's painted planet hills and mushroom trees, dimmed to night in code, under the night sky with its stars and the ringed planet glowing.
    The far and middle hills end at the road's horizon (the road is the near layer); the code sky and haze stay. Baked once like the old backdrop. */
+/* where the planet and the moon hang (shares of the screen): between the side pads and the top pads, clear of the badges and the clock */
+const PLANET = { x: 0.27, y: 0.27, r: 0.09 }, MOON = { x: 0.725, y: 0.2, r: 0.062 };
 const outerOn = () => themeOn('outer') && aiOn('planet-day') && aiOn('mushroom-tree');
-function dimmed(W, H, paint, col, a){
+function dimmed(W, H, paint, veil){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const t = cv.getContext('2d');
-  paint(t); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = a; t.fillStyle = color(col); t.fillRect(0, 0, W, H);
+  paint(t); t.globalCompositeOperation = 'source-atop'; t.fillStyle = veil; t.fillRect(0, 0, W, H);
   return cv;
+}
+/* moonlight on a row of hills between two heights: `lit` on the ridge, down to the deep night at its foot */
+function moonVeil(g, H, y0, y1, lit, a){
+  const v = g.createLinearGradient(0, H * y0, 0, H * y1);
+  v.addColorStop(0, alpha(lit, a)); v.addColorStop(1, alpha('night.sky', 0.85));
+  return v;
 }
 function paintOuter(g, W, H){
   const th = THEMES.outer, sky = H * ROAD.y0;
@@ -210,24 +218,24 @@ function paintOuter(g, W, H){
   }
   g.globalAlpha = 1;
   /* the ringed planet, glowing: a soft halo, then the picture a little dimmed toward the night */
-  const px = W * 0.2, py = H * 0.2, pr = H * 0.09;
+  const px = W * PLANET.x, py = H * PLANET.y, pr = H * PLANET.r;
   const halo = g.createRadialGradient(px, py, pr * 0.3, px, py, pr * 2.2);
   halo.addColorStop(0, alpha('space.nebula', 0.45)); halo.addColorStop(1, alpha('space.nebula', 0));
   g.fillStyle = halo; g.fillRect(px - pr * 2.2, py - pr * 2.2, pr * 4.4, pr * 4.4);
-  g.drawImage(dimmed(W, H, (t) => drawPic(t, 'planet-day', px, py, pr * 2), 'space.glow', 0.25), 0, 0);
+  g.drawImage(dimmed(W, H, (t) => drawPic(t, 'planet-day', px, py, pr * 2), alpha('space.glow', 0.25)), 0, 0);
   const far = [th.far[0], ROAD.y0 - 0.01, 0.2], mid = [th.mid[0], ROAD.y0 + 0.02, 0.13];
-  g.drawImage(dimmed(W, H, (t) => drawLayer(t, W, H, far[0], far[1], far[2], { shift: th.far[3], wide: th.far[4] }), 'night.farHills', 0.7), 0, 0);
+  g.drawImage(dimmed(W, H, (t) => drawLayer(t, W, H, far[0], far[1], far[2], { shift: th.far[3], wide: th.far[4] }), moonVeil(g, H, far[1] - far[2] * 0.8, far[1], 'touch.grape', 0.5)), 0, 0);
   const fl = g.createLinearGradient(0, sky, 0, H);
   fl.addColorStop(0, color('night.grass')); fl.addColorStop(1, color('night.shade'));
   g.fillStyle = fl; g.fillRect(0, sky, W, H - sky);
   g.drawImage(dimmed(W, H, (t) => {
     t.beginPath(); t.rect(0, 0, W, H * (ROAD.y0 + 0.012)); t.clip();
     drawLayer(t, W, H, mid[0], mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] });
-    for (const [x, h, flip] of [[0.12, 0.16, false], [0.86, 0.19, true]]){
+    for (const [x, h, flip] of [[0.23, 0.16, false], [0.745, 0.19, true]]     /* (between the side pads and the road's arches) */){
       const foot = ridgeAt(mid[0], W, H, x * W, mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] }) + H * 0.012;
       drawPic(t, 'mushroom-tree', x * W, foot - H * h / 2, H * h, { flip });
     }
-  }, 'night.hills', 0.72), 0, 0);
+  }, moonVeil(g, H, mid[1] - mid[2] - 0.1, mid[1], 'night.hills', 0.4)), 0, 0);
   const hz = g.createLinearGradient(0, sky - H * 0.05, 0, sky + H * 0.04);
   hz.addColorStop(0, alpha('dusk.high', 0)); hz.addColorStop(0.55, alpha('dusk.high', 0.18)); hz.addColorStop(1, alpha('dusk.high', 0));
   g.fillStyle = hz; g.fillRect(0, sky - H * 0.05, W, H * 0.09);
@@ -270,12 +278,12 @@ export function party(c, W, H, st){
   const moon = clamp(st.moon || 0, 0, 1);
   for (let i = 0; i < 14; i++){
     const x = ((i * 0.381966 * 5.7 + 0.07) % 1) * W, y = ((i * 0.618034 * 2.9 + 0.2) % 1) * sky * 0.55, tw = reduced ? 0.7 : 0.45 + 0.55 * Math.abs(Math.sin(t * (0.7 + (i % 5) * 0.23) + i));
-    if (i >= 8 && moon <= 0) continue;
+    if (i >= 8 && moon <= 0 || [PLANET, MOON].some(o => Math.hypot(x - o.x * W, y - o.y * H) < o.r * 1.15 * H)) continue;     /* (no star in front of the planet or the moon) */
     c.globalAlpha = tw * (i >= 8 ? moon : 1); c.fillStyle = color('night.star'); c.beginPath(); c.arc(x, y, H * 0.0034, 0, TAU); c.fill();
   }
   c.globalAlpha = 1;
   if (moon > 0.01){
-    const mx = W * 0.86, my = H * (0.2 + 0.1 * (1 - ease(moon))), r = H * 0.062;
+    const mx = W * MOON.x, my = H * (MOON.y + 0.1 * (1 - ease(moon))), r = H * MOON.r;
     c.globalAlpha = ease(moon);
     glowDot(c, 'moon', mx, my, r * 3.2, color('night.moon'), 0.55);
     if (outerOn() && aiOn('moon')) drawPic(c, 'moon', mx, my, r * 2);
@@ -460,7 +468,7 @@ function streaks(c, W, H, D, k, cx = W / 2){
 
 /* two strings of party lights, drooping across the top; the bulbs take turns to glow on the beat */
 function stringLights(c, W, H, t, b, reduced, calm){
-  const strands = [{ y: 0.03, sag: 0.05, n: 13, ph: 0 }, { y: 0.075, sag: 0.04, n: 12, ph: 1 }];
+  const strands = [{ y: -0.03, sag: 0.07, n: 13, ph: 0 }, { y: -0.015, sag: 0.09, n: 12, ph: 1 }]     /* (above the badges and the clock) */;
   c.save();
   c.lineWidth = Math.max(1.5, H * 0.003); c.strokeStyle = alpha('night.shade', 0.9);
   for (const s of strands){
@@ -469,7 +477,7 @@ function stringLights(c, W, H, t, b, reduced, calm){
   }
   const par = ((b.beat % 2) + 2) % 2, pk = reduced ? 0 : pulseOf(b.phase);
   for (const s of strands) for (let i = 0; i < s.n; i++){
-    const u = (i + 0.5) / s.n, x = W * (-0.02 + 1.04 * u), y = H * (s.y + 2 * s.sag * u * (1 - u)) + H * 0.004, col = color(BULB_COLS[(i + s.ph * 2) % BULB_COLS.length]);
+    const u = (i + 0.5) / s.n, x = W * (-0.02 + 1.04 * u), y = H * (s.y + 4 * s.sag * u * (1 - u)) + H * 0.006, col = color(BULB_COLS[(i + s.ph * 2) % BULB_COLS.length]);
     const lit = reduced ? 0.5 : ((i + s.ph) % 2 === par ? 0.5 + 0.5 * pk : 0.35 + 0.25 * (1 - pk));
     glowDot(c, 'bulb' + ((i + s.ph * 2) % BULB_COLS.length), x, y, H * 0.034, col, lit * (1 - 0.3 * calm));
     c.fillStyle = col; c.beginPath(); c.arc(x, y, H * 0.0095, 0, TAU); c.fill();
