@@ -19,7 +19,7 @@ import { FLAGS } from './flags.js';
 import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
-import { MomentRun } from './games/moments.js';
+import { MomentRun, quietHud } from './games/moments.js';
 import { track, awardsFor } from './ui/awards.js';
 import { StartRun, START, howOf, goalOf, linesOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
@@ -824,7 +824,7 @@ function drawHUD(dt = 0){
   if (paused || stillUp) return;                    /* (the pause card and "Still there?" have the screen: no corner faces or clock under them, 0102) */
   if (introLeft > 0 && !paused && !lost){ if (!veilIntro) drawIntro(); return; }
   if (start && !start.went) return;                  /* (before GO the start screen is all there is, 0091) */
-  let spec = inst.hud(); const ids = [...joined].filter(i => i < players).sort();
+  let spec = quietHud(inst.hud(), game.says); const ids = [...joined].filter(i => i < players).sort();
   if (opening) spec = opening.words(spec);           /* (the words How to play showed are not shown again over the opening of play) */
   if (roundEnd && roundEnd.holding) spec = { ...spec, hideClock: true };   /* ("Finished!" has the screen: no "0" clock beside it, the playtest 2026-12-16) */
   c.save(); if (start) c.globalAlpha = start.hudAlpha;            /* (the clock and the faces come in as the blur clears) */

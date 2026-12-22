@@ -34,6 +34,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - "3d doesn't really pop in the same way 2d does" (the 3D games, 2026-12-22): matte shapes, a muddy ground and a dull sky. Light tops, a soft shine, clean ground, crisp edges, a pale distance (0209). After it: "looks great!"
 - "The volcano looks weird though, looks too fake" (Pterry Flight, 2026-12-22): a plain cone with a hard hem and balls of lilac smoke. A mountain flares into the grass, with worn ridges. After it: "volcano look great!"
 - "some of the trees are overlapping, please fix that" (Pterry Flight, 2026-12-22): scattered trees each keep room for their own crown and a little air.
+- "there's a lot of 'hints' and bubbles at the top during the game. I think there are too many" (all games, 2026-12-22): no words in play until he asks for them (0210).
 
 **Play**
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).

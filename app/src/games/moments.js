@@ -18,6 +18,11 @@
    The state is a plain object and every time is a function of the shell's own clock, so it is tested without a screen (test/moments.test.mjs). */
 import { lettering, FONT } from './results-stage.js';
 
+/* NO WORDS IN PLAY (0210; the owner, 2026-12-22: "there are too many, how about we get rid of them in all games for now and I will add as needed"). A game shows its hint bubbles or its
+   big moments only when the game itself (game.js, beside its name) asks: says: ['hints', 'moments'], either or both (then node tools/build-catalogue.mjs). The games keep their words, so adding them back is that one line.
+   How to play, which comes before the round, still shows a game's first words. */
+export const quietHud = (spec, says = []) => ({ ...spec, words: says.includes('hints') ? spec.words : null, moment: says.includes('moments') ? spec.moment : null });
+
 export const MOMENT = {
   size: 0.6,          /* the lettering's size next to "Finished!" */
   y: 0.28,            /* where its middle is, as a share of the screen's height (the upper area, under the clock and the hint words' row) */
