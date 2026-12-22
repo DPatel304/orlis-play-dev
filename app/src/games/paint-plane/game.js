@@ -77,8 +77,9 @@ export const SPEC = {
   busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'mini' })),
   waveAt,
   kinds: KINDS,
-  /* the planes: low at the bottom of the screen (owner, 2026-12-08); 0.7 of Twinkle Sky's pods (half until the playtest, 2026-12-16: too small to follow on a TV) */
-  pod: { y: 0.92, k: [0.105, 0.105, 0.091, 0.084], hit: 0.026 },   /* hit: the pencil's own thin body, not its wings (0138) */
+  /* the planes: low at the bottom of the screen (owner, 2026-12-08); 0.85 of Twinkle Sky's pods (half until the playtest, 2026-12-16, then 0.7: still small from the sofa, 2026-12-22, 0212),
+     high enough for the hearts and the pips to sit under the tail, where no eraser comes (it fades once it is past) */
+  pod: { y: 0.85, k: [0.1275, 0.1275, 0.1105, 0.102], hit: 0.026 },   /* hit: the pencil's own thin body, not its wings (0138) */
   /* the erasers fire back (owner, 2026-12-09): grey crumbs aimed down at the nearest pencil, from 0:15 (the first 15 s teach the lean only);
      a pencil hit by one, or flying into a grey eraser, pops into confetti and is back 2 s later with its score kept (decision 0132) */
   fireBack: { from: 30, every: [6, 9], max: 1, vy: 0.32, aim: 0.1 },
@@ -108,14 +109,17 @@ export const SPEC = {
     thing(g, c, th, x, y, r){
       const o = { painted: th.happy, flash: th.flash, rot: Math.sin(g.t * 2 + th.ph) * 0.2 };
       if (th.kind === 'big') eraserKing(c, x, y, r * 1.6, { painted: th.flee ? 0 : 1 - th.hp / KINDS.big.hp, flash: th.flash, t: g.t, crown: false });
-      else eraser(c, x, y, r * 1.1, { ...o, part: th.happy ? 1 : 1 - th.hp / KINDS[th.kind].hp, gold: th.kind === 'gold' });
+      else {
+        const past = th.happy ? 0 : Math.min(1, Math.max(0, (th.y - g.pod.y - 0.03) / 0.04)); if (past >= 1) return;
+        c.save(); c.globalAlpha *= 1 - past; eraser(c, x, y, r * 1.1, { ...o, part: th.happy ? 1 : 1 - th.hp / KINDS[th.kind].hp, gold: th.kind === 'gold' }); c.restore();
+      }
     },
     pop: (c, x, y, r, u, p) => { splat(c, x, y, r, u, p && p.seat != null ? PLAYER_COLORS[p.seat] : null); if (p && p.kind !== 'drop') eraserPoof(c, x, y, r * 1.2, u, p.kind === 'gold'); },
     drop: crumb, splash: crumbPuff,
     shot: (c, x, y, r, fill) => dot(c, x, y, r, fill),
     gift: (c, x, y, r, kind, t) => powerUp(c, x, y + Math.sin(t * 3) * r * 0.12, r * 0.95, kind, t),
     buddy: buddyPencil,
-    pod: (c, x, y, k, o) => { pencil(c, x, y, k * 0.8, o.tint, { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); pips(c, x, y + k * 0.7, o.power, k * 0.8); if (o.lives != null) hearts(c, x - k * 0.95, y, o.lives, o.maxLives || LIVES, k * 0.8); },
+    pod: (c, x, y, k, o) => { pencil(c, x, y, k * 0.8, o.tint, { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); if (o.lives != null) hearts(c, x, y + k * 0.83, o.lives, o.maxLives || LIVES, k * 0.5); pips(c, x, y + k * 1.06, o.power, k * 0.5); },
     superStar: (c, x, y, r, rot, s) => { if (s && s.burst) rainbowRings(c, x, y, r * 3, Math.min(1, Math.max(0, s.t - 0.4))); else rainbowBall(c, x, y, r * 0.8, rot); },
     boss(g, c, x, y, s){
       const b = g.boss, happy = b.state === 'happy';
