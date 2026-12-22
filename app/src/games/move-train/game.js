@@ -438,8 +438,8 @@ class MoveTrain {
     bridge(c, W, H, this.bridgeK, this.dist, t, L);
     if (this.sidings.length) siding(c, W, H, 1, L);
     /* the tunnel: its dark inside behind the train (over the carriages only; the engine stays outside) */
-    const tx0 = Math.max(-200 * u, L.slotX(Math.max(1, this.chain.length) - 1) - 40 * u), tx1 = L.engineX - 14 * u;
-    tunnelBack(c, W, H, tx0, tx1, this.tunnelK, L);
+    const cars = Math.max(1, this.chain.length);
+    tunnelBack(c, cars, this.tunnelK, L);
     const rot = this.dist * 0.05;
     /* the carriages that have uncoupled drop away onto the siding */
     for (const s of this.sidings){
@@ -451,7 +451,7 @@ class MoveTrain {
       if (over) return;
       carriage(c, x, L.wy, tu, { pose: car.move, col: car.col, golden: car.golden, hidden: car.hidden, lit: car.lit, ring: car.ring, pulse: car.pulse, wob: Math.sin(car.wobT * 22) * 0.07 * car.wob, hop: car.hop, rot, stars: car.stars, t: t, a: car.a });
     });
-    tunnelFront(c, W, H, tx0, tx1, this.tunnelK, L);
+    tunnelFront(c, cars, this.tunnelK, L);
     engine(c, L.engineX, L.wy, tu, { flag: this.flagCol, flagK: this.flagK, toot: this.tootK, rot, t, cubo: this.cubo });
     if (!this.reduced) speedLines(c, W, H, t, this.fsK * 0.9, L);
     /* a cow ambles by on the grass between the train and the children */
@@ -477,10 +477,10 @@ class MoveTrain {
     }
   }
   _offerPos(k, W, H){
-    const L = this._L(W, H), m = this.offered.length, K = CAR.K * L.u * 1.15, sp = K * 1.28;
+    const L = this._L(W, H), m = this.offered.length, K = 190 * L.u, sp = K * 1.28;
     const dx = this.driver >= 0 ? this.kidX[this.driver] * W : W * 0.5;
-    /* big cards just over the driver's head (they may cover the foot of the train's cards for the 2 s of the pick) */
-    return { x: clamp(dx + (k - (m - 1) / 2) * sp, K * 0.65, W - K * 0.65), y: L.floor - L.kidH - K * 0.66 - 24 * L.u, K };
+    /* big cards just over the driver's head, low enough to leave the train's own cards in view */
+    return { x: clamp(dx + (k - (m - 1) / 2) * sp, K * 0.65, W - K * 0.65), y: L.floor - L.kidH - K * 0.66 - 14 * L.u, K };
   }
   _cardAt(px, py){
     for (let k = 0; k < this.offered.length; k++){ const q = this._offerPos(k, this.W, this.H); if (Math.abs(px - q.x) < q.K * 0.62 && Math.abs(py - q.y) < q.K * 0.62) return k; }
@@ -491,16 +491,16 @@ class MoveTrain {
     const m = this.offered.length;
     if (m){
       const a = this._offerPos(0, W, H), z = this._offerPos(m - 1, W, H), dx = this.driver >= 0 ? this.kidX[this.driver] * W : W * 0.5;
-      offerBubble(c, a.x - a.K * 0.72, a.y - a.K * 0.86, z.x + z.K * 0.72, a.y + a.K * 0.68, clamp(dx, a.x - a.K * 0.4, z.x + z.K * 0.4), L.floor - L.kidH + 4 * L.u, L.u);
+      offerBubble(c, a.x - a.K * 0.72, a.y - a.K * 0.64, z.x + z.K * 0.72, a.y + a.K * 0.62, clamp(dx, a.x - a.K * 0.4, z.x + z.K * 0.4), L.floor - L.kidH + 4 * L.u, L.u);
     }
     for (let k = 0; k < m; k++){
       const q = this._offerPos(k, W, H), mv = this.offered[k], chosen = this.picked === mv, other = this.picked && !chosen;
       offerCard(c, mv, q.K, q.x, q.y, t, { glow: !this.picked && mv === this.R.def ? 0.5 + 0.5 * Math.sin(t * 6) : 0, picked: chosen ? Math.min(1, (this.t - this.pickAt) * 5) : 0, fade: other ? 0.25 : 1 });
     }
-    /* the pick's time running out: a small ring of dots along the top of the cards (no numbers) */
+    /* the pick's time running out: a small ring of dots along the bubble's top edge (no numbers) */
     const u = clamp((this.t - this.R.t0) / PICK, 0, 1);
     c.save(); c.fillStyle = color('earth.snow'); c.globalAlpha = 0.9; c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(1.5, H * 0.003);
-    const a = this._offerPos(0, W, H), z = this._offerPos(m - 1, W, H), x0 = a.x - a.K * 0.5, x1 = z.x + z.K * 0.5, y = a.y - a.K * 0.7;
+    const a = this._offerPos(0, W, H), z = this._offerPos(m - 1, W, H), x0 = a.x - a.K * 0.5, x1 = z.x + z.K * 0.5, y = a.y - a.K * 0.64;
     for (let k = 0; k < 8; k++){ if (k / 8 >= u) { const x = x0 + (x1 - x0) * (k + 0.5) / 8; c.beginPath(); c.arc(x, y, H * 0.0075, 0, TAU); c.fill(); c.stroke(); } }
     c.restore();
   }

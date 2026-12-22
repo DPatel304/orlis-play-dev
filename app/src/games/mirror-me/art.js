@@ -26,19 +26,19 @@ const scratch = (w, h) => {
 /* The podium and the mirrors for n lanes (n children in view, left to right as they stand). One child: the podium left, one big mirror right. */
 export function layout(W, H, n){
   const u = H / 1080, solo = n <= 1;
-  const pod = solo ? { x: W * 0.3, y: H * 0.8, r: 160 * u } : { x: W / 2, y: H * 0.45, r: 150 * u };
+  const pod = solo ? { x: W * 0.3, y: H * 0.8, r: 160 * u } : { x: W / 2, y: H * (n === 3 ? 0.39 : 0.45), r: 150 * u };   /* (three: clear of the middle mirror's top) */
   const mirrors = [];
   const lanes = Math.max(1, n);
   for (let i = 0; i < lanes; i++){
     let x, w, top;
     if (solo){ x = W * 0.68; w = Math.min(W * 0.36, 640 * u); top = H * 0.2; }
-    else { const laneW = (W * 0.9) / lanes; x = W * 0.05 + laneW * (i + 0.5); w = Math.min(laneW * 0.84, 520 * u); top = H * 0.53; }
-    const bottom = H * 0.975, h = bottom - top;
+    else { const laneW = (W * 0.9) / lanes; x = W * 0.05 + laneW * (i + 0.5); w = Math.min(laneW * 0.84, 520 * u); top = H * 0.5; }
+    const bottom = H * (solo ? 0.9 : 0.93), h = bottom - top;
     const torso = Math.min((w - 70 * u) / (REACH.across + 0.3), (h - 90 * u) / (REACH.up + 0.45));
     mirrors.push({ x, w, top, bottom, h, torso, foot: bottom - 26 * u - torso * 0.22, frame: OBJECT[[1, 0, 2, 3][i % 4]] });
   }
   /* the cut-out's size: it must fit between the awning and the podium */
-  const cutTorso = solo ? 120 * u : Math.min(76 * u, (pod.y - H * 0.17) / (REACH.up + 0.25));
+  const cutTorso = solo ? 120 * u : Math.min(76 * u, (pod.y - H * 0.13) / (REACH.up + 0.25));
   return { u, solo, pod, mirrors, cutTorso };
 }
 
@@ -75,7 +75,7 @@ function paintStage(c, W, H){
     const fl = pic('stage-floor'), fh = H - fy + H * 0.01, fw = fh * fl.width / fl.height; for (let x = 0; x < W; x += fw) c.drawImage(fl, x, fy - H * 0.01, fw + 1, fh);
     const cu = pic('curtain-side'), cw = W * 0.12;
     c.drawImage(cu, 0, 0, cw, fy); c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(cu, 0, 0, cw, fy); c.restore();
-    const aw = pic('awning-piece'), ah = H * 0.11, aww = ah * aw.width / aw.height * 1.8;   /* (stretched across: wider stripes, like the code awning's) */ for (let x = 0; x < W; x += aww) c.drawImage(aw, x, 0, aww + 1, ah);
+    const aw = pic('awning-piece'), ah = H * 0.06, aww = ah * aw.width / aw.height * 1.8;   /* (stretched across: wider stripes, like the code awning's) */ for (let x = 0; x < W; x += aww) c.drawImage(aw, x, 0, aww + 1, ah);
     const by = (x) => ah + H * 0.012 + Math.sin(x / W * Math.PI * 8) * H * 0.009;
     c.strokeStyle = color('shade.inkSoft'); c.lineWidth = Math.max(1, H * 0.002); c.beginPath();
     for (let x = 0; x <= W; x += W / 120) c.lineTo(x, by(x)); c.stroke();
@@ -123,7 +123,7 @@ export function stage(c, W, H){
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ the podium */
-/* o: { lit (bulbs lit on its front, 0..5: the time left to copy), gold, spot (a soft spotlight) } */
+/* o: { lit (bulbs lit on its front, 0..5: the time left to copy), gold, spot (a soft spotlight), floor (the stage's height, y: its stand reaches down to it) } */
 export function podium(c, pod, u, o = {}){
   const { x, y, r } = pod, ink = color('shade.ink'), d = 34 * u, ry = 26 * u;
   if (o.spot){
@@ -131,6 +131,11 @@ export function podium(c, pod, u, o = {}){
     c.fillStyle = g; c.beginPath(); c.moveTo(x - 60 * u, y - 400 * u); c.lineTo(x + 60 * u, y - 400 * u); c.lineTo(x + r * 1.15, y); c.lineTo(x - r * 1.15, y); c.closePath(); c.fill();
   }
   const col = o.gold ? 'ui.gold' : 'thing.orange';
+  /* its stand, down to the stage (behind the mirrors) */
+  const foot = Math.max(o.floor || 0, y + d);
+  c.fillStyle = color('room.wood'); c.strokeStyle = ink; c.lineWidth = 4 * u; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(x - r * 0.3, y); c.lineTo(x - r * 0.45, foot); c.lineTo(x + r * 0.45, foot); c.lineTo(x + r * 0.3, y); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color(col, 'shade'); c.beginPath(); c.roundRect(x - r * 0.7, foot - 12 * u, r * 1.4, 34 * u, 12 * u); c.fill(); c.stroke();
   c.fillStyle = color(col, 'shade'); c.beginPath(); c.roundRect(x - r, y, r * 2, d, 14 * u); c.fill();
   c.fillStyle = color(col); c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.fill();
   c.strokeStyle = ink; c.lineWidth = 4 * u; c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.stroke();
@@ -164,6 +169,7 @@ function paintedArch(c, m, fw, lit, u){
   c.restore();
 }
 export function mirror(c, m, u, o, inside){
+  c.fillStyle = alpha('shade.shadow', 0.3); c.beginPath(); c.ellipse(m.x, m.bottom + 24 * u, m.w * 0.56, 16 * u, 0, 0, TAU); c.fill();   /* its shadow on the stage */
   const fr = o.gold ? 'ui.gold' : m.frame, fw = 26 * u, ink = color('shade.ink'), painted = !o.gold && aiOn('mirror-arch');
   if (!painted){
   c.save();

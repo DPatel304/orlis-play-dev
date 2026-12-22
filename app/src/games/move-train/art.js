@@ -14,21 +14,22 @@ const scaleOf = (c) => { try { const a = Number(c.getTransform && c.getTransform
 
 /* the train's measures (design units, before the train's own scale): the card is nearly as wide as its carriage and stands up out of it like a big sign */
 export const CAR = { w: 200, h: 118, pitch: 216, K: 176, sink: 12 };
-export const ENG = { w: 330, h: 210 };
+export const ENG = { w: 330, h: 210, nose: 30 };   /* (nose: how far its lamp stands out past w) */
+export const KID_FLOOR = 0.97;                            /* where the children stand */
 export const RAIL = 0.66;                                 /* the rail's height, a share of the picture: low, close to the children */
 /* every move has its own strong colour (an object colour: 0078, 0111), on its card AND its carriage, so a clap carriage is red, a jump one teal, a reach one orange from across the room */
 export const MOVE_COL = { clap: 'thing.scarlet', jump: 'thing.teal', reach: 'thing.orange' };
 export const colOf = (move) => MOVE_COL[move] || 'thing.cocoa';
 export const GOLD_COL = 'ui.gold';
-export const TRAIN_MAX = 1.55;                             /* the train's biggest scale (a short train); a long one shrinks to fit the picture */
-export const trainScale = (W, H, n = 6) => { const u = H / 1080; return clamp((W / u - 70) / (ENG.w + Math.max(1, n) * CAR.pitch + 30), 0.5, TRAIN_MAX); };
+export const TRAIN_MAX = 1.46;                             /* the train's biggest scale (a short train); a long one shrinks to fit the picture */
+export const trainScale = (W, H, n = 6) => { const u = H / 1080; return clamp((W / u - 50) / (ENG.w + ENG.nose + Math.max(1, n) * CAR.pitch + 20), 0.5, TRAIN_MAX); };
 
 /* where everything of the train stands in a W x H picture: the engine's right edge near the right edge, the carriages behind it, the front one (slot 0) next to the engine.
    n: how many carriages it has (may be fractional while it grows): the train is drawn at tu = u * trainScale, as big as fits. wy: the line the wheels run on. cardY: the middle of a carriage's card. */
 export function layout(W, H, n = 6){
-  const u = H / 1080, s = trainScale(W, H, n), tu = u * s, rail = H * RAIL, engineX = W - 28 * u - ENG.w * tu, wy = rail + 21 * u;
+  const u = H / 1080, s = trainScale(W, H, n), tu = u * s, rail = H * RAIL, engineX = W - 20 * u - (ENG.w + ENG.nose) * tu, wy = rail + 21 * u;
   const cardY = wy - (32 + CAR.h - CAR.sink + CAR.K / 2) * tu, top = cardY - (CAR.K / 2 + 40) * tu;
-  return { u, s, tu, rail, wy, cardY, top, engineX, slotX: (k) => engineX - (k + 1) * CAR.pitch * tu, floor: H * 0.95, kidH: 290 * u };
+  return { u, s, tu, rail, wy, cardY, top, engineX, slotX: (k) => engineX - (k + 1) * CAR.pitch * tu, floor: H * KID_FLOOR, kidH: 250 * u };
 }
 
 /* ---------- baking ---------- */
@@ -122,9 +123,9 @@ function paintEngine(g){
 }
 /* x: the engine's back edge, y: the line its wheels run on, u: its scale */
 export function engine(c, x, y, u, o = {}){
-  const bg = baked(c, 'mt|engine|' + Math.round(u * 100), (ENG.w + 30) * u, (ENG.h + 60) * u, (g) => { g.scale(u, u); g.translate(14, ENG.h + 36); paintEngine(g); });
+  const bg = baked(c, 'mt|engine|' + Math.round(u * 100), (ENG.w + 50) * u, (ENG.h + 60) * u, (g) => { g.scale(u, u); g.translate(14, ENG.h + 36); paintEngine(g); });
   c.save(); c.translate(x, y - 44 * u); c.scale(u, u);
-  if (bg) c.drawImage(bg, -14, -(ENG.h + 36), ENG.w + 30, ENG.h + 60); else { c.save(); paintEngine(c); c.restore(); }
+  if (bg) c.drawImage(bg, -14, -(ENG.h + 36), ENG.w + 50, ENG.h + 60); else { c.save(); paintEngine(c); c.restore(); }
   /* Cubo at the controls: his face in the window; when he shows a move he hops up onto the roof */
   const h = ENG.h;
   c.save(); rr(c, 24, -h + 26, 104, 78, 12); c.clip();
@@ -254,7 +255,7 @@ export function carriage(c, x, y, u, o = {}){
 
 /* ---------- the driver's spotlight and floor ring (their colour) ---------- */
 export function spot(c, W, H, x, col, a = 0.3){
-  const floor = H * 0.95, w = H * 0.4;
+  const floor = H * KID_FLOOR, w = H * 0.4;
   c.save();
   const g = c.createLinearGradient(0, H * 0.55, 0, floor); g.addColorStop(0, hexA(col, 0)); g.addColorStop(1, hexA(col, a));
   c.fillStyle = g; c.beginPath(); c.moveTo(x - w * 0.3, H * 0.55); c.lineTo(x + w * 0.3, H * 0.55); c.lineTo(x + w * 0.55, floor); c.lineTo(x - w * 0.55, floor); c.closePath(); c.fill();
@@ -301,22 +302,32 @@ export function cow(c, x, y, s, face = 1, step = 0){
   c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(52, -98, 6, 11, -0.6, 0, TAU); c.fill(); c.stroke();
   c.restore();
 }
-/* the hill with the tunnel's mouth, over the carriages: back (the dark inside, behind the train) and front (the hill, with the mouth cut out, over the train). k: 0..1 how far in.
-   L: the train's layout (its size changes as it grows), so the mouth is always a little taller than the cards and their stars. */
-function mouth(W, H, x0, x1, L){ L = L || layout(W, H); const u = L.u, tu = L.tu, top = L.top - 30 * tu; return { x: x0, y: top, w: x1 - x0, h: L.wy + 14 * u - top, r: 140 * tu, rail: L.wy, u }; }
-export function tunnelBack(c, W, H, x0, x1, k, L){
+/* the tunnel: a grassy hill in front of the carriages (the engine stays outside), with a stone window at each of the n carriages, so its card and its stars show in the dark
+   inside. k: 0..1 how far in (the hill comes down from above). L: the train's layout (its size changes as it grows). */
+const windows = (L, n) => Array.from({ length: n }, (_, k) => ({ x: L.slotX(k) + (CAR.w / 2) * L.tu, w: (CAR.pitch - 26) * L.tu, y: L.cardY - (CAR.K / 2 + 26) * L.tu, b: L.wy + 14 * L.u }));
+function windowPath(c, { x, w, y, b }){ const r = w * 0.34; c.moveTo(x - w / 2, b); c.lineTo(x - w / 2, y + r); c.quadraticCurveTo(x - w / 2, y, x - w / 2 + r, y); c.lineTo(x + w / 2 - r, y); c.quadraticCurveTo(x + w / 2, y, x + w / 2, y + r); c.lineTo(x + w / 2, b); c.closePath(); }
+export function tunnelBack(c, n, k, L){
   if (k <= 0) return;
-  const m = mouth(W, H, x0, x1, L);
-  c.save(); c.globalAlpha = k; c.fillStyle = alpha('night.sky', 0.5); rr(c, m.x, m.y, m.w, m.h, m.r); c.fill(); c.restore();
+  const x = L.slotX(n - 1), y = L.cardY - (CAR.K / 2 + 26) * L.tu;
+  c.save(); c.globalAlpha = k; c.fillStyle = color('night.dusk'); c.fillRect(x, y, L.engineX - x, L.wy + 14 * L.u - y); c.restore();
 }
-export function tunnelFront(c, W, H, x0, x1, k, L){
+export function tunnelFront(c, n, k, L){
   if (k <= 0) return;
-  const m = mouth(W, H, x0, x1, L), u = m.u, up = (1 - k) * (m.h + 400 * u), hill = m.y - Math.min(m.y - 10 * u, 230 * u);
-  c.save(); c.translate(0, -up);
+  const { u, tu } = L, ws = windows(L, n), x0 = L.slotX(n - 1), x1 = L.engineX + 90 * u, foot = L.wy + 22 * u, top = ws[0].y - 70 * tu, rise = foot - top;
+  c.save(); c.translate(0, -(1 - k) * (foot + 40 * u));
+  /* the hill, its windows cut out */
   c.fillStyle = color('meadow.leaf'); c.beginPath();
-  c.moveTo(m.x - 150 * u, m.rail + 30 * u); c.bezierCurveTo(m.x - 100 * u, hill - (m.rail - hill) * 0.3, m.x + m.w + 60 * u, hill - (m.rail - hill) * 0.3, m.x + m.w + 40 * u, m.rail + 30 * u); c.closePath();
-  if (c.roundRect){ c.roundRect(m.x, m.y, m.w, m.h, m.r); c.fill('evenodd'); } else c.fill();
-  c.lineWidth = 14 * u; c.strokeStyle = color('earth.sand'); rr(c, m.x, m.y, m.w, m.h, m.r); c.stroke();
+  c.moveTo(x0 - 260 * u, foot); c.bezierCurveTo(x0 - 120 * u, foot - rise * 0.2, x0 - 110 * u, top, x0 + 120 * u, top);
+  c.bezierCurveTo(x0 + (x1 - x0) * 0.4, top - 50 * u, x1 - 200 * u, top - 20 * u, x1 - 60 * u, top + 10 * u); c.bezierCurveTo(x1 + 30 * u, top + 40 * u, x1 + 20 * u, foot - rise * 0.3, x1 + 50 * u, foot); c.closePath();
+  for (const w of ws) windowPath(c, w);
+  c.fill('evenodd');
+  /* each window's stone rim, its joints */
+  c.lineJoin = 'round';
+  for (const w of ws){
+    c.beginPath(); windowPath(c, w);
+    c.lineWidth = 18 * tu; c.strokeStyle = color('earth.path'); c.stroke();
+    c.setLineDash?.([3 * tu, 34 * tu]); c.strokeStyle = color('earth.bark'); c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1; c.setLineDash?.([]);
+  }
   c.restore();
 }
 /* a bridge: water under the track, with a trestle and a rail; k: 0..1 how far in; d: the scroll */

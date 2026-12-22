@@ -201,7 +201,7 @@ class MirrorMe {
     const shook = this.j.applyShake(c);
     const posing = st && !st.snapped, copying = st && st.snapped && !st.judged;
     const left = copying ? Math.max(0, Math.ceil((st.judge - t) / (st.judge - st.snap) * 5 - 1e-6)) : posing ? 5 : 0;
-    podium(c, L.pod, u, { lit: left, gold: st && st.finale, spot: !!st });
+    podium(c, L.pod, u, { lit: left, gold: st && st.finale, spot: !!st, floor: H * 0.88 });
     /* on the podium: the last cut-out leaving, Cubo getting into his pose, or the new cut-out */
     if (this.prevCut && this.prevCutT > 0 && this.prevCut.target){
       drawCutout(c, this.prevCut.cut, this.prevCut.target, this._cutTorso || L.cutTorso, this.prevCut.col, L.pod.x, L.pod.y + 4 * u - (1 - this.prevCutT) * 60 * u, { alpha: this.prevCutT });
@@ -272,7 +272,7 @@ class MirrorMe {
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
   card(){ return (this.cur && this.cur.move) || 'reach'; }
   howTo(){ return { move: 'reach', text: 'Copy the pose!', icon: 'acrobat' }; }
-  hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }
+  hud(){ return { score: this.score, nightClock: true, showLives: false, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a pose here; Back on the remote still pauses) */
   /* for the tests and the captures */
   get turn(){ return this.cur; }
