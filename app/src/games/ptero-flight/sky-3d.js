@@ -514,7 +514,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
   ];
   /* the volcano wonder: one smooth mountain that flares out into the grass, with worn ridges down its sides, a rusty top and lava running down in three soft streams (it was a plain cone: "looks too fake", 2026-12-22) */
   function volcanoGeo(){
-    const N = 96, M = 26, pos = [], cl = [], idx = [], c = new THREE.Color(), [grass, rock, rust, dark, lava, hot] = [C.g1, tint('fur.brown'), tint('autumn.rust'), tint('fur.charcoal'), col('toy.orange'), col('toy.yellow')];
+    const N = 96, M = 26, pos = [], cl = [], idx = [], c = new THREE.Color(), [grass, rock, rust, dark, lava, hot] = [C.g1.clone().lerp(C.g2, 0.3).multiplyScalar(0.8), tint('fur.brown'), tint('autumn.rust'), tint('fur.charcoal'), col('toy.orange'), col('toy.yellow')];
     const RUNS = [[0.5, 0.62], [2.4, 0.45], [4.3, 0.72]];      /* [the way it runs, how far down (0 the rim, 1 the foot)] */
     for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++){
       const a = i / N * TAU, s = Math.max(0, (j - 2) / (M - 2)), x = Math.cos(a), z = Math.sin(a);      /* (the first two rings go down into the crater) */
@@ -547,10 +547,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
       const beamM = glassMaterial(col('sky.sunGlow'), 0.3, { side: THREE.DoubleSide, map: S.beamTex }); S.mats.add(beamM);
       const beamG = new THREE.CylinderGeometry(8, 12, 60, 20, 1, true); S.geos.add(beamG);
       const beam = new THREE.Mesh(beamG, beamM); beam.position.y = 30; g.add(beam);
-      const ringM = new THREE.MeshBasicMaterial({ color: col('toy.yellow'), transparent: true, opacity: 0.9 }); S.mats.add(ringM);
-      const ringG = new THREE.TorusGeometry(17, 0.9, 6, 48).rotateX(Math.PI / 2); S.geos.add(ringG);
-      const ring = new THREE.Mesh(ringG, ringM); ring.position.y = 1; g.add(ring);
-      S.wonders.push({ g, kinds, fall, beam, beamM, ring, ringM, kind: -1 });
+      S.wonders.push({ g, kinds, fall, beam, beamM, kind: -1 });
     }
     /* rings of sparkle and pieces of fruit to fly through */
     const ringMat = new THREE.MeshStandardMaterial({ color: col('touch.sunflower'), emissive: col('sky.sunGlow'), emissiveIntensity: 0.45, roughness: 0.35 }); S.mats.add(ringMat);
@@ -662,7 +659,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
       const top = w.g.position.y + tops[o.kind] * WONDER_SIZE[o.kind] * w.g.scale.y, pg = S.pterry.g.position;
       w.g.position.y -= Math.max(0, top - (pg.y - 2)) * sstep(45, 20, Math.hypot(X - pg.x, Z - pg.z));
       const near = Math.hypot(X - cam.position.x, Z - cam.position.z), k = (o.got ? Math.max(0, 1 - age / 1.0) : rise) * sstep(30, 90, near);
-      w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3)); w.ring.visible = k > 0.02; w.ringM.opacity = 0.9 * k; w.ring.scale.setScalar((o.kind === 0 ? 1.35 : 1) + 0.06 * Math.sin(t * 4));
+      w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3));
       /* the volcano wonder's smoke and lava sit in its own crater, at its size as it is now (the rim's top is 31 up in the model; they were at a
          fixed 30 up, which floated them 8 above the smaller, scaled wonder as a disc in the sky) */
       if (o.kind === 0){ const k = WONDER_SIZE[0] * Math.max(0.01, pop); vs.unshift({ x: X, z: Z, top: w.g.position.y + 31 * k, small: true, k }); }
