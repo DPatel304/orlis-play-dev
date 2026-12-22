@@ -440,11 +440,12 @@ export function stompRig(t){
   const puff = s === 3 ? { d: f, v: 1 } : s === 0 && step > 0 ? { d: -f, v: 0.4 } : null;
   return rig({ k: STOMP.k[s], squash: STOMP.squash[s], sqIn: true, puff, legs: [lift(-1), lift(1)], arms: [arm(-1), arm(1)] });
 }
-/* holding a bat (Big Swing, seen from behind): ready (hands by the back shoulder), mid-swing (arms out to the left), the follow-through; new names, used by no move card */
+/* holding a bat in both hands (Big Swing, seen from behind): ready (up by the right shoulder), mid-swing (out to the left), the follow-through (up on the left); new names,
+   used by no move card. The arm that reaches across the front of the body starts behind the torso (at: its own joint, in shares of his height from the feet). */
 const BAT = {
-  'bat-ready': () => rig({ arms: [AR(43, 148), AR(12, -163)] }),
-  'bat-swing': () => rig({ rot: -0.05, arms: [AR(-17, -106), AR(-45, -102)] }),
-  'bat-through': () => rig({ rot: 0.07, arms: [AR(37, 127), AR(25, -141)] })
+  'bat-ready': () => rig({ arms: [{ ...AR(97), at: [0.15, -0.31] }, { ...AR(103), at: [0.19, -0.39] }] }),
+  'bat-swing': () => rig({ rot: -0.05, arms: [{ ...AR(-94), at: [-0.235, -0.41] }, { ...AR(-90), at: [-0.16, -0.32] }] }),
+  'bat-through': () => rig({ rot: 0.04, arms: [{ ...AR(-103), at: [-0.19, -0.39] }, { ...AR(-97), at: [-0.15, -0.31] }] })
 };
 export const BAT_POSES = Object.keys(BAT);
 function rigOf(pose, t, idle){
@@ -545,7 +546,7 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
     cc.save(); lean(); cc.save(); cc.translate(0, torsoTop); drawCape(cc, a, S, bw, bh); if (wear) drawBackLayer(cc, wear, S); cc.restore(); cc.restore();
     [-1, 1].forEach((d, i) => { const l = rg.legs[i]; drawLeg(cc, a, S, d * lx, hipY, l.a1, l.a2, l.s * rg.k); });
     cc.save(); lean();
-    const arms = () => [-1, 1].forEach((d, i) => drawArm(cc, a, S, d * shx, shy, rg.arms[i].a1, rg.arms[i].a2, d < 0, rg.arms[i].fs, back));
+    const arms = () => [-1, 1].forEach((d, i) => { const r = rg.arms[i], [jx, jy] = r.at ? [r.at[0] * S, r.at[1] * S] : [d * shx, shy]; drawArm(cc, a, S, jx, jy, r.a1, r.a2, d < 0, r.fs, back); });
     if (!rg.armsFront && !rg.armsOver) arms();
     cc.save(); cc.translate(0, torsoTop); drawTorso(cc, a, S, bw, bh); cc.restore();
     if (rg.armsFront){ if (rg.mark === 'paddle') drawPaddle(cc, rg, S, shx, shy); arms(); }

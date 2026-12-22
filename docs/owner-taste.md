@@ -42,6 +42,8 @@ the line here points there. Keep this page short: one line each, no stories.
 - Floating things: "Why is the basket floating, is that intentional?" (Save the Harvest, 2026-12-21). Things that stand on the ground touch the front grass, their shadow right under them.
 - Seeing it all: "the camera needs to zoom out a bit so we can see the entire field" (Big Swing, 2026-12-21). The home view shows the whole place you play in; push-ins stay tiny.
 - Extra figures: "Remove the next cubo and the bar/table because it's distracting" (Big Swing, 2026-12-21). When children take turns, only the one playing is on the screen.
+- Decoration with no job: "what are the stars on the fence for? Can we remove them", "in some places the fencing is awkwardly connected" (Big Swing, 2026-12-21). Repeated pieces meet without a step.
+- A held thing sits in both hands: "Cubo holding the bat looks unnatural" (Big Swing, 2026-12-21).
 
 **Feel**
 - Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
