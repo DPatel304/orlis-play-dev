@@ -370,11 +370,12 @@ class RunGame {
   _treat(i, o){
     const pts = o.k === 'sweet' ? 2 : 1;
     this.score[i] += pts; this.treats[i]++; this._pop(i, '+' + pts); sfx.pop?.(0.8);
-    this.avatars.hit(0.5, 0.6, i);
+    this.j.burst(this._sx(i), this.H * 0.62, PLAYER_COLORS[i], 5, 0.4);          /* (a few dots, where the runner is) */
   }
+  /* where runner i stands across the screen */
+  _sx(i){ return this.W * 0.5 + this.art.dxFor(this.players, this.W) + this._x(i) * WORLD.RH * this.H; }
   _pop(i, text){
-    const x = (this.W * 0.5) + this.art.dxFor(this.players, this.W) + this._x(i) * WORLD.RH * this.H;
-    this.j.pop(x, this.H * 0.55, text, PLAYER_COLORS[i]);
+    this.j.pop(this._sx(i), this.H * 0.55, text, PLAYER_COLORS[i]);
   }
 
   /* ---------- what each zone does besides ---------- */
