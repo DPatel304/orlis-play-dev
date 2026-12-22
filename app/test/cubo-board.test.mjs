@@ -177,11 +177,11 @@ test('the opening: the whole board, meet the Cubos, then everyone jumps and the 
   assert.deepEqual(g.order, o, 'and the turns keep that order');
 });
 
-test('a new play opens in 2.5D, the main look; the 3D entry opens in 3D', () => {
+test('a new play opens in 3D (0216), and a machine without WebGL gets the 2.5D look', () => {
   players(1);
-  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
-  assert.equal(game3d.create(1, { games: GAMESET }).lookName, '3d');
-  assert.equal(game.create(1, { games: GAMESET }).lookName, '25d');
+  for (const g of [game, game3d]) assert.equal(g.create(1, { games: GAMESET }).lookName, '3d');
+  const g = game.create(1, { games: GAMESET }), c = new Proxy(() => c, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : c, set: () => true }); g.view = { broken: true, wait: [0, 0], draw(){} };
+  g.draw(c, 1920, 1080); assert.equal(g.lookName, '25d');
 });
 
 test('a catch-up egg: after a game time whoever has the fewest eggs gets one more, never when everyone is level (the playtest, 2026-12-16)', async () => {

@@ -121,7 +121,8 @@ export class Board3D {
     if (!this.broken){
       try {
         const A = this._gl(W, H, dprOf(c));
-        if (A && (this.built ||= this.stand())){
+        if (!A) this.broken = true;
+        else if (this.built ||= this.stand()){
           const t = scene.t || 0, dt = this._prev ? Math.min(0.1, Math.max(0.001, t - this._prev)) : 0.016; this._prev = t;
           const px = pictureSize(W, H, dprOf(c), A.tier);
           if (A.pw !== px.pw || A.ph !== px.ph){ A.renderer.setSize(px.pw, px.ph, false); A.polish.resize(px.pw, px.ph, A.tier); A.pw = px.pw; A.ph = px.ph; }

@@ -55,7 +55,8 @@ function shadow(c, x, y, rx, ry, a){
 const hex = (n) => { const v = parseInt(color(n).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
 
 export class View25D {
-  constructor(board){ this.board = board; this.scenery = sceneryOf(board); this.base = null; this.cam = { x: 0, z: -1.4, s: 58 }; this.W = 1920; this.H = 1080; }
+  constructor(board){ this.board = board; this.wait = [0, -0.2];   /* where the Cubos wait beside the start */
+    this.scenery = sceneryOf(board); this.base = null; this.cam = { x: 0, z: -1.4, s: 58 }; this.W = 1920; this.H = 1080; }
   get ready(){ return !!this.base; }
   /* screen point of a board point, for this frame's camera */
   P(X, Z, h = 0){ const s = this.cam.s * this.H / 1080; return [this.W / 2 + (X - this.cam.x) * s, this.H / 2 + (Z - this.cam.z) * s * K - h * s * E]; }

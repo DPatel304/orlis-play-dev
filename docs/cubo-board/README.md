@@ -19,6 +19,7 @@ still camera, the pond is its middle, the big egg basket stands bottom left, bir
 ## Playtest mode (for now)
 The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I press space to jump with the dice. Don't go into a mini game for now."
 - **Arrow keys** step your Cubo (the first seat) to the next space that way, forwards or back along the paths. At a fork while hopping, an arrow picks the way.
+- **It opens in 3D** on Home since 2026-12-22, so both board games look the same (0216; it opened in 2.5D before). To go back, make the default look in `game.js` `'25d'`.
 - **The size is not settled** (the owner, 2026-12-22): the board "will be larger than just a square"; the small square was to nail down the gameplay and the look. The 3D camera fits any board (`Board3D.fit`).
 - **Space** rolls your die (it no longer rolls by itself for you once you've used the keys). **V** switches 2.5D and 3D.
 - **No game times:** `miniGames: false` in `game.js`; the turns just go on. Set it back to true to play the family's games between turns.
