@@ -252,6 +252,7 @@ The plan for creating (decided):
   to install it; an owner's invites page (taken out of Settings).
 
 ## Later
+- **Ninja Course: a fuller level and a faster run** (the owner, 2026-12-22: "I want to eventually fill up the level a bit more and speed up the running speed", instead of zooming in; 0213).
 - **From the dev-process review (the owner, 2026-12-19: "Backlog the rest"; the full write-up is the "Orlis game dev: ranked improvements" doc).**
   Items 4 (taste log, `docs/owner-taste.md`), 6 (lighter start, `app/tools/README.md`) and 3 (family sessions, `docs/playtest/family-sessions.md`) were built; these wait:
   - *Play it before it's polished.* In one-shot mode, land a rough playable version in LABS (real rules and pacing, theme background,

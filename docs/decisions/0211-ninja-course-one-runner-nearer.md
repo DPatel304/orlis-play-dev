@@ -1,5 +1,5 @@
 # 0211: Ninja Course's camera comes in a little more for one runner
-Status: Accepted (offered to the owner in the tour of every game, 2026-12-22; he has not answered yet)
+Status: Superseded by 0213
 Date: 2026-12-22
 Amends: [0178](0178-ninja-course-camera-comes-in.md) (its one-player number only)
 
