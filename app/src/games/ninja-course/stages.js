@@ -111,6 +111,7 @@ export function screenOf(G, i){
 }
 
 /* ---------- the backdrop: the treetop trail ---------- */
+const TREE_H = 1900;                 /* a trail tree's height at k 1: its crown starts well over a runner's head */
 const FAR = 0.25;                     /* the far treetops slide by at this share of the walkway's speed (the near ones at PAR) */
 function backdrop(c, G, L, M, cam, t){
   const { w, gy, kv, k, y0, y1 } = M, W = w, key = `nc:${Math.round(w)}x${Math.round(L.h)}:${Math.round(gy - y0)}:${kv.toFixed(3)}`, X = M.X, lift = M.camH * LEVEL * k;
@@ -129,9 +130,9 @@ function backdrop(c, G, L, M, cam, t){
   }));
   /* on Spring, the shared painted sun (0146: the sun is a painted piece), drawn live so it rocks like everyone else's */
   if (spring) PR('sun', c, () => { c.save(); c.translate(SUN_X * W, y0 + Math.max(40, (gy - 470 * kv - y0) * 0.16)); drawSun(c, 52 * Math.max(0.55, kv), { spin: t * 0.08 }); c.restore(); });
-  /* clouds drift slowly (and a little with the walkway) */
+  /* clouds drift slowly (and a little with the walkway), low enough to pass under the badges and the sun */
   const span = W + 500;
-  PR('clouds', c, () => { for (const [bx, by, s, sp] of [[0.3, 0.17, 120, 7], [0.62, 0.1, 90, 5], [0.93, 0.3, 100, 6]]){
+  PR('clouds', c, () => { for (const [bx, by, s, sp] of [[0.3, 0.58, 120, 7], [0.62, 0.5, 90, 5], [0.93, 0.7, 100, 6]]){
     const x = ((bx * W + t * sp - cam * M.px * 0.04) % span + span) % span - 250;
     const cs = s * Math.max(0.55, kv);
     if (spring){ const id = THEMES.spring.clouds[[0.3, 0.62, 0.93].indexOf(bx)][0]; drawPic(c, id, x + cs * 0.6, y0 + (farTop - y0) * by, cs * 0.9); continue; }
@@ -146,10 +147,14 @@ function backdrop(c, G, L, M, cam, t){
   if (spring) PR('far', c, () => { hills('layer-far', farTop + 230 * kv, 300 * kv, FAR * 0.5, 0.15); hills('layer-mid', nearTop + 120 * kv, 280 * kv, FAR, 0.5); });
   else PR('far', c, () => band('far', farTop, FAR, 120 * kv, 5, 'meadow.far'));
   PR('near', c, () => band('near', nearTop, PAR, 105 * kv, 9, 'meadow.fresh', 'meadow.sunlit', 0.35));
+  /* the trail's trees, at the walkway's own speed (each deck is round one): on Spring the painted trees, their feet down in the leaves below and their crowns over the walkway */
+  const vis0 = cam - (M.sx + 700) / M.px, vis1 = cam + (W - M.sx + 700) / M.px, gr = M.ground;
+  PR('trees', c, () => gr.trees.forEach((tx, i) => {
+    if (tx < vis0 || tx > vis1) return;
+    if (spring) drawPic(c, i % 2 ? 'tree-green-wide' : 'tree-green', X(tx), gy + 260 * k + lift - TREE_H * k / 2, TREE_H * k, { flip: i % 3 === 1 });
+    else A.trunk(c, X(tx), y0, y1, 150 * k);
+  }));
   PR('below', c, () => band('below', gy + 150 * kv + lift * 0.7, 0.85, 90 * kv, 13, 'meadow.fresh', 'meadow.sunlit', 0.12));
-  /* the trunks, at the walkway's own speed (each deck is round one) */
-  const vis0 = cam - (M.sx + 400) / M.px, vis1 = cam + (W - M.sx + 400) / M.px, gr = M.ground;
-  PR('trunks', c, () => { for (const tx of gr.trees) if (tx > vis0 && tx < vis1) A.trunk(c, X(tx), y0, y1, 150 * k); });
   /* the owl on its branch */
   PR('owls', c, () => owls(c, G, M, t));
   /* the walkway: the decks, and the bridges, stairs, the beam and the gap between them */
@@ -174,16 +179,18 @@ function backdrop(c, G, L, M, cam, t){
   });
 }
 /* the owl: on a branch of the tree at 9 (it stretches its wings at 0:08), then on the tree at 61.6 (it flies off to the treehouse at 1:00) */
+const PERCH = 550;                    /* the owl's branch above the walkway (at k 1): up among the leaves */
 function owls(c, G, M, t){
   const k = M.k, s = 130 * k, X = M.X, Y = M.Y, i = M.me;
-  const perch = (tx, x, y, wings, blink) => {
+  const spring = themeOn('spring'), perch = (tx, x, y, wings, blink) => {
+    if (spring && x == null) return;     /* (a branch with no owl is only a line on the leaves) */
     c.fillStyle = color('earth.bark'); c.beginPath(); c.roundRect(X(tx), y - 4 * k, 230 * k, 22 * k, 11 * k); c.fill();
-    c.fillStyle = color('meadow.fresh'); c.beginPath(); c.arc(X(tx) + 236 * k, y - 4 * k, 34 * k, 0, TAU); c.fill();
+    if (!spring){ c.fillStyle = color('meadow.fresh'); c.beginPath(); c.arc(X(tx) + 236 * k, y - 4 * k, 34 * k, 0, TAU); c.fill(); }     /* (on Spring the tree's own leaves are round it) */
     if (x != null) A.owl(c, x, y - 2 * k, s, blink, wings);
   };
   const stretch = G.surpriseAge(i, 0), move = G.surpriseAge(i, 4), blink = (t % 4.3) < 0.15 ? 1 : 0;
-  if (X(9) > -400 && X(9) < M.w + 200){ const a = stretch == null ? 0 : Math.sin(clamp(stretch / 1.6, 0, 1) * Math.PI); perch(9, X(9) + 130 * k, Y(9) - 470 * k, a, blink); }
-  const T2 = 61.6, by = Y(T2) - 470 * k;
+  if (X(9) > -400 && X(9) < M.w + 200){ const a = stretch == null ? 0 : Math.sin(clamp(stretch / 1.6, 0, 1) * Math.PI); perch(9, X(9) + 130 * k, Y(9) - PERCH * k, a, blink); }
+  const T2 = 61.6, by = Y(T2) - PERCH * k;
   if (X(T2) > -400 && X(T2) < M.w + 200){
     const u = move == null ? 0 : clamp(move / 1.0, 0, 1);
     perch(T2, u < 1 ? X(T2) + 130 * k + u * 520 * k : null, by - Math.sin(u * Math.PI) * 190 * k, u > 0 && u < 1 ? Math.abs(Math.sin(u * 20)) : 0, blink);
