@@ -52,6 +52,9 @@ export const THEME_SONGS = { spring: 'sky-painter', summer: 'theme-summer', autu
 const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => [th, Object.freeze({ ...SONGS[id], theme: th, loop: true })]));
 export const themeSong = (theme) => theme && Object.hasOwn(THEMED, theme) ? THEMED[theme] : null;
 
+/* The games that had no music (the audit, 2026-12-22): their art picks its own world, so they name no theme with a song; each plays the theme song that suits it. */
+export const PLAYS_THEME = { 'ptero-flight': 'spring', 'paint-plane': 'spring', 'strike-a-pose': 'summer', 'tiny-dash': 'summer', 'tumble-town': 'summer', 'lost-alien-ship': 'outer', 'last-known-position': 'outer' };
+
 /* A game's song: its own, else one it borrows, else its theme's (theme: the game's `theme`, optional). */
 /* A SONG PICKED for a game (the owner, 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs"). A game that lists `songs` in its metadata
    gets the song picker (ui/song-picker.js) before its round; the shell records the pick here, so the song player opens and starts the picked song, and the game reads it (pickedSong) when it is made.
@@ -62,7 +65,7 @@ export const pickedSong = (gameId) => PICKS.get(gameId) || null;
 export const clearPick = (gameId) => { PICKS.delete(gameId); };
 /* a song by its own id (a game that plays several songs reads each one's grid) */
 export const songById = (songId) => Object.hasOwn(SONGS, songId) ? SONGS[songId] : null;
-export const songFor = (gameId, theme) => PICKS.has(gameId) ? SONGS[PICKS.get(gameId)] : Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : Object.hasOwn(BORROWED, gameId) ? SONGS[BORROWED[gameId]] : themeSong(theme);
+export const songFor = (gameId, theme) => PICKS.has(gameId) ? SONGS[PICKS.get(gameId)] : Object.hasOwn(SONGS, gameId) ? SONGS[gameId] : Object.hasOwn(BORROWED, gameId) ? SONGS[BORROWED[gameId]] : themeSong(Object.hasOwn(PLAYS_THEME, gameId) ? PLAYS_THEME[gameId] : theme);
 export const hasSong = (gameId, theme) => !!songFor(gameId, theme);
 
 /* How far (seconds) the song may drift from the game's clock before it is moved back in step. */
