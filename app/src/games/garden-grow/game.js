@@ -14,7 +14,7 @@
      1:15  BIG BLOOM (finale): golden rain, flowers open twice as fast; 1:24 everything left opens at once, the celebration
    How the motion is read: the wave is how fast a child's wrists move (screen widths a second, the faster hand, eased), a little more with the
    hands up high; the reach is both wrists above the nose; the lean is the kit's lean (riderLeanOf). The camera picture is never used. */
-import { color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, Avatars, startTheme, riderLeanOf as leanOf, aiOn, drawPic,
+import { color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, Avatars, startTheme, THEMES, riderLeanOf as leanOf, aiOn, drawPic,
   flower, rainDrop as drop, rainSplash as splash, rainCloud, petal } from '../../../kit/index.js';
 
 export const ROUND = 90;
@@ -64,7 +64,7 @@ export const GOAL = [20, 34, 46, 56];
 export const goalFor = (n) => GOAL[clamp(n || 1, 1, MAX_PLAYERS) - 1];
 
 /* the far trees ([x, h, sink, flip], ui/themes.js): Spring's own, without the one behind the goal bar */
-const TREES = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false]];
+const TREES = THEMES.spring.trees.slice(0, -1);
 
 export default {
   id: 'garden-grow', moods: ['team'], unit: 'flowers', name: 'Garden Grow', stars: 1, accent: color('touch.bubblegum'),

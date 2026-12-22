@@ -12,6 +12,10 @@ import { aiOn, pic, drawPic, treeAt } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
 import { sprite, vband, newCanvas } from './draw-cache.js';
 
+/* The trees on Spring's, Autumn's and Winter's rise ([x, height, sink, flip]): a grove at the left, one far off alone, a smaller grove right of the middle and one at the
+   edge, in mixed sizes with open hill between (the owner, 2026-12-21: an even row "looks too planned and too evenly spaced") */
+const GROVES = [[0.03, 0.2, 0.03, false], [0.1, 0.15, 0.04, true], [0.158, 0.12, 0.045, false], [0.33, 0.09, 0.045, true], [0.6, 0.14, 0.04, true], [0.668, 0.2, 0.03, false], [0.735, 0.12, 0.045, true], [0.955, 0.18, 0.035, false]];
+
 export const THEMES = {
   /* Spring: Apple Catch's meadow (2026-12-11): a soft far ridge, the trees along one gentle rise, a plain meadow in front */
   spring: {
@@ -20,7 +24,7 @@ export const THEMES = {
     /* [slot, bottom, height (shares of H), shift (which stretch of the strip), wide (stretched sideways)] */
     far: ['layer-far', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid', 0.8, 0.28, 0.55, 1.5], near: ['layer-near', 1.0, 0.3, 0.3, 1.5],
     tree: 'tree-green',
-    trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+    trees: GROVES
   },
   /* Autumn: Spring's hills with their greens turned to fall colours (the owner, 2026-12-11: "and then an autumn theme and leaf pile will be in that
      one"; the '@autumn' copies of the strips, recoloured: straw far hills, amber middle hills, a golden meadow in front), the autumn trees muted along
@@ -30,7 +34,7 @@ export const THEMES = {
     clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
     far: ['layer-far@autumn', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@autumn', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@autumn', 1.0, 0.3, 0.3, 1.5],
     tree: 'autumn-tree',
-    trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+    trees: GROVES
   },
   /* Winter: the same hills under snow (the owner, 2026-12-11: "pips way home and snowman rescue are winter themes"; the '@winter' copies of the strips,
      turned white with pale blue shade), a softer winter sky, and snowy pines along the rise */
@@ -39,7 +43,7 @@ export const THEMES = {
     clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
     far: ['layer-far@winter', 0.66, 0.3, 0.1, 1.5, 'sky.mid', 0.3], mid: ['layer-mid@winter', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@winter', 1.0, 0.3, 0.3, 1.5],
     tree: 'pine-snow',
-    trees: [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false], [0.95, 0.2, 0.035, true]]
+    trees: GROVES
   },
   /* Summer: Keep It Up's beach (the owner, 2026-12-11: "next we need a summer theme and keep it up can be in that one"): the beach sky, the same
      painted clouds, a calm sea from the horizon (0.54) and the sand from the shore (0.7); no trees (the palms were out of place, the owner) */
