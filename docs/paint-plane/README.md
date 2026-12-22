@@ -1,5 +1,7 @@
 # Paint Plane
 
+**Now up in the clouds (decision 0214, 2026-12-22):** each child's own Cubo flies face down with arms out like a plane (no pencil, no wings) through a calm sky of painted clouds. The erasers, paint, hearts and rules are as below; where a section says pencil or map, this wins.
+
 **Update (decision 0138, 2026-12-09):** three lives each (hearts beside the pencil); the third pop and that pencil is out for the round; when everyone is out the round ends. Gentler to match: drifting erasers and no fire back for the first 30 s, fewer and slower crumbs, falling crumbs only boing, a thinner pencil to bump.
 
 **Update (decision 0134, 2026-12-09):** painted erasers pop and vanish; erasers weave (minis swoop, erasers zig-zag, chunky ones strafe, golden ones loop, some later waves dive); the crayon star and rainbow drop are replaced by one power-up, a green circle with a white up-arrow, caught at 0:11, 0:43, 1:39 and 2:12: the first makes your pencil fire faster, the second faster still, the third gives three dots at a time; gold pips under the pencil show the step, and it is kept all round.

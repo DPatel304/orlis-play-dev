@@ -6,8 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { L } from '../src/tracking/pose-shared.js';
-import game, { SPEC, ROUND, BOSS_AT, BEAM_AT, KINDS, zoneAt, SHOT_R, MID_AT } from '../src/games/paint-plane/game.js';
-import { mapGround, riverX, trailX } from '../src/games/paint-plane/desk.js';
+import game, { SPEC, ROUND, BOSS_AT, BEAM_AT, KINDS, SHOT_R, MID_AT } from '../src/games/paint-plane/game.js';
+import { cloudSky } from '../src/games/paint-plane/desk.js';
 import { dull } from '../src/games/paint-plane/art.js';
 import { color } from '../src/games/assets/palette.js';
 import { POD, FIRE, shapeOf, superAsks, leanAmount } from '../src/games/types/scroll.js';
@@ -311,7 +311,6 @@ test('a 3:00 round with no clock on screen and few words (owner); it ends with t
 });
 
 test('level 1 is all erasers (owner): minis, erasers, chunky ones and golden ones, with two calm stretches where only golden erasers drift by', () => {
-  assert.equal(zoneAt(0), 'village'); assert.equal(zoneAt(8), 'lake'); assert.equal(zoneAt(17), 'windmill'); assert.equal(zoneAt(25), 'lake'); assert.equal(zoneAt(30), 'castle');
   const g = game.create(1);
   for (const t of g.beats) assert.ok(!(t >= 60 && t < 80) && !(t >= 120 && t < 140), 'no wave in a rest: ' + t);
   const kinds = new Set(g.beats.map((t, k) => SPEC.waveAt(k, t).kind));
@@ -330,12 +329,11 @@ test('the halfway boss (owner: "a .5 boss"): the Big Eraser stops mid-sky and sw
   assert.ok(big.done, 'popped or flown off'); assert.ok(!big.happy, 'never a painted thing floating about');
 });
 
-test('the map ground never changes colour: the same picture before and after everything is painted', () => {
+test('the sky never changes colour: the same picture before and after everything is painted', () => {
   const calls = []; const rec = new Proxy({}, { get: (t, k) => k === 'canvas' ? null : (k === 'fillStyle' || k === 'strokeStyle') ? undefined : (...a) => { calls.push(k); return { addColorStop(){} }; }, set: (t, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') calls.push(String(v)); return true; } });
-  const draw = () => { calls.length = 0; mapGround(rec, W, H, 3.3, () => 'village'); return calls.join(','); };
+  const draw = () => { calls.length = 0; cloudSky(rec, W, H, 3.3); return calls.join(','); };
   const a = draw(); const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */ g.popped[0] = 500; const b = draw();
   assert.equal(a, b);
-  assert.ok(Math.abs(riverX(1) - trailX(1)) > 0.1, 'the river and the trail stay apart here');
 });
 
 test('the wave shapes put their things inside the sky', () => {

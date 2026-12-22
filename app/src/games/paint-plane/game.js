@@ -1,16 +1,16 @@
 /* Paint Plane (LABS; brief: docs/paint-plane/README.md): a Scroll game (types/scroll.js, decision 0121); level 1 of the desk set (decision 0133).
-   Each child flies a coloured pencil, tip first, up over an adventure map drawn in colouring-book lines (it never changes colour, so the enemies
-   stand out; owner, 2026-12-09); lean to steer (0128). The pencil lets fat dots of its colour fly by itself. Level 1 is all erasers (owner: "the
+   Each child's own Cubo flies face down, arms out like a little plane, up through the clouds (owner, 2026-12-22, 0214); lean to steer (0128). He lets fat dots of his
+   colour fly by himself. Level 1 is all erasers (owner: "the
    first level should just be erasers, this way we have something to look forward to"): sketch-grey mini erasers, erasers and chunky erasers that
-   weave about (swoop, zig-zag, strafe, loop, dive) and pop and vanish when painted (owner: "enemies should die and disappear"), and flick grey crumbs back (0132: a pencil hit by a crumb or bumping a grey eraser pops and is
+   weave about (swoop, zig-zag, strafe, loop, dive) and pop and vanish when painted (owner: "enemies should die and disappear"), and flick grey crumbs back (0132: a child hit by a crumb or bumping a grey eraser pops and is
    back in 2 s with everything kept). At 1:28 the Big Eraser (the halfway boss) stops mid-sky and sways; at 2:24 the Eraser King. One power-up (0134): a green circle
-   with a white up-arrow; each one a child catches is a step: faster, faster still, then three dots at a time (gold pips under the pencil). A child's own landed dots charge their Rainbow Burst. No words, no clock. */
-import { color, createScrollGame, PLAYER_COLORS } from '../../../kit/index.js';
+   with a white up-arrow; each one a child catches is a step: faster, faster still, then three dots at a time (gold pips under Cubo). A child's own landed dots charge their Rainbow Burst. No words, no clock. */
+import { color, createScrollGame, PLAYER_COLORS, crew } from '../../../kit/index.js';
 import { splat, rainbowBall, rainbowRings } from './art.js';
-import { mapGround, pencil, dot, buddyPencil, eraser, eraserKing, eraserPoof, crumb, crumbPuff, powerUp, pips, hearts } from './desk.js';
+import { cloudSky, flyer, dot, eraser, eraserKing, eraserPoof, crumb, crumbPuff, powerUp, pips, hearts } from './desk.js';
 
 /* a full 3:00 round with no clock on screen (owner: "3 minutes for a level, but this game also doesn't need a timer"; decision 0126): it ends
-   when the town is all colour again, with the shell's Finished! (finishLine) */
+   when the Eraser King has all his colours, with the shell's Finished! (finishLine) */
 export const LIVES = 3;
 export const SOLO_LIVES = 5;
 export const ROUND = 180;
@@ -28,7 +28,7 @@ export const BOSS_AT = 144, BEAM_AT = 166;
 /* the calm stretches: no waves, only golden erasers drifting by now and then (paint them if you like) */
 const RESTS = ZONES.filter(z => z.kind === 'rest' || z.kind === 'setpiece');
 const calm = (t) => RESTS.some(z => t >= z.t0 && t < z.t1);
-/* how fast the town slides down (picture heights a second) */
+/* how fast the sky slides down (picture heights a second) */
 export const SCROLL = 0.2;
 /* level 1's erasers: hit points, points, size and speed; painted, each bursts into its colours, smiles and floats off (cheers). Minis are quick
    and take one dot, an eraser two, a chunky one three; a golden one is worth three. Shot, an eraser pops into a puff of crumbs and the
@@ -61,15 +61,6 @@ export function waveAt(k, t){
   if (t < BOSS_AT) return { shape: 'line', kind: 'eraser', n: 4 };
   return KING[k % KING.length];
 }
-/* the place on the ground at world height w (picture heights slid): the ground that comes into view at time T is the place of T + 2 s, so it
-   arrives with that place's things */
-/* the ground at world height w (picture heights slid): the ground coming into view at time T belongs to the stretch of T + 2 s, so it arrives
-   with that stretch's gloom. SEGMENTS: the ground's runs, each lit separately */
-export const SEGMENTS = [{ t0: 0, place: 'village' }, { t0: 30, place: 'lake' }, { t0: 80, place: 'windmill' }, { t0: 120, place: 'lake' }, { t0: 140, place: 'castle' }];
-const segAt = (t) => { let k = 0; SEGMENTS.forEach((s, i) => { if (t >= s.t0) k = i; }); return k; };
-export const zoneAt = (w) => SEGMENTS[segAt(w / SCROLL + 2)].place;
-
-const wyOf = (g) => g.t * SCROLL;
 export const SPEC = {
   id: 'paint-plane', name: 'Paint Plane', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
   zones: ZONES,
@@ -79,9 +70,9 @@ export const SPEC = {
   kinds: KINDS,
   /* the planes: low at the bottom of the screen (owner, 2026-12-08); 0.85 of Twinkle Sky's pods (half until the playtest, 2026-12-16, then 0.7: still small from the sofa, 2026-12-22, 0212),
      high enough for the hearts and the pips to sit under the tail, where no eraser comes (it fades once it is past) */
-  pod: { y: 0.85, k: [0.1275, 0.1275, 0.1105, 0.102], hit: 0.026 },   /* hit: the pencil's own thin body, not its wings (0138) */
-  /* the erasers fire back (owner, 2026-12-09): grey crumbs aimed down at the nearest pencil, from 0:15 (the first 15 s teach the lean only);
-     a pencil hit by one, or flying into a grey eraser, pops into confetti and is back 2 s later with its score kept (decision 0132) */
+  pod: { y: 0.85, k: [0.1275, 0.1275, 0.1105, 0.102], hit: 0.026 },   /* hit: his middle, not his arms (0138) */
+  /* the erasers fire back (owner, 2026-12-09): grey crumbs aimed down at the nearest child, from 0:15 (the first 15 s teach the lean only);
+     a child hit by one, or flying into a grey eraser, pops into confetti and is back 2 s later with its score kept (decision 0132) */
   fireBack: { from: 30, every: [6, 9], max: 1, vy: 0.32, aim: 0.1 },
   knockOut: { secs: 2, safe: 3, touch: 0.2, drops: false },
   soloLives: SOLO_LIVES,                 /* a child playing alone: five (the playtest, 2026-12-11: with three a lone child was out at about 84 s of 180) */
@@ -102,10 +93,10 @@ export const SPEC = {
   words: [],
   quiet: true,
   celebrate: 176.5,
-  hint: (n) => n > 1 ? 'Lean to steer your pencil!' : 'Lean to steer!',
+  hint: () => 'Lean to steer!',
   summary: (n) => n > 1 ? 'Together you coloured in every eraser' : 'You coloured in every eraser',
   art: {
-    sky(g, c, W, H){ mapGround(c, W, H, wyOf(g), zoneAt); },
+    sky(g, c, W, H){ cloudSky(c, W, H, g.t * SCROLL); },
     thing(g, c, th, x, y, r){
       const o = { painted: th.happy, flash: th.flash, rot: Math.sin(g.t * 2 + th.ph) * 0.2 };
       if (th.kind === 'big') eraserKing(c, x, y, r * 1.6, { painted: th.flee ? 0 : 1 - th.hp / KINDS.big.hp, flash: th.flash, t: g.t, crown: false });
@@ -118,8 +109,7 @@ export const SPEC = {
     drop: crumb, splash: crumbPuff,
     shot: (c, x, y, r, fill) => dot(c, x, y, r, fill),
     gift: (c, x, y, r, kind, t) => powerUp(c, x, y + Math.sin(t * 3) * r * 0.12, r * 0.95, kind, t),
-    buddy: buddyPencil,
-    pod: (c, x, y, k, o) => { pencil(c, x, y, k * 0.8, o.tint, { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); if (o.lives != null) hearts(c, x, y + k * 0.83, o.lives, o.maxLives || LIVES, k * 0.5); pips(c, x, y + k * 1.06, o.power, k * 0.5); },
+    pod: (c, x, y, k, o) => { flyer(c, x, y - k * 0.1, k * 0.8, crew.lookOf(o.seat), { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); if (o.lives != null) hearts(c, x, y + k * 0.83, o.lives, o.maxLives || LIVES, k * 0.5); pips(c, x, y + k * 1.06, o.power, k * 0.5); },
     superStar: (c, x, y, r, rot, s) => { if (s && s.burst) rainbowRings(c, x, y, r * 3, Math.min(1, Math.max(0, s.t - 0.4))); else rainbowBall(c, x, y, r * 0.8, rot); },
     boss(g, c, x, y, s){
       const b = g.boss, happy = b.state === 'happy';
@@ -131,3 +121,16 @@ export const SPEC = {
 
 export default createScrollGame(SPEC);
 export const timeline = () => createScrollGame(SPEC).timeline();
+
+/* the cover (ui/cover-art.js): lookFor(i) is a generic player's Cubo */
+export function coverArt(c, W, H, lookFor){
+  const s = H, cx = W / 2;
+  cloudSky(c, W, H, 1.35);
+  eraserKing(c, cx, s * 0.3, s * 0.15, { painted: 0.5, t: 1 });
+  eraser(c, cx - s * 0.4, s * 0.5, s * 0.075, { painted: true, part: 1, rot: -0.2 }); splat(c, cx - s * 0.4, s * 0.5, s * 0.09, 0.3, PLAYER_COLORS[0]);
+  eraser(c, cx + s * 0.42, s * 0.46, s * 0.07, { rot: 0.2 });
+  for (const [i, dx] of [[0, -0.2], [3, 0.2]]){
+    for (let k = 0; k < 2; k++) dot(c, cx + dx * s, s * (0.56 - k * 0.09), s * 0.014, PLAYER_COLORS[i]);
+    flyer(c, cx + dx * s, s * 0.79, s * 0.15, lookFor(i), { tilt: dx * 0.5, t: 0.3 });
+  }
+}

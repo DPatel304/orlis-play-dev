@@ -1,12 +1,10 @@
-/* Paint Plane's desk set (owner, 2026-12-09; decision 0133; mock-ups: app/tools/paint-plane-stationery-mock.js): the ground is an adventure map in
-   colouring-book line art that never changes colour (quiet, so the enemies stand out); each child flies a coloured pencil, tip first, that lets fat
-   dots of its colour fly; the enemies are stationery in sketch-grey (paper planes, scribble bugs, sharpeners, erasers, a golden paper plane) that
-   burst into their colours and smile when painted; the boss is the Eraser King; the gifts are a crayon star (triple) and a rainbow paint drop (a
-   buddy pencil). Every colour by palette name (a sketch-grey thing is dull() of its painted colour); player colours only on the players' things.
-   Sizes are pixels; the edge width follows the picture's height (unit(H), set by the ground each frame). */
-import { color, alpha, tone } from '../../../kit/index.js';
+/* Paint Plane's pieces (the desk set, 0133, moved up into the clouds, 0214): each child's own Cubo flies face down, arms spread like a little plane, up through a calm sky, and lets
+   fat dots of its colour fly; the enemies are erasers in sketch-grey that burst into their colours and smile when painted; the boss is the Eraser King. Every colour by palette
+   name (a sketch-grey thing is dull() of its painted colour); player colours only on the players' things. Sizes are pixels; the edge width follows the picture's height
+   (unit(H), set by the sky each frame). */
+import { color, alpha } from '../../../kit/index.js';
 import { dull } from './art.js';
-import { aiOn, pic, drawPic } from '../../../kit/index.js';
+import { aiOn, pic, drawPic, body, litCloud } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -38,35 +36,25 @@ function face(c, x, y, s, mood){
 }
 const flashOver = (c, f) => { if (f > 0){ c.save(); c.globalAlpha *= Math.min(1, f) * 0.6; c.fillStyle = color('earth.snow'); c.fill(); c.restore(); } };
 
-/* ---------- the players: a coloured pencil, tip first, little white wings, a short crayon trail ---------- */
-export function pencil(c, x, y, s, hex, { tilt = 0, boing = 0, glow = 0, charge = 0, t = 0 } = {}){
+/* ---------- the players: their own Cubo from above, face down, arms out like a plane ---------- */
+/* (x, y) his middle; s his size (he is 1.95 s tall); o: tilt (he banks as he glides), boing (a bump's squash), glow (the Rainbow Burst is ready), charge (0..1, a gold arc over his head), t the clock */
+export function flyer(c, x, y, s, look, { tilt = 0, boing = 0, glow = 0, charge = 0, t = 0 } = {}){
+  const h = s * 1.95;
   c.save();
-  if (charge > 0 && charge < 1){ c.strokeStyle = alpha('ui.gold', 0.85); c.lineWidth = Math.max(2, s * 0.1); c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * 1.1, Math.PI, Math.PI * (1 + charge)); c.stroke(); }
-  c.strokeStyle = hex + '88'; c.lineWidth = s * 0.16; c.lineCap = 'round';
-  c.beginPath(); for (let k = 0; k <= 6; k++) c.lineTo(x + Math.sin(k * 0.9 + t * 6) * s * 0.1, y + s * 0.95 + k * s * 0.16); c.stroke();
-  if (glow > 0){ c.globalAlpha = glow * 0.35; c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(x, y, s * 1.05, 0, TAU); c.fill(); c.globalAlpha = 1; }
+  if (charge > 0 && charge < 1){ c.strokeStyle = alpha('ui.gold', 0.85); c.lineWidth = Math.max(2, s * 0.1); c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * 1.2, Math.PI, Math.PI * (1 + charge)); c.stroke(); }
+  if (glow > 0){ c.globalAlpha = glow * 0.35; c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(x, y, s * 1.15, 0, TAU); c.fill(); c.globalAlpha = 1; }
   c.translate(x, y); c.rotate(tilt); c.scale(1 + boing * 0.2, 1 - boing * 0.2);
-  const w = s * 0.32, L = s * 1.3, Pd = tone(hex, 'shade'), Pl = tone(hex, 'light');
-  for (const d of [-1, 1]){ c.beginPath(); c.moveTo(d * w / 2, L * 0.05); c.quadraticCurveTo(d * w * 1.6, L * 0.0, d * w * 1.7, L * 0.22); c.lineTo(d * w / 2, L * 0.24); c.closePath(); fillEdge(c, color('earth.snow'), 0.9); }
-  rrect(c, -w / 2, L * 0.45, w, s * 0.22, s * 0.06); fillEdge(c, color('toy.pink'));
-  c.beginPath(); c.rect(-w / 2, L * 0.36, w, s * 0.12); fillEdge(c, color('toy.steel'));
-  c.beginPath(); c.rect(-w / 2, -L * 0.3, w, L * 0.66); c.fillStyle = hex; c.fill();
-  c.fillStyle = Pl; c.fillRect(-w / 2 + w * 0.08, -L * 0.3 + 1, w * 0.22, L * 0.66 - 2); c.fillStyle = Pd; c.fillRect(w / 2 - w * 0.3, -L * 0.3 + 1, w * 0.22, L * 0.66 - 2);
-  c.beginPath(); c.rect(-w / 2, -L * 0.3, w, L * 0.66); edge(c); c.stroke();
-  c.beginPath(); c.moveTo(-w / 2, -L * 0.3); c.quadraticCurveTo(-w * 0.25, -L * 0.36, -w * 0.18, -L * 0.52); c.lineTo(w * 0.18, -L * 0.52); c.quadraticCurveTo(w * 0.25, -L * 0.36, w / 2, -L * 0.3); c.closePath(); fillEdge(c, color('earth.peach'));
-  c.beginPath(); c.moveTo(-w * 0.18, -L * 0.52); c.lineTo(0, -L * 0.66); c.lineTo(w * 0.18, -L * 0.52); c.closePath(); fillEdge(c, Pd);
-  c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * w * 0.17, -L * 0.1, w * 0.07, w * 0.1, 0, 0, TAU); c.fill(); }
-  edge(c, 0.8); c.beginPath(); c.arc(0, -L * 0.04, w * 0.15, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+  /* the wind off his hands */
+  c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = s * 0.06; c.lineCap = 'round';
+  for (const d of [-1, 1]) for (const [dx, y0, len] of [[0.82, 0.05, 0.6], [0.64, 0.15, 0.35]]){ const l = s * (len + 0.1 * Math.sin(t * 9 + dx * 9)); c.beginPath(); c.moveTo(d * s * dx, s * y0); c.lineTo(d * s * dx, s * y0 + l); c.stroke(); }
+  body(c, 0, h / 2, h, look, t, 'soar', { back: true });
   c.restore();
 }
-/* the pencil's shot: a fat dot of its colour */
+/* his shot: a fat dot of his colour */
 export function dot(c, x, y, r, hex){
   c.beginPath(); c.arc(x, y, r, 0, TAU); fillEdge(c, hex, 0.7);
   c.fillStyle = alpha('earth.snow', 0.6); c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, TAU); c.fill();
 }
-/* the buddy: a little pencil beside yours */
-export const buddyPencil = (c, x, y, r, t = 0) => pencil(c, x, y + Math.sin(t * 4) * r * 0.2, r * 1.4, color('ui.gold'), { t });
-
 /* ---------- the enemies (painted: their colours and a smile; before: sketch-grey and grumpy) ---------- */
 /* ERASER: chunky two-tone block; takes three dots */
 export function eraser(c, x, y, s, { painted = false, flash = 0, rot = 0.15, part = 0, gold = false } = {}){
@@ -153,7 +141,7 @@ export function crayonStar(c, x, y, r, rot = 0){
   face(c, x, y + r * 0.05, r * 0.7, 'happy');
 }
 
-/* ---------- the power-up (owner: "simpler and more obvious"; icon A of app/tools/paint-plane-powerups-mock.js, decision 0134): a green
+/* ---------- the power-up (owner: "simpler and more obvious"; decision 0134): a green
    circle with a white up-arrow in a soft gold glow, and three sparkles turning round it. No enemy is round, green or glowing. ---------- */
 function sparkle(c, x, y, s){ c.beginPath(); for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, q = k % 2 ? s * 0.3 : s; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fillStyle = color('earth.snow'); c.fill(); c.strokeStyle = color('ui.gold'); c.lineWidth = Math.max(1, s * 0.15); c.stroke(); }
 function arrowUp(c, x, y, s){ c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * 0.8, y - s * 0.1); c.lineTo(x + s * 0.32, y - s * 0.1); c.lineTo(x + s * 0.32, y + s * 0.85); c.lineTo(x - s * 0.32, y + s * 0.85); c.lineTo(x - s * 0.32, y - s * 0.1); c.lineTo(x - s * 0.8, y - s * 0.1); c.closePath(); c.fillStyle = color('earth.snow'); c.fill(); edge(c, 1.1); c.stroke(); }
@@ -165,88 +153,31 @@ export function powerUp(c, x, y, r, kind, t = 0){
   arrowUp(c, x, y + r * 0.05, r * 0.62);
   for (const [a, d, q] of [[0.4, 1.5, 0.2], [2.6, 1.55, 0.15], [4.3, 1.45, 0.17]]) sparkle(c, x + Math.cos(a + t) * r * d, y + Math.sin(a + t) * r * d, r * q);
 }
-/* the pencil's power step: 1, 2 or 3 little gold pips under it (none before the first power-up) */
+/* the child's power step: 1, 2 or 3 little gold pips under it (none before the first power-up) */
 export function pips(c, x, y, n, s){
   if (!n) return;
   for (let k = 0; k < 3; k++){ c.beginPath(); c.arc(x + (k - 1) * s * 0.5, y, s * 0.16, 0, TAU); c.fillStyle = k < n ? color('ui.gold') : alpha('shade.mid', 0.25); c.fill(); if (k < n){ edge(c, 0.6); c.stroke(); } }
 }
 
-/* ---------- the ground: an adventure map in line art, sliding down (picture heights), that never changes colour ----------
-   World height w (picture heights slid) is at screen y = (wy - w) H. The map is made of one-screen tiles; each tile is drawn once into its own
-   canvas (when the page has one) and reused while it is on screen. The river and the dotted trail run on through every tile; each tile has a few
-   places by the stretch it belongs to (place(w)): a village of rooftops, a lake, a windmill and fields, a castle with tents; pine woods and hills
-   everywhere, a compass rose now and then. */
-const tiles = new Map();
-const makeCanvas = (w, h) => { try { if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(w, h); if (typeof document !== 'undefined' && document.createElement){ const e = document.createElement('canvas'); e.width = w; e.height = h; return e; } } catch (e){ /* none */ } return null; };
-export const riverX = (w) => 0.68 + Math.sin(w * 2.6) * 0.08 + Math.sin(w * 0.9) * 0.05;
-export const trailX = (w) => 0.33 + Math.sin(w * 3.4 + 1) * 0.11;
-/* the Sketchbook theme (the owner: "Sketchbook 1"): when its pictures are in, each tile is laid on sketchbook paper and its trees and
-   houses are ink drawings (side-on, the way a picture map draws them). Ink only: the map still never changes colour (0133). */
-export const SKETCH_PICS = ['paper-sketch', 'tree-sketch', 'house-sketch'];
-export const sketchOn = () => SKETCH_PICS.every(id => aiOn(id));
-export function mapGround(c, W, H, wy, place = () => 'village'){
+/* ---------- the sky: calm and blue, two layers of painted clouds sliding down (0214). wy: how far up they have flown, in picture heights ----------
+   The near clouds keep to the edges and the far ones, smaller and fainter, to the middle, so the two never cross. */
+const CLOUDS = ['cloud-long', 'cloud-puffy', 'cloud-small'];
+export function cloudSky(c, W, H, wy){
   unit(H);
-  c.fillStyle = color('shade.paper'); c.fillRect(0, 0, W, H);
-  const sk = sketchOn();
-  const k0 = Math.floor(wy - 1), k1 = Math.floor(wy);
-  for (let k = k0; k <= k1; k++){
-    const top = (wy - (k + 1)) * H, key = k + ':' + W + 'x' + H + (sk ? ':sk' : '');
-    let t = tiles.get(key);
-    if (t === undefined){
-      t = makeCanvas(W, H);
-      if (t){ const g = typeof t.getContext === 'function' ? t.getContext('2d') : null; if (g && typeof g.beginPath === 'function'){ tile(g, W, H, k, place(k + 0.5), sk); } else t = null; }
-      tiles.set(key, t); if (tiles.size > 6) tiles.delete(tiles.keys().next().value);
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color('sky.clear')); g.addColorStop(1, color('sky.horizon')); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const sun = c.createRadialGradient(W * 0.85, 0, 0, W * 0.85, 0, H); sun.addColorStop(0, alpha('earth.snow', 0.45)); sun.addColorStop(1, alpha('earth.snow', 0)); c.fillStyle = sun; c.fillRect(0, 0, W, H);
+  /* layer: how fast it slides against the flight, a cloud every `gap` heights, where each one sits across (left and right in turn), how tall */
+  for (const { speed, gap, xs, tall, fade } of [{ speed: 0.5, gap: 0.42, xs: [0.38, 0.62], tall: 0.09, fade: 0.55 }, { speed: 1, gap: 0.6, xs: [0, 1], tall: 0.19, fade: 1 }]){
+    const w = wy * speed;
+    for (let n = Math.floor((w - 1.2) / gap); n * gap < w + 0.2; n++){
+      const id = CLOUDS[Math.floor(hash(n + gap) * 3)], im = pic(id); if (!im || !aiOn(id)) continue;
+      const x = W * (xs[((n % 2) + 2) % 2] + (hash(n * 3 + gap) - 0.5) * 0.06), h = H * tall * (0.85 + hash(n * 7 + gap) * 0.3);
+      drawPic(c, id, x, (w - n * gap) * H, h, { as: litCloud(im), alpha: fade });
     }
-    if (t) c.drawImage(t, 0, top);
-    else { c.save(); c.translate(0, top); tile(c, W, H, k, place(k + 0.5), sk); c.restore(); }
   }
-}
-function tile(c, W, H, k, place, sk = false){
-  if (sk){ const im = pic('paper-sketch'), s0 = H / im.height; for (let x = 0; x < W; x += im.width * s0) c.drawImage(im, x, 0, im.width * s0 + 1, H); }
-  const LW = Math.max(1, H * 0.0026), R = (n) => hash(k * 31.7 + n * 1.37 + 0.11);
-  const ink = (a = 0.4, w = 1) => { c.strokeStyle = alpha('shade.mid', a); c.fillStyle = alpha('shade.mid', a); c.lineWidth = LW * w; c.lineCap = 'round'; c.lineJoin = 'round'; };
-  const wAt = (y) => k + 1 - y / H;                          /* the world height at tile y */
-  const line = (fx, off = 0) => { c.beginPath(); for (let y = -30; y <= H + 30; y += 24){ const x = fx(wAt(y)) * W + off; y === -30 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); };
-  /* is something d wide in the way here: the river, the trail or a drawing already placed? If not, the place is taken now (first by the compass rose, when there is one) */
-  const compass = R(200) < 0.3, taken = compass ? [[W * 0.93, H * 0.12, H * 0.045]] : [];
-  const near = (x, y, d) => Math.abs(x - riverX(wAt(y)) * W) < d + H * 0.06 || Math.abs(x - trailX(wAt(y)) * W) < d + H * 0.03 || taken.some(([X, Y, r]) => Math.hypot(x - X, y - Y) < d + r) || !taken.push([x, y, d]);
-  const circ = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); };
-  /* the river (two banks, little current marks) and a bridge where it is calm */
-  ink(0.42); line(riverX, -H * 0.03); line(riverX, H * 0.03);
-  ink(0.25); for (let y = H * 0.05; y < H; y += H * 0.06){ const x = riverX(wAt(y)) * W; c.beginPath(); c.moveTo(x - H * 0.012, y); c.quadraticCurveTo(x, y - H * 0.006, x + H * 0.012, y); c.stroke(); }
-  ink(0.42); { const y = H * (0.2 + R(1) * 0.6), x = riverX(wAt(y)) * W; c.strokeRect(x - H * 0.05, y - H * 0.02, H * 0.1, H * 0.04); for (let q = -0.04; q <= 0.04; q += 0.016){ c.beginPath(); c.moveTo(x + q * H, y - H * 0.02); c.lineTo(x + q * H, y + H * 0.02); c.stroke(); } }
-  /* the dotted trail */
-  ink(0.5, 1.4); if (c.setLineDash) c.setLineDash([H * 0.004, H * 0.014]); line(trailX); if (c.setLineDash) c.setLineDash([]);
-  ink(0.4);
-  const hill = (x, y, s) => { c.beginPath(); c.moveTo(x - s, y); c.quadraticCurveTo(x - s * 0.2, y - s * 1.1, x, y - s * 0.9); c.quadraticCurveTo(x + s * 0.3, y - s * 1.1, x + s, y); c.stroke(); for (let q = 0.2; q < 0.9; q += 0.18){ c.beginPath(); c.moveTo(x + s * q, y - s * (0.8 - q * 0.8)); c.lineTo(x + s * q + s * 0.08, y - s * 0.05); c.stroke(); } };
-  const pine = (x, y, s) => { if (sk){ drawPic(c, 'tree-sketch', x, y - s * 0.3, s * 2.6, { flip: R(x) < 0.5, alpha: 0.7 }); return; } c.beginPath(); c.moveTo(x, y - s); c.lineTo(x - s * 0.45, y - s * 0.35); c.lineTo(x - s * 0.2, y - s * 0.35); c.lineTo(x - s * 0.55, y + s * 0.2); c.lineTo(x + s * 0.55, y + s * 0.2); c.lineTo(x + s * 0.2, y - s * 0.35); c.lineTo(x + s * 0.45, y - s * 0.35); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(x, y + s * 0.2); c.lineTo(x, y + s * 0.4); c.stroke(); };
-  const tree = (x, y, r) => { if (sk){ drawPic(c, 'tree-sketch', x, y - r * 0.6, r * 3.6, { flip: R(y) < 0.5, alpha: 0.7 }); return; } c.beginPath(); for (let i = 0; i <= 8; i++){ const a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU, am = (a0 + a1) / 2; if (!i) c.moveTo(x + Math.cos(a0) * r, y + Math.sin(a0) * r); if (i < 8) c.quadraticCurveTo(x + Math.cos(am) * r * 1.22, y + Math.sin(am) * r * 1.22, x + Math.cos(a1) * r, y + Math.sin(a1) * r); } c.stroke(); };
-  /* the woods along the right edge, hills along the left */
-  for (let n = 0; n < 9; n++){ const x = W * (0.86 + R(n + 10) * 0.14), y = R(n + 30) * H; if (!near(x, y, H * 0.03)) pine(x, y, H * (0.024 + R(n + 50) * 0.014)); }
-  for (let n = 0; n < 3; n++){ const x = W * (0.03 + R(n + 70) * 0.14), y = H * (0.15 + R(n + 80) * 0.8); if (!near(x, y, H * 0.07)) hill(x, y, H * (0.05 + R(n + 90) * 0.03)); }
-  /* the place of this stretch, in the middle band (away from the river and the trail) */
-  const spot = (n) => { for (let q = 0; q < 8; q++){ const x = W * (0.08 + R(n * 10 + q) * 0.84), y = H * (0.1 + R(n * 10 + q + 5) * 0.8); if (!near(x, y, H * 0.08)) return [x, y]; } return null; };
-  const s = H * 0.06;
-  if (place === 'village'){
-    for (let n = 0; n < 5; n++){ const p = spot(n + 1); if (!p) continue; const [x, y] = p, w = H * (0.09 + R(n + 100) * 0.04), h = H * 0.065;
-      if (sk) drawPic(c, 'house-sketch', x, y, h * 1.5, { flip: R(n + 110) < 0.5, alpha: 0.75 }); else { c.save(); c.translate(x, y); c.rotate((R(n + 110) - 0.5) * 0.3); c.strokeRect(-w / 2, -h / 2, w, h); c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(-w / 2 + h / 2, 0); c.lineTo(-w / 2, h / 2); c.moveTo(w / 2, -h / 2); c.lineTo(w / 2 - h / 2, 0); c.lineTo(w / 2, h / 2); c.moveTo(-w / 2 + h / 2, 0); c.lineTo(w / 2 - h / 2, 0); c.stroke(); c.strokeRect(w * 0.18, -h * 0.42, h * 0.16, h * 0.16); c.restore(); }
-      tree(x + w * 0.75, y + h * 0.3, H * 0.018); }
-  } else if (place === 'lake'){
-    const p = spot(1); if (p){ const [x, y] = p; c.beginPath(); c.ellipse(x, y, H * 0.13, H * 0.075, 0.2, 0, TAU); c.stroke(); for (const q of [0.5, 0.8]){ c.beginPath(); c.ellipse(x - H * 0.03, y, H * 0.05 * q, H * 0.018 * q, 0.2, 0, Math.PI); c.stroke(); }
-      c.beginPath(); c.moveTo(x + H * 0.03, y + H * 0.05); c.lineTo(x + H * 0.03, y - H * 0.03); c.lineTo(x + H * 0.06, y - H * 0.015); c.lineTo(x + H * 0.03, y); c.stroke(); c.beginPath(); c.moveTo(x, y + H * 0.05); c.quadraticCurveTo(x + H * 0.03, y + H * 0.07, x + H * 0.06, y + H * 0.05); c.stroke(); }
-    for (let n = 0; n < 6; n++){ const p2 = spot(n + 3); if (p2) tree(p2[0], p2[1], H * (0.016 + R(n + 120) * 0.01)); }
-  } else if (place === 'windmill'){
-    const p = spot(1); if (p){ const [x, y] = p; c.beginPath(); c.moveTo(x - s * 0.4, y + s * 0.6); c.lineTo(x - s * 0.25, y - s * 0.4); c.lineTo(x + s * 0.25, y - s * 0.4); c.lineTo(x + s * 0.4, y + s * 0.6); c.closePath(); c.stroke(); for (let q = 0; q < 4; q++){ c.save(); c.translate(x, y - s * 0.4); c.rotate(q * Math.PI / 2 + 0.4); c.strokeRect(s * 0.08, -s * 0.12, s * 0.8, s * 0.24); c.restore(); } }
-    for (let n = 0; n < 3; n++){ const p2 = spot(n + 3); if (!p2) continue; const [x, y] = p2, fw = H * 0.12, fh = H * 0.08; c.strokeRect(x - fw / 2, y - fh / 2, fw, fh); ink(0.25); for (let q = -fh / 2 + H * 0.012; q < fh / 2; q += H * 0.014){ c.beginPath(); c.moveTo(x - fw / 2 + 3, y + q); c.lineTo(x + fw / 2 - 3, y + q); c.stroke(); } ink(0.4); }
-  } else {
-    const p = spot(1); if (p){ const [x, y] = p; c.strokeRect(x - s, y - s * 0.6, s * 2, s * 1.2); for (const d of [-1, 1]){ c.strokeRect(x + d * s - s * 0.3, y - s, s * 0.6, s * 1.6); for (let q = 0; q < 3; q++) c.strokeRect(x + d * s - s * 0.3 + q * s * 0.22, y - s * 1.12, s * 0.14, s * 0.12); } c.beginPath(); c.arc(x, y + s * 0.6, s * 0.3, Math.PI, 0); c.stroke(); c.beginPath(); c.moveTo(x + s, y - s); c.lineTo(x + s, y - s * 1.6); c.lineTo(x + s * 1.4, y - s * 1.45); c.lineTo(x + s, y - s * 1.3); c.stroke(); }
-    for (let n = 0; n < 3; n++){ const p2 = spot(n + 3); if (!p2) continue; const [x, y] = p2, ts = H * 0.035; c.beginPath(); c.moveTo(x - ts, y + ts * 0.6); c.lineTo(x, y - ts); c.lineTo(x + ts, y + ts * 0.6); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(x, y - ts); c.lineTo(x, y + ts * 0.6); c.stroke(); }
-  }
-  /* now and then a compass rose */
-  if (compass){ const [x, y, r] = taken[0]; circ(x, y, r * 0.55); c.beginPath(); for (let q = 0; q < 8; q++){ const a = q * Math.PI / 4 - Math.PI / 2, l = q % 2 ? r * 0.5 : r; c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.lineTo(x + Math.cos(a + Math.PI / 8) * r * 0.18, y + Math.sin(a + Math.PI / 8) * r * 0.18); } c.closePath(); c.stroke(); }
 }
 
-/* ---------- lives (decision 0138): small red hearts in a row under the pencil; a lost one is a faint outline ---------- */
+/* ---------- lives (decision 0138): small red hearts in a row under Cubo; a lost one is a faint outline ---------- */
 function heartShape(c, x, y, r){
   c.beginPath(); c.moveTo(x, y + r * 0.9);
   c.bezierCurveTo(x - r * 1.4, y - r * 0.1, x - r * 0.7, y - r * 1.2, x, y - r * 0.4);

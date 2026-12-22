@@ -382,6 +382,8 @@ const MOVES = {
   side: (i) => { const p = P('side', i); return rig({ rot: Lp(0, 0.05, p), mark: 'step', legs: [LG(0), LG(Lp(0, 30, p))], arms: [AR(-Lp(10, 74, p)), AR(Lp(10, 74, p))] }); },
   /* frozen: stiff and still, the arms a little out from the body. The only motion is a tiny shiver (about a pixel). When he shows it as a move to copy
      (arrows) he also gets a pale frost tint, ice sparkles round him and two short stillness ticks either side of his head - and no arrows, which mean "move" */
+  /* flying flat out like a little plane, seen from above (show it with back: true): arms straight out, tipping a touch, the legs trailing. Nothing under him, so no shadow at his feet */
+  soar: (i) => { const p = [0, 1, 0, -1][i % 4] * 3; return rig({ aloft: true, legs: [LG(-5), LG(5)], arms: [AR(-90 + p), AR(90 + p)] }); },
   freeze: (i) => rig({ dx: (i % 2 ? 1 : -1) * 0.006, mark: 'ice', frame: i, arms: [AR(-26), AR(26)] }),
   /* scrubbing a window with both hands: the arms come in over the chest and the forearms swing round in circles (four stills, a quarter of the circle each; the
      two hands go round the opposite ways, as hands washing a pane do), and little motion marks - a curved arrow round each hand and a few soap bubbles - say "round and round" */
@@ -528,7 +530,7 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
   /* where the arms hang from: the torso's top corners, or (clap, hug) further in over the chest */
   const shx = rg.sho ? rg.sho.x * S : ax, shy = rg.sho ? torsoTop + rg.sho.y * S : ay;
   /* their shadow on the ground (outside the cut: it has no paper edge) */
-  c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(x, base, S * 0.3, S * 0.04, 0, 0, Math.PI * 2); c.fill();
+  if (!rg.aloft){ c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(x, base, S * 0.3, S * 0.04, 0, 0, Math.PI * 2); c.fill(); }
   /* a stomp's landing: the shadow pulses wider under the foot that came down, and two little puffs of dust go out from it (outside the cut, like the shadow) */
   if (rg.puff){
     const { d, v } = rg.puff, px = x + d * lx;
