@@ -14,8 +14,8 @@
      1:15  BIG BLOOM (finale): golden rain, flowers open twice as fast; 1:24 everything left opens at once, the celebration
    How the motion is read: the wave is how fast a child's wrists move (screen widths a second, the faster hand, eased), a little more with the
    hands up high; the reach is both wrists above the nose; the lean is the kit's lean (riderLeanOf). The camera picture is never used. */
-import { color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, Avatars, drawTheme, riderLeanOf as leanOf, aiOn, drawPic,
-  flower, rainDrop as drop, rainSplash as splash, rainCloud, petal } from '../../../kit/index.js';
+import { color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, Avatars, crew, drawTheme, riderLeanOf as leanOf, aiOn, drawPic,
+  flower, rainDrop as drop, rainSplash as splash, rainCloud, petal, FLOWER_STAGE_H as STAGE_H } from '../../../kit/index.js';
 
 export const ROUND = 90;
 export const FINALE = 75;
@@ -54,10 +54,17 @@ export const LEAN = { side: 0.35 };
 /* the garden: rows of flower spots (front to back): where a flower's foot stands and how tall it is open, as shares of H; spots are SPACE of W apart */
 export const ROWS = [{ y: 0.975, h: 0.2 }, { y: 0.905, h: 0.17 }, { y: 0.845, h: 0.145 }, { y: 0.795, h: 0.12 }];
 export const SPACE = 0.062;
+/* where the clouds ride: under the faces and the clock, whole on the screen and clear of the meter (shares of the screen) */
+const CLOUD = { x0: 0.01, x1: 0.92 };
+/* (they sink a little for the last ten seconds, when the clock grows) */
+const cloudY = (t) => 0.285 + 0.12 * clamp((t - ROUND + 12) / 1.5, 0, 1);
 /* a full garden keeps growing upward (the playtest, 2026-12-16: full by 0:45, then nothing new to see): each bloom again makes a flower
    GROW.step of its height taller, up to GROW.max times, so by the finale the garden stands tall into the sky */
 export const GROW = { step: 0.12, max: 6 };
 export const tallness = (s) => 1 + Math.min(GROW.max, s.extra || 0) * GROW.step;
+/* no two neighbours the same height: a spot's own height (0.78 to 1.18 of its row's) and how far its foot is from the row's line (share of H) */
+export const spotH = (s) => ROWS[s.row].h * tallness(s) * (0.78 + 0.4 * ((s.n * 0.618) % 1));
+const footY = (s) => ROWS[s.row].y - 0.018 * ((s.n * 0.37) % 1);
 export const PETALS = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'touch.bubblegum', 'touch.tangerine', 'touch.skyBlue'];
 /* the goal bar: full at GOAL[n - 1] flowers (the team's, together) */
 export const GOAL = [20, 34, 46, 56];
@@ -201,7 +208,7 @@ class GardenGrow {
       /* the cloud glides over the flower it is watering (so the rain lands on it), staying in the child's part */
       if (this.cx[i] == null) this.cx[i] = (x0 + x1) / 2;
       const cwh = this._cloudW(x1 - x0) / 2, aim = this.aim(i);
-      if (aim != null) this.cx[i] += (clamp(aim, x0 + cwh * 0.5, x1 - cwh * 0.5) - this.cx[i]) * Math.min(1, dt * 1.5);
+      if (aim != null) this.cx[i] += (clamp(aim, Math.max(x0, CLOUD.x0) + cwh, Math.min(x1, CLOUD.x1) - cwh) - this.cx[i]) * Math.min(1, dt * 1.5);
       if (r < 0.02) continue;
       const s = this._target(x0, x1, this.cx[i]);
       if (s) this._water(s, r * RAIN.rate * boost * dt, i);
@@ -210,7 +217,7 @@ class GardenGrow {
       const n = r * dt * 110 * Math.max(0.5, x1 - x0) * (this.reduced ? 0.3 : 1);
       for (let k = 0, m = Math.floor(n) + (this.rand() < n % 1 ? 1 : 0); k < m; k++){
         const cw = this._cloudW(x1 - x0);
-        this.drops.push({ x: this.cx[i] + (this.rand() - 0.5) * cw * 0.6, y: 0.25, vy: 0.9 + this.rand() * 0.3, to: s ? this._flowerTop(s) : 0.85, gold: this.t >= FINALE });
+        this.drops.push({ x: this.cx[i] + (this.rand() - 0.5) * cw * 0.6, y: cloudY(t) + 0.07, vy: 0.9 + this.rand() * 0.3, to: s ? this._flowerTop(s) : 0.85, gold: this.t >= FINALE });
       }
     }
     /* the sun helps every sprout a little */
@@ -231,11 +238,11 @@ class GardenGrow {
   }
   inWindow(move){ const w = WINDOW[move]; return this.t >= w[0] && this.t < w[1]; }
 
-  _cloudW(laneW){ return Math.min(0.24, laneW * 0.72); }
+  _cloudW(laneW){ return Math.min(0.24, laneW * 0.86); }
   /* where child i's cloud is heading: over the flower it will water next (null: nothing to water) */
   aim(i){ const [x0, x1] = this.lane(i), s = this._target(x0, x1, this.cx[i] ?? (x0 + x1) / 2, false); return s ? s.x : null; }
   /* where a spot's flower top is (share of H), for the rain to land on */
-  _flowerTop(s){ const r = ROWS[s.row]; return r.y - r.h * tallness(s) * [0.46, 0.8, 1][this.stage(s)] * 0.9; }
+  _flowerTop(s){ return footY(s) - spotH(s) * STAGE_H[this.stage(s)] * 0.9; }
   /* the flower to water in [x0, x1]: the one that has drunk the most, then the nearest the cloud (at), front rows first; with none growing, a
      new sprout comes up near the cloud (grow false: only look) */
   _target(x0, x1, at = (x0 + x1) / 2, grow = true){
@@ -328,20 +335,20 @@ class GardenGrow {
     if (!drawTheme(c, W, H, 'blossom', { t, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); c.fillStyle = color('meadow.grass'); c.fillRect(0, H * 0.68, W, H * 0.32); }
     /* the sun comes up from behind the hills as the children reach */
     if (this.sun > 0.01){
-      const y = H * (0.5 - 0.3 * this.sun);
-      if (drawPic(c, 'sun', W * 0.86, y, H * 0.22) === false){ c.fillStyle = color('sky.sunGlow'); c.beginPath(); c.arc(W * 0.86, y, H * 0.08, 0, TAU); c.fill(); }
+      const y = H * (0.5 - 0.37 * this.sun);   /* (top middle, clear of the faces and the clock) */
+      if (drawPic(c, 'sun', W * 0.5, y, H * 0.2) === false){ c.fillStyle = color('sky.sunGlow'); c.beginPath(); c.arc(W * 0.5, y, H * 0.08, 0, TAU); c.fill(); }
       c.fillStyle = alpha('touch.sunflower', 0.1 * this.sun); c.fillRect(0, 0, W, H);
     }
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._flyers(c, W, H);
     /* the flowers, back row first */
-    const turn = this.sun > 0.3 ? 1 : 0, gust = this.inWindow('lean') ? this.lean.slice(0, MAX_PLAYERS).reduce((a, b) => a + b, 0) / Math.max(1, this.clouds().length) : 0;
+    const gust = this.inWindow('lean') ? this.lean.slice(0, MAX_PLAYERS).reduce((a, b) => a + b, 0) / Math.max(1, this.clouds().length) : 0;
     for (let row = ROWS.length - 1; row >= 0; row--){
       for (const s of this.spots){
         if (!s.on || s.row !== row) continue;
-        const x = s.x * W, y = ROWS[row].y * H, h = ROWS[row].h * H * tallness(s);
+        const x = s.x * W, y = footY(s) * H, h = spotH(s) * H;
         const sway = (this.reduced ? 0 : Math.sin(t * 1.2 + s.ph) * 0.04) + gust * 0.18;
-        flower(c, x, y, this.stage(s), h, s.col, { pop: s.pop, sway, glow: t >= FINALE ? 0.5 : 0, turn });
+        flower(c, x, y, this.stage(s), h, s.col, { pop: s.pop, sway, glow: t >= FINALE ? 0.5 : 0 });
       }
       if (row === 1 && this.big) this._big(c, W, H);
     }
@@ -351,7 +358,7 @@ class GardenGrow {
     /* each child's cloud over their part of the garden */
     for (const i of this.clouds()){
       const [x0, x1] = this.lane(i), cw = this._cloudW(x1 - x0) * W, bob = this.reduced ? 0 : Math.sin(t * 0.8 + i) * H * 0.006;
-      rainCloud(c, (this.cx[i] ?? (x0 + x1) / 2) * W, H * 0.18 + bob, cw, this.rain[i], PLAYER_COLORS[i]);
+      rainCloud(c, (this.cx[i] ?? (x0 + x1) / 2) * W, H * cloudY(t) + bob, cw, this.rain[i], crew.lookOf(i), t + i);
     }
     this.avatars.drawMitts(c, W, H, this.players);
     this.j.draw(c, H);

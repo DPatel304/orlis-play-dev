@@ -172,7 +172,7 @@ test('the move card (left) and the sun meter (right) never cover the ring: every
   for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [800, 600], [2560, 1080]]){
     const B = boardOf(w, h), card = slot(w, h, 'card'), meter = slot(w, h, 'goal'), n = SPACES.length;
     for (let i = 0; i < n; i++){
-      const p = spaceAt(B, i, n), r = TILE_R * B.u * p.k * 1.05;
+      const p = spaceAt(B, i), r = TILE_R * B.u * 1.05;
       if (p.y + r * 0.66 < card.y || p.y - r * 1.6 > card.y + card.h) continue;
       assert.ok(p.x - r > card.x + card.w, `space ${i} clears the card at ${w}x${h}`);
       assert.ok(p.x + r < meter.x, `space ${i} clears the sun meter at ${w}x${h}`);

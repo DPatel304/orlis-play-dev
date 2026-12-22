@@ -166,12 +166,12 @@ test('an egg sits on every space: the one a Cubo lands on pops off and grows bac
   assert.ok(g.taken[g.r.at[a]] != null, 'the space the first child landed on had its egg taken');
 });
 
-test('the opening: title, meet the Cubos, three rule cards, then everyone jumps and the highest die goes first', () => {
+test('the opening: the whole board, meet the Cubos, then everyone jumps and the highest die goes first (no title or rule cards: no words in play, 0210)', () => {
   players(3);
   const g = { ...game, miniGames: true }.create(3, { games: GAMESET });
   const seen = []; const note = () => { if (seen[seen.length - 1] !== g.phase) seen.push(g.phase); };
   for (let t = 0; t < 40 && g.phase !== 'roll'; t += DT){ g.step(DT, W, H); note(); }
-  assert.deepEqual(seen.slice(0, 5), ['look', 'meet', 'rules', 'first', 'roll']);
+  assert.deepEqual(seen.slice(0, 4), ['look', 'meet', 'first', 'roll']);
   const o = g.r.order; assert.equal(o.length, 3);
   assert.equal(g.mover, o[0], 'the highest die goes first');
   assert.deepEqual(g.order, o, 'and the turns keep that order');

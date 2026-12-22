@@ -1,10 +1,10 @@
 /* Snowman Rescue's art (LABS; the brief: docs/snowman-rescue/README.md). Everything is drawn at 1080 p sizes times u = H / 1080.
-   The village square (sky, hills, houses, pines, the snow and the loop's path) is baked once with sprite(); the board pieces, the snowman, the sun, the die,
+   The board (the shared board look, ui/board-game.js, in its winter colours) and the village (the endings and the cover) are baked once with sprite(); the board pieces, the snowman, the sun, the die,
    the cloud and the sledge are drawn live. Colours by palette name only: snow earth.snow with shade.light shadows, the sky group, ui.gold for what to aim at,
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, aiOn, drawPic, slot, body } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, BOARD_TILT, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -37,14 +37,16 @@ export function flake(c, x, y, r, name = SNOW, w = 0){
 }
 
 /* ================= the board's geometry ================= */
-/* the loop's ellipse for a W x H picture: between the move card (left, 0159) and the sun meter (right, 0162), so neither covers a space or its piece */
+/* the board for a W x H picture (the shared board look, ui/board-game.js: six spaces along the back and front, five down each side): between the move card (left, 0159)
+   and the sun meter (right, 0162), so neither covers a space or its piece. (x0, y0) and (x1, y1): the corner spaces */
 export function boardOf(W, H){
-  const u = H / 1080, room = (TILE_R * 1.05 + 16) * u, card = slot(W, H, 'card'), left = card.x + card.w + room, right = slot(W, H, 'goal').x - room;
-  return { cx: (left + right) / 2, cy: H * 0.57, rx: (right - left) / 2, ry: 345 * u, u };
+  const u = H / 1080, room = (TILE_R * 1.18 + 16) * u, card = slot(W, H, 'card'), x0 = card.x + card.w + room, x1 = slot(W, H, 'goal').x - room, y0 = H * 0.3, y1 = H * 0.89;
+  return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: H * 0.585, u };
 }
-/* where space i of n sits: space 0 at the front; i counts round the loop front, left, back, right. k is the perspective size (0.8 at the back, 1 at the front) */
-export function spaceAt(B, i, n){ const a = Math.PI / 2 + i / n * TAU; return { x: B.cx + Math.cos(a) * B.rx, y: B.cy + Math.sin(a) * B.ry, k: 0.8 + 0.2 * (Math.sin(a) + 1) / 2 }; }
-export const TILE_R = 78;    /* a front space's radius at 1080 p (the board fills the screen: the owner wants it front and centre) */
+/* where space i sits: space 0 at the front; i counts round the board front, left, back, right */
+const RING = ringSpots(6, 5), FRONT = 11;
+export function spaceAt(B, i){ const [x, y] = RING[(i + FRONT) % RING.length]; return { x: B.x0 + x * (B.x1 - B.x0), y: B.y0 + y * (B.y1 - B.y0) }; }
+export const TILE_R = 75;    /* a space's radius at 1080 p (the same as Cubo's Board Game's) */
 
 /* ================= the village square (baked) ================= */
 function house(g, x, base, w, h, wall, roof, u){
@@ -71,16 +73,13 @@ export function village(g, W, H, horizon = 0.25){
   for (const [x, y, r] of [[0.1, 0.35, 0.16], [0.9, 0.5, 0.14], [0.2, 0.8, 0.2], [0.72, 0.9, 0.22]]){ g.save(); g.translate(W * x, base + (H - base) * y); g.scale(1, 0.22); glow(g, 0, 0, W * r, 'sky.mid', 0.35); g.restore(); }
 }
 export function square(c, W, H){
-  const img = baked(c, 'sr-square|' + (themeOn('winter') ? 'w|' : '') + (cottagesOn() ? 'c|' : '') + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
-    village(g, W, H, 0.25);
-    const B = boardOf(W, H), u = B.u;
-    /* the loop: a packed-snow road with a clear ink edge, so the board reads at a glance from the sofa */
-    const road = (w, col) => { g.strokeStyle = col; g.lineWidth = w * u; g.beginPath(); g.ellipse(B.cx, B.cy + 12 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); };
-    /* (a blue road, not white on white: the playtest, 2026-12-16 found the board hard to read from the sofa) */
-    road(176, alpha(SHADOW, 0.45)); road(150, INK()); road(138, color('sky.mid')); road(96, color('sky.high'));
-    g.strokeStyle = alpha('sky.high', 0.6); g.lineWidth = 9 * u; g.setLineDash([4 * u, 28 * u]); g.lineCap = 'round'; g.beginPath(); g.ellipse(B.cx, B.cy + 12 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); g.setLineDash([]);
-    /* the snowman's stage in the middle */
-    g.save(); g.translate(B.cx, B.cy + 150 * u); g.scale(1, 0.26); glow(g, 0, 0, 330 * u, 'sky.mid', 0.75); g.restore();
+  const img = baked(c, 'sr-board|' + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
+    const B = boardOf(W, H), u = B.u, S = SEASONS.winter;
+    g.fillStyle = color('sky.low'); g.fillRect(0, 0, W, H); boardGround(g, 0, 0, W, H, S);
+    for (const [x, base, s] of [[0.966, 0.22, 0.7], [0.06, 0.8, 1], [0.13, 0.95, 0.8], [0.967, 0.94, 0.62]]) snowPine(g, W * x, H * base, s * u);
+    boardRoad(g, B.x0, B.y0, B.x1, B.y1, TILE_R * u, S);
+    /* the snowman's place in the middle: a frozen pond */
+    for (const [r, col] of [[262, SNOW], [240, 'sky.high'], [205, 'sky.mid']]){ g.fillStyle = color(col); g.beginPath(); g.ellipse(B.cx, B.cy + 95 * u, r * u, r * u * BOARD_TILT * 0.8, 0, 0, TAU); g.fill(); }
   });
   c.drawImage(img, 0, 0, W, H);
 }
@@ -256,12 +255,7 @@ export function piece(c, kind, x, y, r, { bob = 0 } = {}){
 export function space(c, kind, x, y, r, { lit = 0, target = false, t = 0 } = {}){
   c.save();
   if (lit) glow(c, x, y - r * 0.3, r * 2.0, GOLD, 0.55 * lit);
-  c.fillStyle = alpha(SHADOW, 0.8); c.beginPath(); c.ellipse(x, y + r * 0.42, r * 1.05, r * 0.6, 0, 0, TAU); c.fill();
-  /* (stronger colours since the playtest, 2026-12-16: the spaces were cream and pale grey on snow) */
-  const ring = kind === 'puddle' ? 'sea.deep' : kind === 'cloud' ? 'shade.mid' : kind === 'start' ? 'sky.high' : 'sky.sun';
-  c.fillStyle = color(ring); c.strokeStyle = INK(); c.lineWidth = Math.max(2, r * 0.08); c.beginPath(); c.ellipse(x, y, r * 1.05, r * 0.66, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = color('sky.low'); c.beginPath(); c.ellipse(x, y - r * 0.04, r * 0.82, r * 0.5, 0, 0, TAU); c.fill();
-  if (lit || target){ c.strokeStyle = color(GOLD); c.lineWidth = Math.max(3, r * 0.13); c.beginPath(); c.ellipse(x, y, r * 1.2, r * 0.8, 0, 0, TAU); c.stroke(); }
+  boardSpace(c, x, y, r, SEASONS.winter, lit || target ? GOLD : SNOW);
   piece(c, kind, x, y, r, { bob: lit ? (0.5 + 0.5 * Math.sin(t * 4)) * r * 0.18 : 0 });
   c.restore();
 }
@@ -315,7 +309,7 @@ export function wayCard(c, x, y, u, kind, dir, { fill = 0, lead = false, t = 0, 
 /* the dotted hop path along the loop from space `from`, n hops in direction dir */
 export function hopPath(c, B, n, from, hops, dir, k = 1){
   const u = B.u; c.save(); c.globalAlpha *= k; c.strokeStyle = color(GOLD); c.lineWidth = 10 * u; c.lineCap = 'round'; c.setLineDash([2 * u, 22 * u]);
-  for (let j = 0; j < hops; j++){ const a = spaceAt(B, ((from + dir * j) % n + n) % n, n), b = spaceAt(B, ((from + dir * (j + 1)) % n + n) % n, n); c.beginPath(); c.moveTo(a.x, a.y - 30 * u); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 90 * u, b.x, b.y - 30 * u); c.stroke(); }
+  for (let j = 0; j < hops; j++){ const a = spaceAt(B, ((from + dir * j) % n + n) % n), b = spaceAt(B, ((from + dir * (j + 1)) % n + n) % n); c.beginPath(); c.moveTo(a.x, a.y - 30 * u); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 90 * u, b.x, b.y - 30 * u); c.stroke(); }
   c.restore();
 }
 /* the wave meter round the big cloud: an arc per child in their colour, each filling as they wave (shares 0..1) */

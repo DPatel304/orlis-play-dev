@@ -233,3 +233,4 @@ Date: YYYY-MM-DD
 | 0213 | Ninja Course keeps its camera; later the level gets fuller and the run faster instead (replaces 0211) | Accepted |
 | 0214 | Paint Plane is up in the clouds, and the children are their own Cubos flying face down, arms out (amends 0133 and 0212) | Accepted |
 | 0215 | One HUD for every game: six rules, six allowed extras each with one place; the faces never dim (amends 0034) | Accepted |
+| 0216 | One board game look: a rectangle of round spaces on one road, always whole on the screen, in the season's colours; shared by Snowman Rescue and Cubo's Board Game | Accepted |

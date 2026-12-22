@@ -20,7 +20,7 @@
      1:15  BEAR PARTY (finale): two and three bears at a time, quicker; one more golden one at 1:24
      1:28  every bear pops up and waves (the celebration) */
 import {
-  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, startTheme, bird, aiOn, drawPic, treeAt, drawTinted, drawSun,
+  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, startTheme, bird, aiOn, drawPic, drawTinted, drawSun, Avatars,
   popBear, goldGlow, dizzyStars, clamp} from '../../../kit/index.js';
 import { SPOTS, PAIRS, EDGE, BANK_TOP, CUE_UP, bearS, bearX, bearTop, feetY, faceXY, isSide } from './layout.js';
 
@@ -63,7 +63,9 @@ const TAU = Math.PI * 2;
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const HOW = 'Bop the bears!';   /* (only on the How to play screen: no words in play) */
 /* the leaf colours: the bank, the side heaps and the falling leaves */
-const LEAVES = ['autumn.rust', 'autumn.amber', 'touch.sunflower'];
+const LEAVES = ['autumn.rust', 'autumn.amber'];
+/* the leaf bank along the bottom, back to front: x (share of W), height (of H), how wide it is stretched, colour (of LEAVES) */
+const BANK = [[0.2, 0.2, 1.7, 0], [0.8, 0.2, 1.7, 0], [0.5, 0.22, 2.1, 0], [0.02, 0.24, 1.5, 1], [0.34, 0.17, 1.6, 1], [0.68, 0.18, 1.9, 1], [1, 0.23, 1.3, 1]];
 
 export default {
   id: 'hedgehog-hollow', moods: ['move', 'versus'], unit: 'bops', name: 'Bop the Bears', stars: 1, accent: color('autumn.amber'), secs: ROUND,
@@ -101,11 +103,11 @@ class BopTheBears {
     this.beats = [...BEATS.map(t => ({ t, n: 1 })), ...PARTY_BEATS.map(t => ({ t, n: 0 }))];
     this.next = 0; this.sched = 0; this.extras = [];
     this.flyers = [];              /* the bird, butterfly and squirrel crossing: { kind, t0, dir, y } */
-    this.j = new Juice(); this.fx = null;
+    this.j = new Juice(); this.fx = null; this.avatars = new Avatars();
     this.bg = startTheme('autumn', 'side');
     /* a few leaves always drifting down (scenery: they are not to be caught) */
     const r = rng(5);
-    this.drift = Array.from({ length: 12 }, () => ({ x: r(), y: r(), v: 0.03 + r() * 0.03, sway: r() * TAU, spin: r() * TAU, s: 0.025 + r() * 0.02, col: LEAVES[Math.floor(r() * 3)] }));
+    this.drift = Array.from({ length: 5 }, () => ({ x: r(), y: r(), v: 0.03 + r() * 0.03, sway: r() * TAU, spin: r() * TAU, s: 0.025 + r() * 0.02, col: LEAVES[Math.floor(r() * 2)] }));
   }
 
   _present(){
@@ -141,7 +143,7 @@ class BopTheBears {
     if (t >= ROUND) this.over = true;
     this.j.step(dt);
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 7 });
-    this.fx.step(dt);
+    this.fx.step(dt); this.avatars.step(dt, this.players);
     const here = this._present(), n = Math.max(1, here.length);
 
     /* the beats: a cue starts LIFE.cue + LIFE.rise before the bear is fully up */
@@ -194,7 +196,7 @@ class BopTheBears {
     }
     for (const f of this.flyers) f.age = t - f.t0;
     this.flyers = this.flyers.filter(f => f.age < 7);
-    for (const d of this.drift){ d.y += d.v * dt; d.sway += dt * 1.3; d.spin += dt * 1.6; if (d.y > BANK_TOP){ d.y = -0.05; d.x = this.rand(); } }
+    for (const d of this.drift){ d.y += d.v * dt; d.sway += dt * 1.3; d.spin += dt * 1.6; if (d.y > BANK_TOP){ d.y = 0.14; d.x = this.rand(); } }
   }
 
   _surprise(s, W, H){
@@ -236,11 +238,10 @@ class BopTheBears {
 
   draw(c, W, H){
     const t = this.t, s = bearS(H);
-    /* the Autumn theme, a low sun, a warm haze, and two tall autumn trees behind the stumps */
+    /* the Autumn theme, a low sun and a warm haze (nothing behind the faces and the clock but sky) */
     if (!this.bg.draw(c, W, H, { t })){ c.fillStyle = color('autumn.straw'); c.fillRect(0, 0, W, H); }
     c.save(); c.translate(W * 0.5, H * 0.16); drawSun(c, H * 0.06, { rays: 3 }); c.restore();
     if (c.createLinearGradient){ const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, alpha('sky.sunGlow', 0.08)); g.addColorStop(1, alpha('autumn.amber', 0.25)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
-    drawPic(c, 'autumn-tree', W * 0.06, H * 0.28, H * 0.75); drawPic(c, treeAt('autumn-tree', 1), W * 0.94, H * 0.26, H * 0.7, { flip: true });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._flyers(c, W, H, 'sky');
     this._flyers(c, W, H, 'ground');
@@ -262,22 +263,22 @@ class BopTheBears {
     }
     for (const d of this.drift) drawTinted(c, 'leaf', color(d.col), (d.x + Math.sin(d.sway) * 0.02) * W, d.y * H, H * d.s, { rot: d.spin });
     if (shook) c.restore();
+    this.avatars.drawMitts(c, W, H, this.players);
     this.j.draw(c, H);
     this.fx && this.fx.draw(c);
   }
   /* the cover: a big old stump at each side with a leaf heap at its foot, and a bank of leaf piles along the bottom */
   _cover(c, W, H){
-    const [rust, amber, gold] = LEAVES.map(n => color(n));
-    for (const [x, flip, col] of [[H * 0.06, false, rust], [W - H * 0.06, true, amber]]){
-      if (!drawPic(c, 'stump', x, H * 0.5, H * 0.46, { flip })){ c.fillStyle = color('earth.bark'); c.fillRect(x - EDGE * H * 0.9, H * 0.27, EDGE * H * 1.8, H * 0.46); }
+    const [rust, amber] = LEAVES.map(n => color(n));
+    for (const [x, flip, col] of [[H * 0.03, false, rust], [W - H * 0.03, true, amber]]){
+      if (!drawPic(c, 'stump', x, H * 0.5, H * 0.46, { flip, sx: 1.13 })){ c.fillStyle = color('earth.bark'); c.fillRect(x - EDGE * H * 0.9, H * 0.27, EDGE * H * 1.8, H * 0.46); }
       const inner = x < W / 2 ? EDGE * H : W - EDGE * H, d = x < W / 2 ? 1 : -1;
       drawTinted(c, 'leaf-pile', col, inner - d * bearS(H) * 0.05, H * 0.635, H * 0.11);
       drawTinted(c, 'leaf-pile', x < W / 2 ? amber : rust, x, H * 0.72, H * 0.2);
     }
-    const cols = [rust, amber, gold, amber, rust, gold, amber, rust];
-    for (let k = 0; k < 8; k++){
-      const x = (k + 0.1) / 7.2 * W, h = H * (0.2 + (k % 3) * 0.02);
-      if (!drawTinted(c, 'leaf-pile', cols[k], x, H * 0.97, h, { sx: 1.1 })){ c.fillStyle = cols[k]; c.beginPath(); c.ellipse(x, H, W / 12, H * (1 - BANK_TOP), 0, 0, TAU); c.fill(); }
+    for (const [bx, bh, sx, k] of BANK){
+      const x = bx * W, h = bh * H, col = color(LEAVES[k]);
+      if (!drawTinted(c, 'leaf-pile', col, x, H * 0.97, h, { sx })){ c.fillStyle = col; c.beginPath(); c.ellipse(x, H, W / 8 * sx, H * (1 - BANK_TOP), 0, 0, TAU); c.fill(); }
     }
   }
   _mood(b){
