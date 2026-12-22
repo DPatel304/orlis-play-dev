@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pose } from '../src/tracking/pose.js';
-import { MOMENT, MomentRun, MomentSlot, momentLife, momentStamp, cleanMoment } from '../src/games/moments.js';
+import { MOMENT, MomentRun, MomentSlot, momentLife, momentStamp, cleanMoment, quietHud } from '../src/games/moments.js';
 import { finishedStamp } from '../src/games/round-end.js';
 import { color } from '../src/games/assets/palette.js';
 import popParty from '../src/games/pop-party/game.js';
@@ -154,4 +154,12 @@ test('a game says its moments through a MomentSlot: one at a time, the newest re
   s.say('Freeze!', { warn: false }); assert.deepEqual({ ...s.spec }, { text: 'Freeze!', t: 0, warn: false });
   s.step(1); s.say('Go!'); assert.equal(s.spec.text, 'Go!'); assert.equal(s.spec.t, 0);
   s.step(MOMENT.keep + 0.1); assert.equal(s.spec, null);
+});
+
+test('no words in play unless a game asks for them (0210): hints and big moments are left out, everything else on the HUD stays', () => {
+  const spec = { score: [1], words: { text: 'Pop!' }, moment: { text: 'Freeze!', t: 0 } };
+  assert.deepEqual(quietHud(spec), { score: [1], words: null, moment: null });
+  assert.deepEqual(quietHud(spec, ['hints']), { ...spec, moment: null });
+  assert.deepEqual(quietHud(spec, ['hints', 'moments']), spec);
+  assert.match(main, /quietHud\(inst\.hud\(\), game\.says\)/);
 });

@@ -47,8 +47,10 @@ export function plate(c, text, x, y, size, { ink = INK, align = 'center', weight
 }
 
 /* The big call-out: a cream pill, the words in the call-out's colour (made
-   dark enough to read), centred at y. s scales it (a little bounce). */
+   dark enough to read), centred at y. s scales it (a little bounce). Off for now, like every game's words in play (0210): true brings them back. */
+const CALLOUTS = false;
 export function callout(c, W, H, text, col, s = 1, y = H * 0.2){
+  if (!CALLOUTS) return;
   c.save(); c.translate(W / 2, y); c.scale(s, s);
   plate(c, text, 0, 0, H * 0.06, { ink: inkOf(col), accent: col && col !== '#ffffff' ? col : null });
   c.restore();
