@@ -7,10 +7,12 @@
 
    drawLayer(c, W, H, id, bottom, h, o): one strip across the screen, its bottom at `bottom` and h tall (shares of H); below its bottom,
    its own bottom colour carries on down to the screen's edge, so no sky shows between layers. o.shift: slide it along (share of its own
-   width, for a different stretch of hills); o.wide: stretch it sideways (2 = half as many hills); o.tint + o.amt: a veil of a palette colour over it (autumn, dusk).
+   width, for a different stretch of hills); o.wide: stretch it sideways (2 = half as many hills); o.tint + o.amt: a veil of a palette colour over it (autumn, dusk);
+   o.lit: the sun on it, 0..1 of the way to a sunny green (for strips that slide; a theme's still land is lit in ui/themes.js).
    ridgeAt(id, W, H, x, bottom, h, o): where that strip's top is at x (pixels), to stand a tree on it. */
 import { aiOn, pic } from './art-slots.js';
 import { newCanvas } from './draw-cache.js';
+import { sunny } from './sunlight.js';
 
 const TILE = 8;      /* (a strip's width is TILE times its height: its pictures are 8:1) */
 const tints = new WeakMap(), bottoms = new Map(), edges = new Map();
@@ -40,7 +42,7 @@ export const layersOn = (...ids) => (ids.length ? ids : ['layer-far', 'layer-mid
 
 export function drawLayer(c, W, H, id, bottom, h, o = {}){
   const im = pic(id); if (!im) return false;
-  const src = veiled(im, o.tint, o.amt), sh = h * H, sw = sh * TILE * (o.wide || 1), top = bottom * H - sh;
+  const src = veiled(o.lit ? sunny(im, o.lit, { edge: 0.12 }) : im, o.tint, o.amt), sh = h * H, sw = sh * TILE * (o.wide || 1), top = bottom * H - sh;
   let x0 = -(((o.shift || 0) % 1 + 1) % 1) * sw;
   for (let x = x0; x < W; x += sw - 1) c.drawImage(src, x, top, sw, sh);
   if (bottom < 1){

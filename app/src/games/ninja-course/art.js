@@ -435,15 +435,16 @@ export function grip(c, x, y, w = 104){
    ===================================================================================================================================================== */
 
 /* a band of soft treetops: round crowns along the top edge (y0), filled solid below to y1. `seed` places the crowns; `name` the palette colour */
-export function canopy(c, w, y0, y1, r, name, seed = 3){
+export function canopy(c, w, y0, y1, r, name, seed = 3, sun, amt = 0){
   /* (the crowns wrap round: the band is a tile that is copied side by side with no seam) */
   const R = rng(seed), crowns = [];
   for (let x = 0; x < w - r * 0.6; x += r * (0.9 + R() * 0.5)) crowns.push([x, y0 + R() * r * 0.5, r * (0.8 + R() * 0.45)]);
   c.fillStyle = color(name);
   c.fillRect(0, y0, w, y1 - y0);
   for (const [x, y, rr0] of crowns) for (const dx of [-w, 0, w]){ c.beginPath(); c.arc(x + dx, y, rr0, 0, TAU); c.fill(); }
-  /* a lit rim along the top left of each crown (the sun is upper left) */
-  c.strokeStyle = color(name, 'light'); c.globalAlpha = 0.35; c.lineWidth = r * 0.07; c.lineCap = 'round';
+  /* the sun on the crowns, fading into deep shade lower down, and a lit rim along the top left of each (the sun is upper left) */
+  if (sun){ c.globalCompositeOperation = 'source-atop'; c.fillStyle = lg(c, 0, y0 - r, 0, y0 + r * 3.2, [[0, alpha(sun, amt + 0.3)], [0.5, alpha(sun, amt)], [1, alpha('meadow.shade', 0.3)]]); c.fillRect(0, y0 - r * 1.3, w, y1 - y0 + r * 1.3); c.globalCompositeOperation = 'source-over'; }
+  c.strokeStyle = sun ? color(sun) : color(name, 'light'); c.globalAlpha = 0.35; c.lineWidth = r * 0.07; c.lineCap = 'round';
   for (const [x, y, rr0] of crowns) for (const dx of [-w, 0, w]){ c.beginPath(); c.arc(x + dx, y, rr0 * 0.94, Math.PI * 1.1, Math.PI * 1.45); c.stroke(); }
   c.globalAlpha = 1;
 }

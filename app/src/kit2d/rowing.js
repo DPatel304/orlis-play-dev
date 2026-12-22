@@ -5,6 +5,7 @@
    the canvas state, so the transform is left exactly as it was found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
 import { color, alpha, tone, aiOn, pic, drawPic } from './index.js';
 import { clamp } from '../math.js';
+import { sunny } from '../ui/sunlight.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -174,7 +175,7 @@ const shoreX = (wy, side, d) => { const x = bankEdge(wy, side) + d; return side 
    bush and rock tops. Each falls back to the code drawing when its picture isn't here. */
 const TILE_TOP = 0.42;   /* a ground tile's size, in screen heights */
 function paintedFill(c, W, H, id, scroll){
-  const im = aiOn(id) && pic(id); if (!im) return false;
+  const p = aiOn(id) && pic(id), im = p && id === 'grass-top' ? sunny(p, 0.45) : p; if (!im) return false;
   const s = H * TILE_TOP, off = mod(scroll * H, s);
   c.save(); c.clip();
   for (let y = -s + off; y < H; y += s) for (let x = 0; x < W; x += s) c.drawImage(im, x, y, s + 1, s + 1);

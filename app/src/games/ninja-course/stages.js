@@ -138,15 +138,15 @@ function backdrop(c, G, L, M, cam, t){
     blit(c, `nc:cloud:${Math.round(cs)}`, Math.ceil(cs * 2.4), Math.ceil(cs * 1.3), cs * 1.2, cs * 0.85, x, y0 + (farTop - y0) * by, (gg) => A.cloud(gg, 0, 0, cs));
   } });
   /* the far treetops and the near ones: two baked tiles each, copied side by side at their own speed (the near band runs on down under the walkway: the leafy depths, never a drop) */
-  const band = (name, top, par, r, seed, col) => {
+  const band = (name, top, par, r, seed, col, sun, amt) => {
     const P = Math.round(1600 * kv), hh = Math.ceil(y1 - top + r * 1.2 + 3 * LEVEL * k), off = ((-cam * M.px * par) % P + P) % P - P;
-    for (let x = off; x < W; x += P) blit(c, `nc:${name}:${P}x${hh}`, P, hh, 0, Math.ceil(r * 1.2), x, top, (g) => A.canopy(g, P, 0, hh - r * 1.2, r, col, seed));
+    for (let x = off; x < W; x += P) blit(c, `nc:${name}:${P}x${hh}`, P, hh, 0, Math.ceil(r * 1.2), x, top, (g) => A.canopy(g, P, 0, hh - r * 1.2, r, col, seed, sun, amt));
   };
-  const hills = (id, bottom, h, par) => { const sw = h * 8 * 1.5; drawLayer(c, W, 1, id, bottom, h, { wide: 1.5, shift: (cam * M.px * par) / sw + 0.3 }); };
-  if (spring) PR('far', c, () => { hills('layer-far', farTop + 230 * kv, 300 * kv, FAR * 0.5); hills('layer-mid', nearTop + 120 * kv, 280 * kv, FAR); });
+  const hills = (id, bottom, h, par, lit) => { const sw = h * 8 * 1.5; drawLayer(c, W, 1, id, bottom, h, { wide: 1.5, shift: (cam * M.px * par) / sw + 0.3, lit }); };
+  if (spring) PR('far', c, () => { hills('layer-far', farTop + 230 * kv, 300 * kv, FAR * 0.5, 0.15); hills('layer-mid', nearTop + 120 * kv, 280 * kv, FAR, 0.5); });
   else PR('far', c, () => band('far', farTop, FAR, 120 * kv, 5, 'meadow.far'));
-  PR('near', c, () => band('near', nearTop, PAR, 105 * kv, 9, 'meadow.soft'));
-  PR('below', c, () => band('below', gy + 150 * kv + lift * 0.7, 0.85, 90 * kv, 13, 'meadow.lawn'));
+  PR('near', c, () => band('near', nearTop, PAR, 105 * kv, 9, 'meadow.fresh', 'meadow.sunlit', 0.35));
+  PR('below', c, () => band('below', gy + 150 * kv + lift * 0.7, 0.85, 90 * kv, 13, 'meadow.fresh', 'meadow.sunlit', 0.12));
   /* the trunks, at the walkway's own speed (each deck is round one) */
   const vis0 = cam - (M.sx + 400) / M.px, vis1 = cam + (W - M.sx + 400) / M.px, gr = M.ground;
   PR('trunks', c, () => { for (const tx of gr.trees) if (tx > vis0 && tx < vis1) A.trunk(c, X(tx), y0, y1, 150 * k); });
