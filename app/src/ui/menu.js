@@ -27,6 +27,7 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 
 /* A line about each game. */
 export const BLURB = {
+  'sandcastle-guard': 'Feed stars to the bucket towers and float the crabs home',
   'pop-party': 'Reach up and pop the balloons before they float away',
   'last-known-position': 'Run, jump and explore a strange planet',
   'rocket-race': 'Wiggle to fly your rocket up through the sky to the moon!',

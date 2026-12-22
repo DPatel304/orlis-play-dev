@@ -152,6 +152,14 @@ const PROBES = {
       }
     };
   },
+  /* the crabs that got through (each borrows a shell), and when every tower was full */
+  'sandcastle-guard'(ctx){
+    let through = new Set(), full = null;
+    return {
+      frame(dt, t){ const g = ctx.inst; for (const k of g.crabs) if (k.mood === 'out') through.add(k); if (full == null && g.feedSpots().every(s => s.full)) full = r2(t); },
+      finish(){ return { home: ctx.inst.home, through: through.size, allTowersFullAt: full }; }
+    };
+  },
   'sleepy-bear'(ctx){
     const freezes = []; let prev = 'dance', cur = null;
     return {

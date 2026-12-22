@@ -58,6 +58,8 @@ the line here points there. Keep this page short: one line each, no stories.
 - A game drawn in its own style: "should we redraw paint plane to be more in line with the rest of the games?", "I think cubo should replace the pencils honestly, so its consistent" (Paint Plane, 2026-12-22). The children are their Cubos in every game, on the same painted look.
 - Zooming in to fix an empty picture: "instead of zooming in, I want to eventually fill up the level a bit more and speed up the running speed" (Ninja Course, 2026-12-22, 0213).
 
+- Enemies that only pass by from the side: "I'm picturing the 'towers' at the bottom of the screen and enemies coming in from the top ... so we can see enemies approaching from afar, then it feels like enemies are approaching towards you" (Sandcastle Guard's look, 2026-12-22). In a defending game, use depth: far and small at the top, near and big at the bottom.
+
 ## He likes
 - Today's painted 2D look with sunlight on it: "Perfect!" (2026-12-22, 0208). A recognizable, versatile look (he named Fortnite, "I don't necessarily want to copy the look") and "I love the look of little big planet" (2026-12-22): handmade, touchable, soft light.
 - Pop Party and Keep It Up: the model for every new game (art bible).
