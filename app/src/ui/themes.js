@@ -11,6 +11,7 @@ import { color, alpha } from '../games/assets/palette.js';
 import { aiOn, pic, drawPic, treeAt } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
 import { sprite, vband, newCanvas } from './draw-cache.js';
+import { lightLand, lightPic, litCloud, mist, DAYLIGHT } from './sunlight.js';
 
 /* The trees on Spring's, Autumn's and Winter's rise ([x, height, sink, flip]): a grove at the left, one far off alone, a smaller grove right of the middle and one at the
    edge, in mixed sizes with open hill between (the owner, 2026-12-21: an even row "looks too planned and too evenly spaced") */
@@ -19,7 +20,7 @@ const GROVES = [[0.03, 0.2, 0.03, false], [0.1, 0.15, 0.04, true], [0.158, 0.12,
 export const THEMES = {
   /* Spring: Apple Catch's meadow (2026-12-11): a soft far ridge, the trees along one gentle rise, a plain meadow in front */
   spring: {
-    sky: ['sky.high', 'sky.horizon'],
+    sky: ['sky.clear', 'sky.horizon'],
     clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
     /* [slot, bottom, height (shares of H), shift (which stretch of the strip), wide (stretched sideways)] */
     far: ['layer-far', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid', 0.8, 0.28, 0.55, 1.5], near: ['layer-near', 1.0, 0.3, 0.3, 1.5],
@@ -30,7 +31,8 @@ export const THEMES = {
      one"; the '@autumn' copies of the strips, recoloured: straw far hills, amber middle hills, a golden meadow in front), the autumn trees muted along
      the rise. (A strip may also take a 6th and 7th entry: a palette colour laid over it and how much.) */
   autumn: {
-    sky: ['sky.high', 'sky.horizon'],
+    light: { tone: ['autumn.amber', [0.1, 0.3, 0.3]], edge: 'sky.sunGlow', cool: 'autumn.rust' },
+    sky: ['sky.clear', 'sky.horizon'],
     clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
     far: ['layer-far@autumn', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@autumn', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@autumn', 1.0, 0.3, 0.3, 1.5],
     tree: 'autumn-tree',
@@ -39,7 +41,8 @@ export const THEMES = {
   /* Winter: the same hills under snow (the owner, 2026-12-11: "pips way home and snowman rescue are winter themes"; the '@winter' copies of the strips,
      turned white with pale blue shade), a softer winter sky, and snowy pines along the rise */
   winter: {
-    sky: ['sky.mid', 'sky.horizon'],
+    light: { tone: ['sky.mid', [0, 0, 0]], edge: 'earth.snow', cool: 'dusk.deep' },
+    sky: ['sky.clear', 'sky.horizon'],
     clouds: [['cloud-puffy', 0.25, 0.3, 0.11, 0], ['cloud-long', 0.62, 0.38, 0.045, 2], ['cloud-small', 0.84, 0.26, 0.06, 4]],
     far: ['layer-far@winter', 0.66, 0.3, 0.1, 1.5, 'sky.mid', 0.3], mid: ['layer-mid@winter', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@winter', 1.0, 0.3, 0.3, 1.5],
     tree: 'pine-snow',
@@ -48,7 +51,8 @@ export const THEMES = {
   /* Summer: Keep It Up's beach (the owner, 2026-12-11: "next we need a summer theme and keep it up can be in that one"): the beach sky, the same
      painted clouds, a calm sea from the horizon (0.54) and the sand from the shore (0.7); no trees (the palms were out of place, the owner) */
   summer: {
-    sky: ['beach.sky', 'beach.skyLow'],
+    light: { tone: ['sky.mid', [0, 0, 0]], folds: false, edge: 'sky.sun', glow: 'earth.snow', cool: 'earth.clay' },
+    sky: ['sky.clear', 'beach.skyLow'],
     clouds: [['cloud-puffy', 0.14, 0.24, 0.1, 0], ['cloud-long', 0.6, 0.34, 0.04, 2], ['cloud-small', 0.4, 0.14, 0.05, 4]],
     far: null, mid: ['layer-sea', 0.77, 0.23, 0, 1.2], near: ['layer-sand', 1.0, 0.32, 0.2, 1.2],
     tree: null, trees: []
@@ -61,7 +65,8 @@ export const THEMES = {
      ridges, a pale ringed planet in the day sky, a cloud with a tiny pterosaur, and the coral mushroom trees muted along the rise. Its creatures, robot and plants are separate pieces
      ('alien-critter-1..3', 'friendly-robot', 'dino-long', 'dino-round', 'rock-dino', 'giant-fern', 'alien-plant') a game places itself. */
   outer: {
-    sky: ['sky.high', 'sky.horizon'],
+    light: { tone: ['sky.mid', [0, 0, 0]], edge: 'sky.sunGlow', cool: 'dusk.deep' },
+    sky: ['sky.clear', 'sky.horizon'],
     clouds: [['planet-day', 0.8, 0.17, 0.16, 1], ['cloud-dino', 0.3, 0.24, 0.07, 0], ['cloud-small', 0.58, 0.32, 0.05, 3]],
     far: ['layer-far@planet', 0.66, 0.3, 0.1, 1.5], mid: ['layer-mid@planet', 0.8, 0.28, 0.55, 1.5], near: ['layer-near@planet', 1.0, 0.3, 0.3, 1.5],
     tree: 'mushroom-tree',
@@ -78,23 +83,23 @@ const PLACES = {
   /* Apple Catch: the orchard at noon */
   orchard: { ...S, sky: ['fav.sky', 'beach.skyLow'] },
   /* Save the Harvest: a farm late in the afternoon (its house clear of the big tree and the goal bar) */
-  farm: { ...S, sky: ['earth.peach', 'sky.sun'], ...tint('touch.sunflower', [0.4, 0.38, 0.2]),
+  farm: { ...S, light: { tone: ['meadow.sunny', [0.1, 0.3, 0.4]], edge: 'sky.sunGlow' }, sky: ['earth.peach', 'sky.sun'], ...tint('touch.sunflower', [0.4, 0.38, 0.2]),
     trees: [[0.03, 0.2, 0.03, false]],
     props: [['cottage', 0.78, 0.72, 0.17], ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => ['fence-panel', 0.07 + k * 0.125, 0.76, 0.081])] },
   /* Garden Grow: a hill of blossom bushes at sunrise (none behind the goal bar) */
-  blossom: { ...S, sky: ['dusk.rose', 'sky.sun'], ...tint('touch.sunflower', [0.22, 0.14, 0.06]), trees: [],
+  blossom: { ...S, light: { tone: ['meadow.sunny', [0.1, 0.35, 0.45]] }, sky: ['dusk.rose', 'sky.sun'], ...tint('touch.sunflower', [0.22, 0.14, 0.06]), trees: [],
     props: [['blossom-bush', 0.07, 0.72, 0.17], ['blossom-bush', 0.19, 0.69, 0.1, true], ['blossom-bush', 0.64, 0.69, 0.09], ['blossom-bush', 0.84, 0.73, 0.18, true]] },
   /* Sleepy Bear: bedtime under the moon */
-  bedtime: { ...S, sky: ['night.sky', 'night.dusk'], clouds: [['moon', 0.76, 0.17, 0.17, 0]], stars: 40, ...tint('night.hills', [0.75, 0.62, 0.5]), haze: ['night.hills', 0.7],
+  bedtime: { ...S, light: { tone: ['night.hills', [0.4, 0.45, 0.6]], edge: 'shade.light', glow: 'shade.light', cool: 'night.sky', mist: 'night.dusk' }, sky: ['night.sky', 'night.dusk'], clouds: [['moon', 0.76, 0.17, 0.17, 0]], stars: 40, ...tint('night.hills', [0.75, 0.62, 0.5]), haze: ['night.hills', 0.7],
     trees: [[0.03, 0.2, 0.03, false], [0.1, 0.15, 0.04, true], [0.955, 0.18, 0.035, false]] },
   /* Stack It High: a hilltop at sunset, the sun going down beside the tower behind low hills (the trees clear of the spare blocks) */
-  hilltop: { ...S, sky: ['dusk.high', 'dusk.rose'], clouds: [['sun', 0.68, 0.66, 0.24, 0], ['cloud-puffy', 0.16, 0.42, 0.1, 0], ['cloud-long', 0.8, 0.5, 0.045, 2]],
+  hilltop: { ...S, light: { tone: ['meadow.sunny', [0, 0.15, 0.25]], edge: 'earth.peach', glow: 'earth.peach', cool: 'dusk.deep', mist: 'dusk.rose' }, sky: ['dusk.deep', 'dusk.rose'], clouds: [['sun', 0.68, 0.66, 0.24, 0], ['cloud-puffy', 0.16, 0.42, 0.1, 0], ['cloud-long', 0.8, 0.5, 0.045, 2]],
     far: ['layer-far', 0.88, 0.24, 0.1, 1.5, 'dusk.deep', 0.3], mid: ['layer-mid', 0.96, 0.2, 0.55, 1.5, 'dusk.deep', 0.22], near: ['layer-near', 1, 0.42, 0.3, 1.5, 'earth.peach', 0.12],
     trees: [[0.36, 0.12, 0.03, false], [0.405, 0.085, 0.04, true]] },
   /* Move Train: a grassy shore, a rowing boat out on the sea */
-  seaside: { ...S, sky: ['beach.sky', 'beach.skyLow'], far: null, mid: ['layer-sea', 0.72, 0.22, 0, 1.2], near: ['layer-near', 0.74, 0.3, 0.3, 1.5], tree: null, props: [['boat', 0.2, 0.57, 0.05]] },
+  seaside: { ...S, light: { tone: ['meadow.sunny', [0, 0, 0.5]], folds: false, glow: 'earth.snow' }, sky: ['sky.clear', 'beach.skyLow'], far: null, mid: ['layer-sea', 0.72, 0.22, 0, 1.2], near: ['layer-near', 0.74, 0.3, 0.3, 1.5], tree: null, props: [['boat', 0.2, 0.57, 0.05]] },
   /* Mirror Me: an evening show, the first stars out */
-  evening: { ...S, sky: ['night.dusk', 'dusk.rose'], clouds: [], stars: 24, ...tint('dusk.deep', [0.45, 0.45, 0.4]), haze: ['dusk.deep', 0.5] }
+  evening: { ...S, light: { tone: ['meadow.sunny', [0, 0.1, 0.15]], edge: 'dusk.rose', glow: 'dusk.rose', cool: 'night.sky', mist: 'dusk.rose' }, sky: ['night.dusk', 'dusk.rose'], clouds: [], stars: 24, ...tint('dusk.deep', [0.45, 0.45, 0.4]), haze: ['dusk.deep', 0.5] }
 };
 const themeOf = (name) => THEMES[name] || PLACES[name];
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : [], (th.props || []).map(p => p[0] === 'cottage' ? 'house-front' : p[0]));
@@ -103,23 +108,27 @@ export const fullBelow = (name, H) => (themeOf(name).far || themeOf(name).mid)[1
 export const themeOn = (name) => !!themeOf(name) && needs(themeOf(name)).every(id => aiOn(id));
 
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
-export const MUTE = { grey: 0.45, haze: 0.35 };
+export const MUTE = { grey: 0, haze: 0.08 };
 const muted = new Map();
-function mutedOf(im, [haze, amt] = ['sky.horizon', MUTE.haze]){
+function mutedOf(im, [haze, amt] = ['sky.horizon', MUTE.haze], flip = false){
   let mine = muted.get(im); if (!mine) muted.set(im, mine = {});
-  let cv = mine[haze];
+  const key = haze + flip; let cv = mine[key];
   if (!cv){
     cv = newCanvas(im.width, im.height); if (!cv) return null;
     const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
-    g.drawImage(im, 0, 0);
+    const paint = () => { g.save(); if (flip){ g.translate(cv.width, 0); g.scale(-1, 1); } g.drawImage(im, 0, 0); g.restore(); };   /* (turned round first, so the light always falls from the left) */
+    paint();
     g.globalCompositeOperation = 'saturation'; g.globalAlpha = MUTE.grey; g.fillStyle = color('sky.horizon'); g.fillRect(0, 0, cv.width, cv.height);
     g.globalCompositeOperation = 'source-atop'; g.globalAlpha = amt; g.fillStyle = color(haze); g.fillRect(0, 0, cv.width, cv.height);
-    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
-    mine[haze] = cv;
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; paint();
+    lightPic(g, cv.width, cv.height, alpha('meadow.sunlit', 0.28), alpha('meadow.shade', 0.5));
+    mine[key] = cv;
   }
   return cv;
 }
 const strip = (c, W, H, [id, bottom, h, shift, wide, tint, amt]) => drawLayer(c, W, H, id, bottom, h, { shift, wide, tint: tint && color(tint), amt });
+/* the same strip with the sun on it (k: 0 far, 1 middle, 2 front) */
+const lit = (c, W, H, k, s, light) => lightLand(c, W, H, k, g => strip(g, W, H, s), x => ridgeAt(s[0], W, H, x, s[1], s[2], { shift: s[3], wide: s[4] }), light);
 
 function prop(c, W, H, [id, x, foot, h, flip]){
   if (id !== 'cottage'){ drawPic(c, id, x * W, (foot - h / 2) * H, h * H, { flip }); return; }
@@ -148,7 +157,10 @@ export function drawTheme(c, W, H, name, o = {}){
     c.fillStyle = alpha('night.star', 0.35 + 0.25 * Math.sin(t + i));
     c.beginPath(); c.arc(i * 0.618 % 1 * W, i * 0.377 % 0.5 * H, (1.2 + i % 3) * H / 1080, 0, 7); c.fill();
   }
-  if (o.clouds !== false) at(0.05, () => { for (const [id, x, y, h, ph] of th.clouds) drawPic(c, id, W * x + Math.sin(t * 0.04 + ph) * W * 0.02, H * y, H * h); });
+  if (o.clouds !== false) at(0.05, () => { for (const [id, x, y, h, ph] of th.clouds){
+    const im = pic(id), cx = W * x + Math.sin(t * 0.04 + ph) * W * 0.02, w = H * h * im.width / im.height;
+    c.drawImage(id.startsWith('cloud') ? litCloud(im) : im, cx - w / 2, H * (y - h / 2), w, H * h);
+  } });
   if (o.strips === false) return true;   /* just the sky and its clouds (a game drawing its own ground) */
   if (th.far) at(0.25, () => strip(c, W, H, th.far));
   /* the trees stand along a strip's hilltops (the middle one unless the theme says), their feet a little below: muted and behind it (Spring's), or
@@ -156,18 +168,18 @@ export function drawTheme(c, W, H, name, o = {}){
   const trees = (c) => {
     const on = th[th.treesOn || 'mid'], [sid, sb, sh, ss, sw] = on;
     for (const [i, [x, h, sink, flip]] of (o.trees || th.trees).entries()){
-      const id = treeAt(th.tree, i), tree = pic(id), mt = !th.bright && tree && mutedOf(tree, th.haze);
+      const id = treeAt(th.tree, i), tree = pic(id), mt = !th.bright && tree && mutedOf(tree, th.haze, flip);
       const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
       const foot = ridgeAt(sid, W, H, cx, sb, sh, { shift: ss, wide: sw }) + sink * 0.7 * H;
       if (!mt){ drawPic(c, id, cx, foot - tH / 2, tH, { flip }); continue; }
-      c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
+      c.drawImage(mt, cx - tW / 2, foot - tH, tW, tH);
     }
   };
   const land = (g) => {
-    if (th.far) strip(g, W, H, th.far);
+    if (th.far){ lit(g, W, H, 0, th.far, th.light); mist(g, W, ridgeAt(th.mid[0], W, H, W / 2, th.mid[1], th.mid[2], { shift: th.mid[3], wide: th.mid[4] }) + H * 0.05, H * 0.14, th.light); }
     if (th.tree && !th.bright) trees(g);
-    strip(g, W, H, th.mid);
-    strip(g, W, H, th.near);
+    lit(g, W, H, 1, th.mid, th.light);
+    lit(g, W, H, 2, th.near, th.light);
     if (th.tree && th.bright) trees(g);
     for (const p of th.props || []) prop(g, W, H, p);
   };

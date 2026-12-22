@@ -12,13 +12,13 @@ export const PALETTE = {
      every player colour (test/thing-colours.test.mjs). Purple left this group when it became a player colour (0108); cocoa, a warm chestnut brown, took its place (55 or more from every player colour, 46 from orange). Scarlet joined in 0111: a saturated red (56 from pink, 42 from orange; the softer #ef4444 failed at 34) */
   thing: { orange: '#ff8a3d', teal: '#14b8a6', cocoa: '#803f1e', scarlet: '#ff1a1a' },
   /* the painted sky and light */
-  sky: { high: '#8fc0e2', mid: '#9fc8e6', low: '#cfe0e6', horizon: '#e9eee6', mist: '#e4ebe6', sun: '#fff4cf', sunGlow: '#ffe2a0', sunFace: '#f2df85' },
+  sky: { clear: '#4fb0f5', bright: '#b4e2fa', high: '#8fc0e2', mid: '#9fc8e6', low: '#cfe0e6', horizon: '#e9eee6', mist: '#e4ebe6', sun: '#fff4cf', sunGlow: '#ffe2a0', sunFace: '#f2df85' },
   /* the evening sky: the three colours Pop Party's sunset needs beyond the sky and earth groups (high blue, deep blue-violet, rose) */
   dusk: { high: '#8aa8d6', deep: '#6a6fae', rose: '#e3a3a8' },
   /* the autumn meadow Leaf Pile needs: dry-grass hills (straw, hay) and two leaf colours (amber, rust); every other autumn colour is one of these with a tone, or from earth */
   autumn: { straw: '#c8c07c', hay: '#a8a05c', amber: '#e0893b', rust: '#c9503a' },
   /* one green ladder, darkest (near, shaded) to lightest (far, hazy) */
-  meadow: { deep: '#5f8a4c', leaf: '#6f9a5e', fresh: '#58b068', grass: '#80ae6a', lawn: '#93bb7c', soft: '#a9c98f', far: '#c9dbb0', haze: '#e3f0cf' },
+  meadow: { deep: '#5f8a4c', leaf: '#6f9a5e', fresh: '#58b068', grass: '#80ae6a', lawn: '#93bb7c', soft: '#a9c98f', far: '#c9dbb0', haze: '#e3f0cf', shade: '#1f6b5c', sunny: '#5fc23e', sunlit: '#e4f58c' },
   /* warm earth and calm accents */
   earth: { bark: '#7a6550', path: '#f6d9a8', sand: '#e9c7a8', clay: '#d9895b', brick: '#e07a5f', peach: '#ffc48a', plumRoof: '#8a6f8f', snow: '#ffffff' },
   /* animal coats that the earth colours lack (the raven, the bear; more browns and greys join here when a painted animal needs them) */

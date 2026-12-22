@@ -99,23 +99,29 @@ function bodyPath(c, r){
   c.closePath();
 }
 
-/* the shading every balloon shares, over the pattern: one flat shadow tone on the right, a warm light along the sunny edge, a bounce of sky light low on the shaded side */
-function shading(c, r){
-  c.fillStyle = alpha('shade.shadow', 0.2);
-  c.beginPath(); c.ellipse(r * 0.62, r * 0.35, r * 0.85, r * 1.25, 0, 0, TAU); c.fill();
-  const rim = c.createLinearGradient(-r, 0, -r * 0.72, 0); rim.addColorStop(0, alpha('sky.sun', 0.6)); rim.addColorStop(1, alpha('sky.sun', 0));
-  c.fillStyle = rim; c.fillRect(-r * 1.1, -r * 1.3, r * 0.5, r * 2.6);
-  const bl = c.createRadialGradient(r * 0.45, r * 0.72, 0, r * 0.45, r * 0.72, r * 0.7);
-  bl.addColorStop(0, alpha('sky.sunGlow', 0.4)); bl.addColorStop(1, alpha('sky.sunGlow', 0));
+/* the shading every balloon shares, over the pattern, in the balloon's own deeper colour (so white patterns turn warm or cool with it, never grey): round toward the lower right, a crisp
+   shade along that edge, the light coming through low on the shaded side, and a thin sky-bright rim */
+function shading(c, r, name = 'thing.scarlet'){
+  const deep = color(name, 'shade');
+  c.save(); c.globalCompositeOperation = 'multiply';
+  const g = c.createRadialGradient(-r * 0.34, -r * 0.42, r * 0.25, -r * 0.12, -r * 0.1, r * 1.35);
+  g.addColorStop(0, alpha('earth.snow', 0)); g.addColorStop(0.45, alphaOf(deep, 0.1)); g.addColorStop(1, alphaOf(deep, 0.8));
+  c.fillStyle = g; c.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.5);
+  c.fillStyle = alphaOf(deep, 0.32);
+  c.beginPath(); c.rect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.7); c.ellipse(-r * 0.2, -r * 0.16, r * 0.94, r * 1.12, -0.35, 0, TAU, true); c.fill();
+  c.restore();
+  const bl = c.createRadialGradient(r * 0.36, r * 0.5, 0, r * 0.36, r * 0.5, r * 0.62);
+  bl.addColorStop(0, alpha('sky.sunGlow', 0.42)); bl.addColorStop(1, alpha('sky.sunGlow', 0));
   c.fillStyle = bl; c.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.5);
+  bodyPath(c, r); c.lineWidth = r * 0.05; c.strokeStyle = alpha('sky.bright', 0.35); c.stroke();
 }
+const alphaOf = (h, a) => h + Math.round(a * 255).toString(16).padStart(2, '0');
 function shine(c, r){
-  c.fillStyle = alpha('earth.snow', 0.85);
-  c.beginPath(); c.ellipse(-r * 0.38, -r * 0.42, r * 0.13, r * 0.26, 0.5, 0, TAU); c.fill();
-  c.beginPath(); c.arc(-r * 0.2, -r * 0.7, r * 0.05, 0, TAU); c.fill();
-  c.fillStyle = alpha('earth.snow', 0.5);
-  c.beginPath(); c.ellipse(-r * 0.5, -r * 0.18, r * 0.05, r * 0.11, 0.5, 0, TAU); c.fill();
-  c.beginPath(); c.ellipse(r * 0.5, -r * 0.5, r * 0.04, r * 0.07, -0.5, 0, TAU); c.fill();
+  c.fillStyle = alpha('earth.snow', 0.95);
+  c.beginPath(); c.ellipse(-r * 0.4, -r * 0.42, r * 0.13, r * 0.29, 0.55, 0, TAU); c.fill();
+  c.beginPath(); c.arc(-r * 0.17, -r * 0.74, r * 0.06, 0, TAU); c.fill();
+  c.strokeStyle = alpha('earth.snow', 0.55); c.lineWidth = r * 0.05; c.lineCap = 'round';
+  c.beginPath(); c.ellipse(0, -r * 0.1, r * 0.66, r * 0.8, 0, 0.35, 0.95); c.stroke();
 }
 function knot(c, r, fill){
   c.fillStyle = fill;
@@ -132,7 +138,7 @@ export function paintLook(c, r, look, small = false){
   c.fillStyle = g; c.fill();
   c.save(); bodyPath(c, r); c.clip();
   if (PATTERN[look.p]) PATTERN[look.p](c, r, small, look);
-  shading(c, r);
+  shading(c, r, name);
   c.restore();
   shine(c, r);
 }
@@ -151,7 +157,7 @@ export function paintRainbow(c, r, t){
     c.fillStyle = cols[((i % 3) + 3) % 3]; c.fillRect(x, -r * 2, w + 1, r * 4);
   }
   c.restore();
-  shading(c, r);
+  shading(c, r, OBJECT[COLS[k]]);
   c.restore();
   shine(c, r);
   c.fillStyle = alpha('earth.snow', 0.95);

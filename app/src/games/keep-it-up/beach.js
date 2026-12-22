@@ -217,7 +217,7 @@ export function beachScene(c, W, H, { warm = 0, props = true, beat = null } = {}
   if (pic) c.drawImage(pic, 0, 0, W, H); else paintBeach(c, W, H, warm, props);
 }
 const paintSky = (c, W, H, warm) => {
-  const sky = c.createLinearGradient(0, 0, 0, H * HORIZON); sky.addColorStop(0, color('beach.sky')); sky.addColorStop(1, color('beach.skyLow'));
+  const sky = c.createLinearGradient(0, 0, 0, H * HORIZON); sky.addColorStop(0, color('sky.clear')); sky.addColorStop(1, color('beach.skyLow'));
   c.fillStyle = sky; c.fillRect(0, 0, W, H * HORIZON + 2);
   if (warm > 0){ const w = c.createLinearGradient(0, 0, 0, H * HORIZON); w.addColorStop(0, alpha('sky.sunGlow', 0)); w.addColorStop(1, alpha('sky.sunGlow', 0.55 * warm)); c.fillStyle = w; c.fillRect(0, 0, W, H * HORIZON + 2); }
 };
