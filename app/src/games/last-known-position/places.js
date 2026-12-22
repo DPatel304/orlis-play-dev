@@ -6,7 +6,7 @@
 import { P, RUN, HORIZON, sign } from './art.js';
 import { mix, rgba, glow, cast, tree, PATH_HALF, treeKind } from './world.js';
 import { drawZubuWall, zubuWallSnore, WALL_EYES } from './zubu.js';
-import { pic } from '../../../kit/index.js';
+import { pic, sprite } from '../../../kit/index.js';
 
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -513,7 +513,7 @@ export function worldPool(c, W, H, wet, t){
 /* The ship, down: in one piece but toppled on its side, at depth rel off
    to one side of the path - a long rounded hull, its nose cone, a cracked
    cockpit window, one fin bent, a hull panel hanging, scorch marks, and
-   smoke pouring from its engines. s scales it. */
+   a pale plume from its engines. s scales it. */
 export function worldShip(c, W, H, rel, lane, t, s = 1){
   const p = P(lane, rel, W, H), u = H * 0.0011 * p.k * s;
   if (p.x < -1400 * u || p.x > W + 1400 * u) return;
@@ -522,16 +522,15 @@ export function worldShip(c, W, H, rel, lane, t, s = 1){
 /* The same, at any spot on the screen (x, y: the middle of where it sits; u: its scale, px a unit - about 1530 units nose to tail). */
 export function shipAt(c, x, y, u, t){
   const p = { x, y }, SHIP_SHADOW = 'rgba(20,15,45,.4)';
-  cast(c, p.x - 200 * u, p.y, 120 * u, 1500 * u, 0.4);
-  /* the painted wreck, when it's there: nose down in its own patch of grass */
+  /* the painted wreck, when it's there: in its own patch of grass */
   const im = pic('crash-wreck');
   if (im){
     const w = 1800 * u, h = w * im.height / im.width;
-    c.fillStyle = SHIP_SHADOW; c.beginPath(); c.ellipse(p.x - 60 * u, p.y + 20 * u, 860 * u, 80 * u, 0, 0, 6.2832); c.fill();
-    c.drawImage(im, p.x - 100 * u - w / 2, p.y + 70 * u - h, w, h);
-    shipSmoke(c, p, u, t);
+    c.drawImage(settled(im) || im, p.x - 100 * u - w / 2, p.y + 70 * u - h, w, h);
+    plume(c, p.x + 520 * u, p.y - 330 * u, u, t);
     return;
   }
+  cast(c, p.x - 200 * u, p.y, 120 * u, 1500 * u, 0.4);
   c.fillStyle = SHIP_SHADOW; c.beginPath(); c.ellipse(p.x, p.y, 760 * u, 70 * u, 0, 0, 6.2832); c.fill();
   /* a furrow ploughed behind it */
   c.fillStyle = 'rgba(60,45,70,.45)'; c.beginPath(); c.ellipse(p.x + 620 * u, p.y + 10 * u, 340 * u, 34 * u, 0.05, 0, 6.2832); c.fill();
@@ -573,18 +572,28 @@ export function shipAt(c, x, y, u, t){
   for (const y of [-70, 70]){ c.fillStyle = '#44454c'; c.beginPath(); c.ellipse(650 * u, y * u, 40 * u, 55 * u, 0, 0, 6.2832); c.fill(); }
   c.strokeStyle = 'rgba(255,240,215,.75)'; c.lineWidth = 5 * u; c.beginPath(); c.moveTo(-560 * u, -150 * u); c.lineTo(520 * u, -165 * u); c.stroke();
   c.restore();
-  shipSmoke(c, p, u, t);
+  plume(c, p.x + 690 * u, p.y - 250 * u, u, t);
 }
-/* black smoke pouring out of the engines and a crack in the hull - no
-   fire: it's broken, not burning (it'll fly again) */
-function shipSmoke(c, p, u, t){
-  for (const [sx, sy, n] of [[700, -170, 0], [690, -330, 1], [130, -300, 2]]){
-    for (let k = 0; k < 8; k++){
-      const a = (t * 0.2 + k / 8 + n * 0.17) % 1;
-      glow(c, p.x + (sx + a * 300 + Math.sin(a * 6 + n) * 40) * u, p.y + (sy - a * 1000) * u, (70 + a * 280) * u, a < 0.45 ? '#333234' : '#5d5c60', 0.85 * (1 - a));
+/* one soft, pale plume drifting up out of the engines - no fire: it's
+   broken, not burning (it'll fly again). From x, y; n: which one */
+function plume(c, x, y, u, t, n = 0){
+  /* (round puffs, small at the engine, big on the way up, gone at the top: a shaded layer, then a light one a little up and left) */
+  for (const [col, d] of [['#d3cedd', 0], ['#f4f1f6', 12]]){
+    c.fillStyle = col;
+    for (let k = 0; k < 9; k++){
+      const a = (t * 0.1 + k / 9 + n * 0.13) % 1, r = (26 + a * 90) * Math.min(1, a * 6, (1 - a) * 3);
+      circ(c, x + (a * 200 + Math.sin(a * 7 + n + k * 2) * 26 - d) * u, y - (a * 430 + d) * u, r * u);
     }
   }
 }
+/* The painted wreck, settled into the land: its mound's edge fades out into the ground, and its own still puff of smoke is taken off (the plume moves). */
+const settled = (im) => sprite('lkp-wreck', im.width, im.height, (g, w, h) => {
+  g.drawImage(im, 0, 0, w, h); g.clearRect(w * 0.65, 0, w * 0.35, h * 0.34);
+  g.beginPath(); g.rect(0, h * 0.6, w, h * 0.4); g.clip();
+  g.globalCompositeOperation = 'destination-out'; g.translate(w * 0.5, h * 0.7); g.scale(w * 0.5, h * 0.28);
+  const f = g.createRadialGradient(0, 0, 0.66, 0, 0, 0.96); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = f; g.fillRect(-1, -1, 2, 3);
+});
 
 /* A piece of wreckage thrown off in the crash: a twisted hull shard on
    the ground at depth rel, smoke rising. */
@@ -598,8 +607,5 @@ export function worldWreck(c, W, H, rel, lane, t, s = 1, n = 0){
   c.fillStyle = '#d9804f'; c.beginPath(); c.moveTo(-100 * u, -80 * u); c.lineTo(60 * u, -110 * u); c.lineTo(66 * u, -94 * u); c.lineTo(-94 * u, -64 * u); c.closePath(); c.fill();
   c.fillStyle = '#36373d'; c.beginPath(); c.ellipse(10 * u, -60 * u, 30 * u, 18 * u, 0.3, 0, 6.2832); c.fill();
   c.restore();
-  for (let k = 0; k < 5; k++){
-    const a = (t * 0.25 + k / 5 + n * 0.13) % 1;
-    glow(c, p.x + 10 * u + Math.sin(a * 5 + n) * 30 * u + a * 80 * u, p.y - (90 + a * 520) * u, (45 + a * 140) * u, a < 0.45 ? '#333234' : '#5d5c60', 0.7 * (1 - a));
-  }
+  plume(c, p.x + 10 * u, p.y - 90 * u, u * 0.6, t, n);
 }

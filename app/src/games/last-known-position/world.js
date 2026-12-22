@@ -13,7 +13,7 @@
                 and its edge stones - all sliding past as the crew walk
      trees      faceted conifers along both sides
      finish     bloom (a blurred, brightened copy laid over), a warm/cool
-                grade, a vignette and a little grain - after everything else
+                grade, a little grain - after everything else
 
    The path bends (lkp-art.js BEND): gentle curves, and now and then a
    sharp turn - all automatic, nothing for the players to do. A turn swings
@@ -903,9 +903,9 @@ export function treeKind(c, x, y, s, kind, L, haze = 0, n = 0){
 
 const FX = { small: null, blur: null, grain: null, grade: null, gradeKey: '' };
 /* Over everything on the path, before the HUD: bloom, a warm/cool grade
-   with a vignette, a little grain. Works on the canvas's own pixels, as
+   a little grain. Works on the canvas's own pixels, as
    cheaply as it can: the bloom is blurred tiny and blown back up; the
-   grade and vignette are painted once and laid over. */
+   grade is painted once and laid over. */
 export function finish(c, W, H, L, parts = FINISH){
   const cv = c.canvas;
   if (!cv || !cv.width || typeof c.drawImage !== 'function') return;
@@ -924,17 +924,15 @@ export function finish(c, W, H, L, parts = FINISH){
     }
   }
   if (parts.grade){
-    /* Warm where the sun is, cool away from it, darker at the edges:
+    /* Warm where the sun is, cool away from it:
        painted once at a small size, laid over. */
     const key = `${L.key}`;
     if (FX.gradeKey !== key){
       FX.grade = canvasOf(320, 180); FX.gradeKey = key;
       if (FX.grade){
         const g2 = FX.grade.getContext('2d');
-        const g = g2.createLinearGradient(0, 0, 320, 180); g.addColorStop(0, rgba(L.warm, 0.12)); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, rgba(L.cool, 0.08));
+        const g = g2.createLinearGradient(0, 0, 320, 180); g.addColorStop(0, rgba(L.warm, 0.12)); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, rgba(L.cool, 0.03));
         g2.fillStyle = g; g2.fillRect(0, 0, 320, 180);
-        const v = g2.createRadialGradient(160, 100, 75, 160, 100, 200); v.addColorStop(0, 'rgba(58,51,96,0)'); v.addColorStop(1, 'rgba(58,51,96,.16)');
-        g2.fillStyle = v; g2.fillRect(0, 0, 320, 180);
       }
     }
     /* (the little picture, stretched to the screen once and kept at screen size, laid down unscaled) */
