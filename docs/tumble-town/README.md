@@ -21,7 +21,7 @@
 | Winch | Roll the arms round each other ("the wheels on the bus") | `scrub` | spin bar (right rail, gold; one bar at a time, the move card is on the left, 0159) | full, or after 9 s |
 | Hamster wheel | Run on the spot | `run` | speed bar (right rail, rose, in place of the spin bar) | full, or after 12 s |
 | Release rope | Both arms up | `reach` | how fast they came up sets the throw (weakest 0.4 of it) | arms up, or after 6 s |
-| Flight (10 s) | **Lean** to curve the ball a few metres; a gold ring on the ground shows where it will land; a small corner picture of Cubo leaning stands in for the child | `lean` | where in the plaza it lands, and so which little shop it bowls first | the ball lands |
+| Flight (10 s) | **Lean** to curve the ball a few metres; a gold ring on the ground shows where it will land | `lean` | where in the plaza it lands, and so which little shop it bowls first | the ball lands |
 | Crash (10 to 35 s of play) | **Jump** to rumble the town near the front of the chain (a small impulse that wakes and tips nearby pieces) | `jump` | nothing: it keeps the chain moving | the town has gone quiet (or the golden cupcake has burst and things have settled) |
 
   The shot's **power** is the mean of the spin bar, the speed bar and the throw, at least 0.3. It sets how far the ball flies (how deep into the towers it lands) and how hard it hits. A weak shot still reaches the towers and tips some, because nothing is lost (0013, 0070).
@@ -34,7 +34,7 @@
   6. Run C (or lava) reaches the **golden cupcake**. It is held until 1.6 s after volcano 2, so it is the finale.
   - Along the way **gumball machines** pop when bumped and shove their neighbours. Each secondary crash gets its own impact and camera focus. Nothing flying in starts a domino run, the small volcano or the rocket: only the chain does.
 - **Points** (each kid's own; nothing is lost): 100 a building, plus 10 for each thing in the chain before it (at most 250 more); gumball machine 150; volcano 1 400; soda rocket 300; volcano 2 800; golden cupcake 1,000. A full shot is worth roughly 30,000 to 60,000.
-- **Turns.** Each kid takes their own shot(s). 1 kid: 3 shots. 2 kids: 2 shots each. 3 or 4 kids: 1 shot each. Kids on the bench watch (small, bottom right, with a "Next" tag over who is next); only the child who is up winds and steers. With two or more kids the walks are quicker, a stage nobody fills ends sooner and the crash hands over sooner, and in the crash everybody jumps: a waiting kid's jump rumbles the town too and their bench figure hops (0142, `MANY`, the world's `BRISK`). The round ends (`over = true`) when everybody has had their turn and the last chain has settled. Each kid keeps their own score (the results show colour only, 0088). No score numbers in play when 2 or more kids play (the chain count of the 2D version is gone).
+- **Turns.** Each kid takes their own shot(s). 1 kid: 3 shots. 2 kids: 2 shots each. 3 or 4 kids: 1 shot each. Kids on the bench watch (not on the screen, since 2026-12-22); only the child who is up winds and steers. With two or more kids the walks are quicker, a stage nobody fills ends sooner and the crash hands over sooner, and in the crash everybody jumps: a waiting kid's jump rumbles the town too and their bench figure hops (0142, `MANY`, the world's `BRISK`). The round ends (`over = true`) when everybody has had their turn and the last chain has settled. Each kid keeps their own score (the results show colour only, 0088). No score numbers in play when 2 or more kids play (the chain count of the 2D version is gone).
 - **Why no timer, and why one shot per kid (the owner's decision, 2026-12-08).** A shot is about a minute of effort, walking and watching a crash: it does not fit in a 90 s round, and a crash cut off at a clock would be a sad ending. So the game decides when it is over. The shots per group size keep a round from ending after one minute (1 kid 3 shots, 2 kids 2 each) and keep the wait short for the benches of 3 or 4 (1 shot each). A round is about 3 minutes with 1 kid, 4 minutes with 2 or 4.
 - **Look and physics.** Real 3D with the 3D kit (`app/src/games/tumble-town/town-3d.js`, decision 0074) and `cannon-es` 0.20.0 (MIT) for the physics. The town is about four times the 2D one: 49 to 236 buildings by quality tier and, at the top tier, about 1,650 bodies.
   - **Dominoes are driven, not free physics.** cannon-es stalls long free domino runs, so each domino is a KINEMATIC body that tips on its front edge with `th'' = 1.5 g / h sin th`; when it reaches the next one the next starts with about 85 % of its speed. Dominoes do not collide with each other (collision group 2) but they push everything else.
@@ -59,7 +59,7 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
 
 `node tools/pacing-check.mjs tumble-town` says "no timeline yet", as for Treasure Trail: the 90 s pacing rules are for timed games.
 
-**All the captions:** Crank your arms!, Run on the spot!, Arms up!, Lean to steer!, Jump!, plus the "Next" tag.
+**All the captions:** Crank your arms!, Run on the spot!, Arms up!, Lean to steer!, Jump!
 
 ## How the motion is read
 - **Crank:** `CrankWatch` (tracking/gestures.js), the hands circling round each other. 5 turns fill the spin bar. Big wild waving fills it slowly too (`ENERGY.wave`), so a toddler who flails gets there.

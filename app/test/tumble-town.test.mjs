@@ -231,7 +231,7 @@ test('it draws in every stage for one to four children with no WebGL (a plain st
     players(n); const g = game.create(n, { tier: TIER }), c = canvas();
     g.draw(c, W, H);
     for (const t of [3, 12, 25, 40, 70]){ run(g, t, eager()); g.draw(c, W, H); g.card(); g.hud(); }
-    g.finish(W, H); g.holdStep(DT, W, H); g.resultsView(true); g.draw(c, W, H); g.resultsView(false); g.startStep(DT);
+    g.finish(W, H); g.holdStep(DT, W, H); g.draw(c, W, H); g.startStep(DT);
   }
   const art = createTownArt(); assert.equal(art.render(canvas(), 100, 100), false); assert.equal(art.dead, true); art.dispose(); art.dispose();
   assert.ok(!artOf().renderer, 'no WebGL in Node'); disposeArt();
@@ -270,7 +270,6 @@ test('everybody jump: in the crash a waiting child\'s jump rumbles the town too,
   const t0 = g.t; run(g, g.t + 4, () => null);
   assert.ok(g.benchRumbles >= 2, 'the bench rumbled: ' + g.benchRumbles);
   assert.ok(g.benchRumbles <= Math.ceil((g.t - t0) / MANY.benchGap) + 1, `${g.benchRumbles} rumbles in ${(g.t - t0).toFixed(1)} s`);
-  assert.ok(bench.every(i => g.hopAt[i] > t0), 'their bench figures hop');
   assert.ok(bench.every(i => g.score[i] === 0), 'nobody on the bench scored');
   g.draw(canvas(), W, H);
   /* one child: nobody else's jump is read */
