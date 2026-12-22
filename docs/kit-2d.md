@@ -35,7 +35,7 @@ Each is exported from `app/src/kit2d/index.js`. Longer notes live in the linked 
 |---|---|
 | `PALETTE`, `color(name, tone)`, `alpha(name, a)`, `tone` | every colour a game draws |
 | `GENERIC`, `crew`, `makeCrew`, `normalizeLook`, `CUBO`, `FAVS` | the four crew looks (blue, green, yellow, pink; the band colours, 0073) and any stored look |
-| `body`, `head`, `portrait`, `cuboFigure`, `figure` | drawing the cube character: standing (front or `{ back: true }`), a head on a tile, Cubo, or posed by a player's tracked body |
+| `body`, `head`, `portrait`, `cuboFigure`, `figure` | drawing the cube character: standing (front or `{ back: true }`), a head on a tile, Cubo, or posed by a player's tracked body. `body` also takes a pose of the game's own: `{ of: 'stomp', rot: 0.1 }`, or its limbs as angles, `{ arms: [[-168], [0]] }` (Last Known Position) |
 | `installPaperCut` | the thin paper edge and soft shadow round characters; call once at start-up |
 | `createFx`, `createFlyUps`, `pillBump`, `createHitStop`, `createCameraLife`, `idleOf`, `jumpPose`, `landSquash`, easings, `spring` | juice: sparkles, dust, confetti, a "+1" flying to the score pill, squash and stretch (`docs/juice.md`) |
 | `sprite`, `peek`, `vband`, `vbandIn`, `scaledTo`, `bake`, `spritePic` | baking a picture once and copying it (`docs/draw-speed.md`) |

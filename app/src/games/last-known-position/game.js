@@ -1,5 +1,5 @@
 import { worldOverlook } from './world.js';
-import { layoutDocks, clamp, scores, fxState, pose, L, PLAYER_COLORS, sfx, head, crew, JumpWatch, ClapWatch, HugWatch } from '../../../kit/index.js';
+import { layoutDocks, clamp, scores, fxState, pose, L, PLAYER_COLORS, sfx, crew, JumpWatch, ClapWatch, HugWatch } from '../../../kit/index.js';
 import { FaceCam } from './faces.js';
 import { farStir, footprint, creek, SIGHT, FAR_STEP, worldFarWoods, worldStraightOn, worldTrail, worldFallen, worldFarRidge, turn, resetView, tree, worldLog, glow, CLEAR as CLEARINGS, ROAD, roadHalf, PATH_HALF, SKY } from './world.js';
 import { Zip, worldZipStart, hangY, ZIP_SPEED, RIDE, LAND, DROP, COUNT, CABLE } from './zip.js';
@@ -8,9 +8,9 @@ import { TeamJump } from './leap.js';
 import { Ride } from './ride.js';
 import { Wing } from './wing.js';
 import { Summit } from './summit.js';
-import { worldCrewFront } from './cast.js';
+import { drawCrew } from './cast.js';
 import { P, RUN, DOORS, setBend, drawCorridor, drawGloom, drawBlocker, drawBeam, drawGap, drawCrystal, drawFountain,
-         drawDoors, drawCrown, sign, drawCrew, drawHealth, drawRustbot, drawBeast, drawPulse, drawZzz, setPalette, PAL, HORIZON, FOG, PACE, setElev } from './art.js';
+         drawDoors, drawCrown, sign, drawHealth, drawRustbot, drawBeast, drawPulse, drawZzz, setPalette, PAL, HORIZON, FOG, PACE, setElev } from './art.js';
 import { Fight, BUDDY } from './combat.js';
 import { arms, armored, take, KNIFE } from './weapons.js';
 import { Lights } from './trap.js';
@@ -1651,8 +1651,8 @@ class LastKnownPosition {
         c.translate(W / 2 + pan, H * 0.98); c.scale(s, s); c.translate(-W / 2, -H * 0.98);
         SKY.above = H * 0.08 * up; SKY.wide = W * 0.06 * up;
       }
-      /* (down: their feet brought up the screen, closer - the water round them filling the view) */
-      if (dn > 0){ const ay = P(0, RUN, W, H).y, z = 1 + 0.45 * dn, sy = ay + (H * 0.62 - ay) * dn; c.translate(W / 2, sy); c.scale(z, z); c.translate(-W / 2, -ay); }
+      /* (down: their feet brought up the screen, closer - the water round them filling the view; over to the right, clear of the move card) */
+      if (dn > 0){ const ay = P(0, RUN, W, H).y, z = 1 + (this.here.length > 3 ? 0.25 : 0.45) * dn, sy = ay + (H * 0.62 - ay) * dn; c.translate(W * (0.5 + 0.08 * dn), sy); c.scale(z, z); c.translate(-W / 2, -ay); }
       /* herd: the camera swinging over to watch the glimmerbacks zoom away, off the path to the right */
       if (hd > 0){ c.translate(-W * 0.26 * hd, -H * 0.04 * hd); c.translate(W * 0.75, H * 0.5); c.scale(1 + 0.18 * hd, 1 + 0.18 * hd); c.translate(-W * 0.75, -H * 0.5); SKY.wide = Math.max(SKY.wide, W * 0.45 * hd); }
       /* far: one camera move, no cuts - away from the crew, across the land and all the way in on what's going on at its far edge */
@@ -1814,6 +1814,9 @@ class LastKnownPosition {
     /* on the zip line: each hanging from the cable, or the feet above */
     if (this.zip) this.zip.drawRiders(c, W, H, (i, x, y, h, a) => {
       c.save(); c.translate(x, y); c.rotate(a);
+      /* (his arms are short: a strap from the line down to each hand) */
+      c.strokeStyle = INK; c.lineWidth = Math.max(2, h * 0.03); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-h * 0.3, h * 0.42); c.lineTo(0, 0); c.lineTo(h * 0.3, h * 0.42); c.stroke();
       this._drawCrew(c, i, W, H, { x: 0, y: h * 1.02, h, bob: 0, pose: 'hang', noBar: true });
       c.restore();
     });
@@ -1995,14 +1998,8 @@ class LastKnownPosition {
     /* in a bubble: floating along - up with the riders while they're on the line */
     const bub = !at && rn.bubble && (!this.zip || this.zip.bubbled(i));
     if (bub) p = { ...p, y: p.y - H * (0.1 + 0.015 * Math.sin(this.t * 2 + i)) - (this.zip ? this.zip.drop * H * 0.38 : 0) };
-    (at && at.front ? worldCrewFront : drawCrew)(c, p.x, p.y, h, this.t + i * 0.37, PLAYER_COLORS[i],
-      { air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || (!at && !!this.ride && this.ride.on(i)) || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean + (rn.wobble || 0), hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (!at && this.ride && this.ride.sitting(i) ? 'sit' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, avatar: crew.lookOf(i), ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, photo: here && this.faces.has(i), down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down },
-      /* (noFace: the visor just dark glass - the opening's shot, before anyone's face is in it) */
-      at && at.noFace ? null : (x, y, r) => {
-        /* (the sleepy roll: the face they pulled sneaking past her, frozen on red) */
-        if (here && this.faces.has(i)) (at && at.moment ? this.faces.drawMoment(c, i, x, y, r, PLAYER_COLORS[i]) : this.faces.draw(c, i, x, y, r, PLAYER_COLORS[i]));
-        else head(c, x, y + r * 0.08, r * 0.86, crew.lookOf(i), this.t + i);
-      });
+    drawCrew(c, p.x, p.y, h, this.t + i * 0.37, crew.lookOf(i),
+      { air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || (!at && !!this.ride && this.ride.on(i)) || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean + (rn.wobble || 0), hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (!at && this.ride && this.ride.sitting(i) ? 'sit' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
     /* The rescue bubble round them, and how many claps it's had. */
     if (bub){
       const cx = p.x, cy = p.y - h * 0.5, r = h * 0.66;

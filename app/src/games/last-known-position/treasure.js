@@ -1,6 +1,6 @@
 /* The treasure room - only ever behind the ? door. A crystal grab, played
    like Pop Party's balloons. The room starts empty - CALM seconds to find
-   your feet (each player a little astronaut along the bottom, arms
+   your feet (each player a little Cubo along the bottom, arms
    stretching to their hands) - then crystals drift slowly down from the
    ceiling towards the floor, RAIN a second, and every one a hand touches
    is grabbed - for the team. Big ones are worth BIG. Any that reach the
@@ -8,11 +8,11 @@
    healing water: POOL seconds for the whole team to stand in it, healing
    POOL_HEAL a second - and HUG_HEAL a second hugging themselves. Then on
    they go. (The only healing besides the corridors' springs.) */
-import { pose, PLAYER_COLORS, sfx, Avatars, HugWatch, head, crew } from '../../../kit/index.js';
+import { pose, PLAYER_COLORS, sfx, Avatars, HugWatch, crew } from '../../../kit/index.js';
 import { CRYSTAL_XP } from './game.js';
 import { PAL, drawCrystal } from './art.js';
 import { worldVault, stretchArm, worldPool } from './places.js';
-import { worldCrew } from './cast.js';
+import { drawCrew } from './cast.js';
 import { callout } from './ui.js';
 
 export const TREASURE_TIME = 20;
@@ -121,15 +121,15 @@ export class Treasure {
         const col = PLAYER_COLORS[i], h = H * 0.26, u = h / 300;
         const x = Math.max(0.08, Math.min(0.92, p.centre?.x ?? 0.5)) * W, base = H * 0.985;
         const hands = (pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right]).filter(Boolean).sort((a, b) => a.x - b.x);
+        /* (each arm points at its hand, and stretches on from his own hand to there) */
+        const arms = [null, null];
         hands.forEach((hd, k) => {
-          const side = hands.length === 1 ? (hd.x * W < x ? -1 : 1) : (k ? 1 : -1);
-          stretchArm(c, x + side * 70 * u, base - 160 * u, hd.x * W, hd.y * H, u, col, side);
+          const side = hands.length === 1 ? (hd.x * W < x ? -1 : 1) : (k ? 1 : -1), sx = x + side * h * 0.265, sy = base - h * 0.415;
+          const a = Math.atan2(hd.x * W - sx, hd.y * H - sy);
+          arms[side < 0 ? 0 : 1] = [Math.round(a * 180 / Math.PI / 6) * 6];
+          stretchArm(c, sx + Math.sin(a) * h * 0.16, sy + Math.cos(a) * h * 0.16, hd.x * W, hd.y * H, u, col, side);
         });
-        const photo = !!(gm.faces && gm.faces.has(i));
-        worldCrew(c, x, base, h, this.t + i, col, { air: 0, duck: 0, lean: 0, hit: 0, heal: this.wet > 0 && !this.done ? 0.5 : 0, photo, avatar: crew.lookOf(i) }, (fx, fy, r) => {
-          if (photo) gm.faces.draw(c, i, fx, fy, r, col);
-          else head(c, fx, fy + r * 0.08, r * 0.86, crew.lookOf(i), this.t + i);
-        }, 'stretch');
+        drawCrew(c, x, base, h, this.t + i, crew.lookOf(i), { body: { arms, legs: [null, null], tilt: 0, head: 0 }, heal: this.wet > 0 && !this.done ? 0.5 : 0 });
       }
     } else {
       const g = c.createRadialGradient(W / 2, H * 0.55, H * 0.1, W / 2, H * 0.55, W * 0.7);

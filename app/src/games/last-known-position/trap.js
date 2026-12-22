@@ -6,7 +6,7 @@
    great cleaning robot slumped beyond it. Before the robots have woken
    (the depot) it's asleep - snoring, Z z z; after, it's a sentry,
    recharging. While it is (the light on it green), any movement at all
-   - marching, dancing, waving your arms - walks your astronaut straight
+   - marching, dancing, waving your arms - walks your Cubo straight
    up the hall, and more of it goes quicker; stop, and they stop. Each
    keeps to their own lane: leaning tilts them a little but doesn't move
    them across, and leaning or swaying never counts as moving. When it stirs (yellow), its eye flickering, it's

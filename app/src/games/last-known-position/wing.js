@@ -52,7 +52,7 @@ export const SLIP = 0.012;
 const EVERY = [1.5, 2.5], SLIDE = 0.11;
 const KINDS = ['gem', 'log', 'rock', 'gem', 'fruit', 'log', 'gem', 'rock', 'fruit'];
 /* The crew, one behind another along the path (along), and how tall. */
-const SPACE = 0.032, CREW_H = 0.16;
+const SPACE = 0.044, CREW_H = 0.16;
 
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
