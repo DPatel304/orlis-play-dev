@@ -37,8 +37,8 @@ export const drawPile = (c, W, H, k) => LeafPile.prototype._pile.call({ ready: f
    rain down until the round ends (FINALE s in all) */
 export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_END;
 /* the painted trees, back to front: where each foot stands (screen shares, on the field: up on the far hills a tree seemed to float, the owner, 2026-12-10) and how tall it is
-   (in 900ths of the screen's height). The big one in front, and five more a little further back (the owner, 2026-12-21) */
-export const TREES = [[0.41, 0.715, 285], [0.755, 0.725, 300], [0.05, 0.735, 320], [0.58, 0.745, 335], [0.93, 0.755, 350], [0.22, 0.83, 500]].map(([x, y, tall]) => ({ x, y, tall }));
+   (in 900ths of the screen's height). The big one in front, and three more a little further back: five looked repetitive (the owner, 2026-12-21) */
+export const TREES = [[0.47, 0.715, 275], [0.92, 0.73, 305], [0.7, 0.755, 355], [0.22, 0.83, 500]].map(([x, y, tall]) => ({ x, y, tall }));
 export function drawTrees(c, W, H, sway = 0){
   const tp = pic('autumn-tree'), U = H / 900;
   for (const { x, y, tall } of TREES){
@@ -50,8 +50,8 @@ export function drawTrees(c, W, H, sway = 0){
 }
 /* the Autumn theme's far trees here ([x, h, sink, flip], ui/themes.js): a pale wood a little way back over the hill, none touching another and none right behind a near tree's trunk
    (the owner, 2026-12-21: "6 more trees") */
-export const AUTUMN_TREES = [[0.012, 0.14, 0.05, false], [0.1, 0.13, 0.055, true], [0.165, 0.11, 0.05, false], [0.345, 0.15, 0.05, true], [0.468, 0.12, 0.05, false], [0.525, 0.13, 0.055, true],
-  [0.635, 0.12, 0.05, false], [0.695, 0.14, 0.055, true], [0.81, 0.12, 0.05, false], [0.868, 0.14, 0.055, true], [0.988, 0.15, 0.05, false]];
+export const AUTUMN_TREES = [[0.012, 0.14, 0.05, false], [0.1, 0.13, 0.055, true], [0.165, 0.11, 0.05, false], [0.345, 0.15, 0.05, true], [0.41, 0.12, 0.05, false], [0.535, 0.13, 0.055, true],
+  [0.595, 0.12, 0.05, false], [0.645, 0.14, 0.055, true], [0.775, 0.12, 0.05, false], [0.845, 0.14, 0.055, true], [0.988, 0.15, 0.05, false]];
 /* the pile is one pile for the whole game. Its size follows how many leaves are in it: GROW leaves make it about two thirds of its biggest, and it is
    still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
 export const GROW = 70, PILE_FLOOR = 0.14, PILE_BY = 60;
