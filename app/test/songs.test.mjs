@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SONGS, songFor, hasSong, createSongPlayer, DRIFT, BORROWED, THEME_SONGS, themeSong } from '../src/audio/songs.js';
+import { SONGS, songFor, hasSong, createSongPlayer, DRIFT, BORROWED, PLAYS_THEME, THEME_SONGS, themeSong } from '../src/audio/songs.js';
 import { THEMES } from '../src/ui/themes.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { sectionsOf, sectionsOfTimes, songStages, gridsOf, secsOf } from '../tools/build-song.mjs';
@@ -104,6 +104,7 @@ test('a song already in place wins, and every other game with a theme plays its 
   for (const g of all){
     if (OWN.includes(g.id)) assert.equal(songFor(g.id, g.theme), SONGS[g.id], `${g.id} keeps its own song`);
     else if (Object.hasOwn(BORROWED, g.id)) assert.equal(songFor(g.id, g.theme), SONGS[BORROWED[g.id]], `${g.id} keeps the song it borrows`);
+    else if (Object.hasOwn(PLAYS_THEME, g.id)) assert.equal(songFor(g.id, g.theme), themeSong(PLAYS_THEME[g.id]), `${g.id} plays the ${PLAYS_THEME[g.id]} theme's song`);
     else if (g.theme && THEME_SONGS[g.theme]) assert.equal(songFor(g.id, g.theme), themeSong(g.theme), `${g.id} plays the ${g.theme} theme's song`);
     else assert.equal(hasSong(g.id, g.theme), false, `${g.id} has no song and no theme with one`);
   }
@@ -124,7 +125,8 @@ test('a song already in place wins, and every other game with a theme plays its 
     assert.equal(all.find(g => g.id === id).theme, th, `${id} is ${th}`);
   assert.equal(songFor('home'), null);
   assert.equal(songFor(undefined), null);
-  assert.equal(songFor('tiny-dash', 'playroom'), null, 'a theme with no song yet leaves its games silent');
+  for (const g of GAMES) assert.ok(hasSong(g.id, g.theme), `${g.name} is on Home with no music`);
+  assert.equal(songFor('x', 'playroom'), null, 'a theme with no song yet leaves its games silent');
   assert.equal(songFor('constructor'), null, 'a name from Object.prototype is not a song');
   assert.equal(songFor('x', 'constructor'), null, 'nor a theme name from Object.prototype');
   /* the generated music and the home screen's chords stay off (sound.js, MUSIC.on, checked in client.test.mjs) */
@@ -177,8 +179,8 @@ test('the player: opens the song ahead, starts it with the round from 0, pauses 
 
 test('the player: a game with no song gets none, and a song asked for while paused does not play until resumed', () => {
   const { el, player } = made();
-  assert.equal(player.start('tiny-dash'), false);
-  player.prepare('tiny-dash'); assert.equal(player.current, null);
+  assert.equal(player.start('a-silent-game'), false);
+  player.prepare('a-silent-game'); assert.equal(player.current, null);
   assert.equal(el.calls.length, 0);
   player.prepare('pop-party'); player.start('pop-party'); player.pause(); el.calls.length = 0;
   player.follow(0); player.setVolume(0.5, false);
