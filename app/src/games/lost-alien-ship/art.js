@@ -36,10 +36,18 @@ function porthole(g, x, y, r, u){
   g.lineWidth = 14 * u; g.strokeStyle = color('toy.steel'); g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
   g.lineWidth = 4 * u; g.strokeStyle = INK(); g.beginPath(); g.arc(x, y, r + 7 * u, 0, TAU); g.stroke();
 }
+/* a soft pool of light: a round glow squashed to rx by ry */
+function pool(g, x, y, rx, ry, name, a){
+  g.save(); g.translate(x, y); g.scale(1, ry / rx);
+  const l = g.createRadialGradient(0, 0, 0, 0, 0, rx); l.addColorStop(0, alpha(name, a)); l.addColorStop(1, alpha(name, 0));
+  g.fillStyle = l; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore();
+}
 function paintRoom(g, W, H, kind){
   const u = H / 1080, wb = H * WALL_BASE;
-  const sky = g.createLinearGradient(0, 0, 0, wb); sky.addColorStop(0, color('space.glow')); sky.addColorStop(0.28, color('shade.mid')); sky.addColorStop(0.3, color('shade.light')); sky.addColorStop(1, color('shade.paper'));
+  const sky = g.createLinearGradient(0, 0, 0, wb); sky.addColorStop(0, color('space.glow')); sky.addColorStop(0.28, color('shade.mid')); sky.addColorStop(0.3, color('shade.light')); sky.addColorStop(1, color('space.nebula'));
   g.fillStyle = sky; g.fillRect(0, 0, W, wb);
+  g.fillStyle = alpha('touch.grape', 0.22); g.fillRect(0, 0, W, wb);
+  pool(g, W / 2, H * 0.42, W * 0.5, H * 0.4, 'sky.sunGlow', 0.6);          /* the ship's warm lamplight in the middle of the wall */
   g.fillStyle = color('night.star'); g.globalAlpha = 0.55;
   for (let x = 60 * u; x < W; x += 120 * u){ g.beginPath(); g.arc(x, H * 0.07 + Math.sin(x / u) * 10 * u, 6 * u, 0, TAU); g.fill(); }
   g.globalAlpha = 1;
@@ -47,13 +55,15 @@ function paintRoom(g, W, H, kind){
   g.strokeStyle = alpha('shade.mid', 0.5); g.lineWidth = 22 * u;
   for (const x of [W * 0.08, W * 0.92]){ const s = x < W / 2 ? 1 : -1; g.beginPath(); g.moveTo(x, wb); g.quadraticCurveTo(x + s * 60 * u, H * 0.25, W / 2 - s * 300 * u, H * 0.15); g.stroke(); }
   /* wall panels */
-  g.fillStyle = alpha('shade.card', 0.55); g.strokeStyle = alpha('shade.mid', 0.35); g.lineWidth = 4 * u;
+  g.fillStyle = alpha('shade.card', 0.28); g.strokeStyle = alpha('shade.mid', 0.4); g.lineWidth = 4 * u;
   const pw = 280 * u, gap = 40 * u, n = Math.ceil(W / (pw + gap)) + 1, x0 = (W - (n * pw + (n - 1) * gap)) / 2;
   for (let i = 0; i < n; i++){ rr(g, x0 + i * (pw + gap), H * 0.36, pw, H * 0.26, 26 * u); g.fill(); g.stroke(); }
-  if (kind !== 'antenna') for (const x of kind === 'wires' ? [W * 0.24, W * 0.935] : [W * 0.13, W * 0.87]) porthole(g, x, H * 0.36, 90 * u, u);   /* (clear of the vent and the wires' panel) */
+  if (kind !== 'antenna') for (const x of kind === 'wires' ? [W * 0.24, W * 0.935] : [W * 0.13, W * 0.7]) { pool(g, x, H * 0.36, 230 * u, 230 * u, 'space.star', 0.45); porthole(g, x, H * 0.36, 90 * u, u); }   /* (clear of the vent, the wires' panel and the fuel room's door) */
   /* the deck */
   const f = g.createLinearGradient(0, wb, 0, H); f.addColorStop(0, color('shade.mid')); f.addColorStop(1, color('shade.light'));
   g.fillStyle = f; g.fillRect(0, wb, W, H - wb);
+  g.fillStyle = alpha('touch.grape', 0.25); g.fillRect(0, wb, W, H - wb);
+  g.save(); g.beginPath(); g.rect(0, wb, W, H - wb); g.clip(); pool(g, W / 2, H * 0.84, W * 0.42, H * 0.17, 'sky.sunGlow', 0.4); g.restore();
   g.strokeStyle = alpha('shade.card', 0.35); g.lineWidth = 3 * u;
   for (let k = 1; k < 5; k++){ const y = wb + (H - wb) * (k / 5) ** 1.4; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   g.fillStyle = alpha('shade.shadow', 0.25); g.fillRect(0, wb, W, 10 * u);

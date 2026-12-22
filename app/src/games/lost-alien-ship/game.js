@@ -503,11 +503,12 @@ class LostAlienShip {
     }
   }
   _drawFuel(c, W, H, t, s, snap){
-    const u = H / 1080, tx = W * 0.5, ty = H * 0.33, tw = 300 * u, th = 380 * u, base = H * 0.985, wb = H * WALL_BASE;
-    const here = snap ? [] : this.present;
+    const u = H / 1080, tx = W * 0.5, ty = H * 0.33, tw = 300 * u, th = 380 * u, base = H * 0.985, X = (i) => this.pumps[i].x * W;
+    const here = snap ? [] : [...this.present].sort((a, b) => X(a) - X(b));
+    /* each pump's pipe runs along the deck to the middle and up into the tank, never beside a child; a pump further out runs its pipe a little higher */
     here.forEach((i, k) => {
-      const x = this.pumps[i].x * W, side = x < tx ? 1 : -1, px = x + side * 95 * u, inX = tx + (k - (here.length - 1) / 2) * 56 * u;
-      const pts = [[px, base - 30 * u], [px, wb - 20 * u], [inX, wb - 20 * u], [inX, ty + th / 2 + 20 * u]];
+      const inX = tx + (k - (here.length - 1) / 2) * 56 * u, nearer = here.filter(j => (X(j) < tx) === (X(i) < tx) && Math.abs(X(j) - tx) < Math.abs(X(i) - tx)).length, y = base - (12 + nearer * 42) * u;
+      const pts = [[X(i), y], [inX, y], [inX, ty + th / 2 + 20 * u]];
       pipe(c, pts, u, this.blobs.filter(b => b.seat === i).map(b => b.f));
     });
     tank(c, tx, ty, tw, th, u, s.fill, t);
