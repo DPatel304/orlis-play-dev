@@ -15,7 +15,9 @@ import { setPaperCut } from './avatar-art.js';
 import { sprite, peek, again as seenBefore, newCanvas } from './draw-cache.js';
 
 const scratch = [null, null, null, null];
+const EDGE = 2;                                /* spare pixels past the corner, cleared with it: a scaled copy blends in the pixel next door, and an older figure's left a thin line there */
 function sheet(i, w, h){
+  w += EDGE; h += EDGE;
   if (!scratch[i]){ scratch[i] = newCanvas(w, h); if (!scratch[i]) return null; }
   const cv = scratch[i]; if (cv.width < w) cv.width = w; if (cv.height < h) cv.height = h;
   return cv;
@@ -26,7 +28,7 @@ function sheet(i, w, h){
 const MAX_SHEET = 24 * 1024 * 1024;
 /* the cream shape of the figure on sheet A, in the corner w x h of sheet B (a 'copy' draw would clear the whole of B) */
 function stencil(b, A, w, h, cream){
-  b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, w, h); b.drawImage(A, 0, 0, w, h, 0, 0, w, h);
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, w + EDGE, h + EDGE); b.drawImage(A, 0, 0, w, h, 0, 0, w, h);
   b.globalCompositeOperation = 'source-in'; b.fillStyle = cream; b.fillRect(0, 0, w, h); b.globalCompositeOperation = 'source-over';
 }
 
@@ -39,7 +41,7 @@ function cutPlain(c, box, S, flat, sc){
   if (w * h * 4 > MAX_SHEET) return flat(c);
   const A = sheet(0, w, h), B = sheet(1, w, h);
   if (!A || !B || !A.getContext) return flat(c);
-  const a = A.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w, h);
+  const a = A.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w + EDGE, h + EDGE);
   a.setTransform(k, 0, 0, k, -bx * k, -by * k);
   flat(a);
   const b = B.getContext('2d'); stencil(b, A, w, h, color('shade.card'));
@@ -112,7 +114,7 @@ function cut(c, box, S, flat, sc, again = true){
   if (!C){                                   /* (not kept: made on the shared scratch sheet) */
     const T = sheet(2, w, h);
     if (!T || !T.getContext) return cutPlain(c, box, S, flat, sc);
-    const g = T.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    const g = T.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w + EDGE, h + EDGE);
     paint(g); C = T;
   }
   if (big){                                  /* (on a whole pixel: a copy, where a half-pixel position is a blend of every pixel with its neighbours) */
@@ -125,7 +127,7 @@ function cut(c, box, S, flat, sc, again = true){
 /* the edge, the shadow and the figure, in pixels (the figure at scale k with its box's corner at the sprite's corner) */
 function compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade){
   const A = sheet(0, w, h), B = sheet(1, w, h);
-  const a = A.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w, h);
+  const a = A.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w + EDGE, h + EDGE);
   a.setTransform(k, 0, 0, k, -bx * k, -by * k);
   flat(a);
   const b = B.getContext('2d'); stencil(b, A, w, h, cream);
@@ -136,7 +138,7 @@ function compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade){
        itself is drawn far off to one side and its shadow thrown back) */
     const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2), FAR = 4096, H = sheet(3, hw, hh);
     if (H && H.getContext){
-      const q = H.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, hw, hh);
+      const q = H.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, hw + EDGE, hh + EDGE);
       q.save(); q.shadowColor = shade; q.shadowBlur = blur / 2; q.shadowOffsetX = FAR + off / 2; q.shadowOffsetY = off / 2;
       q.drawImage(B, 0, 0, w, h, r / 2 - FAR, 0, w / 2, h / 2); q.restore();
       g.drawImage(H, 0, 0, hw, hh, 0, 0, hw * 2, hh * 2);

@@ -1,5 +1,5 @@
-/* Big Swing (LABS; its brief and pictures: docs/big-swing/README.md): batting practice in a sunny toy ballpark. One child bats at a time (the others wait on the
-   bench with a "Next" tag over who is up next); a friendly bear on the mound winds up and lobs a soft ball, and a swing sends it flying:
+/* Big Swing (LABS; its brief and pictures: docs/big-swing/README.md): batting practice in a sunny toy ballpark. One child bats at a time (nobody else
+   is on the screen: a waiting bench was "distracting", the owner 2026-12-21); a friendly bear on the mound winds up and lobs a soft ball, and a swing sends it flying:
    the camera rises and follows the ball to see where it lands (over the fence for a home run, into the outfield for a hit, or into a fielder's mitt).
 
    THE REWORK (the owner, 2026-12-08: "the game is boring as it stands ... the view needs to be a little higher ... the pitch needs to have an animation to it so
@@ -18,10 +18,10 @@
    No finger or hand-shape reading, nothing touched on screen (no hand orbs, 0110). */
 import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid,
-  body, clamp, lerp} from '../../../kit/index.js';
-import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from './ballpark.js';
-import { field, view, project, HEDGE, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
-import { bear, bunny } from './animal-team.js';
+  clamp, lerp } from '../../../kit/index.js';
+import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle } from './ballpark.js';
+import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
+import { pitcher, fielder } from './animal-team.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -52,9 +52,8 @@ export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
    important"): the world is built in metres, every number a child sees is feet. A home run's big moment is just its distance. */
 export const FEET = 3.281;
 export const feetOf = (m) => Math.round(m * FEET);
-/* THE HEDGE AND THE BIG ONE (the owner, 2026-12-09): a tall hedge hides the world past the fence; only a really big hit, at least BIG_ONE metres (about 490 ft),
-   flies on over it with the camera and shows the river and the farms, and each child gets at most one of those a game (a second one stops just short). Any
-   other home run sails over the fence and drops behind the hedge; the camera stays in the park and watches it go. */
+/* THE BIG ONE (the owner, 2026-12-09): only a really big hit, at least BIG_ONE metres (about 490 ft), flies on past the fence with the camera, and each child gets
+   at most one of those a game (a second one stops just short). Any other home run lands in the meadow behind the fence; the camera stays in the park and watches it go. */
 export const BIG_ONE = 150;
 /* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, the bear's hand */
 export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05], HAND = [0, 1.0, MOUND_Z - 0.6];
@@ -93,8 +92,7 @@ class BigSwing {
     this.fielders = FIELDERS.map(([x, z], k) => ({ home: [x, z], x, z, mitt: 0, cheer: -9, k }));
     this.cam = { P: HOME_CAM.P.slice(), T: HOME_CAM.T.slice(), f: HOME_CAM.f };
     this.moment = new MomentSlot(); this.j = new Juice(); this.rand = rng(23); this.hidePlayers = false;
-    this.cheer = 0; this.lastHitAt = -9;
-    this.practice = each(() => null); this.goodPractice = each(() => 0);
+    this.cheer = 0;
   }
 
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
@@ -105,13 +103,6 @@ class BigSwing {
   /* a pause between balls: shorter (BRISK) with two or more batting */
   pause(k){ return this.order.length >= 2 ? BRISK[k] : PITCH[k]; }
   _left(){ return this.order.filter(i => this.turns[i] < this.turnsEach); }
-  /* the children waiting, from who is next */
-  benchSeats(){
-    if (this.batter == null) return [];
-    const o = this.order, at = o.indexOf(this.batter), out = [];
-    for (let j = 1; j < o.length; j++){ const s = o[(at + j) % o.length]; if (s !== this.batter) out.push(s); }
-    return out;
-  }
   upNext(){ const left = this._left(), at = this.order.indexOf(this.batter); for (let j = 1; j <= this.order.length; j++){ const s = this.order[(at + j) % this.order.length]; if (s !== this.batter && left.includes(s)) return s; } return null; }
 
   /* ---------- the clock ---------- */
@@ -154,7 +145,6 @@ class BigSwing {
         /* the size half: a full side-to-side sweep (a paddle stroke of 1) is a big swing; a quick flick from the middle counts as half */
         const span = stroke > 0 ? clamp((stroke - 0.7) / 0.3, 0, 1) : 0.5;
         if (i === this.batter) this._swung(powerOf(this.peak[i], span));
-        else this._practice(i);
       }
     }
   }
@@ -224,19 +214,11 @@ class BigSwing {
     const x = Math.sin(ang) * R, z = Math.cos(ang) * R, apex = Math.min(48, 5 + R * 0.28), fly = 1.5 + Math.min(R, 90) * 0.017 + Math.max(0, R - 90) * 0.007;
     const from = this.ballPos();
     Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R, ft: feetOf(R), power, reveal });
-    this.hits[b.i]++; this.lastHitAt = this.t;
+    this.hits[b.i]++;
     const s = this.W ? project(view(this.cam, this.W, this.H), from) : null;
     if (s) this.bursts.push({ x: s.x, y: s.y, i: b.i, at: this.t, s: this.H * 0.07 });
     noise(() => { sfx.pat(); sfx.whoosh(); });
     this._to('hit');
-  }
-  /* PRACTICE SWINGS (2026-12-11): a child waiting on the bench can swing along at the batter's ball; their figure on the bench swooshes, and a swing
-     that would have hit it gets a gold sparkle. Nothing is scored; it keeps the bench busy and practises the timing. */
-  _practice(i){
-    const b = this.ball; if (!this.order.includes(i)) return;
-    const e = b && b.tA != null ? this.t - b.tA : null;     /* (against the ball's arrival, even when the batter has already hit it) */
-    this.practice[i] = { at: this.t, good: e != null && e >= -PITCH.early && e <= PITCH.late };
-    if (this.practice[i].good) this.goodPractice[i]++;
   }
   /* where the ball is now (world) */
   ballPos(){
@@ -280,17 +262,16 @@ class BigSwing {
       f.mitt += ((b && b.picked === f ? 1 : 0) - f.mitt) * Math.min(1, dt * 10);
     }
   }
-  /* the camera: home behind the plate; it pushes in for the wind-up, rises and follows a hit, waits where it lands, and comes back */
+  /* the camera: home behind the plate; it pushes in a touch for the wind-up, rises and follows a hit, waits where it lands, and comes back */
   _camera(dt){
     const H0 = HOME_CAM, b = this.ball;
     let P = H0.P, T = H0.T, f = H0.f, rate = 3;
-    if (this.phase === 'windup'){ const k = ease((this.t - this.phaseAt) / WINDUP); f = H0.f * (1 + 0.12 * k); T = [H0.T[0], H0.T[1] - 1.2 * k, H0.T[2] - 4 * k]; rate = 4; }
-    else if (this.phase === 'pitch'){ f = H0.f * 1.12; T = [H0.T[0], H0.T[1] - 1.2, H0.T[2] - 4]; rate = 6; }
+    if (this.phase === 'windup' || this.phase === 'pitch'){ f = H0.f * (1 + 0.05 * (this.phase === 'pitch' ? 1 : ease((this.t - this.phaseAt) / WINDUP))); rate = 4; }   /* (a touch only: the whole field stays in the picture) */
     else if (this.phase === 'hit' && b && b.land){
       /* a chase camera: behind the ball (on the line from home), a little below it, looking ahead between the ball and where it will land */
       const k = ease((this.t - b.at) / 0.6);
       let p = this.ballPos(), L = b.land;
-      /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it drop behind the hedge */
+      /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it land in the meadow */
       if (!b.reveal){ const inPark = (q, cap) => { const r = Math.hypot(q[0], q[2]), s = r > FENCE - 6 ? (FENCE - 6) / r : 1; return [q[0] * s, Math.min(q[1], cap), q[2] * s]; }; p = inPark(p, 9); L = inPark(L, 0); }
       const dx = L[0] - b.from[0], dz = L[2] - b.from[2], l = Math.hypot(dx, dz) || 1, D = 16 + Math.min(20, l * 0.12);
       const chaseP = [p[0] - dx / l * D, Math.max(4, p[1] * 0.7 + 7), p[2] - dz / l * D];
@@ -301,30 +282,30 @@ class BigSwing {
     const e = Math.min(1, dt * rate), c = this.cam;
     c.P = lerp3(c.P, P, e); c.T = lerp3(c.T, T, e); c.f = lerp(c.f, f, e);
   }
-  /* how much the camera is at home (the bench and the dots show only there) */
+  /* how much the camera is at home (the dots show only there) */
   homeness(){ const d = Math.hypot(this.cam.P[0] - HOME_CAM.P[0], this.cam.P[1] - HOME_CAM.P[1], this.cam.P[2] - HOME_CAM.P[2]); return clamp(1 - d / 2.5, 0, 1); }
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t, v = view(this.cam, W, H), b = this.ball;
-    field(c, v, { t, reveal: !!(b && b.reveal) });
+    const bp = b && this.ballPos(), out = b && b.state !== 'fly' && Math.hypot(bp[0], bp[2]) > FENCE, drawBall = () => this._ball(c, v, bp, t);
+    field(c, v, { t, reveal: !!(b && b.reveal), past: out ? drawBall : null });
     this._fireworks(c, v, W, H);
     /* everything standing on the field, far first */
     const things = [];
-    for (const f of this.fielders) things.push({ z: f.z, d: () => { const p = project(v, [f.x, 0, f.z]); if (p) bunny(c, p.x, p.y, p.s * 2.4, { t, run: f.run, mitt: f.mitt, cheer: t - f.cheer < 1.4 ? 1 : 0 }); } });
+    for (const f of this.fielders) things.push({ z: f.z, d: () => { const p = project(v, [f.x, 0, f.z]); if (p) fielder(c, p.x, p.y, p.s * 2.4, { t, run: f.run, mitt: f.mitt, cheer: t - f.cheer < 1.4 ? 1 : 0 }); } });
     things.push({ z: MOUND_Z, d: () => this._pitcher(c, v, t) });
-    if (b){ const p = this.ballPos(); things.push({ z: p[2], d: () => this._ball(c, v, p, t) }); }
+    if (b && !out) things.push({ z: bp[2], d: drawBall });
     if (!this.hidePlayers && this.batter != null) things.push({ z: BATTER[2], d: () => this._batter(c, v, t) });
     things.sort((a, q) => q.z - a.z).forEach(o => o.d());
-    const seen = b && b.land && (b.reveal || Math.hypot(b.land[0], b.land[2]) < HEDGE.R);
-    if (seen && b.state === 'down' && b.splash) for (let n = 0; n < 3; n++){ const k = ((t - b.landAt) * 0.8 + n / 3) % 1, q = project(v, b.land); if (q){ c.strokeStyle = alpha('earth.snow', 0.8 * (1 - k)); c.lineWidth = Math.max(1, q.s * 0.25); c.beginPath(); c.ellipse(q.x, q.y, q.s * 6 * k, q.s * 2.2 * k, 0, 0, TAU); c.stroke(); } }
-    if (seen && b.state === 'down') this._flag(c, v, b, t);
+    if (b && b.state === 'down' && b.splash) for (let n = 0; n < 3; n++){ const k = ((t - b.landAt) * 0.8 + n / 3) % 1, q = project(v, b.land); if (q){ c.strokeStyle = alpha('earth.snow', 0.8 * (1 - k)); c.lineWidth = Math.max(1, q.s * 0.25); c.beginPath(); c.ellipse(q.x, q.y, q.s * 6 * k, q.s * 2.2 * k, 0, 0, TAU); c.stroke(); } }
+    if (b && b.state === 'down' && (b.kind !== 'homer' || b.reveal)) this._flag(c, v, b, t);      /* (an ordinary home run's distance is the big moment) */
     for (const p of this.bits) confetto(c, p.x, p.y, H * 0.008, p.a, p.col);
     for (const q of this.bursts) burst(c, q.x, q.y, q.s, PLAYER_COLORS[q.i], (t - q.at) / 0.45);
     if (b && b.state === 'miss'){ const s = project(v, RING); if (s) boing(c, s.x - H * 0.02, s.y + H * 0.05, H * 0.05, (t - b.at) / 1.2); }
-    /* the plate view's extras: the bench and "Next", the strike and out dots */
+    /* the plate view's extras: the strike and out dots */
     const home = this.homeness();
-    if (home > 0.01 && !this.hidePlayers){ c.save(); c.globalAlpha *= home; this._bench(c, W, H, t); this._dots(c, W, H); c.restore(); }
+    if (home > 0.01 && !this.hidePlayers){ c.save(); c.globalAlpha *= home; this._dots(c, W, H); c.restore(); }
     this.j.draw(c, H);
   }
   _pitcher(c, v, t){
@@ -334,7 +315,7 @@ class BigSwing {
     const toss = this.puffAt != null ? clamp(1 - (t - this.puffAt) / 0.45, 0, 1) : 0;
     const holding = this.phase === 'wait' || this.phase === 'windup';
     const cheer = this.cheer > 0.5 || (this.ball && this.ball.kind === 'homer' && this.ball.state === 'down') ? 1 : 0;
-    bear(c, p.x, p.y, s, { wind: ease(wu), toss, ball: holding, cheer, t });
+    pitcher(c, p.x, p.y, s, { wind: ease(wu), toss, ball: holding, cheer, t });
     /* the spark ring: sparks circling faster and faster as it winds up */
     if (wu > 0.05){
       const y = p.y - s * 0.45, n = 5, R = s * (0.62 - 0.15 * wu), sp = 3 + 14 * wu * wu;
@@ -343,7 +324,6 @@ class BigSwing {
   }
   _ball(c, v, p, t){
     const b = this.ball, s = project(v, p); if (!s) return;
-    if (!b.reveal && b.state !== 'fly' && Math.hypot(p[0], p[2]) > HEDGE.R && p[1] < HEDGE.h) return;   /* (dropped behind the hedge) */
     const r = Math.max(s.s * 0.2, this.H * 0.013);
     /* its shadow on the grass, so you can see where it will come down */
     const g = project(v, [p[0], 0, p[2]]);
@@ -377,25 +357,6 @@ class BigSwing {
     const ps = this.cheer > 0.5 || (this.ball && this.ball.kind === 'homer' && this.ball.state === 'down') ? 'cheer' : since < 0.14 ? 'bat-swing' : since < SWING.show ? 'bat-through' : 'bat-ready';
     if (since < SWING.show) swoosh(c, p.x, p.y - h * 0.45, h, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1));
     batter(c, p.x, p.y, h * (0.85 + 0.15 * pop), lookOf(i), ps, t);
-  }
-  /* the bench (bottom right, on the screen): everyone waiting, cheering a hit; "Next" over who is up next */
-  _bench(c, W, H, t){
-    const seats = this.benchSeats(); if (!seats.length) return;
-    const x0 = W * 0.74, x1 = W * 0.99, base = H * 0.975, n = Math.max(3, seats.length), hh = H * 0.2, next = this.upNext();
-    bench(c, x0, x1, base - H * 0.11, H);
-    let tag = null;
-    seats.forEach((i, k) => {
-      const x = x0 + (x1 - x0) * (k + 0.5 + (n - seats.length) / 2) / n, out = this.turns[i] >= this.turnsEach;
-      c.save(); if (out) c.globalAlpha *= 0.75;
-      body(c, x, base, hh, lookOf(i), t, this.cheer > 0.5 || t - this.lastHitAt < 1.3 ? 'cheer' : 'stand', { back: true });
-      c.restore();
-      /* a practice swing: a swoosh over them in their colour, and a gold sparkle when it would have hit */
-      const pr = this.practice[i], since = pr ? t - pr.at : 9;
-      if (since < SWING.show) swoosh(c, x, base - hh * 0.55, hh * 0.8, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1));
-      if (pr && pr.good && since < 0.9) sparkle(c, x + hh * 0.22, base - hh * 1.05, H * 0.022 * (1 + 0.3 * Math.sin(t * 12)) * (1 - since / 0.9 * 0.5), color('ui.gold'));
-      if (i === next) tag = [x, base - hh * 1.25, PLAYER_COLORS[i]];
-    });
-    if (tag) nextTag(c, tag[0], tag[1], H, tag[2], t);
   }
   /* the batter's balls this turn (three dots, lit as used) and turns (three dots), bottom left, in their colour */
   _dots(c, W, H){

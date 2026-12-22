@@ -145,11 +145,11 @@ test('the world past the hedge shows only for a really big hit, and at most once
   for (const b of seen) if (!b.reveal) assert.ok(b.dist < BIG_ONE, `${b.dist} m without the reveal`);
 });
 
-test('taking turns (2026-12-11): with four batting a child is back at the plate in under a minute, the wind-up and the camera flight unchanged; the bench can swing along', () => {
+test('taking turns (2026-12-11): with four batting a child is back at the plate in under a minute, the wind-up and the camera flight unchanged; only the batter counts', () => {
   assert.ok(BRISK.gap < PITCH.gap && BRISK.afterStrike < PITCH.afterStrike && BRISK.afterLand < PITCH.afterLand && BRISK.back < PITCH.back);
-  players(4); const g = game.create(4); const spans = [[], [], [], []]; let cur = null, sawWindup = 0, benchGood = 0;
+  players(4); const g = game.create(4); const spans = [[], [], [], []]; let cur = null, sawWindup = 0;
   while (!g.over && g.t < 900){
-    /* the batter swings on time; seat 3 swings along from the bench at every ball */
+    /* the batter swings on time; seat 3 swings along while waiting */
     run(g, g.t + DT, (i, t) => atMine(g)(i, t) || (i === 3 && g.batter !== 3 && !!g.ball && g.ball.state === 'fly' && Math.abs(t - g.ball.tA) < 0.15));
     if (g.phase === 'windup') sawWindup = Math.max(sawWindup, g.t - g.phaseAt);
     if (g.batter !== (cur && cur.i)){ if (cur) cur.end = g.t; cur = g.batter == null ? null : { i: g.batter, start: g.t }; if (cur) spans[cur.i].push(cur); }
@@ -158,6 +158,5 @@ test('taking turns (2026-12-11): with four batting a child is back at the plate 
   assert.ok(g.over);
   assert.ok(sawWindup >= WINDUP - 0.05, 'the full wind-up before each ball');
   for (const s of spans){ assert.equal(s.length, turnsFor(4)); for (let k = 1; k < s.length; k++) assert.ok(s[k].start - s[k - 1].end < 60, `waited ${(s[k].start - s[k - 1].end).toFixed(0)} s`); }
-  assert.ok(g.goodPractice[3] > 0, 'a practice swing in time sparkles'); assert.equal(g.hits[3] + g.misses[3], swingsFor(4) * turnsFor(4), 'practice swings are not counted');
-  void benchGood;
+  assert.equal(g.hits[3] + g.misses[3], swingsFor(4) * turnsFor(4), 'swings while waiting are not counted');
 });
