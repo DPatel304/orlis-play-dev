@@ -42,12 +42,12 @@ test('one child resting does not pull the pterodactyl down (the other keeps it c
   assert.ok(g.alt > alt + 0.8, 'and it climbs well: ' + (g.alt - alt));
 });
 
-test('everyone resting: it glides on by itself (nothing dives), and says so kindly', () => {
+test('everyone resting: it glides on by itself (nothing dives), with no message to a child who rests (0104)', () => {
   setup([resting(), resting()]);
   const g = ptero.create(2);
   g.alt = 3; run(g, 10);
   assert.ok(g.alt > 2, 'no dive to the floor: ' + g.alt);
-  assert.match(g.hud().words.text, /glides on/i);
+  assert.doesNotMatch((g.hud().words || {}).text || '', /resting/i);
   assert.ok(g.z > 20, 'still flying on');
 });
 
