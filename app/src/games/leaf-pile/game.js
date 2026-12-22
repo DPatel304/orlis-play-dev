@@ -25,7 +25,7 @@
    up or down the lawn, and never past the edges, so a leaf is never blown out of anyone's reach. Nothing to lose: no clock pressure, no wrong moves. First person: the players are their hands. */
 import {
   color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
-  Avatars, MomentSlot, aiOn, pic, drawPic, drawTinted, drawTheme, clamp} from '../../../kit/index.js';
+  Avatars, MomentSlot, aiOn, pic, treeAt, drawTinted, drawTheme, clamp} from '../../../kit/index.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from './leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
@@ -37,12 +37,12 @@ export const drawPile = (c, W, H, k) => LeafPile.prototype._pile.call({ ready: f
    rain down until the round ends (FINALE s in all) */
 export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_END;
 /* the painted trees, back to front: where each foot stands (screen shares, on the field: up on the far hills a tree seemed to float, the owner, 2026-12-10) and how tall it is
-   (in 900ths of the screen's height). The big one in front, and three more a little further back: five looked repetitive (the owner, 2026-12-21) */
-export const TREES = [[0.47, 0.715, 275], [0.92, 0.73, 305], [0.7, 0.755, 355], [0.22, 0.83, 500]].map(([x, y, tall]) => ({ x, y, tall }));
+   (in 900ths of the screen's height). The big one in front, and three more a little further back: five looked repetitive, so two of the four are the wide tree (the owner, 2026-12-21) */
+export const TREES = [[0.47, 0.715, 275], [0.7, 0.755, 355], [0.92, 0.73, 305], [0.22, 0.83, 500]].map(([x, y, tall]) => ({ x, y, tall }));
 export function drawTrees(c, W, H, sway = 0){
-  const tp = pic('autumn-tree'), U = H / 900;
-  for (const { x, y, tall } of TREES){
-    const k = tall / 500, h = U * tall, w = h * tp.width / tp.height;
+  const U = H / 900;
+  for (const [i, { x, y, tall }] of TREES.entries()){
+    const tp = pic(treeAt('autumn-tree', i + 1)), k = tall / 500, h = U * tall, w = h * tp.width / tp.height;
     c.save(); c.translate(W * x, H * y);
     c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(26 * k * U, 4 * k * U, 150 * k * U, 20 * k * U, 0, 0, Math.PI * 2); c.fill();
     c.rotate(sway); c.drawImage(tp, -w / 2, 6 * k * U - h, w, h); c.restore();

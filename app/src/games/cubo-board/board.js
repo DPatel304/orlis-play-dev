@@ -181,7 +181,7 @@ export function sceneryOf(board){
     && !(Math.abs(X - HOUSE[0]) < r + 2.6 && Z < HOUSE[1] + r + 1 && Z > HOUSE[1] - 7) && Math.hypot(X - POND[0], Z - POND[1]) > r + 2.4
     && !(Z > ZC - 1 && Z < ZC + RUN + 1 && (Math.abs(X - LADX) < 2.5 || X > 10));
   for (let i = 0, n = 0; i < 2000 && n < 35; i++){ const X = (rnd() - 0.5) * 44, Z = (rnd() - 0.5) * 28, inside = Math.abs(X) < 16 && Math.abs(Z) < 9; if (inside && rnd() < 0.8) continue;
-    if (!clear(X, Z, 1) || PTS.some(([x, z]) => Math.abs(x - X) < 2 && z < Z && z > Z - 5.5) || !apart(X, Z, 1.3)) continue; put('tree-green', X, Z, 2.6 + rnd()); n++; }
+    if (!clear(X, Z, 1) || PTS.some(([x, z]) => Math.abs(x - X) < 2 && z < Z && z > Z - 5.5) || !apart(X, Z, 1.3)) continue; put(n % 2 ? 'tree-green-wide' : 'tree-green', X, Z, 2.6 + rnd()); n++; }
   for (let i = 0, n = 0; i < 1500 && n < 11; i++){ const X = (rnd() - 0.5) * 30, Z = (rnd() - 0.5) * 16; if (!clear(X, Z, 0.9) || !apart(X, Z, 1.2)) continue; put('blossom-bush', X, Z, 0.9); n++; }
   put('bluebird-up', -3, -1.5, 0.55, 'fly', { alt: 3.2 }); put('bluebird-up', -2.1, -1.9, 0.45, 'fly', { alt: 3.6, flip: true }); put('bluebird-up', 7, 6.5, 0.5, 'fly', { alt: 2.8 });
   put('butterfly', -6.2, 0.8, 0.35, 'fly', { alt: 1.1 }); put('butterfly', 4.5, -5.8, 0.32, 'fly', { alt: 1.0, flip: true }); put('butterfly', 6.6, 2.6, 0.3, 'fly', { alt: 0.9 });
@@ -201,4 +201,4 @@ export function flyAt(f, t){
   return { X, Z, alt, flip: vx < 0, id: bird ? (flap ? 'bluebird-up' : 'bluebird-down') : f.id, flap };
 }
 
-export const PIECES = ['grass-top', 'tree-green', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower', 'egg'];
+export const PIECES = ['grass-top', 'tree-green', 'tree-green-wide', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower', 'egg'];

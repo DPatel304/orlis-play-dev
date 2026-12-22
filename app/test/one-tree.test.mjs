@@ -1,5 +1,5 @@
-/* One tree for every season (the owner, 2026-12-12: "combine the trees so it's the same asset"): Spring's tree-green has no picture of its
-   own; it is autumn-tree.webp recoloured in code (ui/art-slots.js DERIVED). */
+/* Two trees, a round one and its low, wide sister (0205), each one asset for every season (the owner, 2026-12-12: "combine the trees so it's the
+   same asset"): the green ones have no pictures of their own; they are the autumn ones recoloured in code (ui/art-slots.js DERIVED). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
@@ -7,10 +7,13 @@ import { DERIVED, springPixel } from '../src/ui/art-slots.js';
 
 const dir = new URL('../src/art/pilot/', import.meta.url);
 
-test('tree-green is the autumn tree recoloured, not a picture of its own', () => {
-  assert.equal(DERIVED['tree-green'].from, 'autumn-tree');
-  assert.ok(existsSync(new URL('autumn-tree.webp', dir)), 'the one tree picture');
-  assert.ok(!existsSync(new URL('tree-green.webp', dir)), 'no separate green tree file');
+test('the green trees are the autumn trees recoloured, not pictures of their own, and each has its 3D model', () => {
+  for (const kind of ['', '-wide']){
+    assert.equal(DERIVED['tree-green' + kind].from, 'autumn-tree' + kind);
+    assert.ok(existsSync(new URL(`autumn-tree${kind}.webp`, dir)), 'the one picture of tree ' + kind);
+    assert.ok(!existsSync(new URL(`tree-green${kind}.webp`, dir)), 'no separate green tree file');
+    assert.ok(existsSync(new URL(`../models/spring-tree${kind}.glb`, dir)), 'its 3D twin');
+  }
   assert.ok(readdirSync(dir).filter(f => /^tree-green~\d+\.webp$/.test(f)).length >= 1, 'the old green trees stay as Art picker choices');
 });
 

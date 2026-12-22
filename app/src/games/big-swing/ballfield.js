@@ -4,7 +4,7 @@
    13 m out, the outfield fence is an arc FENCE m from home between the foul lines (45 degrees either side), a little higher than a grown-up.
    A camera is { P: [x, y, z], T: [x, y, z], f } (where it is, what it looks at, the focal length in screen heights). project() turns a world point into
    { x, y, s, z } (s: screen pixels per metre there); the drawing functions paint the sky, the hills, the field, the fence and the fielders. */
-import { color, alpha, OBJECT, raft, rubberDuck, buoy, log, swimRing, crocodile, lilyPad, reeds, themeOn, drawPic, drawLayer, ridgeAt, aiOn, pic } from '../../../kit/index.js';
+import { color, alpha, OBJECT, raft, rubberDuck, buoy, log, swimRing, crocodile, lilyPad, reeds, themeOn, drawPic, treeAt, drawLayer, ridgeAt, aiOn, pic } from '../../../kit/index.js';
 import { star } from './ballpark.js';
 
 const TAU = Math.PI * 2;
@@ -132,9 +132,9 @@ function springSky(c, v, hy, shift, wrap){
   const tile = (hh) => H * hh * 8 * 1.5, sh = (k, hh) => -(shift * k) / tile(hh);
   drawLayer(c, W, H, 'layer-far', hy / H, SPRING_FAR, { shift: sh(0.97, SPRING_FAR), wide: 1.5 });
   /* a row of muted trees along the middle hills */
-  for (const [x, th] of [[0.08, 0.07], [0.23, 0.055], [0.41, 0.065], [0.58, 0.05], [0.77, 0.07], [0.94, 0.06], [1.15, 0.065], [1.4, 0.055]]){
+  for (const [i, [x, th]] of [[0.08, 0.07], [0.23, 0.055], [0.41, 0.065], [0.58, 0.05], [0.77, 0.07], [0.94, 0.06], [1.15, 0.065], [1.4, 0.055]].entries()){
     const tx = wrap(W * x + shift * 0.95), foot = ridgeAt('layer-mid', W, H, tx, hy / H + 0.004, SPRING_MID, { shift: sh(0.95, SPRING_MID), wide: 1.5 }) + H * 0.012;
-    drawPic(c, 'tree-green', tx, foot - th * H / 2, th * H, { alpha: 0.85 });
+    drawPic(c, treeAt('tree-green', i), tx, foot - th * H / 2, th * H, { alpha: 0.85 });
   }
   drawLayer(c, W, H, 'layer-mid', hy / H + 0.004, SPRING_MID, { shift: sh(0.95, SPRING_MID), wide: 1.5 });
   return true;

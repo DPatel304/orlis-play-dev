@@ -8,7 +8,7 @@
    and H, sink how far the foot is below the hilltop, share of H), [] for none.
    themeOn(name): are its pictures ready? */
 import { color } from '../games/assets/palette.js';
-import { aiOn, pic, drawPic } from './art-slots.js';
+import { aiOn, pic, drawPic, treeAt } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
 import { sprite, vband, newCanvas } from './draw-cache.js';
 
@@ -107,11 +107,12 @@ export function drawTheme(c, W, H, name, o = {}){
   /* the trees stand along a strip's hilltops (the middle one unless the theme says), their feet a little below: muted and behind it (Spring's), or
      bright and in front of the last strip (a beach's palms, say) */
   const trees = (c) => {
-    const on = th[th.treesOn || 'mid'], tree = pic(th.tree), mt = !th.bright && tree && mutedOf(tree), [sid, sb, sh, ss, sw] = on;
-    for (const [x, h, sink, flip] of (o.trees || th.trees)){
+    const on = th[th.treesOn || 'mid'], [sid, sb, sh, ss, sw] = on;
+    for (const [i, [x, h, sink, flip]] of (o.trees || th.trees).entries()){
+      const id = treeAt(th.tree, i), tree = pic(id), mt = !th.bright && tree && mutedOf(tree);
       const tH = h * H, tW = tH * tree.width / tree.height, cx = x * W;
       const foot = ridgeAt(sid, W, H, cx, sb, sh, { shift: ss, wide: sw }) + sink * 0.7 * H;
-      if (!mt){ drawPic(c, th.tree, cx, foot - tH / 2, tH, { flip }); continue; }
+      if (!mt){ drawPic(c, id, cx, foot - tH / 2, tH, { flip }); continue; }
       c.save(); c.translate(cx, foot - tH / 2); if (flip) c.scale(-1, 1); c.drawImage(mt, -tW / 2, -tH / 2, tW, tH); c.restore();
     }
   };
@@ -140,7 +141,7 @@ function drawLand(c, W, H, name, trees, th, land){
   if (tr.b || tr.c || !(tr.a > 0) || Math.abs(tr.a - tr.d) > 1e-6) return false;      /* (turned or squashed: drawn the long way) */
   const k = tr.a, pw = Math.round(W * k), ph = Math.round(H * k);
   let tk = 'd'; if (trees){ tk = treesKey.get(trees); if (!tk){ tk = JSON.stringify(trees); treesKey.set(trees, tk); } }
-  const pics = needs(th).map(id => { const im = pic(id); return im && im.width ? (im.src || id) : '-'; }).join(',');
+  const pics = [...needs(th), th.tree + '-wide'].map(id => { const im = pic(id); return im && im.width ? (im.src || id) : '-'; }).join(',');
   const s = sprite(`theme|${name}|${pw}x${ph}|${tk}|${pics}`, pw, ph, (g) => { g.scale(k, k); land(g); });
   if (!s) return false;
   c.drawImage(s, 0, 0, W, H);
