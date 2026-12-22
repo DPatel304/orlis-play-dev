@@ -112,7 +112,7 @@ class SleepyBear {
     this.say = { icon: 'musicnote', text: 'Dance!', t: 0 };
     this.j = new Juice();
     this.stars = [];               /* the stars just earned, floating up over their players' heads (drawing only) */
-    this.scene = new Scene();
+    this.scene = new Scene({ place: 'bedtime' });
     this.avatars = new Avatars();
   }
 
@@ -282,7 +282,7 @@ class SleepyBear {
     c.fillStyle = color('fur.brown'); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(cx - W * 0.01 + d * 120 * s, base - 2 * s, 46 * s, 22 * s, 0, 0, Math.PI * 2); c.fill(); }
     /* asleep: Zzz */
     if (this.phase === 'dance' && !this.over){
-      c.fillStyle = alpha('shade.ink', 0.5); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      c.fillStyle = alpha('earth.snow', 0.8); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       for (let k = 0; k < 3; k++){
         const a = ((this.t * 0.35 + k / 3) % 1);
         c.globalAlpha = Math.sin(a * Math.PI) * 0.8;
@@ -308,7 +308,7 @@ class SleepyBear {
     drawPic(c, id, 0, -h / 2, h);
     c.restore();
     if (this.phase === 'dance' && !this.over){
-      c.fillStyle = alpha('shade.ink', 0.5); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      c.fillStyle = alpha('earth.snow', 0.8); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       for (let k = 0; k < 3; k++){
         const a = ((this.t * 0.35 + k / 3) % 1);
         c.globalAlpha = Math.sin(a * Math.PI) * 0.8;
@@ -322,7 +322,7 @@ class SleepyBear {
 
   _notes(c, W, H){
     const frozen = this.phase === 'freeze';
-    c.fillStyle = frozen ? alpha('sky.high', 0.9) : alpha('shade.mid', 0.8);
+    c.fillStyle = frozen ? alpha('sky.high', 0.9) : alpha('earth.snow', 0.75);
     for (const n of this.notes){
       const x = (n.x + (frozen ? 0 : Math.sin(n.age * 2.5 + n.ph) * 0.012)) * W, y = n.y * H, r = H * 0.02;
       c.beginPath(); c.ellipse(x, y, r, r * 0.72, -0.4, 0, Math.PI * 2); c.fill();
@@ -337,7 +337,7 @@ class SleepyBear {
   howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote' }; }
   hud(){
     const moment = this.phase === 'freeze' && this.inPhase < FREEZE_WORD && !this.over ? { text: 'Freeze!', t: this.inPhase, warn: false } : null;   /* (its own sound: the startle) */
-    return { score: this.score, showLives: false, words: this.say, moment };
+    return { score: this.score, nightClock: true, showLives: false, words: this.say, moment };
   }
   /* both hands up is a dance move here; Back on the remote still pauses */
   pausable(){ return false; }

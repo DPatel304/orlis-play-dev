@@ -14,7 +14,7 @@
      1:15  BIG BLOOM (finale): golden rain, flowers open twice as fast; 1:24 everything left opens at once, the celebration
    How the motion is read: the wave is how fast a child's wrists move (screen widths a second, the faster hand, eased), a little more with the
    hands up high; the reach is both wrists above the nose; the lean is the kit's lean (riderLeanOf). The camera picture is never used. */
-import { color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, Avatars, startTheme, THEMES, riderLeanOf as leanOf, aiOn, drawPic,
+import { color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, Avatars, drawTheme, riderLeanOf as leanOf, aiOn, drawPic,
   flower, rainDrop as drop, rainSplash as splash, rainCloud, petal } from '../../../kit/index.js';
 
 export const ROUND = 90;
@@ -63,8 +63,6 @@ export const PETALS = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'touch.
 export const GOAL = [20, 34, 46, 56];
 export const goalFor = (n) => GOAL[clamp(n || 1, 1, MAX_PLAYERS) - 1];
 
-/* the far trees ([x, h, sink, flip], ui/themes.js): Spring's own, without the one behind the goal bar */
-const TREES = THEMES.spring.trees.slice(0, -1);
 
 export default {
   id: 'garden-grow', moods: ['team'], unit: 'flowers', name: 'Garden Grow', stars: 1, accent: color('touch.bubblegum'),
@@ -143,7 +141,6 @@ class GardenGrow {
     this.say = { icon: 'raindrop', text: FIRST_WORDS, t: 0 };
     this.j = new Juice(); this.moment = new MomentSlot();
     this.avatars = new Avatars();
-    this.bg = startTheme('spring', 'side');
     this.reduced = reducedMotion();
     this.dims = { W: 1920, H: 1080 };
   }
@@ -327,12 +324,12 @@ class GardenGrow {
   }
 
   draw(c, W, H){
-    const t = this.t, bg = this.bg;
-    if (bg.draw(c, W, H, { t, clouds: false, trees: TREES }) === false){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); c.fillStyle = color('meadow.grass'); c.fillRect(0, H * 0.68, W, H * 0.32); }
+    const t = this.t;
+    if (!drawTheme(c, W, H, 'blossom', { t, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); c.fillStyle = color('meadow.grass'); c.fillRect(0, H * 0.68, W, H * 0.32); }
     /* the sun comes up from behind the hills as the children reach */
     if (this.sun > 0.01){
       const y = H * (0.5 - 0.3 * this.sun);
-      if (bg.stamp(c, 'sun', W * 0.86, y, H * 0.22) === false){ c.fillStyle = color('sky.sunGlow'); c.beginPath(); c.arc(W * 0.86, y, H * 0.08, 0, TAU); c.fill(); }
+      if (drawPic(c, 'sun', W * 0.86, y, H * 0.22) === false){ c.fillStyle = color('sky.sunGlow'); c.beginPath(); c.arc(W * 0.86, y, H * 0.08, 0, TAU); c.fill(); }
       c.fillStyle = alpha('touch.sunflower', 0.1 * this.sun); c.fillRect(0, 0, W, H);
     }
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
