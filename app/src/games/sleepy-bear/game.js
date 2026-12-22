@@ -22,7 +22,7 @@
    only that hand's star - a little one who wobbles still earns one, and can
    keep up with a grown-up. A wobble of the body loses both.
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
-import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic, moonlit } from '../../../kit/index.js';
 
 /* a 90 s short round (0079): dance first (the main move, taught from the start), then a freeze every 10 s or so, and a quicker finale */
 export const ROUND = 90;
@@ -298,8 +298,12 @@ class SleepyBear {
   _paintedCave(c, W, H, cx, base, s){
     if (!['bear-cave', 'bear-sleep', 'bear-sleep-peek', 'bear-awake'].every(id => aiOn(id))) return false;
     const cave = pic('bear-cave'), cw = W * 0.4, ch = cw * cave.height / cave.width, top = base + H * 0.1 - ch;
-    drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw });
+    drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw, as: moonlit(cave) });
     const b = this.bear, floor = top + ch * 0.8, mouthH = ch * 0.32;
+    /* a warm night light inside, so the bear is easy to see */
+    const gy = floor - mouthH * 0.5, glow = c.createRadialGradient(cx, gy, 0, cx, gy, mouthH * 0.85);
+    glow.addColorStop(0, alpha('sky.sunGlow', 0.55)); glow.addColorStop(1, alpha('sky.sunGlow', 0));
+    c.fillStyle = glow; c.fillRect(cx - mouthH, gy - mouthH, mouthH * 2, mouthH * 2);
     const tip = Math.sin(b.roll * Math.PI) * 0.35;
     const jump = this.phase === 'freeze' && this.inPhase < 0.45 ? Math.sin(this.inPhase / 0.45 * Math.PI) * BEAR_JUMP : 0;
     const id = b.wake > 0.5 ? 'bear-awake' : b.eye > 0.5 ? 'bear-sleep-peek' : 'bear-sleep';

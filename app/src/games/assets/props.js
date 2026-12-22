@@ -38,7 +38,7 @@ export function drawSun(c, r, o = {}){
   const col = rgbOf(o.color || pal('sky.sun')), joy = o.joy || 0, len = r * (o.rays ?? 4.2 + joy * 1.8);
   if (o.glow !== false && c.createRadialGradient){
     const gr = r * (o.glow ?? 4), glow = c.createRadialGradient(0, 0, r * 0.5, 0, 0, gr);
-    glow.addColorStop(0, hexOf(toWhite(col, 0.4), 0.75)); glow.addColorStop(1, hexOf(col, 0));
+    for (const [at, a] of [[0, 0.75], [0.4, 0.3], [0.7, 0.08], [1, 0]]) glow.addColorStop(at, hexOf(toWhite(col, 0.4), a));      /* (a soft fall-off: no ring where it ends) */
     c.fillStyle = glow; c.fillRect(-gr, -gr, gr * 2, gr * 2);
   }
   /* the painted sun when the art is on: it rocks a little instead of spinning (its face stays upright), swells with joy, and warms toward

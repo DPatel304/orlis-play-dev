@@ -19,7 +19,8 @@ import { color, alpha } from './assets/palette.js';
 import { drawSun } from './assets/props.js';
 import { aiOn, pic, tinted } from '../ui/art-slots.js';
 import { drawTheme, themeOn, fullBelow } from '../ui/themes.js';
-import { vband, scaledTo, newCanvas } from '../ui/draw-cache.js';
+import { vband, scaledTo, newCanvas, sprite } from '../ui/draw-cache.js';
+import { litCloud } from '../ui/sunlight.js';
 import { FRAME } from '../ui/frame-rate.js';
 
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -33,8 +34,8 @@ const BLACK = [0, 0, 0];
 /* Time of day across the round, by progress 0..1. light/amt tint the
    ground; dark dims it. */
 const DAY = [
-  { p:0,    top:'sky.mid',  mid:'sky.low', low:['touch.sunflower', 'light'], light:['earth.peach', 'light'], amt:0.08, dark:0.00, sun:'sky.sun',     cloud:'earth.snow' },
-  { p:0.35, top:'sky.high', mid:'sky.low', low:['touch.sunflower', 'light'], light:'earth.snow',             amt:0.00, dark:0.00, sun:'sky.sun',     cloud:'earth.snow' },
+  { p:0,    top:'sky.clear', mid:'sky.bright', low:['touch.sunflower', 'light'], light:['earth.peach', 'light'], amt:0.08, dark:0.00, sun:['fav.yellow', 'light'], cloud:'earth.snow' },
+  { p:0.35, top:'sky.clear', mid:'sky.bright', low:['touch.sunflower', 'light'], light:'earth.snow',             amt:0.00, dark:0.00, sun:['fav.yellow', 'light'], cloud:'earth.snow' },
   { p:0.72, top:'dusk.high', mid:'earth.sand', low:'earth.path',             light:'earth.peach',            amt:0.18, dark:0.03, sun:'sky.sunGlow', cloud:['earth.peach', 'light'] },
   { p:1,    top:'dusk.deep', mid:'dusk.rose', low:'earth.peach',              light:'earth.peach',            amt:0.25, dark:0.14, sun:'earth.peach', cloud:['fav.orange', 'light'] }
 ].map(k => ({ ...k, ...Object.fromEntries(['top','mid','low','light','sun','cloud'].map(f => [f, [].concat(k[f]).length > 1 ? pal(...k[f]) : pal(k[f])])) }));
@@ -269,6 +270,13 @@ export class Scene {
     const sy = y - H * 0.006 * bt.accent;
     const sr = H * 0.065 * (1 + this.joy * 0.12) * (1 + 0.05 * bt.accent);
     /* the sun itself is the shared sun asset (games/assets/props.js drawSun); lite mode goes without the glow, a gradient worked out for every pixel it covers */
+    /* its light on the air round it: one soft glow, made once and stamped (kept small: it is blended over all it covers; none in lite mode) */
+    const R = Math.round(H * 0.36), halo = !this.lite && sprite('sun-halo|' + R, R * 2, R * 2, g => {
+      const s = g.createRadialGradient(R, R, 0, R, R, R);
+      for (const [o, a] of [[0, 0.9], [0.25, 0.5], [0.55, 0.16], [1, 0]]) s.addColorStop(o, alpha('sky.sun', a));
+      g.fillStyle = s; g.fillRect(0, 0, R * 2, R * 2);
+    });
+    if (halo) c.drawImage(halo, sx - R, sy - R);
     c.save(); c.translate(sx, sy);
     drawSun(c, sr, { color: L.sun, joy: this.joy, spin: this.t * (0.08 + this.joy * 0.5), blink: (this.t % 4.3) < 0.12, glow: !this.lite });
     c.restore();
@@ -298,9 +306,9 @@ export class Scene {
     const id = cl.s > 1.2 ? 'cloud-puffy' : cl.s > 0.8 ? 'cloud-long' : 'cloud-small', im = pic(id);
     if (!im) return false;
     const L = lighting(Math.round(this.p * 12) / 12);
-    const src = (typeof document !== 'undefined' && tinted(id, css(L.cloud))) || im;
+    const src = litCloud((typeof document !== 'undefined' && tinted(id, css(L.cloud))) || im);
     const pw = w * 1.15, ph = pw * im.height / im.width;
-    c.save(); c.globalAlpha *= 0.7 + cl.s * 0.2; c.drawImage(src, x - pw / 2, y - ph / 2, pw, ph); c.restore();
+    c.save(); c.globalAlpha *= 0.85 + cl.s * 0.1; c.drawImage(src, x - pw / 2, y - ph / 2, pw, ph); c.restore();
     return true;
   }
 

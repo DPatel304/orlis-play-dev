@@ -113,7 +113,7 @@ const summerOn = () => themeOn('summer') && aiOn('sun');
 function summerSky(c, v, hy, shift, wrap){
   const { W, H } = v;
   /* (the beach's blue reaches down to the horizon: the stadium's horizon is high on the screen, so the sky's whole fade fits above it) */
-  const g = c.createLinearGradient(0, Math.min(0, hy - H * 0.5), 0, hy); g.addColorStop(0, color('beach.sky')); g.addColorStop(1, color('beach.skyLow'));
+  const g = c.createLinearGradient(0, Math.min(0, hy - H * 0.5), 0, hy); g.addColorStop(0, color('sky.clear')); g.addColorStop(1, color('beach.skyLow'));
   c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
   if (!cornerSafe(c, W, wrap(W * 0.8 + shift), () => drawPic(c, 'sun', wrap(W * 0.8 + shift), hy - H * 0.17, H * 0.15))) return false;
   for (const [id, x, y, s] of [['cloud-puffy', 0.2, 0.15, 0.08], ['cloud-long', 0.56, 0.08, 0.035], ['cloud-small', 0.4, 0.21, 0.045], ['cloud-puffy', 1.3, 0.14, 0.08], ['cloud-long', -0.25, 0.1, 0.035]]) drawPic(c, id, wrap(W * x + shift * 0.9), hy - H * y, H * s);
