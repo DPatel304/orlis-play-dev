@@ -86,8 +86,7 @@ function sky(c, v, dusk){
   c.fillStyle = g; c.fillRect(0, 0, W, Math.max(0, hy) + 4);
   if (hy <= 0) return h;
   const wrap = (x) => ((x % (W * 2.2)) + W * 2.2) % (W * 2.2) - W * 0.6;
-  /* the Summer theme (0154: Big Swing is Summer's second 2D game): the beach sky, the painted sun and Summer's clouds; the sea and the sand past the stadium are laid
-     by field() over its land (summerShore). The Spring theme stays as it was, for when Summer's pictures aren't here; the code mountains and hills when neither's are, and at dusk */
+  /* the Summer theme (0154: Big Swing is Summer's second 2D game): the beach sky, the painted sun and Summer's clouds; field() lays soft hills over its land (hills). The Spring theme stays as it was, for when Summer's pictures aren't here; the code mountains and hills when neither's are, and at dusk */
   if (!dusk && summerOn() && summerSky(c, v, hy, shift, wrap)) return h;
   if (!dusk && themeOn('spring') && springSky(c, v, hy, shift, wrap)) return h;
   if (!dusk){
@@ -110,8 +109,7 @@ function sky(c, v, dusk){
   return h;
 }
 
-/* Summer: the sea from the horizon down, then the sand's foam edge and the sand (screen heights; thin, the horizon is far away), sliding with the view as Spring's hills do */
-const SUMMER_SEA = 0.07, SUMMER_SAND = 0.08;
+/* Summer's sky over the hills */
 const summerOn = () => themeOn('summer') && aiOn('sun');
 function summerSky(c, v, hy, shift, wrap){
   const { W, H } = v;
@@ -122,12 +120,11 @@ function summerSky(c, v, hy, shift, wrap){
   for (const [id, x, y, s] of [['cloud-puffy', 0.2, 0.15, 0.08], ['cloud-long', 0.56, 0.08, 0.035], ['cloud-small', 0.4, 0.21, 0.045], ['cloud-puffy', 1.3, 0.14, 0.08], ['cloud-long', -0.25, 0.1, 0.035]]) drawPic(c, id, wrap(W * x + shift * 0.9), hy - H * y, H * s);
   return true;
 }
-function summerShore(c, v){
+/* the soft hills past the fence, over the meadow from just under the horizon (the owner picked them over the sea, 2026-12-21), sliding with the view */
+function hills(c, v){
   const { W, H } = v, h = horizon(v), hy = Math.max(-H, Math.min(H * 1.2, h.y)), shift = -h.turn * v.f;
   if (hy >= H) return;
-  const tile = (hh) => H * hh * 8 * 1.2, sh = (k, hh) => -(shift * k) / tile(hh);
-  drawLayer(c, W, H, 'layer-sea', hy / H + SUMMER_SEA, SUMMER_SEA, { shift: sh(0.97, SUMMER_SEA), wide: 1.2 });
-  drawLayer(c, W, H, 'layer-sand', hy / H + SUMMER_SEA + SUMMER_SAND * 0.85, SUMMER_SAND, { shift: sh(0.95, SUMMER_SAND) + 0.2, wide: 1.2 });
+  for (const [id, low, tall, k] of [['layer-far', 0.05, 0.12, 0.97], ['layer-mid', 0.12, 0.13, 0.95]]) drawLayer(c, W, H, id, hy / H + low, tall, { shift: -(shift * k) / (H * tall * 12), wide: 1.5 });
 }
 
 const SPRING_FAR = 0.24, SPRING_MID = 0.13;   /* the far and middle strips' heights (screen heights): lower than a 2D game's, the stadium's horizon is far away */
@@ -153,7 +150,7 @@ function springSky(c, v, hy, shift, wrap){
 /* the world past the hedge is put away for now (the owner, 2026-12-11: "in big swing, let's get rid of all the extra stuff behind the stadium for now
    please"): a big hit flies out over plain meadow, and no ball lands in the river. Set true to bring it all back. */
 export const PAST_THE_HEDGE = false;
-/* the trees behind the fence ([angle, metres from home, height, wide]): a few in uneven groups, sea and sand between (the owner, 2026-12-21: the tall hedge "looks too planned") */
+/* the trees behind the fence ([angle, metres from home, height, wide]): a few in uneven groups, open hill between (the owner, 2026-12-21: the tall hedge "looks too planned") */
 const TREES = [[-0.44, 73, 9.5, 0], [-0.37, 78, 7, 1], [0.31, 76, 8.5, 1], [0.39, 70, 11.5, 0], [0.66, 80, 7.5, 0], [0.95, 72, 10, 1], [1.1, 70, 12.5, 0], [-1.02, 74, 9, 0], [-1.2, 70, 12, 1]].sort((a, b) => b[1] - a[1]);
 function trees(c, v){
   for (const [a, R, h, wide] of TREES){ const p = project(v, [Math.sin(a) * R, 0, Math.cos(a) * R]); if (p) drawPic(c, treeAt('tree-green', wide), p.x, p.y - h * p.s * 0.47, h * p.s); }
@@ -162,9 +159,9 @@ function trees(c, v){
 export function field(c, v, { dusk = 0, t = 0, reveal = false, past = null } = {}){
   const { W } = v;
   sky(c, v, dusk > 0.5);
-  /* the land beyond the fence and the grass inside it (on Summer, the sea and the beach past the stadium: their strips carry the sand on down under the park) */
-  if (!(dusk > 0.5) && summerOn()){ summerShore(c, v); fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 3.5, 1.45, -1.45, 32)], color('meadow.grass')); }   /* (the park's own grass, so no sand shows under the fence) */
-  else fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && themeOn('spring') ? 'meadow.grass' : 'meadow.lawn'));   /* (on Spring, the middle hills' green, so the land runs on into them) */
+  /* the land beyond the fence, the hills' own green so it runs on into them */
+  fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && (summerOn() || themeOn('spring')) ? 'meadow.grass' : 'meadow.lawn'));
+  if (!(dusk > 0.5) && summerOn()) hills(c, v);
   if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
   trees(c, v);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.grass'));

@@ -99,6 +99,6 @@ one stops just short (about 480 ft) and is an ordinary home run. An ordinary hom
 the park (held at the fence, not too high) and the big moment shows its distance. How to play: Cubo's sweep is drawn without its autumn leaves for this game
 (`howTo().leaves === false`, passed through `round-start.js` to `cuboFigure`); it had shown leaves.
 
-**The sea behind the fence (the owner, 2026-12-21):** "the trees in the background look too planned". The hedge is gone: the beach and the sea show past the fence,
-with a few painted trees in uneven groups (`TREES` in `ballfield.js`). An ordinary home run now lands on the sand, behind the fence. The rest of the world past the
+**The hills behind the fence (the owner, 2026-12-21):** "the trees in the background look too planned". The hedge is gone: soft hills show past the fence (his pick over the sea),
+with a few painted trees in uneven groups (`TREES` in `ballfield.js`). An ordinary home run now lands in the meadow behind the fence. The rest of the world past the
 fence (river, farms) stays put away (`PAST_THE_HEDGE`).

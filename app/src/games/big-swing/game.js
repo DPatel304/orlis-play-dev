@@ -53,7 +53,7 @@ export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
 export const FEET = 3.281;
 export const feetOf = (m) => Math.round(m * FEET);
 /* THE BIG ONE (the owner, 2026-12-09): only a really big hit, at least BIG_ONE metres (about 490 ft), flies on past the fence with the camera, and each child gets
-   at most one of those a game (a second one stops just short). Any other home run lands on the beach; the camera stays in the park and watches it go. */
+   at most one of those a game (a second one stops just short). Any other home run lands in the meadow behind the fence; the camera stays in the park and watches it go. */
 export const BIG_ONE = 150;
 /* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, the bear's hand */
 export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05], HAND = [0, 1.0, MOUND_Z - 0.6];
@@ -271,7 +271,7 @@ class BigSwing {
       /* a chase camera: behind the ball (on the line from home), a little below it, looking ahead between the ball and where it will land */
       const k = ease((this.t - b.at) / 0.6);
       let p = this.ballPos(), L = b.land;
-      /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it land on the beach */
+      /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it land in the meadow */
       if (!b.reveal){ const inPark = (q, cap) => { const r = Math.hypot(q[0], q[2]), s = r > FENCE - 6 ? (FENCE - 6) / r : 1; return [q[0] * s, Math.min(q[1], cap), q[2] * s]; }; p = inPark(p, 9); L = inPark(L, 0); }
       const dx = L[0] - b.from[0], dz = L[2] - b.from[2], l = Math.hypot(dx, dz) || 1, D = 16 + Math.min(20, l * 0.12);
       const chaseP = [p[0] - dx / l * D, Math.max(4, p[1] * 0.7 + 7), p[2] - dz / l * D];
