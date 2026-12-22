@@ -33,7 +33,8 @@ export class View3D extends Board3D {
     /* the meadow beyond the land */
     const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: GRASS() })); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; far.receiveShadow = true; add(far);
     /* the land: coloured by height and steepness, so the high ground reads */
-    { const g = new THREE.PlaneGeometry(90, 60, 360, 240); g.rotateX(-Math.PI / 2);
+    { const g = new THREE.PlaneGeometry(90, 60, ...(square ? [90, 60] : [360, 240]));   /* (the square's land is flat: no fine hills to follow) */
+      g.rotateX(-Math.PI / 2);
       const v = g.attributes.position; for (let i = 0; i < v.count; i++) v.setY(i, elev(v.getX(i), v.getZ(i)));
       g.computeVertexNormals();
       /* calm grass (the owner, 2026-12-15: "the grass is too busy"): one soft lawn with a very gentle swell of light, so the spaces stand out */
@@ -91,7 +92,7 @@ export class View3D extends Board3D {
     const g = new THREE.Group(); A.scene.add(g);
     const inst = new Map(), shadows = [], fly = [];
     const blob = (X, Z, r) => shadows.push(flatAt(X, Z, 0.045, r, r * 0.55, 1).clone().multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)));
-    for (const f of this.scenery){
+    for (const f of this.scenery.filter(q => q.kind === 'fly' || this.seen(q.X, q.Z, q.h))){
       const e = MODELS[f.id], geo = e && model(e[0]), y = elev(f.X, f.Z);
       if (geo){
         geo.computeBoundingBox(); const bb = geo.boundingBox, sz = bb.getSize(new THREE.Vector3()), size = e[1] === 'h' ? f.h * e[2] : (f.id === 'pond-top' ? f.h * 0.95 : e[2]);

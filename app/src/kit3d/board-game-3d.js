@@ -11,7 +11,7 @@ import { color } from '../games/assets/palette.js';
 import { SEASONS } from '../ui/board-game.js';
 import { crew } from '../ui/crew.js';
 import { LOOK, strong } from './look.js';
-import { makeRenderer, makeCanvas, webglAvailable } from './gl.js';
+import { Governor, makeRenderer, makeCanvas, webglAvailable } from './gl.js';
 import { PROPORTIONS, buildCharacter, poseCharacter, faceTo, disposeCharacter } from './character.js';
 import { createPolish, POLISH_TIERS, pictureSize, dprOf } from './polish.js';
 import { SUNNY } from './sunny.js';
@@ -78,6 +78,12 @@ export class Board3D {
     }
     this.cam = keep; return cam;
   }
+  /* is something h tall there on the screen (or its shadow)? With a still camera the rest needs no drawing */
+  seen(X, Z, h){
+    if (!this.far) return true;
+    const keep = this.cam; this.cam = this.far; const at = [0, h].map(y => this.P(X, Z, y)); this.cam = keep;
+    return at.some(([x, y]) => x > -0.12 * this.W && x < 1.12 * this.W && y > -0.12 * this.H && y < 1.12 * this.H);
+  }
   /* the camera looking at a board point at zoom s (58 the whole board, ~118 close on a Cubo) */
   look(X, Z, s){ return { x: X, z: Z, s }; }
 
@@ -92,14 +98,21 @@ export class Board3D {
     const scene = new THREE.Scene(); scene.background = new THREE.Color(strong('sky.horizon')); scene.fog = new THREE.Fog(strong('sky.horizon'), 45 * SUNNY.sky.fogScale, 100 * SUNNY.sky.fogScale);
     const LL = LOOK.light, hemi = new THREE.HemisphereLight(strong(LL.hemiSky), strong(LL.hemiGround), LL.hemi); scene.add(hemi);
     const sun = new THREE.DirectionalLight(strong(LL.sun), LL.sunI); sun.position.set(-14, 26, 16); scene.add(sun, sun.target);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 18, bottom: -18, near: 1, far: 80 });
+    sun.castShadow = true; const [sw, sh] = this.far ? [14, 11] : [26, 18];   /* (the shadows cover what a still camera shows, no more) */
+    Object.assign(sun.shadow.camera, { left: -sw, right: sw, top: sh, bottom: -sh, near: 1, far: 80 });
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
     const rim = new THREE.DirectionalLight(strong(LL.rim.color), LL.rim.i * 0.6); rim.position.set(...LL.rim.pos); scene.add(rim);
     const polish = createPolish(renderer, { look: SUNNY.polish });   /* the sunny painted look (kit3d/sunny.js, the owner 2026-12-15) */
     polish.environment(scene, { top: strong('sky.clear'), horizon: strong('sky.horizon'), ground: strong(this.season.ground), sun: strong(LL.sun), sunDir: sun.position.clone().normalize(), hemi });
-    this.A = { renderer, scene, polish, hemi, sun, tier: POLISH_TIERS[1], pw: 0, ph: 0 };
+    this.A = { renderer, scene, polish, hemi, sun, gov: new Governor({ tiers: POLISH_TIERS }), last: 0, pw: 0, ph: 0 }; this._tier();
     this.world = new THREE.Group(); scene.add(this.world); this.land(this.world);
     return this.A;
+  }
+
+  /* the quality step (the governor goes down one by itself when the frames run slow): its shadows, and the picture's size again on the next frame */
+  _tier(){
+    const { sun, gov } = this.A, size = gov.cfg.shadow; sun.castShadow = size > 0; this.A.pw = 0;
+    sun.shadow.map?.dispose(); sun.shadow.map = null; if (size) sun.shadow.mapSize.set(size, size);
   }
 
   /* ---------- the Cubos ---------- */
@@ -134,8 +147,9 @@ export class Board3D {
     if (this.load(c, W, H)){
       try {
         const A = this.A, t = scene.t || 0, dt = this._prev ? Math.min(0.1, Math.max(0.001, t - this._prev)) : 0.016; this._prev = t;
-        const px = pictureSize(W, H, dprOf(c), A.tier);
-        if (A.pw !== px.pw || A.ph !== px.ph){ A.renderer.setSize(px.pw, px.ph, false); A.polish.resize(px.pw, px.ph, A.tier); A.pw = px.pw; A.ph = px.ph; }
+        const now = performance.now(); if (A.last && A.gov.frame(now - A.last)) this._tier(); A.last = now;
+        const tier = A.gov.cfg, px = pictureSize(W, H, dprOf(c), tier);
+        if (A.pw !== px.pw || A.ph !== px.ph){ A.renderer.setSize(px.pw, px.ph, false); A.polish.resize(px.pw, px.ph, tier); A.pw = px.pw; A.ph = px.ph; }
         this.frame(scene, t, dt);
         this._kids(scene.kids || [], t, dt);
         this._aim(W, H);
