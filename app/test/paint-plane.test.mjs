@@ -73,6 +73,14 @@ test('lean to steer (owner): leaning glides the plane that way, standing upright
   assert.ok(g.pods[0].x < 0.15, 'and back the other way, to the edge: ' + g.pods[0].x);
 });
 
+test('two planes whose children both stand still never stay on top of each other (the audit, 2026-12-22)', () => {
+  const g = game.create(2);
+  players([0.5, 0.5]); run(g, 0.2);
+  g.pods[0].want = g.pods[1].want = g.pods[0].x = g.pods[1].x = 0.92;
+  run(g, 2);
+  assert.ok(Math.abs(g.pods[0].x - g.pods[1].x) >= POD.apart - 0.01, `${g.pods[0].x} ${g.pods[1].x}`);
+});
+
 test('lean on the TV (owner: "not working at all"): a gentle lean already moves the plane, a wobble standing still does not, and hips out of view still steer', () => {
   assert.ok(leanAmount(0.25) > 0.4, 'a 10-degree lean is about half speed');
   assert.equal(leanAmount(0.08), 0, 'standing wobble is nothing');
@@ -350,6 +358,7 @@ test('a whole round with four children, two of them stepping about, plays to the
   for (let t = 0; t < ROUND + 0.5; t += DT){
     players([0.2 + Math.sin(t) * 0.1, 0.4, 0.6 + Math.sin(t * 0.7) * 0.1, 0.8], [false, false, t % 30 < 1, false]);
     g.step(DT, W, H);
+    assert.ok(g.things.every(o => Number.isFinite(o.x)), `everything is somewhere on the screen at ${t.toFixed(1)} s (the finale's golden rain had no place, so it was not seen)`);
     if (Math.abs(t % 5) < DT) g.draw(c, W, H);
   }
   assert.ok(g.over);

@@ -248,7 +248,7 @@ test('a rolling log hits whoever is where it crosses, and nobody else', () => {
 });
 
 test('the move guide shows the move to make, as it comes up', async () => {
-  const { guideMove, drawGuide } = await import('../src/games/last-known-position/guide.js');
+  const { guideMove } = await import('../src/games/last-known-position/guide.js');
   story.on = false; crew(2);
   const inst = game.create(2); quiet(inst);
   inst.scene = null;
@@ -261,9 +261,7 @@ test('the move guide shows the move to make, as it comes up', async () => {
   inst.crew[1].bubble = null;
   const z = toZip(2);
   assert.equal(guideMove(z), 'handsup');
-  for (let k = 0; k < 20; k++) z.step(DT, W, H);
-  assert.ok(z._guide.a > 0.9);
-  drawGuide(fake(), W, H, z);
+  assert.equal(z.card(), 'reach', 'on the same move card as every other game');
 });
 
 /* The giant, after the depot: n of them, running (march 0..1). */

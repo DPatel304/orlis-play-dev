@@ -357,7 +357,7 @@ class StackItHigh {
   draw(c, W, H){
     const up = this.yard.up;
     /* the meadow slides away below, and there is more sky above it */
-    if (up > 0){ c.fillStyle = color('dusk.high'); c.fillRect(0, 0, W, H); }
+    if (up > 0){ c.fillStyle = color('dusk.deep'); c.fillRect(0, 0, W, H); }
     c.save(); c.translate(0, up * H); this.scene.drawBack(c, W, H); c.restore();
     for (const [x, y, h] of SKY) if (up > 0 && y - up < 1.2) drawPic(c, 'cloud-puffy', x * W, (0.1 - y + up) * H, h * H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;

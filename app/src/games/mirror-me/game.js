@@ -270,7 +270,8 @@ class MirrorMe {
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
-  card(){ return (this.cur && this.cur.move) || 'reach'; }
+  /* (three or more mirrors reach under the card's place, and the pose on the podium already shows what to copy) */
+  card(){ return this.lanes > 2 ? null : (this.cur && this.cur.move) || 'reach'; }
   howTo(){ return { move: 'reach', text: 'Copy the pose!', icon: 'acrobat' }; }
   hud(){ return { score: this.score, nightClock: true, showLives: false, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a pose here; Back on the remote still pauses) */
