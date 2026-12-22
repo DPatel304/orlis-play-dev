@@ -164,7 +164,7 @@ test('the hint is not drawn again over the opening of play, but the first move c
 test('the move card is not drawn, nor the HUD, before GO; the avatars, the line and the lettering are over everything', () => {
   assert.match(main, /if \(start && !start\.went\) return;\s*\/\* \(before GO the start screen is all there is/);
   assert.match(main, /&& \(!start \|\| start\.done\)\) drawMoveCard/);
-  assert.ok(main.indexOf('drawHUD(dt);\n  if (startEnvNow && start) drawStartOver') > 0, 'drawn after the HUD');
+  assert.ok(main.indexOf('drawHUD(dt);\n  if (startEnvNow && start && !paused) drawStartOver') > 0, 'drawn after the HUD, and never under the pause card');
 });
 
 test('a child who walks in during How to play is in (an avatar rises for them); after GO nobody is added, and the door closes in the shell and in the tracker', () => {

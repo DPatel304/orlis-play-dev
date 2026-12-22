@@ -205,9 +205,9 @@ class SleepyBear {
       const h = won.length && p.lm ? headOf(p.lm) : p.centre ? { x: p.centre.x, y: p.centre.y - 0.2 } : { x: 0.5, y: 0.4 };
       won.forEach((k, n) => {
         this.score[i]++; still++;
-        const x = h.x + (won.length > 1 ? (n ? 0.045 : -0.045) : 0);
-        this.stars.push({ i, x, y: h.y - 0.12, t: 0 });
-        this.j.burst(x * (this.dims ? this.dims.W : 1920), (h.y - 0.12) * (this.dims ? this.dims.H : 1080), color('ui.gold'), 14, 0.9);
+        const x = h.x + (won.length > 1 ? (n ? 0.045 : -0.045) : 0), y = Math.max(0.24, h.y - 0.12);      /* (never over the score faces and the clock) */
+        this.stars.push({ i, x, y, t: 0 });
+        this.j.burst(x * (this.dims ? this.dims.W : 1920), y * (this.dims ? this.dims.H : 1080), color('ui.gold'), 14, 0.9);
       });
     }
     if (still) sfx.gold?.(); else sfx.yawn?.();

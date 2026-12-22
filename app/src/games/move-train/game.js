@@ -16,23 +16,12 @@
    THE TIMING: a move counts for the carriage whose window it falls in (lit from s to s + beat, allowed 0.15 s early and late: the tracker reports a move about TRACK_DELAY after it was made;
    none for the mouse). One star each per carriage a pass. */
 import {
-  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, MomentSlot,
+  color, Juice, clamp, spreadOut, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, MomentSlot,
   ClapWatch, CrankWatch, JumpWatch, HOP, ArmsUpWatch, crew, body, cuboFigure
 } from '../../../kit/index.js';
 import { scenery, engine, carriage, puff, star, spot, offerCard, offerBubble, cow, tunnelBack, tunnelFront, bridge, speedLines, siding, layout, colOf, CAR } from './art.js';
 /* two children's figures stand at least this far apart (a share of the width), so nobody hides behind anybody (the playtest, 2026-12-16: a child stood right on top of another) */
 export const KID_GAP = 0.1;
-/* xs (shares of the width) pushed apart, in their own order, to at least `gap` from each other, and kept within lo..hi (closed up evenly when there isn't room) */
-export function spreadOut(xs, gap, lo, hi){
-  const order = xs.map((x, i) => i).sort((a, b) => xs[a] - xs[b] || a - b), pos = order.map(i => xs[i]), n = pos.length - 1;
-  if (n < 1) return xs;
-  for (let it = 0; it < 24; it++) for (let k = 0; k < n; k++){ const d = pos[k + 1] - pos[k]; if (d < gap){ const m = (gap - d) / 2; pos[k] -= m; pos[k + 1] += m; } }
-  for (let k = 1; k <= n; k++) pos[k] = Math.max(pos[k], pos[k - 1] + gap);        /* (whatever is left over: pushed on to the right) */
-  if (pos[n] - pos[0] > hi - lo){ const k0 = pos[0], f = (hi - lo) / (pos[n] - pos[0]); for (let k = 0; k <= n; k++) pos[k] = lo + (pos[k] - k0) * f; }
-  const shift = pos[0] < lo ? lo - pos[0] : pos[n] > hi ? hi - pos[n] : 0;
-  order.forEach((i, k) => { xs[i] = pos[k] + shift; });
-  return xs;
-}
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const TAU = Math.PI * 2;

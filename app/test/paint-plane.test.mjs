@@ -73,10 +73,10 @@ test('lean to steer (owner): leaning glides the plane that way, standing upright
   assert.ok(g.pods[0].x < 0.15, 'and back the other way, to the edge: ' + g.pods[0].x);
 });
 
-test('two planes whose children both stand still never stay on top of each other (the audit, 2026-12-22)', () => {
+test('two planes never sit on top of each other, not even both steered into the same edge (the audit, 2026-12-22)', () => {
   const g = game.create(2);
   players([0.5, 0.5]); run(g, 0.2);
-  g.pods[0].want = g.pods[1].want = g.pods[0].x = g.pods[1].x = 0.92;
+  g.pods[0].want = g.pods[1].want = 0.92;
   run(g, 2);
   assert.ok(Math.abs(g.pods[0].x - g.pods[1].x) >= POD.apart - 0.01, `${g.pods[0].x} ${g.pods[1].x}`);
 });

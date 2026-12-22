@@ -43,7 +43,7 @@ export { voice, lineTime } from '../src/audio/voice.js';
 export { SONG_DATA } from '../src/audio/songs/data.js';                       /* the songs' notes and beats, for a game that moves to its song */
 
 /* ---------- 4. A round: scores, moments, the results stage, the picture library ---------- */
-export { scores, fxState, POP_FONT, POP, popText, popLook, drawScorePop, Juice, clamp, lerp } from '../src/games/common.js';
+export { scores, fxState, POP_FONT, POP, popText, popLook, drawScorePop, Juice, clamp, lerp, spreadOut } from '../src/games/common.js';
 export { rgbOf } from '../src/games/pop-party-scene.js';                       /* a palette colour as [r, g, b] */
 export { BURST_SECS } from '../src/games/round-end.js';                        /* how long the end-of-round burst lasts */
 export { MOMENT, momentLife, cleanMoment, MomentRun, momentStamp, MomentSlot } from '../src/games/moments.js';
