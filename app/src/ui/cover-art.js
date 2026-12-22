@@ -9,7 +9,7 @@ import { poster } from './posters.js';
 import { aiOn, pic, drawPic, drawRecoloured, drawTinted } from './art-slots.js';
 import { drawTheme, themeOn } from './themes.js';
 import { drawSun } from '../games/assets/props.js';
-import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, SPRING_TREES as SH_TREES } from '../games/save-the-harvest/game.js';
+import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, SPRING_TREES as SH_TREES, plantedTree as SH_PLANTED } from '../games/save-the-harvest/game.js';
 import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../games/big-swing/ballfield.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { drawLook, objectColours } from '../games/balloon-look.js';
@@ -339,12 +339,12 @@ export const ART = {
     const s = Math.max(W / SH_W, H / SH_H), ox = (W - SH_W * s) / 2, oy = (H - SH_H * s) / 2;
     c.save(); c.translate(ox, oy); c.scale(s, s);
     c.save(); c.translate(150, 110); drawSun(c, 44, { spin: 0 }); c.restore();
-    if (aiOn('tree-green')){ c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(SH_TREE[0], 650, 200, 28, 0, 0, TAU); c.fill(); drawPic(c, 'tree-green', SH_TREE[0], 503, 700, { w: 500 }); }
+    if (aiOn('tree-green'))SH_PLANTED(c);
     const fruit = (x, y, sz, rot = 0) => { if (!(aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, sz, { rot }))) assets.draw(c, 'apple', x, y, sz, { rotate: rot }); };
     for (const [x, y, r] of [[470, 300, -0.2], [600, 250, 0.2], [660, 360, 0.1], [520, 410, -0.1], [420, 380, 0.3]]) fruit(x, y, 54, r);
     if (aiOn('basket-back') && aiOn('basket-front')){
       c.save(); c.translate(SH_BASKET[0], SH_BASKET[1]);
-      c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 78, 120, 16, 0, 0, TAU); c.fill();
+      c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 66, 105, 12, 0, 0, TAU); c.fill();
       drawPic(c, 'basket-back', 0, -28, 60, { w: 232 });
       fruit(-50, -40, 56, -0.3); fruit(10, -50, 56, 0.2); fruit(60, -36, 56, 0.4);
       drawPic(c, 'basket-front', 0, 22, 92, { w: 232 });

@@ -49,7 +49,9 @@ export default {
 
 /* the world is drawn 1280 by 720 and scaled to fit */
 export const VW = 1280, VH = 720;
-export const TREE = [560, 450], BASKET = [1010, 560];
+export const TREE = [560, 450], BASKET = [1010, 616];
+/* where the trunk meets the front grass */
+const FOOT = 678;
 /* the Spring theme's far trees here ([x, h, sink, flip], see ui/themes.js): clear of the big tree, the move card and the goal bar */
 export const SPRING_TREES = [[0.025, 0.13, 0.035, false], [0.7, 0.11, 0.04, true], [0.765, 0.16, 0.03, false], [0.835, 0.1, 0.045, true]];
 const RAVEN = [[1200, 120], [1100, 165], [1000, 125], [900, 185], [820, 150], [760, 205], [690, 235]];     /* 0 .. RAVEN_STEPS: the last is the tree */
@@ -57,10 +59,17 @@ const RAVEN = [[1200, 120], [1100, 165], [1000, 125], [900, 185], [820, 150], [7
 const SLOTS = {
   apple: [[-110, -125], [-20, -165], [80, -135], [140, -70]],
   pear: [[-150, -30], [-60, -70], [40, -45], [120, 10]],
-  berry: [[-190, 165], [-110, 180], [110, 170], [200, 165]]
+  berry: [[-190, 215], [-110, 228], [110, 226], [200, 215]]
 };
 const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+/* the painted tree with its crown over where the fruit hangs; its long trunk is cut to a rounded foot, so it stands on the front grass (the cover draws it too) */
+export function plantedTree(c){
+  c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(TREE[0], FOOT, 150, 15, 0, 0, 7); c.fill();
+  c.save(); c.beginPath(); c.rect(0, 0, VW, FOOT - 4); c.ellipse(TREE[0], FOOT - 4, 60, 9, 0, 0, 7); c.clip();
+  drawPic(c, 'tree-green', TREE[0], 503, 700, { w: 500 }); c.restore();
+}
 
 class SaveTheHarvest {
   constructor(players){
@@ -231,12 +240,9 @@ class SaveTheHarvest {
     c.strokeStyle = alpha('earth.snow', 0.5); c.lineWidth = 4; c.setLineDash([4, 12]); c.lineCap = 'round'; c.beginPath();
     RAVEN.forEach((p, i) => i ? c.lineTo(p[0], p[1] + 34) : c.moveTo(p[0], p[1] + 34)); c.stroke(); c.setLineDash([]);
     for (let i = 0; i < RAVEN.length - 1; i++){ c.fillStyle = alpha('earth.snow', 0.7); c.beginPath(); c.ellipse(RAVEN[i][0], RAVEN[i][1] + 34, 20, 9, 0, 0, 7); c.fill(); }
-    /* the tree: the painted bushy green tree (the owner's pick from the style set), its crown over where the fruit hangs and its trunk running off
-       the bottom; or the drawn one */
-    if (aiOn('tree-green')){
-      c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(TREE[0], 650, 200, 28, 0, 0, 7); c.fill();
-      drawPic(c, 'tree-green', TREE[0], 503, 700, { w: 500 });
-    } else {
+    /* the tree: the painted bushy green tree (the owner's pick from the style set); or the drawn one */
+    if (aiOn('tree-green')) plantedTree(c);
+    else {
     c.fillStyle = color('fur.brown'); c.beginPath();
     c.moveTo(TREE[0] - 34, 640); c.quadraticCurveTo(TREE[0] - 18, 540, TREE[0] - 24, TREE[1]); c.lineTo(TREE[0] + 26, TREE[1]); c.quadraticCurveTo(TREE[0] + 22, 540, TREE[0] + 40, 640); c.closePath(); c.fill();
     for (const [dx, dy, r, col] of [[-120, -60, 120, LEAF_SHADE], [130, -60, 115, LEAF], [0, -130, 125, LEAF], [-10, -10, 130, LEAF], [-150, 40, 90, LEAF_SHADE], [150, 40, 92, LEAF_SHADE]]){
@@ -270,7 +276,7 @@ class SaveTheHarvest {
     /* the basket, with what's in it: the painted wicker basket (Apple Catch's back and front, the fruit between them) when the art is on */
     c.save(); c.translate(BASKET[0], BASKET[1]);
     const wicker = aiOn('basket-back') && aiOn('basket-front');
-    if (wicker){ c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 78, 120, 16, 0, 0, 7); c.fill(); drawPic(c, 'basket-back', 0, -28, 60, { w: 232 }); }
+    if (wicker){ c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 66, 105, 12, 0, 0, 7); c.fill(); drawPic(c, 'basket-back', 0, -28, 60, { w: 232 }); }
     else { c.fillStyle = color('earth.clay'); c.beginPath(); c.moveTo(-90, -20); c.lineTo(-70, 60); c.quadraticCurveTo(0, 80, 70, 60); c.lineTo(90, -20); c.closePath(); c.fill(); }
     let n = 0;
     for (const k of ['apple', 'pear', 'berry']) for (let i = 0; i < this.picked[k]; i++){ this._emoji(c, KINDS[k].e, -62 + (n % 6) * 25, -38 - Math.floor(n / 6) * 20 - (n % 2) * 6, 38); n++; }
