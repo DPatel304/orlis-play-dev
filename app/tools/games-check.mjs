@@ -101,9 +101,13 @@ if (sh){
    (never below 1, so a faster machine does not make the check stricter). A game slower than its fellows by slowerFactor still fails.) */
 const both = rows.filter(r => r.b && r.t.ok && r.b.ok && r.b.ms > 0).map(r => r.t.ms / r.b.ms).sort((a, b) => a - b);
 const machine = both.length ? Math.max(1, both[Math.floor(both.length / 2)]) : 1;
+/* (a game that was flat on main and is 3D now cannot be as quick as its flat self on a machine with no graphics card: the ones named in the
+   budget's newIn3D are judged against the 3D game named there, by the same factor. The owner said yes for these two only, 2026-12-22.) */
+const like = rows.find(r => r.b?.ok && r.t.id === budget.newIn3D?.like)?.b.ms || 0;
 for (const r of rows){
   if (!r.b || !r.t.ok || !r.b.ok) continue;
-  if (r.t.ms > r.b.ms * machine * budget.slowerFactor + budget.slowerMs) problems.push(`**${r.t.name}** got much slower to start and play: ${(r.b.ms / 1000).toFixed(1)} s on main, ${(r.t.ms / 1000).toFixed(1)} s now${machine > 1.05 ? ` (this run's machine was ${machine.toFixed(1)}x slower than main's for every game)` : ''}.`);
+  const was = budget.newIn3D?.games.includes(r.t.id) ? Math.max(r.b.ms, like) : r.b.ms;
+  if (r.t.ms > was * machine * budget.slowerFactor + budget.slowerMs) problems.push(`**${r.t.name}** got much slower to start and play: ${(r.b.ms / 1000).toFixed(1)} s on main, ${(r.t.ms / 1000).toFixed(1)} s now${machine > 1.05 ? ` (this run's machine was ${machine.toFixed(1)}x slower than main's for every game)` : ''}.`);
 }
 
 /* the summary */

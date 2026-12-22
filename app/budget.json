@@ -5,5 +5,6 @@
  "biggestFileMB": 3,
  "growthPercent": 15,
  "slowerFactor": 1.6,
- "slowerMs": 6000
+ "slowerMs": 6000,
+ "newIn3D": { "games": ["snowman-rescue", "cubo-board"], "like": "tumble-town" }
 }

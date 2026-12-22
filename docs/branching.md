@@ -42,6 +42,8 @@ from the cache). `app/tools/games-check.mjs` then judges:
   before calling it done** (`git fetch origin pictures/pr-<n>`). Only then: no tokens are spent on other PRs.
 - **Performance budget** (`app/budget.json`): app size, biggest code file, biggest file, growth in one PR, and a game
   that takes much longer to start and play than on main. Raising a limit is a deliberate change, said in the PR.
+  `newIn3D` names games that went from flat to 3D: they are judged against another 3D game, not their flat selves (the owner, 2026-12-22, for
+  Snowman Rescue and Cubo's Board Game only; ask him before adding one, and take these out once main has them in 3D).
 - **Nightly:** each night (08:00 UTC) it plays every game for 15 s on main, and opens or adds to an issue labelled
   `nightly` if anything is wrong. Actions > Games and Home > Run workflow does the same at any time.
 Try it locally from `app/`: `npm run check:games` (pictures in `.games-check/`).
