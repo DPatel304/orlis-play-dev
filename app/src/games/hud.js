@@ -7,7 +7,7 @@
    Docks (a game chooses what goes in; each has a cap):
      goal    (19,3,1,5)   one plain bar on the right side, standing up (0162)    hud().goal    0..1, or { fill, journey }
      corner  (1,0,6,4)    score pills (2 to a row), then chips and bars         hud().corner  [{ icon, value } | { icon, fill, color }]
-     top     (13,1,6,3)   up to three badges, or one portrait with a notice    hud().top     { badges: [{ icon, value }] } | { portrait, pose, notice }
+     top     (13,1,7,3)   up to three badges (ending under the clock, col 19), or one portrait with a notice    hud().top     { badges: [{ icon, value }] } | { portrait, pose, notice }
      left    (0,4,1,3)    one tall meter                                         hud().left    { icon, fill, color }
      right   (19,3,1,5)   one tall meter, in the goal bar's spot (18,3,1,5 beside it when a game has both)   hud().right   { icon, fill, color }
      bottom  (5,10,10,1)  one wide bar, or the players' faces                    hud().bottom  { icon, fill, color } | { faces: true }
@@ -17,7 +17,7 @@
    scoreText (optional, per player): the words to print on a pill instead of the number (Rocket Race: miles with commas, 238,900); score stays the number, and a pill with
    text does not bounce when it changes (an odometer that counts all the time would bounce all the time). A pill that is too wide for its place sets its number smaller.
    Six piece types only: score pill, chip, bar, meter, badge, portrait-with-notice. Icons are painted library icons (assets/icons.js) named by id.
-   Dock pieces dim to 70% after 3 s without a change and come back when they change; anchors never dim. */
+   Dock pieces dim to 70% after 3 s without a change and come back when they change; anchors and the players' faces never dim. */
 import { slot, block, gridOf, SLOTS } from './grid.js';
 import { drawLog } from '../ui/draw-log.js';
 import { portrait, paintedLight } from '../ui/avatar-art.js';
@@ -201,7 +201,7 @@ export function hudZones(W, H, spec = null){
     badge: z(14, 9, 5, 1),        /* the game's one badge, bottom right */
   };
   if (spec){
-    if (spec.top) out.topright = z(13, 1, 6, 3);
+    if (spec.top) out.topright = z(13, 1, 7, 3);
     if (spec.left) out.left = z(0, 4, 1, 3);
     if (spec.goal != null && spec.goal !== false) out.goal = z(...SLOTS.goal);   /* the goal bar, on the right side (0162) */
     if (spec.right) out.right = spec.goal != null && spec.goal !== false ? z(18, 3, 1, 5) : z(...SLOTS.goal);
@@ -392,7 +392,7 @@ export function clockPill(c, W, H, secsLeft, total = 0, soft = false, night = fa
 /* the dock cells: [column, row, columns wide, rows tall] (the fixed anchors are in grid.js SLOTS too) */
 export const DOCKS = {
   clock: SLOTS.clock, goal: SLOTS.goal, words: SLOTS.words, card: SLOTS.card,
-  corner: [1, 0, 6, 4], top: [13, 1, 6, 3],   /* (the top dock starts a row down: the clock is above it) */
+  corner: [1, 0, 6, 4], top: [13, 1, 7, 3],   /* (the top dock starts a row down: the clock is above it) */
   left: [0, 4, 1, 3], right: SLOTS.goal, beside: [18, 3, 1, 5], bottom: [5, 10, 10, 1], badge: SLOTS.badge,
 };
 /* what each dock holds, at most */
@@ -440,7 +440,7 @@ export function layoutDocks(W, H, spec, env = {}){
     const talk = !!t.notice;
     out.push({ key: 'top', kind: 'portrait', ...t, rect: talk ? at(W, H, 'top', 3, 0, 3, 3) : at(W, H, 'top', 4, 0, 2, 2) });
     if (talk) out.push({ key: 'notice', kind: 'notice', text: t.notice, rect: at(W, H, 'top', 0, 0, 3, 1) });
-  } else if (t && t.badges) t.badges.slice(0, CAPS.badges).forEach((b, i) => out.push({ key: 'tb' + i, kind: 'chip', ...b, rect: at(W, H, 'top', 6 - (i + 1) * 2, 0, 2, 1) }));
+  } else if (t && t.badges) t.badges.slice(0, CAPS.badges).forEach((b, i) => out.push({ key: 'tb' + i, kind: 'chip', ...b, rect: at(W, H, 'top', 7 - (i + 1) * 2, 0, 2, 1)   /* (they end where the clock and the meter do) */ }));
   for (const side of ['left', 'right']) if (s[side]) out.push({ key: side, kind: 'meter', ...s[side], rect: at(W, H, side === 'right' && s.goal != null && s.goal !== false ? 'beside' : side) });   /* (a game with a goal and a right meter: the meter stands beside the goal bar) */
   if (s.bottom){
     if (s.bottom.faces) ids.forEach((id, i) => out.push({ key: 'bf' + id, kind: 'face', player: id, rect: at(W, H, 'bottom', 3 + i * 1.5, 0, 1, 1) }));
@@ -481,7 +481,7 @@ export function drawShellHud(c, W, H, spec, env = {}){
       sayBubble(c, W, H, { icon: p.icon, text: p.text, t: p.t, until: p.until, row: p.row }); continue; }
     const sig = p.kind === 'score' ? (p.text != null ? p.text : p.value) : p.kind === 'health' ? Math.round((p.fill || 0) * 50) + ':' + (p.out ? 1 : 0) : p.kind === 'bar' || p.kind === 'meter' || p.kind === 'goal' ? Math.round((p.fill || 0) * 50) : p.kind === 'chip' || p.kind === 'badge' ? p.value : p.kind === 'portrait' || p.kind === 'notice' ? (p.notice || p.text || '') : '';
     const st = pieceState(p.key, sig, now, typeof p.value === 'number' && p.text == null ? p.value : null), bump = p.bump != null ? Math.max(p.bump, st.bump) : st.bump, r = p.rect;
-    c.save(); c.globalAlpha *= p.kind === 'portrait' || p.kind === 'notice' || p.kind === 'health' ? 1 : st.alpha;   /* (the health bars never dim: they are what the game is about) */
+    c.save(); c.globalAlpha *= p.kind === 'score' || p.kind === 'face' || p.kind === 'portrait' || p.kind === 'notice' || p.kind === 'health' ? 1 : st.alpha;   /* (the faces never dim: a faded face means the camera can't see that child, 0215) */
     switch (p.kind){
       case 'score': scorePill(c, r.x, r.y, r.h, env.colors ? env.colors[p.player] : pal('fav.sky'), p.text != null ? p.text : p.value == null ? 0 : p.value, bump, { look: env.lookOf ? env.lookOf(p.player) : null }, { style: p.style, present: env.present ? env.present(p.player) : true, maxW: r.w }); break;
       case 'health': healthPill(c, r.x, r.y, r.h, r.w, env.colors ? env.colors[p.player] : pal('fav.sky'), p, { look: env.lookOf ? env.lookOf(p.player) : null }, { present: env.present ? env.present(p.player) : true }); break;

@@ -2158,11 +2158,12 @@ class LastKnownPosition {
   pausable(){ return false; }
   /* The opening, the ending and the other scenes, and the demo: people watch there, so a quiet minute is not "gone". */
   cutscene(){ return !!(this.scene || (this.out && this.out.scene) || this.inIntro || this.demo); }
-  /* The team's level and XP, clear of Nova's window (which always has the top left): the level (and a badge for each level up
+  /* The children's faces top left, stepping aside while Nova's window is there; the team's level and XP clear of it: the level (and a badge for each level up
      waiting to be picked) top right, the XP filling a meter down the left edge. (Nothing while the intro or a demo plays.) */
   hud(){
     const show = !this.demo && !this.inIntro && !this.noHud, out = { score: pose.players.map(() => this.crystals), showLives: false, hideScore: true, hideClock: true };
     if (show){
+      if (this.captain.show < 0.02) out.scoreStyle = 'faces';
       const badges = [{ icon: '\u2B50', value: this.lvl }];
       if (this.pending > 0) badges.push({ icon: '\u2728', value: this.pending });
       out.top = { badges };

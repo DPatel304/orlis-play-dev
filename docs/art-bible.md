@@ -41,14 +41,14 @@ and this page is brought into line.
 
 ```
  +---------------------------------------------------------------+
- | score chips          (words, first secs)              clock   |  top 22%: the shell's. Nothing to touch here.
+ | faces                                                 clock   |  top 22%: the shell's. Nothing to touch here.
  |                                                               |
  |   sun / one cloud                                             |
  |          .  .  things to touch move here  .  .                |  20% to 85% down, 8% to 92% across
  | move     .  .  (the open middle)          .  .                |
- | card     .  .                             .  .                |  move card, bottom left, first 8 s only
- |  (8 s)                                                        |
- | scenery at the edges     Cubo figures stand here      badge   |  bottom strip: the players' and the shell's
+ | card     .  .                             .  .        meter   |  move card left middle, meter right middle
+ |                                                               |
+ | scenery at the edges     Cubo figures stand here              |  bottom strip: the players' and the shell's
  +---------------------------------------------------------------+
 ```
 

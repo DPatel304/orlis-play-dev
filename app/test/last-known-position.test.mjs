@@ -312,6 +312,8 @@ test("the level and XP sit clear of Nova's window: top right and the left edge, 
   const { novaBox } = await import('../src/games/last-known-position/captain.js');
   const inst = quiet();
   inst.pending = 2;
+  inst.captain.show = 0; assert.equal(inst.hud().scoreStyle, 'faces', 'the faces have the corner while Nova is away');
+  inst.captain.show = 1;   /* (Nova talking: her window is up) */
   const spec = inst.hud();
   assert.equal(spec.corner, undefined); assert.equal(spec.panel, undefined);
   assert.equal(spec.top.badges.length, 2, 'the level, and the level-ups waiting');

@@ -11,6 +11,31 @@ A game never places or sizes a HUD piece. It answers `hud()` with what it wants 
 changes and dims what has been still. Code: `grid.js` (the cells and the anchors), `hud.js` (the pieces, the docks, `layoutDocks`,
 `drawShellHud`, `hudZones`), `figure.js` (the move card and when it tucks away), `assets/icons.js` (the painted icons).
 
+## The rules in short (the owner's audit, 2026-12-22, decision 0215)
+
+The same in every game, always:
+
+1. **Faces top left.** Every child playing has their face there, in player order, from GO to the end. They never dim: a grey face means the camera can't see that child.
+2. **Clock top right.** A game with no clock leaves the place empty.
+3. **Move card on the left, in the middle.** It comes for a new move and tucks away by itself.
+4. **One main meter on the right, in the middle, standing up:** the goal, the way to the finish, or the thing to watch (the sun in Snowman Rescue).
+5. **No words and no score numbers in play** (0210, 0088). A child alone keeps their number.
+6. **The shell draws the HUD, the game never does:** no bars, tracks, score cards or camera windows of its own along the edges.
+
+What a game type may add, and only if the game needs it:
+
+| Extra | Where | For | Today |
+|---|---|---|---|
+| A second meter | left edge (`left`) | a danger or a level beside the goal | Save the Harvest's raven, Last Known Position's XP |
+| One team count | under the clock (`top.badges`) | games that count one thing together | Sky Painter's pictures, Stack It High's tallest tower, Last Known Position's level |
+| The count is the game | big, top middle | keep-up games | Keep It Up |
+| A child's own things | at that child's feet, small | hearts, steps, eggs | Paint Plane, Toy Works, Cubo's Board Game (whose turn it is) |
+| Turns left | a small card, bottom left | games played in turns | Big Swing |
+| A guide's window | top left, only while the guide talks; the faces step aside for it | story games | Last Known Position's Nova |
+
+By game type: **timed** games have the faces, the clock and at most the meter; **race and flight** games the faces and the meter as the way to the finish; **story, board and
+turn** games the faces and no clock. `test/hud-docks.test.mjs` checks every game on Home against these. The rest of this page is the detail.
+
 ## The grid
 
 One invisible table over the whole screen: **20 columns by 11 rows of square cells** (`grid.js`). The cells are sized to fit
@@ -50,7 +75,7 @@ A game may give an anchor back (no clock) but never move it. Anchors never dim.
 |---|---|---|---|
 | Goal | 19, 3, 1, 5 | one plain bar standing up on the right side, in the middle, filling with gold from the bottom (0162); a game's own kind where it makes sense (Rapid Riders: `goal: { fill, journey: 'raft' }`) | `goal: 0..1` |
 | Corner | 1, 0, 6, 4 | score pills, two to a row (one row for 1 to 2 players, two rows for 3 to 4), then chips (two to a row) and bars (a row each) in the rows left of the four | `score` (the shell draws the pills), `corner: [...]` |
-| Top right | 13, 1, 6, 3 (a row down: the clock is above it) | up to three badges, or one portrait with a notice (3 x 3 while it talks, 2 x 2 when quiet) | `top: { badges: [...] }` or `top: { portrait, pose, notice }` |
+| Top right | 13, 1, 7, 3 (a row down: the clock is above it, and badges end where it does) | up to three badges, or one portrait with a notice (3 x 3 while it talks, 2 x 2 when quiet) | `top: { badges: [...] }` or `top: { portrait, pose, notice }` |
 | Left rail, right rail | 0, 4, 1, 3 and 19, 3, 1, 5 (the goal bar's spot; 18, 3, 1, 5 beside it when a game has a goal too) | one tall meter each | `left`, `right`: `{ icon, fill, color }` |
 | Bottom rail | 5, 10, 10, 1 | one wide bar, or the players' faces | `bottom: { icon, fill, color }` or `{ faces: true }` |
 | Badge | 14, 9, 5, 1 | one badge, right-aligned, as wide as its contents | `badge: { icon, value, bump }` |
@@ -84,12 +109,12 @@ painted icons. No second tone, no emoji.
 |---|---|---|
 | Score pill (`scorePill`) | paper pill, the child's **avatar face** (their own character; a guest is Cubo) in a tile ringed in their player colour, and the number. Greys out while the camera cannot see them. | a player's score; the shell draws these, first |
 | Chip (`chip`) | paper pill, a painted icon and a number | crystals, gold, lives |
-| Bar (`statusBar`) | paper pill, a painted icon and a filling track (`BAR_COLORS`: gold, rose, indigo) | XP, health, team progress |
+| Bar (`statusBar`) | paper pill, a painted icon and a filling track (`BAR_COLORS`: gold, rose, indigo) | health, team progress (a game on Home uses a meter instead: rules 4 and the second meter) |
 | Meter (`meter`) | the bar stood on its end | a side rail |
 | Badge (`badge`) | paper pill, a painted icon and a word or number | one streak, lives or combo |
 | Portrait with notice (`noticePortrait`) | a character on a paper card, with a short words pill beside it while it talks | a guide character (the top-right dock) |
 
-Dock pieces **dim to 70% after 3 s without a change** and come back (with a bounce for a number going up) when they change. The anchors never dim.
+Dock pieces **dim to 70% after 3 s without a change** and come back (with a bounce for a number going up) when they change. The anchors and the players' faces never dim.
 
 ## Icons
 
@@ -142,10 +167,8 @@ a test checks the skill still lists every move card.
 
 ## Where the standard stops
 
-- Last Known Position (a story game) uses the corner for the team's level and XP (`hud().panel`, with old emoji icons the shell turns into
-  library icons), but has its own boss health, floor pips, Nova and a lesson card, which count as its own world; it is not moved onto the docks
+- Last Known Position (a story game) has its own boss health, floor pips, Nova and a lesson card, which count as its own world; it is not moved onto the docks
   yet (the owner may delete it).
-- Sky Painter hides its score (it counts painted cells) and shows the sky painted as its goal.
 - The pad lab (`labs/pad-lab.js`) is a test fixture, not in any list (0119): it asks for hint words only.
 
 ## Loosening it

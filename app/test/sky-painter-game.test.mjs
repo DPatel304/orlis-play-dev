@@ -60,11 +60,11 @@ test('the move card at the start is the scrub card (both hands washing), then it
   g.t = 9; assert.equal(g.card(), null);
 });
 
-test('one team number: the badge shows the pictures uncovered, the pills are hidden, the results have no per-player number', () => {
+test('one team number: the badge shows the pictures uncovered, the pills are faces only, the results have no per-player number', () => {
   players(2);
   const g = skyPainter.create(2);
   const h = g.hud();
-  assert.equal(h.hideScore, true); assert.deepEqual(h.top, { badges: [{ icon: 'star', value: 0 }] }); assert.equal(h.badge, undefined, 'not bottom right, where a child\'s Cubo stands');
+  assert.equal(h.scoreStyle, 'faces'); assert.deepEqual(h.top, { badges: [{ icon: 'star', value: 0 }] }); assert.equal(h.badge, undefined, 'not bottom right, where a child\'s Cubo stands');
   assert.equal(skyPainter.unit, 'pictures'); assert.deepEqual(skyPainter.done, ['pictures', 'uncovered']);
   g.done = 3;
   assert.equal(g.hud().top.badges[0].value, 3); assert.equal(g.teamTotal(), 3); assert.equal(g.value(), 3);

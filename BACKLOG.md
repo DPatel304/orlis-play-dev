@@ -252,6 +252,7 @@ The plan for creating (decided):
   to install it; an owner's invites page (taken out of Settings).
 
 ## Later
+- **Snowman Rescue: on hold** (the owner, 2026-12-22, after the six changes: "this game looks busy and confusing to me to be honest. I think I'll have to hold on this one and come back to it"). When it comes back: fewer things on the screen at once (18 spaces, eight kinds of piece, a die, two choices, a basket and a meter) and a simpler goal to read. Nothing changes in it until he says so.
 - **Ninja Course: a fuller level and a faster run** (the owner, 2026-12-22: "I want to eventually fill up the level a bit more and speed up the running speed", instead of zooming in; 0213).
 - **From the dev-process review (the owner, 2026-12-19: "Backlog the rest"; the full write-up is the "Orlis game dev: ranked improvements" doc).**
   Items 4 (taste log, `docs/owner-taste.md`), 6 (lighter start, `app/tools/README.md`) and 3 (family sessions, `docs/playtest/family-sessions.md`) were built; these wait:

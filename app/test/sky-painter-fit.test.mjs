@@ -236,7 +236,7 @@ test('what a child sees: one team number, the pictures uncovered (no per-player 
   assert.equal(skyPainter.unit, 'pictures');
   assert.deepEqual(skyPainter.done, ['pictures', 'uncovered']);
   assert.deepEqual(g.hud().top.badges, [{ icon: 'star', value: 1 }], 'and the pictures so far are on screen, as one team number');
-  assert.equal(g.hud().hideScore, true, 'no per-player pills');
+  assert.equal(g.hud().scoreStyle, 'faces', 'faces, no per-player numbers');
   assert.equal(g.winner(), -1, 'nobody beats anybody');
   assert.match(skyPainter.create(1).summary(1), /scrubbing/);
 });

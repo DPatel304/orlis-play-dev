@@ -7,7 +7,7 @@
    after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
-import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, portrait, crew, drawPic } from '../../../kit/index.js';
+import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, crew, drawPic } from '../../../kit/index.js';
 import { makeBoard, Rules, elev } from './board.js';
 import { View25D } from './view25d.js';
 
@@ -258,7 +258,7 @@ export class CuboBoard {
   resultsView(on){ this.hidePlayers = !!on; }
   card(){ return this.t < (this.cardUntil || 0) ? (this.phase === 'fork' ? 'lean' : 'jump') : null; }
   howTo(){ return { move: 'jump', text: 'Jump to roll, lean to choose', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to choose!' }] }; }
-  hud(){ return { hideScore: true, showLives: false, words: null, hideClock: true }; }
+  hud(){ return { score: Array.from({ length: MAX_PLAYERS }, (_, s) => this.r.eggs[s] || 0), scoreStyle: 'faces', showLives: false, words: null, hideClock: true }; }
   tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.eggs[s], color: PLAYER_COLORS[s] })); }
   winner(){ if (this.seats.length < 2) return null; const w = this.r.winners(); return w.length === 1 ? w[0] : -1; }
   value(){ return this.seats.reduce((a, s) => a + this.r.eggs[s], 0); }
@@ -289,36 +289,25 @@ export class CuboBoard {
   }
   _drawFront(c, W, H, t){
     const u = H / 1080;
-    this._corners(c, W, H);
+    this._eggs(c, u);
     if (OPENING.includes(this.phase) || this.phase === 'first') this._drawOpening(c, W, H, t);
     if (this.phase === 'roll'){
-      this._words(c, this.keysUsed ? 'Space to roll, arrows to move' : 'Jump to roll!', W / 2, H * 0.13, (this.keysUsed ? 72 : 92) * u);
       for (const s of [this.mover].filter(x => x >= 0)){ const [x, y] = this._screenOf(s), n = this.rolled[s] != null ? this.rolled[s] : 1 + Math.floor(t * 12 + s * 3) % 6; die(c, x, y - 60 * u, (this.rolled[s] != null ? 104 : 84) * u, n, PLAYER_COLORS[s], this.rolled[s] == null ? Math.sin(t * 9 + s) * 0.3 : -0.1); }
     }
     if ((this.phase === 'hop' || this.phase === 'fork' || this.phase === 'pause') && this.mover >= 0 && this.left > 0){ const [x, y] = this._screenOf(this.mover); die(c, x, y - 60 * u, 76 * u, this.left, PLAYER_COLORS[this.mover], -0.1); }
     if (this.phase === 'fork'){
       const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
-      this._words(c, 'Lean to choose!', W / 2, H * 0.14, 88 * u);
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
     }
     if (this.got && t - this.got.at < 1.4){ const [x, y] = this._screenOf(this.got.seat), k = (t - this.got.at) / 1.4;
       c.save(); c.globalAlpha = 1 - ease(Math.max(0, k * 2 - 1)); egg(c, x, y - 80 * u - k * 70 * u, 34 * u, 0); c.restore(); }
-    if (this.phase === 'back') this._words(c, 'Eggs for everyone!', W / 2, H * 0.14, 88 * u);
-    if (this.phase === 'end') this._words(c, 'The last turn is done!', W / 2, H * 0.14, 88 * u);
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
-    if (this.phase === 'roll' && this.r.lastTurn) this._words(c, 'Last turn!', W / 2, H * 0.24, 60 * u, color('touch.sunflower'));
   }
-  /* each child's corner: their face and their eggs (a basketful, no numbers, 0088) */
-  _corners(c, W, H){
-    const u = H / 1080, pos = [[0.075, 0.1], [0.925, 0.1], [0.075, 0.9], [0.925, 0.9]];   /* (these are the players' badges here: the shell's own are off, they sat on these cards, 2026-12-21) */
-    for (const s of this.seats){ const [px, py] = pos[s] || pos[0], x = W * px, y = H * py, w = W * 0.13, h = H * 0.13, left = px < 0.5;
-      c.save(); c.fillStyle = alpha('earth.snow', 0.92); c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); c.fill();
-      c.lineWidth = (s === this.mover ? 11 : 7) * u; c.strokeStyle = PLAYER_COLORS[s]; c.stroke(); c.restore();
-      portrait(c, left ? x - w * 0.27 : x + w * 0.27, y, h * 0.72, crew.lookOf(s), 0.5);
-      const nf = Math.min(12, this.r.eggs[s]);
-      for (let k = 0; k < nf; k++){ const bx = (left ? x - w * 0.02 : x - w * 0.46) + (k % 4) * h * 0.18 + h * 0.05, by = y - h * 0.22 + Math.floor(k / 4) * h * 0.22;
-        egg(c, bx, by, h * 0.1, k); }
-    }
+  /* the eggs of the child whose turn it is, in a row at their feet (no numbers, 0088; a child's own things sit by their Cubo, 0215) */
+  _eggs(c, u){
+    if (!['roll', 'hop', 'fork', 'pause'].includes(this.phase) || this.mover < 0) return;
+    const n = Math.min(12, this.r.eggs[this.mover]), [X, Z] = this._kidXZ(this.mover), [x, y] = this.view.P(X, Z, elev(X, Z)), gap = 42 * u;
+    for (let k = 0; k < n; k++) egg(c, x + (k % 6 - (Math.min(n, 6) - 1) / 2) * gap, y + (52 + Math.floor(k / 6) * 48) * u, 22 * u, k);
   }
   /* the opening: the title, the Cubos, three rule cards (a picture and a few words each), then who goes first */
   _drawOpening(c, W, H, t){
