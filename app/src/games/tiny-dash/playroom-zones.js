@@ -735,7 +735,7 @@ export function moments(st, c2, P, G){
           const bob = 0.1 * Math.sin(t * 5 + i + j), pu = pop ? pop(o, rel) : 1;
           st.push(rel, () => {
             if (o.k === 'star') put(c2, P, dark ? 'starglow' : 'star', o.x, rel, { y: 0.1 + bob, alpha: a, s: (dark ? 1.0 : 1.15) * pu });
-            else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i + j) % 5, o.x, rel, { y: 0.2 + bob, alpha: a, s: 1.3 * pu });
+            else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i + j) % 5, o.x, rel, { y: 0.2 + bob, alpha: a, s: 0.9 * pu });
           });
         }
       }

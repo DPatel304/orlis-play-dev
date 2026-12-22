@@ -258,7 +258,7 @@ export class CuboBoard {
   resultsView(on){ this.hidePlayers = !!on; }
   card(){ return this.t < (this.cardUntil || 0) ? (this.phase === 'fork' ? 'lean' : 'jump') : null; }
   howTo(){ return { move: 'jump', text: 'Jump to roll, lean to choose', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to choose!' }] }; }
-  hud(){ return { score: null, showLives: false, words: null, hideClock: true }; }
+  hud(){ return { hideScore: true, showLives: false, words: null, hideClock: true }; }
   tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.eggs[s], color: PLAYER_COLORS[s] })); }
   winner(){ if (this.seats.length < 2) return null; const w = this.r.winners(); return w.length === 1 ? w[0] : -1; }
   value(){ return this.seats.reduce((a, s) => a + this.r.eggs[s], 0); }
@@ -310,7 +310,7 @@ export class CuboBoard {
   }
   /* each child's corner: their face and their eggs (a basketful, no numbers, 0088) */
   _corners(c, W, H){
-    const u = H / 1080, pos = [[0.075, 0.175], [0.925, 0.175], [0.075, 0.9], [0.925, 0.9]];   /* (the top two under the player badges: they sat on top of them until the playtest, 2026-12-16) */
+    const u = H / 1080, pos = [[0.075, 0.1], [0.925, 0.1], [0.075, 0.9], [0.925, 0.9]];   /* (these are the players' badges here: the shell's own are off, they sat on these cards, 2026-12-21) */
     for (const s of this.seats){ const [px, py] = pos[s] || pos[0], x = W * px, y = H * py, w = W * 0.13, h = H * 0.13, left = px < 0.5;
       c.save(); c.fillStyle = alpha('earth.snow', 0.92); c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h * 0.3); c.fill();
       c.lineWidth = (s === this.mover ? 11 : 7) * u; c.strokeStyle = PLAYER_COLORS[s]; c.stroke(); c.restore();

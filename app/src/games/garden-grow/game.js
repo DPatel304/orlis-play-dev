@@ -63,6 +63,9 @@ export const PETALS = ['touch.cherry', 'touch.sunflower', 'touch.grape', 'touch.
 export const GOAL = [20, 34, 46, 56];
 export const goalFor = (n) => GOAL[clamp(n || 1, 1, MAX_PLAYERS) - 1];
 
+/* the far trees ([x, h, sink, flip], ui/themes.js): Spring's own, without the one behind the goal bar */
+const TREES = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.15, 0.04, false], [0.43, 0.12, 0.03, true], [0.59, 0.18, 0.035, false], [0.71, 0.22, 0.03, true], [0.84, 0.16, 0.04, false]];
+
 export default {
   id: 'garden-grow', moods: ['team'], unit: 'flowers', name: 'Garden Grow', stars: 1, accent: color('touch.bubblegum'),
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
@@ -325,7 +328,7 @@ class GardenGrow {
 
   draw(c, W, H){
     const t = this.t, bg = this.bg;
-    if (bg.draw(c, W, H, { t, clouds: false }) === false){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); c.fillStyle = color('meadow.grass'); c.fillRect(0, H * 0.68, W, H * 0.32); }
+    if (bg.draw(c, W, H, { t, clouds: false, trees: TREES }) === false){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); c.fillStyle = color('meadow.grass'); c.fillRect(0, H * 0.68, W, H * 0.32); }
     /* the sun comes up from behind the hills as the children reach */
     if (this.sun > 0.01){
       const y = H * (0.5 - 0.3 * this.sun);
