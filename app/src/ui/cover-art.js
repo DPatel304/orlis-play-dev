@@ -42,6 +42,8 @@ const GENERIC_LOOK = (i) => normalizeLook(GENERIC[i % GENERIC.length]);   /* the
 import { body as charBody } from './avatar-art.js';
 import { coverArt as ppCover } from '../games/paint-plane/game.js';
 import * as PW from '../games/pips-way-home/art.js';
+import { bearCrown } from './pop-bear.js';
+import { drawLayer } from './layered-ground.js';
 import { flower as ggFlower, rainCloud as ggCloud, drop as ggDrop } from './garden.js';
 import { dizzyStars as hhDizzy } from './hedgehog.js';
 import { popBear, goldGlow } from './pop-bear.js';
@@ -227,6 +229,19 @@ export const ART = {
     /* (a burst going up from the pile) */
     for (let i = 0; i < 80; i++){ const a = -Math.PI * (0.15 + r() * 0.7), d = 0.1 + Math.pow(r(), 0.7) * 0.55; leaf(c, W * 0.62 + Math.cos(a) * d * W * 0.5, H * 0.84 + Math.sin(a) * d * H * 1.15, H / (200 + r() * 260), r() * TAU, cols[(i + 2) % cols.length]); }
   },
+  /* Sandcastle Guard: the Crab King nearly at the castle, bucket towers on both sides (the game's own pieces) */
+  'sandcastle-guard': (c, W, H) => {
+    if (!drawTheme(c, W, H, 'summer', { t: 0, strips: false })){ c.fillStyle = color('beach.sand'); c.fillRect(0, 0, W, H); }
+    drawLayer(c, W, H, 'layer-sea', 0.44, 0.17, { wide: 1.6 }); drawLayer(c, W, H, 'layer-sand', 0.66, 0.32, { shift: 0.2, wide: 1.2 });
+    const at = (id, x, y, h, o) => drawPic(c, id, W / 2 + x * H, y * H, h * H, o);      /* (x from the middle, all in shares of the height: the same picture in any shape) */
+    at('crab', -0.36, 0.5, 0.08); at('crab', 0.38, 0.47, 0.07);
+    at('crab', 0, 0.48, 0.24); bearCrown(c, W / 2, 0.38 * H, 0.19 * H);
+    c.fillStyle = color('beach.sea'); c.beginPath(); c.ellipse(W / 2, H * 0.948, H * 0.24, H * 0.042, 0, 0, TAU); c.fill();
+    drawTinted(c, 'sandcastle', color('earth.sand', 'shade'), W / 2, H * 0.806, H * 0.31); at('sandcastle', 0, 0.81, 0.3);
+    for (const x of [-0.137, -0.075, 0.075, 0.137]) at('shell', x, 0.95, 0.052);
+    for (const [x, n] of [[-0.29, 3], [0.29, 2]]) for (let k = 0; k < n; k++) at('bucket', x, 0.895 - k * 0.085, 0.13);
+    at('star', -0.25, 0.3, 0.1, { rot: 0.2 }); at('star', 0.24, 0.26, 0.1, { rot: -0.2 });
+  },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {
     if (!drawTheme(c, W, H, 'blossom', { t: 0, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
@@ -367,7 +382,7 @@ const CLOSE = {
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
   'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
-  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7]
+  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9]
 };
 export const closeOf = (id) => (ART[id] && CLOSE[id]) || null;
 /* a pop-out pose given on the whole cover, moved to where that spot is on the close-up (x, y as fractions of the tile, scale grown with the art) */
