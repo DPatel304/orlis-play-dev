@@ -520,7 +520,8 @@ class LostAlienShip {
     for (const i of this.present) pump(c, this.pumps[i].x * W, base, u, ease(this.pumps[i].p), hint);
   }
   _drawAntenna(c, W, H, t, s, snap){
-    const u = H / 1080, sx = W * 0.5, sy = H * 0.31, sw = Math.min(1100 * u, W * 0.62), sh = 500 * u, wb = H * WALL_BASE, homes = this.homes;
+    const u = H / 1080, sx = W * 0.5, sy = H * 0.355, sw = Math.min(1100 * u, W * 0.62), sh = 430 * u,     /* (under the badges) */
+      wb = H * WALL_BASE, homes = this.homes;
     const home = Math.min(s.home, homes.length - 1), target = homes[home];
     const hx = sx + target * sw * 0.4, hy = sy - 90 * u + (home % 2) * 40 * u;
     const shown = snap ? s.aim : (this.shown ?? this.aim), on = Math.abs(shown - target) < AIM_WINDOW ? 1 : 0;
@@ -537,7 +538,7 @@ class LostAlienShip {
     c.translate(dx, dy); c.scale(k, k); dish(c, 0, 0, u, tilt);
     c.restore();
     const z = this.zibPose, bob = Math.sin(t * 2.2) * 8 * u;
-    zib(c, sx - sw / 2 - 40 * u, sy + sh / 2 - 20 * u + bob, 110 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: Math.sign(target) * 0.8, t, tilt: 0.1 * Math.sign(target) });
+    zib(c, sx - sw / 2 + 110 * u, sy + sh / 2 - 20 * u + bob, 110 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: Math.sign(target) * 0.8, t, tilt: 0.1 * Math.sign(target) });
     /* the hint: the curved arrow, the way to lean, when home has not been found for a while (over the screen's foot, above the children's heads) */
     if (!snap && !done){
       const waited = this.roomT - Math.max(this.lastGain, this.locked + 1);
