@@ -168,14 +168,14 @@ test('a time limit (the playtest, 2026-12-11: one game of four was still going a
   until(g, () => g.over, WIN_SECS + 1); assert.equal(g.over, true, 'then the game ends as a win does');
 });
 
-test("the move card never covers the ring: every space and its piece stay right of the card, and the ring's right end stays put", () => {
+test('the move card (left) and the sun meter (right) never cover the ring: every space and its piece stay between them', () => {
   for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768], [800, 600], [2560, 1080]]){
-    const B = boardOf(w, h), card = slot(w, h, 'card'), n = SPACES.length;
+    const B = boardOf(w, h), card = slot(w, h, 'card'), meter = slot(w, h, 'goal'), n = SPACES.length;
     for (let i = 0; i < n; i++){
       const p = spaceAt(B, i, n), r = TILE_R * B.u * p.k * 1.05;
       if (p.y + r * 0.66 < card.y || p.y - r * 1.6 > card.y + card.h) continue;
       assert.ok(p.x - r > card.x + card.w, `space ${i} clears the card at ${w}x${h}`);
+      assert.ok(p.x + r < meter.x, `space ${i} clears the sun meter at ${w}x${h}`);
     }
-    assert.ok(Math.abs(B.cx + B.rx - (w / 2 + Math.min(w * 0.4, 770 * B.u))) < 0.5, `the right end stays at ${w}x${h}`);
   }
 });

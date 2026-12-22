@@ -4,7 +4,7 @@
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn, aiOn, drawPic, slot } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, aiOn, drawPic, slot, body } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -37,24 +37,16 @@ export function flake(c, x, y, r, name = SNOW, w = 0){
 }
 
 /* ================= the board's geometry ================= */
-/* the loop's ellipse for a W x H picture */
-/* The ring keeps its right end where it was; its left end stops short of the move card (left side, middle: 0159), so the card never
-   covers a space or its piece. The ring is a little narrower and sits a little right of centre (the owner, 2026-12-14). */
+/* the loop's ellipse for a W x H picture: between the move card (left, 0159) and the sun meter (right, 0162), so neither covers a space or its piece */
 export function boardOf(W, H){
-  const u = H / 1080, rx0 = Math.min(W * 0.4, 770 * u), right = W / 2 + rx0, card = slot(W, H, 'card');
-  const left = Math.max(W / 2 - rx0, card.x + card.w + (TILE_R * 1.05 + 16) * u);
-  return { cx: (left + right) / 2, cy: H * 0.565, rx: (right - left) / 2, ry: 318 * u, u };
+  const u = H / 1080, room = (TILE_R * 1.05 + 16) * u, card = slot(W, H, 'card'), left = card.x + card.w + room, right = slot(W, H, 'goal').x - room;
+  return { cx: (left + right) / 2, cy: H * 0.57, rx: (right - left) / 2, ry: 345 * u, u };
 }
 /* where space i of n sits: space 0 at the front; i counts round the loop front, left, back, right. k is the perspective size (0.8 at the back, 1 at the front) */
 export function spaceAt(B, i, n){ const a = Math.PI / 2 + i / n * TAU; return { x: B.cx + Math.cos(a) * B.rx, y: B.cy + Math.sin(a) * B.ry, k: 0.8 + 0.2 * (Math.sin(a) + 1) / 2 }; }
-export const TILE_R = 84;    /* a front space's radius at 1080 p (the board fills the screen: the owner wants it front and centre) */
+export const TILE_R = 78;    /* a front space's radius at 1080 p (the board fills the screen: the owner wants it front and centre) */
 
 /* ================= the village square (baked) ================= */
-function pine(g, x, base, h){
-  g.fillStyle = color('earth.bark'); g.fillRect(x - h * 0.05, base - h * 0.15, h * 0.1, h * 0.15); g.strokeStyle = INK(); g.lineWidth = Math.max(2, h * 0.03); g.lineJoin = 'round';
-  for (let k = 0; k < 3; k++){ const y = base - h * 0.15 - k * h * 0.26, w = h * (0.38 - k * 0.09); g.fillStyle = color(k % 2 ? 'meadow.leaf' : 'meadow.deep'); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x, y - h * 0.42); g.lineTo(x + w, y); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = color(SNOW); g.beginPath(); g.moveTo(x - w * 0.42, y - h * 0.24); g.lineTo(x, y - h * 0.42); g.lineTo(x + w * 0.42, y - h * 0.24); g.quadraticCurveTo(x, y - h * 0.2, x - w * 0.42, y - h * 0.24); g.fill(); }
-}
 function house(g, x, base, w, h, wall, roof, u){
   g.strokeStyle = INK(); g.lineWidth = 5 * u; g.lineJoin = 'round'; g.fillStyle = color(wall); g.fillRect(x - w / 2, base - h, w, h); g.strokeRect(x - w / 2, base - h, w, h);
   g.fillStyle = color(roof); g.beginPath(); g.moveTo(x - w * 0.62, base - h); g.lineTo(x, base - h - w * 0.5); g.lineTo(x + w * 0.62, base - h); g.closePath(); g.fill(); g.stroke();
@@ -62,22 +54,21 @@ function house(g, x, base, w, h, wall, roof, u){
   g.fillStyle = color('room.glow'); rr(g, x - w * 0.18, base - h * 0.7, w * 0.36, h * 0.32, 6 * u); g.fill(); g.stroke();
 }
 export const cottagesOn = () => aiOn('snow-cottage-a') && aiOn('snow-cottage-b');
-/* the sky, the lilac hills, houses and pines, and the snow (shared by the board, the win and the melt) */
+/* the sky, the winter land (Pip's Way Home's own), two cottages and the shaded snow (shared by the board, the win and the melt) */
 export function village(g, W, H, horizon = 0.25){
-  const u = H / 1080, base = H * horizon;
-  /* Winter's painted sky, snowy hills and pines, squeezed into the band above the square; the code ones when its pictures aren't here */
-  const tH = base / 0.72, k = H / tH;   /* the theme drawn as if the screen were tH tall; its pines kept the old ones' size (about 0.14 H) */
-  const painted = themeOn('winter') && drawTheme(g, W, tH, 'winter', { trees: [[0.24, 0.15 * k, 0.02, false], [0.28, 0.11 * k, 0.02, true], [0.72, 0.12 * k, 0.02, true], [0.77, 0.16 * k, 0.02, false]] });
-  if (!painted){ const sk = g.createLinearGradient(0, 0, 0, base + 60 * u); sk.addColorStop(0, color('sky.high')); sk.addColorStop(1, color('sky.low')); g.fillStyle = sk; g.fillRect(0, 0, W, H); }
-  if (!painted){ g.fillStyle = color(SHADOW); g.beginPath(); g.moveTo(0, base); for (let i = 0; i <= 8; i++) g.quadraticCurveTo(i * W / 8 - W / 16, base - 75 * u, i * W / 8, base); g.lineTo(W, H); g.lineTo(0, H); g.fill(); }
-  /* the two painted snowy cottages (the owner, 2026-12-12: "Paint two snowy cottages"), each twice, the orange one where the peach houses were */
-  const cottages = cottagesOn();
-  for (const [x, w, h, wall, roof] of [[0.05, 130, 120, 'earth.peach', 'earth.brick'], [0.16, 110, 96, 'room.wallLight', 'earth.plumRoof'], [0.84, 120, 104, 'room.wallLight', 'earth.brick'], [0.95, 140, 120, 'earth.peach', 'earth.plumRoof']]){
-    if (cottages){ const ch = (h + w * 0.55) * 1.05 * u; drawPic(g, wall === 'earth.peach' ? 'snow-cottage-a' : 'snow-cottage-b', W * x, base + 6 * u - ch / 2, ch, { flip: x > 0.5 }); }
-    else house(g, W * x, base, w * u, h * u, wall, roof, u);
+  const u = H / 1080, base = H * horizon, w = W / u;
+  g.save(); g.scale(u, u);
+  if (!drawTheme(g, w, 1080, 'winter', { strips: false })){ const sk = g.createLinearGradient(0, 0, 0, base / u); sk.addColorStop(0, color('sky.high')); sk.addColorStop(1, color('sky.horizon')); g.fillStyle = sk; g.fillRect(0, 0, w, 1080); }
+  winterLand(g, w, 1080, base / u, { tall: 0.8, pines: [[0.34, 0.36], [0.39, 0.28], [0.74, 0.34], [0.97, 0.44]] });
+  g.restore();
+  for (const [x, tw, h, wall, roof, slotName] of [[0.045, 120, 106, 'room.wallLight', 'earth.plumRoof', 'snow-cottage-b'], [0.88, 140, 120, 'earth.peach', 'earth.brick', 'snow-cottage-a']]){
+    if (cottagesOn()){ const ch = (h + tw * 0.55) * 1.05 * u; drawPic(g, slotName, W * x, base + 14 * u - ch / 2, ch, { flip: x > 0.5 }); }
+    else house(g, W * x, base + 8 * u, tw * u, h * u, wall, roof, u);
   }
-  if (!painted) for (const [x, h] of [[0.24, 150], [0.27, 110], [0.73, 130], [0.77, 160]]) pine(g, W * x, base + 8 * u, h * u);
-  g.fillStyle = color(SNOW); g.beginPath(); g.moveTo(0, base + 22 * u); g.bezierCurveTo(W * 0.3, base - 20 * u, W * 0.7, base, W, base + 22 * u); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  /* the snow: bright at the back, blue in the front, with a few wide soft dips */
+  const sn = g.createLinearGradient(0, base, 0, H); sn.addColorStop(0, color(SNOW)); sn.addColorStop(1, color('sky.low'));
+  g.fillStyle = sn; g.beginPath(); g.moveTo(0, base + 22 * u); g.bezierCurveTo(W * 0.3, base - 20 * u, W * 0.7, base, W, base + 22 * u); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  for (const [x, y, r] of [[0.1, 0.35, 0.16], [0.9, 0.5, 0.14], [0.2, 0.8, 0.2], [0.72, 0.9, 0.22]]){ g.save(); g.translate(W * x, base + (H - base) * y); g.scale(1, 0.22); glow(g, 0, 0, W * r, 'sky.mid', 0.35); g.restore(); }
 }
 export function square(c, W, H){
   const img = baked(c, 'sr-square|' + (themeOn('winter') ? 'w|' : '') + (cottagesOn() ? 'c|' : '') + Math.round(W) + 'x' + Math.round(H), W, H, (g) => {
@@ -89,8 +80,7 @@ export function square(c, W, H){
     road(176, alpha(SHADOW, 0.45)); road(150, INK()); road(138, color('sky.mid')); road(96, color('sky.high'));
     g.strokeStyle = alpha('sky.high', 0.6); g.lineWidth = 9 * u; g.setLineDash([4 * u, 28 * u]); g.lineCap = 'round'; g.beginPath(); g.ellipse(B.cx, B.cy + 12 * u, B.rx, B.ry, 0, 0, TAU); g.stroke(); g.setLineDash([]);
     /* the snowman's stage in the middle */
-    g.fillStyle = alpha(SHADOW, 0.55); g.beginPath(); g.ellipse(B.cx, B.cy + 128 * u, 250 * u, 66 * u, 0, 0, TAU); g.fill();
-    g.strokeStyle = alpha('sky.high', 0.7); g.lineWidth = 6 * u; g.setLineDash([2 * u, 18 * u]); g.beginPath(); g.ellipse(B.cx, B.cy + 128 * u, 250 * u, 66 * u, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.save(); g.translate(B.cx, B.cy + 150 * u); g.scale(1, 0.26); glow(g, 0, 0, 330 * u, 'sky.mid', 0.75); g.restore();
   });
   c.drawImage(img, 0, 0, W, H);
 }
@@ -123,19 +113,6 @@ export function puddleBlob(c, x, y, rx, ry, seed = 1){
   c.quadraticCurveTo(pts[0][0], pts[0][1], (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); c.closePath(); c.fill(); c.stroke();
   c.fillStyle = alpha('shade.card', 0.7); c.beginPath(); c.ellipse(x - rx * 0.35, y - ry * 0.25, rx * 0.22, ry * 0.18, 0, 0, TAU); c.fill();
 }
-function miniHead(c, x, y, r){ c.fillStyle = color(SNOW); c.strokeStyle = INK(); c.lineWidth = Math.max(2, r * 0.18); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke(); c.fillStyle = color('fur.charcoal'); for (const d of [-1, 1]){ c.beginPath(); c.arc(x + d * r * 0.36, y - r * 0.15, r * 0.13, 0, TAU); c.fill(); } c.fillStyle = color('thing.orange'); c.beginPath(); c.moveTo(x, y); c.lineTo(x + r * 0.7, y + r * 0.12); c.lineTo(x, y + r * 0.26); c.closePath(); c.fill(); }
-/* the sun's track along the top: sunrise on the left, `steps` steps, a little puddle with the snowman's face at noon. pos may be fractional (the sun gliding). No numbers. */
-export function sunTrack(c, W, H, pos, steps, { cloud = 0, t = 0, warm = 0 } = {}){
-  const u = H / 1080, x0 = W * 0.36, x1 = W * 0.9, y = 104 * u, dx = (x1 - x0) / steps;
-  c.fillStyle = alpha('shade.card', 0.94); rr(c, x0 - 70 * u, y - 50 * u, x1 - x0 + 160 * u, 100 * u, 50 * u); c.fill();
-  for (let i = 0; i < steps; i++){ const x = x0 + i * dx, past = i <= pos + 1e-6; c.fillStyle = color(past ? 'sky.sunGlow' : 'shade.line'); c.strokeStyle = alpha('shade.ink', 0.4); c.lineWidth = 3 * u; c.beginPath(); c.arc(x, y, (past ? 14 : 11) * u, 0, TAU); c.fill(); c.stroke(); }
-  puddleBlob(c, x1, y + 6 * u, 44 * u, 18 * u, 2);
-  miniHead(c, x1, y - 6 * u + (warm ? Math.sin(t * 9) * 2 * u * warm : 0), 16 * u);
-  const sx = x0 + Math.min(pos, steps) * dx;
-  sun(c, sx, y, 30 * u, { face: pos >= steps - 2 ? 'oh' : 'smile', shades: pos >= steps - 1e-6 });
-  if (cloud > 0){ c.save(); c.globalAlpha *= Math.min(1, cloud); cloudPuff(c, sx + 8 * u, y - 4 * u, 52 * u, { face: 'smile' }); c.restore(); }
-  return { x: sx, y };
-}
 
 /* ================= the cloud ================= */
 const PUFFS = [[-0.75, 0.15, 0.55], [-0.35, -0.25, 0.7], [0.2, -0.35, 0.75], [0.7, 0, 0.6], [0.3, 0.3, 0.55], [-0.3, 0.32, 0.55]];
@@ -150,23 +127,28 @@ export function cloudPuff(c, x, y, r, { face = 'smile' } = {}){
 }
 
 /* ================= the snowman ================= */
+/* a ball of snow, round and soft: lit from the top left, blue in its shade */
+function snowball(c, x, y, r, lw){
+  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.2, x, y, r); g.addColorStop(0, color(SNOW)); g.addColorStop(0.55, color(SNOW)); g.addColorStop(1, color('sky.mid'));
+  c.fillStyle = g; c.strokeStyle = INK(); c.lineWidth = lw; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
+}
 /* (x, base) where it stands; s its full height. n = how many parts are on, in order: 1 big ball, 2 middle, 3 head, 4 carrot, 5 coal (eyes and smile), 6 scarf, 7 hat.
-   ghost: dotted outlines of the parts still to come (the next one glows gold: next). alive: stick arms; dance: 0..1 tilt and arms up. face: 'smile' | 'oops' | 'joy'. */
-export const BALLS = [0.21, 0.155, 0.12];
+   ghost: a soft pale shape of the parts still to come (the next one gold: next). alive: stick arms; dance: 0..1 tilt and arms up. face: 'smile' | 'oops' | 'joy'. */
+export const BALLS = [0.225, 0.155, 0.11];
 export function snowman(c, x, base, s, n, { ghost = true, alive = false, dance = 0, face = 'smile', next = 0, t = 0 } = {}){
   c.save(); c.translate(x, base); c.rotate(dance * 0.12 * Math.sin(t * 5)); c.lineJoin = 'round'; c.lineCap = 'round';
   const lw = Math.max(2, s * 0.012), ys = []; let y = 0; for (const k of BALLS){ ys.push(y - k * s); y -= k * s * 1.75; }
   const pulse = 0.5 + 0.5 * Math.sin(t * 5);
-  const dashed = (on, draw) => { if (!ghost) return; const isNext = on === next; c.strokeStyle = isNext ? color(GOLD) : alpha('shade.mid', 0.8); c.lineWidth = isNext ? lw * (1.4 + pulse * 0.5) : Math.max(2, s * 0.01); c.setLineDash([s * 0.02, s * 0.025]); draw(); c.stroke(); c.setLineDash([]); };
+  const ghostly = (on, draw) => { if (!ghost) return; const isNext = on === next; draw(); c.fillStyle = color(SNOW); c.fill(); c.fillStyle = isNext ? alpha(GOLD, 0.25 + pulse * 0.2) : alpha('sky.mid', 0.55); c.fill();
+    if (isNext){ c.strokeStyle = color(GOLD); c.lineWidth = lw * 1.3; c.stroke(); } };
   c.fillStyle = alpha(SHADOW, 0.7); c.beginPath(); c.ellipse(0, 0, BALLS[0] * s * 1.25, BALLS[0] * s * 0.25, 0, 0, TAU); c.fill();
   if (alive && n >= 2){ c.strokeStyle = color('earth.bark'); c.lineWidth = s * 0.022; const my = ys[1];
     for (const d of [-1, 1]){ const wave = dance ? Math.sin(t * 6 + d) * 0.5 + 0.5 : 0, up = 0.2 + wave * 0.8, ex = d * s * 0.34, ey = my - s * (0.08 + up * 0.22);
       c.beginPath(); c.moveTo(d * BALLS[1] * s * 0.6, my); c.lineTo(ex, ey); c.stroke();
       c.beginPath(); c.moveTo(ex - d * s * 0.05, ey + s * 0.02); c.lineTo(ex - d * s * 0.02, ey - s * 0.06); c.moveTo(ex, ey); c.lineTo(ex + d * s * 0.05, ey - s * 0.03); c.stroke(); } }
   for (let i = 0; i < 3; i++){ const r = BALLS[i] * s;
-    if (i < n){ c.fillStyle = color(SNOW); c.strokeStyle = INK(); c.lineWidth = lw; c.beginPath(); c.arc(0, ys[i], r, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = alpha(SHADOW, 0.55); c.beginPath(); c.arc(0, ys[i], r - lw / 2, Math.PI * 0.05, Math.PI * 0.95); c.arc(-r * 0.1, ys[i] - r * 0.15, r * 0.92, Math.PI * 0.9, Math.PI * 0.1, true); c.fill(); }
-    else dashed(i + 1, () => { c.beginPath(); c.arc(0, ys[i], r, 0, TAU); }); }
+    if (i < n) snowball(c, 0, ys[i], r, lw);
+    else ghostly(i + 1, () => { c.beginPath(); c.arc(0, ys[i], r, 0, TAU); }); }
   const hy = ys[2], hr = BALLS[2] * s;
   if (n >= 3){
     if (n >= 5){ c.fillStyle = color('fur.charcoal');
@@ -175,16 +157,16 @@ export function snowman(c, x, base, s, n, { ghost = true, alive = false, dance =
       if (face === 'oops'){ c.beginPath(); c.arc(0, hy + hr * 0.5, hr * 0.12, 0, TAU); c.fill(); }
       else for (let k = 0; k < 5; k++){ const a = Math.PI * (0.2 + k * 0.15); c.beginPath(); c.arc(Math.cos(a) * hr * 0.55, hy + Math.sin(a) * hr * (face === 'joy' ? 0.62 : 0.5) - hr * 0.02, hr * 0.07, 0, TAU); c.fill(); }
       c.fillStyle = alpha('ui.go', 0.3); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * hr * 0.62, hy + hr * 0.12, hr * 0.16, hr * 0.1, 0, 0, TAU); c.fill(); } }
-    else dashed(5, () => { c.beginPath(); for (const d of [-1, 1]){ c.moveTo(d * hr * 0.36 + hr * 0.12, hy - hr * 0.25); c.arc(d * hr * 0.36, hy - hr * 0.25, hr * 0.12, 0, TAU); } });
+    else ghostly(5, () => { c.beginPath(); for (const d of [-1, 1]){ c.moveTo(d * hr * 0.36 + hr * 0.12, hy - hr * 0.25); c.arc(d * hr * 0.36, hy - hr * 0.25, hr * 0.12, 0, TAU); } });
     if (n >= 4){ c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = Math.max(2, s * 0.008); c.beginPath(); c.moveTo(0, hy - hr * 0.08); c.lineTo(hr * 0.95, hy + hr * 0.05); c.lineTo(0, hy + hr * 0.2); c.closePath(); c.fill(); c.stroke(); }
-    else dashed(4, () => { c.beginPath(); c.moveTo(0, hy - hr * 0.08); c.lineTo(hr * 0.95, hy + hr * 0.05); c.lineTo(0, hy + hr * 0.2); c.closePath(); });
+    else ghostly(4, () => { c.beginPath(); c.moveTo(0, hy - hr * 0.08); c.lineTo(hr * 0.95, hy + hr * 0.05); c.lineTo(0, hy + hr * 0.2); c.closePath(); });
   }
   const ny = ys[1] - BALLS[1] * s * 0.9;
   if (n >= 6) scarf(c, 0, ny, s);
-  else if (n >= 2) dashed(6, () => { c.beginPath(); c.ellipse(0, ny, BALLS[1] * s * 0.8, s * 0.03, 0, 0, TAU); });
+  else if (n >= 2) ghostly(6, () => { c.beginPath(); c.ellipse(0, ny, BALLS[1] * s * 0.8, s * 0.03, 0, 0, TAU); });
   const ty = hy - hr * 0.8;
   if (n >= 7) hat(c, 0, ty, s, alive && dance ? -0.25 : -0.08);
-  else if (n >= 3) dashed(7, () => { rr(c, -hr * 0.6, ty - hr * 0.9, hr * 1.2, hr * 0.9, 6); c.moveTo(-hr * 0.95, ty); c.lineTo(hr * 0.95, ty); });
+  else if (n >= 3) ghostly(7, () => { rr(c, -hr * 0.6, ty - hr * 0.9, hr * 1.2, hr * 0.9, 6); c.moveTo(-hr * 0.95, ty); c.lineTo(hr * 0.95, ty); });
   c.restore();
   return { headY: base + hy, midY: base + ys[1], neckY: base + ny, hatY: base + ty, ys: ys.map(v => base + v) };
 }
@@ -226,20 +208,14 @@ export function melted(c, x, base, s, k, t = 0){
 /* ================= the pieces on the board ================= */
 /* the things a space can hold */
 export const PART_OF = { big: 1, middle: 2, head: 3, carrot: 4, coal: 5, scarf: 6, hat: 7 };
-/* a piece standing on its space, BIG: r is the space's radius; (x, y) the middle of the space. The balls are drawn at their own sizes with a little
-   three-dot stack beside them that shows where they go (the matching dot gold). */
+/* a piece standing on its space, BIG: r is the space's radius; (x, y) the middle of the space. The three balls differ clearly in size. */
 export function piece(c, kind, x, y, r, { bob = 0 } = {}){
   c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(2, r * 0.08);
   const up = y - bob;
   if (kind === 'big' || kind === 'middle' || kind === 'head'){
-    const k = { big: 0.74, middle: 0.6, head: 0.48 }[kind], br = r * k, cy = up - br * 0.75;
+    const k = { big: 0.86, middle: 0.6, head: 0.4 }[kind], br = r * k, cy = up - br * 0.75;
     c.fillStyle = alpha('shade.shadow', 0.22); c.beginPath(); c.ellipse(x, y + r * 0.08, br * 1.05, br * 0.3, 0, 0, TAU); c.fill();
-    c.fillStyle = color(SNOW); c.beginPath(); c.arc(x, cy, br, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = alpha(SHADOW, 0.6); c.beginPath(); c.arc(x, cy, br * 0.92, Math.PI * 0.1, Math.PI * 0.9); c.fill();
-    c.fillStyle = alpha('shade.card', 0.9); c.beginPath(); c.ellipse(x - br * 0.38, cy - br * 0.42, br * 0.2, br * 0.12, -0.6, 0, TAU); c.fill();
-    /* where it goes: a little stack of three dots, this one gold */
-    const sx = x + r * 0.98, want = PART_OF[kind], rs = [0.16, 0.125, 0.095]; let yy = y + r * 0.05;
-    for (let i = 0; i < 3; i++){ const q = rs[i] * r; yy -= q; c.fillStyle = i + 1 === want ? color(GOLD) : color('shade.card'); c.lineWidth = Math.max(1.5, r * 0.04); c.beginPath(); c.arc(sx, yy, q, 0, TAU); c.fill(); c.stroke(); yy -= q * 0.85; }
+    snowball(c, x, cy, br, c.lineWidth);
   } else if (kind === 'carrot'){
     c.fillStyle = alpha('shade.shadow', 0.22); c.beginPath(); c.ellipse(x, y + r * 0.08, r * 0.6, r * 0.16, 0, 0, TAU); c.fill();
     c.save(); c.translate(x, up - r * 0.35); c.rotate(-0.35);
@@ -265,8 +241,8 @@ export function piece(c, kind, x, y, r, { bob = 0 } = {}){
     c.fillStyle = color('thing.teal'); c.fillRect(x - r * 0.4, up - r * 0.42, r * 0.8, r * 0.16);
     c.fillStyle = alpha('shade.mid', 0.6); c.fillRect(x - r * 0.3, up - r * 0.95, r * 0.1, r * 0.45);
   } else if (kind === 'cloud'){
-    sun(c, x + r * 0.32, up - r * 0.72, r * 0.3, { face: 'sleepy' });
-    cloudPuff(c, x - r * 0.05, up - r * 0.4, r * 0.55, { face: 'smile' });
+    sun(c, x + r * 0.3, up - r * 0.58, r * 0.26, { face: 'sleepy' });
+    cloudPuff(c, x - r * 0.05, up - r * 0.3, r * 0.48, { face: 'smile' });
   } else if (kind === 'puddle'){
     puddleBlob(c, x, y - r * 0.05, r * 0.72, r * 0.3, 7);
     c.fillStyle = color('sea.sunlit'); for (const [dx, dy, k] of [[-0.38, -0.42, 0.11], [0.05, -0.62, 0.14], [0.42, -0.4, 0.1]]){ c.beginPath(); c.arc(x + dx * r, up + dy * r, k * r, 0, TAU); c.fill(); c.stroke(); }
@@ -276,9 +252,9 @@ export function piece(c, kind, x, y, r, { bob = 0 } = {}){
   c.restore();
 }
 /* one space: the ring (its colour says what kind: gold-cream for a part, sky for a puddle, lilac for a cloud), the piece standing on it.
-   lit: the part the snowman needs next (a gold ring and glow; its piece bobs); dim: not a way this turn; land: 0..1, the sledge just landed here */
-export function space(c, kind, x, y, r, { lit = 0, dim = false, target = false, t = 0 } = {}){
-  c.save(); if (dim) c.globalAlpha *= 0.55;
+   lit: the part the snowman needs next (a gold ring and glow; its piece bobs); target: a way this turn; land: 0..1, the sledge just landed here */
+export function space(c, kind, x, y, r, { lit = 0, target = false, t = 0 } = {}){
+  c.save();
   if (lit) glow(c, x, y - r * 0.3, r * 2.0, GOLD, 0.55 * lit);
   c.fillStyle = alpha(SHADOW, 0.8); c.beginPath(); c.ellipse(x, y + r * 0.42, r * 1.05, r * 0.6, 0, 0, TAU); c.fill();
   /* (stronger colours since the playtest, 2026-12-16: the spaces were cream and pale grey on snow) */
@@ -291,15 +267,15 @@ export function space(c, kind, x, y, r, { lit = 0, dim = false, target = false, 
 }
 
 /* ================= the sledge, the die, the way cards ================= */
-/* the team's sledge: a pip in each child's colour rides in it, the one whose turn it is at the front (bigger). cols: the player colours (CSS) of the riders, front first */
-export function sledge(c, x, y, s, cols, { hop = 0 } = {}){
+/* the team's sledge: every child's own Cubo rides in it, the one whose turn it is at the front (bigger), leaning as they lean. riders: their looks, front first */
+export function sledge(c, x, y, s, riders, { hop = 0, lean = 0, t = 0, pose = 'stand' } = {}){
+  const w = 84 + riders.length * 62, x1 = w / 2;
   c.save(); c.translate(x, y - hop * 60 * s); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
-  c.fillStyle = alpha('shade.shadow', 0.25 * (1 - hop * 0.5)); c.beginPath(); c.ellipse(0, 18 + hop * 60, 80, 16, 0, 0, TAU); c.fill();
-  c.strokeStyle = INK(); c.lineWidth = 14; c.beginPath(); c.moveTo(-70, 10); c.lineTo(60, 10); c.quadraticCurveTo(90, 10, 86, -20); c.stroke();
+  c.fillStyle = alpha('shade.shadow', 0.25 * (1 - hop * 0.5)); c.beginPath(); c.ellipse(0, 18 + hop * 60, w * 0.55, 16, 0, 0, TAU); c.fill();
+  for (let j = riders.length - 1; j >= 0; j--){ c.save(); c.translate(x1 - 66 - j * 62, -2); if (!j) c.rotate(lean * 0.25); body(c, 0, 0, j ? 104 : 140, riders[j], t + j, pose); c.restore(); }
+  c.strokeStyle = INK(); c.lineWidth = 14; c.beginPath(); c.moveTo(-x1, 10); c.lineTo(x1 - 10, 10); c.quadraticCurveTo(x1 + 20, 10, x1 + 16, -20); c.stroke();
   c.strokeStyle = color('thing.teal'); c.lineWidth = 7; c.stroke();
-  c.fillStyle = color('room.wood'); c.strokeStyle = INK(); c.lineWidth = 5; rr(c, -72, -34, 140, 34, 12); c.fill(); c.stroke();
-  for (let j = cols.length - 1; j >= 0; j--){ const px = 42 - j * 36, r = j === 0 ? 28 : 22; c.fillStyle = cols[j]; c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.arc(px, -40 - r, r, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = INK(); for (const d of [-1, 1]){ c.beginPath(); c.arc(px + d * r * 0.32, -40 - r * 1.08, r * 0.12, 0, TAU); c.fill(); } c.lineWidth = 3.5; c.beginPath(); c.arc(px, -40 - r * 0.95, r * 0.36, Math.PI * 0.2, Math.PI * 0.8); c.stroke(); }
+  c.fillStyle = color('room.wood'); c.strokeStyle = INK(); c.lineWidth = 5; rr(c, -x1, -30, w, 34, 12); c.fill(); c.stroke();
   c.restore();
 }
 /* the snowflake die: a round-cornered ice hexagon; face 1-3 shows that many snowflakes, 'sun' the sun; null shows a spinning blur of both */
@@ -352,7 +328,7 @@ export function waveMeter(c, x, y, r, u, cols, shares){
 /* the basket by the snowman where a part that is not needed yet waits for its turn */
 export function basket(c, x, y, u, kinds){
   c.save(); c.lineJoin = 'round';
-  kinds.forEach((k, i) => piece(c, k, x - 40 * u + (i % 3) * 40 * u, y - 18 * u - Math.floor(i / 3) * 26 * u, 40 * u));
+  kinds.forEach((k, i) => piece(c, k, x - 44 * u + (i % 3) * 44 * u, y - 24 * u - Math.floor(i / 3) * 34 * u, 62 * u));
   c.fillStyle = color('room.wood'); c.strokeStyle = INK(); c.lineWidth = 5 * u; c.beginPath(); c.moveTo(x - 80 * u, y - 30 * u); c.lineTo(x + 80 * u, y - 30 * u); c.lineTo(x + 62 * u, y + 30 * u); c.lineTo(x - 62 * u, y + 30 * u); c.closePath(); c.fill(); c.stroke();
   c.strokeStyle = color('room.woodDark'); c.lineWidth = 4 * u; for (const q of [-0.5, 0, 0.5]){ c.beginPath(); c.moveTo(x + q * 140 * u, y - 28 * u); c.lineTo(x + q * 110 * u, y + 28 * u); c.stroke(); } c.beginPath(); c.moveTo(x - 72 * u, y); c.lineTo(x + 72 * u, y); c.stroke();
   c.restore();
