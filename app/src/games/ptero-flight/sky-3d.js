@@ -542,7 +542,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     S.wonders = [];
     for (let i = 0; i < 3; i++){
       const g = new THREE.Group(); g.visible = false; S.scene.add(g);
-      const kinds = WONDER_GEOS.map((b, k) => { const m = mesh(b, { parent: g, mat: k ? S.lit : S.rough }); m.visible = false; return m; });
+      const kinds = WONDER_GEOS.map((b, k) => { const m = i ? S.wonders[0].kinds[k].clone() : mesh(b, { mat: k ? S.lit : S.rough }); g.add(m);      /* (the three share their shapes, so a round starts quicker) */ m.visible = false; return m; });
       const fall = new THREE.Mesh(fallGeo, fallMat); fall.position.set(0, 12, -0.6); fall.visible = false; g.add(fall);
       const beamM = glassMaterial(col('sky.sunGlow'), 0.3, { side: THREE.DoubleSide, map: S.beamTex }); S.mats.add(beamM);
       const beamG = new THREE.CylinderGeometry(8, 12, 60, 20, 1, true); S.geos.add(beamG);
