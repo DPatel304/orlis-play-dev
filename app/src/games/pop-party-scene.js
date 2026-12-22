@@ -192,14 +192,14 @@ export class Scene {
     }
   }
 
-  drawFront(c, W, H){
+  /* painted: is the land behind it a painted one (which has its own grass along the front, and no paper grain: kit rule 7)? */
+  drawFront(c, W, H, painted = this.paintable && (themeOn('spring') || aiOn('meadow-backdrop'))){
     const L = lighting(this.p);
     const ground = (base) => mix(mix(base, L.light, L.amt), BLACK, L.dark);
-    if (!(this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')))) this._grass(c, W, H, ground);      /* (the painted meadow has its own grass and flowers along the front) */
+    if (!painted) this._grass(c, W, H, ground);
     this._flowers(c, W, H);
     if (!this.lite) this._petals(c, W, H);
-    /* (the paper grain belongs to the code meadow; the painted look is clean, no grain: kit rule 7) */
-    if (!(this.paintable && (themeOn('spring') || aiOn('meadow-backdrop')))) this._grain(c, W, H);
+    if (!painted) this._grain(c, W, H);
   }
 
   /* the painted meadow, lit for the time of day the way the code hills are (the light colour by its amount, then the dusk's darkening):

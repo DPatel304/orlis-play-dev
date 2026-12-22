@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import { readFileSync, existsSync } from 'node:fs';
-import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline, heapAt, TREE_AT } from '../src/games/leaf-pile/game.js';
+import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline, heapAt, TREES } from '../src/games/leaf-pile/game.js';
 import { COUNTDOWN_CUE, COUNTDOWN_CHOICE, COUNTDOWN_WORDS, CUES, cuesFor } from '../src/audio/cues.js';
 import { createSongPlayer } from '../src/audio/songs.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -477,7 +477,7 @@ test('the pile is a heap, not a dome (owner, 2026-12-10: "too round"): 0 at both
   /* soft slopes: near the feet it is much lower than a half disc would be */
   assert.ok(heapAt(0.8) < 0.6 * Math.sqrt(1 - 0.64), 'soft slopes near the foot');
   /* the AI tree stands on the near meadow, not up on the far hills */
-  assert.ok(TREE_AT.y >= 0.8, 'the tree\'s foot is on the near grass');
+  assert.ok(TREES.at(-1).y >= 0.8 && TREES.every(t => t.y > 0.7), 'the trees\' feet are on the field');
 });
 
 test('stepping out of view never stops the game: the round plays on to its end with nobody there, and the pile still bursts', () => {

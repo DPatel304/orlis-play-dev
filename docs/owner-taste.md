@@ -12,6 +12,7 @@ the line here points there. Keep this page short: one line each, no stories.
 **Look**
 - A game seen from above, a rock garden, a main character drawn in code: "I really dislike the look of the hedgehog game" (Hedgehog Hollow, 2026-12-17; now the art bible).
 - The animal itself: "I don't like the way the hedgehogs look, can we pick a different animal?" (Hedgehog Hollow, 2026-12-17). Pick the cutest painted animal, not the first that fits.
+- Busy ground: "Remove blades of grass on the ground" (Leaf Pile, 2026-12-21). And a wood behind the action: "6 more trees ... slightly further back so they are more background ish but not too background ish".
 - Things that overlap awkwardly, and faces on the back of a head: "too many lily pads and some awkwardly overlap ... make sure all games don't have awkward overlaps", "cubo smiling back looks wrong" (Rapid Riders, 2026-12-21). Seen from behind, a Cubo shows no face (`head`'s `back`).
 - Boring scenes: "ninja course looks very boring" (2026-12-08); "pterry flight looks awful. We need to be flying 3x higher and the world should look way more beautiful and interesting" (2026-12-08).
 - Odd poses and stuck-on grass: Sleepy Bear's stray blades on the cave and its overhanging turf "look wrong", and the side-on bear became one asleep "head on" (2026-12-21).
@@ -33,6 +34,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - A bar or a number that means nothing in that game: "the progress bar doesn't make sense for apple catch, please remove it" (2026-12-11); Glow Beats lost its goal bar, hint words, captions and rating words (2026-12-08) and its move card.
 - Scores during play: "remove the scores during the game ... so people don't find out until the end who really won" (now 0088).
 - Things that crowd the screen: Cubo along the bottom of Keep It Up came out ("hands only", PR 206). Pop Party too: "We should not see cubo in this level" (2026-12-21, 0203). Ready Set GO alone on screen: "all you see is ready set go".
+- Things on screen with no clear use: Stack It High's gold height line, "Whats the point of the line?" (2026-12-21, 0204). It went; the cheers stayed.
 - Rules piled on: Cubo's Board Game went from golden sunflowers and spaces to "the most eggs wins" (PRs 220, 239). Start with the simplest rule that works.
 
 **Feel**

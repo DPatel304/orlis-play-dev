@@ -15,7 +15,7 @@ import { Scene } from '../games/pop-party-scene.js';
 import { drawLook, objectColours } from '../games/balloon-look.js';
 import { bearHead } from '../games/sleepy-bear/game.js';
 import { whale, background, hotAir } from '../games/sky-painter/game.js';
-import { leaf, AUTUMN, AUTUMN_TREES, TREE_AT, TREE_TALL, PILE, drawPile } from '../games/leaf-pile/game.js';
+import { leaf, AUTUMN, AUTUMN_TREES, drawTrees, PILE, drawPile } from '../games/leaf-pile/game.js';
 import { LEAF_COLS } from '../games/leaf-pile/leaf-fx.js';
 import { drawBlock } from '../games/stack-it-high/game.js';
 import tinyDash from '../games/tiny-dash/game.js';
@@ -224,9 +224,7 @@ export const ART = {
     /* the game's own picture (aligned with the game, the owner 2026-12-12): the Autumn theme, the painted autumn tree on the left, the painted pile and a jump bursting out of it */
     if (themeOn('autumn') && aiOn('autumn-tree')){
       drawTheme(c, W, H, 'autumn', { t: 0, trees: AUTUMN_TREES });
-      const U = H / 900, tp = pic('autumn-tree'), th = U * TREE_TALL * 1.1, tw = th * tp.width / tp.height, fx = W * TREE_AT.x, fy = H * TREE_AT.y;
-      c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(fx + 26 * U, fy + 4 * U, 150 * U, 20 * U, 0, 0, TAU); c.fill();
-      c.drawImage(tp, fx - tw / 2, fy + 6 * U - th, tw, th);
+      drawTrees(c, W, H);
       c.save(); c.translate(W * 0.18, 0); drawPile(c, W, H, 0.4); c.restore();
       const r = seeded(11), cols = LEAF_COLS, px = W * (PILE.x + 0.18);
       for (let i = 0; i < 26; i++){ const a = -Math.PI * (0.2 + r() * 0.6), d = 0.15 + Math.pow(r(), 0.7) * 0.4; leaf(c, px + Math.cos(a) * d * W * 0.4, H * 0.7 + Math.sin(a) * d * H * 0.9, H / (420 + r() * 300), r() * TAU, cols[i % cols.length]); }
@@ -365,7 +363,7 @@ export const ART = {
     at('cube', -0.5, 0, 1, 1, 'thing.teal', 'stars'); at('cube', 0.55, 0, 1, 1, 'thing.scarlet', 'dots');
     at('plank', 0.02, 1, 2.8, 0.45, 'thing.orange', 'band');
     at('roof', 0.02, 1.45, 1.8, 0.9, 'thing.scarlet', 'stripes');
-    at('arch', -2.3, 0, 1.8, 1.0, 'thing.cocoa', 'dots'); at('dome', 2.4, 0, 1.55, 0.78, 'thing.teal', 'band');
+    at('arch', -2.3, 0, 1.8, 1.0, 'thing.orange', 'dots'); at('dome', 2.4, 0, 1.55, 0.78, 'thing.teal', 'band');
     /* and the next one coming down, big and slow */
     drawBlock(c, W * 0.38, H * 0.4, 'pillar', u * 0.5, u * 1.3, -0.12, 'thing.orange', 'stars');
   }
