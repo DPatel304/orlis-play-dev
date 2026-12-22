@@ -17,7 +17,7 @@ const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush
   'summer-beach': 40000, 'summer-sandcastle': 6000, 'summer-crab': 3500, 'summer-seagull': 2000, 'summer-dolphin': 4500, 'summer-umbrella': 2000,
   'summer-rock': 800, 'summer-fence': 1800, 'summer-hedge': 3000, 'summer-stall': 4500, 'summer-palm': 6200, 'summer-shell': 2000, 'summer-starfish': 4000,
   /* the Spring sandbox's ten things (tools/blender/spring-things.py): each is a hero piece seen up close, one of a kind or two or three in the level (about 60,000 triangles together, drawn unlit) */
-  'spring-tree': 5200, 'spring-hedge': 4600, 'spring-blossom-bush': 5200, 'spring-rocks': 2600, 'spring-fence': 1200, 'spring-cottage': 3400, 'spring-butterfly': 900, 'spring-butterfly-wing': 900,
+  'spring-tree': 5200, 'spring-tree-wide': 5200, 'spring-hedge': 4600, 'spring-blossom-bush': 5200, 'spring-rocks': 2600, 'spring-fence': 1200, 'spring-cottage': 3400, 'spring-butterfly': 900, 'spring-butterfly-wing': 900,
   'spring-bluebird': 2600, 'spring-bluebird-wing': 500, 'spring-strawberry': 5400, 'spring-pond': 5000 };
 const parse = (f) => { const b = readFileSync(join(DIR, f)); return new Promise((ok, no) => gltfLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no)); };
 const known = (s) => s.split(/[>~]/).every(n => { const [g, k] = n.split('/')[0].split('.'); return !!(PALETTE[g] && PALETTE[g][k]); });

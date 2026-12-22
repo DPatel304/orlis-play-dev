@@ -11,7 +11,7 @@ const PITCH = 0.85, FOV = 36, DIST = 34, ZOOM0 = 58;          /* the angle (abou
 const SEED = 11;
 const TILE_TOP = 0.2;                                          /* the top of a space above the ground (its rim and top below) */
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
-const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
+const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
 
 const lam = (name) => new THREE.MeshLambertMaterial({ color: strong(name) });
 const _o = new THREE.Object3D(), _up = new THREE.Vector3(0, 1, 0), _n = new THREE.Vector3();
@@ -134,7 +134,7 @@ export class View3D {
       if (geo){
         geo.computeBoundingBox(); const bb = geo.boundingBox, sz = bb.getSize(new THREE.Vector3()), size = e[1] === 'h' ? f.h * e[2] : (f.id === 'pond-top' ? f.h * 0.95 : e[2]);
         const k = size / (e[1] === 'h' ? sz.y : Math.max(sz.x, sz.z));
-        _o.position.set(f.X, y - bb.min.y * k, f.Z); _o.rotation.set(0, f.id === 'tree-green' || f.id === 'blossom-bush' ? f.X * 7 : 0, 0); _o.scale.setScalar(k); _o.updateMatrix();
+        _o.position.set(f.X, y - bb.min.y * k, f.Z); _o.rotation.set(0, /^tree-green|^blossom/.test(f.id) ? f.X * 7 : 0, 0); _o.scale.setScalar(k); _o.updateMatrix();
         if (!inst.has(e[0])) inst.set(e[0], { geo, mats: [] }); inst.get(e[0]).mats.push(_o.matrix.clone()); _o.rotation.set(0, 0, 0);
         if (f.id !== 'pond-top' && !f.noShadow) blob(f.X, f.Z, Math.max(sz.x, sz.z) * k * 0.4);
         continue;

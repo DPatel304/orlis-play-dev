@@ -10,7 +10,7 @@ import { SHEETS, LOOK_ROWS, NO_ROW, slotsOf } from '../src/kit3d/look-sheets.js'
 const here = dirname(fileURLToPath(import.meta.url));
 const MODELS = readdirSync(join(here, '../src/art/models')).filter(f => f.endsWith('.glb')).map(f => f.replace(/\.glb$/, ''));
 const PICS = new Set(readdirSync(join(here, '../src/art/pilot')).filter(f => f.endsWith('.webp')).map(f => f.replace(/\.webp$/, '').split('~')[0]));
-PICS.add('tree-green');   /* (made from autumn-tree: art-slots.js DERIVED) */
+for (const k of ['', '-wide']) PICS.add('tree-green' + k);   /* (made from the autumn trees: art-slots.js DERIVED) */
 
 test('every 3D model of a creature or thing has a look-sheet row', () => {
   const drawn = new Set(slotsOf());
