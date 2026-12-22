@@ -1,10 +1,10 @@
 /* Snowman Rescue's art (LABS; the brief: docs/snowman-rescue/README.md). Everything is drawn at 1080 p sizes times u = H / 1080.
    The board (the shared board look, ui/board-game.js, in its winter colours) and the village (the endings and the cover) are baked once with sprite(); the board pieces, the snowman, the sun, the die,
-   the cloud and the sledge are drawn live. Colours by palette name only: snow earth.snow with shade.light shadows, the sky group, ui.gold for what to aim at,
-   the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' pips on the sledge.
+   the cloud and the team are drawn live. Colours by palette name only: snow earth.snow with shade.light shadows, the sky group, ui.gold for what to aim at,
+   the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' own Cubos.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, BOARD_TILT, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body, head } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');
@@ -78,8 +78,6 @@ export function square(c, W, H){
     g.fillStyle = color('sky.low'); g.fillRect(0, 0, W, H); boardGround(g, 0, 0, W, H, S);
     for (const [x, base, s] of [[0.966, 0.22, 0.7], [0.06, 0.8, 1], [0.13, 0.95, 0.8], [0.967, 0.94, 0.62]]) snowPine(g, W * x, H * base, s * u);
     boardRoad(g, B.x0, B.y0, B.x1, B.y1, TILE_R * u, S);
-    /* the snowman's place in the middle: a frozen pond */
-    for (const [r, col] of [[262, SNOW], [240, 'sky.high'], [205, 'sky.mid']]){ g.fillStyle = color(col); g.beginPath(); g.ellipse(B.cx, B.cy + 95 * u, r * u, r * u * BOARD_TILT * 0.8, 0, 0, TAU); g.fill(); }
   });
   c.drawImage(img, 0, 0, W, H);
 }
@@ -251,7 +249,7 @@ export function piece(c, kind, x, y, r, { bob = 0 } = {}){
   c.restore();
 }
 /* one space: the ring (its colour says what kind: gold-cream for a part, sky for a puddle, lilac for a cloud), the piece standing on it.
-   lit: the part the snowman needs next (a gold ring and glow; its piece bobs); target: a way this turn; land: 0..1, the sledge just landed here */
+   lit: the part the snowman needs next (a gold ring and glow; its piece bobs); target: a way this turn; land: 0..1, the team just landed here */
 export function space(c, kind, x, y, r, { lit = 0, target = false, t = 0 } = {}){
   c.save();
   if (lit) glow(c, x, y - r * 0.3, r * 2.0, GOLD, 0.55 * lit);
@@ -260,17 +258,20 @@ export function space(c, kind, x, y, r, { lit = 0, target = false, t = 0 } = {})
   c.restore();
 }
 
-/* ================= the sledge, the die, the way cards ================= */
-/* the team's sledge: every child's own Cubo rides in it, the one whose turn it is at the front (bigger), leaning as they lean. riders: their looks, front first */
-export function sledge(c, x, y, s, riders, { hop = 0, lean = 0, t = 0, pose = 'stand' } = {}){
-  const w = 84 + riders.length * 62, x1 = w / 2;
-  c.save(); c.translate(x, y - hop * 60 * s); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
-  c.fillStyle = alpha('shade.shadow', 0.25 * (1 - hop * 0.5)); c.beginPath(); c.ellipse(0, 18 + hop * 60, w * 0.55, 16, 0, 0, TAU); c.fill();
-  for (let j = riders.length - 1; j >= 0; j--){ c.save(); c.translate(x1 - 66 - j * 62, -2); if (!j) c.rotate(lean * 0.25); body(c, 0, 0, j ? 104 : 140, riders[j], t + j, pose); c.restore(); }
-  c.strokeStyle = INK(); c.lineWidth = 14; c.beginPath(); c.moveTo(-x1, 10); c.lineTo(x1 - 10, 10); c.quadraticCurveTo(x1 + 20, 10, x1 + 16, -20); c.stroke();
-  c.strokeStyle = color('thing.teal'); c.lineWidth = 7; c.stroke();
-  c.fillStyle = color('room.wood'); c.strokeStyle = INK(); c.lineWidth = 5; rr(c, -x1, -30, w, 34, 12); c.fill(); c.stroke();
+/* ================= the team, the die, the way cards ================= */
+/* the team on a space: the one whose turn it is (looks[0]) walks in front, leaning as they lean, and pulls the others in a little sleigh, just their heads out. side: 1 right, -1 left */
+export function team(c, x, y, s, looks, { walks = false, side = 1, lean = 0, t = 0, pose = 'stand' } = {}){
+  const [me, ...rest] = looks, W = 150, n = rest.length;
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
+  c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(-side * 78, 4, 88, 14, 0, 0, TAU); c.ellipse(side * 72, 4, 44, 11, 0, 0, TAU); c.fill();
+  c.save(); c.scale(side, 1); c.translate(-78, 0);
+  c.strokeStyle = color('earth.bark'); c.lineWidth = 6; c.beginPath(); c.moveTo(W / 2, -34); c.lineTo(132, -48); c.stroke();
+  for (const [col, w] of [['shade.ink', 15], ['thing.scarlet', 8]]){ c.strokeStyle = color(col); c.lineWidth = w; c.beginPath(); c.moveTo(-W / 2, 0); c.lineTo(W / 2 - 4, 0); c.quadraticCurveTo(W / 2 + 22, 0, W / 2 + 18, -24); c.stroke(); }
   c.restore();
+  rest.forEach((look, k) => head(c, -side * 78 + (n === 1 ? 0 : n === 2 ? [32, -32][k] : [44, -44, 0][k]) * side, k === 2 ? -126 : -92, n === 1 ? 36 : 31, look, t + k * 0.4));
+  c.fillStyle = color('room.wood'); c.strokeStyle = INK(); c.lineWidth = 5; rr(c, -side * 78 - W / 2, -56, W, 50, 12); c.fill(); c.stroke();
+  c.fillStyle = color(SNOW); rr(c, -side * 78 - W / 2 - 5, -62, W + 10, 17, 8); c.fill(); c.stroke();
+  c.translate(side * 72, 4); c.rotate(lean * 0.25); body(c, 0, 0, 146, me, t, walks ? 'stomp' : pose); c.restore();
 }
 /* the snowflake die: a round-cornered ice hexagon; face 1-3 shows that many snowflakes, 'sun' the sun; null shows a spinning blur of both */
 export function die(c, x, y, r, face, { spin = 0, glowK = 1 } = {}){
@@ -306,10 +307,10 @@ export function wayCard(c, x, y, u, kind, dir, { fill = 0, lead = false, t = 0, 
   const mx = x + dir * r * 0.95, my = by - r * 0.8; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 5 * u; c.beginPath(); c.arc(mx, my, 44 * u, 0, TAU); c.fill(); c.stroke();
   leanIcon(c, mx, my + 2 * u, 0.72 * u, dir);
 }
-/* the dotted hop path along the loop from space `from`, n hops in direction dir */
-export function hopPath(c, B, n, from, hops, dir, k = 1){
-  const u = B.u; c.save(); c.globalAlpha *= k; c.strokeStyle = color(GOLD); c.lineWidth = 10 * u; c.lineCap = 'round'; c.setLineDash([2 * u, 22 * u]);
-  for (let j = 0; j < hops; j++){ const a = spaceAt(B, ((from + dir * j) % n + n) % n), b = spaceAt(B, ((from + dir * (j + 1)) % n + n) % n); c.beginPath(); c.moveTo(a.x, a.y - 30 * u); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 90 * u, b.x, b.y - 30 * u); c.stroke(); }
+/* the dotted hop path along the board from space `from`, `hops` of the n spaces in direction dir; spot(i): where space i is on the screen */
+export function hopPath(c, spot, u, n, from, hops, dir, k = 1){
+  c.save(); c.globalAlpha *= k; c.strokeStyle = color(GOLD); c.lineWidth = 10 * u; c.lineCap = 'round'; c.setLineDash([2 * u, 22 * u]);
+  for (let j = 0; j < hops; j++){ const a = spot(((from + dir * j) % n + n) % n), b = spot(((from + dir * (j + 1)) % n + n) % n); c.beginPath(); c.moveTo(a.x, a.y - 30 * u); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 90 * u, b.x, b.y - 30 * u); c.stroke(); }
   c.restore();
 }
 /* the wave meter round the big cloud: an arc per child in their colour, each filling as they wave (shares 0..1) */

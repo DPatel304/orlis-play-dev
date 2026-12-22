@@ -3,13 +3,12 @@
    bushes are all made once from board.js; each frame the camera pans and zooms (it never turns: a fixed angle from the front), the Cubos are posed with the kit's 3D character, and the
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
-import { color, pic, aiOn, crew } from '../../../kit/index.js';
-import { LOOK, strong, buildCharacter, poseCharacter, faceTo, disposeCharacter, createPolish, POLISH_TIERS, SUNNY, painted, pictureSize, dprOf, webglAvailable, makeRenderer, makeCanvas, model, modelsOn } from '../../../kit/3d.js';
+import { pic, aiOn, SEASONS } from '../../../kit/index.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn } from '../../../kit/3d.js';
+import { EGG_COLS, EGG_H, eggGrown } from './view25d.js';
 import { elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
-const PITCH = 0.85, FOV = 36, DIST = 34, ZOOM0 = 58;          /* the angle (about 49 degrees down), the lens, the distance that shows the whole board, and the zoom it is for */
 const SEED = 11;
-const TILE_TOP = 0.2;                                          /* the top of a space above the ground (its rim and top below) */
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
 const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
 
@@ -22,60 +21,20 @@ const normalAt = (X, Z) => _n.set(elev(X - 0.2, Z) - elev(X + 0.2, Z), 0.4, elev
 function flatAt(X, Z, y, sx = 1, sy = 1, sz = 1){
   _o.position.set(X, elev(X, Z) + y, Z); _o.quaternion.setFromUnitVectors(_up, normalAt(X, Z)); _o.scale.set(sx, sy, sz); _o.updateMatrix(); return _o.matrix;
 }
-let GL = null;      /* has this machine WebGL? (asked once) */
 
-export class View3D {
-  constructor(board){
-    this.board = board; this.cam = { x: 0, z: -1.4, s: ZOOM0 }; this.W = 1920; this.H = 1080;
-    this.scenery = sceneryOf(board); this.kids = new Map(); this.waitFrom = 0; this.broken = false; this.built = false;
-    this.camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 300);
-    this._tmp = new THREE.Vector3(); this._look = new THREE.Vector3(); this._prev = 0;
-  }
-  get ready(){ return this.built && !this.broken; }
+export class View3D extends Board3D {
+  constructor(board){ super('spring'); this.board = board; this.wait = board.far ? [-0.5, 1.7] : [0, -0.2];   /* where the Cubos wait beside the start: they and their dice clear of the faces and the move card */
+    this.scenery = sceneryOf(board); this.waitFrom = 0; if (board.far) this.far = this.fit(board.spaces); }   /* far: the whole board from this camera's angle (the 2.5D look's own is board.far) */
+  groundY(X, Z){ return elev(X, Z); }
 
-  /* ---------- the camera ---------- */
-  _aim(W, H){
-    const cam = this.camera, a = W / H, s = Math.max(10, this.cam.s || ZOOM0), d = DIST * ZOOM0 / s * Math.max(1, (16 / 9) / a);
-    const tx = this.cam.x, tz = this.cam.z, ty = elev(tx, tz) * 0.8;
-    cam.aspect = a; cam.fov = FOV; cam.updateProjectionMatrix();
-    cam.position.set(tx, ty + Math.sin(PITCH) * d, tz + Math.cos(PITCH) * d); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true);
-  }
-  /* screen point (canvas pixels) of a board point, for this frame's camera */
-  P(X, Z, h = 0){
-    this._aim(this.W, this.H); const v = this._tmp.set(X, h, Z).project(this.camera);
-    return [(v.x + 1) / 2 * this.W, (1 - v.y) / 2 * this.H];
-  }
-  /* the camera looking at a board point at zoom s (58 the whole board, ~118 close on a Cubo) */
-  look(X, Z, s){ return { x: X, z: Z, s }; }
-
-  /* ---------- the world, made once ---------- */
-  _gl(W, H, dpr){
-    if (this.A) return this.A;
-    if (GL === null) GL = webglAvailable();
-    if (!GL) return null;
-    const renderer = makeRenderer(makeCanvas(W, H), LOOK, true);
-    if (!renderer){ GL = false; return null; }
-    const scene = new THREE.Scene(); scene.background = new THREE.Color(strong('sky.horizon')); scene.fog = new THREE.Fog(strong('sky.horizon'), 45 * SUNNY.sky.fogScale, 100 * SUNNY.sky.fogScale);
-    const LL = LOOK.light, hemi = new THREE.HemisphereLight(strong(LL.hemiSky), strong(LL.hemiGround), LL.hemi); scene.add(hemi);
-    const sun = new THREE.DirectionalLight(strong(LL.sun), LL.sunI); sun.position.set(-14, 26, 16); scene.add(sun, sun.target);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 18, bottom: -18, near: 1, far: 80 });
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
-    const rim = new THREE.DirectionalLight(strong(LL.rim.color), LL.rim.i * 0.6); rim.position.set(...LL.rim.pos); scene.add(rim);
-    const polish = createPolish(renderer, { look: SUNNY.polish });   /* the sunny painted look (kit3d/sunny.js, the owner 2026-12-15) */
-    polish.environment(scene, { top: strong('sky.clear'), horizon: strong('sky.horizon'), ground: strong('meadow.sunny'), sun: strong(LL.sun), sunDir: sun.position.clone().normalize(), hemi });
-    this.A = { renderer, scene, polish, hemi, sun, tier: POLISH_TIERS[1], pw: 0, ph: 0 };
-    this._land(scene);
-    return this.A;
-  }
-
-  _land(scene){
-    const B = this.board; let seed = SEED; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const world = new THREE.Group(); scene.add(world); this.world = world;
+  land(world){
+    const B = this.board, square = B.kind === 'square'; let seed = SEED; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const add = (o) => { world.add(o); return o; };
     /* the meadow beyond the land */
     const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: GRASS() })); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; far.receiveShadow = true; add(far);
     /* the land: coloured by height and steepness, so the high ground reads */
-    { const g = new THREE.PlaneGeometry(90, 60, 360, 240); g.rotateX(-Math.PI / 2);
+    { const g = new THREE.PlaneGeometry(90, 60, ...(square ? [90, 60] : [360, 240]));   /* (the square's land is flat: no fine hills to follow) */
+      g.rotateX(-Math.PI / 2);
       const v = g.attributes.position; for (let i = 0; i < v.count; i++) v.setY(i, elev(v.getX(i), v.getZ(i)));
       g.computeVertexNormals();
       /* calm grass (the owner, 2026-12-15: "the grass is too busy"): one soft lawn with a very gentle swell of light, so the spaces stand out */
@@ -86,26 +45,28 @@ export class View3D {
       }
       g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; add(m); }
+    if (square) road3D(world, B.spaces[0].X, B.spaces[0].Z, -B.spaces[0].X, -B.spaces[0].Z, SEASONS.spring);
     /* the river: water discs down the winding stream, a brighter band down the middle */
-    { const zs = []; for (let Z = -16; Z < 16; Z += 0.2) zs.push(Z);
+    if (!square) { const zs = []; for (let Z = -16; Z < 16; Z += 0.2) zs.push(Z);
       const w1 = new THREE.InstancedMesh(new THREE.CircleGeometry(RW * 1.3, 24), lam('touch.lagoon'), zs.length), w2 = new THREE.InstancedMesh(new THREE.CircleGeometry(RW * 0.58, 16), lam('touch.skyBlue'), zs.length);
       zs.forEach((Z, i) => { const x = streamX(Z); w1.setMatrixAt(i, flatAt(x, Z, 0.03).clone().multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2))); const x2 = x + 0.15 * Math.sin(Z); w2.setMatrixAt(i, flatAt(x2, Z, 0.04).clone().multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2))); });
       w1.receiveShadow = true; add(w1); add(w2); }
     /* the sand paths: a dark edge, then the sand (never in the river, never on the stump steps) */
-    { const pts = [];
+    if (!square) { const pts = [];
       for (const L of B.lines) for (let i = 0; i < L.length; i += 2){ const [X, Z] = L[i]; if (Math.abs(X - streamX(Z)) < RW + 0.25 || (Z > ZC - 0.5 && Z < ZC + RUN + 0.4 && Math.abs(X - LADX) < 1.2)) continue; pts.push([X, Z]); }
       const rot = new THREE.Matrix4().makeRotationX(-Math.PI / 2), edge = new THREE.Color(strong('earth.bark')).lerp(new THREE.Color(strong('earth.sand')), 0.5);
       const e = new THREE.InstancedMesh(new THREE.CircleGeometry(0.74, 20), new THREE.MeshLambertMaterial({ color: edge }), pts.length), s = new THREE.InstancedMesh(new THREE.CircleGeometry(0.62, 20), lam('earth.sand'), pts.length);
       pts.forEach(([X, Z], i) => { e.setMatrixAt(i, flatAt(X, Z, 0.025).clone().multiply(rot)); s.setMatrixAt(i, flatAt(X, Z, 0.035).clone().multiply(rot)); });
       s.receiveShadow = true; e.receiveShadow = true; add(e); add(s); }
-    /* the spaces: plain green with a white rim. In the river: a lily pad. */
-    { const dry = B.spaces.filter(sp => !sp.wet && !sp.ground), wet = B.spaces.filter(sp => sp.wet);
-      const rimM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.64, 0.66, 0.14, 32), lam('ui.paper'), Math.max(1, dry.length));
-      const topM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.58, 0.18, 32), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, dry.length));
-      const green = new THREE.Color(strong('meadow.fresh')).multiplyScalar(0.92); this.dry = dry;
-      dry.forEach((sp, i) => { rimM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.07)); topM.setMatrixAt(i, flatAt(sp.X, sp.Z, 0.11)); topM.setColorAt(i, green); });
-      rimM.count = topM.count = dry.length; rimM.castShadow = topM.castShadow = true; rimM.receiveShadow = topM.receiveShadow = true; add(rimM); add(topM); this.top = topM;
-      this.wetPads = wet; }
+    /* the spaces (the shared board look); in the river: a lily pad */
+    this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
+    spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
+    /* an egg on every space (popped off and grown back in frame()), each with a white band */
+    { const n = this.dry.length, egg = new THREE.SphereGeometry(0.5, 20, 14).scale(0.76, 1, 0.76), at = egg.attributes.position;
+      for (let i = 0; i < at.count; i++){ const y = at.getY(i), k = y > 0 ? 1 - y * 0.36 : 1; at.setX(i, at.getX(i) * k); at.setZ(i, at.getZ(i) * k); } egg.computeVertexNormals();
+      const band = new THREE.TorusGeometry(0.372, 0.03, 8, 28).rotateX(Math.PI / 2).scale(1, 1.8, 1);
+      this.eggs = [new THREE.InstancedMesh(egg, new THREE.MeshLambertMaterial({ color: 0xffffff }), n), new THREE.InstancedMesh(band, lam('earth.snow'), n)];
+      this.dry.forEach((sp, i) => this.eggs[0].setColorAt(i, strong(EGG_COLS[sp.i % EGG_COLS.length]))); for (const m of this.eggs){ m.castShadow = true; m.frustumCulled = false; world.add(m); } }
     /* the stump steps up the bank */
     { const bark = lam('earth.bark'), top = lam('earth.sand'), g = new THREE.CylinderGeometry(0.3, 0.36, 0.5, 14), g2 = new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14);
       for (const [X, Z] of STUMPS){ const m = new THREE.Mesh(g, bark), t = new THREE.Mesh(g2, top), y = elev(X, Z); m.position.set(X, y + 0.25, Z); t.position.set(X, y + 0.51, Z); m.castShadow = true; add(m); add(t); } }
@@ -123,25 +84,24 @@ export class View3D {
   }
 
   /* the standing things: Blender models where they are loaded (else painted cut-outs), one instanced draw for each kind; made once the pictures (and models) are in */
-  _stand(){
+  stand(){
     const A = this.A;
     if (!PIECES.every(aiOn)) return false;
-    const want = new Set(Object.values(MODELS).map(m => m[0]));
+    const want = new Set([...Object.values(MODELS).map(m => m[0]), 'base-basket']);
     if (modelsOn()){ for (const s of want) model(s); const have = [...want].every(s => model(s)); if (!have){ const now = performance.now(); this.waitFrom ||= now; if (now - this.waitFrom < MODEL_WAIT) return false; } }
-    const g = new THREE.Group(); A.scene.add(g); this.stand = g;
+    const g = new THREE.Group(); A.scene.add(g);
     const inst = new Map(), shadows = [], fly = [];
     const blob = (X, Z, r) => shadows.push(flatAt(X, Z, 0.045, r, r * 0.55, 1).clone().multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)));
-    for (const f of this.scenery){
+    for (const f of this.scenery.filter(q => q.kind === 'fly' || this.seen(q.X, q.Z, q.h))){
       const e = MODELS[f.id], geo = e && model(e[0]), y = elev(f.X, f.Z);
       if (geo){
         geo.computeBoundingBox(); const bb = geo.boundingBox, sz = bb.getSize(new THREE.Vector3()), size = e[1] === 'h' ? f.h * e[2] : (f.id === 'pond-top' ? f.h * 0.95 : e[2]);
         const k = size / (e[1] === 'h' ? sz.y : Math.max(sz.x, sz.z));
         _o.position.set(f.X, y - bb.min.y * k, f.Z); _o.rotation.set(0, /^tree-green|^blossom/.test(f.id) ? f.X * 7 : 0, 0); _o.scale.setScalar(k); _o.updateMatrix();
         if (!inst.has(e[0])) inst.set(e[0], { geo, mats: [] }); inst.get(e[0]).mats.push(_o.matrix.clone()); _o.rotation.set(0, 0, 0);
-        if (f.id !== 'pond-top' && !f.noShadow) blob(f.X, f.Z, Math.max(sz.x, sz.z) * k * 0.4);
         continue;
       }
-      if (f.id === 'stump') continue;
+      if (f.id === 'stump' || (model('spring-pond') && /^reeds|^lily/.test(f.id))) continue;   /* (the pond's model has its own reeds and lilies) */
       const im = pic(f.id); if (!im) continue;
       if (f.kind === 'flat'){ const t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(f.h, f.h * 0.78), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3 })); m.rotation.x = -Math.PI / 2; m.position.set(f.X, y + 0.05, f.Z); g.add(m); continue; }
       const w = f.h * im.width / im.height, t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace;
@@ -155,56 +115,18 @@ export class View3D {
     /* the lily pads of the wet spaces: flat on the water, the painted pad */
     { const im = pic('lily-pad-flower'); if (im){ const t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3 }), w = 1.45;
       for (const sp of this.wetPads){ const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * im.height / im.width), mat); m.rotation.x = -Math.PI / 2; m.position.set(sp.X, elev(sp.X, sp.Z) + 0.07, sp.Z); g.add(m); } } }
-    this.fly = fly; this.built = true; return true;
+    if (this.board.basket && model('base-basket')){ const geo = model('base-basket'); geo.computeBoundingBox(); const bb = geo.boundingBox, k = 1.25 / (bb.max.x - bb.min.x), m = new THREE.Mesh(geo, painted(new THREE.MeshBasicMaterial({ vertexColors: true }))); m.scale.setScalar(k); m.position.set(this.board.basket[0], -bb.min.y * k, this.board.basket[1]); m.castShadow = true; g.add(m); }
+    this.fly = fly; return true;
   }
 
-  /* ---------- the Cubos ---------- */
-  _kids(list, t, dt){
-    const A = this.A, seen = new Set();
-    for (const kd of list){
-      const look = kd.look || crew.lookOf(kd.seat), key = JSON.stringify(look); seen.add(kd.seat);
-      let k = this.kids.get(kd.seat);
-      if (!k || k.key !== key){ if (k){ A.scene.remove(k.R.root); disposeCharacter(k.R); } const R = buildCharacter(LOOK, look); faceTo(R, 'front'); R.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); A.scene.add(R.root); k = { R, key }; this.kids.set(kd.seat, k); }
-      const jump = kd.pose === 'jump';
-      /* feet on top of a space, never sunk into it (the owner, 2026-12-15: "cubos feet disappear into the pieces") */
-      const onTile = this.dry.some(sp => Math.hypot(sp.X - kd.X, sp.Z - kd.Z) < 0.64) ? TILE_TOP : 0;
-      poseCharacter(k.R, LOOK, { X: kd.X, Z: -kd.Z, t: jump ? 0.4 : t + kd.seat, pose: jump ? 'jump' : 'stand', air: elev(kd.X, kd.Z) + 0.02 + onTile + (kd.air || 0), scale: 1.2 }, dt);
-    }
-    for (const [seat, k] of [...this.kids]) if (!seen.has(seat)){ A.scene.remove(k.R.root); disposeCharacter(k.R); this.kids.delete(seat); }
-  }
-
-  /* scene: { kids: [{ seat, X, Z, air, pose, look }], t } */
-  draw(c, W, H, scene){
-    this.W = W; this.H = H;
-    let ok = false;
-    if (!this.broken){
-      try {
-        const A = this._gl(W, H, dprOf(c));
-        if (A && (this.built || this._stand())){
-          const t = scene.t || 0, dt = this._prev ? Math.min(0.1, Math.max(0.001, t - this._prev)) : 0.016; this._prev = t;
-          const px = pictureSize(W, H, dprOf(c), A.tier);
-          if (A.pw !== px.pw || A.ph !== px.ph){ A.renderer.setSize(px.pw, px.ph, false); A.polish.resize(px.pw, px.ph, A.tier); A.pw = px.pw; A.ph = px.ph; }
-          /* the birds and butterflies fly about (board.js flyAt) */
-          for (const b of this.fly || []){ const p = flyAt(b.f, t); b.m.position.set(p.X, elev(p.X, p.Z) + p.alt + b.f.h / 2, p.Z); b.m.scale.x = (p.flip ? -1 : 1) * (b.f.id === 'butterfly' ? p.flap : 1);
-            const map = b.maps[p.id]; if (map && b.m.material.map !== map){ b.m.material.map = map; b.m.material.needsUpdate = true; } }
-          this._kids(scene.kids || [], t, dt);
-          this._aim(W, H);
-          A.polish.render(A.scene, this.camera);
-          c.save(); c.drawImage(A.renderer.domElement, 0, 0, W, H); c.restore();
-          ok = true;
-        }
-      } catch (e){ this.broken = true; }
-    }
-    if (!ok){ c.save(); c.fillStyle = color('meadow.grass'); c.fillRect(0, 0, W, H); c.restore(); }
-  }
-
-  dispose(){
-    const A = this.A; if (!A) return; this.A = null; this.built = false;
-    try {
-      for (const k of this.kids.values()) disposeCharacter(k.R);
-      this.kids.clear();
-      A.scene.traverse(o => { o.geometry?.dispose?.(); const ms = [].concat(o.material || []); for (const m of ms){ m.map?.dispose?.(); m.dispose?.(); } });
-      A.polish.dispose(); A.renderer.dispose(); A.renderer.forceContextLoss?.();
-    } catch { /* already gone */ }
+  frame(scene, t){
+    this.dry.forEach((sp, i) => {
+      const k = eggGrown(scene, sp.i); _o.position.set(sp.X, elev(sp.X, sp.Z) + 0.2 + EGG_H * 0.5 * k, sp.Z); _o.rotation.set(0, 0, 0.06 * Math.sin(t * 2 + i)); _o.scale.setScalar(Math.max(0.001, EGG_H * k)); _o.updateMatrix();
+      for (const m of this.eggs) m.setMatrixAt(i, _o.matrix);
+    });
+    _o.rotation.set(0, 0, 0); for (const m of this.eggs) m.instanceMatrix.needsUpdate = true;
+      /* the birds and butterflies fly about (board.js flyAt) */
+      for (const b of this.fly || []){ const p = flyAt(b.f, t); b.m.position.set(p.X, elev(p.X, p.Z) + p.alt + b.f.h / 2, p.Z); b.m.scale.x = (p.flip ? -1 : 1) * (b.f.id === 'butterfly' ? p.flap : 1);
+        const map = b.maps[p.id]; if (map && b.m.material.map !== map){ b.m.material.map = map; b.m.material.needsUpdate = true; } }
   }
 }

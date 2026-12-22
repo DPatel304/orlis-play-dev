@@ -6,10 +6,10 @@ import { color, alpha } from '../games/assets/palette.js';
 
 /* how much the ground is squashed by the angle: a circle on it is an ellipse this much as high as it is wide */
 export const BOARD_TILT = 0.62;
-/* the colours: the road and its edge, a space's top, and the ground's light and deep pools */
+/* the colours: the ground, the road and its edge, a space's top, and the ground's light and deep pools */
 export const SEASONS = {
-  spring: { road: 'earth.sand', edge: 'earth.bark', top: 'meadow.fresh', light: 'earth.snow', deep: 'meadow.deep' },
-  winter: { road: 'dusk.high', edge: 'dusk.deep', top: 'sky.clear', light: 'earth.snow', deep: 'sky.high' }
+  spring: { ground: 'meadow.sunny', road: 'earth.sand', edge: 'earth.bark', top: 'meadow.fresh', light: 'earth.snow', deep: 'meadow.deep' },
+  winter: { ground: 'sky.low', road: 'dusk.high', edge: 'dusk.deep', top: 'sky.clear', light: 'earth.snow', deep: 'sky.high' }
 };
 
 /* the spaces round a rectangle, `cols` along the back and front and `rows` down each side (corners shared): [[x, y]], 0..1, clockwise from the back-left corner */

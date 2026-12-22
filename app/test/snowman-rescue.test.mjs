@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { Board, SPACES, PARTS, FACES, SUN_STEPS, WAVE_AT, HINT_AT, HELP_AT, AUTO_AT, WIN_SECS, LIMIT } from '../src/games/snowman-rescue/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
+import { SnowView3D } from '../src/games/snowman-rescue/view3d.js';
+import { ringSpots } from '../src/ui/board-game.js';
 import { hasArt } from '../src/ui/covers.js';
 import { coverArt, boardOf, spaceAt, TILE_R } from '../src/games/snowman-rescue/art.js';
 import { slot } from '../src/games/grid.js';
@@ -178,4 +180,21 @@ test('the move card (left) and the sun meter (right) never cover the ring: every
       assert.ok(p.x + r < meter.x, `space ${i} clears the sun meter at ${w}x${h}`);
     }
   }
+});
+
+test('the 3D board has the spaces in the 2D order and keeps the whole board on the screen, clear of the HUD', () => {
+  const v = new SnowView3D(SPACES), B = boardOf(W, H); v.cam = { ...v.far };
+  const flat = SPACES.map((_, i) => spaceAt(B, i)), solid = SPACES.map((_, i) => v.spot(i));
+  assert.equal(ringSpots(6, 5).length, SPACES.length);
+  for (let i = 0; i < SPACES.length; i++){
+    const j = (i + 1) % SPACES.length, way = (a, b) => [Math.sign(Math.round((b.x - a.x) / 60)), Math.sign(Math.round((b.y - a.y) / 60))];
+    assert.ok(way(flat[i], flat[j]).some((d, k) => d && d === way(solid[i], solid[j])[k]), `space ${i} to ${j} goes the same way`);
+    assert.ok(solid[i].x > W * 0.12 && solid[i].x < W * 0.92 && solid[i].y > H * 0.16 && solid[i].y < H * 0.96, `space ${i} is on the screen`);
+  }
+});
+
+test('without WebGL the game draws its 2D look', () => {
+  players(2); const { c, st } = counting(), g = game.create(2, {}); g.step(DT, W, H);
+  assert.equal(g._draw3D(c, W, H, 0), false); assert.equal(g._is3D(), false);
+  g.draw(c, W, H); assert.equal(st.depth, 0);
 });

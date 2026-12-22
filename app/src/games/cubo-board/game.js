@@ -23,7 +23,7 @@ const ZOOM_NEAR = 118, ZOOM_FAR = 58;
 const OPENING = ['look', 'meet'];
 
 /* What waits while a game is played (module state: the board's round ends, the game's round runs, and the board comes back as a new round). */
-const KEPT = { rules: null, result: null, resume: false, look: '25d' };
+const KEPT = { rules: null, result: null, resume: false, look: '3d' };
 export const kept = KEPT;
 /* V switches the look of the board being played (one listener for the page) */
 let CURRENT = null, listening = false;
@@ -68,9 +68,9 @@ export class CuboBoard {
     this.t = 0; this.pt = 0; this.idle = 0; this.over = false; this.next = null; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.clicks = pose.mouse.clicks || 0; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
     this.board = KEPT.rules ? KEPT.rules.board : makeBoard();
-    /* a new play opens in 2.5D, the main look (owner, 2026-12-14); the 3D entry opens in 3D. V switches, and a switch is kept when coming back from a game time */
-    if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '25d';
-    this.lookName = KEPT.look; this.view = null; this._makeView();
+    /* a new play opens in 3D, like Snowman Rescue (0216, 2026-12-22; for the flat look first, make this '25d'). V switches, and a switch is kept when coming back from a game time */
+    if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
+    this.lookName = KEPT.look; this._makeView();
     CURRENT = this; listenOnce();
     this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.got = null; this.wheel = null; this.taken = {};
     if (KEPT.resume && KEPT.rules){
@@ -88,15 +88,15 @@ export class CuboBoard {
     }
     this.cam = { ...this._camFor('far') }; this.view.cam = { ...this.cam };
   }
+  /* the 2.5D look at once; the 3D one is made beside it (it loads its code and models) and takes over when it is whole: see draw() */
   _makeView(){
-    if (this.lookName === '3d'){
-      if (View3D){ try { this.view = new View3D(this.board); return; } catch { View3D = false; } }
-      if (View3D !== false){ load3D().then(() => { if (this.lookName === '3d' && View3D){ try { const v = new View3D(this.board); v.cam = this.view.cam; this.view = v; } catch {} } }); }
-    }
-    this.view = this.view && this.view instanceof View25D ? this.view : new View25D(this.board);
+    this.view = new View25D(this.board); this.coming = null;
+    if (this.lookName === '3d') load3D().then(() => { if (View3D && this.lookName === '3d') this.coming = new View3D(this.board); });
   }
   /* V: the other look (kept for the rest of the play, and the next) */
-  switchLook(){ this.lookName = KEPT.look = this.lookName === '3d' ? '25d' : '3d'; const cam = this.view.cam; this.view = null; this._makeView(); this.view.cam = cam; }
+  switchLook(){ this.lookName = KEPT.look = this.lookName === '3d' ? '25d' : '3d'; this.view.dispose?.(); this._makeView(); this._reframe(); }
+  /* each look has its own camera for the whole board */
+  _reframe(){ if (this.board.far) this.cam = { ...this._camFor('far') }; this.view.cam = this.cam; }
 
 
   _here(){ const out = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present) out.push(i); } return out; }
@@ -107,7 +107,7 @@ export class CuboBoard {
   /* ---------- the camera ---------- */
   _camFor(what){
     const sp = this.r.spaces;
-    if (what === 'far' || this.board.far) return this.board.far || { x: 0, z: -1.4, s: ZOOM_FAR };   /* (the square is always whole on the screen, the camera still: calm, and everyone sees where they are) */
+    if (what === 'far' || this.board.far) return this.view?.far || this.board.far || { x: 0, z: -1.4, s: ZOOM_FAR };   /* (the square is always whole on the screen, the camera still: calm, and everyone sees where they are) */
     const at = what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
     return this.view.look(at[0], at[1], clamp(ZOOM_NEAR - spread * 9, ZOOM_FAR, ZOOM_NEAR));
@@ -118,7 +118,7 @@ export class CuboBoard {
     /* Cubos sharing a tile stand apart on it (the owner, 2026-12-15: "cubos shouldn't overlap when on the same tile"): two side by side, three or four in a little square */
     const same = this.seats.filter(o => this.r.at[o] === this.r.at[s]); const k = same.indexOf(s), n = same.length;
     /* (on the wide START tile, one row; elsewhere a shallow V, the ones behind showing between the ones in front) */
-    const [ox, oz] = n <= 1 ? [0, 0] : here.start ? [(k - (n - 1) / 2) * 0.9, -0.2] : n === 2 ? [k ? 0.46 : -0.46, 0] : n === 3 ? [[-0.64, 0.12], [0, -0.34], [0.64, 0.12]][k] : [[-0.78, 0.14], [-0.3, -0.34], [0.3, -0.34], [0.78, 0.14]][k] || [0, 0];
+    const [ox, oz] = here.start ? [this.view.wait[0] + (k - (n - 1) / 2) * 0.9, this.view.wait[1]] : n <= 1 ? [0, 0] : n === 2 ? [k ? 0.46 : -0.46, 0] : n === 3 ? [[-0.64, 0.12], [0, -0.34], [0.64, 0.12]][k] : [[-0.78, 0.14], [-0.3, -0.34], [0.3, -0.34], [0.78, 0.14]][k] || [0, 0];
     return [here.X + ox, here.Z + oz];
   }
 
@@ -276,6 +276,8 @@ export class CuboBoard {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     this.W = W; this.H = H;
+    if (this.coming?.load(c, W, H)){ this.view = this.coming; this.coming = null; this._reframe(); }
+    if (this.view.broken) this.switchLook();   /* (3D stopped working: the 2.5D look) */
     const t = this.t > 0 ? this.t : this.idle;
     const kids = this.seats.map(s => { const [X, Z] = this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / HOP_SECS : 0;
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;

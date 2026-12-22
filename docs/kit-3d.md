@@ -79,6 +79,9 @@ By palette name only: `col('toy.red')`, `col('fav.sky', 'shade')`. Never a colou
 | **Camera mapping** (`mapping.js`) | The flat look's camera as a 3D one, so the HUD and the engine's pixel positions land on the right bodies. |
 | **Director, studio, bench** | The playroom scene; a small scene for one thing; the Speed check's scene. |
 
+## A board game (0216)
+`board-game-3d.js`: extend `Board3D`, build the ground and the board in `land()` with `road3D` and `spaces3D`, move things in `frame()`. `fit(spaces)` gives the camera that shows the whole board; with a still camera (`this.far`) use `seen(X, Z, h)` to leave out what is off the screen. The quality steps are the polish kit's (`Governor`, `POLISH_TIERS`). Models: Snowman Rescue's and Cubo's Board Game's `view3d.js`.
+
 ## Cost rules
 
 The TV's PC may have a weak graphics chip. Keep the scene cheap:

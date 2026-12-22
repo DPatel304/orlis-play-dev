@@ -56,7 +56,7 @@ const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__T
    (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
 /* (Big Swing, Apple Catch and Toy Works left LABS for Home on 2026-12-15 (the owner, 0176), so the season Featured picks that name them show for every family.) */
 /* (Every LABS game left LABS for Home on 2026-12-16 (the owner: "I want to show them all"); Pop Party 2.5D was deleted the same day (the owner: "Delete pop party 2.5d").
-   Cubo's Board Game 3D is the same game drawn in 3D (V switches while playing), so it is not listed twice: it stays a fixture, opened with ?game=cubo-board-3d.) */
+   Cubo's Board Game opens in 3D itself (0216), so its older 3D entry is not listed twice: it stays a fixture, opened with ?game=cubo-board-3d.) */
 export const GAMES = [
   'pop-party', 'white-water', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'big-swing', 'apple-catch',
   'strike-a-pose', 'last-known-position', 'tiny-dash', 'ninja-course', 'glow-beats', 'paint-plane', 'mirror-me', 'move-train', 'lost-alien-ship', 'pips-way-home',
