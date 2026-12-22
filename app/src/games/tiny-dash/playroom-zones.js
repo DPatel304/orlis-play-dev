@@ -89,7 +89,7 @@ function paintCityWall(g, W, wy){
   g.fillStyle = c('zone.rugBoard'); g.fillRect(0, wy - 24, W, 24);
   haze(g, W, wy, c('zone.cityCream'));
 }
-/* the floor: warm wood fading toward the horizon (the floor's one gradient), the rug (a cream edge, a calm sage-teal field), one soft flat shape of window light */
+/* the floor: warm wood fading toward the horizon (the floor's one gradient), the rug (a cream edge, a calm sage-teal field), the window's sunlight on it */
 function paintFloorPiece(g, W, H, P, wy, mirror){
   g.translate(0, -wy);
   const fl = g.createLinearGradient(0, wy, 0, H); fl.addColorStop(0, c('zone.rugWoodFar')); fl.addColorStop(0.45, c('zone.rugWood')); fl.addColorStop(1, c('zone.rugWood'));
@@ -97,9 +97,11 @@ function paintFloorPiece(g, W, H, P, wy, mirror){
   if (roomOn()) planks(g, W, P);
   g.fillStyle = c('zone.cream'); g.beginPath(); addPoly(g, floorQuad(P, -A.RUG_X, A.RUG_X, A.RUG_START, A.RUG_END)); g.fill();
   g.fillStyle = c('zone.rugTeal'); g.beginPath(); addPoly(g, floorQuad(P, -A.RUG_X + 0.5, A.RUG_X - 0.5, A.RUG_START, A.RUG_END)); g.fill();
-  const s = mirror ? -1 : 1, k4 = P.k(4), k34 = P.k(34);
-  g.globalAlpha = 0.26; g.fillStyle = c('zone.rugLight'); g.beginPath();
-  addPoly(g, [[sxP(P, -11 * s, k4), syP(P, 0, k4)], [sxP(P, -3.2 * s, k4), syP(P, 0, k4)], [sxP(P, 3.6 * s, k34), syP(P, 0, k34)], [sxP(P, -4.8 * s, k34), syP(P, 0, k34)]]); g.fill(); g.globalAlpha = 1;
+  /* the window's sunlight lying across the rug: its four panes, slanting away from the window's side (z: near and far edge, x: across at that depth) */
+  const s = mirror ? -1 : 1, at = (u, z) => { const k = P.k(z); return [sxP(P, (-7 + u * 4.6 + (z - 4) * 0.22) * s, k), syP(P, 0, k)]; };
+  g.globalAlpha = 0.6; g.fillStyle = c('zone.rugLight'); g.beginPath();
+  for (const [z0, z1] of [[4, 9], [10, 21]]) for (const [u0, u1] of [[0, 0.94], [1.06, 2]]) addPoly(g, [at(u0, z0), at(u1, z0), at(u1, z1), at(u0, z1)]);
+  g.fill(); g.globalAlpha = 1;
   haze(g, W, wy, c('zone.rugWallLow'));
 }
 /* under the bed: the dark. The bed's two skirts at the sides are the tunnel's walls, the frame's rails run along the ceiling, a doorway of daylight at the far end with its flat pool on the floor */
@@ -390,6 +392,8 @@ export const FLOAT_T = { rise: [2.0, 18.0], lift: [1.6, 3.6], land: [17.5, 19.5]
 const FACE_B = 2.0;
 export const floatLift = (u) => smooth(u, FLOAT_T.lift[0], FLOAT_T.lift[1]) * (1 - smooth(u, FLOAT_T.land[0], FLOAT_T.land[1]));
 /* the bookshelf's face: two compartments of chunky books on wooden boards, with toys standing between them (made once, as paths in colour groups, in the band's own coordinates) */
+/* how far ahead a sweet or a star starts to show: farther off they only heap up at the end of the rug */
+const SEEN = 34;
 const FACE_TOYS = [[[0, 'teddy', 0.15, 0.19], [0, 'piggy', 0.34, 0.58], [0, 'blocks', 0.42, 0.88]], [[1, 'rings', 0.2, 0.14], [1, 'globe', 0.34, 0.5], [1, 'clock', 0.38, 0.8]]];
 const faceCache = new Map();
 function faceBooks(W, B){
@@ -728,14 +732,15 @@ export function moments(st, c2, P, G){
       /* a line of sweets or stars floating in the lane at chest height, to be run (or leaned) through */
       for (const i of o.who){
         if (i >= n || o.s[i] >= 4) continue;
-        const a = G._ghost(i) ? 0.45 : 1;
+        const a0 = G._ghost(i) ? 0.45 : 1;
         for (let j = 0; j < o.n; j++){
           if (o.got && o.got[i] && o.got[i][j]) continue;
-          const rel = (G._dtA(o, i) + j * o.gap) * v; if (rel > 90 || rel < -3) continue;
+          const rel = (G._dtA(o, i) + j * o.gap) * v; if (rel > SEEN || rel < -3) continue;
+          const a = a0 * Math.min(1, (SEEN - rel) / 8);
           const bob = 0.1 * Math.sin(t * 5 + i + j), pu = pop ? pop(o, rel) : 1;
           st.push(rel, () => {
-            if (o.k === 'star') put(c2, P, dark ? 'starglow' : 'star', o.x, rel, { y: 0.1 + bob, alpha: a, s: (dark ? 1.0 : 1.15) * pu });
-            else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i + j) % 5, o.x, rel, { y: 0.2 + bob, alpha: a, s: 0.9 * pu });
+            if (o.k === 'star') put(c2, P, dark ? 'starglow' : 'star', o.x, rel, { y: 0.1 + bob, alpha: a, s: 0.85 * pu });
+            else put(c2, P, 'sweet' + (Math.round(o.at * 7) + i + j) % 5, o.x, rel, { y: 0.2 + bob, alpha: a, s: 0.8 * pu });
           });
         }
       }

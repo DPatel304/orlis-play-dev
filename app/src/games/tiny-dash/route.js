@@ -53,14 +53,15 @@ export const CITY0 = 490.5;                                                    /
 /* [toy, X across, S along, options]. Nothing stands nearer the middle than SIDE (the lane-clear rule, test/tiny-dash-route.test.mjs). A toy shows when it is 58 RH ahead and fades into haze
    past 20. The floor world is built from the approved rug scene (docs/tiny-dash/playroom/A-1-rug-race.png) repeated down the rug, then a block city. */
 const LAP = 64;
-const RUG_ITEMS = [['toybox', -19, 42], ['dollhouse', 12.5, 36], ['teddy', -12.5, 34], ['rings', -9.2, 23], ['rings', 9.6, 54], ['blocks', 8.2, 5.4, { s: 0.85 }]];
+/* (one big toy at a time on each side, half a lap apart, so none stands in front of another: the owner, 2026-12-22. every: 0 on even laps, 1 on odd ones, else on all) */
+const RUG_ITEMS = [['teddy', -12.5, 34], ['toybox', -19, 66, { every: 0 }], ['rings', -9.6, 66, { every: 1 }], ['dollhouse', 12.5, 49, { every: 0 }], ['blocks', 9.2, 49, { every: 1 }]];
 export const TRACK_S = [17, 81, 145, 209, 273, 337, 401, 465];     /* the toy track crosses the rug here (rails and sleepers flat on the floor: a floor marking), the parked toy train beside it */
 function rugScenery(){
   const out = [];
   for (let lap = 0; lap < 8; lap++) for (const [name, X, S0, o] of RUG_ITEMS){
     const S = S0 + lap * LAP;
-    if (S > CITY0 - 5) continue;
-    out.push([name, X, S, o || {}]);
+    if (S > CITY0 - 5 || (o && o.every !== lap % 2)) continue;
+    out.push([name, X, S, {}]);
   }
   for (const s of TRACK_S) out.push(['train', 8.3, s - 0.3, { s: 0.7, flip: true }]);
   return out;
@@ -77,7 +78,7 @@ function cityScenery(){
 export const SCENERY = {
   floor1: [...rugScenery(), ...cityScenery()].sort((a, b) => a[2] - b[2]),
   /* the dash: the same room from another side: a ball pit, the teddy, the dollhouse, a toy box, then the toy box of the finish ahead */
-  floor2: [['rings', 9.4, 14], ['teddy', -12.5, 22], ['dollhouse', 12.5, 36], ['toybox', -19, 38], ['blocks', 8.2, 58, { s: 0.85 }], ['rings', 10.4, 66], ['blocks', -8.2, 28, { s: 0.85 }], ['teddy', 12.5, 52]].sort((a, b) => a[2] - b[2]),
+  floor2: [['teddy', -12.5, 8], ['rings', 9.6, 14], ['blocks', -9.2, 34, { s: 0.85 }], ['dollhouse', 12.5, 44], ['toybox', -19, 60], ['rings', 10.4, 74], ['teddy', -12.5, 88], ['dollhouse', 12.5, 104]],
   /* the train ride: the room sliding past on both sides of the track */
   train: [['dollhouse', -12, 20], ['bed', 7.2, 40], ['teddy', -14, 52], ['blocks', -9.4, 62, { s: 0.8 }], ['toybox', 13.5, 70], ['rings', 9.0, 96], ['tower0', -11, 100], ['dollhouse', 13, 136, { flip: true }],
     ['tower3', 9.6, 128], ['teddy', 14, 154], ['toybox', -16, 164], ['bed', 7.2, 182], ['blocks', 9.8, 196, { s: 0.8 }], ['tower2', -11, 204], ['rings', -9, 212], ['dollhouse', -12, 240], ['teddy', -14, 224], ['toybox', 15, 236]].sort((a, b) => a[2] - b[2]),
@@ -94,12 +95,14 @@ export const sceneryFootprints = (world) => SCENERY[world].map(([k, X, S, o]) =>
    'wave' (one for every runner, all of them passed the same way: dir), dir: the way (-1 left, 1 right) for a wave; n: how many things in a line; off: where in the lane (a treat: -1, 0, 1 times a lean's
    step; a line of stars on a ride: -1, 0, 1 times the steer range; 0 on the train means they come into your lane by themselves).
    ACTIONS (the checker counts these): a jump every 4 s on the rug, then the bridge's duck, the shelf's gaps and mobile and the final dash's two balls; none on the slide (0070: actions every 3-5 s while active; set pieces excepted). */
+/* (LINE: the seconds between the treats in a line on the rug, far enough apart to see each one: they came as a heap) */
+const LINE = 0.65;
 export const MOMENTS = [
   /* the start: a warm-up run across the rug, treats to run through (the first 15 s teach running only; the first jump at 0:18, its card at 0:16) */
-  { zone: 'start', list: [M('sweet', 5.0, 'each', { n: 3 }), M('star', 8.5, 'each', { n: 3 }), M('sweet', 12.0, 'each', { n: 3 }), M('star', 15.0, 'each', { n: 3 }), M('ball', 18.0), M('sweet', 19.8, 'each', { n: 3 }), M('ball', 21.8)] },
+  { zone: 'start', list: [M('sweet', 5.0, 'each', { n: 3, gap: LINE }), M('star', 8.5, 'each', { n: 3, gap: LINE }), M('sweet', 12.0, 'each', { n: 3, gap: LINE }), M('star', 15.0, 'each', { n: 3, gap: LINE }), M('ball', 18.0), M('sweet', 19.8, 'each', { n: 3, gap: LINE }), M('ball', 21.8)] },
   /* the rug race: jump the rolling balls and the fallen crayon, a line of treats between each */
-  { zone: 'rug', list: [M('ball', 26.0), M('sweet', 27.7, 'each', { n: 3 }), M('crayon', 30.0, 'pairs'), M('star', 32.0, 'each', { n: 3 }), M('ball', 34.0), M('sweet', 36.0, 'each', { n: 3 }), M('crayon', 38.0, 'pairs'),
-    M('star', 40.0, 'each', { n: 3 }), M('ball', 42.0), M('sweet', 44.0, 'each', { n: 3 }), M('ball', 46.0), M('star', 48.0, 'each', { n: 2 }), M('crayon', 50.0, 'pairs')] },
+  { zone: 'rug', list: [M('ball', 26.0), M('sweet', 27.7, 'each', { n: 3, gap: LINE }), M('crayon', 30.0, 'pairs'), M('star', 32.0, 'each', { n: 3, gap: LINE }), M('ball', 34.0), M('sweet', 36.0, 'each', { n: 3, gap: LINE }), M('crayon', 38.0, 'pairs'),
+    M('star', 40.0, 'each', { n: 3, gap: LINE }), M('ball', 42.0), M('sweet', 44.0, 'each', { n: 3, gap: LINE }), M('ball', 46.0), M('star', 48.0, 'each', { n: 2, gap: LINE }), M('crayon', 50.0, 'pairs')] },
   /* the train bridge: the toy train crosses over; duck (the second move, its card at 0:54) */
   { zone: 'bridge', list: [M('bridge', 56.0, 'all')] },
   /* along the shelf-top: jump the gaps, duck the mobile */
