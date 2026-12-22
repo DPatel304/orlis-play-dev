@@ -270,7 +270,9 @@ export function drawCrown(c, x, y, s){
   c.fill(); c.stroke();
 }
 
-/* ---------- the crew (drawn in cast.js: drawCrew) ---------- */
+/* ---------- the crew (drawn in cast.js) ---------- */
+
+export { drawCrew } from './cast.js';
 
 /* A crew member hitting out: a ring bursting along the floor round them,
    rx across (screen px), in their colour - brighter when they're
