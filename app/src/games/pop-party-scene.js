@@ -48,6 +48,8 @@ export function lighting(p){
   for (const f of ['amt','dark']) L[f] = a[f] + (b[f] - a[f]) * t;
   return L;
 }
+/* the colour at the very top of the sky at p (a game that shows more sky above the scene) */
+export const skyTop = (p) => css(lighting(p).top);
 
 const GROUND = {
   hills: ['meadow.soft', 'meadow.lawn', 'meadow.grass'].map(n => pal(n)),
