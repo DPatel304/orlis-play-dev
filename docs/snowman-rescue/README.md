@@ -16,7 +16,7 @@ New art: the board on a snowy village square, the snowman in its seven parts (an
 1-4 children, all on one team. A child alone takes every turn. Moods: `team`, `story`.
 
 ## 4. The board (as built)
-18 spaces round a loop, the snowman's spot in the middle, the sun's track along the top (sunrise on the left, five steps to noon, a little puddle with the snowman's face at the end).
+18 spaces round a loop, the snowman's spot in the middle, the sun on the shell's meter at the right side (five steps to noon; gold, then rose when noon is near).
 
 | Space | How many | What it does |
 |---|---|---|
@@ -29,12 +29,17 @@ New art: the board on a snowy village square, the snowman in its seven parts (an
 
 Two of every part, so no part is a long hunt (the first build had one hat and one carrot, and the playtest rig spent minutes chasing them).
 
-**The pieces are big and bold** (the owner's note on the mock-ups): each stands up off its space like a real game piece with a thick ink edge, the balls are drawn at their own sizes on a pale blue space with a little three-dot stack showing where they go, and nothing is drawn over a piece. **The board is front and centre** (the owner's second note, 2026-12-08): it fills the screen on a bold snowy road with an ink edge, the die and the two way cards sit inside the loop either side of the snowman, and the children are a small window top left rather than full-size shapes over the board. **The next part glows gold and bobs** on the board and its slot on the snowman is a gold dotted outline. A part that is not needed yet goes in a **basket** by the snowman and hops on when its turn comes; a part the snowman already has just bounces.
+**The pieces are big and bold** (the owner's note on the mock-ups): each stands up off its space like a real game piece with a thick ink edge, the balls are drawn at their own sizes on a pale blue space, and nothing is drawn over a piece. **The board is front and centre** (the owner's second note, 2026-12-08): it fills the screen on a bold snowy road with an ink edge, the die and the two way cards sit inside the loop either side of the snowman, and the children are a small window top left rather than full-size shapes over the board. **The next part glows gold and bobs** on the board and its slot on the snowman is a gold dotted outline. A part that is not needed yet goes in a **basket** by the snowman and hops on when its turn comes; a part the snowman already has just bounces.
+
+**The look since 2026-12-22 (the owner said yes to six changes, and asked for the same HUD as the other games):** everyone's own Cubo on the sledge; the choices, the die
+and the basket in the open middle; while choosing, a veil of snow lies over everything but the snowman, the two ways and the sledge; three clearly different ball sizes; the parts
+still to come as a soft pale shape that fills in, the next one gold; Pip's Way Home's mountains, hills and pines (`ui/winter-land.js`) and shaded snow; the standard face pills in
+place of the small camera window, and the sun on the standard right meter in place of its own track along the top.
 
 ## 5. A turn
-1. **Whose turn:** their pill grows and gets a gold ring, a ring in their colour sits under them in the small window, the die appears on their side of the loop, and their face rides at the front of the sledge.
+1. **Whose turn:** the die appears on their side of the loop, and their own Cubo rides at the front of the sledge, bigger, and leans as they lean.
 2. **Jump to roll:** anyone may jump (the first jump rolls; every jump scores a star for the jumper). The snowflake die bursts up over the child whose turn it is. Faces: 1, 2, 3, 1, 2, 3 snowflakes (hop that many) and five **suns** (the sun climbs a step and the sledge still hops one space, so a turn is never wasted).
-3. **Lean to choose:** only the child whose turn it is (if they cannot be seen, the team's average lean). A round card at each side shows the piece that way lands on, with a dotted hop path on the board. Leaning holds a gold ring round the card for 1 s, then the sledge hops there. After 3 s the card toward the needed part bounces; from 7 s it fills by itself.
+3. **Lean to choose:** only the child whose turn it is (if they cannot be seen, the team's average lean). A round card at each side of the snowman, in the open middle, shows the piece that way lands on, with a dotted hop path on the board. Leaning holds a gold ring round the card for 1 s, then the sledge hops there. After 3 s the card toward the needed part bounces; from 7 s it fills by itself.
 4. **Land:** the part flies into place on the snowman with a pop, or the cloud or puddle plays out.
 
 **Once a try, everyone waves:** when the sun gets two steps from noon, a big cloud appears with a meter in each child's colour. Everyone waves their hands high (8 waves a child fill their arc; from 7 s the meter fills by itself); full, the cloud puffs up over the sun and it slides back a step.

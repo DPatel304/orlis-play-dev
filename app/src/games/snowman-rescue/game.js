@@ -1,5 +1,5 @@
 /* Snowman Rescue (LABS, a co-op board game for 1-4; its brief: docs/snowman-rescue/README.md, decision 0125). The team's sledge goes round a snowy loop of 18 spaces;
-   each space holds a snowman part (two of each: big ball, middle ball, head, carrot, coal, scarf, hat), a snow cloud (two) or a puddle (one). A friendly sun climbs its track along the top.
+   each space holds a snowman part (two of each: big ball, middle ball, head, carrot, coal, scarf, hat), a snow cloud (two) or a puddle (one). A friendly sun fills the meter on the right side.
    A TURN (one child's, round the children in seat order; a child alone takes every turn):
      1. ROLL: anyone jumps and the snowflake die bursts up (everyone may jump: all the jumps count, the first one rolls). Faces: 1, 2 or 3 snowflakes (hop that many)
         or a SUN (the sun climbs a step, and the sledge still hops one space, so a turn is never wasted). Half the faces are suns.
@@ -15,11 +15,12 @@
    THE MOVES are read by the existing detectors only (0116): JumpWatch (HOP), LeanWatch, WaveWatch (one a child). A whole-body game: no hand orbs (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean, wiggling the pointer waves. */
 import {
-  color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, Avatars, JumpWatch, HOP, LeanWatch, WaveWatch, handsFrom,
+  color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, crew, body, slot, JumpWatch, HOP, LeanWatch, WaveWatch, handsFrom,
   PAGE_S
 } from '../../../kit/index.js';
-import { boardOf, spaceAt, TILE_R, square, village, snowfall, sunTrack, sun, cloudPuff, snowman, melted, space, piece, sledge, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS } from './art.js';
+import { boardOf, spaceAt, TILE_R, square, village, snowfall, sun, cloudPuff, snowman, melted, space, piece, sledge, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS } from './art.js';
 
+const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
@@ -96,10 +97,10 @@ class SnowmanRescue {
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.score = each(() => 0); this.seen = each(() => false); this.total = 0;
     this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.waves = each(() => new WaveWatch()); this.clicks = pose.mouse.clicks || 0;
-    this.avatars = new Avatars(); this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
+    this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
     this.t = 0; this.idle = 0; this.over = false; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.b = new Board();
-    this.turn = -1; this.active = 0; this.phase = 'roll'; this.pt = 0; this.face = null; this.hops = 0; this.dir = 0; this.fill = [0, 0]; this.helped = 0;
+    this.turn = -1; this.active = 0; this.phase = 'roll'; this.pt = 0; this.face = null; this.hops = 0; this.dir = 0; this.fill = [0, 0]; this.helped = 0; this.leaning = 0;
     this.from = 0; this.hopK = 0; this.landed = null; this.fly = []; this.sunShown = 0; this.sunFrom = 0;
     this.waveShare = each(() => 0); this.waveTurns = each(() => 0); this.puffT = -9;
     this.endT = 0; this.scene = 'board'; this.fade = null; this.splash = -9; this.lostThing = null; this.lostAt = -9;
@@ -127,11 +128,10 @@ class SnowmanRescue {
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 31, reduced: this.reduced });
     this.fx.step(dt);
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i)) this.seen[i] = true;
-    this.avatars.targets([]); this.avatars.step(dt, this.players);
     if (this.fade){ this.fade.k += dt / PAGE_S; if (this.fade.k >= 1) this.fade = null; }
     /* the sun on its track glides to where it is */
     this.sunShown += (this.b.sun - this.sunShown) * Math.min(1, dt * 4);
-    const jumps = this._jumps(dt), lean = this._lean(dt);
+    const jumps = this._jumps(dt), lean = this._lean(dt); this.leaning += (lean - this.leaning) * Math.min(1, dt * 8);
     for (const f of this.fly) f.k += dt / 0.9;
     this.fly = this.fly.filter(f => f.k < 1);
     switch (this.phase){
@@ -251,7 +251,6 @@ class SnowmanRescue {
     this._drawScene(c, W, H, this.scene, t);
     if (this.fade && this.fade.from !== this.scene){ c.save(); c.globalAlpha = 1 - ease(this.fade.k); this._drawScene(c, W, H, this.fade.from, t, true); c.restore(); }
     if (this.scene === 'board' && !this.hidePlayers) this._drawFront(c, W, H, t);
-    if (!this.hidePlayers) this._drawMirror(c, W, H);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
     if (shook) c.restore();
@@ -261,29 +260,23 @@ class SnowmanRescue {
     if (scene === 'melt') return this._drawMelt(c, W, H, t, old);
     this._drawBoard(c, W, H, t, old);
   }
-  _snowmanAt(B){ return { x: B.cx, base: B.cy + 130 * B.u, s: 345 * B.u }; }
-  _basketXY(){ const B = boardOf(this.W, this.H); return { x: B.cx + 250 * B.u, y: B.cy + 146 * B.u }; }
-  /* the children, small, in a little window top left (the owner: the board front and centre, the Cubos less prominent); a ring in their colour under whoever's turn it is */
-  _mirrorBox(W, H){ const u = H / 1080, k = 0.21; return { x: 26 * u, y: 26 * u, k, w: W * k, h: H * k, u }; }
-  _drawMirror(c, W, H){
-    const m = this._mirrorBox(W, H), u = m.u;
-    c.save(); c.fillStyle = alpha('shade.card', 0.82); c.strokeStyle = color('shade.ink'); c.lineWidth = 5 * u;
-    const r = 22 * u; c.beginPath(); c.moveTo(m.x + r, m.y); c.arcTo(m.x + m.w, m.y, m.x + m.w, m.y + m.h, r); c.arcTo(m.x + m.w, m.y + m.h, m.x, m.y + m.h, r); c.arcTo(m.x, m.y + m.h, m.x, m.y, r); c.arcTo(m.x, m.y, m.x + m.w, m.y, r); c.closePath(); c.fill(); c.stroke(); c.clip();
-    if (this.scene === 'board' && ['roll', 'rolling', 'show', 'choose', 'hop'].includes(this.phase)){
-      c.strokeStyle = PLAYER_COLORS[this.active]; c.lineWidth = 6 * u; c.beginPath(); c.ellipse(m.x + this._kidX(this.active) * m.w, m.y + m.h * 0.94, 34 * u, 8 * u, 0, 0, Math.PI * 2); c.stroke();
-    }
-    c.translate(m.x, m.y); c.scale(m.k, m.k); this.avatars.drawBodies(c, W, H, this.players, [], 0.75);
-    c.restore();
-  }
+  _snowmanAt(B){ return { x: B.cx, base: B.cy + 155 * B.u, s: 385 * B.u }; }
+  _basketXY(){ const B = boardOf(this.W, this.H); return { x: B.cx + 260 * B.u, y: B.cy + 180 * B.u }; }
   /* the die sits inside the loop, on the side of the child whose turn it is (left of the snowman for one child) */
-  _dieXY(){ const B = boardOf(this.W, this.H), s = this._kidX(this.active) > 0.55 ? 1 : -1; return { x: B.cx + s * 430 * B.u, y: B.cy - 30 * B.u }; }
+  _dieXY(){ const B = boardOf(this.W, this.H), s = this._kidX(this.active) > 0.55 ? 1 : -1; return { x: B.cx + s * 290 * B.u, y: B.cy - 20 * B.u }; }
+  /* the sun's place on the shell's meter (its icon) */
+  _sunMeter(W, H){ const g = slot(W, H, 'goal'); return { x: g.cx, y: g.y + g.w * 0.62 }; }
   _drawBoard(c, W, H, t, old){
     const B = boardOf(W, H), u = B.u, n = SPACES.length, b = this.b;
     square(c, W, H);
     const choosing = this.phase === 'choose' && !old, ways = choosing ? [b.landing(this.hops, 1), b.landing(this.hops, -1)] : [];
     const need = b.next, order = SPACES.map((_, i) => i).sort((a, z) => spaceAt(B, a, n).y - spaceAt(B, z, n).y);
-    const tileOf = (i) => { const p = spaceAt(B, i, n), kind = SPACES[i], lit = need && kind === need ? 1 : 0; space(c, kind, p.x, p.y, TILE_R * u * p.k, { lit, dim: choosing && !ways.includes(i), target: ways.includes(i), t: t + i * 0.3 }); };
-    for (const i of order) if (spaceAt(B, i, n).y < B.cy + 40 * u) tileOf(i);
+    const tileOf = (i) => { const p = spaceAt(B, i, n), kind = SPACES[i], lit = need && kind === need ? 1 : 0; space(c, kind, p.x, p.y, TILE_R * u * p.k, { lit, target: ways.includes(i), t: t + i * 0.3 }); };
+    /* while choosing, a veil of snow lies over everything but the snowman, the two ways and the sledge */
+    const veil = old ? 0 : choosing ? clamp(this.pt / 0.3, 0, 1) : this.phase === 'hop' ? 1 - clamp(this.pt / 0.3, 0, 1) : 0;
+    for (const i of order) if (!ways.includes(i)) tileOf(i);
+    if (veil){ const v = c.createLinearGradient(0, H * 0.08, 0, H * 0.2); v.addColorStop(0, alpha('earth.snow', 0)); v.addColorStop(1, alpha('earth.snow', 0.6 * veil)); c.fillStyle = v; c.fillRect(0, 0, W, H); }
+    for (const i of ways) tileOf(i);
     /* the snowman, the basket and anything flying to it */
     const sm = this._snowmanAt(B), flying = this.fly.filter(f => f.slot && f.k < 1).length, shownParts = b.parts - flying;
     const lostK = this.lostThing && this.t - this.lostAt < 1.6 ? (this.t - this.lostAt) / 1.6 : -1;
@@ -291,19 +284,15 @@ class SnowmanRescue {
     if (lostK >= 0){ const k = ease(lostK), x = sm.x + k * 260 * u, y = sm.base - sm.s * 0.6 - Math.sin(k * Math.PI) * 140 * u + k * 160 * u; c.save(); c.globalAlpha *= 1 - Math.max(0, (lostK - 0.7) / 0.3); piece(c, this.lostThing, x, y, 60 * u, {}); c.restore(); }
     const bk = this._basketXY(), waiting = b.waiting.filter(k => !this.fly.some(f => f.kind === k && !f.slot));
     if (waiting.length || this.fly.some(f => !f.slot)) basket(c, bk.x, bk.y, u, waiting);
-    for (const f of this.fly){ if (f.k <= 0) continue; const k = ease(f.k), to = f.slot ? { x: sm.x, y: sm.base - sm.s * (f.slot <= 3 ? [0.21, 0.52, 0.76][f.slot - 1] : 0.75) } : { x: bk.x, y: bk.y - 30 * u };
-      const x = f.from.x + (to.x - f.from.x) * k, y = f.from.y + (to.y - f.from.y) * k - Math.sin(k * Math.PI) * 180 * u; piece(c, f.kind, x, y, 60 * u * (1 - 0.3 * k), {}); }
-    for (const i of order) if (spaceAt(B, i, n).y >= B.cy + 40 * u) tileOf(i);
+    for (const f of this.fly){ if (f.k <= 0) continue; const k = ease(f.k), to = f.slot ? { x: sm.x, y: sm.base - sm.s * (f.slot <= 3 ? [0.22, 0.6, 0.85][f.slot - 1] : 0.75) } : { x: bk.x, y: bk.y - 30 * u };
+      const x = f.from.x + (to.x - f.from.x) * k, y = f.from.y + (to.y - f.from.y) * k - Math.sin(k * Math.PI) * 180 * u; piece(c, f.kind, x, y, 84 * u * (1 - 0.3 * k), {}); }
     if (choosing) for (const d of [1, -1]) hopPath(c, B, n, b.at, this.hops, d, 0.9);
     /* the sledge: on its space, or hopping along the loop */
     let sp = spaceAt(B, b.at, n), hop = 0;
     if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n, n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n, n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f, k: a.k + (z.k - a.k) * f }; hop = Math.sin(f * Math.PI); }
-    const seats = this._seats(), riders = [this.active, ...seats.filter(s => s !== this.active)].map(s => PLAYER_COLORS[s]);
-    sledge(c, sp.x + 6 * u, sp.y - 22 * u, 0.85 * sp.k * u, riders, { hop });
+    const seats = this._seats(), riders = [this.active, ...seats.filter(s => s !== this.active)].map(lookOf);
+    sledge(c, sp.x + 6 * u, sp.y - 22 * u, (seats.length > 2 ? 0.74 : 0.85) * sp.k * u, riders, { hop, t, lean: choosing ? this.leaning : 0, pose: this.phase === 'land' && this.landed.put.length ? 'cheer' : 'stand' });
     if (this.phase === 'land' && this.landed && this.landed.kind === 'puddle' && !old){ const k = clamp((this.t - this.splash) / 0.8, 0, 1), p = spaceAt(B, b.at, n); c.save(); c.globalAlpha *= 1 - k; c.fillStyle = color('sea.sunlit'); c.strokeStyle = color('shade.ink'); c.lineWidth = 4 * u; for (let q = 0; q < 8; q++){ const a = Math.PI * (1.05 + q * 0.12), d = (60 + k * 90) * u; c.beginPath(); c.ellipse(p.x + Math.cos(a) * d, p.y - 30 * u + Math.sin(a) * d * 0.9, 10 * u, 16 * u, a + Math.PI / 2, 0, Math.PI * 2); c.fill(); c.stroke(); } c.restore(); }
-    /* the sun's track; in the puff the cloud slides over the sun */
-    const cloudK = this.phase === 'puff' ? ease((this.t - this.puffT) / 0.6) * (1 - ease((this.t - this.puffT - 1.0) / 0.6)) : 0;
-    sunTrack(c, W, H, old ? b.sun : this.sunShown, SUN_STEPS, { cloud: cloudK, t, warm: b.sun >= SUN_STEPS - 2 ? 1 : 0 });
     if (this.phase === 'again' && !old) snowfall(c, W, H, t, 60, 1 - this.pt / AGAIN_SECS);
   }
   /* in front of the children's shapes: the die, the way cards, the spotlight on whose turn it is, the wave cloud */
@@ -319,19 +308,20 @@ class SnowmanRescue {
       die(c, ax, y, (90 + 40 * Math.sin(k * Math.PI)) * u, k > 0.7 ? this.face : null, { spin: (1 - k) * 12 });
     } else if (this.phase === 'show'){
       die(c, ax, dz.y, 130 * u, this.face, {});
+      if (this.face === 'sun'){ const k = ease((this.pt - SHOW_SECS * 0.5) / SUN_SECS), m = this._sunMeter(W, H); sun(c, ax + (m.x - ax) * k, dz.y + (m.y - dz.y) * k - Math.sin(k * Math.PI) * 170 * u, (50 - 20 * k) * u); }   /* the sun off the die flies to its meter */
       for (let q = 0; q < 4; q++) sparkle(c, ax - 150 * u + q * 100 * u, dz.y - 160 * u - (q % 2) * 30 * u, 16 * u, q % 2 ? 'earth.snow' : 'ui.gold', t * 2 + q);
     } else if (this.phase === 'choose'){
-      die(c, B.cx - 300 * u, B.cy + 170 * u, 52 * u, this.face, {});
+      die(c, B.cx - 260 * u, B.cy + 165 * u, 52 * u, this.face, {});
       const want = b.best(this.hops);
       for (const [k, s] of [[0, -1], [1, 1]]){ const d = this._dirOfSide(s), i = b.landing(this.hops, d), lead = d === want && b.worth(i) >= 2;
-        wayCard(c, B.cx + s * 430 * u, B.cy - 30 * u, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
+        wayCard(c, B.cx + s * 270 * u, B.cy - 40 * u, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
     } else if (this.phase === 'wave'){
       c.fillStyle = alpha('shade.ink', 0.15); c.fillRect(0, 0, W, H);
       const seats = this._seats(), x = W * 0.5, y = H * 0.4, r = 190 * u, bob = Math.sin(t * 3) * 10 * u;
       waveMeter(c, x, y + bob, r + 60 * u, u, seats.map(s => PLAYER_COLORS[s]), seats.map(s => this.waveShare[s]));
       cloudPuff(c, x, y + bob, r, { face: 'puff' });
     } else if (this.phase === 'puff'){
-      const k = ease((this.t - this.puffT) / 0.8), x = W * 0.5 + (W * 0.36 + this.sunShown * W * 0.54 / SUN_STEPS - W * 0.5) * k, y = H * 0.4 + (104 * u - H * 0.4) * k;
+      const k = ease((this.t - this.puffT) / 0.8), m = this._sunMeter(W, H), x = W * 0.5 + (m.x - W * 0.5) * k, y = H * 0.4 + (m.y - H * 0.4) * k;
       c.save(); c.globalAlpha *= 1 - k * 0.8; cloudPuff(c, x, y, (190 - 140 * k) * u, { face: 'puff' }); c.restore();
     }
   }
@@ -340,6 +330,7 @@ class SnowmanRescue {
     village(c, W, H, 0.58);
     c.save(); c.globalAlpha *= 0.5; sun(c, W * 0.86, H * 0.2, 70 * u, { face: 'sleepy' }); c.restore(); cloudPuff(c, W * 0.83, H * 0.24, 100 * u, { face: 'smile' });
     snowman(c, W * 0.5, H * 0.95, 700 * u, PARTS.length, { alive: true, dance: 1, face: 'joy', ghost: false, t });
+    if (!this.hidePlayers) this._seats().forEach((s, k) => body(c, W * [0.27, 0.73, 0.11, 0.89][k], H * 0.95, 290 * u, lookOf(s), t + k * 0.4, 'cheer'));
     snowfall(c, W, H, t, 40);
   }
   _drawMelt(c, W, H, t, old){
@@ -353,7 +344,7 @@ class SnowmanRescue {
   /* ---------- the shell's side ---------- */
   card(){ return this.t < this.cardUntil ? this.cardMove : null; }
   howTo(){ return { move: 'jump', text: 'Jump to roll, lean to go', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to go!' }] }; }
-  hud(){ return { score: this.score.map(s => Math.round(s)), hideScore: true, showLives: false, words: null, hideClock: true }; }
+  hud(){ return { score: this.score.map(s => Math.round(s)), scoreStyle: 'faces', showLives: false, words: null, hideClock: true, right: this.scene === 'board' && { icon: 'sun', fill: this.sunShown / SUN_STEPS, color: this.b.sun >= WAVE_AT ? 'rose' : 'gold' } }; }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){
