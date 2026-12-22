@@ -165,7 +165,7 @@ test('one picture for 1 to 4 players (0127): the whole screen, twice as far out 
     assert.ok(L.top >= Math.round(0.111 * 1080) - 1, 'the shell\'s row is kept clear');
     assert.equal(L.k, n === 1 ? ZOOM.one : ZOOM.pack);
   }
-  assert.equal(ZOOM.one, 0.68, 'zoomed out, but the runners big enough to follow on a TV (0178, 0211)'); assert.ok(ZOOM.pack < ZOOM.one && ZOOM.pack >= 0.55);
+  assert.equal(ZOOM.one, 0.6, 'zoomed out, but the runners big enough to follow on a TV (0178, 0213)'); assert.ok(ZOOM.pack < ZOOM.one && ZOOM.pack >= 0.55);
 });
 
 test('the pack shares the picture: two players at different paces both finish, the order is the times, and the one far behind is carried by the breeze, never more than PACK.span behind', () => {
