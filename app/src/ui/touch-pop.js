@@ -1,5 +1,5 @@
 /* Things kids touch pop against the calm scenes (the owner, 2026-12-14: "Things kids touch: yes"). A piece a child catches, hits or
-   aims at gets a soft warm glow behind it and a soft shadow under it, and its painted colours are a little richer. Scenery never pops:
+   aims at gets a faint warm glow behind it (fainter since 2026-12-21, the owner: "a bit much") and a soft shadow under it, and its painted colours are a little richer. Scenery never pops:
    the calm backgrounds stay calm, so the things to touch are the brightest things on the screen.
 
      popBehind(c, x, y, h, w)       the glow and the shadow for a piece centred on (x, y), h tall and w wide (draw the piece after it)
@@ -16,7 +16,7 @@ import { drawLog } from './draw-log.js';
 const S = 128;
 const glowSprite = () => sprite('pop|glow', S, S, (g) => {
   const r = S / 2, gr = g.createRadialGradient(r, r, r * 0.22, r, r, r);
-  gr.addColorStop(0, alpha('sky.sun', 0.85)); gr.addColorStop(0.55, alpha('sky.sun', 0.35)); gr.addColorStop(1, alpha('sky.sun', 0));
+  gr.addColorStop(0, alpha('sky.sun', 0.38)); gr.addColorStop(0.55, alpha('sky.sun', 0.14)); gr.addColorStop(1, alpha('sky.sun', 0));
   g.fillStyle = gr; g.fillRect(0, 0, S, S);
 });
 const shadowSprite = () => sprite('pop|shadow', S, S / 4, (g) => {
@@ -30,7 +30,7 @@ export function popBehind(c, x, y, h, w = h, o = {}){
   const glow = glowSprite(), shadow = shadowSprite();
   if (!glow && !shadow) return false;
   c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha;
-  const R = Math.max(w, h) * 0.85;
+  const R = Math.max(w, h) * 0.75;
   if (glow) c.drawImage(glow, x - R, y - R, R * 2, R * 2);
   if (shadow){ const sw = w * 0.85; c.drawImage(shadow, x - sw / 2, y + h * 0.48, sw, h * 0.16); }
   c.restore();
