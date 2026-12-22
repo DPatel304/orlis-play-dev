@@ -201,7 +201,6 @@ class SaveTheHarvest {
     this._world(c);
     c.restore();
     /* the players' hands, so everyone sees where they are */
-    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11) */
     this.avatars.drawMitts(c, W, H, this.players);
     this.j.draw(c, H);
     if (shook) c.restore();
@@ -219,7 +218,7 @@ class SaveTheHarvest {
   _world(c){
     const t = this.t, painted = themeOn('spring');
     /* the shared sun (Pop Party's meadow sun), high on the left, out of the raven's way */
-    c.save(); c.translate(150, 110); drawSun(c, 44, { spin: t * 0.08 }); c.restore();
+    c.save(); c.translate(150, 185); drawSun(c, 44, { spin: t * 0.08 }); c.restore();
     /* (the painted backgrounds have their own clouds and meadow) */
     if (!painted){
       c.fillStyle = alpha('earth.snow', 0.55);

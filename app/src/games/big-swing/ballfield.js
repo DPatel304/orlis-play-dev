@@ -19,7 +19,7 @@ export const FOUL = Math.PI / 4;       /* the foul lines, either side of straigh
 const D = BASE_GAP / Math.SQRT2;
 export const BASES = { home: [0, 0], first: [D, D], second: [0, 2 * D], third: [-D, D] };
 /* where the fielders wait (x, z): three in the outfield, two in the infield */
-export const FIELDERS = [[-27, 40], [0, 48], [27, 40], [-12, 24], [12, 24]];
+export const FIELDERS = [[-27, 40], [0, 48], [27, 40], [-6, 24], [6, 24]];
 /* the home camera: a little up and behind the batter, looking out over the diamond (higher than the first build) */
 export const HOME_CAM = { P: [0.4, 6.5, -11], T: [0.4, 0, 12], f: 1.6 };
 

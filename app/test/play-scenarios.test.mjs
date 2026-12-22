@@ -88,17 +88,17 @@ const PLAY = {
     k.hands.r.x = x; k.hands.r.y = y + Math.sin(t * 3) * 0.03; k.hands.l.x = x - side * 0.04; k.hands.l.y = y - 0.04;
   },
   'stack-it-high'(g, k, t, dt){
-    /* two hands on a block, carry it to somewhere in the middle, then spread the hands to let go */
-    const A = W / H, mine = g.blocks.find(b => b.held === k.i), hand = (X, Y, sp) => { toward(k.hands.l, X.l / A, Y, sp, dt); toward(k.hands.r, X.r / A, Y, sp, dt); };
+    /* two hands on a block, carry it over the tower in the middle, then spread the hands to let go (hands are on the screen: the view has climbed by up) */
+    const A = W / H, up = g.yard.up, mine = g.blocks.find(b => b.held === k.i), hand = (X, Y, sp) => { toward(k.hands.l, X.l / A, Y, sp, dt); toward(k.hands.r, X.r / A, Y, sp, dt); };
     if (mine){
-      k.carrying = true; const tx = 0.45 + ((k.n || 0) % 3) * 0.45 + k.i * 0.25, ty = 0.5, d = mine.Y < ty ? Math.abs(mine.X - tx) : Math.hypot(mine.X - tx, mine.Y - ty);      /* (held up by the tower it is over: that is as low as it goes) */
+      k.carrying = true; const tx = A / 2 + ((k.n || 0) % 3 - 1) * 0.02, ty = 0.42, d = mine.Y + up < ty ? Math.abs(mine.X - tx) : Math.hypot(mine.X - tx, mine.Y + up - ty);      /* (held up by the tower it is over: that is as low as it goes) */
       if (d < 0.05) k.still = (k.still || 0) + dt; else k.still = 0;
       if (k.still > 0.6) hand({ l: mine.X - mine.w / 2 - 0.18, r: mine.X + mine.w / 2 + 0.18 }, ty, 1.2);
       else hand({ l: tx - mine.w / 2, r: tx + mine.w / 2 }, ty, 1.2);
     } else {
       k.still = 0;
-      if (k.carrying){ k.carrying = false; k.n = (k.n || 0) + 1; } const tx0 = 0.45 + ((k.n || 0) % 3) * 0.45 + k.i * 0.25, free = g.blocks.filter(b => g.yard.liftable(b) && Math.abs(b.X - tx0) > 0.15).sort((a, b) => Math.abs(a.X - k.x * A) - Math.abs(b.X - k.x * A))[0];
-      if (free) hand({ l: free.X - free.w / 2 + 0.02, r: free.X + free.w / 2 - 0.02 }, free.Y, 1.4); else hand({ l: k.x * A - 0.1, r: k.x * A + 0.1 }, 0.9, 0.8);
+      if (k.carrying){ k.carrying = false; k.n = (k.n || 0) + 1; } const free = g.blocks.filter(b => g.yard.liftable(b) && !g.yard.onPad(b.X)).sort((a, b) => Math.abs(a.X - k.x * A) - Math.abs(b.X - k.x * A))[0];
+      if (free) hand({ l: free.X - free.w / 2 + 0.02, r: free.X + free.w / 2 - 0.02 }, free.Y + up, 1.4); else hand({ l: k.x * A - 0.1, r: k.x * A + 0.1 }, 0.9, 0.8);
     }
   },
   /* a scrubber: both hands side by side, going back and forth (about 1 screen height a second) while the place they work drifts about the paper (rewritten 2026-12-02

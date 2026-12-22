@@ -207,7 +207,9 @@ function tile(c, W, H, k, place, sk = false){
   const ink = (a = 0.4, w = 1) => { c.strokeStyle = alpha('shade.mid', a); c.fillStyle = alpha('shade.mid', a); c.lineWidth = LW * w; c.lineCap = 'round'; c.lineJoin = 'round'; };
   const wAt = (y) => k + 1 - y / H;                          /* the world height at tile y */
   const line = (fx, off = 0) => { c.beginPath(); for (let y = -30; y <= H + 30; y += 24){ const x = fx(wAt(y)) * W + off; y === -30 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); };
-  const near = (x, y, d) => Math.abs(x - riverX(wAt(y)) * W) < d + H * 0.06 || Math.abs(x - trailX(wAt(y)) * W) < d + H * 0.03;
+  /* is something d wide in the way here: the river, the trail or a drawing already placed? If not, the place is taken now (first by the compass rose, when there is one) */
+  const compass = R(200) < 0.3, taken = compass ? [[W * 0.93, H * 0.12, H * 0.045]] : [];
+  const near = (x, y, d) => Math.abs(x - riverX(wAt(y)) * W) < d + H * 0.06 || Math.abs(x - trailX(wAt(y)) * W) < d + H * 0.03 || taken.some(([X, Y, r]) => Math.hypot(x - X, y - Y) < d + r) || !taken.push([x, y, d]);
   const circ = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); };
   /* the river (two banks, little current marks) and a bridge where it is calm */
   ink(0.42); line(riverX, -H * 0.03); line(riverX, H * 0.03);
@@ -221,7 +223,7 @@ function tile(c, W, H, k, place, sk = false){
   const tree = (x, y, r) => { if (sk){ drawPic(c, 'tree-sketch', x, y - r * 0.6, r * 3.6, { flip: R(y) < 0.5, alpha: 0.7 }); return; } c.beginPath(); for (let i = 0; i <= 8; i++){ const a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU, am = (a0 + a1) / 2; if (!i) c.moveTo(x + Math.cos(a0) * r, y + Math.sin(a0) * r); if (i < 8) c.quadraticCurveTo(x + Math.cos(am) * r * 1.22, y + Math.sin(am) * r * 1.22, x + Math.cos(a1) * r, y + Math.sin(a1) * r); } c.stroke(); };
   /* the woods along the right edge, hills along the left */
   for (let n = 0; n < 9; n++){ const x = W * (0.86 + R(n + 10) * 0.14), y = R(n + 30) * H; if (!near(x, y, H * 0.03)) pine(x, y, H * (0.024 + R(n + 50) * 0.014)); }
-  for (let n = 0; n < 3; n++){ const x = W * (0.03 + R(n + 70) * 0.14), y = H * (0.15 + R(n + 80) * 0.8); hill(x, y, H * (0.05 + R(n + 90) * 0.03)); }
+  for (let n = 0; n < 3; n++){ const x = W * (0.03 + R(n + 70) * 0.14), y = H * (0.15 + R(n + 80) * 0.8); if (!near(x, y, H * 0.07)) hill(x, y, H * (0.05 + R(n + 90) * 0.03)); }
   /* the place of this stretch, in the middle band (away from the river and the trail) */
   const spot = (n) => { for (let q = 0; q < 8; q++){ const x = W * (0.08 + R(n * 10 + q) * 0.84), y = H * (0.1 + R(n * 10 + q + 5) * 0.8); if (!near(x, y, H * 0.08)) return [x, y]; } return null; };
   const s = H * 0.06;
@@ -241,7 +243,7 @@ function tile(c, W, H, k, place, sk = false){
     for (let n = 0; n < 3; n++){ const p2 = spot(n + 3); if (!p2) continue; const [x, y] = p2, ts = H * 0.035; c.beginPath(); c.moveTo(x - ts, y + ts * 0.6); c.lineTo(x, y - ts); c.lineTo(x + ts, y + ts * 0.6); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(x, y - ts); c.lineTo(x, y + ts * 0.6); c.stroke(); }
   }
   /* now and then a compass rose */
-  if (R(200) < 0.3){ const x = W * 0.93, y = H * 0.12, r = H * 0.045; circ(x, y, r * 0.55); c.beginPath(); for (let q = 0; q < 8; q++){ const a = q * Math.PI / 4 - Math.PI / 2, l = q % 2 ? r * 0.5 : r; c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.lineTo(x + Math.cos(a + Math.PI / 8) * r * 0.18, y + Math.sin(a + Math.PI / 8) * r * 0.18); } c.closePath(); c.stroke(); }
+  if (compass){ const [x, y, r] = taken[0]; circ(x, y, r * 0.55); c.beginPath(); for (let q = 0; q < 8; q++){ const a = q * Math.PI / 4 - Math.PI / 2, l = q % 2 ? r * 0.5 : r; c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.lineTo(x + Math.cos(a + Math.PI / 8) * r * 0.18, y + Math.sin(a + Math.PI / 8) * r * 0.18); } c.closePath(); c.stroke(); }
 }
 
 /* ---------- lives (decision 0138): small red hearts in a column beside the pencil; a lost one is a faint outline ---------- */

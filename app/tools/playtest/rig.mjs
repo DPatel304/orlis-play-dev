@@ -837,14 +837,15 @@ export const BRAINS = {
       const gs = (X) => X / A, K = p.kind;
       /* how far each hand can be from the middle of a block: a shoulder's width and most of an arm */
       const maxHalf = K.shw * p.h * p.k + 0.8 * p.armLen * p.k;
-      const both = (cx, cy, half) => { p.approach(gs(cx - half), cy, now, { hand: 'l' }); p.approach(gs(cx + half), cy, now, { hand: 'r' }); };
-      const okAt = (cx, cy, half) => p.reach(gs(cx - half), cy).kind !== 'no' && p.reach(gs(cx + half), cy).kind !== 'no';
+      /* (places are the yard's; the view climbs with the tower by `up`) */
+      const up = g.yard.up, both = (cx, cy, half) => { p.approach(gs(cx - half), cy + up, now, { hand: 'l' }); p.approach(gs(cx + half), cy + up, now, { hand: 'r' }); };
+      const okAt = (cx, cy, half) => p.reach(gs(cx - half), cy + up).kind !== 'no' && p.reach(gs(cx + half), cy + up).kind !== 'no';
       const held = g.blocks.find(b => b.held === slot);
       if (held){
         p.state = 'on';
         const half = Math.min(held.w / 2 + 0.01, maxHalf);
         if (m.heldId !== held.id){ m.heldId = held.id; m.site = null; m.rel = null; m.still = 0; m.since = now; m.alt = false; }
-        /* where to put it: the tallest steady place its hands can get to, near here (looked at again each second until it is there) */
+        /* where to put it: on the tower in the middle, a little off as children do (looked at again each second until it is there) */
         /* (a place stays chosen while it still works, so the block is not chasing a new one every second) */
         if (m.site && !m.site.any && now > m.site.until && !m.rel){
           const l = g.yard.land(held, m.site.X);
@@ -852,8 +853,8 @@ export const BRAINS = {
         }
         if (!m.site || (now > m.site.until && !m.rel)){
           let best = null;
-          for (const off of [0, 0.22, -0.22, 0.45, -0.45, 0.7, -0.7]){
-            const X = Math.min(g.A - held.w / 2 - 0.05, Math.max(held.w / 2 + 0.05, p.sx * g.A + off)), l = g.yard.land(held, X);
+          for (const off of [0, 1, -1, 2, -2].map(k => k * 0.05 + (p.rng() - 0.5) * 0.08)){
+            const X = Math.min(g.A - held.w / 2 - 0.05, Math.max(held.w / 2 + 0.05, g.A / 2 + off)), l = g.yard.land(held, X);
             if (!l.stable) continue;
             const ty = l.bottom - held.h / 2 - 0.04;
             if (!okAt(X, ty, half)) continue;
@@ -889,7 +890,7 @@ export const BRAINS = {
       m.skip = m.skip || {};
       let best = null;
       for (const b of g.blocks){
-        if (!g.yard.liftable(b) || (m.skip[b.id] || 0) > now) continue;
+        if (!g.yard.liftable(b) || (m.skip[b.id] || 0) > now || (g.yard.onPad(b.X) && b.supports.length)) continue;
         const half = Math.min(b.w / 2 + 0.01, maxHalf);
         if (!okAt(b.X, b.Y, half)) continue;
         const walk = Math.max(0, Math.abs(b.X - p.sx * g.A) - p.armLen * p.k * 0.8);

@@ -32,7 +32,7 @@ export const BLURB = {
   'rocket-race': 'Wiggle to fly your rocket up through the sky to the moon!',
   'sleepy-bear': 'Dance to the music - then freeze before the bear peeks!',
   'leaf-pile': 'Sweep the autumn leaves into a big pile - then jump in!',
-  'stack-it-high': 'Lift big blocks with both hands and build anything you like',
+  'stack-it-high': 'Build the tallest tower together, and mind it does not topple',
   'sky-painter': 'Paint the sky with your arms - what’s hiding there?',
   'animal-gym': 'Move like the animals: stretch, hop, flap, squat and stomp',
   'keep-it-up': 'Keep the big beach ball floating up together',
