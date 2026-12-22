@@ -13,6 +13,9 @@ The owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... n
 `BOARD_KIND = 'square'` in `board.js`: 16 spaces round a square (5 on each edge, corners shared), on a flat meadow with no river or high ground, no forks. Everyone begins on the grass just off the top-left corner (no tile) and steps onto the corner. Turns go one child at a time: roll, hop, land, then the next child. Cubos sharing a spot stand apart (in a row at the start, a shallow V on a tile).
 The full board is kept as `makeBoard('meadow')`; set `BOARD_KIND` back to `'meadow'` to bring it back. Pictures: `square-25d.jpg`, `square-3d.jpg`.
 
+The board look is shared with Snowman Rescue (0216, `app/src/ui/board-game.js`). Since the one-by-one review (2026-12-22) the whole board stays on the screen with a
+still camera, the pond is its middle, the big egg basket stands bottom left, birds keep to the sides, and the move card shows only the first time a move is asked for.
+
 ## Playtest mode (for now)
 The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I press space to jump with the dice. Don't go into a mini game for now."
 - **Arrow keys** step your Cubo (the first seat) to the next space that way, forwards or back along the paths. At a fork while hopping, an arrow picks the way.
@@ -20,9 +23,8 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **No game times:** `miniGames: false` in `game.js`; the turns just go on. Set it back to true to play the family's games between turns.
 
 ## Brief
-- **The opening (about 20 s, the owner, 2026-12-14):** the title over the whole board; the camera glides down to the Cubos on the grass by the start corner, each hopping as
-  its corner lights up; three rule cards (Jump! your die rolls; hop along as many spaces as your die; reach the gold for a golden sunflower); then everyone jumps at once
-  and the highest die goes first (ties: the lower seat). The turns keep that order all play. Space skips to the jump.
+- **The opening (about 6 s; no words in play since 2026-12-22, 0210: the title and three rule cards are gone, How to play says it all):** the whole board, each Cubo
+  hops once, then everyone jumps at once and the highest die goes first (it grows and hops).
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
   that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives an egg.
 - **Golden sunflowers:** reaching or passing the golden space plants a golden sunflower in that child's corner, and the golden space moves somewhere else.

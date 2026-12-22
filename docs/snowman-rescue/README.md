@@ -3,7 +3,7 @@
 **Status:** built, in LABS (Settings > Testing > Test games). The owner approved the mock-ups ("Looks great!! The snowman pieces need to be more obvious and visible"); the four mock-up questions took the recommended answers. Decision [0125](../decisions/0125-snowman-rescue-can-melt-and-has-no-clock.md). Code: `app/src/games/snowman-rescue/game.js` (rules and play), `art.js` (all the drawing), tests `app/test/snowman-rescue.test.mjs`.
 
 ## 1. Name and pitch
-**Snowman Rescue.** The village's snowman has to be built before the sun gets high. The team rides a little sledge round a snowy loop-shaped board, one child's turn at a time: jump to roll the snowflake die, lean to choose which way round to go, and land on a snowman part to add it. Big ball, middle ball, head, carrot nose, coal eyes, scarf, hat. Finish it before the sun reaches noon and the snowman comes alive and dances with everyone; if the sun gets there first, it melts into a happy puddle with a "blub" and the game starts again straight away.
+**Snowman Rescue.** The village's snowman has to be built before the sun gets high. The team rides a little sledge round a snowy square board, one child's turn at a time: jump to roll the snowflake die, lean to choose which way round to go, and land on a snowman part to add it. Big ball, middle ball, head, carrot nose, coal eyes, scarf, hat. Finish it before the sun reaches noon and the snowman comes alive and dances with everyone; if the sun gets there first, it melts into a happy puddle with a "blub" and the game starts again straight away.
 
 **Where the idea came from (0116):** roll-and-move family board games and the race-the-clock co-op board games for little children. What makes ours different: it is played with the whole body (jump to roll, lean to steer, wave together), everyone is on one team against a friendly sun, no reading or counting is needed, and every setback is a joke. The name, the snowman, the sun, the board and all the art are new.
 
@@ -16,7 +16,7 @@ New art: the board on a snowy village square, the snowman in its seven parts (an
 1-4 children, all on one team. A child alone takes every turn. Moods: `team`, `story`.
 
 ## 4. The board (as built)
-18 spaces round a loop, the snowman's spot in the middle, the sun on the shell's meter at the right side (five steps to noon; gold, then rose when noon is near).
+18 spaces round a square board (six along the back and front, five down each side; the shared board look, 0216; an oval until 2026-12-22), the snowman's spot in the middle, the sun on the shell's meter at the right side (five steps to noon; gold, then rose when noon is near).
 
 | Space | How many | What it does |
 |---|---|---|

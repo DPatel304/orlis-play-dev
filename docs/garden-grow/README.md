@@ -52,6 +52,9 @@ flower, painted in 2D first on the owner's PC, 0158; the grey bud and petals are
 - Tests: `app/test/garden-grow.test.mjs`. The playtest brain: `'garden-grow'` in `app/tools/playtest/rig.mjs`.
 - Mock-ups: `app/tools/garden-grow-mock.html` (+ `.mjs`), stills in `docs/garden-grow/mock/`. The brief's timeline: `brief-timeline.json`.
 
+**The one-by-one review (2026-12-22):** the clouds ride lower, whole on the screen and clear of the faces, the clock and the meter, and each child's own Cubo peeks over
+theirs; the sun rests top middle; the flowers are several kinds (tulips, sunflowers, daisies, round ones) at different heights, not one row of the same one.
+
 ## Not checked yet
 - Not seen on the TV or with real children; the wave thresholds come from the rig's bodies.
 - Whether 90 s of waving is too tiring for a cool-down (the sun and the breeze give the arms a rest).

@@ -1,4 +1,4 @@
-/* Snowman Rescue (LABS, a co-op board game for 1-4; its brief: docs/snowman-rescue/README.md, decision 0125). The team's sledge goes round a snowy loop of 18 spaces;
+/* Snowman Rescue (LABS, a co-op board game for 1-4; its brief: docs/snowman-rescue/README.md, decision 0125). The team's sledge goes round a snowy square board of 18 spaces;
    each space holds a snowman part (two of each: big ball, middle ball, head, carrot, coal, scarf, hat), a snow cloud (two) or a puddle (one). A friendly sun fills the meter on the right side.
    A TURN (one child's, round the children in seat order; a child alone takes every turn):
      1. ROLL: anyone jumps and the snowflake die bursts up (everyone may jump: all the jumps count, the first one rolls). Faces: 1, 2 or 3 snowflakes (hop that many)
@@ -200,7 +200,7 @@ class SnowmanRescue {
   }
   _land(i){
     const r = this.b.land(i); this.landed = r; this._phase('land');
-    const B = boardOf(this.W, this.H), p = spaceAt(B, i, SPACES.length);
+    const B = boardOf(this.W, this.H), p = spaceAt(B, i);
     if (r.put.length){
       r.put.forEach((k, j) => this.fly.push({ kind: k, from: j === 0 ? { x: p.x, y: p.y } : this._basketXY(), k: -j * 0.35, slot: PART_OF[k] }));
       sfx.pop?.(); sfx.chime?.(); this._give(this.active, r.put.length); this._kick(3);
@@ -270,8 +270,8 @@ class SnowmanRescue {
     const B = boardOf(W, H), u = B.u, n = SPACES.length, b = this.b;
     square(c, W, H);
     const choosing = this.phase === 'choose' && !old, ways = choosing ? [b.landing(this.hops, 1), b.landing(this.hops, -1)] : [];
-    const need = b.next, order = SPACES.map((_, i) => i).sort((a, z) => spaceAt(B, a, n).y - spaceAt(B, z, n).y);
-    const tileOf = (i) => { const p = spaceAt(B, i, n), kind = SPACES[i], lit = need && kind === need ? 1 : 0; space(c, kind, p.x, p.y, TILE_R * u * p.k, { lit, target: ways.includes(i), t: t + i * 0.3 }); };
+    const need = b.next, order = SPACES.map((_, i) => i).sort((a, z) => spaceAt(B, a).y - spaceAt(B, z).y);
+    const tileOf = (i) => { const p = spaceAt(B, i), kind = SPACES[i], lit = need && kind === need ? 1 : 0; space(c, kind, p.x, p.y, TILE_R * u, { lit, target: ways.includes(i), t: t + i * 0.3 }); };
     /* while choosing, a veil of snow lies over everything but the snowman, the two ways and the sledge */
     const veil = old ? 0 : choosing ? clamp(this.pt / 0.3, 0, 1) : this.phase === 'hop' ? 1 - clamp(this.pt / 0.3, 0, 1) : 0;
     for (const i of order) if (!ways.includes(i)) tileOf(i);
@@ -288,11 +288,11 @@ class SnowmanRescue {
       const x = f.from.x + (to.x - f.from.x) * k, y = f.from.y + (to.y - f.from.y) * k - Math.sin(k * Math.PI) * 180 * u; piece(c, f.kind, x, y, 84 * u * (1 - 0.3 * k), {}); }
     if (choosing) for (const d of [1, -1]) hopPath(c, B, n, b.at, this.hops, d, 0.9);
     /* the sledge: on its space, or hopping along the loop */
-    let sp = spaceAt(B, b.at, n), hop = 0;
-    if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n, n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n, n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f, k: a.k + (z.k - a.k) * f }; hop = Math.sin(f * Math.PI); }
+    let sp = spaceAt(B, b.at), hop = 0;
+    if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f }; hop = Math.sin(f * Math.PI); }
     const seats = this._seats(), riders = [this.active, ...seats.filter(s => s !== this.active)].map(lookOf);
-    sledge(c, sp.x + 6 * u, sp.y - 22 * u, (seats.length > 2 ? 0.74 : 0.85) * sp.k * u, riders, { hop, t, lean: choosing ? this.leaning : 0, pose: this.phase === 'land' && this.landed.put.length ? 'cheer' : 'stand' });
-    if (this.phase === 'land' && this.landed && this.landed.kind === 'puddle' && !old){ const k = clamp((this.t - this.splash) / 0.8, 0, 1), p = spaceAt(B, b.at, n); c.save(); c.globalAlpha *= 1 - k; c.fillStyle = color('sea.sunlit'); c.strokeStyle = color('shade.ink'); c.lineWidth = 4 * u; for (let q = 0; q < 8; q++){ const a = Math.PI * (1.05 + q * 0.12), d = (60 + k * 90) * u; c.beginPath(); c.ellipse(p.x + Math.cos(a) * d, p.y - 30 * u + Math.sin(a) * d * 0.9, 10 * u, 16 * u, a + Math.PI / 2, 0, Math.PI * 2); c.fill(); c.stroke(); } c.restore(); }
+    sledge(c, sp.x + 6 * u, sp.y - 22 * u, (seats.length > 2 ? 0.74 : 0.85) * u, riders, { hop, t, lean: choosing ? this.leaning : 0, pose: this.phase === 'land' && this.landed.put.length ? 'cheer' : 'stand' });
+    if (this.phase === 'land' && this.landed && this.landed.kind === 'puddle' && !old){ const k = clamp((this.t - this.splash) / 0.8, 0, 1), p = spaceAt(B, b.at); c.save(); c.globalAlpha *= 1 - k; c.fillStyle = color('sea.sunlit'); c.strokeStyle = color('shade.ink'); c.lineWidth = 4 * u; for (let q = 0; q < 8; q++){ const a = Math.PI * (1.05 + q * 0.12), d = (60 + k * 90) * u; c.beginPath(); c.ellipse(p.x + Math.cos(a) * d, p.y - 30 * u + Math.sin(a) * d * 0.9, 10 * u, 16 * u, a + Math.PI / 2, 0, Math.PI * 2); c.fill(); c.stroke(); } c.restore(); }
     if (this.phase === 'again' && !old) snowfall(c, W, H, t, 60, 1 - this.pt / AGAIN_SECS);
   }
   /* in front of the children's shapes: the die, the way cards, the spotlight on whose turn it is, the wave cloud */

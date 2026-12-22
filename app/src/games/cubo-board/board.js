@@ -3,6 +3,8 @@
    a clockwise loop, a lane up the left (the stump short cut up the bank), a road across the middle and an orchard cut down to the front, three forks;
    the back row on high ground that dips gently to the river; one pond, one cottage. */
 
+import { ringSpots } from '../../../kit/index.js';
+
 /* ---------- the land ---------- */
 export const WW = 3200, WH = 1800, STEP = 190;
 export const pt = (x, y) => [x * WW, y * WH];
@@ -87,16 +89,12 @@ export function makeBoard(kind = BOARD_KIND){
    and steps onto the corner; that spot is not part of the loop and is not drawn. */
 export const SQUARE_EDGE = 5, SQUARE_GAP = 1.9;
 function squareBoard(){
-  const n = SQUARE_EDGE - 1, half = n * SQUARE_GAP / 2, pts = [];
-  for (let k = 0; k < n; k++) pts.push([-half + k * SQUARE_GAP, -half]);        /* the back edge, going right */
-  for (let k = 0; k < n; k++) pts.push([half, -half + k * SQUARE_GAP]);         /* the right edge, coming forward */
-  for (let k = 0; k < n; k++) pts.push([half - k * SQUARE_GAP, half]);          /* the front edge, going left */
-  for (let k = 0; k < n; k++) pts.push([-half, half - k * SQUARE_GAP]);         /* the left edge, going back */
+  const half = (SQUARE_EDGE - 1) * SQUARE_GAP / 2, pts = ringSpots(SQUARE_EDGE, SQUARE_EDGE).map(([x, y]) => [(x * 2 - 1) * half, (y * 2 - 1) * half]);
   const L = pts.length, spaces = pts.map(([X, Z], i) => ({ i, X, Z, px: (X + 16) * 100, py: (Z + 9) * 100, wet: false, path: 'square', next: [(i + 1) % L], prev: [(i - 1 + L) % L] }));
-  const off = SQUARE_GAP / Math.SQRT2, S = [-half - off, -half - off];
+  const S = [-half - 2.4, -half - 0.05];   /* (well to the left of the corner, so the dice over the waiting Cubos are clear of the faces at the top) */
   spaces.push({ i: L, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, ground: true, next: [0], prev: [] });
   const line = []; for (let i = 0; i <= L; i++){ const a = pts[i % L], b = pts[(i + 1) % L]; for (let t = 0; t < 1; t += 0.1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-  return { kind: 'square', spaces, lines: [line], start: L, far: { x: -0.4, z: -0.9, s: 88 } };
+  return { kind: 'square', spaces, lines: [line], start: L, basket: [-6.4, 3.7], far: { x: -0.6, z: -2.12, s: 121 } };   /* (far: the camera that shows the whole board, every Cubo and the start, clear of the faces and the move card) */
 }
 
 /* ---------- the rules ---------- */
@@ -165,26 +163,30 @@ export class Rules {
 /* ---------- the scenery (the same for both looks): the painted Spring pieces by name, where they stand, and how tall (board units) ----------
    kind: 'stand' (upright), 'flat' (lies on the ground), 'fly' (in the air, alt above the ground). Trees keep apart and never stand in front of a space. */
 export function sceneryOf(board){
+  /* (the square: the pond is the middle of the board, so the whole picture is one place; no cottage: its painting is a front with no roof, made to stand half off the screen) */
+  const square = board.kind === 'square', pond = square ? [0, 0.1] : POND;
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const out = [], put = (id, X, Z, h, kind = 'stand', extra = {}) => out.push({ id, X, Z, h, kind, ...extra });
-  put('house-front', HOUSE[0], HOUSE[1], 1.8, 'stand', { noShadow: true });
-  /* (the square: the cottage and pond stay where they are, well off the square; there are no stump steps) */
-  put('pond-top', POND[0], POND[1], 3.4, 'flat');
-  put('lily-pad-flower', POND[0] + 0.4, POND[1] + 0.1, 0.35); put('reeds', POND[0] - 0.9, POND[1] - 1.0, 1.0); put('reeds', POND[0] + 0.8, POND[1] - 1.1, 0.85);
+  if (!square) put('house-front', HOUSE[0], HOUSE[1], 1.8, 'stand', { noShadow: true });
+  put('pond-top', pond[0], pond[1], square ? 4 : 3.4, 'flat');
+  put('lily-pad-flower', pond[0] + 0.4, pond[1] + 0.1, 0.35); put('reeds', pond[0] - 0.9, pond[1] - 1.0, 1.0); put('reeds', pond[0] + 0.8, pond[1] - 1.1, 0.85);
   for (const [X, Z] of STUMPS) put('stump', X, Z, 0.5);
   const PTS = board.lines.flatMap(L => L.filter((_, i) => i % 3 === 0));
+  if (square){ const st = board.spaces.find(sp => sp.start); if (st) PTS.push([st.X - 1, st.Z], [st.X + 1, st.Z]); if (board.basket) PTS.push(board.basket); }   /* (and where everyone begins, and the big basket) */
   const PLACED = [];
   const apart = (X, Z, r) => PLACED.every(([x, z, q]) => Math.hypot((x - X) / (r + q), (z - Z) / ((r + q) * 1.7)) > 1) && (PLACED.push([X, Z, r]), true);
-  { let B = [POND[0], POND[1] + 3]; for (let a = 0; a < 6.3; a += 0.3){ const X = POND[0] + 3.1 * Math.cos(a), Z = POND[1] + 3.1 * Math.sin(a); if (PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.6)){ B = [X, Z]; break; } }
+  { let B = [pond[0], pond[1] + 3]; for (let a = 0; a < 6.3; a += 0.3){ const X = pond[0] + 3.1 * Math.cos(a), Z = pond[1] + 3.1 * Math.sin(a); if (PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.6)){ B = [X, Z]; break; } }
     put('bear-sleep', B[0], B[1], 0.9); PLACED.push([B[0], B[1], 1.2]); }
   const clear = (X, Z, r) => PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > r + 1) && Math.abs(X - streamX(Z)) > r + 1.6
-    && !(Math.abs(X - HOUSE[0]) < r + 2.6 && Z < HOUSE[1] + r + 1 && Z > HOUSE[1] - 7) && Math.hypot(X - POND[0], Z - POND[1]) > r + 2.4
+    && !(Math.abs(X - HOUSE[0]) < r + 2.6 && Z < HOUSE[1] + r + 1 && Z > HOUSE[1] - 7) && Math.hypot(X - pond[0], Z - pond[1]) > r + 2.4
     && !(Z > ZC - 1 && Z < ZC + RUN + 1 && (Math.abs(X - LADX) < 2.5 || X > 10));
+  if (square) for (const [id, X, Z, h] of [['tree-green', 6.5, -2.9, 2.9], ['tree-green-wide', 6.5, 3, 2.6]]){ put(id, X, Z, h); PLACED.push([X, Z, 1.3]); }
   for (let i = 0, n = 0; i < 2000 && n < 35; i++){ const X = (rnd() - 0.5) * 44, Z = (rnd() - 0.5) * 28, inside = Math.abs(X) < 16 && Math.abs(Z) < 9; if (inside && rnd() < 0.8) continue;
     if (!clear(X, Z, 1) || PTS.some(([x, z]) => Math.abs(x - X) < 2 && z < Z && z > Z - 5.5) || !apart(X, Z, 1.3)) continue; put(n % 2 ? 'tree-green-wide' : 'tree-green', X, Z, 2.6 + rnd()); n++; }
-  for (let i = 0, n = 0; i < 1500 && n < 11; i++){ const X = (rnd() - 0.5) * 30, Z = (rnd() - 0.5) * 16; if (!clear(X, Z, 0.9) || !apart(X, Z, 1.2)) continue; put('blossom-bush', X, Z, 0.9); n++; }
-  put('bluebird-up', -3, -1.5, 0.55, 'fly', { alt: 3.2 }); put('bluebird-up', -2.1, -1.9, 0.45, 'fly', { alt: 3.6, flip: true }); put('bluebird-up', 7, 6.5, 0.5, 'fly', { alt: 2.8 });
-  put('butterfly', -6.2, 0.8, 0.35, 'fly', { alt: 1.1 }); put('butterfly', 4.5, -5.8, 0.32, 'fly', { alt: 1.0, flip: true }); put('butterfly', 6.6, 2.6, 0.3, 'fly', { alt: 0.9 });
+  for (let i = 0, n = 0; i < 1500 && n < 11; i++){ const X = (rnd() - 0.5) * 30, Z = (rnd() - 0.5) * 16; if (!clear(X, Z, 0.9) || (square && ((Z > 3.5 && Math.abs(X) < 6) || (Z < -4 && X < -3))) || !apart(X, Z, 1.2)) continue; put('blossom-bush', X, Z, 0.9); n++; }
+  /* (the birds and butterflies keep to the sides and over the pond, never in front of a Cubo's face) */
+  for (const [X, Z, h, alt, flip] of square ? [[6.9, -1.6, 0.55, 2.2, false], [-6.6, 1.6, 0.5, 1.6, true]] : [[-3, -1.5, 0.55, 3.2, false], [-2.1, -1.9, 0.45, 3.6, true], [7, 6.5, 0.5, 2.8, false]]) put('bluebird-up', X, Z, h, 'fly', { alt, flip });
+  for (const [X, Z, h, alt, flip] of square ? [[-1.4, 1.8, 0.35, 0.9, false]] : [[-6.2, 0.8, 0.35, 1.1, false], [4.5, -5.8, 0.32, 1, true], [6.6, 2.6, 0.3, 0.9, false]]) put('butterfly', X, Z, h, 'fly', { alt, flip });
   for (const [X, Z, flip] of [[-4.5, 2.2, false], [5.6, -1.6, true], [-13.5, -6.8, false]]) put('squirrel-run', X, Z, 0.55, 'stand', { flip });
   put('bluebird-down', -12.3, -6.9, 0.4);
   /* (nothing stands on or right by a path: the fixed animals and bushes kept off the square's spaces) */
@@ -193,7 +195,7 @@ export function sceneryOf(board){
 /* where a flying thing is at time t (the owner, 2026-12-15: "the birds are frozen in the air, they should fly"): a bird glides round a wide loop over
    the board flapping (its picture swaps wings up and down), a butterfly flits round a small wobbly loop. { X, Z, alt, flip, id, flap } */
 export function flyAt(f, t){
-  const bird = f.id.startsWith('bluebird'), r = bird ? 3.4 : 0.9, w = (bird ? 0.42 : 0.9) * (f.flip ? -1 : 1), a = t * w + f.X * 1.7;
+  const bird = f.id.startsWith('bluebird'), r = bird ? (LAND === 'square' ? 1.3 : 3.4) : 0.9, w = (bird ? 0.42 : 0.9) * (f.flip ? -1 : 1), a = t * w + f.X * 1.7;
   const X = f.X + Math.cos(a) * r, Z = f.Z + Math.sin(a) * r * (bird ? 0.6 : 0.8) + (bird ? 0 : 0.25 * Math.sin(t * 3.1 + f.X));
   const vx = -Math.sin(a) * w;   /* which way it is going: the picture faces that way */
   const alt = f.alt + (bird ? 0.25 * Math.sin(t * 1.3 + f.X) : 0.2 * Math.sin(t * 4.3 + f.Z));

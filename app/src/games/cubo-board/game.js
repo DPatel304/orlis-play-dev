@@ -7,18 +7,20 @@
    after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
-import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, crew, drawPic } from '../../../kit/index.js';
+import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, crew } from '../../../kit/index.js';
 import { makeBoard, Rules, elev } from './board.js';
-import { View25D } from './view25d.js';
+import { View25D, springEgg } from './view25d.js';
 
 /* (AUTO_AT 7 and HELP_AT 6 until the playtest, 2026-12-16: two minutes in, a family was still on "Jump to roll!") */
 export const AUTO_AT = 4, HELP_AT = 4, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
-export const HOP_SECS = 0.36, LAND_SECS = 0.7, SHOW_SECS = 0.9, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, END_SECS = 4.5, LOOK_SECS = 3, BACK_SECS = 2.2;
-/* the opening (the owner, 2026-12-14: "a title screen and then we zoom into the four cubos to explain the rules"): the title over the whole board, the camera
-   glides down to the Cubos (each hops as its colour lights up), three rule cards, then everyone jumps at once and the highest die goes first */
-export const MEET_GAP = 0.6, MEET_SECS = 1.2, RULE_SECS = 2.6, RULES = 3, FIRST_SHOW = 2.2;
+export const HOP_SECS = 0.36, LAND_SECS = 0.7, SHOW_SECS = 0.9, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
+/* the opening: the whole board, each Cubo hops in turn, then everyone jumps at once and the highest die goes first (no words in play, 0210: How to play
+   has said it all by now; the title and three rule cards went on 2026-12-22) */
+export const MEET_GAP = 0.6, MEET_SECS = 0.4, FIRST_SHOW = 2.2;
+/* how long the move card shows, the first time a move is asked for */
+const CARD_SECS = 6;
 const ZOOM_NEAR = 118, ZOOM_FAR = 58;
-const OPENING = ['look', 'meet', 'rules'];
+const OPENING = ['look', 'meet'];
 
 /* What waits while a game is played (module state: the board's round ends, the game's round runs, and the board comes back as a new round). */
 const KEPT = { rules: null, result: null, resume: false, look: '25d' };
@@ -105,8 +107,7 @@ export class CuboBoard {
   /* ---------- the camera ---------- */
   _camFor(what){
     const sp = this.r.spaces;
-    if (what === 'far') return this.board.far || { x: 0, z: -1.4, s: ZOOM_FAR };
-    if (what === 'close'){ const ps = this.seats.map(s => this._kidXZ(s)); return this.view.look(ps.reduce((a, q) => a + q[0], 0) / ps.length, ps.reduce((a, q) => a + q[1], 0) / ps.length - 0.75, ZOOM_NEAR * 1.35); }
+    if (what === 'far' || this.board.far) return this.board.far || { x: 0, z: -1.4, s: ZOOM_FAR };   /* (the square is always whole on the screen, the camera still: calm, and everyone sees where they are) */
     const at = what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
     return this.view.look(at[0], at[1], clamp(ZOOM_NEAR - spread * 9, ZOOM_FAR, ZOOM_NEAR));
@@ -141,8 +142,7 @@ export class CuboBoard {
     this._keys(jumps);
     switch (this.phase){
       case 'look': if (this.pt >= LOOK_SECS) this._phase('meet'); break;
-      case 'meet': { const k = Math.floor((this.pt - MEET_SECS) / MEET_GAP); if (k >= 0 && k < this.seats.length && k !== this.metAt){ this.metAt = k; this.mover = this.seats[k]; this.metT = this.t; sfx.boing?.(0.6); } if (this.pt >= MEET_SECS + MEET_GAP * this.seats.length + 0.6){ this.mover = -1; this._phase('rules'); } break; }
-      case 'rules': if (this.pt >= RULE_SECS * RULES) this._beginFirst(); break;
+      case 'meet': { const k = Math.floor((this.pt - MEET_SECS) / MEET_GAP); if (k >= 0 && k < this.seats.length && k !== this.metAt){ this.metAt = k; this.mover = this.seats[k]; this.metT = this.t; sfx.boing?.(0.6); } if (this.pt >= MEET_SECS + MEET_GAP * this.seats.length) this._beginFirst(); break; }
       case 'first': this._first(jumps); break;
       case 'back': if (this.pt >= BACK_SECS) this._startTurn(); break;
       case 'roll': this._roll(jumps); break;
@@ -155,7 +155,7 @@ export class CuboBoard {
         if (this.pt >= END_SECS){ KEPT.rules = null; this.over = true; } break;
     }
     /* the camera glides */
-    const want = this.phase === 'look' ? this._camFor('far') : this.phase === 'meet' || this.phase === 'rules' || this.phase === 'first' ? this._camFor('close') : this.phase === 'back' || this.phase === 'end' ? this._camFor('all')
+    const want = this.phase === 'look' ? this._camFor('far') : this.phase === 'meet' || this.phase === 'first' || this.phase === 'back' || this.phase === 'end' ? this._camFor('all')
       : this.phase === 'wheel' || this.phase === 'picked' ? this._camFor('far') : this._camFor('mover');
     const k = Math.min(1, dt * (this.phase === 'meet' ? 1.6 : 2.2)); for (const key of ['x', 'z', 's']) this.cam[key] += (want[key] - this.cam[key]) * k;
     this.view.cam = this.cam;
@@ -166,13 +166,15 @@ export class CuboBoard {
      hops, lands; then the next child. After everyone, game time (or, in the playtest, the next turn). */
   _startTurn(){ this.r.turns++; this.dice = {}; this.rolled = {}; const first = this.r.order || []; this.order = [...first.filter(s => this.seats.includes(s)), ...this.seats.filter(s => !first.includes(s))]; this.turnAt = 0; this._beginRoll(); }
   /* ---------- 0. who goes first: everyone jumps at once, the highest die goes first (ties: the lower seat) ---------- */
-  _beginFirst(){ this.dice = {}; this.rolled = {}; this.mover = -1; this._phase('first'); this.cardUntil = this.t + 2.5; this.firstDone = null; }
+  _beginFirst(){ this.dice = {}; this.rolled = {}; this.mover = -1; this._phase('first'); this._teach('jump'); this.firstDone = null; }
   _first(jumps){
     for (const s of this.seats) if (this.rolled[s] == null && (jumps.includes(s) || (this.pt >= AUTO_AT && !(this.keysUsed && s === this.keySeat)))){ this.rolled[s] = this.r.roll(); this.rolledAt = this.t; (this.rolledT ||= {})[s] = this.t; sfx.pop?.(); this._kick(2); }
     if (this.firstDone == null && this.seats.every(s => this.rolled[s] != null)){ this.firstDone = this.t; this.r.order = this.seats.slice().sort((a, b) => this.rolled[b] - this.rolled[a] || a - b); sfx.tada?.(); }
     if (this.firstDone != null && this.t - this.firstDone >= FIRST_SHOW + 0.6) this._startTurn();
   }
-  _beginRoll(){ this.mover = this.order[this.turnAt]; this.left = 0; this._phase('roll'); this.cardUntil = this.t + 2.5; }
+  _beginRoll(){ this.mover = this.order[this.turnAt]; this.left = 0; this._phase('roll'); this._teach('jump'); }
+  /* the move card, the first time a move is asked for only (not on every roll) */
+  _teach(move){ if (this.taught?.has(move)) return; (this.taught ||= new Set()).add(move); this.cardUntil = this.t + CARD_SECS; }
   _roll(jumps){
     const s = this.mover;
     if (this.rolled[s] == null){
@@ -191,7 +193,7 @@ export class CuboBoard {
     if (this.free){ this.free = false; this.mover = this.freeBack; this.hopFrom = null; this.left = 0; this._phase('roll'); return; }
     if (this.left <= 0){ this.r.land(this.mover); this.got = { seat: this.mover, at: this.t }; this.taken[this.r.at[this.mover]] = this.t; sfx.chime?.(); this._phase('land'); return; }
     const here = this.r.at[this.mover];
-    if (this.r.isFork(here)){ this.fill = [0, 0]; this._phase('fork'); this.cardUntil = this.t + 2.5; return; }
+    if (this.r.isFork(here)){ this.fill = [0, 0]; this._phase('fork'); this._teach('lean'); return; }
     this._hop(0);
   }
   _hop(w){ this.hopFrom = this.r.at[this.mover]; this.hopped = this.r.hop(this.mover, w); this.left--; this._phase('hop'); sfx.tick?.(); }
@@ -250,7 +252,9 @@ export class CuboBoard {
     const pick = from[Math.floor(Math.random() * from.length) % from.length];
     this.wheel = { list: pool, pick, at: pool.indexOf(pick) }; this._phase('wheel'); sfx.whoosh?.();
   }
-  _screenOf(s){ const [X, Z] = this._kidXZ(s); return this.view.P(X, Z, elev(X, Z) + 1.6); }
+  /* how high child s is in their hop, and the point over their head */
+  _air(s){ return s === this.mover && this.phase === 'hop' ? Math.sin(Math.PI * clamp(this.pt / HOP_SECS, 0, 1)) * 0.7 : 0; }
+  _screenOf(s){ const [X, Z] = this._kidXZ(s); return this.view.P(X, Z, elev(X, Z) + 1.6 + this._air(s)); }
 
   /* ---------- the shell ---------- */
   holdStep(dt, W, H){ dt = Math.min(dt, 0.1); this.t += dt; this.W = W; this.H = H; this.j.step(dt); this.fx && this.fx.step(dt); }
@@ -275,7 +279,7 @@ export class CuboBoard {
     const t = this.t > 0 ? this.t : this.idle;
     const kids = this.seats.map(s => { const [X, Z] = this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / HOP_SECS : 0;
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
-      return { seat: s, X, Z, air: hopU ? Math.sin(Math.PI * clamp(hopU, 0, 1)) * 0.7 : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'sun' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
+      return { seat: s, X, Z, air: hopU ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'sun' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this.view.draw(c, W, H, { kids, t, taken: this.taken, now: this.t });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
@@ -290,7 +294,7 @@ export class CuboBoard {
   _drawFront(c, W, H, t){
     const u = H / 1080;
     this._eggs(c, u);
-    if (OPENING.includes(this.phase) || this.phase === 'first') this._drawOpening(c, W, H, t);
+    if (this.phase === 'first') this._drawFirst(c, u, t);
     if (this.phase === 'roll'){
       for (const s of [this.mover].filter(x => x >= 0)){ const [x, y] = this._screenOf(s), n = this.rolled[s] != null ? this.rolled[s] : 1 + Math.floor(t * 12 + s * 3) % 6; die(c, x, y - 60 * u, (this.rolled[s] != null ? 104 : 84) * u, n, PLAYER_COLORS[s], this.rolled[s] == null ? Math.sin(t * 9 + s) * 0.3 : -0.1); }
     }
@@ -300,60 +304,26 @@ export class CuboBoard {
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
     }
     if (this.got && t - this.got.at < 1.4){ const [x, y] = this._screenOf(this.got.seat), k = (t - this.got.at) / 1.4;
-      c.save(); c.globalAlpha = 1 - ease(Math.max(0, k * 2 - 1)); egg(c, x, y - 80 * u - k * 70 * u, 34 * u, 0); c.restore(); }
+      c.save(); c.globalAlpha = 1 - ease(Math.max(0, k * 2 - 1)); springEgg(c, x, y - 80 * u - k * 70 * u, 68 * u, this.r.at[this.got.seat]); c.restore(); }
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
   }
-  /* the eggs of the child whose turn it is, in a row at their feet (no numbers, 0088; a child's own things sit by their Cubo, 0215) */
+  /* the eggs of the child whose turn it is, in a row over their die while they wait to roll (no numbers, 0088; a child's own things stay with their Cubo, 0215) */
   _eggs(c, u){
-    if (!['roll', 'hop', 'fork', 'pause'].includes(this.phase) || this.mover < 0) return;
-    const n = Math.min(12, this.r.eggs[this.mover]), [X, Z] = this._kidXZ(this.mover), [x, y] = this.view.P(X, Z, elev(X, Z)), gap = 42 * u;
-    for (let k = 0; k < n; k++) egg(c, x + (k % 6 - (Math.min(n, 6) - 1) / 2) * gap, y + (52 + Math.floor(k / 6) * 48) * u, 22 * u, k);
+    const n = this.phase === 'roll' ? Math.min(12, this.r.eggs[this.mover]) : 0; if (!n) return;
+    const [x, y] = this._screenOf(this.mover), gap = 34 * u, rows = Math.ceil(n / 6), w = Math.min(n, 6) * gap + 22 * u, h = rows * 42 * u + 10 * u, top = y - 126 * u - h;
+    c.fillStyle = alpha('earth.snow', 0.85); c.beginPath(); c.roundRect(x - w / 2, top, w, h, 24 * u); c.fill();
+    for (let k = 0; k < n; k++) springEgg(c, x + (k % 6 - (Math.min(n, 6) - 1) / 2) * gap, top + (26 + Math.floor(k / 6) * 42) * u, 34 * u, k);
   }
-  /* the opening: the title, the Cubos, three rule cards (a picture and a few words each), then who goes first */
-  _drawOpening(c, W, H, t){
-    const u = H / 1080;
-    if (this.phase === 'look'){
-      const k = ease(this.pt / 0.8), y = H * 0.4;
-      c.save(); c.globalAlpha = k; c.fillStyle = alpha('earth.snow', 0.88); c.beginPath(); c.roundRect(W / 2 - 620 * u, y - 150 * u, 1240 * u, 300 * u, 90 * u); c.fill();
-      c.lineWidth = 12 * u; c.strokeStyle = color('touch.sunflower'); c.stroke(); c.restore();
-      egg(c, W / 2 - 560 * u, y - 140 * u, 62 * u * k, 0); egg(c, W / 2 + 560 * u, y - 140 * u, 62 * u * k, 1);
-      c.save(); c.globalAlpha = k; this._words(c, "Cubo's Board Game", W / 2, y - 18 * u, 140 * u * (0.9 + 0.1 * k), color('touch.sunflower'));
-      this._words(c, 'A Spring board game', W / 2, y + 92 * u, 52 * u); c.restore();
-      return;
+  /* who goes first: everyone's die over their Cubo; once all have landed the highest grows and hops */
+  _drawFirst(c, u, t){
+    for (const s of this.seats){
+      const [x, y] = this._screenOf(s), n = this.rolled[s], best = this.firstDone != null && this.r.order[0] === s, k = best ? ease((this.t - this.firstDone) / 0.4) : 0;
+      die(c, x, y - (56 + 14 * k + 10 * k * Math.abs(Math.sin(t * 6))) * u, (n != null ? 84 + 36 * k : 72) * u, n ?? 1 + Math.floor(t * 12 + s * 3) % 6, PLAYER_COLORS[s], n == null ? Math.sin(t * 9 + s) * 0.3 : -0.1);
     }
-    if (this.phase === 'meet'){ this._words(c, 'Here come the Cubos!', W / 2, H * 0.14, 96 * u); return; }
-    if (this.phase === 'rules'){
-      const i = Math.min(RULES - 1, Math.floor(this.pt / RULE_SECS)), lt = this.pt - i * RULE_SECS, k = ease(lt / 0.35), cw = 1100 * u, ch = 270 * u, cx = W / 2, cy = H * 0.8 + (1 - k) * 60 * u;
-      c.save(); c.globalAlpha = k; c.fillStyle = alpha('earth.snow', 0.94); c.beginPath(); c.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, 60 * u); c.fill();
-      c.lineWidth = 9 * u; c.strokeStyle = color('touch.sunflower'); c.stroke();
-      const px = cx - cw / 2 + 170 * u;
-      if (i === 0){ const b = Math.abs(Math.sin(lt * 5)); die(c, px, cy - 20 * u - b * 34 * u, 120 * u, 1 + Math.floor(lt * 8) % 6, PLAYER_COLORS[this.seats[0]], Math.sin(lt * 9) * 0.25); }
-      if (i === 1) for (let n = 0; n < 3; n++){ const on = Math.floor(lt * 2.4) % 4 > n; c.fillStyle = on ? color('meadow.leaf') : alpha('meadow.leaf', 0.35); c.beginPath(); c.ellipse(px - 90 * u + n * 90 * u, cy + 30 * u, 38 * u, 24 * u, 0, 0, 7); c.fill(); if (on && Math.floor(lt * 2.4) % 4 === n + 1) die(c, px - 90 * u + n * 90 * u, cy - 45 * u, 58 * u, 3 - n, PLAYER_COLORS[this.seats[0]], -0.1); }
-      if (i === 2) for (let n = 0; n < 3; n++) egg(c, px - 80 * u + n * 80 * u, cy - 10 * u - Math.abs(Math.sin(lt * 5 + n)) * 30 * u, 44 * u, n);
-      const say = [['Jump!', 'Your die rolls'], ['Hop along', 'as many spaces as your die'], ['Collect eggs!', 'the most eggs wins']][i];
-      c.textAlign = 'left'; this._wordsL(c, say[0], cx - cw / 2 + 340 * u, cy - 40 * u, 92 * u, color('touch.sunflower')); this._wordsL(c, say[1], cx - cw / 2 + 340 * u, cy + 55 * u, 56 * u);
-      for (let n = 0; n < RULES; n++){ c.fillStyle = n === i ? color('touch.sunflower') : alpha('shade.ink', 0.2); c.beginPath(); c.arc(cx - 30 * u + n * 30 * u, cy + ch / 2 - 26 * u, 9 * u, 0, 7); c.fill(); }
-      c.restore();
-      return;
-    }
-    /* who goes first */
-    this._words(c, this.firstDone == null ? 'Everyone jump! Who goes first?' : 'The highest goes first!', W / 2, H * 0.14, 88 * u);
-    for (const s of this.seats){ const [x, y] = this._screenOf(s), n = this.rolled[s] != null ? this.rolled[s] : 1 + Math.floor(t * 12 + s * 3) % 6;
-      die(c, x, y - 70 * u, (this.rolled[s] != null ? 84 : 72) * u, n, PLAYER_COLORS[s], this.rolled[s] == null ? Math.sin(t * 9 + s) * 0.3 : -0.1);
-      if (this.firstDone != null){ const place = this.r.order.indexOf(s), k = ease((this.t - this.firstDone - place * 0.25) / 0.4); if (k <= 0) continue;
-        c.save(); c.translate(x, y - 162 * u); c.scale(k, k); c.fillStyle = PLAYER_COLORS[s]; c.beginPath(); c.arc(0, 0, 38 * u, 0, 7); c.fill(); c.lineWidth = 7 * u; c.strokeStyle = color('earth.snow'); c.stroke(); c.restore();
-        this._words(c, ['1st', '2nd', '3rd', '4th'][place], x, y - 160 * u, 34 * u * k); }
-    }
-  }
-  _wordsL(c, text, x, y, size, fill = color('shade.ink')){
-    c.save(); c.font = `700 ${Math.round(size)}px Fredoka`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = fill;
-    if (fill !== color('shade.ink')){ c.lineJoin = 'round'; c.lineWidth = size * 0.14; c.strokeStyle = color('shade.ink'); c.strokeText(text, x, y); }
-    c.fillText(text, x, y); c.restore();
   }
   _drawWheel(c, W, H, t){
     const u = H / 1080, w = this.wheel, n = w.list.length;
     c.save(); c.fillStyle = alpha('shade.shadow', 0.5); c.fillRect(0, 0, W, H); c.restore();
-    this._words(c, 'Game time!', W / 2, H * 0.17, 100 * u);
     /* the reel: the games slide past and slow down onto the one picked */
     const spins = 3, end = spins * n + w.at, k = this.phase === 'picked' ? 1 : 1 - Math.pow(1 - clamp(this.pt / WHEEL_SECS, 0, 1), 3), pos = end * k;
     if (this.phase === 'wheel' && Math.floor(pos) !== this.lastTick){ this.lastTick = Math.floor(pos); sfx.tick?.(); }
@@ -385,11 +355,4 @@ function arrow(c, x, y, dir, col, fill, u, glow){
   shape(); c.fillStyle = color('earth.snow'); c.fill();
   if (fill > 0){ c.save(); shape(); c.clip(); c.fillStyle = col; c.fillRect(-50, -70, 125 * clamp(fill, 0, 1), 140); c.restore(); }
   shape(); c.shadowBlur = 0; c.lineWidth = 10; c.lineJoin = 'round'; c.strokeStyle = col; c.stroke(); c.restore();
-}
-/* an egg (the kit's painted egg; a plain one in code until it has loaded); k picks a Spring colour for the code one */
-function egg(c, x, y, r, k = 0){
-  if (drawPic(c, 'egg', x, y, r * 2)) return;
-  c.save(); c.fillStyle = color(['touch.skyBlue', 'touch.bubblegum', 'touch.mint', 'touch.tangerine'][k % 4]);
-  c.beginPath(); c.ellipse(x, y, r * 0.72, r, 0, 0, 7); c.fill();
-  c.strokeStyle = color('earth.snow'); c.lineWidth = r * 0.16; c.beginPath(); c.moveTo(x - r * 0.62, y + r * 0.1); c.lineTo(x + r * 0.62, y + r * 0.1); c.stroke(); c.restore();
 }

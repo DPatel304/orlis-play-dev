@@ -61,6 +61,10 @@ line, and one at each side, sliding sideways out from behind its stump. Fully ou
 the side faces at 0.42 (x 0.24 and 0.76), inside the reach band the playtest's small child can reach (0.4 to 0.75). While a bear cues, only
 its ears show above the leaves (bottom), or an ear and a cheek past the stump (sides).
 
+**The one-by-one review (2026-12-22):** the two big trees behind the stumps are gone (they seemed to grow out of them, under the faces and the clock); the
+leaf bank is one calm bank in two colours; the bottom bears stand closer in and the side bears a little further back, so no two overlap; each child's hands show
+as they reach; five falling leaves, not twelve, all below the faces.
+
 ## Playtest rig (seeds 1 to 3: bops)
 | Line-up | Seed 1 | Seed 2 | Seed 3 |
 |---|---|---|---|
