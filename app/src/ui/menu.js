@@ -45,7 +45,7 @@ export const BLURB = {
   'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
   'big-swing': 'Swing the bat and send the balls flying over the fence',
-  'paint-plane': 'Fly a toy plane over a grey town and paint its colours back!',
+  'paint-plane': 'Fly like a plane and splat the grumpy erasers with paint!',
   'move-train': 'A train grows a carriage a round, each with a move. Pick the next move, then copy the whole train!',
   'apple-catch': 'Hold one big basket together and lean to catch the falling apples',
   'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',

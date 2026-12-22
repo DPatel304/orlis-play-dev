@@ -24,7 +24,6 @@
   "src/ui/cover-art.js -> src/games/mirror-me/art.js",
   "src/ui/cover-art.js -> src/games/move-train/art.js",
   "src/ui/cover-art.js -> src/games/ninja-course/game.js",
-  "src/ui/cover-art.js -> src/games/paint-plane/art.js",
   "src/ui/cover-art.js -> src/games/paint-plane/game.js",
   "src/ui/cover-art.js -> src/games/pips-way-home/art.js",
   "src/ui/cover-art.js -> src/games/save-the-harvest/game.js",
