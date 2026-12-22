@@ -109,17 +109,12 @@ def bake_things():
     M.round_light(so)
     bpy.data.objects.remove(so, do_unlink=True)
 
-# ---------- 1. the round tree (tree-green): a clumpy round canopy on a plain trunk ----------
-def build_tree():
-    s = 1.3
-    cyl('trunk', 'earth.bark', (0, 0.95 * s, 0), 0.2 * s, 1.9 * s, 10, 0.13 * s)
-    for a, l in ((-0.6, 0.5), (0.7, 0.45)):   # two little branches into the canopy
-        prim('branch', lambda: bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.07 * s, radius2=0.04 * s, depth=l * s), 'earth.bark', (a * 0.35 * s, 1.75 * s, 0), rot=(0, 0, -a))
-    # the canopy: five big soft lumps, each its own round (the owner, 2026-12-15: "rounded, but less rounds"; it was one ball under 34 small
-    # bubbles, which read too bubbly)
-    M.one_round([blob('canopy', [(x * s, y * s, z * s, r * s)], 'meadow.leaf>meadow.fresh', res=0.05 * s, stiff=2.0, tris=700)
-                 for x, y, z, r in [(0, 2.55, 0, 0.95), (-0.72, 2.3, 0.15, 0.68), (0.75, 2.35, -0.05, 0.7), (-0.2, 3.2, 0.1, 0.66), (0.35, 3.05, 0.35, 0.55)]],
-                (0, 2.65 * s, 0))   # lit as one round mass, no dark seams where the lumps meet
+# ---------- 1. the round trees: the lumps of the 2D paintings (art/tree.svg, art/tree-wide.svg) as balls, on the same flared trunk ----------
+def build_tree(mid, lumps):   # mid: the trunk's x in the painting; lumps: (x, y, r) in the painting's pixels, and z (how far forward) in the model's units
+    k = 0.007                 # model units to a painted pixel; the painted foot is at y = 790
+    cyl('trunk', 'earth.bark', (0, 1.5, 0), 0.4, 3.0, 14, 0.23)
+    M.one_round([blob('canopy', [((x - mid) * k, (790 - y) * k, z, r * k)], 'meadow.leaf>meadow.fresh', res=0.065, stiff=2.0, tris=560) for x, y, r, z in lumps],
+                (0, 3.45, 0))   # lit as one round mass, no dark seams where the lumps meet
 
 # ---------- 2. the hedge (hedge-clump): five round domes in a row on a darker foot ----------
 def build_hedge():
@@ -274,7 +269,8 @@ def build_pond():
             prim('cattail', lambda: bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.05), 'room.woodDark', (x, h - 0.08, z), (1.0, 2.6, 1.0))
 
 MODELS = {
-    'spring-tree': build_tree,
+    'spring-tree': lambda: build_tree(240, [(232, 134, 122, 0), (126, 236, 104, 0.1), (108, 360, 104, 0.15), (242, 360, 122, 0.3), (240, 250, 130, 0.1), (346, 216, 104, -0.2), (374, 350, 102, -0.15)]),
+    'spring-tree-wide': lambda: build_tree(280, [(280, 210, 132, 0), (150, 290, 112, 0.05), (104, 392, 88, 0.1), (228, 382, 112, 0.35), (350, 386, 104, 0.3), (420, 300, 104, -0.2), (452, 390, 84, -0.1)]),
     'spring-hedge': build_hedge,
     'spring-blossom-bush': build_blossom_bush,
     'spring-rocks': build_rocks,
