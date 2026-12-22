@@ -306,10 +306,10 @@ export function wayCard(c, x, y, u, kind, dir, { fill = 0, lead = false, t = 0, 
   const mx = x + dir * r * 0.95, my = by - r * 0.8; c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 5 * u; c.beginPath(); c.arc(mx, my, 44 * u, 0, TAU); c.fill(); c.stroke();
   leanIcon(c, mx, my + 2 * u, 0.72 * u, dir);
 }
-/* the dotted hop path along the loop from space `from`, n hops in direction dir */
-export function hopPath(c, B, n, from, hops, dir, k = 1){
-  const u = B.u; c.save(); c.globalAlpha *= k; c.strokeStyle = color(GOLD); c.lineWidth = 10 * u; c.lineCap = 'round'; c.setLineDash([2 * u, 22 * u]);
-  for (let j = 0; j < hops; j++){ const a = spaceAt(B, ((from + dir * j) % n + n) % n), b = spaceAt(B, ((from + dir * (j + 1)) % n + n) % n); c.beginPath(); c.moveTo(a.x, a.y - 30 * u); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 90 * u, b.x, b.y - 30 * u); c.stroke(); }
+/* the dotted hop path along the board from space `from`, `hops` of the n spaces in direction dir; spot(i): where space i is on the screen */
+export function hopPath(c, spot, u, n, from, hops, dir, k = 1){
+  c.save(); c.globalAlpha *= k; c.strokeStyle = color(GOLD); c.lineWidth = 10 * u; c.lineCap = 'round'; c.setLineDash([2 * u, 22 * u]);
+  for (let j = 0; j < hops; j++){ const a = spot(((from + dir * j) % n + n) % n), b = spot(((from + dir * (j + 1)) % n + n) % n); c.beginPath(); c.moveTo(a.x, a.y - 30 * u); c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 90 * u, b.x, b.y - 30 * u); c.stroke(); }
   c.restore();
 }
 /* the wave meter round the big cloud: an arc per child in their colour, each filling as they wave (shares 0..1) */

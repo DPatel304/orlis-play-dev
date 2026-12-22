@@ -19,6 +19,7 @@ import {
   PAGE_S
 } from '../../../kit/index.js';
 import { boardOf, spaceAt, TILE_R, square, village, snowfall, sun, cloudPuff, snowman, melted, space, piece, sledge, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS } from './art.js';
+import { SnowView3D } from './view3d.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
@@ -91,6 +92,11 @@ export class Board {
   melt(){ this.tries++; this.reset(); }
 }
 
+/* V switches between the 3D and the 2D look while playing (one listener for the page), as in Cubo's Board Game */
+let CURRENT = null, listening = false;
+function listenOnce(){ if (listening || typeof addEventListener !== 'function') return; listening = true;
+  addEventListener('keydown', (e) => { if (CURRENT && !CURRENT.over && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'v') CURRENT.flat = !CURRENT.flat; }); }
+
 class SnowmanRescue {
   constructor(players){
     this.players = players;
@@ -105,6 +111,8 @@ class SnowmanRescue {
     this.waveShare = each(() => 0); this.waveTurns = each(() => 0); this.puffT = -9;
     this.endT = 0; this.scene = 'board'; this.fade = null; this.splash = -9; this.lostThing = null; this.lostAt = -9;
     this.cardMove = 'jump'; this.cardUntil = 3; this.leanShown = false; this.rolls = 0;
+    this.view = new SnowView3D(SPACES); this.flat = false;   /* 3D (the owner, 2026-12-22); V shows the 2D look, and a PC without WebGL always gets it */
+    CURRENT = this; listenOnce();
     this._nextTurn(true);
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
@@ -200,11 +208,11 @@ class SnowmanRescue {
   }
   _land(i){
     const r = this.b.land(i); this.landed = r; this._phase('land');
-    const B = boardOf(this.W, this.H), p = spaceAt(B, i);
+    const u = this.H / 1080, p = this._spot(i);
     if (r.put.length){
-      r.put.forEach((k, j) => this.fly.push({ kind: k, from: j === 0 ? { x: p.x, y: p.y } : this._basketXY(), k: -j * 0.35, slot: PART_OF[k] }));
+      r.put.forEach((k, j) => this.fly.push({ kind: k, from: j === 0 ? { x: p.x, y: p.y } : this._basketXY(), basket: j > 0, k: -j * 0.35, slot: PART_OF[k] }));
       sfx.pop?.(); sfx.chime?.(); this._give(this.active, r.put.length); this._kick(3);
-      if (this.fx) this.fx.sparkle(p.x, p.y - 40 * B.u, 'ui.gold', 14);
+      if (this.fx) this.fx.sparkle(p.x, p.y - 40 * u, 'ui.gold', 14);
     } else if (r.saved){ this.fly.push({ kind: r.saved, from: { x: p.x, y: p.y }, k: 0, slot: 0 }); sfx.pop?.(); this._give(this.active, 1); }
     else if (r.kind === 'cloud'){ sfx.whoosh?.(); if (r.sunBack) this._give(this.active, 1); }
     else if (r.kind === 'puddle'){ this.splash = this.t; sfx.splash?.(); this._kick(3); if (r.lost){ this.lostThing = r.lost; this.lostAt = this.t; sfx.boing?.(0.8); } }
@@ -239,6 +247,8 @@ class SnowmanRescue {
     if (this.fx) for (const [x, y] of [[0.2, 0.35], [0.5, 0.25], [0.8, 0.35]]) this.fx.confetti(this.W * x, this.H * y, 40, 1.3); }
   _melt(){ this._phase('melt'); this._to('melt'); sfx.splash?.(); sfx.noodle?.(); }
 
+  dispose(){ this.view.dispose(); if (CURRENT === this) CURRENT = null; }
+
   /* ---------- the end: the shell's results stage (0088) ---------- */
   holdStep(dt, W, H){ dt = Math.min(dt, 0.1); this.t += dt; this.pt += dt; this.W = W; this.H = H; this.j.step(dt); this.fx && this.fx.step(dt); }
   startStep(dt){ this.idle += dt; }
@@ -248,12 +258,35 @@ class SnowmanRescue {
   draw(c, W, H){
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     const t = this.t > 0 ? this.t : this.idle;
-    this._drawScene(c, W, H, this.scene, t);
-    if (this.fade && this.fade.from !== this.scene){ c.save(); c.globalAlpha = 1 - ease(this.fade.k); this._drawScene(c, W, H, this.fade.from, t, true); c.restore(); }
+    const solid = this._draw3D(c, W, H, t);
+    if (!solid) this._drawScene(c, W, H, this.scene, t);
+    if (!solid && this.fade && this.fade.from !== this.scene){ c.save(); c.globalAlpha = 1 - ease(this.fade.k); this._drawScene(c, W, H, this.fade.from, t, true); c.restore(); }
     if (this.scene === 'board' && !this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
     if (shook) c.restore();
+  }
+  /* where space i is on the screen */
+  _spot(i){ return this._is3D() ? this.view.spot(i) : spaceAt(boardOf(this.W, this.H), i); }
+  _is3D(){ return !this.flat && this.view.ready; }
+  /* the whole scene in 3D (view3d.js): false when this machine cannot, or the 2D look is on */
+  _draw3D(c, W, H, t){
+    if (this.flat || this.view.broken) return false;
+    const b = this.b, n = SPACES.length, u = H / 1080, wrap = (i) => (i % n + n) % n, hopping = this.phase === 'hop', j = Math.floor(this.hopK), f = this.hopK - j, choosing = this.phase === 'choose', need = b.next;
+    const flying = this.fly.filter(q => q.slot && q.k < 1).length, seats = this.hidePlayers ? [] : this._seats(), end = this.scene === 'board' ? null : this.scene;
+    const ways = choosing ? [b.landing(this.hops, 1), b.landing(this.hops, -1)] : [];
+    const ok = this.view.draw(c, W, H, {
+      t, end, u: end === 'melt' ? ease(this.pt / 1.6) : 0, parts: end === 'melt' ? PARTS.length : b.parts - flying, ways,
+      lit: end || !need ? [] : SPACES.map((k, i) => k === need ? i : -1).filter(i => i >= 0),
+      waiting: b.waiting.filter(k => !this.fly.some(q => q.kind === k && !q.slot)), fly: this.fly, lost: this.lostThing && this.t - this.lostAt < 1.6 ? { kind: this.lostThing, k: (this.t - this.lostAt) / 1.6 } : null,
+      sledge: { i: hopping ? wrap(this.from + this.dir * j) : b.at, to: hopping ? wrap(this.from + this.dir * (j + 1)) : b.at, f: hopping ? f : 0, hop: hopping ? Math.sin(f * Math.PI) : 0, lean: choosing ? this.leaning : 0 },
+      riders: [this.active, ...seats.filter(s => s !== this.active)].filter(s => seats.includes(s)).map(seat => ({ seat, look: lookOf(seat) }))
+    });
+    if (!ok) return false;
+    if (choosing) for (const d of [1, -1]) hopPath(c, (i) => this.view.spot(i, 0.5), u, n, b.at, this.hops, d, 0.9);
+    if (end === 'melt') sun(c, W * 0.5, H * 0.2, 120 * u, { shades: true });
+    if (end || this.phase === 'again') snowfall(c, W, H, t, end === 'melt' ? 60 : 40, end === 'win' ? 1 : end ? Math.max(0, (this.pt - (MELT_SECS - 1.2)) / 1.2) : 1 - this.pt / AGAIN_SECS);
+    return true;
   }
   _drawScene(c, W, H, scene, t, old = false){
     if (scene === 'win') return this._drawWin(c, W, H, t);
@@ -286,7 +319,7 @@ class SnowmanRescue {
     if (waiting.length || this.fly.some(f => !f.slot)) basket(c, bk.x, bk.y, u, waiting);
     for (const f of this.fly){ if (f.k <= 0) continue; const k = ease(f.k), to = f.slot ? { x: sm.x, y: sm.base - sm.s * (f.slot <= 3 ? [0.22, 0.6, 0.85][f.slot - 1] : 0.75) } : { x: bk.x, y: bk.y - 30 * u };
       const x = f.from.x + (to.x - f.from.x) * k, y = f.from.y + (to.y - f.from.y) * k - Math.sin(k * Math.PI) * 180 * u; piece(c, f.kind, x, y, 84 * u * (1 - 0.3 * k), {}); }
-    if (choosing) for (const d of [1, -1]) hopPath(c, B, n, b.at, this.hops, d, 0.9);
+    if (choosing) for (const d of [1, -1]) hopPath(c, (i) => spaceAt(B, i), u, n, b.at, this.hops, d, 0.9);
     /* the sledge: on its space, or hopping along the loop */
     let sp = spaceAt(B, b.at), hop = 0;
     if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f }; hop = Math.sin(f * Math.PI); }
@@ -314,7 +347,7 @@ class SnowmanRescue {
       die(c, B.cx - 260 * u, B.cy + 165 * u, 52 * u, this.face, {});
       const want = b.best(this.hops);
       for (const [k, s] of [[0, -1], [1, 1]]){ const d = this._dirOfSide(s), i = b.landing(this.hops, d), lead = d === want && b.worth(i) >= 2;
-        wayCard(c, B.cx + s * 270 * u, B.cy - 40 * u, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
+        wayCard(c, (this._is3D() ? this.view.P(0, 0)[0] : B.cx) + s * 270 * u, B.cy - 40 * u, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
     } else if (this.phase === 'wave'){
       c.fillStyle = alpha('shade.ink', 0.15); c.fillRect(0, 0, W, H);
       const seats = this._seats(), x = W * 0.5, y = H * 0.4, r = 190 * u, bob = Math.sin(t * 3) * 10 * u;

@@ -107,7 +107,7 @@ export class CuboBoard {
   /* ---------- the camera ---------- */
   _camFor(what){
     const sp = this.r.spaces;
-    if (what === 'far' || this.board.far) return this.board.far || { x: 0, z: -1.4, s: ZOOM_FAR };   /* (the square is always whole on the screen, the camera still: calm, and everyone sees where they are) */
+    if (what === 'far' || this.board.far) return this.view?.far || this.board.far || { x: 0, z: -1.4, s: ZOOM_FAR };   /* (the square is always whole on the screen, the camera still: calm, and everyone sees where they are) */
     const at = what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
     return this.view.look(at[0], at[1], clamp(ZOOM_NEAR - spread * 9, ZOOM_FAR, ZOOM_NEAR));

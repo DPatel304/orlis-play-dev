@@ -7,7 +7,12 @@ import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from 
 /* an egg sits on every space (the playtest, 2026-12-16: the board was plain, with nothing on the spaces to aim for): landing pops it off (into the child's
    basket) and a new one grows back over EGG_BACK seconds; a big basket of eggs stands where everyone begins. EGG_H: an egg's height (board units). */
 export const EGG_BACK = 3, EGG_H = 0.85;
-const EGG_TINTS = [0, 0.12, -0.1, 0.06], EGG_COLS = ['touch.bubblegum', 'touch.sunflower', 'touch.skyBlue', 'touch.mint', 'touch.tangerine', 'touch.cherry'];
+/* how grown the egg on space i is, 0..1: popped off when a Cubo lands (scene.taken[i]: when), back over EGG_BACK seconds */
+export function eggGrown(scene, i){
+  const gone = scene.taken && scene.taken[i] != null ? (scene.now ?? scene.t) - scene.taken[i] : Infinity, g = gone < 0.25 ? 0 : Math.min(1, (gone - 0.25) / (EGG_BACK - 0.25)); return g * g * (3 - 2 * g);
+}
+const EGG_TINTS = [0, 0.12, -0.1, 0.06];
+export const EGG_COLS = ['touch.bubblegum', 'touch.sunflower', 'touch.skyBlue', 'touch.mint', 'touch.tangerine', 'touch.cherry'];
 /* a painted Spring egg, standing: its colour, a white zigzag band and a shine (h: its height in pixels, (x, y) its middle) */
 export function springEgg(c, x, y, h, n){
   const w = h * 0.74, ink = color('shade.ink');
@@ -128,8 +133,7 @@ export class View25D {
     for (const kd of scene.kids || []) list.push({ z: kd.Z + 0.05, kd });
     list.sort((a, b) => a.z - b.z);
     for (const it of list){
-      if (it.sp){ const sp = it.sp, gone = scene.taken && scene.taken[sp.i] != null ? (scene.now ?? scene.t) - scene.taken[sp.i] : Infinity;
-        const g = gone < 0.25 ? 0 : Math.min(1, (gone - 0.25) / (EGG_BACK - 0.25)), k = g * g * (3 - 2 * g); if (k <= 0.02) continue;
+      if (it.sp){ const sp = it.sp, k = eggGrown(scene, sp.i); if (k <= 0.02) continue;
         const [x, y] = this.P(sp.X, sp.Z, elev(sp.X, sp.Z)), h = EGG_H * s * E * k, bob = Math.sin(scene.t * 2 + sp.i) * h * 0.03;
         c.save(); c.translate(x, y - h * 0.42 + bob); c.rotate(EGG_TINTS[sp.i % 4] * 1.5); springEgg(c, 0, 0, h, sp.i); c.restore(); continue; }
       if (it.basket){ const [X, Z] = it.basket, [x, y] = this.P(X, Z, elev(X, Z)), h = 1.5 * s * E;

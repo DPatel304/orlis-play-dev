@@ -17,3 +17,4 @@ export { createSummer3D, SUMMER3D, SUMMER_THINGS, beachH, shoreZ } from './summe
 export { pictureHouse, HOUSE } from './picture-house.js';
 export { startTheme3D, THEMES_3D, BASE_MODELS } from './theme-starter-3d.js';
 export { SUNNY, painted, richer, deeperSky } from './sunny.js';                 /* the sunny painted 3D look (the owner, 2026-12-15) */
+export { Board3D, road3D, spaces3D, BOARD3D } from './board-game-3d.js';   /* the board game look in 3D (0216) */

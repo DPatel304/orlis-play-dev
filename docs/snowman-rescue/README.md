@@ -18,6 +18,8 @@ New art: the board on a snowy village square, the snowman in its seven parts (an
 ## 4. The board (as built)
 18 spaces round a square board (six along the back and front, five down each side; the shared board look, 0216; an oval until 2026-12-22), the snowman's spot in the middle, the sun on the shell's meter at the right side (five steps to noon; gold, then rose when noon is near).
 
+The game opens in 3D (`view3d.js`, on the shared `kit3d/board-game-3d.js`; the owner, 2026-12-22: "I think this game needs to be 3d as well"). **V** switches to the 2D look, and a machine without WebGL always gets 2D. The die, the way cards and the HUD are the same 2D drawings on top of both.
+
 | Space | How many | What it does |
 |---|---|---|
 | Start (sledge) | 1 | Where the sledge begins |
