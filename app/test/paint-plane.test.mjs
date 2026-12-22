@@ -47,10 +47,10 @@ test('it is a Labs game, not on Home yet, whole-body, with its own name', () => 
   assert.deepEqual(game.moves, ['lean', 'reach']);
 });
 
-test('the planes are 0.7 of the type\'s pods (half until the playtest, 2026-12-16) and fly low at the bottom of the screen (owner)', () => {
+test('the planes are 0.85 of the type\'s pods (0212) and fly low at the bottom of the screen (owner)', () => {
   const g = game.create(4);
-  assert.equal(g.pod.y, 0.92); assert.ok(g.pod.y > POD.y);
-  for (let n = 0; n < 4; n++) assert.ok(Math.abs(SPEC.pod.k[n] - POD.k[n] * 0.7) < 1e-9, '0.7: ' + n);
+  assert.equal(g.pod.y, 0.85); assert.ok(g.pod.y > POD.y);
+  for (let n = 0; n < 4; n++) assert.ok(Math.abs(SPEC.pod.k[n] - POD.k[n] * 0.85) < 1e-9, '0.85: ' + n);
   assert.ok(g.pod.y * H + g.podK() * H * 0.8 * 0.75 < H, 'the tail stays on screen');
 });
 
@@ -181,13 +181,22 @@ test('enemies move about (owner): minis swoop, erasers zig-zag, chunky ones stra
   }
 });
 
+test('things that come close slide apart, so no eraser is drawn over another (0212)', () => {
+  players([0.5]);
+  const g = quiet(2); run(g, 0.5); g.things = [];
+  for (const x of [0.2, 0.22, 0.21]) g._thing('eraser', x, g.t + 1.5, 0, KINDS.eraser, null, 'still');
+  run(g, 1.2);
+  const th = g.things; assert.equal(th.length, 3);
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) assert.ok(Math.hypot((th[i].x - th[j].x) * 16 / 9, th[i].y - th[j].y) > th[i].r + th[j].r, 'clear of each other: ' + th.map(o => o.x));
+});
+
 test('touching a grey thing pops the plane too; a painted, happy one does not', () => {
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
-  g.things.push({ id: 900, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: true, happy: true, drip: 99, snakeX: null, ph: 0 });
+  g.things.push({ id: 900, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: true, happy: true, drip: 99, snakeX: null, nudge: 0, ph: 0 });
   run(g, 0.3); assert.equal(g.pods[0].knocks, 0, 'a happy one floats by');
-  g.things = []; g.things.push({ id: 901, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, ph: 0 });
+  g.things = []; g.things.push({ id: 901, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, nudge: 0, ph: 0 });
   g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 1, 'flying into grey gloom pops it');
 });
 
@@ -212,7 +221,7 @@ test('one power-up, three steps: each one a child catches makes their pencil fir
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
-  const rate = () => { g.shots = []; run(g, 3); return g.shots.length / 3; };
+  const rate = () => { const fired = new Set(); g.shots = []; for (let i = 0; i < 90; i++){ run(g, 1 / 30); g.shots.forEach(s => fired.add(s)); } return fired.size / 3; };
   const per = [rate()];
   for (let step = 1; step <= 3; step++){
     g.gifts.push({ x: g.pods[0].x, y: g.pod.y - 0.15, kind: 'power', t: 0 });

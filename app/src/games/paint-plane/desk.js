@@ -41,7 +41,7 @@ const flashOver = (c, f) => { if (f > 0){ c.save(); c.globalAlpha *= Math.min(1,
 /* ---------- the players: a coloured pencil, tip first, little white wings, a short crayon trail ---------- */
 export function pencil(c, x, y, s, hex, { tilt = 0, boing = 0, glow = 0, charge = 0, t = 0 } = {}){
   c.save();
-  if (charge > 0 && charge < 1){ c.strokeStyle = alpha('ui.gold', 0.85); c.lineWidth = Math.max(2, s * 0.1); c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * 1.1, -Math.PI / 2, -Math.PI / 2 + charge * TAU); c.stroke(); }
+  if (charge > 0 && charge < 1){ c.strokeStyle = alpha('ui.gold', 0.85); c.lineWidth = Math.max(2, s * 0.1); c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * 1.1, Math.PI, Math.PI * (1 + charge)); c.stroke(); }
   c.strokeStyle = hex + '88'; c.lineWidth = s * 0.16; c.lineCap = 'round';
   c.beginPath(); for (let k = 0; k <= 6; k++) c.lineTo(x + Math.sin(k * 0.9 + t * 6) * s * 0.1, y + s * 0.95 + k * s * 0.16); c.stroke();
   if (glow > 0){ c.globalAlpha = glow * 0.35; c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(x, y, s * 1.05, 0, TAU); c.fill(); c.globalAlpha = 1; }
@@ -246,7 +246,7 @@ function tile(c, W, H, k, place, sk = false){
   if (compass){ const [x, y, r] = taken[0]; circ(x, y, r * 0.55); c.beginPath(); for (let q = 0; q < 8; q++){ const a = q * Math.PI / 4 - Math.PI / 2, l = q % 2 ? r * 0.5 : r; c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.lineTo(x + Math.cos(a + Math.PI / 8) * r * 0.18, y + Math.sin(a + Math.PI / 8) * r * 0.18); } c.closePath(); c.stroke(); }
 }
 
-/* ---------- lives (decision 0138): small red hearts in a column beside the pencil; a lost one is a faint outline ---------- */
+/* ---------- lives (decision 0138): small red hearts in a row under the pencil; a lost one is a faint outline ---------- */
 function heartShape(c, x, y, r){
   c.beginPath(); c.moveTo(x, y + r * 0.9);
   c.bezierCurveTo(x - r * 1.4, y - r * 0.1, x - r * 0.7, y - r * 1.2, x, y - r * 0.4);
@@ -254,8 +254,8 @@ function heartShape(c, x, y, r){
 }
 export function hearts(c, x, y, n, of, s){
   for (let k = 0; k < of; k++){
-    const hy = y + (k - (of - 1) / 2) * s * 0.55, r = s * 0.24;
-    heartShape(c, x, hy, r);
+    const r = s * 0.24;
+    heartShape(c, x + (k - (of - 1) / 2) * s * 0.65, y, r);
     if (k < n){ c.fillStyle = color('toy.red'); c.fill(); edge(c, 0.6); c.stroke(); }
     else { c.strokeStyle = alpha('shade.mid', 0.4); c.lineWidth = Math.max(1, r * 0.2); c.stroke(); }
   }

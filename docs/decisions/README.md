@@ -229,3 +229,4 @@ Date: YYYY-MM-DD
 | 0209 | The 3D games stand in the same sunlight as the 2D ones (same sky, greens and sun); no felt or stitches in either (amends the last point of 0208) | Accepted |
 | 0210 | No hint bubbles or big words during play in any game; the owner adds them back game by game (`says`) (pauses 0092's two levels of words and 0137's narrator lines) | Accepted |
 | 0211 | Ninja Course's camera comes in a little more for one runner; a family round stays as it was (amends 0178's one-player number) | Accepted |
+| 0212 | Paint Plane's pencils are bigger, their hearts sit in a row under them, and erasers slide apart instead of piling up (amends 0179's pencil size and 0138's heart column) | Accepted |

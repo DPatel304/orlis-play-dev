@@ -52,6 +52,8 @@ export const FIRE = { every: 0.3, vy: 1.5, r: 0.018, spread: 0.22, tripleFor: 8,
 export const POWER = { max: 3, gap: [1, 0.6, 0.4, 0.4], triple: 3 };
 /* things arrive: they slide down at their kind's vy and reach ARRIVE.y on their beat (they come into view about two seconds before: the cue) */
 export const ARRIVE = { y: 0.42, top: -0.1, bottom: 1.12 };
+/* things that come close slide apart, at most this fast (heights a second), to this many times their sizes put together */
+export const APART = { vy: 0.35, gap: 1.2 };
 /* drops: dripped by a sturdy thing every DRIP.every seconds while it is on screen and not yet cheered; how fast they fall; their size */
 export const DRIP = { every: 3.2, vy: 0.3, r: 0.022, bossEvery: 1.5 };
 /* fire back (spec.fireBack): the defaults */
@@ -314,7 +316,7 @@ class ScrollGame {
   }
   _thing(kind, x, at, dy, k, snakeX = null, move = null){
     const y = ARRIVE.y - k.vy * (at - this.t) + dy;
-    this.things.push({ id: this.nid++, kind, x, x0: x, y, vy: k.vy, r: k.r, hp: k.hp, pts: k.pts, t: 0, flash: 0, done: false, happy: false, drip: DRIP.every * (0.3 + this.rand() * 0.7), snakeX, ph: this.rand() * TAU, move: move || k.move || null });
+    this.things.push({ id: this.nid++, kind, x, x0: x, y, vy: k.vy, r: k.r, hp: k.hp, pts: k.pts, t: 0, flash: 0, done: false, happy: false, drip: DRIP.every * (0.3 + this.rand() * 0.7), snakeX, nudge: 0, ph: this.rand() * TAU, move: move || k.move || null });
   }
   /* how a thing moves across as it comes down (spec kinds[k].move, or a wave's move): swoop (a wide swing), zig (sharp side to side), loop
      (loop-the-loops), strafe (right across the sky and back), dive (slow, then quick toward the nearest flyer) */
@@ -353,8 +355,20 @@ class ScrollGame {
     }
   }
 
+  /* no thing drifts over another: when two come close each is nudged half the way out (`nudge`, added to its path); one that holds its place in the sky stays, and the other goes all the way */
+  _apart(dt, A){
+    const on = this.things.filter(th => !th.done && !th.happy && !th.flee && !this.spec.kinds[th.kind].ground), holds = (th) => th.held != null;
+    for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++){
+      const a = on[i], b = on[j], reach = (a.r + b.r) * APART.gap, dy = Math.abs(a.y - b.y); if (dy >= reach) continue;
+      const dx = (b.x - a.x) * A, need = Math.sqrt(reach * reach - dy * dy) - Math.abs(dx); if (need <= 0) continue;
+      const step = Math.min(need / 2, APART.vy * dt) / A * (dx < 0 ? -1 : 1);
+      if (!holds(a)) a.nudge -= holds(b) ? step * 2 : step;
+      if (!holds(b)) b.nudge += holds(a) ? step * 2 : step;
+    }
+  }
   _move(dt, A, W, H){
     const k = this.podK(), here = this._present();
+    this._apart(dt, A);
     for (const th of this.things){
       th.t += dt; th.flash = Math.max(0, th.flash - dt * 4);
       if (th.happy){ th.y -= 0.2 * dt; th.x += Math.sin(th.t * 2 + th.ph) * 0.02 * dt; if (th.y < -0.2) th.gone = true; continue; }
@@ -367,6 +381,7 @@ class ScrollGame {
         if (th.held >= kind.hold.secs && !th.done){ if (kind.cheers) this._pop(th, th.lastSeat ?? 0, W, H, true); else { th.done = true; th.flee = true; sfx.whoosh?.(); } }
       } else if (th.move && th.snakeX == null) th.x = clamp(this._path(th, dt, here), 0.04, 0.96);
       else th.x = th.snakeX != null ? clamp(th.x0 + Math.sin(th.y * 9 + th.ph * 0) * 0.04, 0.04, 0.96) : kind.ground ? th.x0 : th.x0 + Math.sin(th.t * 1.3 + th.ph) * 0.012;
+      if (th.held == null) th.x = clamp(th.x + th.nudge, 0.04, 0.96);
       if (th.y > ARRIVE.bottom) th.gone = true;
       if (this.fireBack && !kind.ground && !th.done && th.y > 0.04 && th.y < 0.6 && this.t >= this.fireBack.from && this.t < this.secs - 1){
         if (th.fb == null) th.fb = this._fbGap() * (0.25 + this.rand() * 0.35) / (kind.fire || 1);
