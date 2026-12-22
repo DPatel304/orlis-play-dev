@@ -19,35 +19,45 @@ export const PLAYROOM = { wall: { tall: 1700, every: 3 }, floor: { tile: 520, ev
 export const PLAYROOM_PICS = ['wall-playroom', 'floor-playroom', 'shelf-toys', ...PLAYROOM.toys];
 export const playroomOn = () => PLAYROOM_PICS.every(id => aiOn(id));
 const pats = new WeakMap();
-function playroomHall(c, W, H, K, Xw, cam){
+function playroomHall(c, W, H, K, Xw, Xb, cam){
   const wall = pic('wall-playroom'), floor = pic('floor-playroom'), cx = W / 2, u = H / 1080;
   /* the far end and everything above the floor: the wallpaper, at the far end's size */
   c.fillStyle = color('shade.paper'); c.fillRect(0, 0, W, H);
-  /* the floor, in bands: each band's planks at its own depth */
+  /* the floor, in thin bands of one height on the screen, so the planks run straight: each band's planks at its own depth, only between the walls and the belt (Xb: its half width) */
   let pat = pats.get(c); if (!pat || pat.im !== floor){ pat = { im: floor, p: c.createPattern(floor, 'repeat') }; pats.set(c, pat); }
   const F = PLAYROOM.floor, fy = (d) => d * floor.height / F.every;
   if (pat.p && pat.p.setTransform && typeof DOMMatrix !== 'undefined'){
-    for (let z = K.zNear * 0.9; z < 40; z *= 1.025){
-      const z2 = z * 1.025, y1 = K.y(z), y2 = K.y(z2), d1 = z + cam, d2 = z2 + cam, sx = F.tile * u / floor.width / z, sy = (y1 - y2) / (fy(d2) - fy(d1));
+    for (let z = K.zNear * 0.9, z2; z < 20; z = z2){
+      z2 = (K.fl - K.yv) / Math.max((K.fl - K.yv) / z - 5 * u, (K.fl - K.yv) / z / 1.1);
+      const y1 = K.y(z), y2 = K.y(z2), d1 = z + cam, d2 = z2 + cam, sx = F.tile * u / floor.width / z, sy = (y1 - y2) / (fy(d2) - fy(d1));
       pat.p.setTransform(new DOMMatrix().translate(cx, y1).scale(sx, -sy).translate(0, -fy(d1)));
-      c.fillStyle = pat.p; c.fillRect(0, y2 - 1, W, y1 - y2 + 2);
+      c.fillStyle = pat.p;
+      const wide = Math.min(cx, Xw / z) - Xb / z2; if (wide > 0) for (const x of [cx - Xb / z2 - wide, cx + Xb / z2]) c.fillRect(x, y2 - 1, wide, y1 - y2 + 2);
     }
   } else { c.fillStyle = color('toy.peach'); c.fillRect(0, K.yv, W, H - K.yv); }
   /* the two walls, in slices from far to near: each slice a strip of the wallpaper as tall as the wall is there, its foot on the floor line */
-  const Wl = PLAYROOM.wall, pxPerD = wall.width / Wl.every;
+  const Wl = PLAYROOM.wall, pxPerD = wall.width / Wl.every, zf = 30, zn = K.zNear * 0.7, PAPER = 0.82;     /* (PAPER: the wallpaper's share of the picture, plain stripes; below it the panelling, the only part that has to lean) */
+  const lean = (K.fl - K.yv - 220 * u) / Xw, foot = (z, up) => K.y(z) - up * u / z;
+  /* a strip across both walls' ends or along one wall, between two heights (straight, so it covers the slices' little steps) */
+  const quad = (pts, col) => { c.fillStyle = color(col); c.beginPath(); for (const [side, z, up] of pts) c.lineTo(cx + side * Xw / z, foot(z, up)); c.closePath(); c.fill(); };
   for (const side of [-1, 1]){
-    for (let z = 30; z > K.zNear * 0.7; z /= 1.05){
+    for (let z = zf; z > zn; z /= 1.05){
       const z2 = z / 1.05, x1 = cx + side * Xw / z, x2 = cx + side * Xw / z2, yb = K.y(z2), hh = Wl.tall * u / z2, d1 = z2 + cam, du = (z - z2) * pxPerD;
       let sx0 = ((d1 * pxPerD) % wall.width + wall.width) % wall.width;
-      const left = Math.min(x1, x2), wdt = Math.abs(x2 - x1) + 1, edge = side < 0 ? 0 : W;
+      const left = Math.min(x1, x2), wdt = Math.abs(x2 - x1) + 1;
+      if (left > W || left + wdt < 0) continue;
       /* (the slice, then the wall reaching on to the screen's edge above it where the next nearer slice doesn't cover) */
       const sw = Math.min(du, wall.width - sx0);
-      c.drawImage(wall, sx0, 0, Math.max(1, sw), wall.height, left, yb - hh, wdt, hh);
+      c.drawImage(wall, sx0, 0, Math.max(1, sw), wall.height * PAPER, left, yb - hh, wdt, hh * PAPER);
+      c.save(); c.transform(1, side * lean, 0, 1, 0, -side * lean * x2);
+      c.drawImage(wall, sx0, wall.height * (PAPER - 0.03), Math.max(1, sw), wall.height * (1.03 - PAPER), left, yb - hh * (1.03 - PAPER), wdt, hh * (1.03 - PAPER));
+      c.restore();
       if (side < 0 && x2 > 0 && z2 <= K.zNear * 0.75) c.drawImage(wall, sx0, 0, Math.max(1, sw), wall.height, 0, yb - hh, x2, hh);
       if (side > 0 && x2 < W && z2 <= K.zNear * 0.75) c.drawImage(wall, sx0, 0, Math.max(1, sw), wall.height, x2, yb - hh, W - x2, hh);
-      void edge;
     }
+    quad([[side, zf, -14], [side, zn, -14], [side, zn, 30], [side, zf, 30]], 'room.wood');
   }
+  quad([[-1, zn, Wl.tall * 0.97], [-1, zf, Wl.tall * 0.97], [1, zf, Wl.tall * 0.97], [1, zn, Wl.tall * 0.97]], 'shade.paper');
 }
 function playroomThing(c, it, W, H, K, Xw){
   const z = it.z, s = 1 / z, y = K.y(z), cx = W / 2, u = H / 1080, x = cx + it.side * (Xw - 260 * u) * s;
@@ -113,7 +123,7 @@ export function backdrop(c, W, H, t, lanes, o = {}){
   const cam = o.cam || 0, K = hallCamera(H), Xw = hallHalf(lanes, W, H), cx = W / 2, u = H / 1080;
   c.save();
   const room = playroomOn();
-  if (room) playroomHall(c, W, H, K, Xw, cam);
+  if (room) playroomHall(c, W, H, K, Xw, beltHalf(W, H, lanes), cam);
   else {
   c.fillStyle = color(HALL.wall); c.fillRect(0, 0, W, H);
   const fg = c.createLinearGradient(0, K.yv, 0, H); fg.addColorStop(0, color(HALL.haze)); fg.addColorStop(0.25, color(HALL.floor, 'light')); fg.addColorStop(1, color(HALL.floor));
@@ -186,18 +196,18 @@ function mapThing(c, it, W, H, K, lanes, Xw){
   }
   c.restore();
 }
-/* One conveyor belt in the hall's camera: steel rails with gold rollers, dark rubber with ribs; the ribs and rollers are fixed to the belt and pass at the
+/* One conveyor belt in the hall's camera: steel rails with gold rollers, a warm pale belt (so the robots stand out) with ribs; the ribs and rollers are fixed to the belt and pass at the
    hall's speed. hw1: its half width at the toys. Its far end goes into the haze. */
 function belt(c, x, hw1, cam, H, K){
   const ink = color('shade.ink'), zf = 40, lw = Math.max(1.5, H * 0.0028), zn = K.zNear;
   c.fillStyle = color('toy.steel');
   c.beginPath(); c.moveTo(x - hw1 * 1.18 / zf, K.y(zf)); c.lineTo(x + hw1 * 1.18 / zf, K.y(zf)); c.lineTo(x + hw1 * 1.18 / zn, K.y(zn)); c.lineTo(x - hw1 * 1.18 / zn, K.y(zn)); c.closePath(); c.fill();
   c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
-  c.fillStyle = color('fur.charcoal');
+  c.fillStyle = color('shade.line', 'shade');
   c.beginPath(); c.moveTo(x - hw1 / zf, K.y(zf)); c.lineTo(x + hw1 / zf, K.y(zf)); c.lineTo(x + hw1 / zn, K.y(zn)); c.lineTo(x - hw1 / zn, K.y(zn)); c.closePath(); c.fill();
   for (let d = Math.ceil(cam / 0.5) * 0.5; d < cam + zf; d += 0.5){
     const z = d - cam; if (z < zn) continue; const y = K.y(z), hw = hw1 / z;
-    c.strokeStyle = alpha('earth.snow', 0.16 * fog(z * 0.7)); c.lineWidth = Math.max(1, H * 0.0075 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
+    c.strokeStyle = alpha('shade.mid', 0.3 * fog(z * 0.7)); c.lineWidth = Math.max(1, H * 0.0075 / z); c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.stroke();
   }
   for (let d = Math.ceil(cam); d < cam + 20; d += 1){
     const z = d - cam; if (z < zn) continue; const y = K.y(z), hw = hw1 * 1.09 / z, r = H * 0.013 / z;
@@ -266,8 +276,9 @@ export function bakeWall(w, wallW, wallH, torso){
   /* the glow ring that lights up as a child fits: gold, a little wider than the rim, hollow */
   const ring = grown(gap + edge * 2.6, color('ui.gold'));
   if (ring && cut){ ring.g.globalCompositeOperation = 'destination-out'; ring.g.drawImage(cut.cv, 0, 0); ring.g.globalCompositeOperation = 'source-over'; }
-  /* the guide: the hole's outline alone, white, drawn round the child where they stand while the wall comes, so the shape can be read even with the child in front of it */
-  const guide = grown(gap + edge * 1.6, color('earth.snow'));
+  /* the guide: the hole's outline alone, white with an ink edge outside it (so it reads on the belt, the room and the board alike), drawn round the child where they stand while the wall comes, so the shape can be read even with the child in front of it */
+  const guide = grown(gap + edge * 3.4, color('shade.ink')), line = grown(gap + edge * 2.4, color('earth.snow'));
+  if (guide && line){ guide.g.globalCompositeOperation = 'source-over'; guide.g.drawImage(line.cv, 0, 0); }
   if (guide && cut){ guide.g.globalCompositeOperation = 'destination-out'; guide.g.drawImage(cut.cv, 0, 0); guide.g.globalCompositeOperation = 'source-over'; }
   /* the guide's soft fill: the hole's shape, white, shown faintly behind the child from the moment the wall sets off */
   const fill = grown(gap, color('earth.snow'));
@@ -324,7 +335,7 @@ function testerFrame(c, x, foot, ww, hh, o){
 export function drawGuide(c, baked, x, foot, wallW, wallH, k, glow){
   if (!baked || !baked.guide || k <= 0.01) return;
   c.save();
-  c.globalAlpha = 0.8 * k; c.drawImage(baked.guide, x - wallW / 2, foot - wallH, wallW, wallH);
+  c.globalAlpha = k; c.drawImage(baked.guide, x - wallW / 2, foot - wallH, wallW, wallH);
   if (baked.rim && glow > 0.02){ c.globalAlpha = Math.min(1, glow) * k; c.drawImage(baked.rim, x - wallW / 2, foot - wallH, wallW, wallH); }
   c.restore();
 }
@@ -332,7 +343,7 @@ export function drawGuide(c, baked, x, foot, wallW, wallH, k, glow){
 /* The guide's soft white fill, behind the child (k: 0..1 how strongly), so the shape reads as a big patch round them, not only a thin line. */
 export function drawGuideFill(c, baked, x, foot, wallW, wallH, k){
   if (!baked || !baked.fill || k <= 0.01) return;
-  c.save(); c.globalAlpha = 0.28 * k; c.drawImage(baked.fill, x - wallW / 2, foot - wallH, wallW, wallH); c.restore();
+  c.save(); c.globalAlpha = 0.45 * k; c.drawImage(baked.fill, x - wallW / 2, foot - wallH, wallW, wallH); c.restore();
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ the approach */
