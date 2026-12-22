@@ -163,18 +163,17 @@ export function bat(c, x, y, a, L){
   c.fillStyle = color('shade.ink', 'light'); rr(c, -L * 0.08, -L * 0.05, L * 0.22, L * 0.1, L * 0.03); c.fill(); c.stroke();
   c.restore();
 }
-/* where the bat is held in each pose (from the feet, in the character's height) and its angle */
+/* where the end of the handle is in each pose (from the feet, in the character's height) and the bat's angle; both hands close over it (avatar-art.js's BAT) */
 export const BAT_AT = {
-  'bat-ready': { dx: 0.2, dy: -0.5, a: -1.05, front: true },
-  'bat-swing': { dx: -0.36, dy: -0.4, a: Math.PI + 0.15, front: true },
-  'bat-through': { dx: -0.05, dy: -0.62, a: -2.05, front: false }
+  'bat-ready': { dx: 0.29, dy: -0.29, a: -1.3 },
+  'bat-swing': { dx: -0.28, dy: -0.36, a: Math.PI + 0.06 },
+  'bat-through': { dx: -0.29, dy: -0.29, a: -1.84 }
 };
 export function batter(c, x, base, h, look, pose = 'bat-ready', t = 0){
   plate(c, x, base, h);
-  const b = BAT_AT[pose], L = h * 0.72;
-  if (b && !b.front) bat(c, x + b.dx * h, base + b.dy * h, b.a, L);
-  body(c, x, base, h, look, t, b ? pose : pose, { back: true, still: !!b });
-  if (b && b.front) bat(c, x + b.dx * h, base + b.dy * h, b.a, L);
+  const b = BAT_AT[pose];
+  if (b) bat(c, x + b.dx * h, base + b.dy * h, b.a, h * 0.72);
+  body(c, x, base, h, look, t, pose, { back: true, still: !!b });
 }
 /* the swing's swoosh in the child's colour (k 0..1 how far it has faded) */
 export function swoosh(c, x, y, h, col, k = 0){

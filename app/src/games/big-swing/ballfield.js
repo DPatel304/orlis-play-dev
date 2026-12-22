@@ -5,7 +5,6 @@
    A camera is { P: [x, y, z], T: [x, y, z], f } (where it is, what it looks at, the focal length in screen heights). project() turns a world point into
    { x, y, s, z } (s: screen pixels per metre there); the drawing functions paint the sky, the hills, the field, the fence and the fielders. */
 import { color, alpha, OBJECT, raft, rubberDuck, buoy, log, swimRing, crocodile, lilyPad, reeds, themeOn, drawPic, treeAt, drawLayer, ridgeAt, aiOn, pic } from '../../../kit/index.js';
-import { star } from './ballpark.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -189,21 +188,16 @@ function quad(c, im, a, b, d, sx = 0, sw = im.width){
 }
 /* the painted fence (the owner, 2026-12-12: "paint a small fence and repeat it multiple times"): one panel with its bunting, repeated round the arc */
 const PANEL_H = 3.6;
+const SLICES = 8;      /* each panel in narrow upright slices, so its rails follow the curve and meet the next panel's */
 function paintedFence(c, v){
-  const im = pic('fence-panel-bunting'), ph = PANEL_H, pw = ph * im.width / im.height, a1 = FOUL + 0.35, n = Math.max(2, Math.round(2 * a1 * FENCE / pw)), da = 2 * a1 / n;
-  /* the panels from the ends inward (the ends are nearer the camera, but the panels never overlap, so any order works) */
+  const im = pic('fence-panel-bunting'), a1 = FOUL + 0.35, n = SLICES * Math.max(2, Math.round(2 * a1 * FENCE / (PANEL_H * im.width / im.height))), da = 2 * a1 / n, sw = im.width / SLICES;
+  const at = (k, y) => { const an = -a1 + k * da; return project(v, [Math.sin(an) * FENCE, y, Math.cos(an) * FENCE]); };
   for (let k = 0; k < n; k++){
-    const a0 = -a1 + k * da, b0 = a0 + da, P = (an, y) => project(v, [Math.sin(an) * FENCE, y, Math.cos(an) * FENCE]);
-    const A = P(a0, ph), B = P(b0, ph), D0 = P(a0, 0); if (!A || !B || !D0 || Math.max(A.x, B.x) < 0 || Math.min(A.x, B.x) > v.W) continue;      /* (a panel right beside the camera would smear across the picture) */
-    quad(c, im, A, B, D0);
-  }
-  for (const a of [-0.45, 0, 0.45]){
-    const p = project(v, [Math.sin(a) * (FENCE - 0.1), FENCE_H * 0.4, Math.cos(a) * (FENCE - 0.1)]); if (!p) continue;
-    const s = p.s; c.fillStyle = color('earth.snow'); c.beginPath(); if (c.roundRect) c.roundRect(p.x - s * 1.3, p.y - s * 0.7, s * 2.6, s * 1.4, s * 0.3); else c.rect(p.x - s * 1.3, p.y - s * 0.7, s * 2.6, s * 1.4); c.fill();
-    star(c, p.x, p.y, s * 0.5, color('ui.gold'));
+    const A = at(k, PANEL_H), B = at(k + 1, PANEL_H), D0 = at(k, 0); if (!A || !B || !D0 || Math.max(A.x, B.x) < -v.W * 0.2 || Math.min(A.x, B.x) > v.W * 1.2) continue;      /* (a slice right beside the camera would smear across the picture) */
+    quad(c, im, A, B, D0, (k % SLICES) * sw, sw);
   }
 }
-/* the fence with its planks, star boards and bunting */
+/* the fence with its planks and bunting (no star boards: the owner, 2026-12-21) */
 function fence(c, v, t){
   if (aiOn('fence-panel-bunting')) return paintedFence(c, v);
   const n = 30, a0 = -FOUL - 0.35, a1 = FOUL + 0.35;
@@ -219,11 +213,6 @@ function fence(c, v, t){
     if (!pa || !pb || !pm) continue;
     c.strokeStyle = color('shade.inkSoft'); c.lineWidth = Math.max(1, pm.s * 0.05); c.beginPath(); c.moveTo(pa.x, pa.y); c.quadraticCurveTo(pm.x, pm.y + pm.s * 0.25, pb.x, pb.y); c.stroke();
     const s = pm.s * 0.55; c.fillStyle = color(OBJECT[[0, 1, 3, 1][k % 4]]); c.beginPath(); c.moveTo(pm.x - s, pm.y + pm.s * 0.1); c.lineTo(pm.x + s, pm.y + pm.s * 0.1); c.lineTo(pm.x, pm.y + pm.s * 0.1 + s * 1.4); c.fill();
-  }
-  for (const a of [-0.45, 0, 0.45]){
-    const p = project(v, [Math.sin(a) * (FENCE - 0.1), FENCE_H * 0.55, Math.cos(a) * (FENCE - 0.1)]); if (!p) continue;
-    const s = p.s; c.fillStyle = color('earth.snow'); c.beginPath(); if (c.roundRect) c.roundRect(p.x - s * 1.3, p.y - s * 0.7, s * 2.6, s * 1.4, s * 0.3); else c.rect(p.x - s * 1.3, p.y - s * 0.7, s * 2.6, s * 1.4); c.fill();
-    star(c, p.x, p.y, s * 0.5, color('ui.gold'));
   }
   void t;
 }
