@@ -98,7 +98,7 @@ export const APPLE_R = 0.032;
    A holder is h tall (share of H, a little smaller with more children; made a little smaller on 2026-12-10, the owner: "zoom out a bit and
    make the level larger"); the basket is minW of that wide. The holder stands on FEET (with a shadow under them, the owner: "cubo is
    floating"); the rim is RIM of a holder's height above it. */
-export const HOLD = { h: [0.34, 0.31, 0.28, 0.26], minW: 0.95, depth: 0.3, rim: 0.34, feet: 0.985, edge: 0.02 };
+export const HOLD = { h: [0.34, 0.31, 0.28, 0.26], minW: 0.8, depth: 0.23, rim: 0.3, feet: 0.985, edge: 0.042 };
 /* a holder's cheer on their catch: a hop and a grin; a golden one is a bigger, longer hop with both arms thrown up (they let go of the rim for
    a moment). hop: share of a holder's height; secs: how long */
 export const CHEER = { apple: { hop: 0.06, secs: 0.38, arms: false }, gold: { hop: 0.13, secs: 0.75, arms: true }, big: { hop: 0.18, secs: 1.1, arms: true } };
@@ -271,7 +271,7 @@ class AppleCatch {
 
   /* an apple in child i's lane, at place v: hanging (wiggling) until `drop`, then falling to reach the rim at `at`; dv: its drift (v a second) */
   _apple(kind, v, at, o = {}, i = this.holders()[0]){
-    const b = this.basket(i), n = this.nid++, secs = o.secs || FALL.secs, y0 = o.y0 ?? CANOPY * (0.55 + 0.35 * this.rand());
+    const b = this.basket(i), n = this.nid++, secs = o.secs || FALL.secs, y0 = o.y0 ?? CANOPY * (0.82 + 0.1 * this.rand());      /* (just under the score, the clock and the scenery's apples) */
     const col = kind === 'apple' ? (n % 3 === 2 ? 'thing.orange' : 'thing.scarlet') : 'ui.gold';
     const a = { id: n, seat: i, kind, v, dv: 0, y: y0, y0, at, drop: at - secs, vy: (b.rim - y0) / secs, r: kind === 'big' ? BIG.r : APPLE_R, col, t: 0, state: 'hang', tilt: (this.rand() - 0.5) * 0.6, spin: (this.rand() - 0.5) * 2, ...o };
     a.x = xOfV(a.v, b);

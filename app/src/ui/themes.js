@@ -68,10 +68,16 @@ export const THEMES = {
     trees: [[0.08, 0.2, 0.035, false], [0.33, 0.15, 0.04, true], [0.62, 0.19, 0.035, false], [0.9, 0.17, 0.04, true]]
   }
 };
+/* PLACES: a theme made into a different place for one game, so the Spring games don't all look alike (the owner, 2026-12-21: "All the spring games are
+   start to look too similar"). Drawn by name like a theme: drawTheme(c, W, H, 'orchard'). */
+const PLACES = {
+  orchard: { ...THEMES.spring, sky: ['fav.sky', 'beach.skyLow'] }   /* Apple Catch: a bright noon */
+};
+const themeOf = (name) => THEMES[name] || PLACES[name];
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : []);
 /* the height below which the theme's land is opaque (the first strip's bottom): a sky behind it need not be painted past that */
-export const fullBelow = (name, H) => (THEMES[name].far || THEMES[name].mid)[1] * H;
-export const themeOn = (name) => !!THEMES[name] && needs(THEMES[name]).every(id => aiOn(id));
+export const fullBelow = (name, H) => (themeOf(name).far || themeOf(name).mid)[1] * H;
+export const themeOn = (name) => !!themeOf(name) && needs(themeOf(name)).every(id => aiOn(id));
 
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */
 export const MUTE = { grey: 0.45, haze: 0.35 };
@@ -92,7 +98,7 @@ function mutedOf(im){
 const strip = (c, W, H, [id, bottom, h, shift, wide, tint, amt]) => drawLayer(c, W, H, id, bottom, h, { shift, wide, tint: tint && color(tint), amt });
 
 export function drawTheme(c, W, H, name, o = {}){
-  const th = THEMES[name]; if (!th || !themeOn(name)) return false;
+  const th = themeOf(name); if (!th || !themeOn(name)) return false;
   const t = o.t || 0;
   if (o.sky !== false){
     /* (a gradient over the screen: baked once into a strip, ui/draw-cache.js vband; only down to where the first strip's bottom fill takes over, the land is opaque below that; all of it with a moving camera or no land) */
