@@ -9,8 +9,11 @@
      or the top of another block. (Its feet are a row of points along its bottom; an arch's are its two legs, with the doorway clear.)
    - It stays if its middle is over what it touches (give or take a hand). If its middle hangs beyond that, it tips and slides off
      gently, and falls the rest of the way down beside it.
-   - Nothing ever moves on its own once it is standing, so a building never collapses: a block with something on it can't be lifted,
-     and one with something on it never fades away. */
+   - THE TOWER stands in the middle (the PAD). Whatever stands on a block must have its middle over what that block touches; when it does
+     not, the tower leans that way for TIP_SECS (a block on the other side, or one taken off, saves it) and then topples: everything
+     above tumbles down and lies on the grass to be used again.
+   - A block with something on it can't be lifted and never fades away.
+   - The view climbs with the tower (up: how far, in picture heights). The spare blocks at the two sides ride up with it, on clouds. */
 
 export const GROUND = 0.93;
 /* gravity and the fastest a block falls (picture heights a second): slow and heavy */
@@ -22,6 +25,8 @@ export const SLIDE = 0.24, HANG = 0.02, STEP = 0.015, TOUCH = 0.004;
 export const FADE_SECS = 1.4;
 /* the top of the picture is the top of the world: a block that would stand with its top higher than this (picture heights from the top: below the score chips, the words and the clock) tips off instead */
 export const CEILING = 0.24;
+/* the tower's place: this far either side of the middle; how long a leaning tower hangs on, and how fast the toppled blocks come down */
+export const PAD = 0.3, TIP_SECS = 2.6, TUMBLE_G = 1.5;
 
 /* The shapes. w, h: the size in picture heights (a cube is about a sixth of the screen); rect: a plain box (it can be turned on its
    side); hole: the radius of an arch's doorway; col: its paint (palette names, never raw colours). Blocks are the four object colours
@@ -59,6 +64,8 @@ export class Yard {
     this.A = aspect;
     this.blocks = [];
     this.nextId = 1;
+    this.up = 0;          /* how far the view has climbed */
+    this.tip = null;      /* the tower leaning: { b, dir, t, pivot, load } */
   }
 
   /* a new block, by default up in the sky above X, about to fall */
@@ -70,6 +77,15 @@ export class Yard {
     return b;
   }
 
+  /* in the middle, where the tower goes; and what is under everything at X: the grass, or a side's cloud once the view has climbed */
+  onPad(X){ return Math.abs(X - this.A / 2) < PAD; }
+  floor(X){ return this.onPad(X) ? GROUND : GROUND - this.up; }
+  /* the view climbs (or comes down) by d: the clouds at the sides carry their blocks along */
+  rise(d){
+    this.up += d;
+    for (const b of this.blocks) if ((b.state === 'rest' || b.state === 'slide') && !this.onPad(b.X)) b.Y -= d;
+  }
+
   /* the points along a block's bottom */
   feet(b){
     const n = Math.max(1, Math.ceil(b.w / STEP)), out = [];
@@ -78,7 +94,7 @@ export class Yard {
   }
   /* the highest thing at X: { y, id } (id 0 is the ground). A block that is held, falling, sliding or fading is not a thing to stand on. */
   surface(X, skip = null){
-    let y = GROUND, id = 0;
+    let y = this.floor(X), id = 0;
     for (const c of this.blocks){
       if (c === skip || c.state !== 'rest' || c.fade) continue;
       const dx = X - c.X;
@@ -96,7 +112,7 @@ export class Yard {
     const touch = at.filter(f => f.y <= bottom + TOUCH);
     const minDx = Math.min(...touch.map(f => f.dx)), maxDx = Math.max(...touch.map(f => f.dx));
     let stable = minDx <= HANG && maxDx >= -HANG, dir = stable ? 0 : (minDx > HANG ? -1 : 1);
-    if (stable && bottom - b.h < CEILING){ stable = false; const c = (minDx + maxDx) / 2; dir = Math.abs(c) > 0.01 ? (c > 0 ? -1 : 1) : (X < this.A / 2 ? 1 : -1); }
+    if (stable && bottom - b.h < CEILING - this.up){ stable = false; const c = (minDx + maxDx) / 2; dir = Math.abs(c) > 0.01 ? (c > 0 ? -1 : 1) : (X < this.A / 2 ? 1 : -1); }
     return { bottom, minDx, maxDx, ids: [...new Set(touch.map(f => f.id))], stable, dir };
   }
 
@@ -109,7 +125,49 @@ export class Yard {
     return top + 1;
   }
   byId(id){ return this.blocks.find(c => c.id === id) || null; }
-  tallest(){ let m = 0; for (const b of this.blocks) if (b.state === 'rest' && !b.fade) m = Math.max(m, this.level(b)); return m; }
+  /* the tower's blocks that stand, how many blocks high it is, and how high up its top is */
+  tower(){ return this.blocks.filter(b => b.state === 'rest' && !b.fade && this.onPad(b.X)); }
+  tallest(){ return Math.max(0, ...this.tower().map(b => this.level(b))); }
+  top(){ return Math.min(GROUND, ...this.tower().map(b => b.Y - b.h / 2)); }
+
+  /* a block and all that stands on it */
+  load(b){ const all = new Set([b]); for (const x of all) for (const d of this.dependents(x)) all.add(d); return [...all]; }
+  /* the place in the tower that is furthest out of balance: over > 0 when the middle of the load is past the edge it stands on (null: all well) */
+  balance(){
+    let worst = null;
+    for (const b of this.tower()){
+      const load = this.load(b), m = load.reduce((s, x) => s + x.w * x.h, 0), mid = load.reduce((s, x) => s + x.X * x.w * x.h, 0) / m;
+      const right = mid - b.hi, left = b.lo - mid, over = Math.max(right, left) - HANG;
+      if (over > 0 && (!worst || over > worst.over)) worst = { b, over, load, dir: right > left ? 1 : -1, pivot: { X: right > left ? b.hi : b.lo, Y: b.Y + b.h / 2 } };
+    }
+    return worst;
+  }
+  /* lean while out of balance; after TIP_SECS it topples */
+  _balance(dt, events){
+    const w = this.balance(), was = this.tip;
+    if (!w){ if (was && was.t > 0.4) events.push({ type: 'saved' }); this.tip = null; return; }
+    this.tip = { ...w, t: (was ? was.t : 0) + dt };
+    if (!was) events.push({ type: 'tip' });
+    if (this.tip.t < TIP_SECS) return;
+    for (const b of w.load){
+      const high = (w.pivot.Y - b.Y);
+      Object.assign(b, { state: 'tumble', supports: [], bounced: false, fell: 0, vx: w.dir * Math.min(0.75, 0.15 + high * 0.7) * (0.7 + Math.random() * 0.5), vy: -0.1, turn: w.dir * (1.2 + Math.random() * 2) });
+    }
+    this.tip = null; events.push({ type: 'topple', n: w.load.length });
+  }
+  /* a toppled block in the air: it turns over and over, bounces once, and settles on its nearest side */
+  _tumble(b, dt){
+    b.fell += dt; b.vy += TUMBLE_G * dt; b.X += b.vx * dt; b.Y += b.vy * dt; b.ang += b.turn * dt;
+    const edge = b.w / 2 + 0.02;
+    if (b.X < edge || b.X > this.A - edge){ b.X = Math.min(this.A - edge, Math.max(edge, b.X)); b.vx *= -0.4; }
+    if (b.vy < 0 || b.Y + Math.min(b.w, b.h) / 2 < this.surface(b.X, b).y) return;
+    if (!b.bounced && b.fell < 4){ b.bounced = true; b.vy *= -0.3; b.vx *= 0.6; b.turn *= 0.5; return; }
+    /* a cube or a pillar may lie on any side, a plank lies flat, the rest roll back upright */
+    const n = b.kind === 'plank' ? 2 : SHAPES[b.kind].rect ? 1 : 4, q = n * Math.round(b.ang / (n * Math.PI / 2)) + (b.kind === 'plank' ? b.q % 2 : 0);
+    if (q % 2) this.turn(b);
+    b.spinAng = b.ang - q * Math.PI / 2; b.ang = 0; b.touched = 1;
+    this.drop(b); b.vy = 0;
+  }
   liftable(b){ return b.state === 'rest' && !b.held && !b.fade && this.dependents(b).length === 0; }
 
   /* turn a plain box a quarter turn (a cube looks the same; a plank stands up) */
@@ -142,6 +200,7 @@ export class Yard {
           const speed = b.vy;
           b.Y = l.bottom - b.h / 2; b.vy = 0;
           b.supports = l.ids.filter(id => id !== 0);
+          b.lo = b.X + l.minDx; b.hi = b.X + l.maxDx;
           if (l.stable){ b.state = 'rest'; b.dir = 0; } else { b.state = 'slide'; b.dir = l.dir; b.spin = 0; }
           events.push({ type: 'land', b, speed, stable: l.stable });
         } else b.Y = next - b.h / 2;
@@ -158,28 +217,29 @@ export class Yard {
             if (b.edged){ this.fadeOut(b); continue; }
             b.edged = true; b.dir = -b.dir; b.spin = 0; continue;
           }
-          b.state = 'rest'; b.dir = 0; events.push({ type: 'land', b, speed: 0, stable: true }); continue;
+          b.lo = b.X - b.w / 2; b.hi = b.X + b.w / 2; b.state = 'rest'; b.dir = 0; events.push({ type: 'land', b, speed: 0, stable: true }); continue;
         }
         const l = this.land(b), bottom = b.Y + b.h / 2;
         if (l.bottom > bottom + 0.02){ b.state = 'fall'; b.vy = 0.12; b.supports = []; }      /* clear of it: down it goes */
         else { b.Y = l.bottom - b.h / 2; b.supports = l.ids.filter(id => id !== 0); }
-      } else if (b.state === 'rest'){
+      } else if (b.state === 'tumble') this._tumble(b, dt);
+      else if (b.state === 'rest'){
         b.touched = Math.max(0, b.touched - dt * 0.05);
       }
     }
     this.blocks = this.blocks.filter(b => b.fade < 1);
+    this._balance(dt, events);
     return events;
   }
 
   /* a block whose top would be higher than the ceiling (it does not stand there: it tips off or is carried no higher) */
-  tooHigh(b){ return b.Y - b.h / 2 < CEILING - 1e-6; }
+  tooHigh(b){ return b.Y - b.h / 2 < CEILING - this.up - 1e-6; }
 
   /* stop a block that is held from going down into what it hangs over (it rides on top, easing up, not jumping) */
   rideOn(b, dt){
     const l = this.land(b), bottom = b.Y + b.h / 2;
     if (bottom > l.bottom) b.Y += (l.bottom - bottom) * Math.min(1, dt * 12);
-    if (b.Y + b.h / 2 > GROUND) b.Y = GROUND - b.h / 2;
-    if (b.Y - b.h / 2 < CEILING) b.Y = CEILING + b.h / 2;       /* (a carried block is never held up in the score chips, the words or the clock) */
+    if (this.tooHigh(b)) b.Y = CEILING - this.up + b.h / 2;       /* (a carried block is never held up in the score chips, the words or the clock) */
   }
 
   /* start a block fading (it stops being a thing to stand on at once) */
@@ -195,6 +255,6 @@ export class Yard {
     }
     return best;
   }
-  /* how many are there, not counting the fading */
-  count(){ return this.blocks.filter(b => !b.fade).length; }
+  /* how many spare ones there are: not fading, and not in the tower */
+  count(){ return this.blocks.filter(b => !b.fade && !(b.state === 'rest' && this.onPad(b.X) && (b.supports.length || this.dependents(b).length))).length; }
 }

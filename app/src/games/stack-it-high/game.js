@@ -1,21 +1,19 @@
-/* Stack It High: a building sandbox. Big, heavy painted blocks - a cube, a long plank, a pillar, a roof, an arch, a dome - drop in
-   from the sky, one every so often, slowly and with a soft thud and a puff of dust, and rest on the ground or on whatever they
-   land on. Nobody wins and nothing is "finished": build whatever you like, together, on one shared ground. Three, four and five blocks tall
-   each get a cheer (CHEERS, 0204).
+/* Stack It High: a team game. Everybody builds ONE tower in the middle of the meadow, as tall as they can in 90 seconds (0206).
 
-   A block is too big for one hand. Put both hands on it - one each side - and hold for a moment: it glows in your colour, and
-   then it follows the middle of your hands, heavy and smooth, with a little lag and sway. Tilt your hands (one higher than the
-   other) and a plank or a cube turns a quarter turn. Let go by moving your hands apart, dropping them, or pressing down once it
-   sits on something. One hand only wobbles a block and nudges it a little, so you can tell it needs two; a block somebody has
-   hold of can't be taken, and one with something on it stays put, so a building never falls down. With a mouse, a click picks a
-   block up and a click puts it down.
+   Big painted blocks - a cube, a long plank, a pillar, a roof, an arch, a dome - drop in at the two sides. Put both hands on one, one
+   each side, and hold for a moment: it glows in your colour and follows the middle of your hands, heavy and smooth. Tilt your hands and a
+   plank or a cube turns a quarter turn. Let go by moving your hands apart, dropping them, or pressing down once it sits on something. One
+   hand only wobbles a block; a block somebody has hold of can't be taken, and one with something on it stays put. With a mouse, a click
+   picks a block up and a click puts it down.
 
-   The ground rules are in stack-blocks.js (a block lands straight down on the highest thing under it, and tips gently off an
-   edge if its middle is over thin air). Each player's number is the blocks they have set down somewhere new; at the end the
-   camera pans across what everyone built and the results say how many blocks tall the tallest thing was.
-   First person: the players are their hands, no Cubos (they stood behind the blocks and were half hidden: the owner's "no awkward overlaps", 2026-12-21). */
-import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot } from '../../../kit/index.js';
-import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SECS } from './blocks.js';
+   A tower built off centre leans, and hangs there a moment: a block on the other side saves it. If not, it topples (blocks.js): the
+   blocks tumble over the grass and everybody builds again with them. Nothing is lost: the team's number is the tallest the tower stood.
+
+   THE VIEW climbs with the tower, so its top stays in reach and the blocks stay the same size (the owner, 2026-12-21: pan, not zoom); the
+   spare blocks ride up on clouds at the sides. It pulls back to show it all when the tower topples and at the end.
+   First person: the players are their hands, no Cubos (0204). */
+import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot, lighting, drawPic, clamp } from '../../../kit/index.js';
+import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, PAD, TIP_SECS, topH, liftAt, FADE_SECS } from './blocks.js';
 
 /* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
 export const ROUND = 90;
@@ -40,8 +38,12 @@ export const FINALE = 15, FINALE_EVERY = 0.75;
    new-height marker: a gold badge with the height pops up on the top block each time the tallest thing gets taller (from 2 blocks), for MARK.life seconds */
 export const LAND = { squash: 0.55, fast: 0.6 };
 export const MARK = { from: 2, life: 1.8 };
-/* building this many blocks tall cheers, once each (0204; a gold line across the sky used to show the next one: the owner, 2026-12-21, "Whats the point of the line?") */
-export const CHEERS = [3, 4, 5];
+/* a tower this many blocks tall cheers, once each */
+export const CHEERS = [3, 5, 7, 10];
+/* the view keeps the tower's top no higher on the screen than this, and stays pulled back this long after a topple */
+export const VIEW_TOP = 0.56, LOOK_SECS = 2.4;
+/* the clouds the view climbs past: [x (share of the width), height above the meadow (picture heights), size] */
+const SKY = [[0.36, 0.75, 0.13], [0.64, 1.05, 0.17], [0.4, 1.4, 0.1], [0.33, 1.75, 0.16], [0.62, 1.95, 0.12], [0.67, 2.4, 0.15], [0.37, 2.6, 0.17]];
 
 export default {
   id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
@@ -72,7 +74,7 @@ class StackItHigh {
     this.scene = new Scene();
     this.avatars = new Avatars();
     this.fx = [];
-    this.cam = null; this.out = null;
+    this.z = 1; this.look = 0; this.out = null;      /* the view: its zoom (1 but for a topple and the end), and how long it still looks at a topple */
     this.first = false;
     this.say = { icon: 'block', text: 'Lift with both hands!', t: 0 };
   }
@@ -81,7 +83,11 @@ class StackItHigh {
   _here(i){ return i >= 0 && i < this.players && !!(pose.players[i] && pose.players[i].present); }
   _present(){ let n = 0; for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) n++; return n; }
 
-  /* each present player's hands, in picture heights across (X) and down (Y), the left one first: [{ i, lo, hi, mouse, spread }].
+  /* between the screen (picture heights) and the yard: the view climbs by yard.up and pulls back to z, about the middle of the bottom edge */
+  _world(x, y){ const m = this.A / 2; return [m + (x - m) / this.z, 1 - (1 - y) / this.z - this.yard.up]; }
+  _screen(X, Y){ const m = this.A / 2; return [m + (X - m) * this.z, 1 - (1 - Y - this.yard.up) * this.z]; }
+
+  /* each present player's hands, in the yard's picture heights across (X) and down (Y), the left one first: [{ i, lo, hi, mouse, spread }].
      Each hand also has v, how quick it is going (picture heights a second). */
   _hands(dt){
     const out = [], A = this.A;
@@ -91,6 +97,7 @@ class StackItHigh {
       const mouse = !!pose.mouse.active;
       const a = mouse ? { X: pose.mouse.x * A, Y: pose.mouse.y } : { X: p.hands.left.x * A, Y: p.hands.left.y };
       const b = mouse ? a : { X: p.hands.right.x * A, Y: p.hands.right.y };
+      for (const q of b === a ? [a] : [a, b]) [q.X, q.Y] = this._world(q.X, q.Y);
       const was = this.last[i];
       a.v = was && dt > 0 ? Math.hypot(a.X - was[0].X, a.Y - was[0].Y) / dt : 0;
       b.v = b === a ? a.v : was && dt > 0 ? Math.hypot(b.X - was[1].X, b.Y - was[1].Y) / dt : 0;
@@ -121,11 +128,23 @@ class StackItHigh {
     this._touch(dt, hands);
     this._spawn(dt);
     this._after(this.yard.step(dt));
+    this._view(dt, this.look > 0);
     this._tidy(dt);
     this.scene.step(dt, { t: this.t, p: Math.min(1, this.t / ROUND) * 0.6, storm: false, wind: 0.004, joy: Math.min(1, this.peak / 6), look: 0.5, rainbow: false });
     /* the blocks a pair of hands can lift: the drawn hand leans a little toward one close by (a short reach, as it takes both hands) */
-    this.avatars.targets(this._pickable().map(b => ({ x: b.X / this.A, y: b.Y, r: Math.max(b.w, b.h) / 2, reach: Math.max(b.w, b.h) / 2 + 0.04 })));
+    this.avatars.targets(this._pickable().map(b => ({ ...this._spot(b), r: Math.max(b.w, b.h) / 2, reach: Math.max(b.w, b.h) / 2 + 0.04 })));
     this.avatars.step(dt, this.players);
+  }
+
+  /* where a block's middle is on the screen, as shares of it */
+  _spot(b){ const [x, y] = this._screen(b.X, b.Y); return { x: x / this.A, y }; }
+  /* the view: climbs with the tower; `wide`: comes down and pulls back until everything built, or tumbling, is in the picture */
+  _view(dt, wide){
+    const y = this.yard; this.look = Math.max(0, this.look - dt);
+    const up = wide ? 0 : Math.max(0, VIEW_TOP - y.top());
+    y.rise((up - y.up) * Math.min(1, dt * (wide ? 3 : 1.6)));
+    const high = Math.min(y.top(), ...this.blocks.filter(b => b.state === 'tumble').map(b => b.Y - b.h / 2)) + y.up;
+    this.z += ((wide ? Math.min(1, (1 - CEILING) / (1 - high)) : 1) - this.z) * Math.min(1, dt * 4);
   }
 
   /* ---------- picking up ---------- */
@@ -153,10 +172,11 @@ class StackItHigh {
     }
   }
   /* the blocks anyone may lift: standing still, free on top, not fading */
+  _hit(b, i){ const p = this._spot(b); this.avatars.hit(p.x, p.y, i); }
   _pickable(){ return this.blocks.filter(b => this.yard.liftable(b)); }
   _take(b, i, mouse){
     this.yard.lift(b, i); b.used = true;
-    this.avatars.hit(b.X / this.A, b.Y, i);
+    this._hit(b, i);
     this.hold[i] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, mouse, vx: 0, vy: 0 };
     this.pend[i] = null; b.pend = null;
     b.wob = Math.max(b.wob, 0.06);
@@ -196,7 +216,7 @@ class StackItHigh {
       const sp = Math.hypot(hold.vx, hold.vy);
       if (sp > this.k.heavy){ hold.vx *= this.k.heavy / sp; hold.vy *= this.k.heavy / sp; }
       b.X += hold.vx * dt; b.Y += hold.vy * dt;
-      b.X = Math.min(A - b.w / 2, Math.max(b.w / 2, b.X)); b.Y = Math.max(b.h / 2 - 0.02, b.Y);
+      b.X = Math.min(A - b.w / 2, Math.max(b.w / 2, b.X)); b.Y = Math.max(b.h / 2 - 0.02 - this.yard.up, b.Y);
       this.yard.rideOn(b, dt);
       /* a little sway, the way a heavy thing swings when it is carried */
       b.ang += ((Math.max(-0.16, Math.min(0.16, hold.vx * 0.25)) + Math.sin(this.t * 2.3 + b.ph) * 0.02) - b.ang) * Math.min(1, dt * 6);
@@ -243,24 +263,23 @@ class StackItHigh {
     const sky = this.blocks.filter(b => b.sky && b.state === 'fall' && !b.fade);
     const unused = this.blocks.filter(b => !b.used && !b.fade).length;
     if (sky.length >= 2 || unused >= UNUSED(n)){ this.spawnT = 0.6; return; }
-    if (!this.bag.length) this.bag = shuffled(SHAPE_NAMES, Math.random);
+    if (!this.bag.length) this.bag = shuffled([...SHAPE_NAMES, 'cube', 'plank'], Math.random);
     const kind = this.bag.pop(), s = SHAPES[kind], A = this.A;
     /* where it can come down: somewhere a child can still get both hands on it, and where it will stay put */
     let low = 0.2; for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) low = Math.max(low, this.reach[i].top);
-    const anchors = []; for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) anchors.push(pose.mouse.active ? A * 0.5 : this.reach[i].x * A);
     let best = null;
     for (let k = 0; k < 14; k++){
-      const a = anchors[(Math.random() * anchors.length) | 0] ?? A / 2;
-      const X = Math.min(A - s.w / 2 - 0.06, Math.max(s.w / 2 + 0.06, a + (Math.random() - 0.5) * 0.9));
+      /* at one of the sides, never on the tower */
+      const lo = s.w / 2 + 0.03, hi = Math.max(lo, A / 2 - PAD - s.w / 2 - 0.02), x = lo + Math.random() * (hi - lo), X = Math.random() < 0.5 ? x : A - x;
       const l = y.land({ kind, w: s.w, h: s.h, X }, X);
-      if (!l.stable || l.bottom - s.h < low + 0.02) continue;
+      if (!l.stable || l.bottom + y.up - s.h < low + 0.02) continue;
       if (sky.some(o => Math.abs(o.X - X) < (o.w + s.w) / 2 + 0.1)) continue;
-      const score = (l.bottom < GROUND - 0.01 ? 0.5 : 0) + Math.random() * 0.4 + (this.blocks.some(o => !o.used && Math.abs(o.X - X) < 0.3) ? 0.3 : 0);
+      const score = (l.bottom < y.floor(X) - 0.01 ? 0.5 : 0) + Math.random() * 0.4 + (this.blocks.some(o => !o.used && Math.abs(o.X - X) < 0.3) ? 0.3 : 0);
       if (!best || score < best.score) best = { X, score };
     }
     if (!best){ this.bag.push(kind); this.spawnT = 0.7; const old = y.idle(); if (old) y.fadeOut(old); return; }      /* (no room: the ground is full) */
     const prev = this.lastCol, col = Math.random() < 0.7 ? s.col : PAINTS[(Math.random() * PAINTS.length) | 0];
-    const b = y.add(kind, best.X, null, { col: col === prev ? s.col : col, mark: MARKS[(Math.random() * MARKS.length) | 0], extra: { sky: true, used: false } });
+    const b = y.add(kind, best.X, -s.h - y.up, { col: col === prev ? s.col : col, mark: MARKS[(Math.random() * MARKS.length) | 0], extra: { sky: true, used: false } });
     b.vy = 0.05; this.lastCol = b.col;
     this.spawned++;
     this.spawnT = this.spawned < STARTERS ? FIRST : (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) * this.k.every / (1 + 0.2 * (n - 1)) * (this.t >= ROUND - FINALE ? FINALE_EVERY : 1);
@@ -269,6 +288,7 @@ class StackItHigh {
   /* a block came to rest */
   _after(events){
     for (const e of events){
+      if (e.type !== 'land'){ this._tower(e); continue; }
       const b = e.b;
       if (e.speed > 0.2){
         sfx.thud?.(); this.j.kick(1.2 + e.speed * 2);
@@ -283,7 +303,7 @@ class StackItHigh {
         if (Math.hypot(b.X - b.from.X, b.Y - b.from.Y) >= 0.1){
           this.stacked++;
           /* the point goes to whoever put it down, if they are still here: a player who has left has no place to credit (it is dropped) */
-          if (this._here(b.by)){ this.score[b.by]++; this.avatars.hit(b.X / this.A, b.Y, b.by); }
+          if (this._here(b.by)){ this.score[b.by]++; this._hit(b, b.by); }
         }
         b.from = null; b.by = -1;
       }
@@ -292,12 +312,17 @@ class StackItHigh {
       if (tall > this.peak){
         const cheer = CHEERS.some(n => n > this.peak && n <= tall);
         this.peak = tall;
-        if (tall >= 3 && this._present() < 2) this.say = { icon: 'block', text: `${tall} blocks tall!`, t: 0 };
         if (tall >= 3) sfx.pop?.(0.6 + tall * 0.1);
         if (tall >= MARK.from) this.mark = { id: b.id, n: tall, t: 0 };
         if (cheer){ sfx.tada?.(); this.moment.say(tall < CHEERS.at(-1) ? `${tall} blocks tall!` : 'Sky high!', { warn: false }); }
       }
     }
+  }
+  /* the tower leans, is saved, or topples */
+  _tower(e){
+    if (e.type === 'tip'){ sfx.whoosh?.(); this.say = { icon: 'block', text: 'Balance it!', t: 0 }; }
+    if (e.type === 'saved'){ sfx.twinkle?.(); this.say = { icon: 'block', text: 'You saved it!', t: 0 }; }
+    if (e.type === 'topple'){ sfx.thud?.(); this.j.kick(4); this.look = LOOK_SECS; this.mark = null; this.say = { icon: 'block', text: 'Build it again!', t: 0 }; }
   }
   _tidy(dt){
     for (const b of this.blocks) if (b.landT != null){ b.landT += dt; if (b.landT > 0.5) b.landT = null; }
@@ -307,56 +332,51 @@ class StackItHigh {
     for (const f of this.fx){ f.age += dt; f.X += f.vx * dt; f.Y += f.vy * dt; f.vx *= Math.pow(0.2, dt); }
     this.fx = this.fx.filter(f => f.age < f.life);
     /* a block that is held by a player who is gone, or any that has strayed out of the world, falls back in */
-    for (const b of this.blocks) if (b.Y > 2 || b.X < -1 || b.X > this.A + 1) b.fade = Math.max(b.fade, 0.999);
+    for (const b of this.blocks) if (b.Y > 3 || b.X < -1 || b.X > this.A + 1) b.fade = Math.max(b.fade, 0.999);
   }
 
-  /* ---------- the end: the camera pans across what was built ---------- */
+  /* ---------- the end: the view pulls back to show the whole tower, from the grass up ---------- */
   outro(dt, W, H){
     this.A = W / H; this.yard.A = this.A;
     if (!this.out){
       for (let i = 0; i < MAX_PLAYERS; i++){ const b = this.hold[i] && this.yard.byId(this.hold[i].id); if (b) this.yard.drop(b); this.hold[i] = null; this.pend[i] = null; }
-      const built = this.blocks.filter(b => !b.fade);
-      const lo = Math.min(...built.map(b => b.X - b.w / 2)), hi = Math.max(...built.map(b => b.X + b.w / 2));
-      const Z = 1.5, vh = this.A / (2 * Z), mid = built.length ? (lo + hi) / 2 : this.A / 2;
-      const c0 = Math.min(this.A - vh, Math.max(vh, lo + 0.15)), c1 = Math.min(this.A - vh, Math.max(vh, hi - 0.15));
-      const pan = built.length && c1 - c0 > 0.15;
-      const still = Math.min(this.A - vh, Math.max(vh, mid));
-      this.out = { t: 0, Z, c0: pan ? c0 : still, c1: pan ? c1 : still, pan, built: built.length > 0 };
-      this.say = { icon: 'block', text: built.length ? 'Look what you built!' : 'Nice try!', t: 0 };
+      const built = this.yard.tallest() > 0;
+      this.out = { t: 0, built };
+      this.say = { icon: 'block', text: built ? 'Look what you built!' : 'Nice try!', t: 0 };
     }
-    const o = this.out; o.t += dt; this.t += dt;
-    const IN = 0.9, PAN = o.pan ? 4.2 : 1.8, BACK = 0.9, end = o.built ? IN + PAN + BACK + 0.2 : 1.5;
-    const ease = (k) => k * k * (3 - 2 * k), k = (v) => Math.min(1, Math.max(0, v));
-    const zin = ease(k(o.t / IN)), zout = ease(k((o.t - IN - PAN) / BACK));
-    const z = 1 + (o.Z - 1) * zin * (1 - zout);
-    const cx = o.c0 + (o.c1 - o.c0) * ease(k((o.t - IN) / PAN));
-    const centre = this.A / 2;
-    this.cam = o.built ? { z, cx: centre + (cx - centre) * (1 - zout) } : null;
-    this.yard.step(dt); this._tidy(dt);
+    this.out.t += dt; this.t += dt;
+    this._after(this.yard.step(dt)); this._view(dt, true); this._tidy(dt);
     this.j.step(dt);
     this.scene.step(dt, { t: this.t, p: 0.65, storm: false, wind: 0.004, joy: 1, look: 0.5, rainbow: true });
     this.avatars.step(dt, this.players);
     for (const b of this.blocks) { b.wobV += -b.wob * 90 * dt - b.wobV * 4 * dt; b.wob += b.wobV * dt; }
-    return o.t >= end;
+    return this.out.t >= (this.out.built ? 4.5 : 1.5);
   }
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
-    this.scene.drawBack(c, W, H);
+    const up = this.yard.up;
+    /* the meadow slides away below, and there is more sky above it */
+    if (up > 0){ const L = lighting(this.scene.p); c.fillStyle = `rgb(${L.top.map(Math.round)})`; c.fillRect(0, 0, W, H); }
+    c.save(); c.translate(0, up * H); this.scene.drawBack(c, W, H); c.restore();
+    for (const [x, y, h] of SKY) if (up > 0 && y - up < 1.2) drawPic(c, 'cloud-puffy', x * W, (0.1 - y + up) * H, h * H);
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    c.save();
-    if (this.cam){ const gy = GROUND * H; c.translate(W / 2, gy); c.scale(this.cam.z, this.cam.z); c.translate(-this.cam.cx * H, -gy); }
-    this._world(c, W, H);
-    c.restore();
-    this.scene.drawFront(c, W, H);
+    const view = (draw) => { c.save(); c.translate(W / 2, H); c.scale(this.z, this.z); c.translate(-this.A * H / 2, (up - 1) * H); draw(); c.restore(); };
+    view(() => this._yard(c, H));
+    if (up < 0.12){ c.save(); c.translate(0, up * H); this.scene.drawFront(c, W, H); c.restore(); }
     if (shook) c.restore();
     c.globalAlpha = 1;
     /* carried blocks go under the hand markers, so both hands stay in sight on either side */
-    for (const b of this.blocks) if (b.held != null && !this.cam) drawPiece(c, b, H, this.t, b.held);
+    view(() => { for (const b of this.blocks) if (b.held != null) drawPiece(c, b, H, this.t, b.held); });
     this.avatars.drawMitts(c, W, H, this.players);
   }
-  _world(c, W, H){
-    const y = this.yard;
+  _yard(c, H){
+    const y = this.yard, mid = this.A / 2, puff = clamp(y.up / 0.1, 0, 1);
+    /* the tower's place, until something stands there */
+    if (!y.tower().length && !this.out){
+      const k = 0.5 + 0.5 * Math.sin(this.t * 3);
+      c.fillStyle = alpha('sky.sunGlow', 0.35 + 0.3 * k); c.beginPath(); c.ellipse(mid * H, GROUND * H, PAD * H * 0.8, H * 0.03, 0, 0, 6.2832); c.fill();
+    }
     /* where a block that is falling or carried would land: a faint shadow on what is under it */
     for (const b of this.blocks){
       if (b.fade || (b.state !== 'fall' && b.state !== 'held')) continue;
@@ -364,11 +384,17 @@ class StackItHigh {
       c.fillStyle = alpha('shade.shadow', 0.1 + 0.12 * near);
       c.beginPath(); c.ellipse(b.X * H, l.bottom * H, b.w * H * 0.5 * (0.8 + 0.2 * near), H * 0.01 * (0.6 + near * 0.6), 0, 0, 6.2832); c.fill();
     }
-    for (const b of this.blocks) if (b.held == null || this.cam){
+    /* the tower's leaning part turns about the edge it leans over, a little further all the time, trembling */
+    const tip = y.tip, lean = tip ? tip.dir * (0.09 * tip.t / TIP_SECS + 0.012 * Math.sin(this.t * 17)) : 0;
+    for (const b of this.blocks) if (b.held == null){
       /* a hand near a block that can be lifted: it grows up to 8% and glows */
-      const k = !this.cam && b.held == null && this.yard.liftable(b) ? this.avatars.near(b.X / this.A, b.Y, Math.max(b.w, b.h) / 2) : 0;
-      drawPiece(c, b, H, this.t, b.held, k);
+      const p = this._spot(b), k = !this.out && y.liftable(b) ? this.avatars.near(p.x, p.y, Math.max(b.w, b.h) / 2) : 0;
+      c.save();
+      if (tip && tip.load.includes(b)){ const x = tip.pivot.X * H, yy = tip.pivot.Y * H; c.translate(x, yy); c.rotate(lean); c.translate(-x, -yy); }
+      drawPiece(c, b, H, this.t, null, k); c.restore();
     }
+    /* the clouds that carry the spare blocks */
+    if (puff > 0) for (const s of [-1, 1]) drawPic(c, 'cloud-puffy', (mid + s * (mid + PAD) / 2) * H, (y.floor(0) + 0.075) * H, H * 0.2, { w: H * 0.66, alpha: puff });
     for (const f of fxState.hidden ? [] : this.fx){
       c.globalAlpha = 0.5 * (1 - f.age / f.life); c.fillStyle = color('earth.sand');
       c.beginPath(); c.arc(f.X * H, f.Y * H, H * f.r * (1 + f.age * 2.2), 0, 6.2832); c.fill();
@@ -399,33 +425,28 @@ class StackItHigh {
   /* the move card: both arms lifting, for the first few seconds */
   card(){ return this.t < 8 ? 'lift' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */
-  howTo(){ return { move: 'lift', text: 'Lift with both hands!', icon: 'block' }; }
-  hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }
+  howTo(){ return { move: 'lift', text: 'Build one tall tower!', icon: 'block' }; }
+  hud(){ return { score: this.score, scoreStyle: 'faces', showLives: false, corner: this.peak ? [{ icon: 'block', value: this.peak }] : [], words: this.say, moment: this.moment.spec }; }
   /* lifting a block with both arms is how you play; Back on the remote pauses */
   pausable(){ return false; }
   tally(){
     const rows = [];
     for (let i = 0; i < this.players; i++){
       if (!this.score[i] && !pose.players[i].present) continue;
-      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i] });
+      rows.push({ label: `Player ${i + 1}`, value: this.score[i], color: PLAYER_COLORS[i], quiet: true });
     }
     return rows;
   }
-  /* nobody wins a sandbox: with company it is a tie (everyone built it together) */
+  /* one team: with company everybody built it together */
   winner(){
     let played = 0;
     for (let i = 0; i < this.players; i++) if (this.score[i] > 0 || pose.players[i].present) played++;
     return played < 2 ? null : -1;
   }
-  /* what you made, in a line or two */
-  summary(){
-    const tall = Math.max(this.peak, this.yard.tallest()), n = this.stacked;
-    const a = tall >= 2 ? `You built something ${tall} blocks tall!` : '', b = n > 0 ? `You stacked ${n} block${n === 1 ? '' : 's'}!` : '';
-    return [a, b].filter(Boolean).join(' ') || null;
-  }
-  value(){ return this.stacked; }
-  /* one team number: the results stage (0088) gives everyone one shared stand and "We did it!" */
-  teamTotal(){ return this.stacked; }
+  /* the team's number is the tallest the tower stood, toppled since or not */
+  summary(){ return this.peak >= 2 ? `Your tower was ${this.peak} blocks tall!` : null; }
+  value(){ return this.peak; }
+  teamTotal(){ return this.peak; }
 }
 
 /* a shuffled copy (the same kinds of block come round, in a new order each time) */
