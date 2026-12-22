@@ -13,7 +13,7 @@
    The ground rules are in stack-blocks.js (a block lands straight down on the highest thing under it, and tips gently off an
    edge if its middle is over thin air). Each player's number is the blocks they have set down somewhere new; at the end the
    camera pans across what everyone built and the results say how many blocks tall the tallest thing was.
-   First person: the players are their hands. */
+   First person: the players are their hands, no Cubos (they stood behind the blocks and were half hidden: the owner's "no awkward overlaps", 2026-12-21). */
 import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot } from '../../../kit/index.js';
 import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, topH, liftAt, FADE_SECS } from './blocks.js';
 
@@ -354,7 +354,6 @@ class StackItHigh {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     this.scene.drawBack(c, W, H);
-    this.avatars.drawCubos(c, W, H, this.players);   /* each child as their Cubo along the bottom, under their hands (the playtest, 2026-12-11); behind the blocks, so the tower is never hidden */
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     c.save();
     if (this.cam){ const gy = GROUND * H; c.translate(W / 2, gy); c.scale(this.cam.z, this.cam.z); c.translate(-this.cam.cx * H, -gy); }
