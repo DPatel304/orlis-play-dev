@@ -511,6 +511,7 @@ export function poseBounds(pose, arrows = true){
     if (arrows && rg.mark === 'ice'){ add(-0.46, -0.9, 0.07); add(0.46, 0, 0.07); add(0.4, headTop + 0.21, 0.05); }
     if (arrows && rg.mark === 'burst') add(0, torsoTop + 0.04, 0.05);
     if (arrows && rg.mark === 'scrub'){ [-1, 1].forEach((d, k) => { const h = scrubHand(rg.arms[k], d * (rg.sho ? rg.sho.x : 0.265), torsoTop + (rg.sho ? rg.sho.y : 0.055), 1); add(h[0], h[1], 0.13); }); add(-0.5, torsoTop - 0.06, 0.05); add(0.5, torsoTop - 0.08, 0.05); }
+    if (rg.mark === 'paddle'){ add(-0.72, -0.4, 0.05); add(0.72, 0.1, 0.05); }
     if (arrows && rg.mark === 'sweep'){ add(0.55, -0.06, 0.06); add(0.68, -0.26, 0.06); }
     if (arrows && rg.mark === 'step') add(lx + L * Math.sin(rg.legs[1].a1 * DEG) + 0.17 + 0.16, -0.07, 0.07);
   }
@@ -541,8 +542,9 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
   c.save(); c.translate(x + dx, base);
   const sq = rg.squash || 0; if (sq && !rg.sqIn) c.scale(1 + sq * 0.7, 1 - sq);      /* (stomp and crouch squash inside the cut: a squashed canvas cannot use the kept cut, 10 ms instead of 0.3) */
   live = alive;
+  const oar = rg.mark === 'paddle' ? 0.3 : 0;      /* (the paddle reaches out past his hands and down below his feet) */
   const room = hatRoom(wear) ? 0.36 : 0;      /* (a hat stands up over the head: the paper cut's box has room for it) */
-  paper(c, [-S * 0.75, -S * (1.3 + room), S * 1.5, S * (1.34 + room)], S, (cc) => {
+  paper(c, [-S * (0.75 + oar), -S * (1.3 + room), S * (1.5 + 2 * oar), S * (1.34 + room + oar)], S, (cc) => {
     if (sq && rg.sqIn) cc.scale(1 + sq * 0.7, 1 - sq);
     const lean = () => { if (rot){ cc.translate(0, hipY); cc.rotate(rot); cc.translate(0, -hipY); } };
     cc.save(); lean(); cc.save(); cc.translate(0, torsoTop); drawCape(cc, a, S, bw, bh); if (wear) drawBackLayer(cc, wear, S); cc.restore(); cc.restore();

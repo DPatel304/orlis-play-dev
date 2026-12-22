@@ -310,7 +310,7 @@ test('the moves on offer float in a bubble just over the driver\'s head, big, an
 });
 
 test('two children standing in the same place are drawn side by side, never one behind the other (the playtest, 2026-12-16)', async () => {
-  const { spreadOut, KID_GAP } = await import('../src/games/move-train/game.js');
+  const { KID_GAP } = await import('../src/games/move-train/game.js'), { spreadOut } = await import('../src/math.js');
   const xs = spreadOut([0.3, 0.7, 0.71, 0.705], KID_GAP, 0.12, 0.88);
   const sorted = [...xs].sort((a, b) => a - b);
   for (let k = 1; k < sorted.length; k++) assert.ok(sorted[k] - sorted[k - 1] >= KID_GAP - 1e-6, xs.join());

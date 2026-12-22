@@ -3,7 +3,7 @@ import { layoutDocks, clamp, scores, fxState, pose, L, PLAYER_COLORS, sfx, head,
 import { FaceCam } from './faces.js';
 import { farStir, footprint, creek, SIGHT, FAR_STEP, worldFarWoods, worldStraightOn, worldTrail, worldFallen, worldFarRidge, turn, resetView, tree, worldLog, glow, CLEAR as CLEARINGS, ROAD, roadHalf, PATH_HALF, SKY } from './world.js';
 import { Zip, worldZipStart, hangY, ZIP_SPEED, RIDE, LAND, DROP, COUNT, CABLE } from './zip.js';
-import { drawGuide, stepGuide } from './guide.js';
+import { guideMove, CARDS } from './guide.js';
 import { TeamJump } from './leap.js';
 import { Ride } from './ride.js';
 import { Wing } from './wing.js';
@@ -704,7 +704,6 @@ class LastKnownPosition {
     if (this.vista){ this.vista.t += dt; if (this.vista.t >= VISTA) this.vista = null; }
     this.viewHerd = 0;
     this.t += dt;
-    stepGuide(this, dt);
     this.faces.step(dt);
     this.captain.step(dt);
     /* A scene: nothing else moves till it's done. */
@@ -1626,7 +1625,7 @@ class LastKnownPosition {
     /* The scenes: the opening, the ending, each its own picture; the
        others over the play, darkened. */
     const sc = this.scene || (this.out && this.out.scene);
-    if (sc && sc.kind === 'intro'){ sc.draw(c, W, H); drawGuide(c, W, H, this); return; }
+    if (sc && sc.kind === 'intro'){ sc.draw(c, W, H); return; }
     if (sc && (sc.kind === 'opening' || sc.kind === 'won' || sc.kind === 'lost')){
       if (sc.kind === 'opening') drawOpening(c, W, H, sc.t);
       else drawEnding(c, W, H, this.out.t, sc.kind === 'won');
@@ -1683,8 +1682,6 @@ class LastKnownPosition {
     /* (playing itself in the home screen's banner, demo: just the play) */
     if (this.demo) return;
     if (this.levelup) this.levelup.draw(c, W, H);
-    /* the little man showing the move to make */
-    drawGuide(c, W, H, this);
     this.captain.draw(c, W, H);
   }
 
@@ -2160,6 +2157,7 @@ class LastKnownPosition {
   cutscene(){ return !!(this.scene || (this.out && this.out.scene) || this.inIntro || this.demo); }
   /* The children's faces top left, stepping aside while Nova's window is there; the team's level and XP clear of it: the level (and a badge for each level up
      waiting to be picked) top right, the XP filling a meter down the left edge. (Nothing while the intro or a demo plays.) */
+  card(){ return CARDS[guideMove(this)] || null; }
   hud(){
     const show = !this.demo && !this.inIntro && !this.noHud, out = { score: pose.players.map(() => this.crystals), showLives: false, hideScore: true, hideClock: true };
     if (show){

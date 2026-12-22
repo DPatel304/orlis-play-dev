@@ -508,7 +508,9 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     (p) => { p.add(shapes.torus(7, 2.2, 6, 16), tint('autumn.hay', 0.05), { y: 1.5, rx: Math.PI / 2 }); Sp(p, 6, tint('autumn.straw', 0.1), { y: 0.5, sy: 0.3 }); for (let k = 0; k < 4; k++){ const a = k / 4 * TAU; Sp(p, 2.6, k % 2 ? tint('toy.orange', 0.2) : col('earth.snow'), { x: Math.cos(a) * 2.6, y: 3.2, z: Math.sin(a) * 2.6, sy: 1.3 }, 12, 9); } },
     (p) => { const b = 'thing.cocoa'; Sp(p, 4, tint(b, 0.15), { y: 9, sx: 1.1, sy: 1.25 }); Sp(p, 3.2, tint('earth.sand', 0.1), { y: 8.5, z: 1.8, sx: 0.8, sy: 1.1 }); Sp(p, 3.6, tint(b, 0.15), { y: 16, z: 2.4, sz: 1.4 }); Sp(p, 0.5, col('shade.ink'), { x: 1.6, y: 17.4, z: 4.4 }, 6, 4); Sp(p, 0.5, col('shade.ink'), { x: -1.6, y: 17.4, z: 4.4 }, 6, 4); for (const s of [-1, 1]){ CY(p, 1.1, 1.3, 6, tint(b, 0.05, 'shade'), { x: s * 2, y: 3 }, 8); p.add(shapes.capsule(0.5, 2.2, 2, 6), tint(b, 0.15), { x: s * 3, y: 11, z: 3, rx: -1 }); } CO(p, 2.4, 11, tint(b, 0.15), { y: 6, z: -7, rx: -Math.PI / 2 - 0.4 }, 10); },
     (p) => { const heads = ['toy.pink', 'toy.yellow', 'toy.orange', 'touch.bubblegum', 'toy.orange']; for (let k = 0; k < 5; k++){ const a = k / 5 * TAU, x = Math.cos(a) * 5, z = Math.sin(a) * 5, h = 10 + (k % 3) * 4; CY(p, 0.45, 0.6, h, tint('meadow.deep', 0.05), { x, y: h / 2, z }, 6); for (let q = 0; q < 6; q++){ const b = q / 6 * TAU; Sp(p, 1.6, tint(heads[k], 0.1), { x: x + Math.cos(b) * 2, y: h + 0.3, z: z + Math.sin(b) * 2, sy: 0.45 }, 8, 6); } Sp(p, 1.2, tint('toy.yellow', 0.05), { x, y: h + 0.8, z }, 8, 6); } },
-    (p) => { p.add(shapes.rbox(16, 3, 11, 1.2, 2), tint('earth.sand', 0.05, 'shade'), { y: 1.5 }); p.add(shapes.capsule(1.6, 6, 3, 8), tint('touch.lagoon', 0.05), { y: 4.4, rz: Math.PI / 2 }); Sp(p, 1.7, tint('touch.lagoon', 0.05), { x: 5.4, y: 4.6, sx: 1.3 }); CO(p, 1.2, 7, tint('touch.lagoon', 0.05), { x: -7.2, y: 4.2, rz: Math.PI / 2 }, 8); for (const [x, z] of [[-2, 1.8], [-2, -1.8], [2, 1.8], [2, -1.8]]) p.add(shapes.capsule(0.4, 1.8, 2, 5), tint('touch.lagoon', 0, 'shade'), { x, y: 3.4, z, rx: z > 0 ? 1.1 : -1.1 }); CO(p, 0.9, 2, tint('touch.sunflower', 0.2), { y: 9.2, x: 6, sy: 0.4 }, 10); },
+    (p) => { p.add(shapes.rbox(16, 3, 11, 1.2, 2), tint('earth.sand', 0.05, 'shade'), { y: 1.5 }); p.add(shapes.capsule(1.6, 6, 3, 8), tint('touch.lagoon', 0.05), { y: 4.4, rz: Math.PI / 2 }); Sp(p, 1.7, tint('touch.lagoon', 0.05), { x: 5.4, y: 4.6, sx: 1.3 }); CO(p, 1.2, 7, tint('touch.lagoon', 0.05), { x: -7.2, y: 4.2, rz: Math.PI / 2 }, 8); for (const [x, z] of [[-2, 1.8], [-2, -1.8], [2, 1.8], [2, -1.8]]) p.add(shapes.capsule(0.4, 1.8, 2, 5), tint('touch.lagoon', 0, 'shade'), { x, y: 3.4, z, rx: z > 0 ? 1.1 : -1.1 }); 
+      Sp(p, 1.2, tint('touch.lagoon', 0.05), { x: 7.4, y: 4.1, sx: 1.5, sy: 0.6 }); for (const s of [-1, 1]){ Sp(p, 0.55, col('earth.snow'), { x: 6, y: 6, z: s }); Sp(p, 0.3, col('shade.ink'), { x: 6.35, y: 6.15, z: s * 1.15 }); }      /* (a snout and two eyes) */
+      for (let k = 0; k < 4; k++) Sp(p, 0.5, tint('touch.sunflower', 0.1), { x: -3 + k * 2, y: 5.9 }); },
     (p) => { for (let k = 0; k < 8; k++) CY(p, 1.0 - k * 0.04, 1.1 - k * 0.04, 5, tint(k % 2 ? 'earth.bark' : 'autumn.amber', 0.1), { x: k * 0.25, y: 2.5 + k * 5, rz: -0.02 }, 7); for (let k = 0; k < 8; k++){ const a = k / 8 * TAU; CO(p, 2, 13, tint('meadow.leaf', 0.05), { x: 2 + Math.cos(a) * 5, y: 40, z: Math.sin(a) * 5, rz: Math.PI / 2 - 0.45, ry: -a, sz: 0.35 }, 5); } for (let k = 0; k < 3; k++) Sp(p, 1.1, tint('thing.cocoa', 0.1), { x: 2 + Math.cos(k * 2) * 1.2, y: 38.5, z: Math.sin(k * 2) * 1.2 }, 8, 6); },
     (p) => { p.add(shapes.rbox(34, 24, 16, 3, 2), tint('autumn.amber', 0.2), { y: 12, z: -9 }); Sp(p, 15, tint('meadow.fresh', 0.1), { y: 24, z: -9, sx: 1.15, sy: 0.18, sz: 0.55 }); CY(p, 14, 14, 0.8, tint('sea.sunlit', 0.05), { y: 0.6, z: 5 }, 20); for (let k = 0; k < 6; k++) Sp(p, 2.2 + (k % 3), col('earth.snow'), { x: (k - 2.5) * 2.2, y: 1.6, z: 1.5 + (k % 2) * 1.5 }, 8, 6); }
   ];
@@ -535,8 +537,8 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     /* a fall of water for the waterfall wonder: a sheet with streaks that run down */
     S.fallTex = canvasTex(64, 128, (x) => { x.fillStyle = alpha('earth.snow', 1); x.fillRect(0, 0, 64, 128); for (let i = 0; i < 40; i++){ x.fillStyle = alpha('sea.sunlit', 0.25 + 0.4 * hash2(i, 5)); x.fillRect(hash2(i, 1) * 64, hash2(i, 2) * 128, 2 + 4 * hash2(i, 3), 20 + 50 * hash2(i, 4)); } });
     if (S.fallTex){ S.fallTex.wrapS = S.fallTex.wrapT = THREE.RepeatWrapping; S.fallTex.repeat.set(2, 1); }
-    /* the soft column of light over a wonder: bright at the foot, gone at the top */
-    S.beamTex = canvasTex(4, 64, (x) => { const r = x.createLinearGradient(0, 0, 0, 64); r.addColorStop(0, alpha('earth.snow', 0)); r.addColorStop(1, alpha('earth.snow', 1)); x.fillStyle = r; x.fillRect(0, 0, 4, 64); });
+    /* the soft glow of light over a wonder: bright at the foot, gone at the top and at both sides (it always faces the camera, so it has no edges) */
+    S.beamTex = canvasTex(32, 64, (x) => { for (let i = 0; i < 32; i++){ const g = x.createLinearGradient(0, 0, 0, 64), side = Math.sin((i + 0.5) / 32 * Math.PI) ** 2; g.addColorStop(0, alpha('earth.snow', 0)); g.addColorStop(1, alpha('earth.snow', side)); x.fillStyle = g; x.fillRect(i, 0, 1, 64); } });
     const fallMat = new THREE.MeshBasicMaterial({ map: S.fallTex, transparent: true, opacity: 0.95, side: THREE.DoubleSide }); S.mats.add(fallMat);
     const fallGeo = new THREE.PlaneGeometry(9, 24); S.geos.add(fallGeo);
     S.wonders = [];
@@ -544,9 +546,8 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
       const g = new THREE.Group(); g.visible = false; S.scene.add(g);
       const kinds = WONDER_GEOS.map((b, k) => { const m = i ? S.wonders[0].kinds[k].clone() : mesh(b, { mat: k ? S.lit : S.rough }); g.add(m);      /* (the three share their shapes, so a round starts quicker) */ m.visible = false; return m; });
       const fall = new THREE.Mesh(fallGeo, fallMat); fall.position.set(0, 12, -0.6); fall.visible = false; g.add(fall);
-      const beamM = glassMaterial(col('sky.sunGlow'), 0.3, { side: THREE.DoubleSide, map: S.beamTex }); S.mats.add(beamM);
-      const beamG = new THREE.CylinderGeometry(8, 12, 60, 20, 1, true); S.geos.add(beamG);
-      const beam = new THREE.Mesh(beamG, beamM); beam.position.y = 30; g.add(beam);
+      const beamM = new THREE.SpriteMaterial({ color: col('sky.sunGlow'), map: S.beamTex, transparent: true, depthWrite: false }); S.mats.add(beamM);
+      const beam = new THREE.Sprite(beamM); beam.center.set(0.5, 0); beam.scale.set(34, 60, 1); g.add(beam);
       S.wonders.push({ g, kinds, fall, beam, beamM, kind: -1 });
     }
     /* rings of sparkle and pieces of fruit to fly through */
@@ -659,7 +660,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
       const top = w.g.position.y + tops[o.kind] * WONDER_SIZE[o.kind] * w.g.scale.y, pg = S.pterry.g.position;
       w.g.position.y -= Math.max(0, top - (pg.y - 2)) * sstep(45, 20, Math.hypot(X - pg.x, Z - pg.z));
       const near = Math.hypot(X - cam.position.x, Z - cam.position.z), k = (o.got ? Math.max(0, 1 - age / 1.0) : rise) * sstep(30, 90, near);
-      w.beam.visible = k > 0.02; w.beamM.opacity = 0.3 * k * (0.8 + 0.2 * Math.sin(t * 3));
+      w.beam.visible = k > 0.02; w.beamM.opacity = 0.45 * k * (0.8 + 0.2 * Math.sin(t * 3));
       /* the volcano wonder's smoke and lava sit in its own crater, at its size as it is now (the rim's top is 31 up in the model; they were at a
          fixed 30 up, which floated them 8 above the smaller, scaled wonder as a disc in the sky) */
       if (o.kind === 0){ const k = WONDER_SIZE[0] * Math.max(0.01, pop); vs.unshift({ x: X, z: Z, top: w.g.position.y + 31 * k, small: true, k }); }

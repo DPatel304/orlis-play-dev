@@ -119,4 +119,4 @@ export class Juice {
   }
 }
 
-export { clamp, lerp } from '../math.js';
+export { clamp, lerp, spreadOut } from '../math.js';

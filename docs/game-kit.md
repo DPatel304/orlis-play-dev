@@ -56,7 +56,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 
 ## 4. A round
 
-- Scores and pops: `scores`, `fxState`, `POP_FONT`, `POP`, `popText`, `popLook`, `drawScorePop`, `Juice`, `clamp`, `lerp`.
+- Scores and pops: `scores`, `fxState`, `POP_FONT`, `POP`, `popText`, `popLook`, `drawScorePop`, `Juice`, `clamp`, `lerp`, `spreadOut`.
   A palette colour as `[r, g, b]`: `rgbOf`.
 - The end-of-round burst's length: `BURST_SECS`.
 - Moments in a round: `MOMENT`, `momentLife`, `cleanMoment`, `MomentRun`, `momentStamp`, `MomentSlot`.

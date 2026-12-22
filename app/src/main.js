@@ -1062,7 +1062,7 @@ function frame(now){
   cursor.update(dt, document.getElementById('ui'));
   remote.sync();
   drawHUD(dt);
-  if (startEnvNow && start) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
+  if (startEnvNow && start && !paused) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
   const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
   ovDirty = cursor.rings.length > 0;
   if (!ovStill) oc.clearRect(0, 0, W, H);

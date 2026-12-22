@@ -57,7 +57,7 @@ export const SPACE = 0.062;
 /* where the clouds ride: under the faces and the clock, whole on the screen and clear of the meter (shares of the screen) */
 const CLOUD = { x0: 0.01, x1: 0.92 };
 /* (they sink a little for the last ten seconds, when the clock grows) */
-const cloudY = (t) => 0.285 + 0.12 * clamp((t - ROUND + 12) / 1.5, 0, 1);
+const cloudY = (t) => 0.325 + 0.08 * clamp((t - ROUND + 12) / 1.5, 0, 1);
 /* a full garden keeps growing upward (the playtest, 2026-12-16: full by 0:45, then nothing new to see): each bloom again makes a flower
    GROW.step of its height taller, up to GROW.max times, so by the finale the garden stands tall into the sky */
 export const GROW = { step: 0.12, max: 6 };

@@ -27,7 +27,7 @@
    gift(c, x, y, r, kind, t), pod(c, x, y, k, o), buddy(c, x, y, r, t), superStar(c, x, y, r, rot), boss(g, c, x, y, s), front(g, c, W, H) (optional).
    Positions are fractions of the picture (x of the width, y of the height); sizes and distances are in picture heights. Body points only
    (the hips' middle, from reach.js, and both wrists over the head, from tracking/arms-up.js); never the camera's picture. */
-import { Juice, clamp } from '../common.js';
+import { Juice, clamp, spreadOut } from '../common.js';
 import { color } from '../assets/palette.js';
 import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../../tracking/pose.js';
 import { reaches } from '../reach.js';
@@ -44,7 +44,7 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 
 /* the flyers: their line, size (picture heights; smaller with three or four), how the body's x maps to the screen (GAIN about the middle:
    a child need not walk to the edge of the room to reach the edge of the sky), and how fast the flyer follows (seconds) */
-export const POD = { y: 0.84, k: [0.15, 0.15, 0.13, 0.12], gain: 1.6, edge: 0.08, tau: 0.12, hit: 0.055 };
+export const POD = { y: 0.84, k: [0.15, 0.15, 0.13, 0.12], gain: 1.6, edge: 0.08, tau: 0.12, hit: 0.055, apart: 0.09 };      /* apart: two flyers are at least this far from each other */
 /* the shots: one every FIRE.every seconds, how fast they climb (heights a second), their size; the triple's spread (widths a second) */
 export const FIRE = { every: 0.3, vy: 1.5, r: 0.018, spread: 0.22, tripleFor: 8, buddyFor: 10 };
 /* the stacking power-up (gift kind 'power', owner 2026-12-09, decision 0134): each one a child catches takes them a step up, kept all round
@@ -171,7 +171,7 @@ class ScrollGame {
   /* each flyer follows its child: the hips' middle, spread about the middle of the picture by POD.gain */
   _pods(dt, here){
     const k = 1 - Math.exp(-dt / POD.tau);
-    for (const i of here){
+    const wants = here.map((i) => {
       const pd = this.pods[i], r = this.reach[i];
       const bx = pose.mouse.active && i === 0 ? pose.mouse.x : r.ready ? r.x : pose.players[i].centre.x;
       const there = clamp(0.5 + (bx - 0.5) * POD.gain, POD.edge, 1 - POD.edge);
@@ -179,7 +179,13 @@ class ScrollGame {
       /* leaning: the flyer glides while the child leans (the mouse still puts it where it points); stepping: it sits above where they stand */
       let want = there;
       if (this.steer === 'lean' && !(pose.mouse.active && i === 0)){ pd.want = clamp((pd.want ?? pd.x) + leanAmount(this._leanRaw(i, dt)) * LEAN.speed * dt, POD.edge, 1 - POD.edge); want = pd.want; }
-      pd.lastX = pd.x; pd.x += (want - pd.x) * k;
+      return want;
+    });
+    /* they may pass each other, but never sit on top of each other (a flyer passes only when its child means it: well past the other, not a wobble) */
+    spreadOut(wants, POD.apart, POD.edge, 1 - POD.edge, here.map((i, n) => wants[n] + clamp(this.pods[i].x - wants[n], -0.03, 0.03)));
+    here.forEach((i, n) => {
+      const pd = this.pods[i];
+      pd.lastX = pd.x; pd.x += (wants[n] - pd.x) * k;
       pd.tilt += (clamp((pd.x - pd.lastX) / Math.max(dt, 1e-3) * 0.6, -0.3, 0.3) - pd.tilt) * Math.min(1, dt * 8);
       if (pd.out > 0){ pd.out -= dt; if (pd.out <= 0){ pd.out = 0; pd.safe = this.knock.safe; } } else pd.safe = Math.max(0, pd.safe - dt);
       pd.bump = Math.max(0, pd.bump - dt); pd.triple = Math.max(0, pd.triple - dt); pd.buddy = Math.max(0, pd.buddy - dt);
@@ -188,7 +194,7 @@ class ScrollGame {
       const a = this.armsUp.out[i], up = !!(a && a.up);
       pd.up += ((up ? 1 : 0) - pd.up) * Math.min(1, dt * 10);
       if (ready && a && a.fired) this._super(i);
-    }
+    });
   }
   /* how far child i leans, in body widths. Two cues, the stronger one wins (owner, 2026-12-09, on the TV: "lean to steer doesn't seem to work at all"):
      - the shoulders against the hips (LeanWatch's smoothed reading; with the hips out of sight, the shoulders against where the hips were last seen,
@@ -519,7 +525,7 @@ class ScrollGame {
     const from = this.boss.beamAt + 1;
     while (this.t >= from + this.showerN * sh.gap){
       const k = this.showerN++, u = (k * 0.618 + 0.13) % 1, kind = this.spec.kinds[sh.kind];
-      this.things.push({ id: this.nid++, kind: sh.kind, x: 0.08 + 0.84 * u, x0: 0.08 + 0.84 * u, y: ARRIVE.top - (k % 3) * 0.05, vy: kind.ground ? kind.vy : kind.vy * 1.2, r: kind.r, hp: kind.hp, pts: kind.pts, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, ph: this.rand() * TAU });
+      this.things.push({ id: this.nid++, kind: sh.kind, x: 0.08 + 0.84 * u, x0: 0.08 + 0.84 * u, y: ARRIVE.top - (k % 3) * 0.05, vy: kind.ground ? kind.vy : kind.vy * 1.2, r: kind.r, hp: kind.hp, pts: kind.pts, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, nudge: 0, ph: this.rand() * TAU });
     }
   }
 
