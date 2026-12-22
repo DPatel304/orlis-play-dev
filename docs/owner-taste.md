@@ -38,6 +38,8 @@ the line here points there. Keep this page short: one line each, no stories.
 - Things on screen with no clear use: Stack It High's gold height line, "Whats the point of the line?" (2026-12-21, 0204). It went; the cheers stayed.
 - Rules piled on: Cubo's Board Game went from golden sunflowers and spaces to "the most eggs wins" (PRs 220, 239). Start with the simplest rule that works.
 - Trees in an even row: "The line of trees in the background looks too planned and too evenly spaced" (2026-12-21). Uneven groups, mixed sizes, open hill between (`GROVES`, `ui/themes.js`).
+- Strong glows: "the glow behind the fruits is a bit much" (Save the Harvest, 2026-12-21). Things to touch get only a faint glow (`ui/touch-pop.js`).
+- Floating things: "Why is the basket floating, is that intentional?" (Save the Harvest, 2026-12-21). Things that stand on the ground touch the front grass, their shadow right under them.
 
 **Feel**
 - Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
