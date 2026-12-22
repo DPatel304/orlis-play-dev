@@ -20,7 +20,7 @@
      1:15  BEAR PARTY (finale): two and three bears at a time, quicker; one more golden one at 1:24
      1:28  every bear pops up and waves (the celebration) */
 import {
-  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, startTheme, bird, aiOn, drawPic, drawTinted, drawSun,
+  color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, startTheme, bird, aiOn, drawPic, treeAt, drawTinted, drawSun,
   popBear, goldGlow, dizzyStars, clamp} from '../../../kit/index.js';
 import { SPOTS, PAIRS, EDGE, BANK_TOP, CUE_UP, bearS, bearX, bearTop, feetY, faceXY, isSide } from './layout.js';
 
@@ -240,7 +240,7 @@ class BopTheBears {
     if (!this.bg.draw(c, W, H, { t })){ c.fillStyle = color('autumn.straw'); c.fillRect(0, 0, W, H); }
     c.save(); c.translate(W * 0.5, H * 0.16); drawSun(c, H * 0.06, { rays: 3 }); c.restore();
     if (c.createLinearGradient){ const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, alpha('sky.sunGlow', 0.08)); g.addColorStop(1, alpha('autumn.amber', 0.25)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
-    drawPic(c, 'autumn-tree', W * 0.06, H * 0.28, H * 0.75); drawPic(c, 'autumn-tree', W * 0.94, H * 0.26, H * 0.7, { flip: true });
+    drawPic(c, 'autumn-tree', W * 0.06, H * 0.28, H * 0.75); drawPic(c, treeAt('autumn-tree', 1), W * 0.94, H * 0.26, H * 0.7, { flip: true });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._flyers(c, W, H, 'sky');
     this._flyers(c, W, H, 'ground');

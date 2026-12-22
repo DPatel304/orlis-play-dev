@@ -112,8 +112,8 @@ def bake_things():
 # ---------- 1. the round trees: the lumps of the 2D paintings (art/tree.svg, art/tree-wide.svg) as balls, on the same flared trunk ----------
 def build_tree(mid, lumps):   # mid: the trunk's x in the painting; lumps: (x, y, r) in the painting's pixels, and z (how far forward) in the model's units
     k = 0.007                 # model units to a painted pixel; the painted foot is at y = 790
-    cyl('trunk', 'earth.bark', (0, 1.5, 0), 0.4, 3.0, 14, 0.23)
-    M.one_round([blob('canopy', [((x - mid) * k, (790 - y) * k, z, r * k)], 'meadow.leaf>meadow.fresh', res=0.065, stiff=2.0, tris=560) for x, y, r, z in lumps],
+    cyl('trunk', 'room.woodDeep', (0, 1.5, 0), 0.4, 3.0, 14, 0.23)
+    M.one_round([blob('canopy', [((x - mid) * k, (790 - y) * k, z, r * k)], 'spring.lawn', res=0.065, stiff=2.0, tris=560) for x, y, r, z in lumps],
                 (0, 3.45, 0))   # lit as one round mass, no dark seams where the lumps meet
 
 # ---------- 2. the hedge (hedge-clump): five round domes in a row on a darker foot ----------

@@ -40,7 +40,10 @@ if (hasDom){
    another slot's picture recoloured in code when that one loads. 'tree-green' (Spring's tree, Save the Harvest's, Apple Catch's, Big Swing's)
    is the one tree, autumn-tree.webp, its bright leaf colours turned green; trunk and branches as painted. Swap the tree once, both seasons follow.
    (A pick in the Art picker still wins: tree-green~2 and ~3 are the old green trees.) */
-export const DERIVED = { 'tree-green': { from: 'autumn-tree', make: (im) => toSpring(im) } };
+export const DERIVED = {
+  'tree-green': { from: 'autumn-tree', make: (im) => toSpring(im) },
+  'tree-green-wide': { from: 'autumn-tree-wide', make: (im) => toSpring(im) }
+};
 const derivedKey = (slot) => '=' + slot;
 /* which file a slot draws: the owner's pick on this screen if it still exists, else the slot's own file (or its recolour); null = the code art */
 export function chosen(slot){
@@ -149,6 +152,9 @@ export const aiOn = (id) => mode === 'ai' && (!id || !!pics[chosen(id)] || (lazy
 export const pic = (id) => (mode === 'ai' ? pics[chosen(id)] || (lazy && opens(id)) || null : null);
 /* (a sealed game: asked for a picture not open yet, it starts opening it; the code art draws until it is) */
 function opens(id){ const f = chosen(id); if (f) loadOne(f); return false; }
+
+/* the i-th tree of a row: every other one is the tree's low, wide sister ('autumn-tree-wide', 'tree-green-wide'), so a row does not repeat itself */
+export const treeAt = (id, i) => (i % 2 && aiOn(id + '-wide') ? id + '-wide' : id);
 
 /* draw a picture with its middle at (x, y), h pixels tall; o: { rot, flip (mirror left-right), sx, sy, alpha, w (a width: stretch to it) } */
 export function drawPic(c, id, x, y, h, o = {}){
