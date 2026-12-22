@@ -7,16 +7,16 @@
      CRANK     roll your arms round each other ("the wheels on the bus", tracking/gestures.js CrankWatch) at the winch; big wild arm waving fills it slowly too (ENERGY.wave), so a toddler who flails gets there.
      RUN       run on the spot (tracking/run-in-place.js RunWatch) in the hamster wheel.
      ARMS UP   both arms up (tracking/arms-up.js ArmsUpWatch) pulls the release rope: the trebuchet throws. Raised quickly, the throw is stronger.
-     FLY       ten seconds with a close chase camera. LEAN (Rocket Race's torsoLean/leanUnit) curves the ball a few metres; a gold ring on the ground shows where it will land; a small picture of Cubo leaning
-               stands in for the child. Power sets how far it flies (where in the plaza it lands) and how hard it hits; leaning sets where, and so which little shop it bowls first.
+     FLY       ten seconds with a close chase camera. LEAN (Rocket Race's torsoLean/leanUnit) curves the ball a few metres; a gold ring on the ground shows where it will land.
+               Power sets how far it flies (where in the plaza it lands) and how hard it hits; leaning sets where, and so which little shop it bowls first.
      CRASH     about 20 to 25 s of domino machine (the world's header says how). The shooter can JUMP to rumble the town near the front of the chain (tracking/jump.js).
    Nothing is lost (0013, 0070): a child who does nothing still gets a weak shot, because every stage ends by itself (CRANK_MAX, RUN_MAX, ARMS_MAX), and a weak shot still starts the chain.
 
    NO TIMER (endless: true, like Treasure Trail): each child takes their own shot(s) and the round is over when every child has had their turn and the last chain has settled. 1 child: 3 shots;
-   2 children: 2 shots each; 3 or 4: 1 each (shotsEach). Children on the bench rest and watch; each keeps their own score (versus; the results show colour only, 0088). No score numbers in play when 2 or more
+   2 children: 2 shots each; 3 or 4: 1 each (shotsEach). Waiting children are not on the screen (the owner, 2026-12-22, as in Big Swing) and rest; each keeps their own score (versus; the results show colour only, 0088). No score numbers in play when 2 or more
    play. No song of its own (the Orlis music plays), no spoken cues. A whole-body game: noHands. */
 import {
-  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP, body,
+  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP,
   PAGE_S, riderLeanOf as leanOf, aiOn, pic, newCanvas
 } from '../../../kit/index.js';
 import { Town, FLY_SECS, POINTS } from './world.js';
@@ -32,7 +32,7 @@ export const TIMES = { look: 2.6, lookAgain: 1.2, walk1: 1.6, walk2: 1.8, walk3:
 /* TAKING TURNS (the playtest, 2026-12-11: with four children the last one waited over two minutes for their shot; Dharmesh asked for shorter waits): with two or more children
    the walks between the stations are quicker (MANY.walk of their time), a stage nobody fills ends sooner (MANY.crankMax, MANY.runMax), and the crash hands over sooner once the town is
    quiet (the world's BRISK). And everybody plays the crash: a waiting child's jump rumbles the town too (EVERYBODY JUMP; at most one bench rumble every MANY.benchGap s, so four
-   children hopping do not flatten it), and their figure on the bench hops with them. The points are still the shooter's. */
+   children hopping do not flatten it). The points are still the shooter's. */
 export const MANY = { walk: 0.55, crankMax: 7, runMax: 9, benchGap: 0.8 };
 /* the power: the crank's turns that fill the spin bar, the seconds of all-out running that fill the speed bar, wild waving's share a second, and the weakest a shot can be */
 export const ENERGY = { turns: 5, wave: 0.12, runFill: 4, min: 0.3, armsQuick: 2, armsSlow: 6 };
@@ -71,9 +71,9 @@ class TumbleTown {
     this.armsOut = []; this.runOut = []; this.turnsNow = []; this.waveNow = [];
     this.lean = each(() => 0); this.leanSt = each(() => ({}));
     this.order = []; this.seenKey = ''; this.turnOrder = null; this.planN = 0; this.total = 0;
-    this.t = 0; this.over = false; this.say = null; this.moment = new MomentSlot(); this.j = new Juice(); this.hidePlayers = false;
+    this.t = 0; this.over = false; this.say = null; this.moment = new MomentSlot(); this.j = new Juice();
     this.shot = null; this.shotK = -1; this.cut = true; this.fade = null; this.snap = null; this.lastHit = -9; this.done = []; this.idle = 0;
-    this.hopAt = each(() => -9); this.benchRumbleAt = -9; this.benchRumbles = 0;
+    this.benchRumbleAt = -9; this.benchRumbles = 0;
     this.W = 1920; this.H = 1080; this.cheer = 0; this.dt = 1 / 60; this.tick = 0; this.artTick = -1; this.town = null; this.townK = -1; this.artTown = null; this.artWho = -1; this.artArt = null;
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
@@ -82,8 +82,6 @@ class TumbleTown {
   /* the child who is up (null before the first shot) */
   upSeat(){ return this.shot ? this.shot.who : null; }
   phase(){ return this.shot ? this.shot.phase : 'wait'; }
-  /* the next child up, for the bench's tag */
-  nextUp(){ if (!this.multi() || !this.turnOrder) return null; const k = this.shotK + 1; return k < this.total ? this._whoFor(k) : null; }
   /* a stage's time, quicker when two or more take turns (MANY) */
   tm(k){
     const m = this.planN >= 2;
@@ -231,7 +229,6 @@ class TumbleTown {
     /* everybody jump: a waiting child's hop rumbles the town too (one bench rumble every MANY.benchGap s at most) */
     for (const i of this.jumped){
       if (i === s.who || !this.order.includes(i) || s.crashT <= 1) continue;
-      this.hopAt[i] = this.t;
       if (this.t - this.benchRumbleAt >= MANY.benchGap && T.rumble()){ this.benchRumbleAt = this.t; this.benchRumbles++; play(() => sfx.thump(0.5)); }
     }
     T.step(dt);
@@ -307,7 +304,6 @@ class TumbleTown {
     const drew = art.render(c, W, H);
     if (!drew) this._standIn(c, W, H);
     if (this.fade && this.snap){ c.save(); c.globalAlpha *= clamp(1 - this.fade.t / TIMES.cut, 0, 1); c.drawImage(this.snap, 0, 0, W, H); c.restore(); }
-    if (!this.hidePlayers) this._bench(c, W, H);
     this.j.draw(c, H);
   }
   /* no WebGL: a plain painted candy field (the game still plays) */
@@ -318,29 +314,10 @@ class TumbleTown {
     c.fillStyle = color('zone.bookRose'); c.beginPath(); c.moveTo(W * 0.46, H * 0.55); c.lineTo(W * 0.54, H * 0.55); c.lineTo(W * 0.8, H); c.lineTo(W * 0.2, H); c.closePath(); c.fill();
     c.restore();
   }
-  /* the children waiting on the bench (2 or more play): small, resting, watching, with a "Next" tag over who is next */
-  benchSeats(){
-    if (!this.multi() || !this.shot || !this.turnOrder) return [];
-    const o = this.turnOrder, n = o.length, at = o.indexOf(this.shot.who), out = [];
-    for (let j = 1; j <= n; j++){ const s = o[(at + j) % n]; if (s !== this.shot.who && this.order.includes(s)) out.push(s); }
-    return out;
-  }
-  _bench(c, W, H){
-    const seats = this.benchSeats(); if (!seats.length) return;
-    const t = this.t, h = H * 0.19, base = H * 0.97, x1 = W * 0.985, gap = h * 0.95, next = this.nextUp(), s2 = H / 1080;
-    seats.forEach((i, k) => {
-      const x = x1 - (seats.length - 1 - k) * gap - h * 0.4, look = this._look(i), crash = this.shot && this.shot.phase === 'crash', p = crash ? 'cheer' : 'stand';
-      const hop = Math.max(0, 1 - (t - this.hopAt[i]) / 0.35), y = base - h * 0.14 * Math.sin(hop * Math.PI);      /* (hops with its child: everybody jump) */
-      if (look) body(c, x, y, h, look, t + i, p, { back: true });
-      if (i === next){ c.save(); c.font = `800 ${30 * s2}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(x - 50 * s2, base - h * 1.28 - 22 * s2, 100 * s2, 44 * s2, 22 * s2); c.fill(); c.strokeStyle = PLAYER_COLORS[i]; c.lineWidth = 5 * s2; c.stroke(); c.fillStyle = color('shade.ink'); c.fillText('Next', x, base - h * 1.28 + 1); c.restore(); }
-    });
-  }
-
   /* ---------- the shell's side ---------- */
   startStep(dt){ this.idle += dt; this.dt = Math.min(dt, 0.1); this.tick++; this.j.step(dt); }
   finish(){ this.cheer = 1; }
   holdStep(dt){ dt = Math.min(dt, 0.1); this.dt = dt; this.tick++; this.t += dt; this.j.step(dt); const T = this.town; if (T && T.landed){ T.step(dt); T.out.length = 0; } }
-  resultsView(on){ this.hidePlayers = !!on; }
   howTo(){ return { move: 'scrub', text: WORDS.crank, icon: '' }; }
   /* the move card: whatever the shot's stage asks for (crank, run, arms up, lean, and a jump to rumble the town) */
   card(){

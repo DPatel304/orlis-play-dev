@@ -22,16 +22,17 @@ const WHITE = new THREE.Color(1, 1, 1);
 
 /* Candy Town (the owner, 2026-12-12): with the theme's pictures, the hills all round are three painted strips (far, middle, near), the meadow's
    lollipops, canes and gumdrops are painted cut-outs that always face the camera, and the town stands on the same sunny grass (0209). The town's pieces stay 3D. */
-export const CANDY3D = { rings: [['far', 1000, 5, -40], ['mid', 760, 6, -25], ['near', 520, 10, -8]], centre: [0, 0, 220], trees: { lolly: 6.5, cotton: 8, cane: 6, bush: 4.2 } };
+export const CANDY3D = { rings: [['far', 1000, 5, -85, 0.6], ['mid', 760, 6, -60, 0.6], ['near', 520, 10, -8, 0.55]], centre: [0, 0, 220], trees: { lolly: 6.5, cotton: 8, cane: 6, bush: 4.2 } };
+/* the picture from behind the trebuchet: far back through a long lens, so the town stands big behind it, and aimed so the whole trebuchet is clear of the move card on the left (2026-12-22) */
+const BEHIND = { pos: [2, 11, -60], at: [1.6, 5.9, 0], lens: 16.4 };
 export function createTownArt(look = LOOK, pics = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, scene: null, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
   let W = 0, H = 0, S = null;          /* S: the scene's parts, made when the renderer is */
   const rnd = rngOf(11);
-  const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 2000), inset = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 200);
+  const cam = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 2000);
   const camPos = new THREE.Vector3(0, 10, -26), camAt = new THREE.Vector3(0, 4, 4), front = new THREE.Vector3(SET.LAND[0], 2, SET.LAND[1]);
-  cam.layers.enable(1);
-  const state = { winchA: 0, wheelA: 0, armA: Math.PI * 0.84, leanS: 0, mode: 'idle', pt: 0, wasMode: '', shake: 0, punch: 0, flash: 0, ring: false, ballQ: new THREE.Quaternion(), kidColour: 'sky' };
+  const state = { winchA: 0, wheelA: 0, armA: Math.PI * 0.84, leanS: 0, mode: 'idle', pt: 0, wasMode: '', shake: 0, punch: 0, flash: 0, ring: false, lens: 52, ballQ: new THREE.Quaternion(), kidColour: 'sky' };
   const parts = { sprinkles: [], puffs: [], bursts: 0 };
 
   /* ---------- the scene (made once, when the renderer is) ---------- */
@@ -67,13 +68,16 @@ export function createTownArt(look = LOOK, pics = null){
   }
 
   const picTex = (im, repeat = false) => { if (!im) return null; const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; S.texs.add(t); return t; };
-  /* a painted strip all round the land (its own ridge line, see-through above it): r its radius, reps how many times it repeats */
-  function ring(im, r, reps, foot){
-    const tex = picTex(im, true); if (!tex) return; tex.wrapT = THREE.ClampToEdgeWrapping;     /* (repeating top to bottom put a faint line of its foot along its top edge) */
+  /* a painted strip all round the land (its own ridge line, see-through above it): r its radius, reps how many times it repeats, haze how much of the horizon's colour
+     lies over it (the owner, 2026-12-22: the hills and the fence competed with the town) */
+  function ring(im, r, reps, foot, haze){
+    const cv = im && makeCanvas(im.width, im.height), g2 = cv && cv.getContext && cv.getContext('2d'); if (!g2) return;
+    g2.drawImage(im, 0, 0); g2.globalCompositeOperation = 'source-atop'; g2.globalAlpha = haze; g2.fillStyle = '#' + S.fogC.getHexString(); g2.fillRect(0, 0, im.width, im.height);
+    const tex = picTex(cv, true); if (!tex) return; tex.wrapT = THREE.ClampToEdgeWrapping;     /* (repeating top to bottom put a faint line of its foot along its top edge) */
     const N = 96, h = TAU * r / reps * im.height / im.width, [cx, , cz] = CANDY3D.centre, pp = [], uv = [], ix = [];
     for (let i = 0; i <= N; i++){ const a = i / N * TAU, u = i / N * reps, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; pp.push(x, foot, z, x, foot + h, z); uv.push(u, 0, u, 1); if (i < N){ const b = i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); S.geos.add(g);
-    const m = new THREE.MeshBasicMaterial({ map: tex, color: col('earth.snow').clone().lerp(S.fogC, r > 900 ? 0.3 : r > 600 ? 0.15 : 0.05), fog: false, side: THREE.DoubleSide, alphaTest: 0.5 }); S.mats.add(m);
+    const m = new THREE.MeshBasicMaterial({ map: tex, fog: false, side: THREE.DoubleSide, alphaTest: 0.5 }); S.mats.add(m);
     const ms = new THREE.Mesh(g, m); ms.renderOrder = -1; S.scene.add(ms);
   }
   /* painted cut-outs that always turn to face the camera (billboards, in the vertex shader), feet at their spots, h tall times the instance's scale */
@@ -149,11 +153,12 @@ gl_Position = projectionMatrix * mvPosition;`); };
     }, { cast: false });
     for (const zr of [92, 205]) mesh((p) => { p.add(new THREE.PlaneGeometry(2400, 12).rotateX(-Math.PI / 2), tint('thing.cocoa', 0.1), { y: 0.05, z: zr }); R(p, 12, 0.8, 16, 'earth.sand', { y: 0.4, z: zr }); for (let x = -5; x <= 5; x += 2.5){ R(p, 0.5, 2, 0.5, 'thing.scarlet', { x, y: 1.4, z: zr - 7 }); R(p, 0.5, 2, 0.5, 'thing.scarlet', { x, y: 1.4, z: zr + 7 }); } }, { cast: false });
     mesh((p) => { const cs = ['thing.scarlet', 'thing.orange', 'ui.gold', 'thing.teal', 'sea.far', 'dusk.rose']; cs.forEach((c, i) => p.add(new THREE.TorusGeometry(78 - i * 2.6, 1.4, 8, 60, Math.PI), tint(c, 0.05), { z: 150 })); for (const s of [-1, 1]){ Sp(p, 9, 'earth.snow', { x: s * 72, y: 2, z: 150 }); Sp(p, 7, 'earth.snow', { x: s * 80, y: 4, z: 153 }); } }, { cast: false });
-    for (const [k, r, reps, foot] of C.rings) ring(P[k], r, reps, foot);
+    for (const [k, ...how] of C.rings) ring(P[k], ...how);
     /* the meadow's candy: the same spots as the code's (two of three lollipops or cotton candy, one of three a cane), gumdrop bushes where its gumdrops were */
     const lolly = [], cotton = [], cane = [], bush = [];
     for (let k = 0; k < 120; k++){ const x = (rd() < 0.5 ? -1 : 1) * (14 + rd() * 160), z = -20 + rd() * 520, s = 0.8 + rd() * 0.7; if (Math.abs(x) < TOWN.x + 14 && z > TOWN.z0 - 14) continue; if (Math.abs(x) < 34 && z < 60) continue; bush.push([x, z, s]); }
     for (let k = 0; k < 150; k++){ const sd = rd() < 0.5 ? -1 : 1, x = sd * (16 + rd() * 70), z = -10 + rd() * 270; if (Math.abs(z - 92) < 9 || Math.abs(z - 205) < 9) continue; const s = 0.75 + rd() * 0.6; (k % 3 ? (k % 2 ? lolly : cotton) : cane).push([x, z, s]); }
+    for (const a of [lolly, cotton, cane, bush]) a.splice(0, a.length, ...a.filter(([x, z]) => z < 60 ? Math.abs(x) > 20 : Math.abs(x) > 50));      /* (an open view of the town down the road) */
     cards(P.lolly, C.trees.lolly, lolly); cards(P.cotton, C.trees.cotton, cotton); cards(P.cane, C.trees.cane, cane); cards(P.bush, C.trees.bush, bush);
     for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = 0; j < 5; j++) Sp(p, 5 + rd() * 5, 'earth.snow', { x: j * 6 - 12, y: rd() * 4, z: rd() * 5 }); }, { cast: false, receive: false, pos: [x, y, z] })); }
     bearsOn();
@@ -169,7 +174,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     }
   }
 
-  /* the trebuchet (at the origin, throwing toward +z): the arm's counterweight is on layer 1 so the small picture of Cubo never has the cupcake in front of him */
+  /* the trebuchet (at the origin, throwing toward +z) */
   function buildTrebuchet(){
     const TB = new THREE.Group(); S.scene.add(TB); S.TB = TB;
     mesh((p) => {
@@ -181,13 +186,13 @@ gl_Position = projectionMatrix * mvPosition;`); };
     }, { parent: TB });
     const pivot = new THREE.Group(); pivot.position.set(0, 7.7, 0); TB.add(pivot); S.pivot = pivot;
     mesh((p) => { for (let j = 0; j < 12; j++) R(p, 0.55, 0.55, 1.0, j % 2 ? 'earth.snow' : 'thing.scarlet', { z: -2.4 + j * 0.95 - 0.5 }, 0.15); }, { parent: pivot });
-    S.cupcake = mesh((p) => { CY(p, 1.7, 1.3, 1.8, 'zone.bookRose', { y: -1.6, z: -3.2 }); Sp(p, 1.5, 'zone.cream', { y: -0.5, z: -3.2, sy: 0.7 }); Sp(p, 0.5, 'thing.scarlet', { y: 0.3, z: -3.2 }); }, { parent: pivot }); S.cupcake.layers.set(1);
+    S.cupcake = mesh((p) => { CY(p, 1.7, 1.3, 1.8, 'zone.bookRose', { y: -1.6, z: -3.2 }); Sp(p, 1.5, 'zone.cream', { y: -0.5, z: -3.2, sy: 0.7 }); Sp(p, 0.5, 'thing.scarlet', { y: 0.3, z: -3.2 }); }, { parent: pivot });
     S.sling = mesh((p) => { TO(p, 0.9, 0.1, 'thing.cocoa', { rx: Math.PI / 2 }); }, { parent: pivot });
     S.winch = mesh((p) => { CY(p, 0.6, 0.6, 1.4, 'thing.teal', { rz: Math.PI / 2 }); R(p, 0.2, 1.4, 0.2, 'earth.snow', { x: -0.8, y: 0.7 }); Sp(p, 0.28, 'thing.scarlet', { x: -0.8, y: 1.4 }); }, { parent: TB });
     S.winch.position.set(-5.2, 2.0, -4.6); S.winch.scale.setScalar(1.5);
     S.wheel = mesh((p) => { TO(p, 2.2, 0.22, 'ui.gold', { ry: Math.PI / 2 }); TO(p, 2.2, 0.22, 'ui.gold', { ry: Math.PI / 2, x: 1.4 }); for (let j = 0; j < 14; j++){ const a = j / 14 * TAU; CY(p, 0.09, 0.09, 1.4, 'earth.snow', { x: 0.7, y: Math.cos(a) * 2.2, z: Math.sin(a) * 2.2, rz: Math.PI / 2 }); } }, { parent: TB });
     S.wheel.position.set(5.0, 3.6, -2.5); S.wheel.scale.setScalar(1.25);
-    mesh((p) => { CY(p, 0.2, 0.2, 2.2, 'thing.cocoa', { x: 5.0 + 0.9, y: 3.6, z: -2.5, rz: Math.PI / 2 }); R(p, 0.45, 3.6, 0.45, 'earth.snow', { x: 7.4, y: 1.8, z: -2.5 }); }, { parent: TB });
+    mesh((p) => { CY(p, 0.2, 0.2, 0.9, 'thing.cocoa', { x: 4.75, y: 3.6, z: -2.5, rz: Math.PI / 2 }); R(p, 0.4, 3.8, 0.4, 'earth.snow', { x: 4.4, y: 1.9, z: -2.5 });      /* (the wheel's post stands behind it: in front it hid Cubo running) */ }, { parent: TB });
     S.rope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), new THREE.MeshStandardMaterial({ color: col('earth.snow') })); S.scene.add(S.rope); S.mats.add(S.rope.material);
     S.ring = new THREE.Mesh(new THREE.TorusGeometry(4, 0.45, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: col('ui.gold'), transparent: true, opacity: 0.9 })); S.ring.visible = false; S.scene.add(S.ring);
   }
@@ -438,16 +443,11 @@ gl_Position = projectionMatrix * mvPosition;`); };
   }
   function updateCamera(view, dt, town){
     const mode = view.mode, fl = view.flight;
-    let wantPos, wantAt, k = 1 - Math.pow(0.02, dt), shake = 0;
+    let wantPos, wantAt, lens = 52, k = 1 - Math.pow(0.02, dt), shake = 0;
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     /* the town up close before the shot: a slow glide in over the meadow toward the plaza (the playtest, 2026-12-16) */
     if (mode === 'look'){ const u = clamp(view.u || 0, 0, 1); wantPos = V(-22 + 14 * u, 24 - 6 * u, 222 + 26 * u); wantAt = V(-2 + 2 * u, 5, 330); k = 1; }
-    else if (mode === 'walk1' || mode === 'idle' || mode === 'cheer'){ wantPos = V(0, 10, -26); wantAt = V(-1, 3.5, 2); }
-    else if (mode === 'crank'){ wantPos = V(-9, 6.5, -17); wantAt = V(-5, 3.2, -2); }
-    else if (mode === 'walk2'){ wantPos = V(0, 10, -26); wantAt = V(1, 3.5, 2); }
-    else if (mode === 'run'){ wantPos = V(17, 5.5, -9); wantAt = V(5.6, 2.8, -2.5); }        /* (through the wheel's open side, so Cubo running inside is not behind its rungs: the playtest, 2026-12-16) */
-    else if (mode === 'walk3'){ wantPos = V(0, 10, -26); wantAt = V(0, 3.5, 2); }
-    else if (mode === 'arms'){ wantPos = V(-5, 6, -18); wantAt = V(-2, 4, 0); }
+    else if (mode === 'run'){ wantPos = V(18, 6, -9.6); wantAt = V(5.2, 4, -2.5); }        /* (through the wheel's open side, so Cubo running inside is not behind its rungs: the playtest, 2026-12-16) */
     else if (mode === 'fling'){ wantPos = V(0, 9, -23); wantAt = V(0, 7, 8); }
     else if (mode === 'fly' && fl){
       const b = fl.pos, u = fl.u;
@@ -463,12 +463,12 @@ gl_Position = projectionMatrix * mvPosition;`); };
       if (end){ const u = clamp((s - last.s0 - 3.2) / 3, 0, 1); wantPos = V(Math.sin(a) * (60 + 40 * u), 40 + 30 * u, 400 - Math.cos(a) * (60 + 40 * u)); wantAt = V(0, 0, 395); k = 1 - Math.pow(0.15, dt); }
       else { wantPos = V(F.x + Math.sin(a) * dist, F.y + hgt, F.z - Math.cos(a) * dist); wantAt = V(F.x, F.y + 1.5, F.z); k = 1 - Math.pow(cur && s - cur.s0 < 0.5 && !cur.minor ? 0.004 : 0.05, dt); }
       shake = state.shake;
-    } else { wantPos = V(0, 10, -26); wantAt = V(-1, 3.5, 2); }
+    } else { wantPos = V(...BEHIND.pos); wantAt = V(...BEHIND.at); lens = BEHIND.lens; }      /* (winding up, walking, the rope: one steady picture) */
     /* a new shot or a new part of the show with a big jump in the picture: cut, do not swoop across the whole meadow */
-    if (view.cut){ camPos.copy(wantPos); camAt.copy(wantAt); if (mode === 'crash' && town) front.set(SET.LAND[0], 2, SET.LAND[1]); }
-    camPos.lerp(wantPos, k); camAt.lerp(wantAt, k);
+    if (view.cut){ camPos.copy(wantPos); camAt.copy(wantAt); state.lens = lens; if (mode === 'crash' && town) front.set(SET.LAND[0], 2, SET.LAND[1]); }
+    camPos.lerp(wantPos, k); camAt.lerp(wantAt, k); state.lens += (lens - state.lens) * k;
     cam.position.copy(camPos).add(V((rnd() - 0.5) * shake, (rnd() - 0.5) * shake, 0)); cam.lookAt(camAt);
-    cam.fov = 52 - 9 * state.punch; cam.updateProjectionMatrix();
+    cam.fov = state.lens - 9 * state.punch; cam.updateProjectionMatrix();
     S.sun.position.set(camAt.x - 40, 80, camAt.z - 30); S.sun.target.position.copy(camAt);
     state.view = view;
   }
@@ -484,13 +484,6 @@ gl_Position = projectionMatrix * mvPosition;`); };
     A.lastNow = now;
     const r = A.renderer, pw = A.canvas.width, ph = A.canvas.height, v = state.view || {};
     r.setScissorTest(false); r.setViewport(0, 0, pw, ph); A.polish.render(S.scene, cam);
-    /* the picture-in-picture in the flight: Cubo leaning to curve the ball (stands in for the child) */
-    if (v.mode === 'fly' && state.pt > 0.6){
-      const iw = Math.round(pw * 0.2), ih = Math.round(iw * 0.75), x = pw - iw - Math.round(pw * 0.02), y = Math.round(ph * 0.03), bd = Math.max(3, Math.round(pw * 0.004));
-      r.setScissorTest(true); r.setScissor(x - bd, y - bd, iw + 2 * bd, ih + 2 * bd); r.setViewport(x - bd, y - bd, iw + 2 * bd, ih + 2 * bd); r.setClearColor(col('earth.snow'), 1); r.clear();
-      r.setScissor(x, y, iw, ih); r.setViewport(x, y, iw, ih);
-      inset.position.set(-7.6, 4.0, -10.2); inset.lookAt(-3.4, 2.5, -5.4); r.render(S.scene, inset); r.setScissorTest(false); r.setClearColor(col(look.sky.clear), 1);
-    }
     c.drawImage(A.canvas, 0, 0, w, h);
     const info = r.info.render; A.stats.calls = info.calls; A.stats.triangles = info.triangles; A.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - now) - A.stats.ms) * 0.2;
     return true;
