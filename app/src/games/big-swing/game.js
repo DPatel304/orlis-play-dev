@@ -20,7 +20,7 @@ import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid,
   clamp, lerp } from '../../../kit/index.js';
 import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle } from './ballpark.js';
-import { field, view, project, HEDGE, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
+import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
 import { pitcher, fielder } from './animal-team.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
@@ -52,9 +52,8 @@ export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
    important"): the world is built in metres, every number a child sees is feet. A home run's big moment is just its distance. */
 export const FEET = 3.281;
 export const feetOf = (m) => Math.round(m * FEET);
-/* THE HEDGE AND THE BIG ONE (the owner, 2026-12-09): a tall hedge hides the world past the fence; only a really big hit, at least BIG_ONE metres (about 490 ft),
-   flies on over it with the camera and shows the river and the farms, and each child gets at most one of those a game (a second one stops just short). Any
-   other home run sails over the fence and drops behind the hedge; the camera stays in the park and watches it go. */
+/* THE BIG ONE (the owner, 2026-12-09): only a really big hit, at least BIG_ONE metres (about 490 ft), flies on past the fence with the camera, and each child gets
+   at most one of those a game (a second one stops just short). Any other home run lands on the beach; the camera stays in the park and watches it go. */
 export const BIG_ONE = 150;
 /* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, the bear's hand */
 export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05], HAND = [0, 1.0, MOUND_Z - 0.6];
@@ -272,7 +271,7 @@ class BigSwing {
       /* a chase camera: behind the ball (on the line from home), a little below it, looking ahead between the ball and where it will land */
       const k = ease((this.t - b.at) / 0.6);
       let p = this.ballPos(), L = b.land;
-      /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it drop behind the hedge */
+      /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it land on the beach */
       if (!b.reveal){ const inPark = (q, cap) => { const r = Math.hypot(q[0], q[2]), s = r > FENCE - 6 ? (FENCE - 6) / r : 1; return [q[0] * s, Math.min(q[1], cap), q[2] * s]; }; p = inPark(p, 9); L = inPark(L, 0); }
       const dx = L[0] - b.from[0], dz = L[2] - b.from[2], l = Math.hypot(dx, dz) || 1, D = 16 + Math.min(20, l * 0.12);
       const chaseP = [p[0] - dx / l * D, Math.max(4, p[1] * 0.7 + 7), p[2] - dz / l * D];
@@ -289,18 +288,18 @@ class BigSwing {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t, v = view(this.cam, W, H), b = this.ball;
-    field(c, v, { t, reveal: !!(b && b.reveal) });
+    const bp = b && this.ballPos(), out = b && b.state !== 'fly' && Math.hypot(bp[0], bp[2]) > FENCE, drawBall = () => this._ball(c, v, bp, t);
+    field(c, v, { t, reveal: !!(b && b.reveal), past: out ? drawBall : null });
     this._fireworks(c, v, W, H);
     /* everything standing on the field, far first */
     const things = [];
     for (const f of this.fielders) things.push({ z: f.z, d: () => { const p = project(v, [f.x, 0, f.z]); if (p) fielder(c, p.x, p.y, p.s * 2.4, { t, run: f.run, mitt: f.mitt, cheer: t - f.cheer < 1.4 ? 1 : 0 }); } });
     things.push({ z: MOUND_Z, d: () => this._pitcher(c, v, t) });
-    if (b){ const p = this.ballPos(); things.push({ z: p[2], d: () => this._ball(c, v, p, t) }); }
+    if (b && !out) things.push({ z: bp[2], d: drawBall });
     if (!this.hidePlayers && this.batter != null) things.push({ z: BATTER[2], d: () => this._batter(c, v, t) });
     things.sort((a, q) => q.z - a.z).forEach(o => o.d());
-    const seen = b && b.land && (b.reveal || Math.hypot(b.land[0], b.land[2]) < HEDGE.R);
-    if (seen && b.state === 'down' && b.splash) for (let n = 0; n < 3; n++){ const k = ((t - b.landAt) * 0.8 + n / 3) % 1, q = project(v, b.land); if (q){ c.strokeStyle = alpha('earth.snow', 0.8 * (1 - k)); c.lineWidth = Math.max(1, q.s * 0.25); c.beginPath(); c.ellipse(q.x, q.y, q.s * 6 * k, q.s * 2.2 * k, 0, 0, TAU); c.stroke(); } }
-    if (seen && b.state === 'down') this._flag(c, v, b, t);
+    if (b && b.state === 'down' && b.splash) for (let n = 0; n < 3; n++){ const k = ((t - b.landAt) * 0.8 + n / 3) % 1, q = project(v, b.land); if (q){ c.strokeStyle = alpha('earth.snow', 0.8 * (1 - k)); c.lineWidth = Math.max(1, q.s * 0.25); c.beginPath(); c.ellipse(q.x, q.y, q.s * 6 * k, q.s * 2.2 * k, 0, 0, TAU); c.stroke(); } }
+    if (b && b.state === 'down' && (b.kind !== 'homer' || b.reveal)) this._flag(c, v, b, t);      /* (an ordinary home run's distance is the big moment) */
     for (const p of this.bits) confetto(c, p.x, p.y, H * 0.008, p.a, p.col);
     for (const q of this.bursts) burst(c, q.x, q.y, q.s, PLAYER_COLORS[q.i], (t - q.at) / 0.45);
     if (b && b.state === 'miss'){ const s = project(v, RING); if (s) boing(c, s.x - H * 0.02, s.y + H * 0.05, H * 0.05, (t - b.at) / 1.2); }
@@ -325,7 +324,6 @@ class BigSwing {
   }
   _ball(c, v, p, t){
     const b = this.ball, s = project(v, p); if (!s) return;
-    if (!b.reveal && b.state !== 'fly' && Math.hypot(p[0], p[2]) > HEDGE.R && p[1] < HEDGE.h) return;   /* (dropped behind the hedge) */
     const r = Math.max(s.s * 0.2, this.H * 0.013);
     /* its shadow on the grass, so you can see where it will come down */
     const g = project(v, [p[0], 0, p[2]]);

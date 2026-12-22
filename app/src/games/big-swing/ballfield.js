@@ -149,19 +149,24 @@ function springSky(c, v, hy, shift, wrap){
 }
 
 /* ---------- the park ---------- */
-/* reveal: draw the world past the hedge (only for a rare, really big hit; the owner, 2026-12-09: "behind the stadium should be some tall, consistent hedges
-   that hide what is happening behind ... I don't want to really see what is going on behind the stadium until we hit a really hard ball") */
+/* reveal: draw the world past the fence (only for a rare, really big hit) */
 /* the world past the hedge is put away for now (the owner, 2026-12-11: "in big swing, let's get rid of all the extra stuff behind the stadium for now
    please"): a big hit flies out over plain meadow, and no ball lands in the river. Set true to bring it all back. */
 export const PAST_THE_HEDGE = false;
-export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
+/* the trees behind the fence ([angle, metres from home, height, wide]): a few in uneven groups, sea and sand between (the owner, 2026-12-21: the tall hedge "looks too planned") */
+const TREES = [[-0.44, 73, 9.5, 0], [-0.37, 78, 7, 1], [0.31, 76, 8.5, 1], [0.39, 70, 11.5, 0], [0.66, 80, 7.5, 0], [0.95, 72, 10, 1], [1.1, 70, 12.5, 0], [-1.02, 74, 9, 0], [-1.2, 70, 12, 1]].sort((a, b) => b[1] - a[1]);
+function trees(c, v){
+  for (const [a, R, h, wide] of TREES){ const p = project(v, [Math.sin(a) * R, 0, Math.cos(a) * R]); if (p) drawPic(c, treeAt('tree-green', wide), p.x, p.y - h * p.s * 0.47, h * p.s); }
+}
+/* past: draws what is beyond the fence (a home run's ball), so the fence stands in front of it */
+export function field(c, v, { dusk = 0, t = 0, reveal = false, past = null } = {}){
   const { W } = v;
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence and the grass inside it (on Summer, the sea and the beach past the stadium: their strips carry the sand on down under the park) */
-  if (!(dusk > 0.5) && summerOn()){ summerShore(c, v); fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(HEDGE.R + 0.5, HEDGE.a, -HEDGE.a, 32)], color('meadow.grass')); }   /* (the park's own grass up to the hedge, so no sand shows under the fence) */
+  if (!(dusk > 0.5) && summerOn()){ summerShore(c, v); fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 3.5, 1.45, -1.45, 32)], color('meadow.grass')); }   /* (the park's own grass, so no sand shows under the fence) */
   else fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && themeOn('spring') ? 'meadow.grass' : 'meadow.lawn'));   /* (on Spring, the middle hills' green, so the land runs on into them) */
   if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
-  hedge(c, v);
+  trees(c, v);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.grass'));
   /* mowing stripes: wedges fanning out from home */
   for (let k = -6; k < 6; k += 2){ const a0 = k * 0.12, a1 = a0 + 0.12; fill(c, v, [[0, 0, 0], [Math.sin(a0) * FENCE, 0, Math.cos(a0) * FENCE], [Math.sin(a1) * FENCE, 0, Math.cos(a1) * FENCE]], alpha('meadow.lawn', 0.55)); }
@@ -177,48 +182,18 @@ export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
   for (const s of [-1, 1]) line(c, v, [0, 0, 0], [s * Math.sin(FOUL) * FENCE, 0, Math.cos(FOUL) * FENCE], alpha('earth.snow', 0.9), lw * 3);
   for (const k of ['first', 'second', 'third']){ const [x, z] = BASES[k]; fill(c, v, [[x - 0.5, 0, z], [x, 0, z + 0.5], [x + 0.5, 0, z], [x, 0, z - 0.5]], color('earth.snow')); }
   fill(c, v, [[-0.45, 0, 0.2], [0.45, 0, 0.2], [0.45, 0, -0.2], [0, 0, -0.5], [-0.45, 0, -0.2]], color('earth.snow'));
+  if (past) past();
   fence(c, v, t);
 }
-/* the hedge: a tall, even wall of clipped green just behind the fence, round from one side to the other, taller than the home camera so nothing past it shows */
-export const HEDGE = { R: FENCE + 3, h: 7.5, a: 1.45 };
 /* a picture laid on a flat upright piece of the world: its top-left corner at a, top-right at b, bottom-left at d (screen points; an even stretch, which is close
    enough for a piece this narrow); sx, sw: the slice of the picture across */
 function quad(c, im, a, b, d, sx = 0, sw = im.width){
   c.save(); c.transform((b.x - a.x) / sw, (b.y - a.y) / sw, (d.x - a.x) / im.height, (d.y - a.y) / im.height, a.x, a.y); c.drawImage(im, sx, 0, sw, im.height, 0, 0, sw, im.height); c.restore();
 }
-/* the painted fence and hedge (the owner, 2026-12-12: "Paint fence and hedge ... paint a small fence and repeat it multiple times"): one fence panel with its
-   bunting, repeated round the arc, and one hedge clump repeated along the hedge's top */
-export const PAINTED = { panel: 3.6, clump: 4.6, step: 0.55 };
-const paintedOn = () => aiOn('fence-panel-bunting') && aiOn('hedge-clump');
-function hedge(c, v){
-  if (paintedOn()) return paintedHedge(c, v);
-  const n = 48, { R, h, a } = HEDGE, bottom = arcPts(R, -a, a, n), top = arcPts(R, -a, a, n, 0, 0, h);
-  fill(c, v, [...bottom, ...top.slice().reverse()], color('meadow.deep'));
-  /* a lighter band of leaves along the top and soft rounded clumps, all the same, so it reads as one clipped hedge */
-  const lip = arcPts(R, -a, a, n, 0, 0, h * 0.86);
-  fill(c, v, [...lip, ...top.slice().reverse()], color('meadow.leaf'));
-  for (let k = 0; k <= n; k++){
-    const q = project(v, top[k]); if (!q) continue;
-    const r = Math.max(1, q.s * 1.1); c.fillStyle = color('meadow.leaf'); c.beginPath(); c.arc(q.x, q.y + r * 0.2, r, Math.PI, TAU); c.fill();
-  }
-  for (let k = 0; k < n; k += 2){
-    const an = -a + (k + 0.5) * 2 * a / n, q = project(v, [Math.sin(an) * (R - 0.05), h * 0.45, Math.cos(an) * (R - 0.05)]); if (!q) continue;
-    c.fillStyle = alpha('shade.shadow', 0.12); c.beginPath(); c.ellipse(q.x, q.y, q.s * 1.2, q.s * 0.7, 0, 0, TAU); c.fill();
-  }
-}
-function paintedHedge(c, v){
-  const n = 48, { R, h, a } = HEDGE, im = pic('hedge-clump'), ch = PAINTED.clump, body = h - ch * 0.62;
-  fill(c, v, [...arcPts(R, -a, a, n), ...arcPts(R, -a, a, n, 0, 0, body).reverse()], color('meadow.deep'));
-  /* clumps along the top, the middle (the farthest) first so the nearer sides overlap it */
-  const cw = ch * im.width / im.height, step = cw * PAINTED.step / R, m = Math.ceil(a / step), order = [];
-  for (let k = 0; k <= m; k++){ order.push(k * step); if (k) order.push(-k * step); }
-  for (const an of order){
-    const q = project(v, [Math.sin(an) * (R + 0.4), h - ch, Math.cos(an) * (R + 0.4)]); if (!q) continue;
-    const w = cw * q.s, hh = ch * q.s; c.drawImage(im, q.x - w / 2, q.y - hh, w, hh);
-  }
-}
+/* the painted fence (the owner, 2026-12-12: "paint a small fence and repeat it multiple times"): one panel with its bunting, repeated round the arc */
+const PANEL_H = 3.6;
 function paintedFence(c, v){
-  const im = pic('fence-panel-bunting'), ph = PAINTED.panel, pw = ph * im.width / im.height, a1 = FOUL + 0.35, n = Math.max(2, Math.round(2 * a1 * FENCE / pw)), da = 2 * a1 / n;
+  const im = pic('fence-panel-bunting'), ph = PANEL_H, pw = ph * im.width / im.height, a1 = FOUL + 0.35, n = Math.max(2, Math.round(2 * a1 * FENCE / pw)), da = 2 * a1 / n;
   /* the panels from the ends inward (the ends are nearer the camera, but the panels never overlap, so any order works) */
   for (let k = 0; k < n; k++){
     const a0 = -a1 + k * da, b0 = a0 + da, P = (an, y) => project(v, [Math.sin(an) * FENCE, y, Math.cos(an) * FENCE]);
@@ -233,7 +208,7 @@ function paintedFence(c, v){
 }
 /* the fence with its planks, star boards and bunting */
 function fence(c, v, t){
-  if (paintedOn()) return paintedFence(c, v);
+  if (aiOn('fence-panel-bunting')) return paintedFence(c, v);
   const n = 30, a0 = -FOUL - 0.35, a1 = FOUL + 0.35;
   const bottom = arcPts(FENCE, a0, a1, n), top = arcPts(FENCE, a0, a1, n, 0, 0, FENCE_H);
   for (let k = 0; k < n; k++){
