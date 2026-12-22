@@ -21,7 +21,7 @@ import {
   body, clamp, lerp} from '../../../kit/index.js';
 import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle, bench, nextTag } from './ballpark.js';
 import { field, view, project, HEDGE, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
-import { bear, bunny } from './animal-team.js';
+import { pitcher, fielder } from './animal-team.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -280,12 +280,11 @@ class BigSwing {
       f.mitt += ((b && b.picked === f ? 1 : 0) - f.mitt) * Math.min(1, dt * 10);
     }
   }
-  /* the camera: home behind the plate; it pushes in for the wind-up, rises and follows a hit, waits where it lands, and comes back */
+  /* the camera: home behind the plate; it pushes in a touch for the wind-up, rises and follows a hit, waits where it lands, and comes back */
   _camera(dt){
     const H0 = HOME_CAM, b = this.ball;
     let P = H0.P, T = H0.T, f = H0.f, rate = 3;
-    if (this.phase === 'windup'){ const k = ease((this.t - this.phaseAt) / WINDUP); f = H0.f * (1 + 0.12 * k); T = [H0.T[0], H0.T[1] - 1.2 * k, H0.T[2] - 4 * k]; rate = 4; }
-    else if (this.phase === 'pitch'){ f = H0.f * 1.12; T = [H0.T[0], H0.T[1] - 1.2, H0.T[2] - 4]; rate = 6; }
+    if (this.phase === 'windup' || this.phase === 'pitch'){ f = H0.f * (1 + 0.05 * (this.phase === 'pitch' ? 1 : ease((this.t - this.phaseAt) / WINDUP))); rate = 4; }   /* (a touch only: the whole field stays in the picture) */
     else if (this.phase === 'hit' && b && b.land){
       /* a chase camera: behind the ball (on the line from home), a little below it, looking ahead between the ball and where it will land */
       const k = ease((this.t - b.at) / 0.6);
@@ -311,7 +310,7 @@ class BigSwing {
     this._fireworks(c, v, W, H);
     /* everything standing on the field, far first */
     const things = [];
-    for (const f of this.fielders) things.push({ z: f.z, d: () => { const p = project(v, [f.x, 0, f.z]); if (p) bunny(c, p.x, p.y, p.s * 2.4, { t, run: f.run, mitt: f.mitt, cheer: t - f.cheer < 1.4 ? 1 : 0 }); } });
+    for (const f of this.fielders) things.push({ z: f.z, d: () => { const p = project(v, [f.x, 0, f.z]); if (p) fielder(c, p.x, p.y, p.s * 2.4, { t, run: f.run, mitt: f.mitt, cheer: t - f.cheer < 1.4 ? 1 : 0 }); } });
     things.push({ z: MOUND_Z, d: () => this._pitcher(c, v, t) });
     if (b){ const p = this.ballPos(); things.push({ z: p[2], d: () => this._ball(c, v, p, t) }); }
     if (!this.hidePlayers && this.batter != null) things.push({ z: BATTER[2], d: () => this._batter(c, v, t) });
@@ -334,7 +333,7 @@ class BigSwing {
     const toss = this.puffAt != null ? clamp(1 - (t - this.puffAt) / 0.45, 0, 1) : 0;
     const holding = this.phase === 'wait' || this.phase === 'windup';
     const cheer = this.cheer > 0.5 || (this.ball && this.ball.kind === 'homer' && this.ball.state === 'down') ? 1 : 0;
-    bear(c, p.x, p.y, s, { wind: ease(wu), toss, ball: holding, cheer, t });
+    pitcher(c, p.x, p.y, s, { wind: ease(wu), toss, ball: holding, cheer, t });
     /* the spark ring: sparks circling faster and faster as it winds up */
     if (wu > 0.05){
       const y = p.y - s * 0.45, n = 5, R = s * (0.62 - 0.15 * wu), sp = 3 + 14 * wu * wu;

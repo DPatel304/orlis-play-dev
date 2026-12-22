@@ -36,7 +36,7 @@ person who hits the ball the furthest is the winner." The 90 s round, the everyb
   lands about 54 m (short of the fence); right on time and big flies about 260 m; a big swing that is badly late still loses to a medium one on time.
   Past the fence (62 m) is a home run (fireworks, "Home run!"). A ball not hit is a swing used. A ball not hit is a swing used: a soft boing, nothing else. Nobody is ever out.
 - **Each ball:** the bear winds up for 1.7 s (draws its arm back, wobbles, sparks circle faster, the camera pushes in), springs and lobs (1.1 s); after a hit the camera rises
-  and follows the ball, a fielder (a bunny in a teal cap with a mitt; it hops after the ball, catches it and cheers) runs to fetch it, a flag in the batter's colour says how far it went,
+  and follows the ball, a fielder (a bear cub with a mitt; it hops after the ball, catches it and cheers) runs to fetch it, a flag in the batter's colour says how far it went,
   a new longest sparkles; then the camera comes back to the plate.
 - **Captions:** none but "Home run!". The bottom-left card shows the batter's three balls this turn and their three turns as dots.
 - **Ending:** after the last child's last ball: fireworks, then the shell's Finished! and results (stands in metres).
@@ -62,7 +62,7 @@ behind the ball on its line from home and a little below it, looking ahead betwe
 ## Where it is
 - `app/src/games/big-swing/game.js`: the game (turns, wind-up, pitch, hit, flight, fielders, camera, scoring, `tally()`, `winner()`).
 - `app/src/games/big-swing/ballfield.js`: the park as a perspective world (sky, hills, field, diamond, fence, bunting, trees) and the fielders.
-- `app/src/games/big-swing/animal-team.js`: the bear pitcher and the bunny fielders (the owner's pick from the looks sheet, `looks/looks-sheet.jpg`, look B).
+- `app/src/games/big-swing/animal-team.js`: the painted bear cubs that pitch and field (2026-12-21, in place of the drawn bear and bunnies of look B).
 - `app/src/games/big-swing/ballpark.js`: Lobbo (no longer used in the game), the bat and batter, balls, ring, bench, "Next" tag, fireworks (and the first build's painted backdrop, still used by the cover).
 - `app/src/ui/avatar-art.js`: the bat-holding poses. `app/src/ui/covers.js`, `menu.js`, `games/index.js` (`LABS`).
 - `app/test/big-swing.test.mjs`; the rig's player and probe (`tools/playtest/rig.mjs`, `tools/playtest.mjs`); `app/tools/big-swing-stills.mjs`.

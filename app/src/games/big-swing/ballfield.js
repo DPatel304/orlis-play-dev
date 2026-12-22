@@ -19,9 +19,9 @@ export const FOUL = Math.PI / 4;       /* the foul lines, either side of straigh
 const D = BASE_GAP / Math.SQRT2;
 export const BASES = { home: [0, 0], first: [D, D], second: [0, 2 * D], third: [-D, D] };
 /* where the fielders wait (x, z): three in the outfield, two in the infield */
-export const FIELDERS = [[-27, 40], [0, 48], [27, 40], [-6, 24], [6, 24]];
-/* the home camera: a little up and behind the batter, looking out over the diamond (higher than the first build), and up far enough that the infield bunnies' ears are in the picture */
-export const HOME_CAM = { P: [0.4, 6.5, -11], T: [0.4, 0.8, 12], f: 1.6 };
+export const FIELDERS = [[-27, 40], [5, 48], [27, 40], [-6, 24], [6, 24]];
+/* the home camera: just behind and above the batter with a wide view, so the whole field shows, the fence from end to end (the owner, 2026-12-21: "zoom out a bit so we can see the entire field") */
+export const HOME_CAM = { P: [0.4, 6, -8], T: [0.4, -1.1, 12], f: 1.05 };
 
 /* ---------- the camera ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -50,6 +50,14 @@ function poly(c, v, pts){
   return true;
 }
 const fill = (c, v, pts, col) => { if (poly(c, v, pts)){ c.fillStyle = col; c.fill(); } };
+/* a ground shape with a soft rim of another colour round it, w metres wide */
+const soft = (c, v, pts, col, rim, w) => { if (!poly(c, v, pts)) return; const m = project(v, pts[0]) || { s: 10 }; c.lineJoin = 'round'; c.strokeStyle = rim; c.lineWidth = Math.max(2, Math.min(m.s, 40) * w * 0.4); c.stroke(); c.fillStyle = col; c.fill(); };
+/* a ground polygon with its corners rounded, r metres back from each */
+const rounded = (pts, r) => pts.flatMap((p, i) => {
+  const at = (q) => { const l = Math.hypot(q[0] - p[0], q[2] - p[2]), k = Math.min(0.5, r / l); return [p[0] + (q[0] - p[0]) * k, 0, p[2] + (q[2] - p[2]) * k]; };
+  const a = at(pts.at(i - 1)), b = at(pts[(i + 1) % pts.length]);
+  return [0, 0.2, 0.4, 0.6, 0.8, 1].map(u => [0, 1, 2].map(n => (1 - u) ** 2 * a[n] + 2 * u * (1 - u) * p[n] + u * u * b[n]));
+});
 const arcPts = (R, a0, a1, n, cx = 0, cz = 0, y = 0) => { const o = []; for (let k = 0; k <= n; k++){ const a = a0 + (a1 - a0) * k / n; o.push([cx + Math.sin(a) * R, y, cz + Math.cos(a) * R]); } return o; };
 const line = (c, v, a, b, col, w) => {
   const A = toCam(v, a), B = toCam(v, b); let p = A, q = B;
@@ -154,14 +162,16 @@ export function field(c, v, { dusk = 0, t = 0, reveal = false } = {}){
   else fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && themeOn('spring') ? 'meadow.grass' : 'meadow.lawn'));   /* (on Spring, the middle hills' green, so the land runs on into them) */
   if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
   hedge(c, v);
-  fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.fresh'));
+  fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], color('meadow.grass'));
   /* mowing stripes: wedges fanning out from home */
-  for (let k = -6; k < 6; k += 2){ const a0 = k * 0.12, a1 = a0 + 0.12; fill(c, v, [[0, 0, 0], [Math.sin(a0) * FENCE, 0, Math.cos(a0) * FENCE], [Math.sin(a1) * FENCE, 0, Math.cos(a1) * FENCE]], color('meadow.grass')); }
-  /* the infield dirt (an arc round the mound) and the grass square inside the bases */
-  fill(c, v, [[0, 0, -3.5], [D + 3, 0, D - 3], ...arcPts(27, FOUL + 0.06, -FOUL - 0.06, 18, 0, 0.5), [-D - 3, 0, D - 3]], color('earth.sand'));
-  const g = 1.6; fill(c, v, [[0, 0, g], [D - g, 0, D], [0, 0, 2 * D - g], [-D + g, 0, D]], color('meadow.fresh'));
-  fill(c, v, arcPts(2.8, 0, TAU, 16, 0, MOUND_Z), color('earth.clay', 'light'));
-  fill(c, v, arcPts(3.6, 0, TAU, 16, 0, 0), color('earth.sand'));
+  for (let k = -6; k < 6; k += 2){ const a0 = k * 0.12, a1 = a0 + 0.12; fill(c, v, [[0, 0, 0], [Math.sin(a0) * FENCE, 0, Math.cos(a0) * FENCE], [Math.sin(a1) * FENCE, 0, Math.cos(a1) * FENCE]], alpha('meadow.lawn', 0.55)); }
+  /* the infield dirt (an arc round the mound) and the grass square inside the bases: rounded corners, and a soft paler rim where dirt meets grass */
+  const dirt = [[0, 0, -3.5], [D + 3, 0, D - 3], ...arcPts(27, FOUL + 0.06, -FOUL - 0.06, 18, 0, 0.5), [-D - 3, 0, D - 3]], g = 1.6, sand = color('earth.sand'), rim = alpha('earth.path', 0.7);
+  const infield = [rounded(dirt, 3), arcPts(3.8, 0, TAU, 40)];
+  for (const pts of infield) soft(c, v, pts, sand, rim, 0.9);
+  for (const pts of infield) fill(c, v, pts, sand);      /* (over the rims where the two meet) */
+  soft(c, v, rounded([[0, 0, g], [D - g, 0, D], [0, 0, 2 * D - g], [-D + g, 0, D]], 2.6), color('meadow.grass'), rim, 0.7);
+  soft(c, v, arcPts(2.8, 0, TAU, 40, 0, MOUND_Z), sand, rim, 0.6);
   /* the foul lines and the bases */
   const lw = Math.max(1.5, v.f * 0.0016);
   for (const s of [-1, 1]) line(c, v, [0, 0, 0], [s * Math.sin(FOUL) * FENCE, 0, Math.cos(FOUL) * FENCE], alpha('earth.snow', 0.9), lw * 3);
@@ -212,7 +222,7 @@ function paintedFence(c, v){
   /* the panels from the ends inward (the ends are nearer the camera, but the panels never overlap, so any order works) */
   for (let k = 0; k < n; k++){
     const a0 = -a1 + k * da, b0 = a0 + da, P = (an, y) => project(v, [Math.sin(an) * FENCE, y, Math.cos(an) * FENCE]);
-    const A = P(a0, ph), B = P(b0, ph), D0 = P(a0, 0); if (!A || !B || !D0) continue;
+    const A = P(a0, ph), B = P(b0, ph), D0 = P(a0, 0); if (!A || !B || !D0 || Math.max(A.x, B.x) < 0 || Math.min(A.x, B.x) > v.W) continue;      /* (a panel right beside the camera would smear across the picture) */
     quad(c, im, A, B, D0);
   }
   for (const a of [-0.45, 0, 0.45]){

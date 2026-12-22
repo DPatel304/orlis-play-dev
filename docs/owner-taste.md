@@ -40,6 +40,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Trees in an even row: "The line of trees in the background looks too planned and too evenly spaced" (2026-12-21). Uneven groups, mixed sizes, open hill between (`GROVES`, `ui/themes.js`).
 - Strong glows: "the glow behind the fruits is a bit much" (Save the Harvest, 2026-12-21). Things to touch get only a faint glow (`ui/touch-pop.js`).
 - Floating things: "Why is the basket floating, is that intentional?" (Save the Harvest, 2026-12-21). Things that stand on the ground touch the front grass, their shadow right under them.
+- Seeing it all: "the camera needs to zoom out a bit so we can see the entire field" (Big Swing, 2026-12-21). The home view shows the whole place you play in; push-ins stay tiny.
 
 **Feel**
 - Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
