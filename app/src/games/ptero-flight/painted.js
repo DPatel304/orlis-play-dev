@@ -75,7 +75,6 @@ function sprite(e){
   return cv;
 }
 
-const REST = 'Resting? Pterry glides on.';
 
 export default {
   id: 'ptero-flight', moods: ['move', 'calm'], unit: 'wonders', name: 'Pterry Flight', stars: 1, accent: color('earth.clay'),
@@ -126,7 +125,6 @@ export class PteroFlight {
     this.gathered = 0;          /* rings and fruit flown through */
     this.bumps = 0; this.wob = 0;   /* soft clouds flown into; how much the wobble is on now */
     this.wing = {};             /* each player's wings: 0 (resting) to 1 (out), eased */
-    this.restFor = 0;
     this.nextTrail = 5; this.nextPuff = 24;
     this.nextAt = 4; this.nth = 0;
     this.say = { icon: 'dinosaur', text: 'Spread your arms!', t: 0 };
@@ -179,9 +177,6 @@ export class PteroFlight {
     const flying = sum > 0.15;
     if (flying){ tb /= sum; tp /= sum; }
     else { tb = Math.sin(this.t * 0.3) * 0.25; tp = Math.sin(this.t * 0.2) * 0.2; }      /* nobody's wings out: a gentle drift */
-    /* everyone resting: say so, kindly */
-    this.restFor = present.length && !flying ? this.restFor + dt : 0;
-    if (this.restFor > 2.5 && this.say.text !== REST) this.say = { icon: 'dinosaur', text: REST, t: 0, until: 5 };
     /* a little pull toward the nearest wonder (or ring or fruit), so a wobbly wing still finds it; when nobody's flying it glides on toward
        what's ahead by itself */
     const near = this._nearest(), pull = flying ? 1 : 1.6;
