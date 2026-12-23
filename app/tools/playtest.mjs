@@ -153,16 +153,16 @@ const PROBES = {
       }
     };
   },
-  /* how long the castle stood, the blocks dug and lost, and what is left of it */
+  /* how long the castle stood, the levels dug and lost, and what is left of it */
   'sandcastle-guard'(ctx){
     let dug = 0, lost = 0, was = null; const at = {};
     return {
       frame(dt, t){
-        const g = ctx.inst, now = [...g.turrets, g.gate].map(k => k.blocks);
-        if (was) now.forEach((b, i) => { if (b > was[i]) dug++; else if (b < was[i]) lost++; }); was = now;
+        const g = ctx.inst, now = [...g.turrets, g.gate].map(k => k.level);
+        if (was) now.forEach((b, i) => { if (b > was[i]) dug += b - was[i]; else if (b < was[i]) lost += was[i] - b; }); was = now;
         const top = Math.max(...now.slice(0, -1)); for (let k = 2; k <= top; k++) at[k] ??= r2(t);
       },
-      finish(){ const g = ctx.inst; return { secs: g.value(), wave: g.wave + 1, home: g.home, dug, lost, gate: g.gate.blocks, turrets: g.turrets.map(k => k.blocks), firstBlocksAt: at }; }
+      finish(){ const g = ctx.inst; return { secs: g.value(), wave: g.wave + 1, home: g.home, dug, lost, gate: g.gate.level, turrets: g.turrets.map(k => k.level), firstLevelAt: at }; }
     };
   },
   'sleepy-bear'(ctx){

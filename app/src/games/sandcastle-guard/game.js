@@ -2,16 +2,17 @@
    changes: decision 0218). The beach is seen from above with a very slight tilt: the sea along the top, the children's shared sandcastle along the
    bottom, a turret for each child. Crabs come out of the sea and cross the whole beach. Turrets shoot bubbles by themselves; each move does one thing:
 
-     DIG    squat to scoop sand, stand up and lift it to dump it: enough scoops are a new block (each costs more), and a taller turret shoots farther;
-            with a full turret the sand mends the gatehouse
+     DIG    squat to scoop sand, stand up and lift it to dump it: enough scoops are a new level of the child's own turret (ten of them, each costs more), and a
+            taller turret shoots farther
      ROLL   their arms (the wheels on the bus): their turret glows and shoots faster
-     WIGGLE with both hands up: the crab sitting on their turret is shaken off; with none there, they help at the gatehouse or a friend's
+     WIGGLE with both hands up: the crab sitting on their turret is shaken off; with none there, they help at the castle or a friend's
 
-   A crab that reaches a turret sits on it (it can't shoot meanwhile), then the top block crumbles and the crab scuttles away with the sand. The crabs
-   go for the gatehouse when their turret is flat, and the round ends when the gatehouse has crumbled. There is no clock and no last wave: a wave a
+   The main castle in the middle is always at the level of the lowest turret, so everyone's own digging counts. A crab that reaches a turret sits on it (it
+   can't shoot meanwhile), then the top crumbles (the bigger the crab the more) and the crab scuttles away with the sand. The crabs go for the castle when
+   their turret is flat, and since the castle is then flat too, the round ends if one sits there long enough. There is no clock and no last wave: a wave a
    minute, each with a breather after it, the Crab King in every fifth, and from the sixth on ever tougher crabs. How far can we get? */
 import {
-  color, alpha, pose, body, crew, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, sprite, pic, aiOn, drawPic, drawPop, bearCrown, DuckWatch, CrankWatch, MomentSlot, clamp, lerp
+  color, alpha, pose, body, crew, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, sprite, pic, aiOn, drawPic, drawPop, bearCrown, DuckWatch, CrankWatch, MomentSlot, lettering, clamp, lerp
 } from '../../../kit/index.js';
 
 /* ---------- all of it in numbers ---------- */
@@ -28,27 +29,26 @@ export const WAVES = [
 export const KING = 5, TOUGHER = 1.6;                   /* the Crab King (k) comes first in every KING-th wave */
 export const toughOf = (wave) => TOUGHER ** Math.max(0, wave + 1 - WAVES.length);
 /* more children: how many times as often the crabs come, and how many times the bubbles each takes (so the beach never gets too full) */
-export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.1, 1.5, 2.1, 2.8];
-/* the crabs: height (share of H), seconds from the sea to the castle, hits to float it home, seconds it sits before the block goes, seconds of wiggling to shake it off */
+export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.15, 1.6, 2.4, 3.6];
+/* the crabs: height (share of H), seconds from the sea to the castle, hits to float it home, seconds it sits before the sand goes, levels it takes, seconds of wiggling to shake it off */
 export const CRABS = {
-  s: { h: 0.075, secs: 17, hp: 2, sit: 8, shake: 1.2 },
-  m: { h: 0.1, secs: 19, hp: 5, sit: 8, shake: 1.8 },
-  b: { h: 0.15, secs: 25, hp: 14, sit: 8, shake: 3 },
-  k: { h: 0.19, secs: 30, hp: 34, sit: 8, shake: 5 }     /* (the king goes for the gatehouse, and stays until he is shaken off) */
+  s: { h: 0.075, secs: 17, hp: 2, sit: 8, takes: 1, shake: 1.2 },
+  m: { h: 0.1, secs: 19, hp: 5, sit: 8, takes: 2, shake: 1.8 },
+  b: { h: 0.15, secs: 25, hp: 14, sit: 8, takes: 3, shake: 3 },
+  k: { h: 0.19, secs: 30, hp: 34, sit: 8, takes: 2, shake: 5 }     /* (the king goes for the castle, takes this from every turret, and stays until he is shaken off) */
 };
-export const COST = [4, 6, 9, 12], FULL = COST.length;    /* scoops to a turret's first block, its second...; and so the blocks it can have */
+export const COST = [2, 2, 2, 3, 3, 4, 5, 6, 7, 9], FULL = COST.length;   /* scoops to a turret's first level, its second...; and so the levels there are */
 export const FIRE = 1.5, SHOT = 0.9;                     /* seconds between a turret's bubbles, and how fast one flies (H a second) */
 export const FASTER = 2, HELP = 0.6;                     /* what rolling is worth, and wiggling for a friend (their own wiggling is 1) */
-export const reachOf = (blocks) => 0.24 + 0.08 * blocks; /* how far a turret shoots (share of H) */
-export const GATE = [4, 5, 6, 8];                        /* the gatehouse's blocks, by how many children */
-export const MEND = 8;                                   /* scoops from a full turret to a block of the gatehouse */
-/* where the turrets stand and, last, the gatehouse (shares of W), by how many children */
+export const reachOf = (level) => 0.28 + 0.028 * level; /* how far a turret shoots (share of H) */
+export const AWAY = 6;                                   /* seconds out of sight before a child's turret is left in peace, and no longer counts for the castle */
+/* where the turrets stand and, last, the main castle (shares of W), by how many children */
 export const PLACES = [[0.36, 0.64], [0.28, 0.72, 0.5], [0.17, 0.39, 0.83, 0.61], [0.11, 0.33, 0.67, 0.89, 0.5]];
 
-const SEA = 0.1, SHORE = 0.14, MOAT = 0.775, FOOT = 0.87, STEP = 0.052, WALL = 0.85;
+const SEA = 0.1, SHORE = 0.14, MOAT = 0.775, FOOT = 0.87, STEP = 0.025, WALL = 0.85;
 const SPREAD = [-0.05, 0.13, -0.14, 0.05];              /* (how far to the side of its goal each crab comes ashore, in turn: room between them) */
 const WIGGLE = 0.04, POUR = 1.6;                         /* both hands over the nose and one going this far from side to side (body sizes) is a wiggle; a scoop nobody lifts pours itself after this long standing */
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, SHOW = 1.5;                     /* (SHOW: seconds a new level is shown off) */
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 export default {
@@ -65,7 +65,7 @@ export class SandcastleGuard {
     this.score = Array(MAX_PLAYERS).fill(0); this.seen = Array(MAX_PLAYERS).fill(false);
     this.home = 0;                                                         /* crabs floated home or shaken off */
     this.turrets = [];
-    this.gate = { x: 0.5, blocks: 0, sand: 0, gate: true, grew: 9, shook: 0, glow: 0 };
+    this.gate = { x: 0.5, level: 1, top: 1, gate: true, grew: 9, shook: 0 };      /* the main castle (top: the highest it has been) */
     this.kids = Array.from({ length: MAX_PLAYERS }, () => ({ crank: new CrankWatch(), mid: {}, sway: 0, scoop: false, stood: 0, dumped: 9, roll: 0, wiggle: false, down: false }));
     this.duck = new DuckWatch();
     this.crabs = [];                                                       /* { kind, from, x, y, hp, to, lane (beside its goal, so two waiting don't stand on each other), mood: 'walk' | 'sit' | 'off' | 'up' | 'dance', age, step } */
@@ -75,17 +75,23 @@ export class SandcastleGuard {
     this.rand = rng(1 + Math.floor(Math.random() * 1e6)); this.fx = null;
   }
 
-  /* a turret for each child who steps in, side by side in seat order, the gatehouse a block stronger for each (with nobody there yet, the first child's) */
+  /* a turret for each child who steps in, side by side in seat order, starting at the castle's level (with nobody there yet, the first child's) */
   _join(dt){
     const here = pose.players.slice(0, this.players).flatMap((p, i) => p.present ? [i] : []), first = !this.turrets.length;
     here.forEach(i => { this.seen[i] = true; });
     if (here.length) this.turrets = this.turrets.filter(tw => this.seen[tw.seat]);
-    for (const seat of here.length ? here : first ? [0] : []) if (!this.turrets.some(tw => tw.seat === seat)) this.turrets.push({ seat, blocks: 1, sand: 0, wait: 1, grew: 9, shook: 0, glow: 0 });
-    const n = this.turrets.sort((a, b) => a.seat - b.seat).length;
-    if (n > (this.n || 0)){ this.gate.blocks += GATE[n - 1] - (GATE[this.n - 1] || 0); this.n = n; }
-    [...this.turrets, this.gate].forEach((k, i) => { const x = PLACES[n - 1][i]; k.x = first || k.x == null ? x : k.x + (x - k.x) * Math.min(1, dt * 4); });
+    for (const seat of here.length ? here : first ? [0] : []) if (!this.turrets.some(tw => tw.seat === seat)) this.turrets.push({ seat, level: Math.max(1, this.gate.level), sand: 0, wait: 1, grew: 9, shook: 0, glow: 0, away: 0 });
+    this.n = this.turrets.sort((a, b) => a.seat - b.seat).length;
+    for (const tw of this.turrets){
+      if (!here.includes(tw.seat)) tw.away += dt;
+      else { if (tw.away > AWAY) tw.level = Math.max(tw.level, this.gate.level); tw.away = 0; }
+    }
+    this.gate.level = Math.min(...this.manned().map(tw => tw.level));
+    [...this.turrets, this.gate].forEach((k, i) => { const x = PLACES[this.n - 1][i]; k.x = first || k.x == null ? x : k.x + (x - k.x) * Math.min(1, dt * 4); });
   }
-  topOf(k){ return k.gate ? WALL - 0.05 - 0.02 * k.blocks : FOOT - STEP * (k.blocks + 1) - 0.018; }
+  /* the turrets whose child is there (all of them when nobody is) */
+  manned(){ const l = this.turrets.filter(tw => tw.away < AWAY); return l.length ? l : this.turrets; }
+  topOf(k){ return k.gate ? WALL - 0.045 - 0.017 * k.level : FOOT - STEP * k.level - 0.018; }
   /* where a crab climbs on: the castle's top there, as seen from the beach (so none is hidden behind a tall turret) */
   edgeOf(k){ return Math.min(MOAT, this.topOf(k)); }
   turretOf(seat){ return this.turrets.find(tw => tw.seat === seat); }
@@ -133,20 +139,30 @@ export class SandcastleGuard {
     }
     return k.sway;
   }
-  /* a scoop goes on the child's own turret; when that is full, on the gatehouse */
   _dump(tw, W, H){
-    const k = tw.blocks < FULL ? tw : this.gate, x = k.x * W, y = this.topOf(k) * H;
-    if (k.gate && k.blocks >= GATE[this.n - 1]){ this.fx.sparkle(tw.x * W, this.topOf(tw) * H, 'ui.gold', 6); sfx.pop?.(1); return; }
+    const x = tw.x * W, y = this.topOf(tw) * H;
+    if (tw.level >= FULL){ this.fx.sparkle(x, y, 'ui.gold', 6); sfx.pop?.(1); return; }
     for (const side of [-1, 1]) this.fx.dust(x, y, side, 'earth.sand', 6);
-    if (++k.sand < (k.gate ? MEND : COST[k.blocks])){ sfx.plop?.(); return; }
-    k.sand = 0; k.blocks++; k.grew = 0;
-    this.fx.sparkle(x, this.topOf(k) * H, 'touch.sunflower', 18); sfx.golden?.();
+    if (++tw.sand < COST[tw.level]){ sfx.plop?.(); return; }
+    tw.sand = 0; tw.level++; tw.grew = 0;
+    const up = Math.min(...this.manned().map(t => t.level)) > this.gate.level;
+    if (up) this._castleUp(W, H); else sfx.combo?.(1 + tw.level / 2);
+    this.fx.sparkle(x, this.topOf(tw) * H, 'ui.gold', 24);
+    if (tw.level === FULL){ this.fx.confetti(x, this.topOf(tw) * H, 50, 1.2); if (!up) sfx.tada?.(); }
+  }
+  /* the lowest turret has caught up: the main castle rises too, the biggest show of all when it has never been so high */
+  _castleUp(W, H){
+    const g = this.gate; g.level++; g.grew = 0; g.best = g.level > g.top;
+    this.fx.sparkle(g.x * W, this.topOf(g) * H, 'touch.sunflower', 30);
+    if (!g.best){ sfx.golden?.(); return; }
+    g.top = g.level; sfx.winnerFanfare?.(); this.moment.say(`Castle level ${g.level}!`, { warn: false });
+    for (const side of [-0.12, 0.12]) this.fx.confetti(g.x * W + side * H, this.topOf(g) * H, 30, 1.2);
   }
   /* wiggling shakes off the Crab King first (he takes everyone), then the crab on the child's own turret; with none there, it helps wherever one has sat the longest */
   _shake(tw, seat, dt, W, H){
     const sat = this.crabs.filter(k => k.mood === 'sit').sort((a, b) => b.age - a.age), c = sat.find(k => k.kind === 'k') || this.sitters(tw)[0] || sat[0];
     if (!c) return;
-    c.shaken += dt * (c.to === tw ? 1 : c.to.gate ? 1 / this.n : HELP); c.to.shook = 0.2;
+    c.shaken += dt * (c.to === tw ? 1 : c.kind === 'k' ? 1 / this.n : HELP); c.to.shook = 0.2;
     if (c.shaken < c.shake) return;
     this.freed = c.tumble = true; this._float(c, seat, W, H);
   }
@@ -156,10 +172,11 @@ export class SandcastleGuard {
     const w = Math.floor(this.t / WAVE.secs), into = this.t - w * WAVE.secs, plan = WAVES[Math.min(w, WAVES.length - 1)], king = (w + 1) % KING === 0;
     if (w !== this.wave){ this.wave = w; this.sent = 0; this.nextCrab = w * WAVE.secs + 2; this.moment.say(king ? 'The Crab King!' : `Wave ${w + 1}!`, { warn: king }); if (!king) sfx.drum?.(); }
     if (into > WAVE.rush || this.t < this.nextCrab) return;
-    this.nextCrab = this.t + plan.every / CROWD[this.n - 1] * (0.8 + 0.4 * this.rand());
+    this.nextCrab = this.t + plan.every / (w ? CROWD[this.n - 1] : 1) * (0.8 + 0.4 * this.rand());
     this.spawn(king && !this.sent ? 'k' : plan.crabs[this.sent % plan.crabs.length]); this.sent++;
   }
-  spawn(kind, to = kind === 'k' ? this.gate : this.turrets[this.turn++ % this.n]){
+  _next(){ const l = this.manned(); return l[this.turn++ % l.length]; }
+  spawn(kind, to = kind === 'k' ? this.gate : this._next()){
     const off = SPREAD[this.sent % SPREAD.length] + (this.rand() - 0.5) * 0.04, x = clamp(to.x + off < 0.09 || to.x + off > 0.91 ? to.x - off : to.x + off, 0.09, 0.91), { hp, shake } = CRABS[kind], tough = toughOf(this.wave);
     const c = { kind, x, y: SHORE, from: x, to, hp: Math.round(hp * tough * STRONG[this.n - 1] * (kind === 'k' ? this.n ** 0.5 : 1)), shake: shake * tough, mood: 'walk', lane: (this.sent % 3 - 1) * 0.055, age: 0, shaken: 0, step: this.rand() * TAU, bump: 0 };
     this.crabs.push(c); if (kind === 'k') sfx.fanfare?.(); return c;
@@ -170,7 +187,7 @@ export class SandcastleGuard {
     if (c.mood === 'up') c.y -= dt * 0.3;
     else if (c.mood === 'off'){ c.x += (c.x < c.to.x ? -1 : 1) * dt * 0.16; c.y = Math.min(MOAT, c.y + dt * 0.3); }
     else if (c.mood === 'walk'){
-      if (!c.to.gate && !c.to.blocks) c.to = this.gate;                    /* (a flat turret is no fun: on to the gatehouse) */
+      if (!c.to.gate && !c.to.level && this.manned().includes(c.to)) c.to = this.gate;      /* (a flat turret is no fun: on to the castle) */
       const v = (MOAT - SHORE) / secs * dt, busy = this.sitters(c.to).length, left = this.edgeOf(c.to) - (busy ? 0.07 : 0) - c.y;
       if (left > v){ c.x += (c.to.x + c.lane - c.x) * v / left; c.y += v; return; }
       const gap = c.to.x + c.lane - c.x, side = v * 0.6;
@@ -181,13 +198,17 @@ export class SandcastleGuard {
       if (c.age >= sit && this.phase === 'play') this._crumble(c, W, H);
     }
   }
-  /* a crab has sat long enough: the top block goes, and the crab with it (the king stays for more) */
+  /* a crab has sat long enough: the top goes, and the crab with it (the king stays for more). On a castle that is flat already, the round is over;
+     else a crab on the castle takes from every turret. (In the first wave, while they learn, a turret keeps its first level.) */
   _crumble(c, W, H){
-    const k = c.to; c.age = 0;
+    const k = c.to, { takes } = CRABS[c.kind]; c.age = 0;
     if (c.kind !== 'k'){ c.mood = 'off'; c.sand = true; c.x += this.rand() < 0.5 ? -0.001 : 0.001; }
-    this.fx.dust(k.x * W, this.topOf(k) * H, -1, 'earth.sand', 8); this.fx.dust(k.x * W, this.topOf(k) * H, 1, 'earth.sand', 8); sfx.rustle?.();
-    k.blocks = Math.max(0, k.blocks - 1); k.sand = 0;
-    if (k.gate && !k.blocks) this._end(W, H);
+    sfx.rustle?.();
+    if (k.gate && !k.level) this._end(W, H);
+    for (const t of k.gate ? [k, ...this.manned()] : [k]){
+      for (const side of [-1, 1]) this.fx.dust(t.x * W, this.topOf(t) * H, side, 'earth.sand', 8);
+      if (!t.gate){ t.level = Math.max(this.t < WAVE.secs ? 1 : 0, t.level - takes); t.sand = 0; }
+    }
   }
   _float(c, seat, W, H){
     c.mood = 'up'; this.home++; this.score[seat]++;
@@ -204,7 +225,7 @@ export class SandcastleGuard {
   }
 
   /* ---------- the turrets, by themselves ---------- */
-  inReach(tw, c){ return Math.hypot((c.x - tw.x) * 16 / 9, c.y - FOOT) < reachOf(tw.blocks); }
+  inReach(tw, c){ return Math.hypot((c.x - tw.x) * 16 / 9, c.y - FOOT) < reachOf(tw.level); }
   _shoot(dt){
     for (const tw of this.turrets){
       const fast = this.kids[tw.seat].roll;
@@ -238,7 +259,7 @@ export class SandcastleGuard {
     /* a turret that has just grown shows how far it can shoot now, for a moment */
     c.save(); c.beginPath(); c.rect(0, H * (SEA + 0.02), W, H * (MOAT - SEA - 0.02)); c.clip(); c.lineWidth = H * 0.005; c.setLineDash([H * 0.017, H * 0.013]);
     for (const tw of this.turrets) if (tw.grew < 2.5){
-      const a = clamp((2.5 - tw.grew) * 2, 0, 1), r = H * reachOf(tw.blocks) * clamp(tw.grew * 4, 0.3, 1);
+      const a = clamp((2.5 - tw.grew) * 2, 0, 1), r = H * reachOf(tw.level) * clamp(tw.grew * 4, 0.3, 1);
       c.fillStyle = c.strokeStyle = PLAYER_COLORS[tw.seat]; c.beginPath(); c.arc(px(tw), H * FOOT, r, 0, TAU); c.globalAlpha = 0.12 * a; c.fill(); c.globalAlpha = 0.7 * a; c.stroke();
     }
     c.restore();
@@ -255,35 +276,59 @@ export class SandcastleGuard {
       c.globalAlpha = 1;
       if (k.scoop) heap(c, x + (k.down ? H * 0.09 : 0), H * (k.down ? 0.98 : 0.8), H * 0.035);
     }
+    for (const k of [...this.turrets, this.gate]) if (k.grew < SHOW) this._number(c, W, H, k);
     this.fx?.draw(c);
   }
-  /* the shared castle: the moat, one long wall, the gatehouse, and a turret of stepped blocks for each child, the next block rising as they dig */
+  /* the shared castle: the moat, one long wall, the main castle, and a turret of stepped blocks for each child, the next level rising as they dig */
   _castle(c, W, H){
-    const shake = (k) => k.shook ? Math.sin(this.t * 40) * H * 0.003 : 0;
-    const m = Math.ceil(H * 0.09), put = (k, key, w, h, paint, make = outlined, foot = H) => {
-      const im = make(key, w + m * 2, h, (a) => { a.translate(w / 2 + m, h); paint(a); });
-      if (im) c.drawImage(im, k.x * W - w / 2 - m + shake(k), foot - h);
+    const shake = (k) => k.shook ? Math.sin(this.t * 40) * H * 0.003 : 0, m = Math.ceil(H * 0.09);
+    /* a kept picture of paint, its foot at `foot`; a level gained stretches it for a moment */
+    const put = (k, key, w, h, paint, make = outlined, foot = H) => {
+      const im = make(key, w + m * 2, h, (a) => { a.translate(w / 2 + m, h); paint(a); }); if (!im) return;
+      const hop = 1 + 0.16 * Math.sin(k.grew * 14) * Math.max(0, 1 - k.grew * 1.6);
+      c.drawImage(im, k.x * W - (w / 2 + m) * (2 - hop) + shake(k), foot - h * hop, (w + m * 2) * (2 - hop), h * hop);
+    };
+    /* one tower: rays and a glow of gold behind it when it has just gained a level, and a flash of gold over it */
+    const tower = (k, key, w, h, paint, between) => {
+      const e = k.grew / SHOW, a = c.globalAlpha;
+      if (e < 1){
+        rays(c, k.x * W, (this.topOf(k) + 0.04) * H, H * (k.gate ? 0.42 : 0.24) * Math.min(1, e * 6), this.t * 0.8, 1 - e);
+        c.globalAlpha = a * (1 - e); put(k, key + '|gold', w, h, paint, glowing('ui.gold', H));
+      }
+      c.globalAlpha = a; between?.(); put(k, key, w, h, paint);
+      const flash = Math.max(0, 1 - e * 1.5) * (0.6 + 0.4 * Math.cos(k.grew * 22));
+      if (flash > 0.02){ c.globalAlpha = a * flash; put(k, key + '|flash', w, h, paint, tinted('ui.gold')); c.globalAlpha = a; }
     };
     moat(c, W, H);
     const wall = outlined('wall', W, Math.ceil(H * 0.2), (a) => block(a, W / 2, H * 0.2, W * 1.02, H * (1 - WALL), Math.round(W / H * 14), H));
     if (wall) c.drawImage(wall, 0, H - wall.height);
-    const g = this.gate;
-    put(g, 'gate' + g.blocks, H * 0.34, H * 0.4, (a) => { block(a, 0, 0, H * 0.34, H * (1 - WALL + 0.05 + 0.02 * g.blocks) - H * 0.018, 6, H); door(a, 0, 0, H * 0.1, H * 0.12); });
-    if (g.sand) heap(c, g.x * W + H * 0.09, this.topOf(g) * H + H * 0.004, H * (0.02 + 0.03 * g.sand / MEND));
-    flag(c, g.x * W + shake(g), this.topOf(g) * H, H, color('summer.flag'));
+    const g = this.gate, gw = H * (0.2 + 0.014 * g.level), gt = this.topOf(g);
+    tower(g, 'gate' + g.level, gw, H * 0.42, (a) => {
+      block(a, 0, 0, gw, H * (1 - gt - 0.018), 5 + (g.level >> 2), H); door(a, 0, 0, H * 0.1, H * 0.12);
+      for (const [from, y] of [[4, 0.18], [8, 0.25]]) if (g.level >= from) for (const x of [-0.07, 0.07]) door(a, H * x, -H * y, H * 0.022, H * 0.036);
+    });
+    flag(c, g.x * W + shake(g), gt * H, H * (0.8 + 0.05 * g.level), color(g.level === FULL ? 'ui.gold' : 'summer.flag'));
     for (const tw of this.turrets){
-      const { blocks } = tw, rise = tw.sand && lerp(0.014, STEP, tw.sand / COST[blocks]) * H, top = this.topOf(tw) * H, wide = (l) => H * (0.235 - l * 0.026);
+      const { level } = tw, foot = H * (0.2 + 0.007 * level), wide = (l) => foot - H * (0.03 + 0.024 * l), next = level >> 1, teeth = (l) => l > 2 ? 3 : 4;
+      const rise = tw.sand && lerp(0.012, STEP, tw.sand / COST[level]) * H, top = this.topOf(tw) * H, w = H * 0.27, h = H * 0.42;
       const paint = (a) => {
-        block(a, 0, 0, H * 0.27, H * (1 - FOOT), 5, H);
-        for (let l = 0; l <= blocks; l++) block(a, 0, -H * (1 - FOOT + STEP * l), wide(l), H * STEP, l > 2 ? 3 : 4, H);
-        if (blocks) door(a, 0, -H * (1 - FOOT + STEP + 0.009), H * 0.02, H * 0.032);
+        block(a, 0, 0, foot, H * (1 - FOOT), 5, H);
+        for (let l = 0; l * 2 < level; l++) block(a, 0, -H * (1 - FOOT + STEP * 2 * l), wide(l), H * STEP * Math.min(2, level - l * 2), teeth(l), H);
+        for (const [from, l] of [[6, 2], [10, 4]]) if (level >= from) door(a, 0, -H * (1 - FOOT + STEP * 2 * l + 0.009), H * 0.02, H * 0.032);
       };
       /* rolling: a glow in the child's colour round their turret, brighter the faster they roll */
-      if (tw.glow > 0.02){ c.globalAlpha = tw.glow * (0.85 + 0.15 * Math.sin(this.t * 12)); put(tw, `glow${blocks}|${tw.seat}`, H * 0.27, H * 0.42, paint, (key, w, h, p) => glowing(key, w, h, p, PLAYER_COLORS[tw.seat], H)); c.globalAlpha = 1; }
-      if (rise) put(tw, `rise${blocks}|${tw.sand}`, wide(blocks + 1), Math.ceil(H * 0.08), (a) => block(a, 0, 0, wide(blocks + 1), rise, blocks > 1 ? 3 : 4, H), outlined, top + H * 0.018);      /* (the next block, coming up behind the top one's teeth) */
-      put(tw, 'turret' + blocks, H * 0.27, H * 0.42, paint);
-      flag(c, tw.x * W + shake(tw), top - rise, H, PLAYER_COLORS[tw.seat]);
+      if (tw.glow > 0.02){ c.globalAlpha = tw.glow * (0.85 + 0.15 * Math.sin(this.t * 12)); put(tw, `turret${level}|glow${tw.seat}`, w, h, paint, glowing(PLAYER_COLORS[tw.seat], H)); c.globalAlpha = 1; }
+      tower(tw, 'turret' + level, w, h, paint, () => {                       /* (the next level comes up behind the top one's teeth) */
+        if (rise) put(tw, `rise${level}|${tw.sand}`, wide(next), Math.ceil(H * 0.05), (a) => block(a, 0, 0, wide(next), rise, teeth(next), H), outlined, top + H * 0.018);
+      });
+      flag(c, tw.x * W + shake(tw), top - rise, H * (0.7 + 0.05 * level), level === FULL ? color('ui.gold') : PLAYER_COLORS[tw.seat]);
     }
+  }
+  /* the level just gained, stamped over the tower and floating up */
+  _number(c, W, H, k){
+    const e = k.grew / SHOW, y = this.topOf(k) - 0.09 - 0.05 * e;
+    if (k.gate && k.best) return;                                          /* (the big words say it) */
+    c.save(); c.globalAlpha = clamp((1 - e) * 3, 0, 1); c.translate((k.x - 0.5) * W, 0); lettering(c, W, H, k.grew, String(k.level), y * H, 0.42); c.restore();
   }
   _drawCrab(c, W, H, k){
     const s = CRABS[k.kind].h * H * (k.mood === 'walk' ? clamp(0.3 + k.age * 1.4, 0, 1) : 1), hop = k.mood === 'dance' ? Math.abs(Math.sin(k.step * 0.7)) * s * 0.35 : 0, x = k.x * W, y = k.y * H - hop - (k.mood === 'sit' ? s * 0.3 : 0);
@@ -357,8 +402,16 @@ const outlined = (key, w, h, paint) => sprite(`sandcastle-guard|${key}|${w}x${h}
   g.shadowColor = alpha('earth.clay', 0.9);
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]){ g.shadowOffsetX = dx * e; g.shadowOffsetY = dy * e; g.drawImage(art, 0, 0); }
 });
-/* ...and with a soft glow of a colour round it instead */
-const glowing = (key, w, h, paint, col, H) => sprite(`sandcastle-guard|${key}|${w}x${h}`, w, h, (g) => { g.shadowColor = g.fillStyle = col; g.shadowBlur = H * 0.075; for (let k = 0; k < 6; k++) paint(g); });
+/* ...with a soft glow of a colour round it instead, or all in one colour */
+const col = (name) => name.includes('.') ? color(name) : name;
+const glowing = (name, H) => (key, w, h, paint) => sprite(`sandcastle-guard|${key}|${w}x${h}`, w, h, (g) => { g.shadowColor = col(name); g.shadowBlur = H * 0.075; for (let k = 0; k < 3; k++){ g.save(); paint(g); g.restore(); } });
+const tinted = (name) => (key, w, h, paint) => sprite(`sandcastle-guard|${key}|${w}x${h}`, w, h, (g) => { g.save(); paint(g); g.restore(); g.globalCompositeOperation = 'source-in'; g.fillStyle = col(name); g.fillRect(0, 0, w, h); });
+/* turning rays of gold light round (x, y) */
+function rays(c, x, y, r, turn, a){
+  c.save(); c.globalAlpha *= a * 0.7; c.translate(x, y); c.rotate(turn); c.fillStyle = color('ui.gold');
+  for (let k = 0; k < 12; k++){ c.rotate(TAU / 12); c.beginPath(); c.moveTo(0, 0); c.lineTo(r, -r * 0.1); c.lineTo(r, r * 0.1); c.fill(); }
+  c.restore();
+}
 /* a block of bucket-packed sand standing on (x, foot): a little wider at its foot, a square toothed top, shade down its right side */
 function block(c, x, foot, w, h, teeth, H){
   const l = x - w / 2, r = x + w / 2, top = foot - h, tuck = Math.min(w * 0.03, H * 0.008), n = teeth * 2 - 1, tw = (w - tuck * 2) / n;

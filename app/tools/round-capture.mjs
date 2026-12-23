@@ -67,7 +67,7 @@ for (let g = 0; g < 40000; g++){
   await pump(2);
   const S = await p.evaluate(() => {
     const r = window.__round(), md = window.__mode(), sc = window.__scene && window.__scene(), s = window.__start && window.__start();
-    if ((!s || !s.went) || md === 'results') window.__ptm.live(1 / 30);
+    if ((s && !s.went) || md === 'results') window.__ptm.live(1 / 30);
     const gm = window.__game();
     return { starting: !!(s && !s.went), t: r ? r.t : -1, md, over: !!(r && r.over), stage: r && r.stage ? String(r.stage.kind || '') + (r.stage.i != null ? r.stage.i : '') : '', secs: gm ? gm.secs : null };
   });
