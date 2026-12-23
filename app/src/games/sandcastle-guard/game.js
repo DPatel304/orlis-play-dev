@@ -17,7 +17,8 @@ import {
 
 /* ---------- all of it in numbers ---------- */
 export const CHEER = 6;                                 /* seconds the crabs dance on the castle before the results */
-export const WAVE = { secs: 60, first: 6, rush: 42 };   /* a wave a minute: crabs come for `rush` seconds, then a breather */
+export const WAVE = { secs: 60, first: 6, rush: 42, end: 56 };   /* a wave a minute: crabs come for `rush` seconds, then a breather, and from `end` the sea comes up the beach */
+export const TIDE = { secs: 5.5, far: 0.44, dry: 3 };    /* that takes `secs`, it reaches this much farther down the beach (share of H), and the sand is dry again `dry` seconds later */
 /* the first waves: seconds between crabs for one child, and which crabs, in turn (s small, m middle, b big). The last one comes again and again after that, its crabs TOUGHER times as hard to pop and to shake off each time */
 export const WAVES = [
   { every: 6, crabs: 's' },
@@ -72,7 +73,7 @@ export class SandcastleGuard {
     this.duck = new DuckWatch();
     this.crabs = [];                                                       /* { kind, from, x, y, hp, to, lane (beside its goal, so two waiting don't stand on each other), mood: 'walk' | 'sit' | 'off' | 'dig' | 'dance', age, step } */
     this.shots = [];                                                     /* { x, y, to, seat } */
-    this.wave = 0; this.nextCrab = WAVE.first; this.sent = 0; this.turn = 0; this.sat = null; this.freed = false;   /* (sat: when a crab last sat down, until one has been shaken off) */
+    this.wave = 0; this.nextCrab = WAVE.first; this.sent = 0; this.turn = 0; this.sat = null; this.freed = false; this.ended = -1; this.tide = 99;   /* (sat: when a crab last sat down, until one has been shaken off; ended: the last wave got through; tide: seconds since the sea came up) */
     this.moment = new MomentSlot();
     this.rand = rng(1 + Math.floor(Math.random() * 1e6)); this.fx = null;
   }
@@ -105,11 +106,11 @@ export class SandcastleGuard {
   sitters(k){ return this.crabs.filter(c => c.mood === 'sit' && c.to === k); }
 
   step(dt, W, H){
-    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.moment.step(dt); this._twinkle(dt, W, H);
+    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.moment.step(dt); this._twinkle(dt, W, H); this.tide += dt;
     for (const k of [...this.turrets, this.gate]){ k.grew += dt; k.shook = Math.max(0, k.shook - dt); }
     this._join(dt); this._bodies(dt, W, H);
     if (this.phase === 'play'){
-      this._waves();
+      this._waves(W, H);
       this._shoot(dt);
     } else if ((this.endT += dt) >= CHEER) this.over = true;
     this._fly(dt, W, H);
@@ -175,9 +176,17 @@ export class SandcastleGuard {
   }
 
   /* ---------- the crabs ---------- */
-  _waves(){
+  /* a wave got through: a cheer, everyone dances, and the sea smooths the beach for the next one */
+  _waveDone(w, W, H){
+    this.ended = w; this.tide = 0; sfx.cheer?.(); sfx.splash?.();
+    for (const x of [0.3, 0.7]) this.fx.confetti(W * x, H * 0.5, 30, 1.2);
+  }
+  /* how far down the beach the sea has come */
+  get tideAt(){ return this.tide < TIDE.secs ? TIDE.far * Math.sin(Math.PI * this.tide / TIDE.secs) ** 1.5 : 0; }
+  _waves(W, H){
     const w = Math.floor(this.t / WAVE.secs), into = this.t - w * WAVE.secs, plan = WAVES[Math.min(w, WAVES.length - 1)], king = (w + 1) % KING === 0;
     if (w !== this.wave){ this.wave = w; this.sent = 0; this.nextCrab = w * WAVE.secs + 2; this.moment.say(king ? 'The Crab King!' : `Wave ${w + 1}!`, { warn: king }); if (!king) sfx.drum?.(); }
+    if (into >= WAVE.end && this.ended !== w) this._waveDone(w, W, H);
     if (into > WAVE.rush || this.t < this.nextCrab) return;
     this.nextCrab = this.t + plan.every / (w ? CROWD[this.n - 1] : 1) * (0.8 + 0.4 * this.rand());
     this.spawn(king && !this.sent ? 'k' : plan.crabs[this.sent % plan.crabs.length]); this.sent++;
@@ -190,7 +199,7 @@ export class SandcastleGuard {
   }
   _crab(c, dt, W, H){
     const { secs, sit } = CRABS[c.kind];
-    c.age += dt; c.step += dt * 8; c.bump = Math.max(0, c.bump - dt * 5);
+    c.age += dt; c.step += dt * 8; c.clean = Math.max(c.clean || SHORE, SEA + this.tideAt);      /* (no footprints where the sea has been) */ c.bump = Math.max(0, c.bump - dt * 5);
     if (c.mood === 'dig'){
       if (c.fall > 0){ const u = Math.min(1, dt / c.fall); c.x += (c.land.x - c.x) * u; c.y += (c.land.y - c.y) * u; c.fall -= dt; c.age = 0; }
       else if (c.age < DIG.secs && Math.floor(c.age * 8) !== Math.floor((c.age - dt) * 8)) this.fx.dust(c.x * W, (c.y + CRABS[c.kind].h * 0.4) * H, Math.floor(c.age * 8) % 2 ? 1 : -1, 'earth.sand', 3);
@@ -266,7 +275,7 @@ export class SandcastleGuard {
     const { t } = this, px = (k) => k.x * W;
     const ground = sprite(`sandcastle-guard|beach|${W}x${H}`, W, H, (g) => beach(g, W, H));
     if (ground) c.drawImage(ground, 0, 0); else { c.fillStyle = color('summer.sand'); c.fillRect(0, 0, W, H); }
-    sea(c, W, H, t);
+    wetSand(c, W, H, t, this.tide); sea(c, W, H, t, this.tideAt);
     /* a turret that has just grown shows how far it can shoot now, for a moment */
     c.save(); c.beginPath(); c.rect(0, H * (SEA + 0.02), W, H * (EDGE - SEA - 0.02)); c.clip(); c.lineWidth = H * 0.005; c.setLineDash([H * 0.017, H * 0.013]);
     for (const tw of this.turrets) if (tw.grew < 2.5){
@@ -282,7 +291,7 @@ export class SandcastleGuard {
     c.strokeStyle = color('summer.door'); c.lineWidth = H * 0.003;
     for (const b of this.shots){ c.beginPath(); c.arc(b.x * W, b.y * H, H * 0.012, 0, TAU); damp(c); c.stroke(); }
     for (const tw of this.turrets){
-      const i = tw.seat, k = this.kids[i], move = this.phase === 'lost' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.wiggle ? 'wiggle' : k.roll ? 'scrub' : 'stand', x = px(tw);
+      const i = tw.seat, k = this.kids[i], move = this.phase === 'lost' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.wiggle ? 'wiggle' : k.roll ? 'scrub' : this.tide < 3 ? 'dance' : 'stand', x = px(tw);
       c.globalAlpha = pose.players[i]?.present ? 1 : 0.45;
       body(c, x, H * 0.985, H * 0.142, crew.lookOf(i), t, move);
       c.globalAlpha = 1;
@@ -389,20 +398,27 @@ function beach(c, W, H){
   tiles(c, 'sand-top', W, 0, H, H * 0.39);
   c.fillStyle = alpha('earth.snow', 0.28); c.fillRect(0, 0, W, H);
   shore(c, W, H, 0.043, 0.013); c.fillStyle = alpha('summer.sandWet', 0.55); c.fill();
-  drawPic(c, 'towel-top', W * 0.035, H * 0.36, H * 0.15, { rot: -0.2 }); drawPic(c, 'umbrella-top', W * 0.965, H * 0.4, H * 0.19);
   drawPic(c, 'starfish', W * 0.94, H * 0.2, H * 0.045, { rot: 0.4 });
   /* a border of shells along the wall, a starfish among every few */
   const wet = c.createLinearGradient(0, H * 0.79, 0, H * WALL); wet.addColorStop(0, alpha('earth.clay', 0)); wet.addColorStop(1, alpha('earth.clay', 0.45)); c.fillStyle = wet; c.fillRect(0, H * 0.79, W, H * 0.09);
   for (let n = 0, x = H * 0.04; x < W; x += H * 0.075, n++) drawPic(c, n % 4 === 2 ? 'starfish' : 'shell', x, H * (0.808 + 0.004 * Math.sin(n * 2)), H * 0.05, { rot: Math.sin(n * 5) * 0.35 });
 }
-function sea(c, W, H, t){
-  shore(c, W, H, 0.011, 0.008, t); c.fillStyle = color('summer.foam'); c.fill();
-  c.save(); shore(c, W, H, 0, 0.008, t); c.clip(); c.fillStyle = color('beach.sea'); c.fillRect(0, 0, W, H * 0.13); tiles(c, 'sea-top', W, 0, H * 0.13, H * 0.28, t * H * 0.01); c.restore();
+/* the sand the sea has just left, wet for a while */
+function wetSand(c, W, H, t, tide){
+  if (tide < TIDE.secs / 2 || tide > TIDE.secs + TIDE.dry) return;
+  shore(c, W, H, TIDE.far, 0.008, t); c.fillStyle = alpha('earth.clay', 0.22 * clamp((TIDE.secs + TIDE.dry - tide) / TIDE.dry, 0, 1)); c.fill();
+}
+/* the sea, `at` farther down the beach than usual, and the towel and the umbrella, bobbing when it gets to them */
+function sea(c, W, H, t, at){
+  const end = H * (SEA + 0.03 + at), bob = clamp(at * 8 - 1.6, 0, 1) * Math.sin(t * 4);
+  shore(c, W, H, at + 0.011, 0.008, t); c.fillStyle = color('summer.foam'); c.fill();
+  c.save(); shore(c, W, H, at, 0.008, t); c.clip(); c.fillStyle = color('beach.sea'); c.fillRect(0, 0, W, end); tiles(c, 'sea-top', W, 0, end, H * 0.28, t * H * 0.01); c.restore();
+  drawPic(c, 'towel-top', W * 0.035, H * (0.36 + 0.006 * bob), H * 0.15, { rot: -0.2 + 0.08 * bob }); drawPic(c, 'umbrella-top', W * 0.965, H * (0.4 - 0.006 * bob), H * 0.19, { rot: 0.1 * bob });
 }
 /* a crab's footprints, from the sea to where it is */
 function prints(c, W, H, k){
   c.fillStyle = alpha('earth.clay', 0.3); const s = CRABS[k.kind].h;
-  for (let y = SHORE + 0.02, i = 0; y < k.y - s * 0.4; y += 0.022, i++) for (const d of [-1, 1]){
+  for (let y = SHORE + 0.02, i = 0; y < k.y - s * 0.4; y += 0.022, i++) if (y > k.clean) for (const d of [-1, 1]){
     c.beginPath(); c.ellipse(W * lerp(k.from, k.x, (y - SHORE) / (k.y - SHORE)) + d * s * H * 0.26, H * (y + (i % 2 ? 0.004 : 0)), H * 0.0045, H * 0.0035, 0, 0, TAU); c.fill();
   }
 }

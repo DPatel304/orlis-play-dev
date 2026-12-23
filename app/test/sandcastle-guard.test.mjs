@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, AWAY, DIG, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
+import game, { CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, AWAY, DIG, TIDE, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SEATS = [0, 1, 2, 3];
@@ -143,4 +143,11 @@ test('a crab with enough sand digs itself in where it stands, one wiggled off tu
   g._bury(a, 0, W, H); g._bury(b, 0, W, H); run(g, DIG.fall + 0.1);
   assert.equal(a.y, at); assert.ok(b.y > 0.7 && Math.abs(b.x - g.turrets[0].x) > 0.05); assert.equal(g.home, 2);
   run(g, DIG.gone); assert.equal(g.crabs.length, 0);
+});
+
+test('a wave got through is cheered once, the sea comes up and goes back before the next crabs, and hurts nobody', () => {
+  const g = start(0); let cheers = 0; const done = g._waveDone.bind(g); g._waveDone = (...a) => { cheers++; done(...a); }; g.t = WAVE.end - 1; g.nextCrab = 1e9;
+  const c = g.spawn('b'); c.y = 0.3; run(g, 0.5); assert.equal(g.tideAt, 0); run(g, TIDE.secs / 2 + 0.5);
+  assert.equal(cheers, 1); assert.ok(g.tideAt > TIDE.far * 0.9); assert.equal(c.mood, 'walk'); assert.ok(c.clean > c.y);
+  run(g, TIDE.secs / 2 + 0.2); assert.equal(g.tideAt, 0); assert.equal(cheers, 1); assert.equal(g.wave, 1);
 });

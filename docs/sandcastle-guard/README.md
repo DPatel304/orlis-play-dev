@@ -39,6 +39,9 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
 | 5, 10, 15... | The Crab King first, going for the castle, and his crabs | |
 | 6 and on | As wave 5, each wave 1.6 times as hard to pop and to shake off as the one before | |
 
+**The end of a wave** (the owner, 2026-12-23: "yes please"): four seconds before the next one there is a cheer, every child dances unless they are busy, and the sea runs up the beach, smooths the footprints away and leaves the sand
+wet for a moment. The towel and the umbrella float. Crabs still on the beach walk on, so it changes nothing about how hard the game is.
+
 ## Balance (the playtest rig)
 Simulated families on their first tries: mostly digging, some rolling, gazing about, and noticing a crab on the turret late or not at all. 40 rounds each; and 8 each of simulated
 families who play very well (`--practised`).
