@@ -223,7 +223,7 @@ const PROBES = {
         const g = ctx.inst;
         for (const b of g.blocks){
           if (b.held != null){ const t = (holdT.get(b) || 0) + dt; holdT.set(b, t); if (t > longestHold){ longestHold = t; longKind = b.kind; } if (t > 25 && t - dt <= 25) tooLong++; } else holdT.delete(b);
-          const air = b.held == null && b.state !== 'rest' && !b.fade;
+          const air = b.held == null && b.state !== 'rest';
           if (air){ const t = (airT.get(b) || 0) + dt; airT.set(b, t); if (t > 20 && t - dt <= 20) airLong++; } else airT.delete(b);
         }
         maxHeld = Math.max(maxHeld, g.blocks.filter(b => b.held != null).length);
@@ -231,7 +231,7 @@ const PROBES = {
       finish(){
         const g = ctx.inst, y = g.yard;
         return { blocksPlaced: g.stacked, placedPerPlayer: g.score.slice(0, ctx.world.persons.length).join('/'), tallestBlocks: g.peak, tallestAtEnd: y.tallest(),
-          blocksOnGroundAtEnd: y.blocks.length, neverTaken: y.blocks.filter(b => !b.used && !b.fade).length, carriedAtOnce: maxHeld,
+          blocksOnGroundAtEnd: y.blocks.length, neverTaken: y.blocks.filter(b => !b.used).length, carriedAtOnce: maxHeld,
           longestHoldSecs: r2(longestHold), longestHoldKind: longKind, heldOver25s: tooLong, inAirOver20s: airLong, stuckHeldAtEnd: g.blocks.filter(b => b.held != null).length, summary: g.summary() };
       }
     };
