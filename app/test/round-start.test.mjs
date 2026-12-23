@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { StartRun, START, SIZE, timesFor, howOf, goalOf, linesOf, stepAt, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld, drawCover } from '../src/games/round-start.js';
+import { StartRun, START, SIZE, timesFor, howOf, linesOf, stepAt, Opening, armsBigger, ARM_GAIN, rowXs, drawStartOver, drawStartWorld, drawCover } from '../src/games/round-start.js';
 import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
 import leafPile from '../src/games/leaf-pile/game.js';
@@ -67,7 +67,7 @@ test('the game\'s clock does not advance before GO, and nobody can score: the sh
   /* and in main.js the game is only stepped in the branch where the start is over: How to play, Ready and Set only keep its world drifting */
   const loop = main.slice(main.indexOf('if (start && !start.done){ if (start.step(dt)) beginPlay(); }'), main.indexOf('if (mode === \'outro\' && inst && inst.outro'));
   assert.ok(loop.indexOf('else if (start && !start.went)') > 0 && loop.indexOf('else if (start && !start.went)') < loop.indexOf('inst.step(dt, W, H)'), 'the game\'s step comes after the branch that holds it');
-  assert.match(loop, /start\.hw = howNow\(\);[\s\S]{0,400}?try \{ inst\.startStep && inst\.startStep\(dt, W, H\)/);
+  assert.match(loop, /start\.hw = howOf\(inst\);[\s\S]{0,400}?try \{ inst\.startStep && inst\.startStep\(dt, W, H\)/);
   assert.ok(!/roundLeft -= dt/.test(loop.slice(0, loop.indexOf('else if (start && !start.went)'))), 'the round clock cannot run before it');
 });
 
@@ -225,15 +225,15 @@ test('the blur and the veil come in over the start and clear fast on GO; the nam
   run.step(START.goShown + START.goLift + 0.1); assert.ok(run.done);
 });
 
-test('How to play (0095, layout C; 0194) draws the game\'s name, the line, how you win and the children small along the bottom, with no child\'s name; rowXs centres them', () => {
+test('How to play (0095, layout C; 0194) draws the game\'s name, the line and the children small along the bottom, with no child\'s name; rowXs centres them', () => {
   const run = new StartRun({ how: true, sound: recorder() }); run.step(3);
   const { c, t } = words();
   const kids = [0, 1, 2].map(i => ({ seat: i, name: ['Maya', 'Leo', 'Ava'][i], look: null, lm: null }));
   kids.forEach((k, i) => run.arrive(k.seat, i));
   drawStartWorld(c, W, H, run, { backdrop: null, kids });
-  drawStartOver(c, W, H, run, { name: 'Pop Party', players: '1–4 players', how: { move: null, text: 'Pop the balloons!', goal: 'Most points wins!' }, kids });
+  drawStartOver(c, W, H, run, { name: 'Pop Party', players: '1–4 players', how: { move: null, text: 'Pop the balloons!', goal: 'Fastest wins!' }, kids });
   assert.ok(t.includes('Pop the balloons!'), 'the one plain line');
-  assert.ok(t.includes('Pop Party') && t.includes('1–4 players'), 'the game\'s name and how many play (0194, 0200)'); assert.ok(t.includes('Most points wins!'), 'how you win (0194)');
+  assert.ok(t.includes('Pop Party') && t.includes('1–4 players'), 'the game\'s name and how many play (0194, 0200)'); assert.ok(!t.includes('Fastest wins!'), 'no how-you-win line (0225)');
   for (const s of ['Maya', 'Leo', 'Ava']) assert.ok(!t.includes(s), 'not drawn: ' + s);
   const xs = rowXs(3); assert.deepEqual(xs.map(Math.round), [630, 960, 1290]);
   assert.equal(Math.round(rowXs(1)[0]), 960); assert.ok(rowXs(4).every(x => x > 100 && x < 1820));
@@ -318,23 +318,7 @@ test('main.js wiring (0117, 0194): every fresh round takes the backdrop (not aft
   const bd = readFileSync(new URL('../src/ui/backdrop.js', import.meta.url), 'utf8');
   assert.ok(!/fillText/.test(bd), 'no logo, no words of its own (0228)'); assert.match(bd, /tok\('--blue'/); assert.match(bd, /tok\('--violet'/);
   assert.ok(SIZE.cuboBase[0] - SIZE.cuboH[0] > SIZE.nameY + SIZE.nameS, 'the game\'s name sits above Cubo\'s head');
-  assert.ok(SIZE.goalY > SIZE.lineY[0] + SIZE.lineS[0] * 0.6 && SIZE.goalY + SIZE.goalS < SIZE.base - SIZE.avatar * 0.8, 'how you win sits between the line and the children');
 });
-
-test('how you win (0194): the game\'s own words, else one for the kind of round; none for a story or a passive game', () => {
-  assert.equal(howOf({ howTo: () => ({ move: 'reach', text: 'Hi', goal: 'Most apples wins!' }) }).goal, 'Most apples wins!');
-  assert.equal(howOf({ howTo: () => ({ move: 'reach', text: 'Hi' }) }).goal, undefined, 'the shell fills it in');
-  assert.equal(goalOf({ teamTotal: () => 0 }, { kids: 3 }), null, 'a team game says nothing (0200: redundant)');
-  assert.equal(goalOf({}, { kids: 3, lowerWins: true }), 'Fastest wins!');
-  assert.equal(goalOf({}, { kids: 3 }), 'Most points wins!');
-  assert.equal(goalOf({}, { kids: 1 }), 'Get as many points as you can!');
-  assert.equal(goalOf({ ending: () => 'story' }, { kids: 2 }), null);
-  assert.equal(goalOf({}, { kids: 2, passive: true }), null);
-  assert.equal(goalOf({ goal: 'Work together!' }, { kids: 2 }), 'Work together!');
-  assert.equal(goalOf({ goal: false }, { kids: 2 }), null);
-  assert.match(main, /function howNow\(\)\{\s*const h = howOf\(inst\);\s*if \(h\.goal === undefined\) h\.goal = goalOf\(inst,/);
-});
-
 
 test('a passive game, a story, shows How to play without avatars (no camera, nobody to copy)', () => {
   assert.match(main, /const seats = game\.passive \? \[\] : \[\.\.\.joined\]/);
