@@ -15,7 +15,7 @@ export const CAR = { w: 200, h: 118, pitch: 216 };
 export const ENG = { w: 330, h: 210, nose: 30 };   /* (nose: how far its lamp stands out past w) */
 export const KID = { h: 226, in: 42, duck: 38 };
 export const RAIL = 0.8;                                 /* the rail's height, a share of the picture */
-export const TRAIN_MAX = 1.46;                           /* the train's biggest scale; with more carriages it shrinks to keep room ahead (AHEAD) to see what is coming */
+export const TRAIN_MAX = 1.3;                            /* the train's biggest scale; with more carriages it shrinks to keep room ahead (AHEAD) to see what is coming */
 const AHEAD = 0.14, MARGIN = 30;
 /* what the train goes under: how far its foot is from its middle (in carriages), and the underside of its top above the rails */
 export const OVER = { low: { half: 0.56, under: 292 }, long: { half: 1.7, under: 292 }, bell: { half: 0.56, under: 470 } };
@@ -143,16 +143,21 @@ export function carriage(c, x, y, u, { rot = 0, wob = 0 } = {}){
 }
 
 /* ---------- what the train goes under ---------- a stone footbridge to duck under (low; long: a covered way), or an arch with a bell to ring (bell).
-   x: its middle; swing: the bell's swing (radians); gold: a glow behind the golden bell */
+   Its posts are drawn behind the train (posts), so they never hide a child; its top and the bell in front (over). x: its middle; swing: the bell's swing (radians); gold: a glow behind the golden bell */
 function stone(c, x, y, w, h){
   c.fillStyle = color('earth.path'); rr(c, x, y, w, h, 9); c.fill(); c.stroke();
   c.save(); c.strokeStyle = color('earth.bark'); c.lineWidth = 2; c.globalAlpha = 0.45; c.beginPath();
   for (let q = y + 32; q < y + h - 8; q += 32){ c.moveTo(x + 6, q); c.lineTo(x + w - 6, q); }
   c.stroke(); c.restore();
 }
+const at = (c, x, L) => { c.save(); c.translate(x, L.wy); c.scale(L.tu, L.tu); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = INK(); };
+export function posts(c, kind, x, L){
+  const { under, half } = OVER[kind];
+  at(c, x, L); for (const s of [-1, 1]) stone(c, s * half * CAR.pitch - 20, -under - 10, 40, under + 18); c.restore();
+}
 export function over(c, kind, x, L, { swing = 0, gold = false } = {}){
   const under = OVER[kind].under, half = OVER[kind].half * CAR.pitch;
-  c.save(); c.translate(x, L.wy); c.scale(L.tu, L.tu); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = INK();
+  at(c, x, L);
   if (kind === 'bell'){
     if (gold){ const g = c.createRadialGradient(0, 70 - under, 10, 0, 70 - under, 95); g.addColorStop(0, alpha('ui.gold', 0.8)); g.addColorStop(1, alpha('ui.gold', 0)); c.fillStyle = g; c.fillRect(-95, -25 - under, 190, 190); }
     c.save(); c.translate(0, 6 - under); c.rotate(swing);
@@ -160,7 +165,6 @@ export function over(c, kind, x, L, { swing = 0, gold = false } = {}){
     if (!drawPic(c, 'bell', 0, 68, 84)){ c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(0, 66, 34, Math.PI, 0); c.lineTo(42, 100); c.lineTo(-42, 100); c.closePath(); c.fill(); c.stroke(); }
     c.restore();
   }
-  for (const s of [-1, 1]) stone(c, s * half - 20, -under, 40, under + 20);
   stone(c, -half - 40, -under - 58, half * 2 + 80, 58);
   c.fillStyle = color('meadow.leaf'); rr(c, -half - 50, -under - 78, half * 2 + 100, 29, 14); c.fill(); c.stroke();
   c.restore();

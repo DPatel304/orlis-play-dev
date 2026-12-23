@@ -114,7 +114,7 @@ test('the mouse can play it: a sweep rolls, a click ducks', () => {
 test('the train fits the picture with room ahead, and only a child who stands meets a low bridge', () => {
   for (const [w, h] of [[1920, 1080], [1440, 1080]]) for (let n = 1; n <= 4; n++){
     const L = layout(w, h, n); assert.ok(L.slotX(n - 1) >= 0 && L.engineX + (ENG.w + ENG.nose) * L.tu <= w * 0.9);
-    assert.ok(L.wy - (OVER.bell.under + 78) * L.tu > 0, 'the arch is on the picture'); assert.ok(halfOf('long', L) > halfOf('low', L));
+    assert.ok(L.wy - (OVER.bell.under + 78) * L.tu > h * 0.13, 'the arch stays below the score faces'); assert.ok(halfOf('long', L) > halfOf('low', L));
     const head = (L.wy - L.rim) / L.tu + KID.h - KID.in; assert.ok(head > OVER.low.under + 20 && head < OVER.bell.under - 60);
   }
 });

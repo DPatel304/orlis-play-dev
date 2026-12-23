@@ -9,7 +9,7 @@
    THE MOVES are read by the existing detectors only: arm rolls (CrankWatch), a duck held (DuckWatch) and both arms up (ArmsUpWatch).
    With the MOUSE there are no body points: a quick sweep is a roll, a click is a duck and a reach for a moment. */
 import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, CrankWatch, DuckWatch, ArmsUpWatch, crew, body } from '../../../kit/index.js';
-import { scenery, engine, carriage, over, halfOf, bridge, cow, speedLines, layout, KID } from './art.js';
+import { scenery, engine, carriage, posts, over, halfOf, bridge, cow, speedLines, layout, KID } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
@@ -185,6 +185,7 @@ class MoveTrain {
     scenery(c, W, H, { t, d, reduced: this.reduced });
     bridge(c, W, H, this.seaK, d, t, L);
     if (!this.reduced) speedLines(c, W, t, this.steamK * 0.9, L);
+    for (const q of this.things) posts(c, q.kind, q.at - this.dist, L);
     this._riders().forEach((i, slot) => {
       const k = this.kids[i];
       if (this._here(i) && !this.hidePlayers){
