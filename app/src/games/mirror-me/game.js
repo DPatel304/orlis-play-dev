@@ -1,27 +1,27 @@
-/* Mirror Me (LABS, owner only until the owner has played it): a fairground mirror show. Players take turns as the leader. The leader's mirror lights up, they
-   strike any pose they like (a picture idea floats over their mirror in case they freeze), and at "Snap!" their pose jumps onto the podium as a cardboard
-   cut-out of their cube kid. Everyone else copies it in their own mirror, where the cut-out's outline glows gold as they match it. Every good copy pops a star,
-   the closest wears the crown, and the leader gets a star when anybody copied them. A miss squashes in a wobbly funhouse mirror with a honk and dizzy stars:
-   funny, never a telling-off, nothing lost. Cubo leads the first turn to show how, butts in once, and leads the finale with everyone copying at once. One child
-   alone copies Cubo, and every few turns leads while Cubo copies them.
+/* Mirror Me: an evening garden party where everyone copies a pose. Players take turns as the leader: the spotlight falls on them, they strike any pose they like,
+   and at "Snap!" it stands on the hill as a cardboard cut-out of their cube kid. Everyone else copies it where they stand, and the cut-out's outline round them
+   glows gold as they match it. The bulbs over the garden go out one by one as the time to copy runs down. Every good copy pops a star, the closest wears the crown,
+   and the leader gets a star when anybody copied them. A miss is a wobbly funhouse squash with a honk and dizzy stars: funny, never a telling-off, nothing lost.
+   Cubo leads the first turn to show how, butts in once, and leads the finale with everyone copying at once. One child alone copies Cubo, and every few turns
+   leads while Cubo copies them.
 
-   Whole body, camera only, no hand dots (noHands, 0110/0116): each child is Strike a Pose's chunky cube kid in their colour, posed by the camera. Only the
+   Whole body, camera only, no hand dots (noHands, 0110/0116): each child is the kit's chunky cube kid in their colour, posed by the camera. Only the
    DIRECTIONS of arms, legs and lean are used, never size or place, so a small child copies a grown-up as well as the other way round. The camera's picture is
    never shown or kept: the "snap" is the leader's angles, drawn as their cube kid.
 
-   The round (mirror-me-round.js): 1:30 (0115), nine 8 s turns then the finale (0079's short-round profile). Files: mirror-me-round.js (the plan, the pose,
-   the match, the timeline), mirror-me-art.js (the show, the mirrors, the cut-out). No song of its own (the Orlis music plays). */
+   The round (round.js): 1:30 (0115), nine 8 s turns then the finale (0079's short-round profile). Files: round.js (the plan, the pose, the match, the timeline),
+   art.js (the garden, the cut-out). No song of its own (the Orlis music plays). */
 import { color, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
 import { CubeKid } from '../../../kit/index.js';
 const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
 import { ROUND, POSE, SETTLE, SURPRISES, IDEAS, planRound, timeline, poseFrom, cuboPose, fullPose, matchPose, nextLeader } from './round.js';
-import { layout, stage, podium, mirror, reflection, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, flash, notes, idea, sparkle, coverArt } from './art.js';
+import { layout, garden, bulbs, spotlight, shade, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, flash, notes, sparkle, coverArt } from './art.js';
 
-/* the feel: how long the funhouse squash, the dizzy stars and the crown last after a turn is judged (s); how long a child the camera loses keeps their mirror */
+/* the feel: how long the funhouse squash, the dizzy stars and the crown last after a turn is judged (s); how long a child the camera loses keeps their place */
 export const SQUASH = 1.0, DIZZY = 1.1, CROWN = 1.6, FLASH = 0.45, LANE_GRACE = 2;
 const SAY = {
-  'your-turn': 'Your turn!', 'golden-mirror': 'Golden mirror!', 'cubo-butts-in': 'Cubo jumps in!', 'wobbly-mirrors': 'Wobbly mirrors!',
-  'golden-mirrors': 'Golden mirrors!', 'cubo-copies-too': 'Cubo copies too!', 'all-together': 'All together!'
+  'your-turn': 'Your turn!', 'golden-mirror': 'Golden pose!', 'cubo-butts-in': 'Cubo jumps in!', 'wobbly-mirrors': 'All wobbly!',
+  'golden-mirrors': 'Golden poses!', 'cubo-copies-too': 'Cubo copies too!', 'all-together': 'All together!'
 };
 
 export default {
@@ -55,6 +55,7 @@ class MirrorMe {
     this.steps = [];               /* the turns as played */
     this.si = -1; this.cur = null; this.lastLeader = -1;
     this.target = null; this.cut = null; this.ghosts = new Map(); this.prevCut = null; this.prevCutT = 0;
+    this.spot = null;              /* the spotlight, gliding to whoever's pose it is */
     this.flashT = 0; this.cuboCopy = 0; this.topple = 0;
     this.gallery = [];             /* the poses the children made: { pose, col } */
     this.surprises = SURPRISES.map(s => ({ ...s, done: false }));
@@ -94,13 +95,21 @@ class MirrorMe {
     }
     this.flashT = Math.max(0, this.flashT - dt); this.prevCutT = Math.max(0, this.prevCutT - dt * 3);
     if (this.topple > 0) this.topple = Math.min(1, this.topple + dt * 2.5);
+    this._spot(dt);
     if (this.t >= ROUND && !this.over) this.over = true;
+  }
+  /* the spotlight: on the child making the pose (a child alone keeps it while Cubo copies them), else on the pose to copy */
+  _spot(dt){
+    const st = this.cur; if (!st) return;
+    const L = layout(this.W, this.H, this.lanes), m = (!st.snapped || L.solo) && L.places[this.laneOf[st.seat]];
+    const to = m ? { x: m.x, y: m.foot, r: m.torso * 1.75 } : { x: L.pod.x, y: L.pod.y, r: L.cutTorso * 1.75 }, k = Math.min(1, dt * 9);
+    if (!this.spot) this.spot = to; else for (const q in to) this.spot[q] += (to[q] - this.spot[q]) * k;
   }
   /* the How to play and Ready, Set: nothing moves but the pop-ups */
   startStep(dt){ this.j.step(dt); }
   holdStep(dt){ this.j.step(dt); }
 
-  /* each child's mirror, left to right as they stand (as Strike a Pose's lanes): a child the camera loses keeps theirs for LANE_GRACE seconds */
+  /* each child's place, left to right as they stand (as Strike a Pose's lanes): a child the camera loses keeps theirs for LANE_GRACE seconds */
   _lanes(){
     const xs = [];
     for (let i = 0; i < this.players; i++){
@@ -128,7 +137,7 @@ class MirrorMe {
     const st = { ...this.plans[this._present().length === 1 ? 1 : 0][k] };
     this.steps.push(st);
     this.si = k; this.cur = st;
-    if (this.cut || this.target){ this.prevCut = { cut: this.cut, target: this.target, col: this._cutCol }; this.prevCutT = 1; }
+    if (this.target){ this.prevCut = { cut: this.cut, target: this.target, col: this._cutCol }; this.prevCutT = 1; }
     this.target = null; this.cut = null; this.ghosts.clear(); this.cuboCopy = 0; this.topple = 0;
     for (let i = 0; i < MAX_PLAYERS; i++){ this.best[i] = null; this.live[i] = null; }
     st.snapped = false; st.judged = false; st.helped = false;
@@ -153,7 +162,7 @@ class MirrorMe {
     } else { p = cuboPose(st.pose); this._cutCol = color('fav.sky'); }
     this.target = p;
     const L = layout(this.W, this.H, this.lanes);
-    this.cut = bakeCutout(p, L.cutTorso, this._cutCol); this._cutTorso = L.cutTorso;
+    this.cut = bakeCutout(p, L.cutTorso, this._cutCol, st.golden ? 'ui.gold' : 'earth.snow'); this._cutTorso = L.cutTorso;
     this.flashT = FLASH; this.snapAt = this.t;
     sfx.pop?.(0.7); if (!st.finale) sfx.twinkle?.();
     this.say = { icon: 'acrobat', text: st.cuboCopies && this._present().length === 1 ? 'Cubo copies you!' : 'Copy the pose!', t: 0 };
@@ -164,13 +173,13 @@ class MirrorMe {
     let fits = 0, top = null;
     for (const i of copiers){
       const m = this.best[i] || this.live[i]; this.live[i] = null;
-      const mm = L.mirrors[this.laneOf[i]];
+      const mm = L.places[this.laneOf[i]];
       if (!m || m.overall == null || !mm) continue;
       if (m.fit){
         fits++;
         const pts = st.golden ? 2 : 1;
         this.score[i] += pts;
-        this.j.score(mm.x, mm.top + mm.h * 0.2, pts, { color: PLAYER_COLORS[i], level: m.perfect || st.golden ? 2 : 1 });
+        this.j.score(mm.x, mm.top - 10 * L.u, pts, { color: PLAYER_COLORS[i], level: m.perfect || st.golden ? 2 : 1 });
         this.j.burst(mm.x, mm.foot - mm.torso * 1.6, PLAYER_COLORS[i], m.perfect ? 22 : 14, m.perfect ? 1.2 : 0.9);
         if (st.golden) this.j.burst(mm.x, mm.foot - mm.torso * 1.6, color('ui.gold'), 16, 1);
         if (!top || m.overall > top.m.overall) top = { i, m };
@@ -181,8 +190,8 @@ class MirrorMe {
        gave the idea, earns no star for it (the playtest, 2026-12-16) */
     if (st.seat >= 0 && !st.helped && (fits || st.cuboCopies)){
       this.score[st.seat] += 1;
-      const lm = L.mirrors[this.laneOf[st.seat]];
-      if (lm){ this.j.score(lm.x, lm.top - 10 * L.u, 1, { color: PLAYER_COLORS[st.seat], level: 1 }); this.j.burst(lm.x, lm.top + lm.h * 0.3, color('ui.gold'), 12, 0.8); }
+      const lm = L.places[this.laneOf[st.seat]];
+      if (lm){ this.j.score(lm.x, lm.top - 10 * L.u, 1, { color: PLAYER_COLORS[st.seat], level: 1 }); this.j.burst(lm.x, lm.foot - lm.torso * 1.6, color('ui.gold'), 12, 0.8); }
     }
     if (st.cuboCopies && st.k === 8 && this.players > 1) this.topple = 0.01;
     if (fits) (st.golden ? sfx.gold : sfx.combo || sfx.gold)?.(); else if (copiers.length) sfx.honk?.();
@@ -196,68 +205,54 @@ class MirrorMe {
 
   /* ------------------------------------------------------------------------------------------------ drawing */
   draw(c, W, H){
-    stage(c, W, H);
-    const L = layout(W, H, this.lanes), u = L.u, st = this.cur, t = this.t;
+    garden(c, W, H);
+    const L = layout(W, H, this.lanes), { u, pod } = L, st = this.cur, t = this.t;
+    const posing = st && !st.snapped, copying = st && st.snapped && !st.judged, cuboHere = st && st.cuboCopies;
+    bulbs(c, W, H, copying ? Math.max(0, (st.judge - t) / (st.judge - st.snap)) : 1);
+    if (this.spot && t < 87) spotlight(c, this.spot.x, this.spot.y, this.spot.r, u);
     const shook = this.j.applyShake(c);
-    const posing = st && !st.snapped, copying = st && st.snapped && !st.judged;
-    const left = copying ? Math.max(0, Math.ceil((st.judge - t) / (st.judge - st.snap) * 5 - 1e-6)) : posing ? 5 : 0;
-    podium(c, L.pod, u, { lit: left, gold: st && st.finale, spot: !!st, floor: H * 0.88 });
-    /* on the podium: the last cut-out leaving, Cubo getting into his pose, or the new cut-out */
-    if (this.prevCut && this.prevCutT > 0 && this.prevCut.target){
-      drawCutout(c, this.prevCut.cut, this.prevCut.target, this._cutTorso || L.cutTorso, this.prevCut.col, L.pod.x, L.pod.y + 4 * u - (1 - this.prevCutT) * 60 * u, { alpha: this.prevCutT });
-    }
-    if (st && posing && st.leader === 'cubo'){
+    const card = (cut, target, col, o) => { shade(c, pod.x, pod.y, L.cutTorso); drawCutout(c, cut, target, this._cutTorso || L.cutTorso, col, pod.x, pod.y, o); };
+    const cubo = (ang, x, T) => { shade(c, x, pod.y, T); drawCutout(c, null, ang, T, color('fav.sky'), x, pod.y); };
+    /* the pose's place: the last cut-out leaving (for a child alone, Cubo relaxing out of it), Cubo getting into his pose, or the new cut-out */
+    const leaving = this.prevCutT > 0, rest = leaving && L.solo ? lerpPose(fullPose(STAND), fullPose(this.prevCut.target), this.prevCutT) : fullPose(STAND);
+    if (leaving && !L.solo) drawCutout(c, this.prevCut.cut, this.prevCut.target, this._cutTorso || L.cutTorso, this.prevCut.col, pod.x, pod.y - (1 - this.prevCutT) * 60 * u, { alpha: this.prevCutT });
+    if (posing && st.leader === 'cubo'){
       const k = Math.max(0, Math.min(1, (t - st.t0 - 0.6) / (POSE - 1.2)));
-      const ang = lerpPose(fullPose(STAND), fullPose(cuboPose(st.pose)), k * k * (3 - 2 * k));
-      drawCutout(c, null, ang, L.cutTorso, color('fav.sky'), L.pod.x, L.pod.y + 4 * u);
-    } else if (st && posing){
-      /* waiting for the leader: sparkles over the empty podium */
-      for (let q = 0; q < 5; q++){ const a = t * 1.6 + q / 5 * Math.PI * 2; sparkle(c, L.pod.x + Math.cos(a) * L.pod.r * 0.6, L.pod.y - 110 * u + Math.sin(a) * 50 * u, 16 * u, color('ui.gold', 'light')); }
-    }
-    if (this.target){
+      cubo(lerpPose(rest, fullPose(cuboPose(st.pose)), k * k * (3 - 2 * k)), pod.x, L.cutTorso);
+    } else if (posing && L.solo) cubo(rest, pod.x, L.cutTorso);
+    if (this.target && !(L.solo && cuboHere)){
       const pop = Math.min(1, (t - (this.snapAt ?? t)) / 0.3), gone = st && st.judged && st.finale && !this.plans[0][this.si + 1] ? Math.max(0, 1 - (t - st.judge) * 3) : 1;
-      if (gone > 0) drawCutout(c, this.cut, this.target, this._cutTorso || L.cutTorso, this._cutCol, L.pod.x, L.pod.y + 4 * u, { pop, alpha: gone });
+      if (gone > 0) card(this.cut, this.target, this._cutCol, { pop, alpha: gone });
+      if (st.golden && copying) for (let q = 0; q < 6; q++){ const a = t * 1.2 + q / 6 * Math.PI * 2, T = L.cutTorso; sparkle(c, pod.x + Math.cos(a) * T * 2, pod.y - T * 1.7 + Math.sin(a) * T * 1.7, 18 * u, color('ui.gold', 'light')); }
     }
-    /* the mirrors */
-    for (let i = 0; i < this.players; i++){
-      const k = this.laneOf[i]; if (k < 0) continue;
-      const m = L.mirrors[k]; if (!m) continue;
-      const leader = st && st.seat === i, copier = st && !leader && st.snapped;
-      const wob = st && st.wobbly && copying ? Math.min(1, (t - st.snap) * 3) : 0;
-      mirror(c, m, u, {
-        gold: st && st.golden && st.snapped, lit: leader && !st.judged, dim: st && posing && st.seat >= 0 && !leader, wobble: wob, t,
-        shine: leader && this.flashT > 0 ? this.flashT / FLASH * 0.6 : 0
-      }, () => {
-        if (copier && this.target && (copying || this.squash[i] === 0)) drawGhost(c, this._ghost(m.torso), m, copying ? this.glow[i] : 1);
-        const b = this.bodies[i];
-        if (b && !fxState.hidePlayers) reflection(c, m, b.draw, PLAYER_COLORS[i], { squash: this.squash[i], wobble: wob, t });
-      });
-      if (leader && posing && st.idea) idea(c, st.idea, m.x + m.w * 0.42, m.top - 70 * u, 58 * u, u, Math.min(1, (t - st.t0) * 3));
-      if (this.dizzy[i] > 0) dizzy(c, m.x, m.foot - m.torso * 3.3, m.torso * 0.8, t, this.dizzy[i] / DIZZY);
-      if (this.notesT[i] > 0) notes(c, m.x + m.w * 0.36, m.top + 30 * u, 44 * u, this.notesT[i]);
-      if (this.crownT[i] > 0){ const k2 = Math.min(1, (CROWN - this.crownT[i]) * 5); crown(c, m.x, m.top - 40 * u - (1 - k2) * 40 * u, 46 * u, u); }
-      if (leader && this.flashT > 0) flash(c, m.x, m.top + m.h * 0.4, 380 * u, this.flashT / FLASH);
-    }
-    /* Cubo copying a child's pose beside the podium (and toppling over on his surprise turn) */
-    if (st && st.cuboCopies && st.snapped && this.target){
-      const k = this.cuboCopy, e = k * k * (3 - 2 * k), wig = Math.sin(t * 9) * 10 * (1 - e);
-      const want = fullPose(this.target), ang = lerpPose(fullPose(STAND), want, e);
-      ang.armL = [ang.armL[0] + wig, ang.armL[1] + wig]; ang.armR = [ang.armR[0] - wig, ang.armR[1] - wig];
-      const x = L.solo ? L.pod.x - L.pod.r * 1.75 : L.pod.x + L.pod.r * 1.9, ct = L.cutTorso * 0.8, fy = L.solo ? L.pod.y + 30 * u : L.pod.y + 20 * u;
-      c.save(); if (this.topple > 0){ c.translate(x, fy); c.rotate(this.topple * 1.25); c.translate(-x, -fy); }
-      drawCutout(c, null, ang, ct, color('fav.sky'), x, fy);
+    /* Cubo copying a child's pose, in the pose's place for a child alone, beside it for a group (and toppling over on his surprise turn) */
+    if (cuboHere && st.snapped && this.target){
+      const k = this.cuboCopy, e = k * k * (3 - 2 * k), wig = Math.sin(t * 9) * 10 * (1 - e), ang = lerpPose(fullPose(STAND), fullPose(this.target), e);
+      ang.armL = ang.armL.map(a => a + wig); ang.armR = ang.armR.map(a => a - wig);
+      const x = L.solo ? pod.x : pod.x + W * 0.16, T = L.cutTorso * (L.solo ? 1 : 0.8);
+      c.save(); if (this.topple > 0){ c.translate(x, pod.y); c.rotate(this.topple * 1.25); c.translate(-x, -pod.y); }
+      cubo(ang, x, T);
       c.restore();
-      if (this.topple >= 1) dizzy(c, x + ct * 2.2, fy - ct * 0.6, ct * 0.7, t, 1);
+      if (this.topple >= 1) dizzy(c, x + T * 2.2, pod.y - T * 0.6, T * 0.7, t, 1);
     }
-    /* the celebration: the poses the children made line up over the stage (beside the big mirror when one child plays) */
-    if (t >= 87 && this.gallery.length){
-      const n = Math.min(L.solo ? 6 : 8, this.gallery.length), per = L.solo ? 3 : 8, gt = 34 * u;
-      const x0 = L.solo ? W * 0.1 : W * 0.1, x1 = L.solo ? W * 0.47 : W * 0.9;
-      this.gallery.slice(-n).forEach((g, q) => {
-        const k = Math.max(0, Math.min(1, (t - 87 - q * 0.15) / 0.3)); if (k <= 0) return;
-        const col = q % per, row = Math.floor(q / per), cols = Math.min(per, n);
-        const x = x0 + (x1 - x0) * (cols > 1 ? col / (cols - 1) : 0.5), y = (L.solo ? H * 0.33 : H * 0.42) + row * 190 * u;
-        drawCutout(c, null, fullPose(g.pose), gt, g.col, x, y, { pop: k, rot: q % 2 ? 0.08 : -0.08 });
+    /* the children */
+    for (let i = 0; i < this.players; i++){
+      const m = L.places[this.laneOf[i]], b = this.bodies[i]; if (!m) continue;
+      const leader = st && st.seat === i, wobble = st && st.wobbly && copying ? Math.min(1, (t - st.snap) * 3) : 0;
+      shade(c, m.x, m.foot, m.torso);
+      if (st && !leader && this.target && t < 87 && (copying || this.squash[i] === 0)) drawGhost(c, this._ghost(m.torso), m, copying ? this.glow[i] : 1);
+      if (b && !fxState.hidePlayers) child(c, m, b.draw, PLAYER_COLORS[i], { squash: this.squash[i], wobble, t });
+      if (this.dizzy[i] > 0) dizzy(c, m.x, m.top, m.torso * 0.8, t, this.dizzy[i] / DIZZY);
+      if (this.notesT[i] > 0) notes(c, m.x + m.torso * 1.1, m.top + 30 * u, 44 * u, this.notesT[i]);
+      if (this.crownT[i] > 0){ const k = Math.min(1, (CROWN - this.crownT[i]) * 5); crown(c, m.x, m.top - 10 * u - (1 - k) * 40 * u, 46 * u, u); }
+      if (leader && this.flashT > 0) flash(c, m.x, m.foot - m.torso * 1.7, 380 * u, this.flashT / FLASH);
+    }
+    /* the celebration: the poses the children made stand in a row, on the hill (on the grass beside the child when one plays) */
+    if (t >= 87){
+      const row = this.gallery.slice(L.solo ? -3 : -8), gt = (L.solo ? 84 : 60) * u, y = L.solo ? H * 0.9 : pod.y, [x0, x1] = L.solo ? [0.06, 0.54] : [0.1, 0.9];
+      row.forEach((g, q) => {
+        const pop = Math.min(1, (t - 87 - q * 0.15) / 0.3), x = W * (x0 + (x1 - x0) * (q + 0.5) / row.length); if (pop <= 0) return;
+        shade(c, x, y, gt); drawCutout(c, null, fullPose(g.pose), gt, g.col, x, y, { pop });
       });
     }
     if (shook) c.restore();
@@ -270,8 +265,7 @@ class MirrorMe {
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
-  /* (three or more mirrors reach under the card's place, and the pose on the podium already shows what to copy) */
-  card(){ return this.lanes > 2 ? null : (this.cur && this.cur.move) || 'reach'; }
+  card(){ return null; }   /* (no move cards: the pose to copy already shows it; the owner, 2026-12-23) */
   howTo(){ return { move: 'reach', text: 'Copy the pose!', icon: 'acrobat' }; }
   hud(){ return { score: this.score, nightClock: true, showLives: false, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a pose here; Back on the remote still pauses) */

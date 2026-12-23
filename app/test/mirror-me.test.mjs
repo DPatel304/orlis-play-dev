@@ -1,4 +1,4 @@
-/* Mirror Me (LABS): players take turns striking a pose, and everyone else copies it in their own mirror. The plan of a round against the pacing rules (0070),
+/* Mirror Me (LABS): players take turns striking a pose, and everyone else copies it where they stand. The plan of a round against the pacing rules (0070),
    a pose made from a leader's body (and refused when it is just standing), the kind match, the leaders' rotation, and whole rounds played by scripted bodies. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,6 @@ const { bodyAngles } = CubeKid;
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { BLURB, ICONS } from '../src/ui/menu.js';
-import { IDEA_ICONS } from '../src/games/mirror-me/art.js';
 
 const W = 1920, H = 1080;
 const body = (ang, o = {}) => bodyFromAngles(fullPose(ang), { x: o.x ?? 0.5, y: 0.62, torso: o.torso ?? 0.2, lean: ang.lean || 0 });
@@ -36,7 +35,7 @@ test('Mirror Me is a test game (LABS), never on Home; whole body, so no hand dot
   assert.equal(mirrorMe.timeline().short, true);
   assert.ok(BLURB['mirror-me'] && ICONS['mirror-me']);
   assert.match(readFileSync(new URL('../src/ui/cover-art.js', import.meta.url), 'utf8'), /'mirror-me':/, 'a cover recipe');
-  for (const id of IDEA_IDS) assert.ok(IDEA_ICONS.includes(id), `a picture for the ${id} idea`);
+  assert.equal(mirrorMe.create(1).card(), null, 'no move card: the pose itself shows what to do (the owner, 2026-12-23)');
 });
 
 test('the round meets the pacing rules (0070) for one child and for a group, whatever the poses', () => {
@@ -122,7 +121,7 @@ function playRound(players, who, seed = 5, o = {}){
   g.draw(c, W, H);
   return g;
 }
-/* a good copier: the pose on the podium once it is there (a teapot while leading) */
+/* a good copier: the pose to copy once it is there (a teapot while leading) */
 const copyIt = (i, g) => { const t = g.turn; if (t && t.seat === i && !t.snapped) return TEAPOT; return g.target && t && t.snapped && !t.judged && t.seat !== i ? fullPose(g.target) : STAND; };
 
 test('two children who copy every pose and lead with a teapot: each copy is a star (golden two), each lead a star; the round ends at 1:30', () => {
@@ -162,7 +161,7 @@ test('one child alone: copies Cubo, and Cubo copies them when they lead (a star 
   g.holdStep(1 / 30, W, H); g.draw(fakeCanvas(), W, H);
 });
 
-test('four children: four mirrors; a miss is a funhouse squash with dizzy stars, never a loss; the closest copy wears the crown', () => {
+test('four children: four places; a miss is a funhouse squash with dizzy stars, never a loss; the closest copy wears the crown', () => {
   pose.mouse.active = false;
   for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = true; p.clm = null; p.centre = { x: (i + 0.5) / 4, y: 0.5 }; }
   const g = mirrorMe.create(4); g.plans = [planRound(false, seededRandom(2)), planRound(true, seededRandom(2))];
@@ -172,7 +171,7 @@ test('four children: four mirrors; a miss is a funhouse squash with dizzy stars,
   run(g.plans[0][0].judge - 0.01, (i) => { const p = g.target ? fullPose(g.target) : STAND; return i === 0 ? p : i === 1 ? { ...p, armL: [p.armL[0] + 14, p.armL[1] + 14] } : i === 2 ? WAVE : STAND; });
   const before = g.score.slice();
   run(g.plans[0][0].judge + 0.05, (i) => STAND);
-  assert.equal(new Set(g.laneOf.slice(0, 4)).size, 4, 'four mirrors');
+  assert.equal(new Set(g.laneOf.slice(0, 4)).size, 4, 'four places');
   assert.equal(g.score[0] - before[0], 1); assert.equal(g.score[1] - before[1], 1);
   assert.equal(g.score[2], before[2]); assert.equal(g.score[3], before[3]);
   assert.ok(g.crownT[0] > 0 && !g.crownT[1], 'the closest copy wears the crown');

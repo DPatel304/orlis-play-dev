@@ -1,7 +1,7 @@
 /* Mirror Me (LABS): the numbers. The turns of a round (who leads, the picture ideas, the surprises), a pose made from a leader's body, how well a copier's body
    matches it, and the pacing checker's timeline made from the same plan. No drawing and no browser, so every part is tested alone (test/mirror-me.test.mjs).
 
-   Angles are Strike a Pose's (strike-a-pose-poses.js, from mirror-cubo-math.js): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an
+   Angles are Strike a Pose's (the kit's CubeKid): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an
    arm is [upper, fore], a leg [thigh, shin]. Both the leader and the copiers see themselves mirrored, so copying the cut-out as it looks on screen is copying
    it as a mirror would. Only directions are compared, never sizes or places, so a small child copies a grown-up as well as the other way round. */
 import { angleDiff } from '../../../kit/index.js';
@@ -31,7 +31,7 @@ export const CUBO_POSES = {
   'wave':     { armL: [-10, -6], armR: [150, 120], legL: STAND.legL, legR: STAND.legR, lean: 0, move: 'reach' },
   'robot':    { armL: [-90, 180], armR: [90, 0], legL: STAND.legL, legR: STAND.legR, lean: 0, move: 'reach' }
 };
-/* the picture ideas a leader may use (a bubble over their mirror; no reading): each is also the pose Cubo helps with when a leader's own pose cannot be read */
+/* the ideas for a leader who freezes: the pose Cubo helps with when a leader's own pose cannot be read */
 export const IDEAS = {
   teapot:   { pose: 'teapot' },
   rocket:   { pose: 'goal' },
@@ -47,7 +47,7 @@ export const SURPRISES = [
   { t: 8,  kind: 'your-turn' },          /* the first child leads */
   { t: 19, kind: 'golden-mirror' },      /* turn 2: a copy is worth two */
   { t: 32, kind: 'cubo-butts-in' },      /* turn 4: Cubo jumps in with a silly lean */
-  { t: 43, kind: 'wobbly-mirrors' },     /* turn 5: every mirror goes funhouse for the copy */
+  { t: 43, kind: 'wobbly-mirrors' },     /* turn 5: everyone goes funhouse for the copy */
   { t: 56, kind: 'golden-mirrors' },     /* turns 7 and 8 are golden */
   { t: 67, kind: 'cubo-copies-too' },    /* turn 8: Cubo copies the leader too, and topples over */
   { t: 72, kind: 'all-together' },       /* the finale */
@@ -91,7 +91,7 @@ export function planRound(solo, rnd = Math.random){
 
 /* The pacing checker's timeline (src/games/pacing.js; `node tools/pacing-check.mjs mirror-me`), from the same plan the game runs. The leader's snap and the
    copiers' judging are each an action (the main move is making and copying a pose; Cubo's lean and leg-out shapes are the extra moves), each with a cue two
-   seconds ahead (the bulbs and the idea bubble); the round has no rests (0079). */
+   seconds ahead (the bulbs and the spotlight); the round has no rests (0079). */
 export function timeline(steps = planRound(false, seededRandom(7))){
   const moments = [], cues = [];
   const act = (t, move) => { moments.push({ t, move, kind: 'action' }); cues.push({ t: t - 2, move }); };

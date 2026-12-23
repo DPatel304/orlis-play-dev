@@ -42,7 +42,7 @@ export const BLURB = {
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
   'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
   'strike-a-pose': 'Be a toy robot in the factory: make each test\'s shape with your body and get built, part by part!',
-  'mirror-me': 'Take turns striking a pose, and everyone copies it in their own funny mirror!',
+  'mirror-me': 'Take turns striking a pose, and everyone copies it at an evening garden party!',
   'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
   'big-swing': 'Swing the bat and send the balls flying over the fence',
