@@ -6,7 +6,7 @@ No clock, and one job for each move: [0218](../decisions/0218-sandcastle-guard-g
 
 ## Pitch
 A tower defense game played with the whole body. Crabs come out of the sea at the top of the screen and cross the whole beach to the children's shared
-sandcastle at the bottom. Each child has a turret that shoots bubbles by itself. The children dig to make it taller, roll their arms to make it shoot faster,
+sandcastle at the bottom. Each child has a turret that shoots balls of sand by itself. The children dig to make it taller, roll their arms to make it shoot faster,
 and put both hands up and wiggle to shake off a crab that sits on it. The crabs take the castle apart level by level. There is no clock: how many waves can we last?
 
 The owner asked for "a tower defense game" and talked the rules through on 2026-12-22: the first version (stars carried to bucket towers, 90 s) became this one. On 2026-12-23 its five minutes became waves without end, and its four blocks ten levels.
@@ -24,7 +24,8 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
   the friend's own speed) or the castle. The Crab King on the castle comes first and takes everyone. Read as both hands over the nose with one going from side to side, so a lifted scoop is not a wiggle.
 - **The attack:** a crab sits on a turret for 8 s (it can't shoot meanwhile), then takes levels: a small one 1, a middle one 2, a big one 3. The Crab King sits on the castle and takes 2 from every
   turret every 8 s. A flat turret means a flat castle: its crabs go there, and one that sits out its 8 s ends the round with confetti and the wave they reached. In the first wave a turret keeps its first level.
-- **Look:** the beach from above with a very slight tilt, 10% sea at the top (the owner asked for this view). Painted Summer tiles and pieces; the castle's square stepped blocks are drawn in code.
+- **A crab that has had enough** sand, or is wiggled off, digs itself into the beach and leaves a little heap that fades (the owner's pick over a splash back to the sea or a treat to take home).
+- **Look:** the beach from above with a very slight tilt, 10% sea at the top (the owner asked for this view). Painted Summer tiles and pieces; the castle's square stepped blocks are drawn in code. A border of shells and starfish runs along the wall (it was a strip of water; the owner's pick over plain sand or a ditch).
 - **Song and sounds:** the Summer song and existing sounds. No words in play.
 
 ## The waves (a minute each: 42 s of crabs, then a breather)
