@@ -4,7 +4,7 @@ import { color, alpha, tone } from '../games/assets/palette.js';
 import { newCanvas } from './draw-cache.js';
 import { drawPic, pic, tinted } from './art-slots.js';
 import { litCloud } from './sunlight.js';
-import { body } from './avatar-art.js';
+import { body, blinkAt } from './avatar-art.js';
 
 /* a stage's height, as a share of the flower's full height */
 export const STAGE_H = [0.46, 0.8, 1];
@@ -73,7 +73,9 @@ export function splash(c, x, y, r, a){
    Cubo peeks over the top, so each child finds their own at once (a ring of colour under it was too easy to miss) */
 export function rainCloud(c, x, y, w, rain, look = null, t = 0){
   const im = pic('cloud-puffy'), h = w * (im ? im.height / im.width : 0.55);
-  if (look) body(c, x, y - h * 0.02, h * 0.95, look, t, rain > 0.2 ? 'wave' : 'stand');
+  /* (one wave or one breath, over and over in 24 steps: the same picture comes round again, and the paper cut keeps it) */
+  const wave = rain > 0.2, loop = wave ? Math.PI / 5 : 2.5, step = Math.round(t / loop * 24) % 24;
+  if (look) body(c, x, y - h * 0.02, h * 0.95, look, step * loop / 24, wave ? 'wave' : 'stand', { face: { blink: blinkAt(t) } });
   if (im){
     drawPic(c, 'cloud-puffy', x, y, h, { as: litCloud(im) });
     if (rain > 0.05) drawPic(c, 'cloud-puffy', x, y, h, { as: tinted('cloud-puffy', color('dusk.high')), alpha: 0.4 * rain });

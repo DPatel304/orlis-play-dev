@@ -60,6 +60,13 @@ Each fix is a small helper in `app/src/ui/draw-cache.js` (one least-recently-use
 
 Most of it was already one cached picture (the theme land, the scene's painted meadow). What was still painted every frame: Keep It Up's summer sky (a full-screen gradient, 1.5 ms) and its sun, now baked once (sky per size and warmth, sun per beat step; `beach.js`), and the sky of `drawTheme` and of Pop Party's scene down to the whole screen, now only down to where the land is opaque (`fullBelow` in `themes.js`; the full height with a moving camera). Pixel compare: 0 difference except Keep It Up (max 3, the dither). Keep It Up 9.3 to 7.5 ms, Pop Party 15.8 to 8.3, Stack It High 10.8 to 7.9 (one run, a busy machine). The parallax hills, trees, clouds and sun of the code meadow move every frame and stay as they were.
 
+### A leaning Cubo and a waving one keep their cut (2026-12-23)
+
+Apple Catch leans each Cubo (a turned canvas always made its cut again) and moves its eyes a hair every frame; Garden Grow's cloud Cubos wave on a clock that never
+repeats. Now a turned canvas lays down the kept cut (`paper-cut.js`), the glance goes in twelfths, and the cloud Cubo waves and breathes round in 24 steps. Draw at 1080p:
+Apple Catch 85 to 26 ms, Garden Grow 45 to 19 ms once every step has been seen; 42 MB of the 96 MB sprite cap each. Pixel compare: worst mean 0.09.
+**For a new game:** anything that moves a Cubo's pose or eyes smoothly makes a new cut every frame; put it in steps that come round again.
+
 ### Tried and not kept
 
 - **Glow and orb sprites** (`disc`: the orb's shadow, halo and core, the sun's glow, baked per colour and size and stretched): no gain. A small radial gradient costs about 0.1 ms and a stretched sprite costs as much; the sun went from 0.9 to 1.5 ms and Sleepy Bear's draw from 8.5 to 9.5. Reverted. (The sparkles of `avatars.js` are 0.5 to 2.8 ms for 50 to 150 tiny stars a frame; they are JavaScript and path work, not gradients, so sprites would not help much either.)
