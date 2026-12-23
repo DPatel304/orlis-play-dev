@@ -36,8 +36,10 @@ the line here points there. Keep this page short: one line each, no stories.
 - "The volcano looks weird though, looks too fake" (Pterry Flight, 2026-12-22): a plain cone with a hard hem and balls of lilac smoke. A mountain flares into the grass, with worn ridges. After it: "volcano look great!"
 - "some of the trees are overlapping, please fix that" (Pterry Flight, 2026-12-22): scattered trees each keep room for their own crown and a little air.
 - "there's a lot of 'hints' and bubbles at the top during the game. I think there are too many" (all games, 2026-12-22): no words in play until he asks for them (0210).
+- Cubo up on a tree trunk: "cubo standing on the trunk looks weird" (Mirror Me, 2026-12-23). He stands on the grass, level with the children.
 
 **Play**
+- Signs left over after their words went: "copy the pose doesn't need move cards, its redundant", "what's with the speech bubbles after I copy a pose and the star appearing" (Mirror Me, 2026-12-23). When words leave a game, check that what stays still explains itself.
 - One size too soon: "leaf pile is kinda boring": three times the leaves, "zoom out as the pile gets bigger", a pile that can get "very tall" (Leaf Pile, 2026-12-23). What the children build keeps growing to the end.
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).
 - Too easy or scripted: Tumble Town "too scripted and easy" and "almost too easy to cause so much chaos" (2026-12-09).
@@ -54,6 +56,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Extra figures: "Remove the next cubo and the bar/table because it's distracting" (Big Swing, 2026-12-21). When children take turns, only the one playing is on the screen.
 - Decoration with no job: "what are the stars on the fence for? Can we remove them", "in some places the fencing is awkwardly connected" (Big Swing, 2026-12-21). Repeated pieces meet without a step.
 - A held thing sits in both hands: "Cubo holding the bat looks unnatural" (Big Swing, 2026-12-21).
+- Waiting while one child leads: "can mirror me be a dancing game? Cubo on stage doing some dancing and then strikes a pose that everyone needs to copy?" (Mirror Me, 2026-12-23). Two games on one idea "still seem too similar" (Move Train and Mirror Me, the same day).
 
 **Feel**
 - The picture moving as play begins: "why do we zoom out slightly? I'd rather games just start on the beginning screen" (Apple Catch, 2026-12-23). And a move card in play that repeats How to play: "this game doesn't need any move cards within the game, because the loading screen explains it".

@@ -1,29 +1,28 @@
-/* Mirror Me (LABS): the numbers. The turns of a round (who leads, the picture ideas, the surprises), a pose made from a leader's body, how well a copier's body
-   matches it, and the pacing checker's timeline made from the same plan. No drawing and no browser, so every part is tested alone (test/mirror-me.test.mjs).
+/* Mirror Me: the numbers. The turns of a round (which pose, the surprises), Cubo's dances, how well a body matches a pose, and the pacing checker's timeline made
+   from the same plan. No drawing and no browser, so every part is tested alone (test/mirror-me.test.mjs).
 
-   Angles are Strike a Pose's (strike-a-pose-poses.js, from mirror-cubo-math.js): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an
-   arm is [upper, fore], a leg [thigh, shin]. Both the leader and the copiers see themselves mirrored, so copying the cut-out as it looks on screen is copying
-   it as a mirror would. Only directions are compared, never sizes or places, so a small child copies a grown-up as well as the other way round. */
-import { angleDiff } from '../../../kit/index.js';
-import { CubeKid } from '../../../kit/index.js';
+   Angles are the kit's CubeKid's (from mirror-cubo-math.js): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an arm is [upper, fore],
+   a leg [thigh, shin]. The children see themselves mirrored, so copying Cubo as he looks on screen is copying him as a mirror would. Only directions are
+   compared, never sizes or places, so a small child copies as well as a grown-up. */
+import { angleDiff, CubeKid } from '../../../kit/index.js';
 const { POSES, STAND, MATCH, anglesOf, seededRandom } = CubeKid;
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- the round */
-/* A turn is TURN seconds: the leader poses for POSE seconds ("Snap!" at the end of it turns their pose into the cut-out), the others copy for COPY seconds,
-   then the reveal (stars, the crown, the funhouse) plays while the next turn starts. Nine turns fill 0:00-1:12; the finale (1:12-1:30) is Cubo leading
-   everyone at once, a new pose every FAST seconds; the round ends on the pose gallery. */
-export const ROUND = 90, TURN = 8, POSE = 3, COPY = 4, TURNS = 9, FINALE = 72, FAST = 3, FINALE_POSES = 5;
-/* the copy window: a copier's best match counts from a moment after the snap (time to see it) up to the judging */
-export const SETTLE = 0.6;
+/* A turn is TURN seconds, four bars of the song: Cubo dances, freezes in a pose DANCE seconds in (the music stops), everyone copies it for COPY seconds, and the
+   music comes back with the stars. Nine turns fill 0:00-1:12. The finale (1:12-1:27) never stops the music: a new pose every FAST seconds. Then everyone dances. */
+export const ROUND = 90, TURN = 8, DANCE = 4, COPY = 3, TURNS = 9, FINALE = 72, FAST = 3, FINALE_POSES = 5;
+/* a child's best match counts from a moment after the freeze (time to see it) up to the judging */
+export const SETTLE = 0.5;
+/* and it must be held this long (s), so a dance that happens to pass through the pose is no copy */
+export const HOLD = 0.35;
 export const ZONES = [
   { id: 'warm',   t0: 0,  t1: 25, kind: 'zone',   energy: 'warm' },
   { id: 'build',  t0: 25, t1: 50, kind: 'zone',   energy: 'build' },
   { id: 'peak',   t0: 50, t1: 75, kind: 'zone',   energy: 'peak' },
   { id: 'finale', t0: 75, t1: 90, kind: 'finale', energy: 'finale' }
 ];
-export const zoneAt = (t) => ZONES.find(z => t >= z.t0 && t < z.t1) || ZONES[ZONES.length - 1];
 
-/* Cubo's poses (from Strike a Pose's shapes, plus a few of its own): a family each, so the move card and the pacing timeline know what is asked */
+/* Cubo's poses (Strike a Pose's shapes, plus a few of its own): a family each, so the pacing timeline knows what is asked */
 export const CUBO_POSES = {
   ...Object.fromEntries(Object.keys(POSES).map(id => [id, { ...anglesOf(id), move: POSES[id].move }])),
   'teapot':   { armL: [-35, 55], armR: [125, 150], legL: STAND.legL, legR: STAND.legR, lean: 14, move: 'lean' },
@@ -31,68 +30,61 @@ export const CUBO_POSES = {
   'wave':     { armL: [-10, -6], armR: [150, 120], legL: STAND.legL, legR: STAND.legR, lean: 0, move: 'reach' },
   'robot':    { armL: [-90, 180], armR: [90, 0], legL: STAND.legL, legR: STAND.legR, lean: 0, move: 'reach' }
 };
-/* the picture ideas a leader may use (a bubble over their mirror; no reading): each is also the pose Cubo helps with when a leader's own pose cannot be read */
-export const IDEAS = {
-  teapot:   { pose: 'teapot' },
-  rocket:   { pose: 'goal' },
-  star:     { pose: 'star' },
-  robot:    { pose: 'robot' },
-  flamingo: { pose: 'kick-right' },
-  tree:     { pose: 'y' }
+
+/* ---------------------------------------------------------------------------------------------------------------------------------------------- the dances */
+/* Each dance is a shape and its other half (the same shape mirrored when none is given), one on each beat. */
+const flip = (p) => ({ armL: p.armR.map(a => -a), armR: p.armL.map(a => -a), lean: -(p.lean || 0) });
+const D = (a, b = flip(a)) => [a, b];
+export const DANCES = {
+  sway:  D({ armL: [-160, -175], armR: [120, 150], lean: 9 }),
+  disco: D({ armL: [-50, 30], armR: [140, 140], lean: -7 }),
+  pump:  D({ armL: [-85, -170], armR: [85, 170] }, { armL: [-60, -100], armR: [60, 100] }),
+  wave:  D({ armL: [-115, -75], armR: [65, 105], lean: 5 }),
+  robot: D({ armL: [-90, -170], armR: [90, 10] }),
+  swing: D({ armL: [-75, -40], armR: [-20, -45], lean: 8 })
 };
-export const IDEA_IDS = Object.keys(IDEAS);
-
-/* The surprises (about every 12 s). A turn surprise changes one turn (or the turns from it on); the round ones are only said. */
-export const SURPRISES = [
-  { t: 8,  kind: 'your-turn' },          /* the first child leads */
-  { t: 19, kind: 'golden-mirror' },      /* turn 2: a copy is worth two */
-  { t: 32, kind: 'cubo-butts-in' },      /* turn 4: Cubo jumps in with a silly lean */
-  { t: 43, kind: 'wobbly-mirrors' },     /* turn 5: every mirror goes funhouse for the copy */
-  { t: 56, kind: 'golden-mirrors' },     /* turns 7 and 8 are golden */
-  { t: 67, kind: 'cubo-copies-too' },    /* turn 8: Cubo copies the leader too, and topples over */
-  { t: 72, kind: 'all-together' },       /* the finale */
-  { t: 87, kind: 'celebrate' }           /* the pose gallery */
-];
-
-/* Who leads each turn: 'cubo', or 'kid' (the next child in turn, by seat, among the children in view). One child alone leads every few turns and Cubo copies
-   them; with more children Cubo leads the first turn (to show how) and butts in once. */
-export const LEADERS = {
-  solo:  ['cubo', 'kid', 'cubo', 'cubo', 'cubo', 'kid', 'cubo', 'kid', 'cubo'],
-  group: ['cubo', 'kid', 'kid', 'kid', 'cubo', 'kid', 'kid', 'kid', 'kid']
-};
-/* Cubo's poses by turn (only for turns Cubo leads): reach shapes while the main move is taught, a lean when Cubo butts in, then anything; the finale brings
-   in the leg-out shapes. */
-const CUBO_BY_TURN = { 0: ['y', 'up-right'], 2: ['t', 'superhero', 'goal'], 3: ['wave', 'up-left'], 4: ['teapot', 'lean-left', 'lean-right'], 6: ['superhero', 'lean-right', 'robot'], 8: ['goal', 'teapot', 'lean-left'] };
-const FINALE_BY_STEP = [['star'], ['kick-left', 'kick-right'], ['y', 'superhero'], ['lean-left', 'lean-right', 'teapot'], ['star']];
-
-/* The steps of a round: { k, t0 (start), snap (the pose is fixed), judge, leader ('cubo' | 'kid'), pose (Cubo's, when he leads), idea, golden, wobbly,
-   cuboCopies, finale, move }. solo: one child playing. rnd: a 0..1 random source (Math.random in play, seeded in tests). */
-export function planRound(solo, rnd = Math.random){
-  const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
-  const steps = [], lead = solo ? LEADERS.solo : LEADERS.group;
-  let lastIdea = null;
-  for (let k = 0; k < TURNS; k++){
-    const t0 = k * TURN, leader = lead[k];
-    const pose = leader === 'cubo' ? pick(CUBO_BY_TURN[k] || ['y', 't', 'goal']) : null;
-    const ideas = IDEA_IDS.filter(i => i !== lastIdea), idea = leader === 'kid' ? pick(ideas) : null;
-    if (idea) lastIdea = idea;
-    steps.push({
-      k, t0, snap: t0 + POSE, judge: t0 + POSE + COPY, leader, pose, idea,
-      golden: k === 2 || k >= 7, wobbly: k === 5, butt: k === 4, cuboCopies: leader === 'kid' && (solo || k === 8), finale: false,
-      move: pose ? CUBO_POSES[pose].move : 'reach'
-    });
-  }
-  for (let j = 0; j < FINALE_POSES; j++){
-    const t0 = FINALE + j * FAST, pose = pick(FINALE_BY_STEP[j]);
-    steps.push({ k: TURNS + j, t0, snap: t0, judge: t0 + FAST, leader: 'cubo', pose, idea: null, golden: true, wobbly: false, butt: false, cuboCopies: false, finale: true, move: CUBO_POSES[pose].move });
-  }
-  return steps;
+const DANCE_IDS = Object.keys(DANCES);
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+export const mixPose = (a, b, k) => ({ armL: mix(a.armL, b.armL, k), armR: mix(a.armR, b.armR, k), legL: mix(a.legL, b.legL, k), legR: mix(a.legR, b.legR, k), lean: a.lean + (b.lean - a.lean) * k });
+/* Cubo's whole body n beats into the song: he reaches each beat's shape a little after it lands, and his knees dip on it */
+export function danceAt(id, n){
+  const beat = Math.floor(n), half = DANCES[id], u = Math.min(1, (n - beat) * 1.7), k = u * u * (3 - 2 * u), at = (b) => fullPose(half[((b % 2) + 2) % 2]);
+  const dip = 4 + 20 * Math.sin(Math.min(1, (n - beat) * 1.4) * Math.PI);
+  return { ...mixPose(at(beat - 1), at(beat), k), legL: [-dip, dip * 0.6], legR: [dip, -dip * 0.6] };
 }
 
-/* The pacing checker's timeline (src/games/pacing.js; `node tools/pacing-check.mjs mirror-me`), from the same plan the game runs. The leader's snap and the
-   copiers' judging are each an action (the main move is making and copying a pose; Cubo's lean and leg-out shapes are the extra moves), each with a cue two
-   seconds ahead (the bulbs and the idea bubble); the round has no rests (0079). */
-export function timeline(steps = planRound(false, seededRandom(7))){
+/* ---------------------------------------------------------------------------------------------------------------------------------------------- the plan */
+/* The surprises (about every 12 s) */
+export const SURPRISES = [
+  { t: 10, kind: 'leap' },          /* a great leap in the middle of the dance */
+  { t: 20, kind: 'golden' },        /* turn 2: a copy is worth two */
+  { t: 33, kind: 'trick' },         /* turn 4: Cubo freezes, and it was only a trick */
+  { t: 44, kind: 'wobbly' },        /* turn 5: everyone goes funhouse for the copy */
+  { t: 55, kind: 'golden' },        /* golden from here on */
+  { t: 65, kind: 'topple' },        /* turn 8: Cubo dances so hard he topples over, and springs up again */
+  { t: 72, kind: 'all-together' },  /* the finale */
+  { t: 87, kind: 'celebrate' }      /* everyone dances */
+];
+export const TRICK = 0.8, TOPPLE = 2.2, LEAP = 0.9;   /* how long each lasts (s) */
+
+/* The poses by turn: reach shapes while the main move is taught, a lean from turn 4; the finale brings in the leg-out shapes. */
+const BY_TURN = [['y'], ['up-right', 'up-left'], ['t', 'superhero'], ['robot', 'wave'], ['lean-left', 'lean-right'], ['goal'], ['superhero', 'up-left'], ['teapot'], ['robot', 'goal']];
+const FINALE_BY_STEP = [['star'], ['kick-left', 'kick-right'], ['y', 'superhero'], ['lean-left', 'lean-right', 'teapot'], ['star']];
+
+/* The steps of a round: { k, t0 (the dance starts), snap (the freeze), judge, pose, dance, golden, wobbly, finale, move }. rnd: a 0..1 random source
+   (Math.random in play, seeded in tests). */
+export function planRound(rnd = Math.random){
+  const pick = (a) => a[Math.floor(rnd() * a.length) % a.length], first = Math.floor(rnd() * DANCE_IDS.length);
+  const step = (k, t0, dance, copy, pose, o) => ({ k, t0, snap: t0 + dance, judge: t0 + dance + copy, pose, dance: DANCE_IDS[(first + k) % DANCE_IDS.length], move: CUBO_POSES[pose].move, ...o });
+  return [
+    ...BY_TURN.map((p, k) => step(k, k * TURN, DANCE, COPY, pick(p), { golden: k === 2 || k >= 7, wobbly: k === 5, finale: false })),
+    ...FINALE_BY_STEP.map((p, j) => step(TURNS + j, FINALE + j * FAST, 0, FAST, pick(p), { golden: true, wobbly: false, finale: true }))
+  ];
+}
+
+/* The pacing checker's timeline (src/games/pacing.js; `node tools/pacing-check.mjs mirror-me`), from the same plan the game runs. The freeze and the judging are
+   each an action, cued two seconds ahead by the dance; the round has no rests (0079). */
+export function timeline(steps = planRound(seededRandom(7))){
   const moments = [], cues = [];
   const act = (t, move) => { moments.push({ t, move, kind: 'action' }); cues.push({ t: t - 2, move }); };
   for (const s of steps){ if (!s.finale) act(s.snap, s.move); act(s.judge, s.move); }
@@ -102,22 +94,12 @@ export function timeline(steps = planRound(false, seededRandom(7))){
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- the pose */
-/* Legs and a lean count in a pose only when the leader really used them (a leg well away from standing, a lean of more than LEAN_MIN degrees): a leader who
-   just waves their arms is copied on the arms, and nobody is marked down for how they happen to stand. */
-export const LEG_MIN = 20, LEAN_MIN = 8, LEAN_MAX = 28;
+/* Legs and a lean count in a pose only when it really uses them (a leg well away from standing, a lean of more than LEAN_MIN degrees), so nobody is marked
+   down for how they happen to stand. */
+const LEG_MIN = 20, LEAN_MIN = 8;
 const legUsed = (leg, stand) => leg && (angleDiff(leg[0], stand[0]) > LEG_MIN || angleDiff(leg[1], stand[1]) > LEG_MIN);
 
-/* A pose to copy, from a leader's body (bodyAngles: arms, legs, lean, null where not seen): { armL, armR, legL?, legR?, lean? }, or null when it cannot be
-   copied: both arms must be seen, and it must be far enough from just standing there that standing would not pass for it. */
-export function poseFrom(b){
-  if (!b || !b.armL || !b.armR) return null;
-  const p = { armL: [...b.armL], armR: [...b.armR] };
-  if (legUsed(b.legL, STAND.legL)) p.legL = [...b.legL];
-  if (legUsed(b.legR, STAND.legR)) p.legR = [...b.legR];
-  if (b.lean != null && Math.abs(b.lean) > LEAN_MIN) p.lean = Math.max(-LEAN_MAX, Math.min(LEAN_MAX, b.lean));
-  return matchPose(STAND, p).fit ? null : p;
-}
-/* Cubo's pose by name, in the same form (legs and lean only where it asks for them) */
+/* Cubo's pose by name: { armL, armR, legL?, legR?, lean? } (legs and lean only where it asks for them) */
 export function cuboPose(id){
   const a = CUBO_POSES[id], p = { armL: a.armL, armR: a.armR };
   if (legUsed(a.legL, STAND.legL)) p.legL = a.legL;
@@ -147,10 +129,4 @@ export function matchPose(b, p){
   return { parts, overall, fit, perfect: fit && overall >= MATCH.PERFECT };
 }
 
-/* Who leads a 'kid' turn: the next child in seat order after the last child who led, among those in view now (null: nobody, so Cubo leads instead) */
-export function nextLeader(present, last){
-  if (!present.length) return null;
-  const sorted = [...present].sort((a, b) => a - b);
-  return sorted.find(i => i > last) ?? sorted[0];
-}
 export { seededRandom, STAND };

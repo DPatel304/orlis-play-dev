@@ -1,71 +1,59 @@
-# Mirror Me: strike a pose, everyone copies it (LABS)
+# Mirror Me: dance with Cubo, then copy his pose
 
-**Pitch.** A party game for kids and grown-ups together, at a fairground mirror show. Players take turns as the leader: the leader's mirror lights up, they strike
-any pose they like, and at "Snap!" their pose jumps onto the podium as a cardboard cut-out of their cube kid. Everyone else copies it in their own mirror, where the
-cut-out's outline glows gold as they match it. Every good copy pops a star, the closest wears the crown, and the leader gets a star when anybody copied them. A miss
-squashes in a wobbly funhouse mirror with a honk and dizzy stars: funny, never a telling-off, nothing lost. Approved by the owner on 2026-12-08 from the mock-up
-(stills and brief in the project's `orlis/mirror-me/`), with one change: **no tablet and no buzzer**. The game is camera only.
+**Pitch.** A dancing game for kids and grown-ups together, at an evening garden party. Cubo dances on a little stage and everyone dances along. The music stops, Cubo
+freezes in a pose, and everyone copies it at once, where they stand. His outline round each child glows gold as they match it. Every good copy pops a star and the
+closest wears the crown. A miss is a wobbly squash with a honk and dizzy stars: funny, never a telling-off, nothing lost. The game is camera only.
 
-**How it differs from Strike a Pose.** Strike a Pose has a fixed list of 12 shapes on walls that everyone fits at once. Mirror Me's poses are made up by the
-players, one leader at a time, so no two rounds are the same, and leading (making a pose that is fun to copy) is half the game. They share the cube kid drawing
-(`kidBody`, `drawKid`) and the kind angle matching, unchanged.
+**How it got here.** It was a fairground mirror show where the children took turns to lead (2026-12-08). On 2026-12-23 the owner sent back its move card, its star and its
+idea bubble, picked the evening garden party from three Spring looks (Cubo on the grass, not on a tree trunk), and then asked: "can mirror me be a dancing game? Cubo on
+stage doing some dancing and then strikes a pose that everyone needs to copy?" So Cubo always leads now, and nobody waits for a turn.
+
+**How it differs.** Toy Works brings a wall with a hole down a belt. Sleepy Bear asks for dancing and then stillness. Here the freeze is a pose to copy. It shares the cube
+kid (`kidBody`, `drawKid`) and the kind angle matching with Toy Works.
 
 ## The Game Brief
-- **Type:** a fixed-stage 2D game of its own (no game type: like Strike a Pose, it is one game file with its own round). **Moods:** move, versus. **Players:** 1 to 4,
-  a mirror each, left to right as they stand. LABS only. Round 90 s (0079/0115). No song of its own (the Orlis music plays). Existing sounds only (pop, twinkle,
-  gold, combo, honk, goldenAppears). Whole body, nothing touched: `noHands` (0110, new-game rule 7). The camera picture is never shown or kept: the "snap" is the
-  leader's angles, drawn as their cube kid.
-- **A turn is 8 s:** pose 3 s (the leader's mirror lit and starred, the others dimmed; a picture idea in a bubble: teapot, rocket, star, robot, flamingo, tree),
-  "Snap!" (a flash; the cut-out pops onto the podium), copy 4 s (five bulbs on the podium count down; each copier's ghost glows gold as they match), then the
-  reveal while the next turn starts.
-- **Score:** a good copy is a star (two on a golden turn); the leader gets a star when anyone copied them (or Cubo did); the crown is a sparkle only. No numbers
-  in play with two or more children (the pills are faces, 0088); results by colour (0112).
-- **Who leads:** a group: Cubo leads the first turn (to show how) and butts in once (turn 4); the children take the other turns in seat order, skipping one out of
-  view. One child alone: Cubo leads most turns; on turns 1, 5 and 7 the child leads and **Cubo copies them** (beside the podium), which is their star. Which plan a
-  turn uses is decided as it starts, by how many children are in view.
-- **A leader who freezes:** if their pose can't be read (an arm out of view) or is too close to just standing, Cubo helps: the cut-out becomes the picture idea's
-  pose. Nothing is lost; the leader still gets their star if someone copies it.
+- **Type:** a fixed-stage 2D game of its own. **Moods:** move, versus. **Players:** 1 to 4, side by side on the grass, left to right as they stand. Round 90 s
+  (0079/0115). The song is Moon Bounce, borrowed from Glow Beats (`BORROWED` in `audio/songs.js`): 90 s at 120 bpm. Whole body, nothing touched: `noHands` (0110).
+- **A turn is 8 s, four bars of the song:** Cubo dances for 4 s, on the beat (six dances, never the same twice in a row). The music stops dead, he freezes with a white
+  edge round him, and everyone copies for 3 s while the bulbs over the garden go out one by one. The music comes back with the stars, and he dances again.
+- **Dancing along** is free: a child whose arms move with the music has notes float off them. It scores nothing and costs nothing.
+- **Score:** a good copy is a star (two when it is golden: a gold edge, gold footlights, sparkles). The crown is for show. No numbers in play with two or more children
+  (0088); the end shows the family's stars together.
+- **No words and no move card** in play (0210): Cubo shows it all.
 
 | Time | Zone | What happens | Surprise | Energy |
 |---|---|---|---|---|
-| 0:00 | Warm-up | Cubo leads a reach pose (turn 0), then the children start leading (turn 1 at 0:08) | 0:08 Your turn! / 0:19 Golden mirror! (turn 2 worth two) | warm |
-| 0:25 | Build | Turns 3 to 5; Cubo jumps in with a lean at 0:32 (the lean is new here) | 0:32 Cubo jumps in! / 0:43 Wobbly mirrors! (every mirror funhouse for turn 5's copy) | build |
-| 0:50 | Peak | Turns 6 to 8; golden from turn 7 | 0:56 Golden mirrors! / 1:07 Cubo copies too! (he tries the leader's pose and topples over) | peak |
-| 1:12 | Finale | All together: Cubo leads five quick golden poses, a new one every 3 s, everyone copies at once (the leg-out shapes are new here) | 1:12 All together! | finale |
-| 1:27 | Celebration | The cut-out leaves and the poses the children made this round line up over the stage | "Look at all your poses!" | finale |
+| 0:00 | Warm-up | Dance, freeze, copy: reach poses | 0:10 a great leap / 0:20 a golden pose | warm |
+| 0:25 | Build | Leaning joins at 0:36 | 0:33 a trick: Cubo freezes, then dances on / 0:44 everyone goes wobbly for the copy | build |
+| 0:50 | Peak | Golden from 0:55 | 0:55 golden / 1:05 Cubo dances so hard he topples over, and springs up | peak |
+| 1:12 | Finale | A new golden pose every 3 s and the music never stops; the leg-out shapes are new here | 1:12 the quick poses | finale |
+| 1:27 | Party | Everyone dances | | finale |
 
-`node tools/pacing-check.mjs mirror-me` passes all rules with one warning (the surprises at 1:07 and 1:12 are 5 s apart). Actions every 4 s (each snap and each
-judging), 3 s in the finale. Moves: reach (main), lean from 0:35, side from 1:15.
+`node tools/pacing-check.mjs mirror-me` passes all rules with one warning (the surprises at 1:05 and 1:12 are 7 s apart).
 
 ## How the motion is read
-- **The pose:** each child's arms (upper and fore), legs (thigh and shin) and lean, as directions only (`bodyAngles` from Strike a Pose, which uses
-  `mirror-cubo-math.js`). A leader's pose keeps both arms always, a leg only when it is more than 20 degrees from standing, and a lean only past 8 degrees
-  (capped at 28), so nobody is marked down for how they happen to stand (`poseFrom`).
+- **The body:** each child's arms (upper and fore), legs (thigh and shin) and lean, as directions only (the kit's `bodyAngles`). A pose asks for a leg or a lean only
+  when it really uses one, so nobody is marked down for how they happen to stand.
 - **The copy:** Strike a Pose's kind match (`MATCH`: an arm within 22 degrees is full marks, falling to nothing over 45 more; legs 10 and 30; lean 9 and 22; a copy
   counts at a mean of 66), but every part must be at least **60** (Strike a Pose: 50), because a free pose often has one arm simply down and an arm 40 degrees
-  out should not pass for a hand on the hip (`matchPose`). The best match from 0.6 s after the snap to the judging counts.
-- Both the leader and the copiers see themselves mirrored, so copying the cut-out as it looks on screen is copying it as a mirror would.
+  out should not pass for a hand on the hip (`matchPose`). The copy must be
+  held for 0.35 s, so a dance that passes through the pose is no copy (`HOLD`).
+- The children see themselves mirrored, so copying Cubo as he looks on screen is copying him as a mirror would.
 - Size and place never count: a small child copies a grown-up as well as the other way round (tested).
 
 ## Where it is
-- `app/src/games/mirror-me/game.js` (the game), `round.js` (the plan, the pose, the match, the timeline), `art.js` (the stage, podium,
-  mirrors, cut-out, ghost, picture ideas, cover). Registered in `LABS` (`app/src/games/index.js`); cover in `app/src/ui/covers.js`; tile and blurb in `app/src/ui/menu.js`.
-- Tests `app/test/mirror-me.test.mjs` (10: registration, pacing for both plans and three seeds, the plan, the pose, the match, the rotation, and whole rounds for
-  1, 2 and 4 scripted children). Three shared checks were extended to include it: `no-purple-no-hand-dots` (it says `noHands`), `five-colours` (Cubo's own blue
-  `fav.sky` when he leads or copies).
-- Stills: `app/tools/mirror-me-shots.mjs` (the real app through How to play, Ready Set GO, the round and the results stage, with scripted bodies).
-- The playtest rig has no brain for pose games (it drives hands, not limb angles; Strike a Pose has none either), so there are no rig numbers. Nothing shared
-  changed, so the other games' rig results are untouched.
+- `app/src/games/mirror-me/game.js` (the game), `round.js` (the plan, the dances, the match, the timeline), `art.js` (the garden, the stage, the lights, the frozen
+  Cubo, the outline, the cover). Tests: `app/test/mirror-me.test.mjs`.
+- Stills and film: `app/tools/mirror-me-shots.mjs` (the real app, with scripted bodies).
+- `music.hold()` now stops a game's own song as well (it only stopped the family's own music), which Sleepy Bear's freezes needed too.
 
 ## Not checked yet
-- **On the real TV with real children and a camera.** All the bodies so far are scripted. In particular: whether a 3-year-old's free pose reads (the "Cubo helps"
-  fallback is there for that), and whether 60 per part is too strict or too kind with real tracking wobble.
-- Poses facing sideways or on the floor track badly; nothing special is done for them beyond the fallback.
-- Two children of the same colour as Cubo: Cubo is always blue (0042), so a blue child copying Cubo looks alike. Fine in the stills, worth a look on the TV.
-- Sound on a speaker (the honk and the snap), and the frame rate on the TV (each turn bakes one cut-out and one ghost per mirror size).
+- **On the real TV with real children and a camera:** whether 3 s is enough for a 3-year-old to see and make a pose, whether 60 per part and the 0.35 s hold are kind
+  enough with real tracking wobble, and whether the notes come for small dancers (`GROOVE`).
+- How the song sounds when it stops and starts, on the TV's speakers.
+- A blue child looks like Cubo (0042). Cubo is on the stage and they are on the grass.
 
 ## Pictures
-1920x1080 from the real app: `how-to-play`, one child (`one-cubo-poses`, `one-copy-cubo`, `one-your-turn`, `one-cubo-copies-you`, `one-golden-finale`,
-`one-gallery`, `results-one`), two (`two-golden-mirror`, `two-reveal-honk`, `results-two`), four (`four-leader-poses`, `four-snap`, `four-copying`,
-`four-reveal`, `four-cubo-jumps-in`, `four-wobbly-mirrors`, `four-cubo-copies-too`, `four-all-together`, `results-four`), and pixel ratio 2
-(`four-copying-dpr2`, `four-reveal-dpr2`, `four-wobbly-mirrors-dpr2`).
+1920x1080 from the real app: `how-to-play`; one child (`one-dancing`, `one-copying`, `one-leap`, `one-golden`, `one-finale`, `one-party`); two (`two-dancing`,
+`two-golden`, `two-stars-and-honk`); four (`four-dancing`, `four-freeze`, `four-copying`, `four-stars-and-honk`, `four-trick`, `four-wobbly`, `four-topple`,
+`four-finale`, `four-party`).
