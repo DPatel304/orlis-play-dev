@@ -1,24 +1,9 @@
-/* Paint Plane's shared bits (2D kit, 0074/0076): the erasers' grey, a splat of paint, the Rainbow Burst. Its flyers, erasers and sky are
-   in desk.js (0214). Everything is drawn from palette names; dull() turns one into its own grey. Sizes are pixels from H. */
+/* Paint Plane's shared bits (2D kit, 0074/0076): a splat of paint and the Rainbow Burst. Its flyers, aliens and sky are in space.js (0223).
+   Everything is drawn from palette names. Sizes are pixels from H. */
 import { color, alpha } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
-
-/* ---------- grey: a palette colour's own grey ---------- */
-const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-const srgb = (v) => Math.round(255 * Math.max(0, Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
-const rgbOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const greys = new Map();
-/* the grey of a palette colour: its lightness, squeezed toward the middle (a sleepy, flat town) and tinted a little toward shade.light */
-export function dull(name, t){
-  const key = name + (t || '');
-  if (greys.has(key)) return greys.get(key);
-  const [r, g, b] = rgbOf(color(name, t)).map(lin), Y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const v = 0.12 + Y * 0.78, tint = rgbOf(color('shade.light')).map(lin);
-  const out = '#' + tint.map(q => srgb(v * 0.86 + q * v * 0.14 / 0.55).toString(16).padStart(2, '0')).join('');
-  greys.set(key, out); return out;
-}
 
 /* a splat as paint lands: blobs of the painter's colour flying out, white and gold sparkles; a popped grey drop is a little grey puff */
 export function splat(c, x, y, r, u, fill){
