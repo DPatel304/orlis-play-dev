@@ -77,7 +77,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - 2D first: "2d should be the baseline, so let's start there please".
 - Testing it himself quickly: arrow keys and Space for the board game, 20-second rounds, F for 30/60 fps. Give him a fast way to try a new game.
 - Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200). No line about how to win in any game: "stuff like 'most points win'" is redundant (2026-12-23, 0225).
-- End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202).
+- End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202); then the awards went too: "a little random and out of place" (2026-12-23, 0229).
 - Games on one theme must not look alike: "All the spring games are start to look too similar". Give each its own place (sky, trees, one landmark; PLACES in `app/src/ui/themes.js`) (2026-12-21).
 - Every game in the same look, and the children are always Cubo: "should we redraw paint plane to be more in line with the rest of the games?", "cubo should replace the pencils honestly, so its consistent". No plane wings on Cubo, just arms out (Paint Plane, 2026-12-22, 0214).
 - Glowing shots and creatures on the Glow Beats night sky: "Glow beats looks awesome". New assets wait for his yes: "I want to approve any new assets before you add them" (Paint Plane, 2026-12-23, 0226).
