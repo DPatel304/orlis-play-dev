@@ -32,7 +32,8 @@ and this page is brought into line.
    strip where they stand.
 6. **Painted pieces only.** Every character, creature and thing is a painted piece from the asset library
    (`app/src/art/pilot/`, `docs/kit-words.md`). **Never draw a character or creature in code** (Hedgehog Hollow's hedgehog was code art).
-   A piece the game needs that isn't painted is a question for the owner, never a code drawing.
+   A piece the game needs that isn't painted is a question for the owner, never a code drawing. Another side of a painted piece is made
+   from a 3D model of it, turned and made 2D again (0220).
 7. **One theme, one season.** Don't mix pieces from two themes in one scene (a palm tree in the snow).
 8. **Calm when it's busy.** Effects are short (a pop, a sparkle, a few confetti bits) and never cover a thing to touch for longer than the
    burst. No flashing and no shaking of the whole screen.
