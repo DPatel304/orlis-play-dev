@@ -211,13 +211,13 @@ Date: YYYY-MM-DD
 | 0191 | A game may offer a song picker before its round (one big song at a time); Glow Beats has five songs, two of them new | Accepted |
 | 0192 | After the song picker, How to play goes over the game's own world (no second Orlis backdrop) | Superseded by 0193 |
 | 0193 | How to play comes before the song picker; after the pick, Ready, Set, GO! over the game's own world | Accepted |
-| 0194 | How to play goes over the game's own world, blurred, with the game's name and how you win | Accepted |
+| 0194 | How to play goes over the game's own world, blurred, with the game's name and how you win | Accepted; amended by 0230 (the window on the game) |
 | 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted; amended by 0202 (no Next) and 0229 (no awards) |
 | 0196 | Cubo says the How to play line, once, as it appears (recorded once, shipped with the app; none on Play again) | Accepted |
 | 0197 | How to play shows a game's rules one at a time (Cubo's move, the line, step dots; 2.6 s each): Snowman Rescue, Cubo's Board Game | Accepted |
 | 0198 | Home's covers are small pictures drawn once by a tool (tools/cover-pictures.mjs); no cover or game code at the app's start | Accepted |
 | 0199 | A game's code loads when the game starts; the app starts with the catalogue only (catalogue.gen.json, tools/build-catalogue.mjs) | Accepted |
-| 0200 | One start screen: the game's name and how many play are on How to play; the backdrop is plain; no "Work together!" | Accepted |
+| 0200 | One start screen: the game's name and how many play are on How to play; the backdrop is plain; no "Work together!" | Accepted; amended by 0230 (the window on the game) |
 | 0201 | The camera stays on in standby on Home (320x180, 5 a second, no tracker); a game takes it back to full size without reopening it (replaces 0049's "no camera on home") | Accepted |
 | 0202 | A calmer Play again screen: one big Play again at the bottom, Home small at the top left; no Next, Love it or line | Accepted |
 | 0203 | Pop Party shows only hands; balloons are orange, teal and scarlet (no cocoa); the one tree is redrawn smooth and round (amends 0111) | Accepted |
@@ -245,5 +245,6 @@ Date: YYYY-MM-DD
 | 0225 | How to play no longer says how you win, in any game (amends 0194 and 0200) | Accepted |
 | 0226 | Paint Plane is in space at night, the Glow Beats theme: jellyfish, aliens and a Robot King, from pictures we already had (amends 0133 and 0214) | Accepted |
 | 0227 | Sky Painter has no move card in play and no "What is it?" bubble (amends 0109, 0215, 0093) | Accepted |
-| 0228 | Straight fades: no logo screen; a game loads under its own name, Play again and Home fade straight into the next screen (amends 0117, 0200) | Accepted |
+| 0228 | Straight fades: no logo screen; a game loads under its own name, Play again and Home fade straight into the next screen (amends 0117, 0200) | Accepted; amended by 0230 (the way into a game) |
 | 0229 | No awards on the end screen (amends 0195 and 0202) | Accepted |
+| 0230 | A window on the game: the picked tile grows into a big window on Home's land, the game plays itself in it with pretend players, and it grows into the game (amends 0117, 0194, 0197, 0200, 0228) | Accepted |

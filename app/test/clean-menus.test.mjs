@@ -154,7 +154,7 @@ test('pause and "Still there?" (0102): Orlis\'s own word in the shared white-and
   assert.ok(!/sunflower|lettering\(/.test(scr.slice(scr.indexOf('function pauseCard'), scr.indexOf('/* ---------- lost player'))), 'not the yellow round-start lettering');
   const main = read('main.js');
   assert.match(main, /function drawHUD\(dt = 0\)\{\s*if \(mode !== 'play' \|\| !inst\) return;\s*if \(paused \|\| stillUp\) return;/, 'no corner faces or clock under the card');
-  assert.match(main, /else if \(mode === 'play' && inst && pauseVeil > 0\.002\)\{[\s\S]*?startBackdrop\(W, H[\s\S]*?drawStartWorld\(c, W, H, \{ t: 0, veil: pauseVeil/, 'the game blurred behind (eased in and out with the card)');
+  assert.match(main, /else if \(mode === 'play' && inst && pauseVeil > 0\.002\)\{[\s\S]*?startBackdrop\(W, H[\s\S]*?drawStartWorld\(c, W, H, pauseVeil/, 'the game blurred behind (eased in and out with the card)');
 });
 
 test('U6: Edit child has no emoji picture picker (the avatar maker is the picture); a new child goes on to the maker', () => {
@@ -193,15 +193,15 @@ test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', (
 });
 
 /* (0095 changed this test: the launch is the tile zoom into the game's own full-screen cover, not the logo's sequence with a name card) */
-test('going into a game shows the Orlis backdrop at once (0117): one plain picture, no zoom, no logo scene, no name card', async () => {
+test('going into a game shows the window on the game at once (0230): one canvas, no logo scene, no name card', async () => {
   const { launch } = await import('../src/ui/launch.js');
   launch.begin();
-  assert.ok(launch.el.classList.contains('zoomveil') && launch.el.querySelector('.zc-pic'), 'the backdrop is up straight away');
+  assert.ok(launch.el.classList.contains('zoomveil') && launch.el.querySelector('.zc-art'), 'it is up straight away');
   assert.ok(!launch.el.querySelector('.zc-in') && !launch.el.querySelector('.lscene') && !launch.el.querySelector('.loadcard') && !launch.el.querySelector('.llogo'), 'no zoom, no logo scene and no card');
   launch.release(true);
   assert.equal(launch.el, null);
   assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
-  assert.match(read('ui/home.js'), /launch\.begin\(\{ g \}\)/, 'Home begins the standard way in');
+  assert.match(read('ui/home.js'), /launch\.begin\(\{ g, from: t\.el \}\)/, 'Home begins the standard way in');
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {

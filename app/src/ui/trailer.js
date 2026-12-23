@@ -12,14 +12,14 @@ import { quietly } from '../audio/sound.js';
 import { RUN } from '../games/last-known-position/art.js';
 import { story } from '../games/last-known-position/game.js';
 
-const fakePlayers = () => Array.from({ length: MAX_PLAYERS }, (_, i) => ({
+export const fakePlayers = () => Array.from({ length: MAX_PLAYERS }, (_, i) => ({
   id: i, color: PLAYER_COLORS[i], present: false, lostFor: 99, watching: 0, at: null, lm: null, raw: null,
   hands: { left: { x: 0.5, y: 0.5, vx: 0, vy: 0, speed: 0 }, right: { x: 0.5, y: 0.5, vx: 0, vy: 0, speed: 0 } },
   centre: { x: 0.5, y: 0.6 }, scale: 0.3
 }));
 
 /* Run fn with only the pretend players there, and no sound. */
-function sandbox(fake, fn){
+export function sandbox(fake, fn){
   const players = pose.players, mouse = pose.mouse;
   pose.players = fake.players; pose.mouse = fake.mouse;
   try { return quietly(fn); }
