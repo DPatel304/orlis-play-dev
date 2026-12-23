@@ -1,5 +1,5 @@
 # 0217: Sandcastle Guard is five minutes long and can be lost
-Status: Accepted (owner, 2026-12-22); an exception to [0115](0115-every-round-is-90-seconds.md) (90 s rounds) and to "no fail screen" in [0070](0070-three-minute-rounds-and-pacing.md) for this game
+Status: Superseded by [0218](0218-sandcastle-guard-goes-on-until-it-falls.md) (was Accepted, owner, 2026-12-22); an exception to [0115](0115-every-round-is-90-seconds.md) (90 s rounds) and to "no fail screen" in [0070](0070-three-minute-rounds-and-pacing.md) for this game
 Date: 2026-12-22
 
 ## Context

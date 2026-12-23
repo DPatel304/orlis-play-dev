@@ -1,32 +1,35 @@
 /* Sandcastle Guard: a tower defense game played with the whole body (its brief and numbers: docs/sandcastle-guard/README.md; the rules it
-   changes: decision 0217). The beach is seen from above with a very slight tilt: the sea along the top, the children's shared sandcastle along the
-   bottom, a turret for each child. Crabs come out of the sea and cross the whole beach. Turrets shoot bubbles by themselves; the children
+   changes: decision 0218). The beach is seen from above with a very slight tilt: the sea along the top, the children's shared sandcastle along the
+   bottom, a turret for each child. Crabs come out of the sea and cross the whole beach. Turrets shoot bubbles by themselves; each move does one thing:
 
-     DIG    squat to scoop sand, stand up and lift it to dump it: enough scoops are a new block (each costs more), and a taller turret shoots farther
-     RUN    on the spot: their turret shoots faster, and a crab sitting on it is shaken off
-     ROLL   their arms (the wheels on the bus): their turret's bubbles are bigger and hit harder
+     DIG    squat to scoop sand, stand up and lift it to dump it: enough scoops are a new block (each costs more), and a taller turret shoots farther;
+            with a full turret the sand mends the gatehouse
+     ROLL   their arms (the wheels on the bus): their turret glows and shoots faster
+     WIGGLE with both hands up: the crab sitting on their turret is shaken off; with none there, they help at the gatehouse or a friend's
 
    A crab that reaches a turret sits on it (it can't shoot meanwhile), then the top block crumbles and the crab scuttles away with the sand. The crabs
-   go for the gatehouse when their turret is flat, and the castle is lost when the gatehouse has crumbled. Five waves, each with a breather after it;
-   a castle that still stands at 5:00 has won. */
+   go for the gatehouse when their turret is flat, and the round ends when the gatehouse has crumbled. There is no clock and no last wave: a wave a
+   minute, each with a breather after it, the Crab King in every fifth, and from the sixth on ever tougher crabs. How far can we get? */
 import {
-  color, alpha, pose, body, crew, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, sprite, pic, aiOn, drawPic, drawPop, bearCrown, DuckWatch, RunWatch, CrankWatch, clamp, lerp
+  color, alpha, pose, body, crew, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, sprite, pic, aiOn, drawPic, drawPop, bearCrown, DuckWatch, CrankWatch, MomentSlot, clamp, lerp
 } from '../../../kit/index.js';
 
-/* ---------- level 1, all of it in numbers ---------- */
-export const ROUND = 300, CHEER = 6;                    /* (the last CHEER seconds: the castle has held, the crabs dance) */
+/* ---------- all of it in numbers ---------- */
+export const CHEER = 6;                                 /* seconds the crabs dance on the castle before the results */
 export const WAVE = { secs: 60, first: 6, rush: 42 };   /* a wave a minute: crabs come for `rush` seconds, then a breather */
-/* each wave: seconds between crabs for one child, and which crabs, in turn (s small, m middle, b big, k the Crab King) */
+/* the first waves: seconds between crabs for one child, and which crabs, in turn (s small, m middle, b big). The last one comes again and again after that, its crabs TOUGHER times as hard to pop and to shake off each time */
 export const WAVES = [
   { every: 6, crabs: 's' },
   { every: 4, crabs: 'sssm' },
   { every: 3.1, crabs: 'ssmsb' },
   { every: 2.6, crabs: 'smsmb' },
-  { every: 2.2, crabs: 'ksmsmbm' }
+  { every: 2.2, crabs: 'msmsmbm' }
 ];
+export const KING = 5, TOUGHER = 1.6;                   /* the Crab King (k) comes first in every KING-th wave */
+export const toughOf = (wave) => TOUGHER ** Math.max(0, wave + 1 - WAVES.length);
 /* more children: how many times as often the crabs come, and how many times the bubbles each takes (so the beach never gets too full) */
-export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1, 1.6, 1.9, 1.8];
-/* the crabs: height (share of H), seconds from the sea to the castle, hits to float it home, seconds it sits before the block goes, seconds of running to shake it off */
+export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.1, 1.5, 2.1, 2.8];
+/* the crabs: height (share of H), seconds from the sea to the castle, hits to float it home, seconds it sits before the block goes, seconds of wiggling to shake it off */
 export const CRABS = {
   s: { h: 0.075, secs: 17, hp: 2, sit: 8, shake: 1.2 },
   m: { h: 0.1, secs: 19, hp: 5, sit: 8, shake: 1.8 },
@@ -35,21 +38,22 @@ export const CRABS = {
 };
 export const COST = [4, 6, 9, 12], FULL = COST.length;    /* scoops to a turret's first block, its second...; and so the blocks it can have */
 export const FIRE = 1.5, SHOT = 0.9;                     /* seconds between a turret's bubbles, and how fast one flies (H a second) */
-export const FASTER = 2, HARDER = 2;                     /* what running and rolling are worth */
+export const FASTER = 2, HELP = 0.6;                     /* what rolling is worth, and wiggling for a friend (their own wiggling is 1) */
 export const reachOf = (blocks) => 0.24 + 0.08 * blocks; /* how far a turret shoots (share of H) */
 export const GATE = [4, 5, 6, 8];                        /* the gatehouse's blocks, by how many children */
+export const MEND = 8;                                   /* scoops from a full turret to a block of the gatehouse */
 /* where the turrets stand and, last, the gatehouse (shares of W), by how many children */
 export const PLACES = [[0.36, 0.64], [0.28, 0.72, 0.5], [0.17, 0.39, 0.83, 0.61], [0.11, 0.33, 0.67, 0.89, 0.5]];
 
 const SEA = 0.1, SHORE = 0.14, MOAT = 0.775, FOOT = 0.87, STEP = 0.052, WALL = 0.85;
 const SPREAD = [-0.05, 0.13, -0.14, 0.05];              /* (how far to the side of its goal each crab comes ashore, in turn: room between them) */
-const RUN_ON = 0.3, POUR = 1.6;                          /* RunWatch's run past this is running; a scoop nobody lifts pours itself after this long standing */
+const WIGGLE = 0.04, POUR = 1.6;                         /* both hands over the nose and one going this far from side to side (body sizes) is a wiggle; a scoop nobody lifts pours itself after this long standing */
 const TAU = Math.PI * 2;
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 export default {
-  id: 'sandcastle-guard', moods: ['team', 'move'], unit: 'crabs', name: 'Sandcastle Guard', stars: 2, accent: color('beach.crab'), secs: ROUND,
-  theme: 'summer', moves: ['squat', 'run', 'scrub'], noHands: true, keepSitters: true,
+  id: 'sandcastle-guard', moods: ['team', 'move'], unit: 'crabs', name: 'Sandcastle Guard', stars: 2, accent: color('beach.crab'), secs: 300, endless: true,   /* (secs: about how long a round lasts; there is no clock) */
+  theme: 'summer', moves: ['squat', 'scrub', 'wiggle'], noHands: true, keepSitters: true,
   layoutAllow: [['crab', 'crab'], ['bubble', 'crab'], ['bubble', 'bubble']],   /* (crabs pass each other on the beach; bubbles fly into them) */
   create(n){ return new SandcastleGuard(n); }
 };
@@ -57,16 +61,17 @@ export default {
 export class SandcastleGuard {
   constructor(players){
     this.players = players;                                                /* (the places there are: who is playing is seen as they step in, _join) */
-    this.t = 0; this.over = false; this.phase = 'play'; this.endT = 0;    /* phase: 'play', then 'won' or 'lost' */
+    this.t = 0; this.over = false; this.phase = 'play'; this.endT = 0;    /* phase: 'play', then 'lost' */
     this.score = Array(MAX_PLAYERS).fill(0); this.seen = Array(MAX_PLAYERS).fill(false);
     this.home = 0;                                                         /* crabs floated home or shaken off */
     this.turrets = [];
-    this.gate = { x: 0.5, blocks: 0, gate: true, grew: 9, shook: 0 };
-    this.kids = Array.from({ length: MAX_PLAYERS }, () => ({ crank: new CrankWatch(), scoop: false, stood: 0, dumped: 9, run: 0, roll: false, down: false }));
-    this.duck = new DuckWatch(); this.runs = new RunWatch();
+    this.gate = { x: 0.5, blocks: 0, sand: 0, gate: true, grew: 9, shook: 0, glow: 0 };
+    this.kids = Array.from({ length: MAX_PLAYERS }, () => ({ crank: new CrankWatch(), mid: {}, sway: 0, scoop: false, stood: 0, dumped: 9, roll: 0, wiggle: false, down: false }));
+    this.duck = new DuckWatch();
     this.crabs = [];                                                       /* { kind, from, x, y, hp, to, lane (beside its goal, so two waiting don't stand on each other), mood: 'walk' | 'sit' | 'off' | 'up' | 'dance', age, step } */
-    this.bubbles = [];                                                     /* { x, y, to, hit, seat } */
-    this.wave = 0; this.nextCrab = WAVE.first; this.sent = 0; this.turn = 0; this.sat = null;
+    this.bubbles = [];                                                     /* { x, y, to, seat } */
+    this.wave = 0; this.nextCrab = WAVE.first; this.sent = 0; this.turn = 0; this.sat = null; this.freed = false;   /* (sat: when a crab last sat down, until one has been shaken off) */
+    this.moment = new MomentSlot();
     this.rand = rng(1 + Math.floor(Math.random() * 1e6)); this.fx = null;
   }
 
@@ -75,7 +80,7 @@ export class SandcastleGuard {
     const here = pose.players.slice(0, this.players).flatMap((p, i) => p.present ? [i] : []), first = !this.turrets.length;
     here.forEach(i => { this.seen[i] = true; });
     if (here.length) this.turrets = this.turrets.filter(tw => this.seen[tw.seat]);
-    for (const seat of here.length ? here : first ? [0] : []) if (!this.turrets.some(tw => tw.seat === seat)) this.turrets.push({ seat, blocks: 1, sand: 0, wait: 1, grew: 9, shook: 0 });
+    for (const seat of here.length ? here : first ? [0] : []) if (!this.turrets.some(tw => tw.seat === seat)) this.turrets.push({ seat, blocks: 1, sand: 0, wait: 1, grew: 9, shook: 0, glow: 0 });
     const n = this.turrets.sort((a, b) => a.seat - b.seat).length;
     if (n > (this.n || 0)){ this.gate.blocks += GATE[n - 1] - (GATE[this.n - 1] || 0); this.n = n; }
     [...this.turrets, this.gate].forEach((k, i) => { const x = PLACES[n - 1][i]; k.x = first || k.x == null ? x : k.x + (x - k.x) * Math.min(1, dt * 4); });
@@ -87,13 +92,12 @@ export class SandcastleGuard {
   sitters(k){ return this.crabs.filter(c => c.mood === 'sit' && c.to === k); }
 
   step(dt, W, H){
-    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt);
+    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.moment.step(dt);
     for (const k of [...this.turrets, this.gate]){ k.grew += dt; k.shook = Math.max(0, k.shook - dt); }
     this._join(dt); this._bodies(dt, W, H);
     if (this.phase === 'play'){
       this._waves();
       this._shoot(dt);
-      if (this.t >= ROUND - CHEER) this._end('won', W, H);
     } else if ((this.endT += dt) >= CHEER) this.over = true;
     this._fly(dt, W, H);
     for (const c of this.crabs) this._crab(c, dt, W, H);
@@ -102,49 +106,62 @@ export class SandcastleGuard {
 
   /* ---------- what the children do ---------- */
   _bodies(dt, W, H){
-    const down = this.duck.step(dt, pose.players, this.players), runs = this.runs.step(dt, pose.players, this.players);
+    const down = this.duck.step(dt, pose.players, this.players);
     this.kids.forEach((k, i) => {
       const p = pose.players[i], here = !!(p && p.present);
       k.crank.step(here ? p : null, dt);
-      k.down = here && down[i].down; k.roll = here && k.crank.rolling; k.run = here && !k.down && runs[i].run > RUN_ON ? runs[i].run : 0;
-      k.dumped += dt;
-      if (k.down){ if (!k.scoop){ k.scoop = true; sfx.rustle?.(); } k.stood = 0; }
+      k.down = here && down[i].down; k.dumped += dt;
+      /* how many hands are higher than y */
+      const over = (y) => here && p.lm ? ['left', 'right'].filter(s => p.hands[s]?.y < y).length : 0, up = over(p?.lm?.[0].y) === 2;
+      k.wiggle = this._sway(k, up && p, dt, W / H) > WIGGLE;
+      k.roll = here && !up && k.crank.rolling ? clamp(Math.abs(k.crank.spin) / 5, 0, 1) : 0;
+      if (k.down){ if (!k.scoop){ k.scoop = true; sfx.rustle?.(); const tw = this.turretOf(i); for (const side of [-1, 1]) this.fx.dust(tw.x * W + side * H * 0.07, H * 0.97, side, 'earth.sand', 7); } k.stood = 0; }
       else if (k.scoop){
-        k.stood += dt;
-        const hand = here && ['left', 'right'].some(s => p.hands[s] && p.lm && p.hands[s].y < Math.min(p.lm[11].y, p.lm[12].y));   /* (a hand above the shoulders is a lift) */
-        if (hand || k.stood > POUR){ k.scoop = false; k.dumped = 0; if (this.phase === 'play') this._dump(this.turretOf(i), W, H); }
+        k.stood += dt;                                                     /* (a hand above the shoulders is a lift) */
+        if (over(Math.min(p?.lm?.[11].y, p?.lm?.[12].y)) || k.stood > POUR){ k.scoop = false; k.dumped = 0; if (this.phase === 'play') this._dump(this.turretOf(i), W, H); }
       }
-      if (k.run && this.phase === 'play') this._shake(this.turretOf(i), i, dt, W, H);
+      if (k.wiggle && this.phase === 'play') this._shake(this.turretOf(i), i, dt, W, H);
     });
   }
-  _dump(tw, W, H){
-    if (tw.blocks >= FULL){ this.fx.sparkle(tw.x * W, this.topOf(tw) * H, 'ui.gold', 6); sfx.pop?.(1); return; }
-    this.fx.dust(tw.x * W, this.topOf(tw) * H, 0, 'earth.sand', 6);
-    if (++tw.sand < COST[tw.blocks]){ sfx.plop?.(); return; }
-    tw.sand = 0; tw.blocks++; tw.grew = 0;
-    this.fx.sparkle(tw.x * W, this.topOf(tw) * H, 'touch.sunflower', 18); sfx.golden?.();
+  /* how far a raised hand goes to either side of where it has been lately, in body sizes (p: the child with both hands up, else false) */
+  _sway(k, p, dt, aspect){
+    if (!p){ k.mid = {}; return k.sway = 0; }
+    k.sway = Math.max(0, k.sway - dt * 0.08);
+    for (const s of ['left', 'right']){
+      const x = p.hands[s].x * aspect / p.scale; k.mid[s] ??= x;
+      k.mid[s] += (x - k.mid[s]) * Math.min(1, dt * 2.5); k.sway = Math.max(k.sway, Math.abs(x - k.mid[s]));
+    }
+    return k.sway;
   }
-  /* running shakes the crab off the child's own turret; with none there, it helps shake the gatehouse */
+  /* a scoop goes on the child's own turret; when that is full, on the gatehouse */
+  _dump(tw, W, H){
+    const k = tw.blocks < FULL ? tw : this.gate, x = k.x * W, y = this.topOf(k) * H;
+    if (k.gate && k.blocks >= GATE[this.n - 1]){ this.fx.sparkle(tw.x * W, this.topOf(tw) * H, 'ui.gold', 6); sfx.pop?.(1); return; }
+    for (const side of [-1, 1]) this.fx.dust(x, y, side, 'earth.sand', 6);
+    if (++k.sand < (k.gate ? MEND : COST[k.blocks])){ sfx.plop?.(); return; }
+    k.sand = 0; k.blocks++; k.grew = 0;
+    this.fx.sparkle(x, this.topOf(k) * H, 'touch.sunflower', 18); sfx.golden?.();
+  }
+  /* wiggling shakes off the Crab King first (he takes everyone), then the crab on the child's own turret; with none there, it helps wherever one has sat the longest */
   _shake(tw, seat, dt, W, H){
-    const at = this.sitters(tw)[0] ? tw : this.gate, c = this.sitters(at)[0];
+    const sat = this.crabs.filter(k => k.mood === 'sit').sort((a, b) => b.age - a.age), c = sat.find(k => k.kind === 'k') || this.sitters(tw)[0] || sat[0];
     if (!c) return;
-    c.shaken += at.gate ? dt / this.n : dt; at.shook = 0.2;                 /* (the gatehouse takes everyone running) */
-    if (c.shaken >= CRABS[c.kind].shake) this._float(c, seat, W, H);
+    c.shaken += dt * (c.to === tw ? 1 : c.to.gate ? 1 / this.n : HELP); c.to.shook = 0.2;
+    if (c.shaken < c.shake) return;
+    this.freed = c.tumble = true; this._float(c, seat, W, H);
   }
 
   /* ---------- the crabs ---------- */
   _waves(){
-    const w = Math.min(WAVES.length - 1, Math.floor(this.t / WAVE.secs)), into = this.t - w * WAVE.secs, plan = WAVES[w];
-    if (w !== this.wave){ this.wave = w; this.sent = 0; this.nextCrab = w * WAVE.secs + 2; sfx.drum?.(); }
+    const w = Math.floor(this.t / WAVE.secs), into = this.t - w * WAVE.secs, plan = WAVES[Math.min(w, WAVES.length - 1)], king = (w + 1) % KING === 0;
+    if (w !== this.wave){ this.wave = w; this.sent = 0; this.nextCrab = w * WAVE.secs + 2; this.moment.say(king ? 'The Crab King!' : `Wave ${w + 1}!`, { warn: king }); if (!king) sfx.drum?.(); }
     if (into > WAVE.rush || this.t < this.nextCrab) return;
     this.nextCrab = this.t + plan.every / CROWD[this.n - 1] * (0.8 + 0.4 * this.rand());
-    let kind = plan.crabs[this.sent % plan.crabs.length];
-    if (kind === 'k' && this.sent) kind = 'b';
-    this.sent++; this.spawn(kind);
+    this.spawn(king && !this.sent ? 'k' : plan.crabs[this.sent % plan.crabs.length]); this.sent++;
   }
   spawn(kind, to = kind === 'k' ? this.gate : this.turrets[this.turn++ % this.n]){
-    const off = SPREAD[this.sent % SPREAD.length] + (this.rand() - 0.5) * 0.04, x = clamp(to.x + off < 0.09 || to.x + off > 0.91 ? to.x - off : to.x + off, 0.09, 0.91), { hp } = CRABS[kind];
-    const c = { kind, x, y: SHORE, from: x, to, hp: Math.round(hp * STRONG[this.n - 1] * (kind === 'k' ? this.n ** 0.5 : 1)), mood: 'walk', lane: (this.sent % 3 - 1) * 0.055, age: 0, shaken: 0, step: this.rand() * TAU, bump: 0 };
+    const off = SPREAD[this.sent % SPREAD.length] + (this.rand() - 0.5) * 0.04, x = clamp(to.x + off < 0.09 || to.x + off > 0.91 ? to.x - off : to.x + off, 0.09, 0.91), { hp, shake } = CRABS[kind], tough = toughOf(this.wave);
+    const c = { kind, x, y: SHORE, from: x, to, hp: Math.round(hp * tough * STRONG[this.n - 1] * (kind === 'k' ? this.n ** 0.5 : 1)), shake: shake * tough, mood: 'walk', lane: (this.sent % 3 - 1) * 0.055, age: 0, shaken: 0, step: this.rand() * TAU, bump: 0 };
     this.crabs.push(c); if (kind === 'k') sfx.fanfare?.(); return c;
   }
   _crab(c, dt, W, H){
@@ -158,7 +175,7 @@ export class SandcastleGuard {
       if (left > v){ c.x += (c.to.x + c.lane - c.x) * v / left; c.y += v; return; }
       const gap = c.to.x + c.lane - c.x, side = v * 0.6;
       if (Math.abs(gap) > side) c.x += Math.sign(gap) * side;              /* (along the moat) */
-      else if (this.phase === 'play' && !busy){ c.mood = 'sit'; c.age = 0; this.sat ??= this.t; sfx.squeak?.(); }
+      else if (this.phase === 'play' && !busy){ c.mood = 'sit'; c.age = 0; if (!this.freed) this.sat = this.t; sfx.squeak?.(); }
     } else if (c.mood === 'sit'){
       c.y += (this.topOf(c.to) - c.y) * Math.min(1, dt * 8); c.x += (c.to.x - c.x) * Math.min(1, dt * 8);
       if (c.age >= sit && this.phase === 'play') this._crumble(c, W, H);
@@ -170,33 +187,35 @@ export class SandcastleGuard {
     if (c.kind !== 'k'){ c.mood = 'off'; c.sand = true; c.x += this.rand() < 0.5 ? -0.001 : 0.001; }
     this.fx.dust(k.x * W, this.topOf(k) * H, -1, 'earth.sand', 8); this.fx.dust(k.x * W, this.topOf(k) * H, 1, 'earth.sand', 8); sfx.rustle?.();
     k.blocks = Math.max(0, k.blocks - 1); k.sand = 0;
-    if (k.gate && !k.blocks) this._end('lost', W, H);
+    if (k.gate && !k.blocks) this._end(W, H);
   }
   _float(c, seat, W, H){
     c.mood = 'up'; this.home++; this.score[seat]++;
     this.fx.sparkle(c.x * W, c.y * H, 'touch.skyBlue', c.kind === 's' ? 8 : 18);
-    if (c.kind === 'k'){ this.fx.confetti(c.x * W, c.y * H, 40, 1.2); sfx.tada?.(); } else sfx.boing?.(1);
+    if (c.kind === 'k'){ for (const x of [0.25, 0.5, 0.75]) this.fx.confetti(W * x, H * 0.4, 40, 1.2); sfx.tada?.(); this.moment.say('Bye bye, Crab King!', { warn: false }); } else sfx.boing?.(1);
   }
-  _end(phase, W, H){
-    this.phase = phase; this.bubbles = [];
-    if (phase === 'won'){ for (const x of [0.25, 0.5, 0.75]) this.fx.confetti(W * x, H * 0.35, 40, 1.2); sfx.hooray?.(); } else sfx.splash?.();
+  /* the castle is down: a cheer for how far they got, and the crabs who took it dance along its wall */
+  _end(W, H){
+    this.phase = 'lost'; this.bubbles = []; sfx.splash?.(); sfx.hooray?.();
+    for (const x of [0.25, 0.5, 0.75]) this.fx.confetti(W * x, H * 0.35, 40, 1.2);
+    this.moment.say(`You reached wave ${this.wave + 1}!`, { warn: false });
     for (const c of this.crabs) if (c.mood === 'walk' || c.mood === 'sit') c.mood = 'dance';
-    /* the crabs who took the castle dance along its wall */
-    if (phase === 'lost') for (let k = 0; k < 6; k++) Object.assign(this.spawn('s', this.gate), { x: 0.1 + k * 0.16, y: WALL - 0.03, mood: 'dance' });
+    for (let k = 0; k < 6; k++) Object.assign(this.spawn('s', this.gate), { x: 0.1 + k * 0.16, y: WALL - 0.03, mood: 'dance' });
   }
 
   /* ---------- the turrets, by themselves ---------- */
   inReach(tw, c){ return Math.hypot((c.x - tw.x) * 16 / 9, c.y - FOOT) < reachOf(tw.blocks); }
   _shoot(dt){
     for (const tw of this.turrets){
-      const kid = this.kids[tw.seat];
-      tw.wait -= dt * (kid.run ? lerp(1, FASTER, clamp(kid.run * 1.5, 0, 1)) : 1);
+      const fast = this.kids[tw.seat].roll;
+      tw.glow += (fast - tw.glow) * Math.min(1, dt * 6);
+      tw.wait -= dt * lerp(1, FASTER, fast);
       if (tw.wait > 0 || this.sitters(tw).length) continue;
       /* the crab in reach nearest to the castle that has not got enough bubbles on the way already */
-      const due = (c) => c.hp - this.bubbles.reduce((s, b) => s + (b.to === c ? b.hit : 0), 0);
+      const due = (c) => c.hp - this.bubbles.filter(b => b.to === c).length;
       const to = this.crabs.filter(c => c.mood === 'walk' && this.inReach(tw, c) && due(c) > 0).sort((a, b) => b.y - a.y)[0];
       if (!to) continue;
-      tw.wait = FIRE; this.bubbles.push({ x: tw.x, y: this.topOf(tw) - 0.02, to, hit: kid.roll ? HARDER : 1, seat: tw.seat }); sfx.pop?.(0.4);
+      tw.wait = FIRE; this.bubbles.push({ x: tw.x, y: this.topOf(tw) - 0.02, to, seat: tw.seat }); sfx.pop?.(0.4);
     }
   }
   _fly(dt, W, H){
@@ -204,7 +223,7 @@ export class SandcastleGuard {
       const dx = (b.to.x - b.x) * 16 / 9, dy = b.to.y - b.y, d = Math.hypot(dx, dy), v = SHOT * dt;
       if (b.to.mood !== 'walk') b.done = true;
       else if (d > v){ b.x += dx / d * v * 9 / 16; b.y += dy / d * v; }
-      else { b.done = true; b.to.bump = 1; if ((b.to.hp -= b.hit) <= 0) this._float(b.to, b.seat, W, H); }
+      else { b.done = true; b.to.bump = 1; if (--b.to.hp <= 0) this._float(b.to, b.seat, W, H); }
     }
     this.bubbles = this.bubbles.filter(b => !b.done);
   }
@@ -228,9 +247,9 @@ export class SandcastleGuard {
     for (const k of walkers) this._drawCrab(c, W, H, k);
     this._castle(c, W, H);
     for (const k of this.crabs) if (!walkers.includes(k)) this._drawCrab(c, W, H, k);
-    for (const b of this.bubbles) drawPop(c, 'bubble', b.x * W, b.y * H, H * (b.hit > 1 ? 0.044 : 0.022), { back: false });
+    for (const b of this.bubbles) drawPop(c, 'bubble', b.x * W, b.y * H, H * 0.022, { back: false });
     for (const tw of this.turrets){
-      const i = tw.seat, k = this.kids[i], move = this.phase === 'won' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.roll ? 'scrub' : k.run ? 'run' : 'stand', x = px(tw);
+      const i = tw.seat, k = this.kids[i], move = this.phase === 'lost' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.wiggle ? 'wiggle' : k.roll ? 'scrub' : 'stand', x = px(tw);
       c.globalAlpha = pose.players[i]?.present ? 1 : 0.45;
       body(c, x, H * 0.985, H * 0.165, crew.lookOf(i), t, move);
       c.globalAlpha = 1;
@@ -241,33 +260,37 @@ export class SandcastleGuard {
   /* the shared castle: the moat, one long wall, the gatehouse, and a turret of stepped blocks for each child, the next block rising as they dig */
   _castle(c, W, H){
     const shake = (k) => k.shook ? Math.sin(this.t * 40) * H * 0.003 : 0;
-    const m = Math.ceil(H * 0.09), put = (k, key, w, h, paint) => {
-      const im = outlined(key, w + m * 2, h, (a) => { a.translate(w / 2 + m, h); paint(a); });
-      if (im) c.drawImage(im, k.x * W - w / 2 - m + shake(k), H - h);
+    const m = Math.ceil(H * 0.09), put = (k, key, w, h, paint, make = outlined, foot = H) => {
+      const im = make(key, w + m * 2, h, (a) => { a.translate(w / 2 + m, h); paint(a); });
+      if (im) c.drawImage(im, k.x * W - w / 2 - m + shake(k), foot - h);
     };
     moat(c, W, H);
     const wall = outlined('wall', W, Math.ceil(H * 0.2), (a) => block(a, W / 2, H * 0.2, W * 1.02, H * (1 - WALL), Math.round(W / H * 14), H));
     if (wall) c.drawImage(wall, 0, H - wall.height);
     const g = this.gate;
     put(g, 'gate' + g.blocks, H * 0.34, H * 0.4, (a) => { block(a, 0, 0, H * 0.34, H * (1 - WALL + 0.05 + 0.02 * g.blocks) - H * 0.018, 6, H); door(a, 0, 0, H * 0.1, H * 0.12); });
+    if (g.sand) heap(c, g.x * W + H * 0.09, this.topOf(g) * H + H * 0.004, H * (0.02 + 0.03 * g.sand / MEND));
     flag(c, g.x * W + shake(g), this.topOf(g) * H, H, color('summer.flag'));
     for (const tw of this.turrets){
-      const part = tw.sand / (COST[tw.blocks] || 1), top = this.topOf(tw) * H;
-      if (part) heap(c, tw.x * W, top + H * 0.012, H * (0.02 + 0.035 * part));
-      put(tw, 'turret' + tw.blocks, H * 0.27, H * 0.42, (a) => {
+      const { blocks } = tw, rise = tw.sand && lerp(0.014, STEP, tw.sand / COST[blocks]) * H, top = this.topOf(tw) * H, wide = (l) => H * (0.235 - l * 0.026);
+      const paint = (a) => {
         block(a, 0, 0, H * 0.27, H * (1 - FOOT), 5, H);
-        for (let l = 0; l <= tw.blocks; l++) block(a, 0, -H * (1 - FOOT + STEP * l), H * (0.235 - l * 0.026), H * STEP, l > 2 ? 3 : 4, H);
-        if (tw.blocks) door(a, 0, -H * (1 - FOOT + STEP + 0.009), H * 0.02, H * 0.032);
-      });
-      flag(c, tw.x * W + shake(tw), top - (part ? H * 0.03 * part : 0), H, PLAYER_COLORS[tw.seat]);
+        for (let l = 0; l <= blocks; l++) block(a, 0, -H * (1 - FOOT + STEP * l), wide(l), H * STEP, l > 2 ? 3 : 4, H);
+        if (blocks) door(a, 0, -H * (1 - FOOT + STEP + 0.009), H * 0.02, H * 0.032);
+      };
+      /* rolling: a glow in the child's colour round their turret, brighter the faster they roll */
+      if (tw.glow > 0.02){ c.globalAlpha = tw.glow * (0.85 + 0.15 * Math.sin(this.t * 12)); put(tw, `glow${blocks}|${tw.seat}`, H * 0.27, H * 0.42, paint, (key, w, h, p) => glowing(key, w, h, p, PLAYER_COLORS[tw.seat], H)); c.globalAlpha = 1; }
+      if (rise) put(tw, `rise${blocks}|${tw.sand}`, wide(blocks + 1), Math.ceil(H * 0.08), (a) => block(a, 0, 0, wide(blocks + 1), rise, blocks > 1 ? 3 : 4, H), outlined, top + H * 0.018);      /* (the next block, coming up behind the top one's teeth) */
+      put(tw, 'turret' + blocks, H * 0.27, H * 0.42, paint);
+      flag(c, tw.x * W + shake(tw), top - rise, H, PLAYER_COLORS[tw.seat]);
     }
   }
   _drawCrab(c, W, H, k){
     const s = CRABS[k.kind].h * H * (k.mood === 'walk' ? clamp(0.3 + k.age * 1.4, 0, 1) : 1), hop = k.mood === 'dance' ? Math.abs(Math.sin(k.step * 0.7)) * s * 0.35 : 0, x = k.x * W, y = k.y * H - hop - (k.mood === 'sit' ? s * 0.3 : 0);
-    const wild = k.mood === 'sit' ? 0.1 + 0.25 * clamp(k.shaken, 0, 1) : 0.07;
+    const wild = k.mood === 'sit' ? 0.08 + 0.55 * clamp(k.shaken / k.shake, 0, 1) : 0.07;      /* (the nearer to tumbling off, the wilder it wobbles) */
     c.save(); if (k.mood === 'up') c.globalAlpha = clamp((k.y - 0.05) * 6, 0, 1);      /* (gone before it reaches the faces and the clock) */
     if (k.mood === 'walk'){ c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(x + s * 0.14, y + s * 0.42, s * 0.55, s * 0.15, 0, 0, TAU); c.fill(); }
-    drawPic(c, 'crab', x, y, s, { rot: Math.sin(k.step * (k.mood === 'sit' ? 2 : 1)) * wild, sx: 1 + k.bump * 0.12 });
+    drawPic(c, 'crab', x, y, s, { rot: k.tumble ? k.step : Math.sin(k.step * (k.mood === 'sit' ? 2 : 1)) * wild, sx: 1 + k.bump * 0.12 });
     if (k.kind === 'k') bearCrown(c, x, y - s * 0.38, s * 0.75);
     if (k.sand) heap(c, x, y - s * 0.4, s * 0.35);
     if (k.mood === 'up') drawPic(c, 'bubble', x, y, s * 1.6, { alpha: 0.5 });
@@ -275,20 +298,20 @@ export class SandcastleGuard {
   }
 
   holdStep(dt){ this._join(dt); this.fx?.step(dt); }
-  /* running is shown with the second wave, or as soon as a crab first sits down; rolling with the third */
+  /* wiggling is shown when a crab sits down, until one has been shaken off; rolling with the second wave */
   card(){
     const { t } = this, shown = (from) => from != null && t >= from && t < from + 8;
-    return this.phase !== 'play' ? null : t < 8 ? 'squat' : shown(WAVE.secs * 2) ? 'scrub' : shown(Math.min(this.sat ?? Infinity, WAVE.secs)) ? 'run' : null;
+    return this.phase !== 'play' ? null : shown(this.sat) && !this.freed ? 'wiggle' : t < 8 ? 'squat' : shown(WAVE.secs) ? 'scrub' : null;
   }
-  howTo(){ return { move: 'squat', text: 'Dig to build your turret!', steps: [{ move: 'squat', text: 'Squat, then lift the sand!' }, { move: 'run', text: 'Run to shoot faster!' }, { move: 'scrub', text: 'Roll your arms to hit harder!' }], goal: 'Keep the castle standing!' }; }
-  hud(){ return { score: this.score, showLives: false, scoreStyle: 'face' }; }
+  howTo(){ return { move: 'squat', text: 'Dig to build your turret!', steps: [{ move: 'squat', text: 'Squat, then lift the sand!' }, { move: 'scrub', text: 'Roll your arms to shoot faster!' }, { move: 'wiggle', text: 'Hands up and wiggle crabs off!' }], goal: 'How many waves can you last?' }; }
+  hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true, top: { badges: [{ icon: 'wave', value: this.wave + 1 }] }, moment: this.moment.spec }; }
   tally(){ return this.score.slice(0, this.players).flatMap((value, i) => value || this.seen[i] ? [{ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i], quiet: true }] : []); }
   winner(){ return null; }
   teamTotal(){ return this.home; }
-  /* the results' big words (a lost castle must not say "We did it!") */
-  headline(){ return this.phase === 'lost' ? `So close! Wave ${this.wave + 1} of ${WAVES.length}` : 'You saved the castle!'; }
+  /* the results' big words, for how far they got */
+  headline(n, nameOf, best){ return best ? `New record! Wave ${this.wave + 1}` : `You reached wave ${this.wave + 1}!`; }
   summary(){ return this.headline(); }
-  value(){ return this.home; }
+  value(){ return Math.floor(this.t - this.endT); }                         /* (the record: how many seconds the castle stood) */
 }
 
 /* ---------- the pieces drawn here: the ground from painted tiles, and the castle's plain sand blocks ---------- */
@@ -334,6 +357,8 @@ const outlined = (key, w, h, paint) => sprite(`sandcastle-guard|${key}|${w}x${h}
   g.shadowColor = alpha('earth.clay', 0.9);
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]){ g.shadowOffsetX = dx * e; g.shadowOffsetY = dy * e; g.drawImage(art, 0, 0); }
 });
+/* ...and with a soft glow of a colour round it instead */
+const glowing = (key, w, h, paint, col, H) => sprite(`sandcastle-guard|${key}|${w}x${h}`, w, h, (g) => { g.shadowColor = g.fillStyle = col; g.shadowBlur = H * 0.075; for (let k = 0; k < 6; k++) paint(g); });
 /* a block of bucket-packed sand standing on (x, foot): a little wider at its foot, a square toothed top, shade down its right side */
 function block(c, x, foot, w, h, teeth, H){
   const l = x - w / 2, r = x + w / 2, top = foot - h, tuck = Math.min(w * 0.03, H * 0.008), n = teeth * 2 - 1, tw = (w - tuck * 2) / n;

@@ -644,7 +644,7 @@ function showResults(){
   if (plan){
     fadeResults = false;
     /* a game can give the stage its own big words (Dodge with nobody out: "Everybody made it!"): they take the place of "We did it!", and are not said a second time small */
-    let head = null; try { head = inst.headline ? inst.headline(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null; } catch {}
+    let head = null; try { head = inst.headline ? inst.headline(n, (i) => crew.nameOf(i) || `Player ${i + 1}`, isBest) : null; } catch {}
     if (head) plan.words = head;
     /* (0195) each child's award, and what the number counts ("points", "apples") */
     plan.awards = awardsFor(moves, seats); if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */

@@ -257,7 +257,7 @@ test('How to play shows Cubo large in the middle doing the game\'s first move (t
   const none = counting(); drawStartOver(none.c, W, H, run, { how: { move: null, text: null }, kids: [] });
   assert.ok(none.n.paths > 15, 'no move: Cubo waves'); assert.deepEqual(none.n.texts, []);
   /* every move the cards support can be shown */
-  for (const move of ['reach', 'sweep', 'scrub', 'flap', 'jump', 'wave', 'run', 'dance', 'freeze', 'lift', 'clap', 'hug', 'squat', 'march', 'lean', 'duck', 'side', 'stomp']){
+  for (const move of ['reach', 'sweep', 'scrub', 'flap', 'jump', 'wave', 'run', 'dance', 'wiggle', 'freeze', 'lift', 'clap', 'hug', 'squat', 'march', 'lean', 'duck', 'side', 'stomp']){
     const r = new StartRun({ how: true, sound: recorder() }); r.step(2.5); const k = counting(); drawStartOver(k.c, W, H, r, { how: { move, text: null }, kids: [] });
     assert.ok(k.n.paths > 15, move + ' is drawn');
   }

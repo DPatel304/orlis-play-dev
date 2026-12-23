@@ -96,7 +96,7 @@ probably meant. If you can't say what the grown-up wants with these words, say s
 - `hurt` - for a thing to dodge: a chunk off the health bar of the player it touched, with a flash, a wobble and a short ouch ({ "hurt": 2 } for a bigger chunk). A player just hurt is not hurt again for a moment (the thing goes through them), and a player who is out is not hurt at all. In a game with no health bar it costs that player a point instead
 - `stack` - it flies onto a tower at the bottom of the screen, one more block on it ({ "stack": 6 } is how many make a full tower, 3 to 10, 6 if not said); a full tower blasts off like a rocket for 5 bonus points and a new one starts
 
-**Move cards** (`"card"`): `reach`, `flap`, `lift`, `wave`, `clap`, `hug`, `jump`, `squat`, `march`, `lean`, `duck`, `run`, `dance`, `freeze`, `scrub`, `sweep`, `paddle`, `side`.
+**Move cards** (`"card"`): `reach`, `flap`, `lift`, `wave`, `clap`, `hug`, `jump`, `squat`, `march`, `lean`, `duck`, `run`, `dance`, `wiggle`, `freeze`, `scrub`, `sweep`, `paddle`, `side`.
 
 **Sounds:** pop, gold, hooray, whoosh, tada, chime, boing, chirp, plop, splash, spring, rustle, twinkle, bloom, tick, ouch.
 
@@ -336,7 +336,7 @@ What's in the library:
 
 **Backgrounds (scene):** meadow, sunset, autumn, night, snow, beach
 
-**Cubo (draw):** cubo (poses: reach, flap, lift, wave, clap, hug, jump, squat, march, lean, duck, run, dance, freeze, scrub, sweep, paddle, side; faces: smile, grin, wow, wink, tongue, joy, smirk)
+**Cubo (draw):** cubo (poses: reach, flap, lift, wave, clap, hug, jump, squat, march, lean, duck, run, dance, wiggle, freeze, scrub, sweep, paddle, side; faces: smile, grin, wow, wink, tongue, joy, smirk)
 
 **Animals:** raven, giraffe, bunny, bird, frog, elephant, penguin, dinosaur, lizard, owl, bee, fish, cat, dog, whale, bumblebee, monkey, bear, butterfly, turtle, duck, lion, panda, fox, pig, sheep, cow, horse, mouse, hedgehog, ladybug, snail, crab, octopus, dolphin, koala, kangaroo, flamingo, parrot, swan, seal
 
