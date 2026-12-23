@@ -184,6 +184,8 @@ class SleepyBear {
     this.scene.step(dt, { t: this.t, p: Math.min(1, this.t / ROUND), storm: false, wind: 0.004, joy: this.phase === 'dance' ? 0.6 : 0.2, look: 0.5, rainbow: this.over });
     this.avatars.step(dt, this.players);
   }
+  /* "Finished!": nothing scores now, but the world stays alive */
+  holdStep(dt){ this.t += dt; this.j.step(dt); }
 
   _freeze(){
     this.phase = 'freeze'; this.inPhase = 0;

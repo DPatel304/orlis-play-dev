@@ -319,6 +319,8 @@ class SkyPainter {
     this.fx.step(dt);
     this.avatars.step(dt, this.players);
   }
+  /* "Finished!": nothing scores now, but the world stays alive */
+  holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
 
   _pic(){ return PIC_IDS[this.which]; }
   /* the sparkles, confetti and "+1"s are sized from the screen's height: made again if it changes */

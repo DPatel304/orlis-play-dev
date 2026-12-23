@@ -105,7 +105,8 @@ class StrikeAPose {
   }
   /* the How to play and Ready, Set: the garden drifts */
   startStep(dt){ this.j.step(dt); }
-  holdStep(dt){ this.j.step(dt); }
+  /* "Finished!": nothing scores now, but the children's Cubos go on copying them */
+  holdStep(dt){ this.j.step(dt); this._lanes(); this._read(dt); }
 
   _next(){ return this.walls.find(w => w.state === 'coming' && this.t >= w.t - APPROACH) || null; }
 

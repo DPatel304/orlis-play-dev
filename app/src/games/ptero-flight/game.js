@@ -111,6 +111,8 @@ export class PterrySky extends PteroFlight {
     this.friends.step(this, dt, !!(ART && ART.ready));      /* (heard only when they are drawn) */
     if (!this.rainbow && this.t >= FINALE) this.rainbow = { ...this._routeAt((ROUND - 3 - FINALE) * this.k.speed), born: this.t };
   }
+  /* "Finished!": nothing scores now, but Pterry flies on */
+  holdStep(dt){ this.t += dt; this.tick++; this.dt = dt; this.j.step(dt); this._move(dt); }
   /* low over a friend: a chime and a few sparkles */
   hello(){
     const [W, H] = this.size; sfx.chime?.(0.7);
