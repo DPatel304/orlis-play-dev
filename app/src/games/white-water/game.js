@@ -652,7 +652,7 @@ class WhiteWater {
 
   /* the river line: how far down the river the raft is, no numbers: one raft marker, the finish flag at the top */
   /* ---------- the shell's side ---------- */
-  holdStep(dt){ this.j.step(dt); this.fx && this.fx.step(dt); }
+  holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
   /* How to play (0091): the move and its words */
   howTo(){ return { move: 'paddle', text: this._firstWords(), icon: '' }; }
   _firstWords(){ return this._seats().length === 1 ? 'Paddle and lean to steer!' : 'Paddle together!'; }

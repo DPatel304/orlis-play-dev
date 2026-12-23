@@ -561,6 +561,8 @@ class LeafPile {
     this.scene.step(dt, { t: this.t, p: 0.65 + 0.3 * Math.min(1, this.t / ROUND), storm: false, wind: 0.01 + 0.05 * this.windVis, joy: this.ready || this.piles ? 1 : 0.4, look: 0.5, rainbow: false });
     this.avatars.step(dt, this.players);
   }
+  /* "Finished!": nothing scores now, but the world stays alive */
+  holdStep(dt){ this.t += dt; this.j.step(dt); }
 
   /* a leaf joins the pile: its sweeper's count goes up by one, the pile wobbles, a small burst and a soft landing */
   _joins(L, W, H){

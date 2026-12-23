@@ -384,7 +384,7 @@ class BigSwing {
   /* ---------- the shell's side ---------- */
   startStep(dt){ this.j.step(dt); }
   finish(){ this.cheer = 1; }
-  holdStep(dt){ this.j.step(dt); for (const p of this.bits){ p.x += p.vx * dt; p.y += p.vy * dt; } }
+  holdStep(dt){ this.t += dt; this.j.step(dt); for (const p of this.bits){ p.x += p.vx * dt; p.y += p.vy * dt; } }
   resultsView(on){ this.hidePlayers = !!on; }
   /* How to play: Cubo does the sweep, with its swoosh lines but not its autumn leaves (the owner, 2026-12-09: it showed "leaves") */
   howTo(){ return { move: 'sweep', text: 'Swing the bat!', icon: '', leaves: false }; }

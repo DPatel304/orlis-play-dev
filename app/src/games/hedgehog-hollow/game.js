@@ -305,7 +305,7 @@ class BopTheBears {
     return this.bears.filter(b => b.state === 'up' || b.state === 'rise' || (b.gold && b.state !== 'duck'))
       .map(b => ({ ...faceOf({ ...b, up: 1 }, W, H), gold: b.gold, bear: b }));
   }
-  holdStep(dt){ this.j.step(dt); this.fx && this.fx.step(dt); }
+  holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
   card(){ return this.t < CARD_SECS ? 'reach' : null; }
   howTo(){ return { move: 'reach', text: HOW, icon: '' }; }
   hud(){

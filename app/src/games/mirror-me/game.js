@@ -80,7 +80,8 @@ class MirrorMe {
   }
   /* the How to play and Ready, Set: nothing moves but the pop-ups */
   startStep(dt){ this.j.step(dt); }
-  holdStep(dt){ this.j.step(dt); }
+  /* "Finished!": nothing scores now, but the children's Cubos go on copying them */
+  holdStep(dt){ this.j.step(dt); this._lanes(); this._read(dt); }
   /* Cubo is frozen in a pose and everyone is copying it */
   get frozen(){ return !!(this.cur && this.cur.snapped && !this.cur.judged); }
 

@@ -224,8 +224,17 @@ class AppleCatch {
     this.fx.step(dt);
     const here = this._present();
     this.say.text = here.length > 1 ? FIRST_WORDS.many : FIRST_WORDS.one;
-    this._seat(here);
-    /* each child's lean (eased) steers their own basket; with nobody in view the mouse steers the first */
+    this._seat(here); this._steer(dt);
+    /* the breeze */
+    const windy = t >= STAGES[1] && t < 36.5;
+    this.wind += ((windy ? 1 : 0) - this.wind) * Math.min(1, dt * 1.2);
+    this._events(W, H);
+    for (const i of this.holders()) this._spawn(i);
+    this._move(dt, W, H);
+  }
+  /* each child's lean (eased) steers their own basket; with nobody in view the mouse steers the first */
+  _steer(dt){
+    const t = this.t, here = this._present();
     for (let i = 0; i < MAX_PLAYERS; i++){
       const on = here.includes(i), p = pose.players[i];
       this.lean[i] += ((on ? leanOf(p, this.leanSt[i], dt) : 0) - this.lean[i]) * Math.min(1, dt * (on ? 8 : 2));
@@ -244,12 +253,6 @@ class AppleCatch {
       /* the basket's bounce when something lands in it */
       const bo = this.bounce[i]; bo.v += (-160 * bo.d - 12 * bo.v) * dt; bo.d += bo.v * dt; bo.glow = Math.max(0, bo.glow - dt * 2.5);
     }
-    /* the breeze */
-    const windy = t >= STAGES[1] && t < 36.5;
-    this.wind += ((windy ? 1 : 0) - this.wind) * Math.min(1, dt * 1.2);
-    this._events(W, H);
-    for (const i of this.holders()) this._spawn(i);
-    this._move(dt, W, H);
   }
 
   _events(W, H){
@@ -499,7 +502,7 @@ class AppleCatch {
     c.restore();
   }
 
-  holdStep(dt){ this.j.step(dt); this.fx && this.fx.step(dt); }
+  holdStep(dt){ this.t += dt; this._steer(dt); this.j.step(dt); this.fx && this.fx.step(dt); }
 
   /* (no move card in play: the owner, 2026-12-23, "the loading screen explains it") */
   howTo(){ return { move: 'lean', text: this._present().length > 1 ? FIRST_WORDS.many : FIRST_WORDS.one, icon: '' }; }

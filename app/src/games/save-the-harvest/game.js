@@ -127,6 +127,8 @@ class SaveTheHarvest {
     else if (this.phase === 'end' && this.pt >= END) this.over = true;
     this.avatars.step(dt, this.players);
   }
+  /* "Finished!": nothing scores now, but the world stays alive */
+  holdStep(dt){ this.t += dt; this.j.step(dt); }
 
   /* everyone does the move: every try, by anyone, fills the same bar */
   _move(dt, W, H){
