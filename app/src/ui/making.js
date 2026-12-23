@@ -23,8 +23,10 @@
    the family's server does not know (copied from another family or PC, made by hand) is never listed and never opened: the Windows
    app won't read it (creating.rs) and this page won't list it. A stamp the server has said yes to is remembered here, so the games
    still list and open with the server out of reach. */
-import { newGame, guardrails } from './creator-kit.js';
 import { account } from './account.js';
+
+/* the maker's tools (check, build, pack, a new game's files): loaded when one is used, so Home starts without them */
+export const creatorKit = () => import('./creator-kit.js');
 
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const asError = (e) => new Error(typeof e === 'string' ? e : (e && e.message) || 'That didn’t work.');
@@ -81,6 +83,7 @@ export const making = {
 
   async make({ name, idea, from = null }){
     const taken = (await this.list()).map(g => g.manifest.id);
+    const { newGame } = await creatorKit();
     const g = newGame({ name, idea, from, taken });
     /* the family's server gives it its stamp: a game starts only with the server in reach */
     let r;
@@ -97,6 +100,7 @@ export const making = {
 
   async openClaude(folder, { first = null } = {}){
     await this._mine(folder);
+    const { guardrails } = await creatorKit();
     await call('game_write', { folder, files: guardrails() });
     return call('claude_open', { folder, prompt: first ? FIRST(first) : AGAIN });
   },

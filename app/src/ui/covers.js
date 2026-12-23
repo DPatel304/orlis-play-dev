@@ -10,7 +10,7 @@
    five styles: all cream with a dark outline (one family), each with its own
    tilt, layout and a touch of the game's colour. */
 import { color } from '../games/assets/palette.js';
-import { artIsDefault } from './art-slots.js';
+import { artIsDefault, loadArt } from './art-slots.js';
 import PICS from './cover-pics.gen.js';
 
 const TAU = Math.PI * 2;
@@ -27,7 +27,7 @@ export const hasArt = (id) => PICS.ids.includes(id);
 export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), vacant: file(id + '-vacant'), big: file(id + '-big'), wide: file(id + '-wide') } : null);
 /* the recipes themselves, with the games' drawing code: loaded only when a cover must be drawn here */
 let live = null, liveP = null;
-export const liveArt = () => (liveP ||= import('./cover-art.js').then(m => (live = m)));
+export const liveArt = () => (liveP ||= Promise.all([import('./cover-art.js'), loadArt()]).then(([m]) => m.ready.then(() => (live = m))));
 export const liveNow = () => live;
 /* a built-in game's whole art (no title), w x h, as something to draw: its wide picture once loaded, else drawn here */
 export async function artImage(id, w = 960, h = 540){

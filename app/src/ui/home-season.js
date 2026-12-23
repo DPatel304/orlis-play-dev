@@ -2,12 +2,17 @@
    of 0148 was "too busy again"). Home keeps its own look; only its backdrop changes: the season's painted theme (ui/themes.js: its sky, clouds, land and
    trees) in place of the highlighted game's blurred art, shown sharp under Home's usual dimming. Which season: ui/home-theme.js.
 
-     seasonReady(season)              -> are that theme's pictures there?
+     seasonReady(season)              -> are that theme's pictures there? (asking starts loading them)
      seasonPicture(season, w, h)      -> a data URL of it, made once per season and size; null while its pictures are loading (or with the code art) */
-import { drawTheme, themeOn } from './themes.js';
+import { drawTheme, themeOn, themeArt } from './themes.js';
+import { aiOn, loadArt } from './art-slots.js';
 import { SEASONS } from './home-theme.js';
 
-export const seasonReady = (season) => SEASONS.includes(season) && themeOn(season);
+export function seasonReady(season){
+  if (!SEASONS.includes(season)) return false;
+  loadArt(themeArt(season));
+  return themeOn(season) && themeArt(season).every(aiOn);
+}
 
 const made = new Map();
 export function seasonPicture(season, w = 1600, h = 900){

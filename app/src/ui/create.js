@@ -23,8 +23,7 @@ import { tv } from './tv.js';
 import { topBar } from './tabs.js';
 import { icon } from './brand.js';
 import { CREATE_SOON, looks } from './menu.js';
-import { making } from './making.js';
-import { unpack, check, build, pack, nextVersion } from './creator-kit.js';
+import { making, creatorKit } from './making.js';
 import { newer } from './store.js';
 import { library } from './library.js';
 import { PAPER } from './boot.js';
@@ -128,7 +127,7 @@ export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, 
       for (const g of store.filter(x => x.starter === true)){
         list.push({ label: g.name, line: g.blurb || 'A starter game', get: async () => {
           const src = await library.source(g);
-          const game = unpack(src.code);
+          const game = (await creatorKit()).unpack(src.code);
           if (!game) throw new Error(`${g.name} can’t be a starting point.`);
           return { name: g.name, game, manifest: src.manifest };
         } });
@@ -206,6 +205,7 @@ export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, 
   async function tryIt(g, card){
     let now;
     try { now = await making.read(g.folder); } catch (e){ problem(card)(e); return; }
+    const { check, build } = await creatorKit();
     const problems = check(now);
     if (problems.length) return problemsPop(g, `${g.manifest.name} needs a fix first`, problems);
     let game;
@@ -234,6 +234,7 @@ export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, 
   async function prepare(g, card){
     let now;
     try { now = await making.read(g.folder); } catch (e){ problem(card)(e); return null; }
+    const { check, nextVersion, pack } = await creatorKit();
     const problems = check(now);
     if (problems.length){ problemsPop(g, `${g.manifest.name} needs a fix first`, problems); return null; }
     let m = JSON.parse(now.manifest);

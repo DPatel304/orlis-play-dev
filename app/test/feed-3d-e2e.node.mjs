@@ -28,6 +28,7 @@ test('each 3D game packed for the feed runs in the sealed worker and draws what 
         for (let i = 0; i < 24 && !r.failed; i++){ r.step(1 / 30, W, H); await wait(); if (r.bitmap) frames++; }
         res.failed = r.failed || null; res.frames = frames;
         const px = (draw) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); draw(x); return x.getImageData(0, 0, W, H).data; };
+        await (await import('/src/ui/art-slots.js')).loadArt();      /* (as main.js toGame does before a game starts) */
         const inst = (await loadGame(byId(id))).create(2);
         for (let i = 0; i < frames; i++) inst.step(1 / 30, W, H);      /* (as many steps as the sealed copy took: the frames asked while it was starting come back empty) */
         /* how far apart the two pictures are, on average over every pixel, 0-255 */

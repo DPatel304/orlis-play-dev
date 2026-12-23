@@ -5,7 +5,8 @@
 let a = 1;   /* (a seeded Math.random, so the same recipe makes the same picture) */
 Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
 await import('../src/ui/paper-cut.js');
-const { ART, closeOf, popoutOf, drawCover } = await import('../src/ui/cover-art.js');
+const { ART, ready, closeOf, popoutOf, drawCover } = await import('../src/ui/cover-art.js');
+await ready;
 const { SLOTS, DERIVED, aiOn } = await import('../src/ui/art-slots.js');
 const slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)];
 for (let t = 0; t < 600 && !slots.every(s => aiOn(s)); t++) await new Promise(r => setTimeout(r, 100));

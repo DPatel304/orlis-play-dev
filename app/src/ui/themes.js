@@ -8,7 +8,7 @@
    and H, sink how far the foot is below the hilltop, share of H), [] for none.
    themeOn(name): are its pictures ready? */
 import { color, alpha } from '../games/assets/palette.js';
-import { aiOn, pic, drawPic, treeAt } from './art-slots.js';
+import { aiOn, pic, drawPic, treeAt, chosen } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
 import { sprite, vband, newCanvas } from './draw-cache.js';
 import { lightLand, lightPic, litCloud, mist, DAYLIGHT } from './sunlight.js';
@@ -105,6 +105,8 @@ const themeOf = (name) => THEMES[name] || PLACES[name];
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : [], (th.props || []).map(p => p[0] === 'cottage' ? 'house-front' : p[0]));
 /* the height below which the theme's land is opaque (the first strip's bottom): a sky behind it need not be painted past that */
 export const fullBelow = (name, H) => (themeOf(name).far || themeOf(name).mid)[1] * H;
+/* every picture the theme draws, its clouds and its wide trees too (to load: art-slots.js loadArt) */
+export const themeArt = (name) => { const th = themeOf(name); return [...needs(th), ...th.clouds.map(c => c[0]), th.tree + '-wide'].filter(chosen); };
 export const themeOn = (name) => !!themeOf(name) && needs(themeOf(name)).every(id => aiOn(id));
 
 /* how a background tree is muted: `grey` of its colour taken out, then `haze` of the sky's horizon colour laid over it */

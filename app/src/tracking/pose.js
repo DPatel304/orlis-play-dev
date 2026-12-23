@@ -1,4 +1,3 @@
-import { FilesetResolver, PoseLandmarker, HandLandmarker } from '@mediapipe/tasks-vision';
 import { CAM, HD, STANDBY, posesWanted, nextSkip, isIdle, IDLE_EVERY_MS, zoomBudget, ZOOM_MAX_MS, handBudget, spareStep, posesNow } from './budget.js';
 import { switchOn, twoCamIds, setTwoCamIds, swapTwoCams } from './switches.js';
 import { TwoCam } from './crossview.js';
@@ -22,6 +21,9 @@ import { shapeOf, learnShape, shapeDistance, shapeCost, bestAssignment, Hold, SH
    in pose-shared.js, which games can carry without the camera engine) */
 import { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS, headOf, sizeOf } from './pose-shared.js';
 export { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS, headOf, sizeOf };
+
+/* The tracker's code (MediaPipe): loaded the first time the tracker starts, so Home starts without it. `_files` is set once it is here. */
+let FilesetResolver, PoseLandmarker, HandLandmarker;
 
 /* Steadying the landmarks: a One Euro filter on each - smoothing hard
    while a point is nearly still, where the camera's jitter shows, and less
@@ -317,6 +319,7 @@ export const pose = {
         return this._want ? true : (this._close(), false);
       }
       try {
+        ({ FilesetResolver, PoseLandmarker, HandLandmarker } = await import('@mediapipe/tasks-vision'));
         const files = await withTimeout(FilesetResolver.forVisionTasks(wasmDir), 25000);
         this._files = files; this._model = model; this._local = local;      /* (kept: the zoom's own tracker, and the hand model, are made from the same) */
         this.lm = await withTimeout(PoseLandmarker.createFromOptions(files, {

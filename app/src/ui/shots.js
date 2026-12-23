@@ -4,6 +4,7 @@
    memory, and between launches; by game and version, so a new version gets
    a new cover). */
 import { loadGame } from '../games/index.js';
+import { loadArt } from './art-slots.js';
 import { makeCover, hasArt, svgImage, generatedArt, artImage } from './covers.js';
 
 const KEY = 'orlis.covers3', MAX = 24;
@@ -87,7 +88,7 @@ export function makeShots(games, onShot){
     }
     if (!plain(g)){
       /* (a picture of it playing: the game's code and the trailer's, loaded for it) */
-      Promise.all([import('./trailer.js'), loadGame(g)]).then(([{ still }]) => { const s = still(g), made = s && makeCover(g, { still: s, accent: g.accent }); if (made && put(g, made, true)) onShot(g); })
+      Promise.all([import('./trailer.js'), loadGame(g), loadArt()]).then(([{ still }]) => { const s = still(g), made = s && makeCover(g, { still: s, accent: g.accent }); if (made && put(g, made, true)) onShot(g); })
         .catch(() => {}).then(() => { if (!stopped) setTimeout(next, 120); });
       return;
     }
