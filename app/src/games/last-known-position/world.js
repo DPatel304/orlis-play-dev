@@ -960,7 +960,7 @@ export const FINISH = { bloom: false, grade: true, grain: true };
 const QUALITY = { slow: 0, steps: 0 };
 function autoQuality(dt){
   if (!dt) return;
-  QUALITY.slow = dt > Math.max(1 / 40, FRAME.ms / 1000 * 1.4) ? QUALITY.slow + dt : Math.max(0, QUALITY.slow - dt * 0.5);     /* (well over the frame the app means to draw: 30 a second unless the game asks for 60) */
+  QUALITY.slow = dt > Math.max(1 / 40, FRAME.ms / 1000 * 1.4) ? QUALITY.slow + dt : Math.max(0, QUALITY.slow - dt * 0.5);     /* (well over the frame the app means to draw: 60 a second unless the game asks for 30) */
   if (QUALITY.slow > 3){
     QUALITY.slow = 0; QUALITY.steps++;
     if (FINISH.bloom) FINISH.bloom = false; else if (FINISH.grain) FINISH.grain = false; else if (FINISH.grade) FINISH.grade = false;

@@ -84,7 +84,6 @@ export default {
   id: 'keep-it-up', moods: ['team'], unit: 'bounces', name: 'Keep It Up', stars: 1, accent: color('touch.skyBlue'),
   theme: 'summer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['bat', 'reach'],
-  fps: 60,   /* the ball flies and the eye follows it: at 30 it steps (frame-rate.js; Dharmesh, 2026-12-23: "why is keep it up choppy?") */
   create(n){ return new KeepItUp(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs keep-it-up`), made from the same schedule the game runs */
   timeline(){ return timeline(); }

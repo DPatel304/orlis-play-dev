@@ -120,7 +120,7 @@ export class Scene {
     this.t = s.t; this.p = Math.min(1, s.p); this.beat = s.beat || NO_BEAT;
     const stall = dt > 0.25;
     if (!stall) this.frame += (dt - this.frame) * 0.05;
-    /* slow: frames well over what the app means to draw (frame-rate.js: 30 a second unless a game asks for 60), not over 1/42 s as such */
+    /* slow: frames well over what the app means to draw (frame-rate.js: 60 a second unless a game asks for 30), not over 1/42 s as such */
     this.slowFor = !stall && this.t > 8 && this.frame > Math.max(1 / 42, FRAME.ms / 1000 * 1.4) ? this.slowFor + dt : 0;
     if (this.slowFor > 4) this.lite = true;
     this.storm += ((s.storm ? 1 : 0) - this.storm) * Math.min(1, dt * 0.7);

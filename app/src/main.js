@@ -901,9 +901,8 @@ const CALM = new Set(['boot', 'menu', 'store', 'all', 'create', 'pro', 'who', 's
 const HOME_GAP = 1000 / 30 - 2, AWAY_GAP = 250;
 /* Pages whose scene draws nothing but paper under their own DOM page: the canvas is painted once, on entering, then left alone */
 const BLANK_PAGES = new Set(['menu', 'store', 'all', 'pro']);
-const FPS60 = /[?&]fps=60\b/.test(location.search);      /* (every game at 60, to compare on the TV) */
 let fpsPick = null;                                          /* (the owner's F key in a game: 30 or 60 for every game, this visit; null: each game's own) */
-const drawnFps = () => fpsPick || (FPS60 || (game && IN_A_GAME.has(mode) && game.fps >= 60) ? 60 : FPS_DEFAULT);
+const drawnFps = () => fpsPick || (game && IN_A_GAME.has(mode) && game.fps) || FPS_DEFAULT;
 let lastFrame = 0, wasAway = false;
 /* In a game, draw on every vsync of a 60 Hz screen (a TV), and on every other vsync of a faster one (a 120 to 165 Hz laptop
    screen): smooth, and it leaves the graphics chip free for the camera tracker, which otherwise waits behind extra frames. */
@@ -942,8 +941,8 @@ function frame(now){
     audio.away(away);
     if (away && mode === 'play' && !lost) openPause();
   }
-  /* 30 a second everywhere (the owner's trial, 2026-12-17): Home and its pages as before, and now games, How to play and results too, unless the
-     game asks for 60 (`fps: 60` in its definition) or the address has ?fps=60. The power-on intro (0089) is drawn at every vsync like the launch it is. */
+  /* Home and its pages 30 a second; games, How to play and results 60 (the owner, 2026-12-23), unless a game asks for less (`fps: 30` in its definition).
+     The power-on intro (0089) is drawn at every vsync like the launch it is. */
   const gameFps = drawnFps();
   const gap = away ? AWAY_GAP : CALM.has(mode) && mode !== 'boot' ? HOME_GAP : mode === 'boot' ? 0 : drawGap(gameFps);
   FRAME.ms = gap ? Math.max(gap + 2, vsync) : vsync * drawEvery();
