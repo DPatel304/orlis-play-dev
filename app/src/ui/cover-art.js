@@ -119,7 +119,7 @@ export const ART = {
   },
   /* Toy Works (strike-a-pose): a finished toy robot in the hole of a big tester, its lights green, another tester coming down the belt behind */
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
-  /* Mirror Me: Cubo's cut-out on the podium between two fairground mirrors, a pink and a green kid copying his pose, their outlines glowing gold */
+  /* Mirror Me: Cubo's cut-out on the light-up floor before the wall of lights, a pink and a green kid copying his pose, their outlines glowing gold */
   'mirror-me': (c, W, H) => mirrorMeArt(c, W, H),
   /* Lost Alien Ship: the ship come down crooked in a back garden at dusk, Zib waving, a loose plug glowing (the game's own pieces) */
   'lost-alien-ship': (c, W, H) => lostAlienShipArt(c, W, H),

@@ -1,18 +1,18 @@
-/* Mirror Me: a dancing game at an evening garden party (the owner, 2026-12-23: "Cubo on stage doing some dancing and then strikes a pose that everyone needs to
+/* Mirror Me: a dancing game under the lights on Glow Beats' night planet (the owner, 2026-12-23: "Cubo on stage doing some dancing and then strikes a pose that everyone needs to
    copy"). Cubo dances on his stage and the children dance along; the music stops, he freezes in a pose, and everyone copies it at once where they stand. His outline
-   round each child glows gold as they match it, and the bulbs over the garden go out as the time runs down. A good copy pops a star and the closest wears the
+   round each child glows gold as they match it, and the bulbs on the string go out as the time runs down. A good copy pops a star and the closest wears the
    crown. A miss is a wobbly funhouse squash with a honk and dizzy stars: funny, never a telling-off, nothing lost. The finale is a new pose every three seconds with
    the music on, then everyone dances.
 
    Whole body, camera only, no hand dots (noHands, 0110/0116): each child is the kit's chunky cube kid in their colour, posed by the camera. Only the DIRECTIONS
    of arms, legs and lean are used, never size or place, so a small child copies as well as a grown-up. The camera's picture is never shown or kept.
 
-   Files: round.js (the plan, the dances, the match, the timeline), art.js (the garden, the stage, the cut-out). The song is Moon Bounce (audio/songs.js BORROWED),
+   Files: round.js (the plan, the dances, the match, the timeline), art.js (the planet, the stage and its lights, the cut-out). The song is Moon Bounce (audio/songs.js BORROWED),
    120 bpm: the dance is on its beat, and it is held silent while everyone copies. */
-import { color, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, pulseOf, CubeKid } from '../../../kit/index.js';
+import { color, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
 const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
 import { ROUND, SETTLE, HOLD, SURPRISES, TRICK, TOPPLE, LEAP, planRound, timeline, cuboPose, fullPose, matchPose, danceAt } from './round.js';
-import { layout, garden, bulbs, footlights, spotlight, shade, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
+import { layout, backdrop, lights, robots, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
 
 /* the feel: how long the funhouse squash, the dizzy stars and the crown last after a pose is judged (s); how long a child the camera loses keeps their place;
    how fast the arms must move to be dancing along (degrees a second) */
@@ -20,8 +20,8 @@ export const SQUASH = 1.0, DIZZY = 1.1, CROWN = 1.6, LANE_GRACE = 2, GROOVE = 60
 const SONG = songFor('mirror-me'), PARTY = 87, TRICK_POSE = 'superhero';
 
 export default {
-  id: 'mirror-me', moods: ['move', 'versus'], unit: 'stars', name: 'Mirror Me', stars: 1, accent: color('thing.scarlet'), secs: ROUND,
-  theme: 'spring', moves: ['reach', 'lean', 'side'], lab: true, noHands: true,
+  id: 'mirror-me', moods: ['move', 'versus'], unit: 'stars', name: 'Mirror Me', stars: 1, accent: color('thing.teal'), secs: ROUND,
+  theme: 'outer', moves: ['reach', 'lean', 'side'], lab: true, noHands: true,
   timeline(){ return timeline(); },
   create(n){ return new MirrorMe(n); }
 };
@@ -146,16 +146,17 @@ class MirrorMe {
   /* ------------------------------------------------------------------------------------------------ drawing */
   draw(c, W, H){
     const L = layout(W, H, this.lanes), { u, pod } = L, st = this.cur, t = this.t, frozen = this.frozen;
-    const { n, phase } = beatAt(t, SONG), still = frozen && !st.finale, golden = !!st && st.golden;
-    garden(c, W, H, pod);
+    const { n } = beatAt(t, SONG), still = frozen && !st.finale, golden = !!st && st.golden;
+    backdrop(c, W, H, pod);
+    robots(c, W, H, this.lanes, n, still);
+    lights(c, H, pod, n, { still, gold: golden });
     bulbs(c, W, H, frozen ? Math.max(0, (st.judge - t) / (st.judge - st.snap)) : 1);
-    footlights(c, pod, u, still ? 1 : pulseOf(phase), golden);
     spotlight(c, pod.x, pod.y, L.cutTorso * 1.7, u, still ? 0 : Math.sin(n * Math.PI / 4) * pod.w * 0.22);
     const shook = this.j.applyShake(c);
     this._cubo(c, L, n);
     for (let i = 0; i < this.players; i++){
       const m = L.places[this.laneOf[i]], b = this.bodies[i]; if (!m) continue;
-      shade(c, m.x, m.foot, m.torso);
+      pool(c, m, PLAYER_COLORS[i]);
       if (frozen) drawGhost(c, this._ghost(m.torso), m, this.glow[i]);
       if (b && !fxState.hidePlayers) child(c, m, b.draw, PLAYER_COLORS[i], { squash: this.squash[i], wobble: st && st.wobbly && frozen ? Math.min(1, (t - st.snap) * 3) : 0, t });
       if (this.dizzy[i] > 0) dizzy(c, m.x, m.top, m.torso * 0.8, t, this.dizzy[i] / DIZZY);

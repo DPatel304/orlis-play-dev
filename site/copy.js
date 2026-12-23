@@ -36,7 +36,7 @@ window.COPY = {
     feats: [['Your body is the drum kit', 'Hit the glowing pads on the beat.'], ['Everyone dances', 'The same dance, all together.'], ['Pick your song', 'Choose a track and feel the rhythm.']] },
   'paint-plane': { head: 'Paint the stars!', about: 'Fly through space with your arms out like a plane. Lean to steer, fire glowing paint at the silly aliens and splash colour everywhere you go.',
     feats: [['Fly by leaning', 'Steer with your whole body.'], ['Power-ups', 'Catch the green arrow to paint faster.'], ['Big bosses', 'The Giant Alien and the Robot King await.']] },
-  'mirror-me': { head: 'Dance, freeze, copy!', about: 'An evening garden party with Cubo on stage. Dance along, and when the music stops, copy the pose he strikes. Matching pops a star, missing gets a wobbly honk.',
+  'mirror-me': { head: 'Dance, freeze, copy!', about: 'A glowing night party with Cubo on stage and a wall of lights that jumps with the music. Dance along, and when the music stops, copy the pose he strikes. Matching pops a star, missing gets a wobbly honk.',
     feats: [['Dance along', 'Every move is a good move.'], ['Freeze and copy', 'Match the pose when the music stops.'], ['Wobbly misses', 'Misses are funny, never a telling-off.']] },
   'move-train': { head: 'All aboard the Move Train', about: 'Everyone rides in a carriage of their own. Roll your arms to drive the train, duck as the low bridges reach you, and ring the bells.',
     feats: [['Roll your arms', 'The faster you roll, the faster it goes.'], ['Duck!', 'Low bridges are coming down the line.'], ['Ring the bells', 'Reach up high as you pass under.']] },

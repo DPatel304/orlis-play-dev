@@ -1,5 +1,6 @@
 /* Mirror Me: Cubo dances, freezes in a pose, and everyone copies it. The plan of a round against the pacing rules (0070), the dances on the beat, the kind match, and
    whole rounds played by scripted bodies. */
+import { barAt } from '../src/games/mirror-me/art.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,6 +26,11 @@ const fakeCanvas = () => new Proxy({}, {
 });
 const WAVE = { armL: [-10, -6], armR: [150, 120] };
 
+test('the wall of lights: every bar stays on the wall, and jumps to new heights on the beat', () => {
+  const at = (n) => Array.from({ length: 13 }, (_, k) => barAt(k, n));
+  for (let n = 0; n < 180; n += 0.25) for (const h of at(n)) assert.ok(h >= 1 && h <= 12, `${h} blocks at beat ${n}`);
+  assert.notDeepEqual(at(8.1), at(9.1));
+});
 test('Mirror Me is a test game (LABS), never on Home; whole body, so no hand dots; a 90 s round with a cover, blurb and icon; no "!" in its name', () => {
   assert.ok(GAMES.includes(mirrorMe) && !LABS.includes(mirrorMe));   /* (on Home since 2026-12-16) */
   assert.equal(byId('mirror-me'), mirrorMe);
