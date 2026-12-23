@@ -53,7 +53,7 @@ const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => 
 export const themeSong = (theme) => theme && Object.hasOwn(THEMED, theme) ? THEMED[theme] : null;
 
 /* The games that had no music (the audit, 2026-12-22): their art picks its own world, so they name no theme with a song; each plays the theme song that suits it. */
-export const PLAYS_THEME = { 'ptero-flight': 'spring', 'paint-plane': 'spring', 'strike-a-pose': 'summer', 'tiny-dash': 'summer', 'tumble-town': 'summer', 'lost-alien-ship': 'outer', 'last-known-position': 'outer' };
+export const PLAYS_THEME = { 'ptero-flight': 'spring', 'paint-plane': 'outer', 'strike-a-pose': 'summer', 'tiny-dash': 'summer', 'tumble-town': 'summer', 'lost-alien-ship': 'outer', 'last-known-position': 'outer' };
 
 /* A game's song: its own, else one it borrows, else its theme's (theme: the game's `theme`, optional). */
 /* A SONG PICKED for a game (the owner, 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs"). A game that lists `songs` in its metadata

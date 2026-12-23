@@ -190,7 +190,7 @@ export const ART = {
     const [fx, fy] = gbFly(W, H, 0.4325, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
     gbPad(c, ...at(0.4325, 0.21), R); gbBurst(c, ...at(0.4325, 0.21), R, PLAYER_COLORS[0], 0.35);
   },
-  /* Paint Plane: two children flying up through the clouds, arms out like planes, their paint on its way to the Eraser King and two erasers, one already in its colours (the game's own pieces) */
+  /* Paint Plane: two children flying up through space, arms out like planes, their paint on its way to the Robot King, an alien and a jellyfish (the game's own pieces) */
   'paint-plane': (c, W, H) => ppCover(c, W, H, (i) => ({ ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] })),
   /* Move Train: the toy train in the meadow, Cubo on the cab roof showing a move, carriages with their move cards and a few stars in the players' colours (the title is the cover's) */
   'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
