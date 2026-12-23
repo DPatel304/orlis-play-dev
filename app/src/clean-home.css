@@ -403,7 +403,6 @@ body.remote .htile.kfocus{ outline:none; }
    Below the box (.deep) Cubo steps away and the rows are as on today's Home. The season is shown, never said: no haze, a livelier land, a sky tint, and a sun (summer) or blossoms (spring). */
 .home.bentohome.landed:not(.discover) .hscrim{ background:linear-gradient(180deg,rgba(14,10,34,.3) 0,rgba(14,10,34,0) calc(var(--u)*14),rgba(14,10,34,0) calc(var(--u)*80),rgba(14,10,34,.42) calc(var(--u)*100)); }
 .home.bentohome.landed.deep:not(.discover) .hscrim{ background:linear-gradient(180deg,rgba(14,10,34,.55) 0,rgba(14,10,34,.15) calc(var(--u)*18),rgba(14,10,34,.15) calc(var(--u)*60),rgba(14,10,34,.5) calc(var(--u)*100)); }
-.home.bentohome.landed:not(.discover) .hbgart{ filter:saturate(1.25) brightness(1.04); }
 .home.bentohome .hdeco{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity var(--t-slow) var(--ease); }
 .home.bentohome.landed .hdeco{ opacity:1; }
 .home.bentohome.season-summer .hdeco{ background:linear-gradient(180deg,rgba(90,170,255,.5) 0,rgba(150,205,255,.22) 40%,rgba(150,205,255,0) 58%); }
@@ -731,12 +730,10 @@ body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
 .home.intro.rise .hcubo,.home.intro.rise .hbox .htile{ animation:introrise var(--in-for) cubic-bezier(.2,.9,.3,1.2) backwards; }
 @keyframes introsky{ from{ scale:1.5; } to{ scale:1; } }
 @keyframes introrise{ from{ translate:0 calc(var(--u)*45); opacity:0; } 40%{ opacity:1; } to{ translate:0 0; opacity:1; } }
-/* the down arrow (the owner, 2026-12-21): a small frosted disc at the bottom centre with a chevron, bobbing gently, while there are rows below the lit one */
+/* the down arrow (the owner, 2026-12-21): a small frosted disc at the bottom centre with a chevron, bobbing gently (home.js drift, not a CSS animation: see .hbg), while there are rows below the lit one */
 .home .hmore{ display:none; }
 .home .hmore.on{ display:block; position:absolute; left:50%; bottom:calc(var(--u)*.6); width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); margin-left:calc(var(--u)*-2.3); border-radius:50%;
-  background:rgba(20,24,48,.45); backdrop-filter:blur(6px); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.25); z-index:9; pointer-events:none; animation:hmorebob 1.6s ease-in-out infinite; }
+  background:rgba(20,24,48,.45); backdrop-filter:blur(6px); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.25); z-index:9; pointer-events:none; }
 .home .hmore.on::before{ content:''; position:absolute; left:50%; top:42%; width:calc(var(--u)*1.8); height:calc(var(--u)*1.8); border:solid #fff; border-width:0 calc(var(--u)*.55) calc(var(--u)*.55) 0;
   border-radius:calc(var(--u)*.2); transform:translate(-50%, -50%) rotate(45deg); }
 .home.catsopen .hmore{ display:none; }
-@keyframes hmorebob{ 0%, 100%{ translate:0 0; } 50%{ translate:0 calc(var(--u)*.6); } }
-@media (prefers-reduced-motion: reduce){ .home .hmore.on{ animation:none; } }

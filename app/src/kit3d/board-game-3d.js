@@ -92,7 +92,7 @@ export class Board3D {
     if (this.A) return this.A;
     if (GL === null) GL = webglAvailable();
     if (!GL) return null;
-    const renderer = makeRenderer(makeCanvas(W, H), LOOK, true);
+    const renderer = makeRenderer(makeCanvas(W, H), LOOK, false);
     if (!renderer){ GL = false; return null; }
     LIVE?.dispose(); LIVE = this;
     const scene = new THREE.Scene(); scene.background = new THREE.Color(strong('sky.horizon')); scene.fog = new THREE.Fog(strong('sky.horizon'), 45 * SUNNY.sky.fogScale, 100 * SUNNY.sky.fogScale);
@@ -102,7 +102,7 @@ export class Board3D {
     Object.assign(sun.shadow.camera, { left: -sw, right: sw, top: sh, bottom: -sh, near: 1, far: 80 });
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
     const rim = new THREE.DirectionalLight(strong(LL.rim.color), LL.rim.i * 0.6); rim.position.set(...LL.rim.pos); scene.add(rim);
-    const polish = createPolish(renderer, { look: SUNNY.polish });   /* the sunny painted look (kit3d/sunny.js, the owner 2026-12-15) */
+    const polish = createPolish(renderer, { look: { ...SUNNY.polish, bloom: null } });   /* the sunny painted look (kit3d/sunny.js, the owner 2026-12-15); nothing on a board is bright enough to glow */
     polish.environment(scene, { top: strong('sky.clear'), horizon: strong('sky.horizon'), ground: strong(this.season.ground), sun: strong(LL.sun), sunDir: sun.position.clone().normalize(), hemi });
     this.A = { renderer, scene, polish, hemi, sun, gov: new Governor({ tiers: POLISH_TIERS }), last: 0, pw: 0, ph: 0 }; this._tier();
     this.world = new THREE.Group(); scene.add(this.world); this.land(this.world);

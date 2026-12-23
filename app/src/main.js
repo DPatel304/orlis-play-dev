@@ -1064,6 +1064,7 @@ function frame(now){
   if (startEnvNow && start && !paused) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
   const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
   ovDirty = cursor.rings.length > 0;
+  over.hidden = ovStill;      /* (a blank sheet over the whole screen still costs the graphics chip) */
   if (!ovStill) oc.clearRect(0, 0, W, H);
   stepGift(dt);
   startUnwrapWhenReady(dt);

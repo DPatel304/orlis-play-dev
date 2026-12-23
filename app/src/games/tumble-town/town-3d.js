@@ -6,7 +6,7 @@
    FAILS SOFT: with no WebGL the picture is a plain painted placeholder and nothing throws. dispose() frees everything. Palette colours by name only; no model files, no network. */
 import * as THREE from 'three';
 import {
-  LOOK, strong, litMaterial, makeCanvas, makeRenderer, Governor, createPolish, POLISH_TIERS, pictureSize, dprOf, skyFog, col, shapes, Parts,
+  LOOK, strong, litMaterial, makeCanvas, makeRenderer, Governor, createPolish, POLISH, POLISH_TIERS, pictureSize, dprOf, skyFog, col, shapes, Parts,
   disposeTree, buildCharacter, poseCharacter, disposeCharacter
 } from '../../../kit/3d.js';
 import { drawSun } from '../../../kit/index.js';
@@ -365,7 +365,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     W = w; H = h; A.dpr = dpr; const sz = pictureSize(w, h, dpr, A.gov.cfg); A.canvas = makeCanvas(sz.pw, sz.ph);
     A.renderer = makeRenderer(A.canvas, look, false);        /* (no canvas antialiasing: the polish kit's multisampling does it) */
     if (!A.renderer){ A.dead = true; A.canvas = null; return false; }
-    if (!A.renderer.cheapShadows) A.renderer.shadowMap.type = THREE.PCFSoftShadowMap; A.polish = createPolish(A.renderer);
+    if (!A.renderer.cheapShadows) A.renderer.shadowMap.type = THREE.PCFSoftShadowMap; A.polish = createPolish(A.renderer, { look: { ...POLISH, bloom: null } });      /* (nothing here is bright enough to glow) */
     buildScene(); sizeTo(w, h, true); return true;
   }
 
