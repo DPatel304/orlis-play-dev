@@ -25,7 +25,7 @@
 
 export const SPEED = {
   walk: 1.0,          /* u a second: the pace of a child who is not running at all (so everyone finishes) */
-  max: 1.35,          /* the cap: running faster than this earns nothing (1.2 until 2026-12-08; the owner found the course slow, so running hard now earns a clearly faster run) */
+  max: 1.5,           /* the cap: running faster than this earns nothing (1.2 until 2026-12-08, 1.35 until 2026-12-23: the owner asked for a faster run, 0221) */
   full: 0.8,          /* the run-in-place level (RunWatch.run, 0..1) that is full speed */
   tau: 0.35           /* seconds a runner takes to speed up or slow down to the pace the legs ask for */
 };
@@ -59,10 +59,10 @@ export const POSE_CODE = { run: 0, jump: 1, duck: 2, climb: 3, stumble: 4, walk:
 export const BALANCE = { clean: 0.6, late: 0.25, wobble: 0.6 };
 /* the vine: arms up seen up to `grab` seconds before the edge takes it in stride; at the edge a runner waits for arms up, and is helped across after `auto` seconds;
    the swing itself takes `dur` seconds whatever the gap (a little quicker than a run) */
-export const SWING = { grab: 1.6, auto: 1.5, dur: 1.7 };
+export const SWING = { grab: 1.6, auto: 1.5, dur: 1.5 };
 /* the shared lane (2026-12-08, decision 0127): every runner in one picture. A runner who drops more than PACK.span u behind the front one is carried along by a breeze
    (so nobody leaves the picture); a run that was carried is never kept as a best */
-export const PACK = { span: 4.6 };
+export const PACK = { span: 3 };
 export const CODE_POSE = Object.fromEntries(Object.entries(POSE_CODE).map(([k, v]) => [v, k]));
 /* THE PICTURE (decision 0127, 2026-12-08: it replaced 0103's stacked lanes): one picture that every runner shares, as wide as the screen, the camera following the pack.
    k is the world scale against 0103's one-player picture: half of it (the owner asked to see twice as much), a little less again when two to four share it (they spread out);

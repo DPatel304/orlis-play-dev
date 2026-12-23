@@ -572,15 +572,6 @@ export function treehouse(c, x, gy, w, k){
   c.fillStyle = color('thing.teal', 'shade'); c.beginPath(); c.moveTo(x, gy - h - w * 0.4); c.lineTo(x + w * 0.62, gy - h + 6 * k); c.lineTo(x + w * 0.1, gy - h + 6 * k); c.closePath(); c.fill();
   c.fillStyle = color('shade.shadow'); c.globalAlpha = 0.7; rr(c, x - w * 0.18, gy - h * 0.72, w * 0.3, h * 0.36, 10 * k); c.fill(); c.globalAlpha = 1;
 }
-/* a butterfly fluttering (a surprise): flap -1..1 */
-export function butterfly(c, x, y, s, flap){
-  c.save(); c.translate(x, y);
-  const o = 0.35 + 0.65 * Math.abs(flap);
-  for (const d of [-1, 1]){ c.fillStyle = color('autumn.amber'); c.beginPath(); c.ellipse(d * s * 0.5 * o, -s * 0.2, s * 0.5 * o, s * 0.45, 0, 0, TAU); c.fill(); c.fillStyle = color('autumn.straw'); c.beginPath(); c.ellipse(d * s * 0.4 * o, s * 0.28, s * 0.32 * o, s * 0.3, 0, 0, TAU); c.fill(); }
-  c.fillStyle = color('fur.charcoal'); c.fillRect(-s * 0.06, -s * 0.5, s * 0.12, s);
-  c.restore();
-}
-
 /* ---------- the ups and downs, the beam and the vine (2026-12-08, decision 0127) ---------- */
 /* wooden stairs from (x0, y0) to (x1, y1) (either way up), with a rail: whole steps about 46 k high */
 export function stairs(c, x0, y0, x1, y1, k, n){
