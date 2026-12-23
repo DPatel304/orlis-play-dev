@@ -107,3 +107,8 @@ fence (river, farms) stays put away (`PAST_THE_HEDGE`).
 back"; "the ball should move from the pitcher's hand to where it needs to be hit". The fielder nearest to where a hit comes down runs there in time and catches it in a raised mitt, and
 the ball is gone; a home run still lands past the fence. The pitcher raises its arm with the ball and the ball leaves that paw, straight to the ring. The cub's arm is the painting's own,
 cut out so it can turn (`tools/bear-arm.py`).
+
+**The world behind the stadium (the owner, 2026-12-23):** "Hitting the ball outside the stadium is cool, but we need something going on behind the stadium, what animals and trees can we
+populate". Of a woodland and a pond with a waterfall he picked both together. It is made of painted art we have (`WOODS`, `LIFE` and `MOVES` in `ballfield.js`): the boat drifts, two bears
+bob, one sleeps by its cave, squirrels run, bluebirds fly and butterflies flutter. It fades in only for a really big hit (`BIG_ONE`) and out as the camera comes back, so the normal view
+stays calm; a ball that lands in the pond splashes. The river, farms and hot-air balloons that were put away (`PAST_THE_HEDGE`) are gone from the code.

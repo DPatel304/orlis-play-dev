@@ -7,9 +7,7 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { L } from '../src/tracking/pose-shared.js';
 import game, { SPEC, ROUND, BOSS_AT, BEAM_AT, KINDS, SHOT_R, MID_AT } from '../src/games/paint-plane/game.js';
-import { cloudSky } from '../src/games/paint-plane/desk.js';
-import { dull } from '../src/games/paint-plane/art.js';
-import { color } from '../src/games/assets/palette.js';
+import { nightSky } from '../src/games/paint-plane/space.js';
 import { POD, FIRE, shapeOf, superAsks, leanAmount } from '../src/games/types/scroll.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
@@ -132,7 +130,7 @@ test('lean on the TV, again (owner: "lean to steer doesn\'t seem to work at all"
   assert.ok(Math.abs(g.pods[0].x - x0) < 0.03, 'a step with level shoulders is not a lean: ' + g.pods[0].x);
 });
 
-test('small paint drops (owner: more challenging) pop a grey mini eraser for the child whose dot it was: a splat and a puff, and it is gone (owner: enemies die and disappear)', () => {
+test('small paint drops (owner: more challenging) pop a jellyfish for the child whose dot it was: a splat, and it is gone (owner: enemies die and disappear)', () => {
   assert.ok(SHOT_R < FIRE.r * 0.7, 'smaller than the type\'s stars');
   players([0.3, 0.7]);
   const g = quiet(2);
@@ -150,12 +148,12 @@ test('a painted thing is not hit again: paint flies on over it', () => {
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
-  g._thing('eraser', g.pods[0].x, g.t + 0.6, 0, KINDS.eraser, null, 'still');
+  g._thing('alien', g.pods[0].x, g.t + 0.6, 0, KINDS.alien, null, 'still');
   run(g, 3);
-  assert.equal(g.score[0], KINDS.eraser.pts, 'counted once');
+  assert.equal(g.score[0], KINDS.alien.pts, 'counted once');
 });
 
-test('a chunky eraser takes three dots, then pops and is gone', () => {
+test('a chunky alien takes three dots, then pops and is gone', () => {
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);
@@ -185,8 +183,8 @@ test('fire back (owner): a grey blob pops the plane into confetti; it is back 2 
   g.shots = []; run(g, 0.4); assert.ok(g.shots.length > 0, 'painting again');
 });
 
-test('enemies move about (owner): minis swoop, erasers zig-zag, chunky ones strafe, golden ones loop, some dive', () => {
-  assert.equal(KINDS.mini.move, 'swoop'); assert.equal(KINDS.eraser.move, 'zig'); assert.equal(KINDS.chunky.move, 'strafe'); assert.equal(KINDS.gold.move, 'loop');
+test('enemies move about (owner): minis swoop, aliens zig-zag, chunky ones strafe, gold stars loop, some dive', () => {
+  assert.equal(KINDS.mini.move, 'swoop'); assert.equal(KINDS.alien.move, 'zig'); assert.equal(KINDS.chunky.move, 'strafe'); assert.equal(KINDS.gold.move, 'loop');
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */ run(g, 0.5);
   for (const m of ['swoop', 'zig', 'loop', 'strafe']){
@@ -196,10 +194,10 @@ test('enemies move about (owner): minis swoop, erasers zig-zag, chunky ones stra
   }
 });
 
-test('things that come close slide apart, so no eraser is drawn over another (0212)', () => {
+test('things that come close slide apart, so no alien is drawn over another (0212)', () => {
   players([0.5]);
   const g = quiet(2); run(g, 0.5); g.things = [];
-  for (const x of [0.2, 0.22, 0.21]) g._thing('eraser', x, g.t + 1.5, 0, KINDS.eraser, null, 'still');
+  for (const x of [0.2, 0.22, 0.21]) g._thing('alien', x, g.t + 1.5, 0, KINDS.alien, null, 'still');
   run(g, 1.2);
   const th = g.things; assert.equal(th.length, 3);
   for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) assert.ok(Math.hypot((th[i].x - th[j].x) * 16 / 9, th[i].y - th[j].y) > th[i].r + th[j].r, 'clear of each other: ' + th.map(o => o.x));
@@ -215,7 +213,7 @@ test('touching a grey thing pops the plane too; a painted, happy one does not', 
   g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 1, 'flying into grey gloom pops it');
 });
 
-test('the erasers fire back from 0:15, aimed at a pencil, never more than two blobs each on screen', () => {
+test('the aliens fire back from 0:15, aimed at a child, never more than two blobs each on screen', () => {
   players([0.25, 0.75]);
   const g = game.create(2);
   let before = 0, most = 0, aimedOk = true;
@@ -325,20 +323,20 @@ test('a 3:00 round with no clock on screen and few words (owner); it ends with t
   assert.equal(SPEC.superWord, null); assert.equal(SPEC.superHint, null);
 });
 
-test('level 1 is all erasers (owner): minis, erasers, chunky ones and golden ones, with two calm stretches where only golden erasers drift by', () => {
+test('level 1 enemies: minis, aliens, chunky ones and gold stars, with two calm stretches where only gold stars drift by', () => {
   const g = game.create(1);
   for (const t of g.beats) assert.ok(!(t >= 60 && t < 80) && !(t >= 120 && t < 140), 'no wave in a rest: ' + t);
   const kinds = new Set(g.beats.map((t, k) => SPEC.waveAt(k, t).kind));
-  for (const k of ['mini', 'eraser', 'chunky']) assert.ok(kinds.has(k), k);
-  assert.deepEqual(Object.keys(KINDS).sort(), ['big', 'chunky', 'eraser', 'gold', 'mini']);
+  for (const k of ['mini', 'alien', 'chunky']) assert.ok(kinds.has(k), k);
+  assert.deepEqual(Object.keys(KINDS).sort(), ['alien', 'big', 'chunky', 'gold', 'mini']);
 });
 
-test('the halfway boss (owner: "a .5 boss"): the Big Eraser stops mid-sky and sways, every dot scores, and if it is not popped in 20 s it flies off', () => {
+test('the halfway boss (owner: "a .5 boss"): the Giant Alien stops mid-sky and sways, every dot scores, and if it is not popped in 20 s it flies off', () => {
   players([0.5]);
   const g = game.create(1);
   run(g, MID_AT + 6);
   const big = g.things.find(t => t.kind === 'big');
-  assert.ok(big, 'the Big Eraser came'); assert.ok(Math.abs(big.y - KINDS.big.hold.y) < 1e-9, 'it waits mid-sky');
+  assert.ok(big, 'the Giant Alien came'); assert.ok(Math.abs(big.y - KINDS.big.hold.y) < 1e-9, 'it waits mid-sky');
   const s0 = g.score[0]; g._hit(big, 0, W, H); assert.equal(g.score[0], s0 + 1, 'every dot scores');
   run(g, KINDS.big.hold.secs + 2);
   assert.ok(big.done, 'popped or flown off'); assert.ok(!big.happy, 'never a painted thing floating about');
@@ -346,7 +344,7 @@ test('the halfway boss (owner: "a .5 boss"): the Big Eraser stops mid-sky and sw
 
 test('the sky never changes colour: the same picture before and after everything is painted', () => {
   const calls = []; const rec = new Proxy({}, { get: (t, k) => k === 'canvas' ? null : (k === 'fillStyle' || k === 'strokeStyle') ? undefined : (...a) => { calls.push(k); return { addColorStop(){} }; }, set: (t, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') calls.push(String(v)); return true; } });
-  const draw = () => { calls.length = 0; cloudSky(rec, W, H, 3.3); return calls.join(','); };
+  const draw = () => { calls.length = 0; nightSky(rec, W, H, 3.3); return calls.join(','); };
   const a = draw(); const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */ g.popped[0] = 500; const b = draw();
   assert.equal(a, b);
 });
