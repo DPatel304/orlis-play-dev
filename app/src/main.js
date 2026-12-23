@@ -1038,13 +1038,13 @@ function frame(now){
     const bg = start.cover && inst.startOnBackdrop ? null : startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2), start.went ? 0 : 0.1);     /* (redrawn 10 times a second until GO, every frame as it clears; a game whose world is not ready to show before GO keeps the plain backdrop until then: startOnBackdrop) */
     if (!bg && !start.cover){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
     else if (!bg && start.coverHold < 1) inst.draw(c, W, H);      /* (no world to blur: on GO the plain backdrop fades straight into the live game, as 0117 had it) */
-    drawStartWorld(c, W, H, start, { backdrop: bg, light: true, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });
+    drawStartWorld(c, W, H, start, { backdrop: bg, light: true, kids: startEnvNow.kids });
     if (launch.el) launch.drop();                      /* (the page's copy of the backdrop goes: this frame has it) */
   }
   else if (mode === 'play' && inst && pauseVeil > 0.002){
     /* under the pause card and "Still there?" the game is blurred and veiled, as behind How to play and the results (0102); the blur eases in and out with the card (0.2 s, transition.js), never in one frame */
     const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
-    drawStartWorld(c, W, H, { t: 0, veil: pauseVeil, cover: null, how: false, away: 1 }, { backdrop: bg, sway: 0 });
+    drawStartWorld(c, W, H, { t: 0, veil: pauseVeil, cover: null, how: false, away: 1 }, { backdrop: bg });
   }
   else if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
   if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard(c, W, H, dt);      /* (not under the pause card, nor until GO! has lifted: Ready, Set, GO stand alone, 0096; then the card, 0109) */

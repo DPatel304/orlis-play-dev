@@ -54,6 +54,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - A held thing sits in both hands: "Cubo holding the bat looks unnatural" (Big Swing, 2026-12-21).
 
 **Feel**
+- The picture moving as play begins: "why do we zoom out slightly? I'd rather games just start on the beginning screen" (Apple Catch, 2026-12-23). And a move card in play that repeats How to play: "this game doesn't need any move cards within the game, because the loading screen explains it".
 - Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`. No logo screen between screens: he picked straight fades (2026-12-23, 0226).
 - A game drawn in its own style: "should we redraw paint plane to be more in line with the rest of the games?", "I think cubo should replace the pencils honestly, so its consistent" (Paint Plane, 2026-12-22). The children are their Cubos in every game, on the same painted look.
 - Zooming in to fix an empty picture: "instead of zooming in, I want to eventually fill up the level a bit more and speed up the running speed" (Ninja Course, 2026-12-22, 0213).
@@ -62,6 +63,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Stars to collect as the way to build, and flags to count as the way to lose (Sandcastle Guard, 2026-12-22). What you do with your body builds it, and what you built is what gets attacked.
 - Bubbles that are too big, and reach rings that stay on: "I want bullets to be smaller", "Show a ring only when a turret grows" (Sandcastle Guard, 2026-12-22).
 - Enemies that only pass by from the side: "I'm picturing the 'towers' at the bottom of the screen and enemies coming in from the top ... so we can see enemies approaching from afar, then it feels like enemies are approaching towards you" (Sandcastle Guard's look, 2026-12-22). In a defending game, use depth: far and small at the top, near and big at the bottom.
+- A marked place to build, and blocks that vanish: "we don't need a 'center' area, this is more open ended", "blocks should never disappear" (Stack It High, 2026-12-23, 0224). A sound of counting with nothing to see is "weird".
 
 ## He likes
 - Today's painted 2D look with sunlight on it: "Perfect!" (2026-12-22, 0208). A recognizable, versatile look (he named Fortnite, "I don't necessarily want to copy the look") and "I love the look of little big planet" (2026-12-22): handmade, touchable, soft light.
@@ -72,7 +74,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Plain over clever: when he picks between options, he usually picks the simpler, calmer one.
 - 2D first: "2d should be the baseline, so let's start there please".
 - Testing it himself quickly: arrow keys and Space for the board game, 20-second rounds, F for 30/60 fps. Give him a fast way to try a new game.
-- Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200).
+- Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200). Big Swing's "Most points wins!" too: "that is redundant" (2026-12-23).
 - End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202).
 - Games on one theme must not look alike: "All the spring games are start to look too similar". Give each its own place (sky, trees, one landmark; PLACES in `app/src/ui/themes.js`) (2026-12-21).
 - Every game in the same look, and the children are always Cubo: "should we redraw paint plane to be more in line with the rest of the games?", "cubo should replace the pencils honestly, so its consistent". No plane wings on Cubo, just arms out (Paint Plane, 2026-12-22, 0214).

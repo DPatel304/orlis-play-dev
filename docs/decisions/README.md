@@ -241,4 +241,5 @@ Date: YYYY-MM-DD
 | 0221 | Ninja Course is fuller to run through (treehouses, bells, birds, leaves, a crowd) and a full run is about 40% faster; same zoom (builds 0213, amends 0127) | Accepted |
 | 0222 | Sandcastle Guard leaves LABS for Home | Accepted |
 | 0223 | Updates download only what changed: the app takes the changed files, the server the changed parts of its exe; the whole installer stays as the fallback | Accepted |
+| 0224 | Stack It High: towers anywhere, three blocks at the start, no block ever disappears; an ending with no number has no counting sound or wait, in every game (amends 0206, 0088) | Accepted |
 | 0226 | Straight fades: no logo screen; a game loads under its own name, Play again and Home fade straight into the next screen (amends 0117, 0200) | Accepted |
