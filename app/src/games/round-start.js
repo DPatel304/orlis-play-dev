@@ -53,7 +53,6 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   avatar: 150, base: 1070, spacing: 330, maxRow: 1620,
   nameY: 130, nameS: 112,                        /* (0200) the game's name, big at the top (it was a small pill, 0194) */
   whoY: 236, whoS: 38,                           /* (0200) how many play, in a pill under the name */
-  goalY: 893, goalS: 32,                         /* (0194) how you win, in a smaller pill under the hint line */
 };
 /* The copied arms read bigger than the child's own (owner: the mock's reach was too subtle from a sofa): each arm's direction, measured from straight down,
    is multiplied by this (so a raised arm goes higher and an arm held out sideways comes up; straight down stays down), and the avatar is a little bigger than the mock's. */
@@ -90,28 +89,12 @@ export function howOf(inst){
   if (h && h.leaves === false) out.leaves = false;
   /* (0197) a game with more than one rule: howTo().steps, [{ move, text }], shown one after another */
   if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ move: POSES[st.move] || st.move === 'stomp' ? st.move : null, text: st.text }));
-  /* (0194) how you win, in a few words: the game's own (howTo().goal), else one for the kind of round it is (goalOf) */
-  if (h && typeof h.goal === 'string' && h.goal.trim()) out.goal = h.goal.trim();
-  else if (h && h.goal === false) out.goal = null;
   return out;
 }
 
 /* (0197) the lines How to play says, in order (a game with steps: each step's), and which step is showing at t */
 export const linesOf = (hw) => hw.steps || [hw];
 export const stepAt = (t, n) => clamp(Math.floor((t - START.lineAt) / START.step), 0, n - 1);
-
-/* (0194) How you win, when the game does not say: a race is won by the fastest, one child alone does their best. A team game and a contest for the most points say nothing
-   (0200, 0225, the owner: "Work together" and "Most points wins" were redundant; the hint already says what to do).
-   A story (no score) and a passive game have none. kids: how many play. */
-export function goalOf(inst, { kids = 1, passive = false, lowerWins = false } = {}){
-  if (!inst || passive) return null;
-  if (inst.goal !== undefined) return typeof inst.goal === 'string' && inst.goal.trim() ? inst.goal.trim() : null;   /* (a game's own, as a property: a string, or false for none) */
-  let story = false; try { story = typeof inst.ending === 'function' && inst.ending() === 'story'; } catch { story = false; }
-  if (story) return null;
-  if (typeof inst.teamTotal === 'function') return null;
-  if (lowerWins) return kids > 1 ? 'Fastest wins!' : 'Go as fast as you can!';
-  return kids > 1 ? null : 'Get as many points as you can!';
-}
 
 /* ---------- the clock of a start, and its sounds ---------- */
 /* sound: { whoosh, readyBeep(n 1..3), goHorn }: sfx has them all; a test passes a recorder. */
@@ -245,7 +228,7 @@ function plainLine(c, text, x, y, size, maxW = 1500){
   c.restore();
 }
 
-/* (0194) words in a white pill with a soft shadow: how many play under the game's name (with the people icon, 0200), how you win under the hint line */
+/* (0194) words in a white pill with a soft shadow: how many play under the game's name (with the people icon, 0200) */
 function pill(c, text, x, y, size, alpha, { people = false, steps = 0, step = 0 } = {}){
   if (alpha <= 0.002) return;
   c.save(); c.globalAlpha *= alpha;
@@ -385,11 +368,6 @@ export function drawStartOver(c, W, H, run, env = {}){
       c.save(); c.globalAlpha = lk * lineAl; c.translate(0, -fly * 420);
       plainLine(c, cur.text, DESIGN_W / 2, lineY, lineS * (0.9 + 0.1 * back(lk)));
       c.restore();
-    }
-    /* (0194) how you win, a smaller pill under the line */
-    if (hw.goal){
-      const gk = clamp((t - 1.5) / 0.35);
-      pill(c, hw.goal, DESIGN_W / 2, SIZE.goalY - fly * 420, SIZE.goalS * (0.9 + 0.1 * back(gk)), gk * lineAl);
     }
 
     /* the children along the bottom, copying them live, small (no names) */
