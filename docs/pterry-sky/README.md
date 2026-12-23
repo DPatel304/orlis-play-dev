@@ -13,6 +13,14 @@
 - **No WebGL:** the scene says so and the game draws the old painted picture; the game still plays.
 - **On Home since 2026-12-09 (0136).** It took the painted game's place, its id (`ptero-flight`) and its name, Pterry Flight. The painted game stays only as the no-WebGL picture.
 
+## Friends along the way (2026-12-23)
+The owner asked for the flight to be filled out the way Ninja Course was: more to see, find and react to, and light enough for 60 fps. Later the same day, for all of Orlis: "make things smaller in terms of MB, and also use less processing power, but don't sacrifice visuals".
+- **Every few seconds something on the ground ahead wakes up** (`friends.js` says where and when, `friends-3d.js` draws it): golden dinosaurs trot along with you, eggs pop open and babies hop out, baby Pterrys take off and fly along, a patch of giant buds opens one after another, and where there is a lake a long-neck and its baby leap and splash. The herds hop when you come near.
+- **No points, no words, nothing to miss.** Flying low right over a friend is a chime and a few sparkles.
+- **Finale** (the last 18 s): the whole flock comes, on both sides, and a rainbow stands over the way, flown under just before the end.
+- **Lighter than before.** A dinosaur in the distance, and every dinosaur's shadow, uses a lighter copy of its model (`tools/far-models.mjs`, 74 KB for both), and the flock is drawn in three calls instead of fifteen. Over a whole round, one child: about 286,000 triangles a frame (was 370,000), 92 draw calls (was 84), and the same time a frame in the software renderer (255 ms, was 254).
+- Only shapes and models the game already had. Checks: `app/test/pterry-friends.test.mjs`.
+
 ## How it is built (`app/src/games/ptero-flight/sky-3d.js`)
 - The land is a height function (`landH`): value-noise hills, a domain-warped river line, lakes, a volcano in some 1,100-unit cells. It is drawn as a 5 by 5 ring of 240-unit chunks round Pterry (36 by 36 squares each, normals from the function so the seams do not show); a chunk that falls behind is rebuilt ahead, two a frame at most.
 - Trees, herds and clouds come from each chunk's own numbers and are drawn with one InstancedMesh per kind. Trees cast no shadow (a soft dark disc under each instead); Pterry, the flock, herds, clouds, wonders, rings and fruit do.

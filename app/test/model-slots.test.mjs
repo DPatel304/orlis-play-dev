@@ -13,7 +13,7 @@ import { SUMMER_THINGS } from '../src/kit3d/summer3d.js';
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'art', 'models');
 const FILES = readdirSync(DIR).filter(f => f.endsWith('.glb'));
 /* the most triangles a model may have: trees are drawn by the thousand, herds by the dozen */
-const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush': 400, 'pterry-longneck': 7000, 'pterry-trike': 6500, 'pterry-cloud': 1200, 'spring-meadow': 70000, 'spring-cloud-a': 1200, 'spring-cloud-b': 1200,
+const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush': 400, 'pterry-longneck': 7000, 'pterry-trike': 6500, 'pterry-longneck-far': 1500, 'pterry-trike-far': 1500, 'pterry-cloud': 1200, 'spring-meadow': 70000, 'spring-cloud-a': 1200, 'spring-cloud-b': 1200,
   'summer-beach': 40000, 'summer-sandcastle': 6000, 'summer-crab': 3500, 'summer-seagull': 2000, 'summer-dolphin': 4500, 'summer-umbrella': 2000,
   'summer-rock': 800, 'summer-fence': 1800, 'summer-hedge': 3000, 'summer-stall': 4500, 'summer-palm': 6200, 'summer-shell': 2000, 'summer-starfish': 4000,
   /* the Spring sandbox's ten things (tools/blender/spring-things.py): each is a hero piece seen up close, one of a kind or two or three in the level (about 60,000 triangles together, drawn unlit) */
@@ -27,7 +27,7 @@ test('every model is packed (meshopt, lossless: after a Blender script writes on
 });
 
 test('every slot Pterry Flight asks for has its Blender file', () => {
-  for (const slot of [...MODEL_SLOTS.trees, ...MODEL_SLOTS.herd, MODEL_SLOTS.cloud]) assert.ok(FILES.includes(slot + '.glb'), slot);
+  for (const slot of [...MODEL_SLOTS.trees, ...MODEL_SLOTS.herd, ...MODEL_SLOTS.far, MODEL_SLOTS.cloud]) assert.ok(FILES.includes(slot + '.glb'), slot);
 });
 
 test('each model: palette names only, no textures, on the ground, inside its budget', async () => {
