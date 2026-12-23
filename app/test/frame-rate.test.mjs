@@ -4,14 +4,13 @@ import { readFileSync } from 'node:fs';
 import { FRAME, FPS_DEFAULT, drawGap } from '../src/ui/frame-rate.js';
 import { Governor } from '../src/kit3d/gl.js';
 
-/* 30 frames a second everywhere (the owner's trial, 2026-12-17), a game that says fps: 60 keeps every vsync. */
-test('games draw 30 a second unless they ask for 60', () => {
-  assert.equal(FPS_DEFAULT, 30);
+/* Games draw 60 a second (the owner, 2026-12-23), every vsync; one that says fps: 30 draws every other. */
+test('games draw 60 a second unless they ask for less', () => {
+  assert.equal(FPS_DEFAULT, 60);
   assert.ok(Math.abs(drawGap(30) - (1000 / 30 - 2)) < 1e-9, 'the same gap Home keeps');
   assert.equal(drawGap(60), 0, 'every vsync');
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main, /game\.fps >= 60/, 'the shell reads a game\'s own fps');
-  assert.match(main, /fps=60/, 'and ?fps=60 puts every game back to 60, to compare');
+  assert.match(main, /game\.fps\) \|\| FPS_DEFAULT/, 'the shell reads a game\'s own fps');
 });
 
 test('at 30 a second the 3D governor does not take the wait for a slow machine', () => {

@@ -5,7 +5,7 @@
  "leaf-pile": {"id":"leaf-pile","moods":["move","versus"],"unit":"leaves","name":"Leaf Pile","stars":1,"accent":"#e0893b","secs":90,"theme":"autumn","moves":["sweep","jump"]},
  "stack-it-high": {"id":"stack-it-high","moods":["team","calm"],"unit":"blocks","name":"Stack It High","stars":1,"accent":"#29b2c7","secs":90,"theme":"spring","moves":["lift"]},
  "sky-painter": {"id":"sky-painter","moods":["team","calm"],"unit":"pictures","done":["pictures","uncovered"],"name":"Sky Painter","stars":1,"accent":"#7ba3c4","secs":90,"theme":"spring","moves":["scrub"]},
- "keep-it-up": {"id":"keep-it-up","moods":["team"],"unit":"bounces","name":"Keep It Up","stars":1,"accent":"#5392ea","theme":"summer","secs":90,"moves":["bat","reach"],"fps":60},
+ "keep-it-up": {"id":"keep-it-up","moods":["team"],"unit":"bounces","name":"Keep It Up","stars":1,"accent":"#5392ea","theme":"summer","secs":90,"moves":["bat","reach"]},
  "save-the-harvest": {"id":"save-the-harvest","moods":["team"],"unit":"fruit","name":"Save the Harvest","stars":1,"accent":"#e07a5f","secs":150,"endless":true,"theme":"spring","moves":["reach","jump","squat","flap"],"keepSitters":true},
  "pad-lab": {"id":"pad-lab","moods":["move"],"unit":"dots","name":"Phone stick (pad test)","stars":1,"accent":"#3da9ff","secs":90,"moves":["phone"],"lab":true,"seats":{"tracked":[0,2],"pads":[1,2]},"pads":{"program":"/pads/pad-lab/","need":"controller"},"requiredPads":1},
  "mirror-cubo": {"id":"mirror-cubo","moods":["move"],"unit":"","name":"Mirror Cubo (tracking test)","stars":1,"accent":"#3da9ff","secs":600,"endless":true,"moves":["arms","legs"],"lab":true},
