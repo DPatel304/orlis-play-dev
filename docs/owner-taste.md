@@ -12,6 +12,7 @@ the line here points there. Keep this page short: one line each, no stories.
 **Look**
 - A game seen from above, a rock garden, a main character drawn in code: "I really dislike the look of the hedgehog game" (Hedgehog Hollow, 2026-12-17; now the art bible).
 - The animal itself: "I don't like the way the hedgehogs look, can we pick a different animal?" (Hedgehog Hollow, 2026-12-17). Pick the cutest painted animal, not the first that fits.
+- Scenery that floats, warnings and a slow pace: "The random leaf piles are sorta floating in weird places", "I don't want a warning when a bear pops up, they should just pop up", and a bopped bear should "hide much quicker so the game is faster paced" (Bop the Bears, 2026-12-23). Leaves on the ground are fine, "a lot less obviously".
 - The same thing repeated: "Since they all look the same, it starts to look repetitive" (Leaf Pile's big trees, 2026-12-21, 0205). A row of a thing needs a second, slightly different one, in 2D and 3D.
 - Busy ground: "Remove blades of grass on the ground" (Leaf Pile, 2026-12-21). And a wood behind the action: "6 more trees ... slightly further back so they are more background ish but not too background ish".
 - Things that overlap awkwardly, and faces on the back of a head: "too many lily pads and some awkwardly overlap ... make sure all games don't have awkward overlaps", "cubo smiling back looks wrong" (Rapid Riders, 2026-12-21). Seen from behind, a Cubo shows no face (`head`'s `back`).
