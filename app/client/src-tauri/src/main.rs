@@ -1,7 +1,8 @@
 //! Orlis Play for Windows: the game in a window of its own.
 //!
-//! On every start it: checks for a newer version of the app and installs it
-//! if there is one, showing "Updating - back in a moment" (if the check or
+//! On every start it: checks for a newer version of the app and takes just
+//! the files that changed (web.rs), or, when the program itself changed,
+//! installs it, showing "Updating - back in a moment" (if the check or
 //! the download is slow, or the window is closed, it carries on in the
 //! background behind the game, and the update - by then just the install -
 //! happens once everyone's back on the home screen; offline, it just opens); lists
@@ -20,6 +21,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 mod creating;
 mod pad;
 mod setup;
+mod web;
 
 /// Song files the game can play.
 const SONGS: &[&str] = &["mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac", "webm"];
@@ -77,40 +79,60 @@ enum Outcome {
 }
 
 fn main() {
+    let mut context = tauri::generate_context!();
+    let built_in = context.set_assets(Box::new(web::Nothing));
+    context.set_assets(Box::new(web::Files(built_in)));
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Pending::default())
         .manage(Ready::default())
         .manage(pad::PadHub::default())
-        .invoke_handler(tauri::generate_handler![check_update, install_update, find_servers, creating::games_list, creating::game_make, creating::game_write, creating::game_read, creating::game_show, creating::claude_open, creating::game_version, creating::recording_save, setup::setup_status, setup::install_tailscale, setup::tailscale_login, setup::install_claude, setup::claude_signin, setup::open_link, pad::pad_hub_info])
+        .invoke_handler(tauri::generate_handler![check_update, install_update, web::update_works, find_servers, creating::games_list, creating::game_make, creating::game_write, creating::game_read, creating::game_show, creating::claude_open, creating::game_version, creating::recording_save, setup::setup_status, setup::install_tailscale, setup::tailscale_login, setup::install_claude, setup::claude_signin, setup::open_link, pad::pad_hub_info])
         .setup(|app| {
             let app = app.handle().clone();
-            // The pad hub (phones as controllers) starts first, so the game's window can be told where it is.
-            pad::start(&app);
+            // A small update that came in last time is used from here on.
+            web::boot(&app);
             tauri::async_runtime::spawn(async move {
                 let mut check = std::pin::pin!(tauri::async_runtime::spawn(find_update(app.clone())));
                 // A quick answer: update now, before the game opens.
                 let mut late = None;
+                let mut small = None;
                 let mut behind = None;
                 match tokio::time::timeout(UPDATE_WAIT, check.as_mut()).await {
-                    Ok(Ok(Some(found))) => match run_update(&app, found, Some(START_WAIT_AT_MOST)).await {
-                        Outcome::Installing => return,
-                        Outcome::Behind(found, download) => behind = Some((found, download)),
-                        Outcome::Failed => {}
-                    },
+                    Ok(Ok(Some(found))) => {
+                        let mut files = tauri::async_runtime::spawn(web::download(app.clone(), found.clone()));
+                        match tokio::time::timeout(UPDATE_WAIT, &mut files).await {
+                            Ok(Ok(Ok(()))) => web::boot(&app),
+                            Ok(_) => match run_update(&app, found, Some(START_WAIT_AT_MOST)).await {
+                                Outcome::Installing => return,
+                                Outcome::Behind(found, download) => behind = Some((found, download)),
+                                Outcome::Failed => {}
+                            },
+                            Err(_) => small = Some((found, files)),
+                        }
+                    }
                     Ok(_) => {}
                     Err(_) => late = Some(check),
                 }
+                // The pad hub (phones as controllers) starts before the game's window, which is told where it is.
+                pad::start(&app).await;
                 if let Err(e) = open(&app) {
                     eprintln!("could not open the game: {e}");
                     app.exit(1);
                 }
-                // A slow check: download what it finds behind the game.
+                // A slow check: download what it finds behind the game, the changed files if that's enough.
                 if let Some(check) = late {
                     if let Ok(Some(found)) = check.await {
-                        let (_, download) = start_download(found.clone());
-                        behind = Some((found, download));
+                        small = Some((found.clone(), tauri::async_runtime::spawn(web::download(app.clone(), found))));
                     }
+                }
+                if let Some((found, files)) = small {
+                    if let Ok(Ok(())) = files.await {
+                        tell_game(&app, &found.version);
+                        return;
+                    }
+                    let (_, download) = start_download(found.clone());
+                    behind = Some((found, download));
                 }
                 // Once it's downloaded, keep it and tell the game, which
                 // updates when everyone's on the home screen (src/main.js).
@@ -128,7 +150,7 @@ fn main() {
             });
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Orlis Play failed to start");
 }
 
@@ -139,7 +161,10 @@ async fn find_update(app: AppHandle) -> Option<Update> {
 
 /// Ask whether there's a newer version, giving up after CHECK_AT_MOST.
 async fn check(app: &AppHandle) -> Result<Option<Update>, String> {
-    let updater = app.updater().map_err(|e| e.to_string())?;
+    let current = web::version(app);
+    let updater = app.updater_builder()
+        .version_comparator(move |built_in, new| new.version > current.parse().unwrap_or(built_in))
+        .build().map_err(|e| e.to_string())?;
     match tokio::time::timeout(CHECK_AT_MOST, updater.check()).await {
         Ok(found) => found.map_err(|e| e.to_string()),
         Err(_) => Err("no answer from the update server".into()),
@@ -318,7 +343,7 @@ fn open(app: &AppHandle) -> tauri::Result<()> {
         "window.ORLIS_MUSIC = {};\nwindow.ORLIS_LOCAL = true;\nwindow.ORLIS_DISPLAY = {};\nwindow.ORLIS_VERSION = {};\nwindow.ORLIS_PRODUCT = {};\nwindow.ORLIS_MODE = {};\n{}\n{}\n{}",
         serde_json::to_string(&songs(app)).unwrap_or_else(|_| "[]".into()),
         serde_json::to_string(&mode).unwrap_or_else(|_| "\"window\"".into()),
-        serde_json::to_string(&app.package_info().version.to_string()).unwrap_or_else(|_| "\"\"".into()),
+        serde_json::to_string(&web::version(app)).unwrap_or_else(|_| "\"\"".into()),
         serde_json::to_string(&app.config().product_name.clone().unwrap_or_default()).unwrap_or_else(|_| "\"\"".into()),
         // Which app this is, if the build was told (ORLIS_MODE=player or creator): then it is locked to it.
         // Unset (the Beta), it can be switched in Settings, for testing. See src/ui/mode.js.
@@ -355,7 +380,7 @@ fn open(app: &AppHandle) -> tauri::Result<()> {
 /// than claiming it's up to date.)
 #[tauri::command]
 async fn check_update(app: AppHandle) -> Result<serde_json::Value, String> {
-    let current = app.package_info().version.to_string();
+    let current = web::version(&app);
     let found = check(&app).await?;
     Ok(match found {
         Some(u) => serde_json::json!({ "available": true, "version": u.version, "current": current }),
@@ -369,6 +394,7 @@ async fn check_update(app: AppHandle) -> Result<serde_json::Value, String> {
 /// just the install.
 #[tauri::command]
 async fn install_update(app: AppHandle, pending: tauri::State<'_, Pending>, ready: tauri::State<'_, Ready>) -> Result<(), String> {
+    if web::waiting(&app) { app.restart(); }
     let downloaded = ready.0.lock().unwrap().take();
     if let Some((found, bytes)) = downloaded {
         let shown = Instant::now();
@@ -390,6 +416,7 @@ async fn install_update(app: AppHandle, pending: tauri::State<'_, Pending>, read
         None => check(&app).await?
             .ok_or_else(|| "already up to date".to_string())?,
     };
+    if web::download(app.clone(), found.clone()).await.is_ok() { app.restart(); }
     match run_update(&app, found, None).await {
         Outcome::Installing => Ok(()),
         _ => Err("the update didn't finish; carrying on with this version".into()),
@@ -496,6 +523,7 @@ window.orlisApp = {
   label: () => window.ORLIS_LABEL.beta ? `${window.ORLIS_LABEL.shown} Beta \u00B7 build ${window.ORLIS_LABEL.build}` : window.ORLIS_LABEL.shown,
   /* how a newer one is named on the button: a build on the beta, a version on the release */
   nameOf: (v) => { const [x, y, n] = String(v).split('.'); return window.ORLIS_LABEL.beta ? `build ${n}` : `${x}.${y}`; },
+  works: () => window.__TAURI__.core.invoke('update_works'),
   checkUpdate: () => window.__TAURI__.core.invoke('check_update'),
   installUpdate: () => window.__TAURI__.core.invoke('install_update')
 };

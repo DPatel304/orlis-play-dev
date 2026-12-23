@@ -208,6 +208,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 
 ## Updates and release
 - The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))
+- An app or server update downloads only what changed; the whole installer is used when the program itself changed or a small update fails. ([0223](0223-updates-download-only-what-changed.md))
 - Updates inside the app are checked with Orlis's own update signing key. They show no warning. ([0068](0068-beta-installer-not-signed.md))
 - Code signing comes back as a decision before any public release. ([0068](0068-beta-installer-not-signed.md))
 - Phase 1 builds go only to invited people, with a short beta note shown once before installing. ([0017](0017-closed-distribution.md))

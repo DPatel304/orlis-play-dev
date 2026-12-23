@@ -5,6 +5,7 @@
    A camera is { P: [x, y, z], T: [x, y, z], f } (where it is, what it looks at, the focal length in screen heights). project() turns a world point into
    { x, y, s, z } (s: screen pixels per metre there); the drawing functions paint the sky, the hills, the field, the fence and the fielders. */
 import { color, alpha, OBJECT, raft, rubberDuck, buoy, log, swimRing, crocodile, lilyPad, reeds, themeOn, drawPic, treeAt, drawLayer, ridgeAt, aiOn, pic } from '../../../kit/index.js';
+import { star } from './ballpark.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');

@@ -4,8 +4,10 @@ import { generateKeyPairSync, createHash, sign, randomBytes } from 'node:crypto'
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { brotliCompressSync } from 'node:zlib';
 import { genuine, updater, newer, PUBKEY, AFTER_UPDATE, UPDATED } from '../src/update.js';
 import { backups } from '../src/backup.js';
+import { split } from '../parts.mjs';
 
 /* A signing key of our own, in the same shape as Orlis Play's (minisign). */
 function keypair(){
@@ -113,4 +115,35 @@ test('offline: it says so, and changes nothing', async () => {
   await u.run();
   assert.equal(readFileSync(exe, 'utf8'), 'OLD EXE');
   assert.match(logs.join(' '), /try again later/);
+});
+
+/* a small exe in the shape of ours: headers, Node's code, then the resources with the server's own code and a big data file in them */
+function fakeExe(node, code, data){
+  const h = Buffer.alloc(512);
+  h.writeUInt32LE(64, 0x3c); h.writeUInt16LE(2, 64 + 6); h.writeUInt16LE(0, 64 + 20);
+  const section = (i, name, at) => { h.write(name, 88 + 40 * i, 'latin1'); h.writeUInt32LE(at, 88 + 40 * i + 20); };
+  section(0, '.text', 512); section(1, '.rsrc', 512 + node.length);
+  h.writeUInt32LE(code.length, 300);
+  return Buffer.concat([h, node, code, data, Buffer.from('the end')]);
+}
+
+test('only the parts that changed are downloaded; if they don\'t add up, the whole exe is', async () => {
+  const node = randomBytes(50000), data = randomBytes(9000);
+  const was = fakeExe(node, randomBytes(700), data), now = fakeExe(node, randomBytes(900), data);
+  const parts = split(now, [data]).map((p, i) => ({ bytes: p.length, sha256: createHash('sha256').update(p).digest('hex'), head: p.subarray(0, 64).toString('base64'), url: `https://x/part-${i}`, p }));
+  assert.deepEqual(parts.map(p => p.bytes), [512, 50000, 900, 9000, 7]);
+  const k = keypair(), dir = mkdtempSync(join(tmpdir(), 'orlis-parts-')), exe = join(dir, 'Orlis Server.exe');
+  writeFileSync(exe, was);
+  const feed = { version: '0.1.20', url: 'https://x/whole', sha256: createHash('sha256').update(now).digest('hex'), signature: k.signFile(now), parts };
+  for (const broken of [false, true]){
+    const asked = [];
+    const u = updater({ version: '0.1.10', exe, dataDir: dir, pub: k.pub, close: async () => {}, fetchImpl: async (url) => {
+      asked.push(url.split('/').pop());
+      const part = parts.find(p => p.url === url);
+      return { ok: true, json: async () => feed, arrayBuffer: async () => part ? brotliCompressSync(broken ? randomBytes(9) : part.p) : now };
+    } });
+    const found = await u.find();
+    assert.ok(found.bytes.equals(now));
+    assert.deepEqual(asked.slice(1), broken ? ['part-0', 'part-2', 'whole'] : ['part-0', 'part-2']);
+  }
 });
