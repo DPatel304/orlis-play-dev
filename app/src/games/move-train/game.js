@@ -241,7 +241,7 @@ class MoveTrain {
   }
   /* a move made at time te counts for the carriage whose window it falls in: the nearest one that wants this move and has not given this child a star yet */
   _credit(i, move, te){
-    if (!this._here(i)) return false;
+    if (this.fin || !this._here(i)) return false;
     let best = null, bd = 1e9;
     for (const s of this.slots){
       if (s.got.has(i) || s.closed) continue;
@@ -368,7 +368,7 @@ class MoveTrain {
     this.trainN += (Math.max(1, this.chain.length) - this.trainN) * Math.min(1, dt * 2.5);
     const L = this._L(W, H);
     /* the speed of the scenery: the beat, and Full steam */
-    const fs = t >= FS_AT, want = fs ? 1.6 : t >= FASTER_AT ? 1.2 : t >= 25 ? 0.9 : 0.6;
+    const fs = t >= FS_AT, want = this.fin ? 0.46 : fs ? 1.6 : t >= FASTER_AT ? 1.2 : t >= 25 ? 0.9 : 0.6;
     this.speed += (want - this.speed) * Math.min(1, dt * 1.5);
     this.dist += dt * 260 * this.speed * (this.reduced ? 0.35 : 1);
     this.fsK += ((t >= FS_AT && t < CELEBRATE_AT ? 1 : 0) - this.fsK) * Math.min(1, dt * 3);
@@ -413,7 +413,8 @@ class MoveTrain {
     if (!this.fin) this.finish(W, H);
     dt = Math.min(dt, 0.1); this.t += dt; this.W = W; this.H = H;
     this.j.step(dt); this.fx && this.fx.step(dt);
-    this.dist += dt * 120; this.tunnelK = Math.max(0, this.tunnelK - dt * 3); this.bridgeK = Math.max(0, this.bridgeK - dt * 3); this.tootK = Math.max(0, this.tootK - dt);
+    /* the Cubos go on copying the children and the train coasts: standing still under "Finished!" looked like a freeze (the owner, 2026-12-23) */
+    this._read(dt); this._animate(dt, W, H);
   }
   /* the world moves behind How to play and Ready, Set, GO! (no clock, no stars) */
   startStep(dt){ this.idle += dt; this.dist += dt * 100; }

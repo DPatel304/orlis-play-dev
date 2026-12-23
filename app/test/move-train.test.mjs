@@ -236,6 +236,18 @@ test('a child stepping out (or everyone) never stops the game: the clock, the ro
   g.finish(W, H); g.holdStep(0.5, W, H); g.resultsView(true); g.draw(canvas(), W, H); g.resultsView(false);
 });
 
+test('under "Finished!" the Cubos still follow the children and show their moves, the train still rolls, and nothing scores (the owner, 2026-12-23: "the game froze")', () => {
+  for (const end of [20, ROUND]){         /* (20: a Short round ends in the middle of the play) */
+    players(1); const g = game.create(1), p = pose.players[0]; to(g, end); g.finish(W, H);
+    const hold = (secs) => { for (let t = 0; t < secs; t += DT) g.holdStep(DT, W, H); };
+    const x = g.kidX[0], d = g.dist, total = g.total;
+    p.centre.x = x > 0.5 ? 0.2 : 0.8; hold(1);
+    assert.ok(Math.abs(g.kidX[0] - x) > 0.2, 'the Cubo follows the child'); assert.ok(g.dist > d, 'the train rolls');
+    p.lm[15] = { x: 0.45, y: 0.1, v: 1 }; p.lm[16] = { x: 0.55, y: 0.1, v: 1 }; hold(0.5);
+    assert.ok(g.kidPose[0].move === 'reach' && g.kidPose[0].until > g.t, 'arms up show'); assert.equal(g.total, total, 'nothing scores');
+  }
+});
+
 test('the mouse can play it: pointing at a card picks it, a click is the move for the lit carriage', () => {
   players(1); pose.mouse.active = true; pose.players[0].lm = null; pose.mouse.clicks = 0;
   const g = game.create(1); const R = SCHED.find(R => R.offered.length === 2); to(g, R.t0 + 0.2); g.step(DT, W, H);

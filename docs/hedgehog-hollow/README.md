@@ -8,9 +8,9 @@
 Mock-up stills come from `app/tools/hedgehog-hollow-mock.mjs`.
 
 ## Pitch
-Bear cubs pop up from behind a bank of autumn leaf piles along the bottom of the screen, and slide out from behind big old stumps at
-both sides. The children reach out and bop them with a hand. A bopped bear goes dizzy with circling stars. One that nobody bops winks and
-ducks away, so nothing is ever lost.
+Bear cubs pop up, with no warning, from behind the stumps of an autumn meadow, and slide out from behind the big stumps at both sides. The
+children reach out and bop them with a hand. A bopped bear is squashed and gone at once, and the next one is on its way. One that nobody bops
+winks and ducks away, so nothing is ever lost.
 
 The idea came from the owner's pick of "Mole meadow" from an idea list (2026-12-14). It was first built as hedgehogs behind mossy rocks
 in a Spring garden seen from above. On 2026-12-17 the owner disliked that look, liked the idea of the animals popping up at the bottom and
@@ -22,22 +22,20 @@ friendly bear cubs, gentle bops, a golden bear with a crown and a bear party, wi
 - **Players:** 1 to 4, all playing at once. Each child's bops are their own score: score pills, with no numbers in play when two or more
   play (0088). The results stage shows colours only (0112).
 - **Move:** reach (the reach card for the first 8 s, at left-middle, 0159). Body tracking only: any hand near a bear's face bops it. While
-  the card shows, bears use the bottom spots only, so the left stump's bear never sits beside the card.
-- **Look:** the Autumn theme side-on (`startTheme('autumn', 'side')`), a low sun with a warm haze, two autumn trees at the edges, a big
-  stump at each side with a leaf heap at its foot, and a bank of leaf piles in rust, amber and gold along the bottom. A few leaves drift
-  down. The bear is the shared painted bear cub (`bear-awake`, and `bear-peek` for the wink), the same pictures Sleepy Bear uses; the
+  the card shows, bears use the meadow stumps only, so the left stump's bear never sits beside the card.
+- **Look:** the Autumn theme side-on (`startTheme('autumn', 'side')`), a sun with a warm haze, small far trees, seven stumps (a big one
+  at each side, two further back, three in front) and a few faint leaves lying on the ground. No leaf piles. A few leaves drift down. The bear is the shared painted bear cub (`bear-awake`, and `bear-peek` for the wink), the same pictures Sleepy Bear uses; the
   golden one is the same bear tinted gold, with a crown and a soft glow. No new painted art.
 - **Song:** the Autumn song (`theme: 'autumn'`). Existing sounds only: rustle (rising), boing and pop (bop), gold (golden bop), bird,
   chime, squeak, fanfare and hooray.
 - **No words in play and no goal bar** (owner). "Bop the bears!" shows only on the shell's How to play screen.
 - **Nothing lost:** a missed bear winks and ducks. Nobody is out, and there is no fail screen.
-- **A child alone** still has plenty to do: one bear fully up every 3 s, plus the party and the golden ones. The playtest child scores
-  28 to 32 bops per round.
+- **A child alone** still has plenty to do: a bear every 3 s and another soon after each bop. The playtest child scores 42 to 45 a round.
 
 ## Timeline (90 s, short round, 0079)
 | Time | What happens |
 |---|---|
-| 0:00 | Warm-up: one bear at a time, fully up every 3 s. Each one wiggles its ears above its cover for 2 s first (the cue), then rises (0.3 s) and stays up 2.5 s |
+| 0:00 | Warm-up: a bear every 3 s, up in 0.15 s with no warning, staying 2.5 s. A bopped bear is gone in about 0.3 s and calls the next one 0.7 s later, while fewer bears are out than children |
 | 0:12 | A bluebird flies across |
 | 0:15 | With 2 to 4 children, one extra bear between beats for each child after the first |
 | 0:25 | Twins: two bears pop up side by side, or one at each stump |
@@ -48,35 +46,33 @@ friendly bear cubs, gentle bops, a golden bear with a crown and a bear party, wi
 | 1:24 | One more golden bear |
 | 1:28 | Every bear pops up and waves until the end (the celebration) |
 
-`node tools/pacing-check.mjs hedgehog-hollow` passes all 11 rules. The one warning is that the 1:15 and 1:24 surprises are 9 s apart.
+`node tools/pacing-check.mjs hedgehog-hollow` passes all 11 rules (the bear being up is the cue, and the move is needed by the time it hides).
+The one warning is that the 1:15 and 1:24 surprises are 9 s apart.
 
 ## How the motion is read
 `pose.players[i].hands.left/right` (both hands, or the right one with the mouse). A hand within `REACH` (0.42 of the bear's size, at
-least 0.075 of the screen's height) of a bear's face bops it, if the bear is at least 45 % out and not cueing or ducking. A winking bear
-can still be bopped for its first 0.25 s. Each child can bop a golden bear once. Each normal bear gives one bop, to whoever got there first.
+least 0.075 of the screen's height) of a bear's face bops it, if the bear is at least 45 % out and not ducking. A winking bear
+can still be bopped for its first 0.25 s. Each child can bop a golden bear once, and it hides once every child has. Each normal bear gives one bop, to whoever got there first.
 
 ## Layout
-Five spots (`layout.js`): three along the bottom (x 0.27, 0.5, 0.73), rising straight up from behind the leaf bank and cut at their feet
-line, and one at each side, sliding sideways out from behind its stump. Fully out, the bottom faces sit at 0.71 of the screen's height and
-the side faces at 0.42 (x 0.24 and 0.76), inside the reach band the playtest's small child can reach (0.4 to 0.75). While a bear cues, only
-its ears show above the leaves (bottom), or an ear and a cheek past the stump (sides).
+Seven spots (`layout.js`): one at each side, sliding sideways out from behind its stump, two in a back row (x 0.38, 0.62) and three in a front row
+(x 0.26, 0.5, 0.74), rising straight up behind their stumps. Fully out, the faces sit at 0.49 to 0.66 of the screen's height, inside the reach band
+the playtest's small child can reach (0.4 to 0.75). No two bears overlap, all seven up included.
 
-**The one-by-one review (2026-12-22):** the two big trees behind the stumps are gone (they seemed to grow out of them, under the faces and the clock); the
-leaf bank is one calm bank in two colours; the bottom bears stand closer in and the side bears a little further back, so no two overlap; each child's hands show
-as they reach; five falling leaves, not twelve, all below the faces.
+**The owner's rework (2026-12-23):** the leaf piles floated and are gone; no ears-first warning; everything is 1.5 times smaller (zoomed out) with
+seven spots instead of five; a bopped bear hides at once (it stayed dizzy for 0.9 s).
 
 ## Playtest rig (seeds 1 to 3: bops)
 | Line-up | Seed 1 | Seed 2 | Seed 3 |
 |---|---|---|---|
-| 1c | c32 | c30 | c28 |
-| 2m | a30 c40 | a20 c38 | a22 c40 |
-| 4m | a22 c37 c30 a17 | a17 c36 c35 a20 | a19 c38 c30 a20 |
+| 1c | c42 | c44 | c45 |
+| 2m | a43 c73 | a52 c68 | a50 c66 |
+| 4m | a93 c118 c126 a84 | a107 c130 c129 a97 | a99 c134 c121 a93 |
 
-With four players everyone gets well into double figures (the hedgehog layout had one child at 17 to 19).
+The rig's hands are quicker than real children's: read these against each other, not as scores to expect.
 
 ## Not checked yet
-- Not seen on the real TV, or with real children's reach to the side bears.
-- A full round in the real app at pixel ratio 2 (the stills below are from the mock-up tool, which runs the game's own draw code).
+- Not seen on the real TV, or with real children's reach to the side bears, or whether a pop with no warning is quick but fair for the youngest.
 - The bear is Sleepy Bear's bear too. If the owner wants Bop the Bears to have a bear of its own (a cub with a different colour, say), that
   would be new painted art (0158).
 

@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, faceOf, ROUND, FINALE, GOLDEN_PTS, LIFE, REACH, CARD_SECS } from '../src/games/hedgehog-hollow/game.js';
-import { SPOTS, PAIRS, EDGE, BANK_TOP, CUE_UP, BEAR_TALL, FACE_AT, bearS, bearX, bearTop, feetY, faceXY } from '../src/games/hedgehog-hollow/layout.js';
+import game, { timeline, faceOf, ROUND, FINALE, GOLDEN_PTS, REACH, CARD_SECS } from '../src/games/hedgehog-hollow/game.js';
+import { SPOTS, PAIRS, EDGE, STUMP, BEAR_TALL, FACE_AT, bearS, bearX, bearTop, feetY, faceXY } from '../src/games/hedgehog-hollow/layout.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -37,33 +37,31 @@ test('the round meets the pacing rules (90 s short round)', () => {
   assert.equal(ROUND, 90);
 });
 
-test('three bears along the bottom and one at each side; every face up is in reach, clear of the edges and the score chips, and apart', () => {
-  assert.equal(SPOTS.length, 5);
-  assert.deepEqual(SPOTS.map(sp => sp.side || 0), [-1, 0, 0, 0, 1]);
+test('five bears in the meadow and one at each side; every face up is in reach, clear of the edges and the score chips, and apart', () => {
+    assert.deepEqual(SPOTS.map(sp => sp.side || 0), [-1, 0, 0, 0, 0, 0, 1]);
   const r = bearS(H) * REACH;
   const faces = SPOTS.map((_, i) => faceXY(i, 1, W, H));
   faces.forEach((f, i) => {
     assert.ok(f.y > H * 0.4 && f.y < H * 0.75, 'face ' + i + ' in the reach band: ' + (f.y / H).toFixed(2));
-    assert.ok(f.x > W * 0.15 && f.x < W * 0.85, 'face ' + i + ' clear of the sides: ' + (f.x / W).toFixed(2));
+    assert.ok(f.x > W * 0.13 && f.x < W * 0.87, 'face ' + i + ' clear of the sides: ' + (f.x / W).toFixed(2));
     assert.ok(bearTop(i, 1, W, H) > H * 0.08, 'bear ' + i + ' below the score chips');
     for (let k = i + 1; k < faces.length; k++) assert.ok(Math.hypot(f.x - faces[k].x, f.y - faces[k].y) > 2 * r, 'faces ' + i + ' and ' + k + ' apart');
   });
   for (const [a, b] of PAIRS) assert.ok(a !== b && a < SPOTS.length && b < SPOTS.length);
 });
 
-test('a bear hides behind its cover: hidden when down, only its ears (bottom) or an ear and cheek (side) while it cues', () => {
+test('a bear hides behind its stump: hidden when down, its whole face showing when up', () => {
   const s = bearS(H), half = s * BEAR_TALL * (347 / 512) / 2;
   for (let i = 0; i < SPOTS.length; i++){
     if (SPOTS[i].side){
       const edge = SPOTS[i].side < 0 ? EDGE * H : W - EDGE * H, out = (up) => SPOTS[i].side < 0 ? bearX(i, up, W, H) + half - edge : edge - (bearX(i, up, W, H) - half);
       assert.ok(out(0) <= 0, 'side bear ' + i + ' wholly behind its stump when down');
-      assert.ok(out(CUE_UP) > 0 && out(CUE_UP) < half * 0.6, 'side bear ' + i + ' shows a little while it cues');
       assert.ok(out(1) > half * 1.4, 'side bear ' + i + ' well out when up');
     } else {
-      assert.ok(bearTop(i, 0, W, H) >= feetY(i, H), 'bear ' + i + ' wholly below its cut line when down');
-      assert.ok(bearTop(i, CUE_UP, W, H) < BANK_TOP * H, 'bear ' + i + ' shows its ears above the leaves while it cues');
-      assert.ok(faceXY(i, CUE_UP, W, H).y > BANK_TOP * H, 'bear ' + i + ' keeps its face behind the leaves while it cues');
-      assert.ok(faceXY(i, 1, W, H).y + FACE_AT * s * 0.5 < BANK_TOP * H, 'bear ' + i + ' shows its whole face when up');
+      const rim = (SPOTS[i].y - STUMP) * H;
+      assert.ok(bearTop(i, 0, W, H) > rim, 'bear ' + i + ' wholly behind its stump when down');
+      assert.ok(bearTop(i, 0, W, H) + s * BEAR_TALL > feetY(i, H), 'bear ' + i + ' reaches its cut line when down');
+      assert.ok(faceXY(i, 1, W, H).y + FACE_AT * s * 0.5 < rim, 'bear ' + i + ' shows its whole face when up');
     }
   }
 });
@@ -101,13 +99,16 @@ test('a hand on a bear that is up bops it: dizzy, a point for that child', () =>
   g.step(DT, W, H); assert.equal(g.score[1], 1, 'one bop per bear');
 });
 
-test('a bear only peeking (its cue) cannot be bopped yet', () => {
+test('no warning, and a bopped bear is gone at once, with the next one on its way (the owner, 2026-12-23)', () => {
   players(1); const g = game.create(1);
-  let h = null;
-  for (let t = 0; t < 10 && !h; t += DT){ g.step(DT, W, H); h = g.bears.find(x => x.state === 'cue'); }
-  const f = faceOf({ ...h, up: 1 }, W, H);
+  while (!g.bears.length) g.step(DT, W, H);
+  const h = g.bears[0];
+  run(g, 0.2); assert.equal(h.up, 1, 'fully up straight away');
+  const f = faceOf(h, W, H);
   pose.players[0].hands.right = { x: f.x, y: f.y, vx: 0, vy: 0, speed: 0 };
-  g.step(DT, W, H); assert.equal(g.total, 0);
+  g.step(DT, W, H); assert.equal(g.total, 1);
+  run(g, 0.4); assert.ok(!g.bears.includes(h), 'gone in under half a second');
+  run(g, 0.5); assert.equal(g.bears.length, 1, 'the next one is up well before the next beat');
 });
 
 test('the golden bear: every child can bop it once for GOLDEN_PTS', () => {
@@ -121,6 +122,7 @@ test('the golden bear: every child can bop it once for GOLDEN_PTS', () => {
   g.step(DT, W, H); g.step(DT, W, H);
   assert.equal(g.score[0], GOLDEN_PTS); assert.equal(g.score[1], GOLDEN_PTS);
   assert.ok(g.summary(2).includes('golden'));
+  assert.equal(gold.state, 'dizzy', 'gone once every child has bopped it');
 });
 
 test('the party: more than one bear at once after the finale starts', () => {
@@ -144,11 +146,10 @@ test('every stage draws without throwing (no pictures in Node: the code fallback
   for (const n of [1, 4]){
     players(n); const g = game.create(n), c = canvas();
     for (let t = 0; t < ROUND + 1; t += 0.5){ run(g, 0.5); g.draw(c, W, H); }
-    assert.ok(LIFE.cue > 1);
   }
 });
 
-test('while the reach card shows (left middle), the bears use the bottom only', () => {
+test('while the reach card shows (left middle), the bears use the meadow only', () => {
   players(2); const g = game.create(2);
   for (let t = 0; t < CARD_SECS; t += DT){ g.step(DT, W, H); assert.ok(g.bears.every(b => !SPOTS[b.spot].side), 'no side bear at ' + t.toFixed(1)); }
   run(g, 20);
