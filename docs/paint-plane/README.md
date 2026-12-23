@@ -1,5 +1,7 @@
 # Paint Plane
 
+**Now in space at night, the Glow Beats theme (decision 0226, 2026-12-23):** jellyfish, fuzzy aliens, the Giant Alien halfway and the Robot King at the end, in full colour; glowing shots; Outer World's song. Art: `app/src/games/paint-plane/space.js`. The rules and timing are as below; where a section says eraser, crumb, grey or cloud, this wins.
+
 **Now up in the clouds (decision 0214, 2026-12-22):** each child's own Cubo flies face down with arms out like a plane (no pencil, no wings) through a calm sky of painted clouds. The erasers, paint, hearts and rules are as below; where a section says pencil or map, this wins.
 
 **Update (decision 0138, 2026-12-09):** three lives each (hearts beside the pencil); the third pop and that pencil is out for the round; when everyone is out the round ends. Gentler to match: drifting erasers and no fire back for the first 30 s, fewer and slower crumbs, falling crumbs only boing, a thinner pencil to bump.
