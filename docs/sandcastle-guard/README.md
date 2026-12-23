@@ -1,6 +1,6 @@
 # Sandcastle Guard
 
-**Where it is:** LABS (Settings > Testing > Test games). Code in `app/src/games/sandcastle-guard/game.js`, tests in `app/test/sandcastle-guard.test.mjs`,
+**Where it is:** Home, since 2026-12-23 (0222). Code in `app/src/games/sandcastle-guard/game.js`, tests in `app/test/sandcastle-guard.test.mjs`,
 the cover in `app/src/ui/cover-art.js`, the playtest robot in `app/tools/playtest/rig.mjs`, stills from `app/tools/sandcastle-guard-mock.mjs`.
 No clock, and one job for each move: [0218](../decisions/0218-sandcastle-guard-goes-on-until-it-falls.md). Ten levels, and the castle that matches the lowest turret: [0219](../decisions/0219-sandcastle-guard-ten-levels.md).
 
