@@ -58,6 +58,9 @@ the line here points there. Keep this page short: one line each, no stories.
 - A game drawn in its own style: "should we redraw paint plane to be more in line with the rest of the games?", "I think cubo should replace the pencils honestly, so its consistent" (Paint Plane, 2026-12-22). The children are their Cubos in every game, on the same painted look.
 - Zooming in to fix an empty picture: "instead of zooming in, I want to eventually fill up the level a bit more and speed up the running speed" (Ninja Course, 2026-12-22, 0213).
 
+- Rounded sandcastle towers: "the towers look like penises, I want to avoid that" (Sandcastle Guard, 2026-12-22). A tower is a wide, square, stepped block with a flat toothed top, never a tall shaft with a round cap.
+- Stars to collect as the way to build, and flags to count as the way to lose (Sandcastle Guard, 2026-12-22). What you do with your body builds it, and what you built is what gets attacked.
+- Bubbles that are too big, and reach rings that stay on: "I want bullets to be smaller", "Show a ring only when a turret grows" (Sandcastle Guard, 2026-12-22).
 - Enemies that only pass by from the side: "I'm picturing the 'towers' at the bottom of the screen and enemies coming in from the top ... so we can see enemies approaching from afar, then it feels like enemies are approaching towards you" (Sandcastle Guard's look, 2026-12-22). In a defending game, use depth: far and small at the top, near and big at the bottom.
 
 ## He likes
@@ -83,3 +86,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - "3D looks great!" (both board games), and no plate or ring under a thing that can stand by itself: "the circle the snowman on is big ... I don't think it needs a circle at all honestly" (Snowman Rescue, 2026-12-22).
 - A whole Cubo standing in a small sled "looks weird"; "we could just show cubos head to make it look better". Of four sleds he picked the one where the child whose turn it is walks in front and pulls the others, only their heads out (Snowman Rescue, 2026-12-22). Who moves should be clear: "Are we moving as a team in this game or what?"
 - Children are Cubo in every game, story games too: "last known position should feature cubo as the main character. Please swap them out and make cubo face forward" (it had little astronauts seen from behind; Last Known Position, 2026-12-22).
+- A defending game seen mostly from above, "mostly top down with a very slight tilt, this will maximize how much we can see ahead of us"; automatic attacks with body moves that make them stronger; slow building and slow losing (Sandcastle Guard, 2026-12-22, 0217).

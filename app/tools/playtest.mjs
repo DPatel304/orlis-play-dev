@@ -55,6 +55,7 @@ const { underHud, hudZones } = await import('../src/games/hud.js');
 /* which of the shell's areas a point is under (the first), or null */
 const underWhich = (W, H, x, y, spec) => { for (const [k, z] of Object.entries(hudZones(W, H, spec))) if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return k; return null; };
 const rig = await import('./playtest/rig.mjs');
+if (opt('practised')) rig.GUARD.skill = 'practised';      /* (Sandcastle Guard: a family that knows the game) */
 const jumpMod = await import('../src/tracking/jump.js');
 /* --jp rise,speed: try other hop thresholds (default: the games' HOP) */
 const JP = opt('jp') ? (([a, b]) => ({ rise: +a, speed: +b, feet: !opt('nofeet') }))(String(opt('jp')).split(',')) : null;
@@ -152,12 +153,16 @@ const PROBES = {
       }
     };
   },
-  /* the crabs that got through (each borrows a shell), and when every tower was full */
+  /* did the castle stand, how long, the blocks dug and lost, and what is left of it */
   'sandcastle-guard'(ctx){
-    let through = new Set(), full = null;
+    let dug = 0, lost = 0, was = null; const at = {};
     return {
-      frame(dt, t){ const g = ctx.inst; for (const k of g.crabs) if (k.mood === 'out') through.add(k); if (full == null && g.feedSpots().every(s => s.full)) full = r2(t); },
-      finish(){ return { home: ctx.inst.home, through: through.size, allTowersFullAt: full }; }
+      frame(dt, t){
+        const g = ctx.inst, now = [...g.turrets, g.gate].map(k => k.blocks);
+        if (was) now.forEach((b, i) => { if (b > was[i]) dug++; else if (b < was[i]) lost++; }); was = now;
+        const top = Math.max(...now.slice(0, -1)); for (let k = 2; k <= top; k++) at[k] ??= r2(t);
+      },
+      finish(){ const g = ctx.inst; return { won: g.phase === 'won', secs: r2(g.t), wave: g.wave + 1, home: g.home, dug, lost, gate: g.gate.blocks, turrets: g.turrets.map(k => k.blocks), firstBlocksAt: at }; }
     };
   },
   'sleepy-bear'(ctx){
