@@ -1,7 +1,7 @@
 /* The standard START of every round (decision 0091), the mirror of the ending (0087, 0088); its How to play is "Cubo shows you" (0095); its background is the Orlis backdrop (0117).
 
    First round of a game:  How to play (about 5 s, timed, it never waits for anyone)  ->  Ready... Set... GO!  ->  play.
-   Play again:             Ready... Set... GO! (about 2 s)  ->  play, straight from the end of the last round (0226).
+   Play again:             Ready... Set... GO! (about 2 s)  ->  play, straight from the end of the last round (0228).
    A fresh round starts on the loading screen, a plain wash with the game's name (ui/backdrop.js), which fades into the game's own world, blurred (0194). On GO only the blur clears (0.7 s, 0118).
    A game with its own countdown (Rocket Race, 0085: `ownStart: true`): How to play, and then ITS countdown is the GO (no Ready, Set, GO!).
 
@@ -26,7 +26,7 @@ export const START = {
   gap: 0.7,                  /* Ready... and Set... each hold this long; GO! is on its own timing */
   lineAt: 0.7,               /* the hint line appears this long in (and Cubo says it) */
   step: 2.6,                 /* (0197) each step of a game with more than one rule: How to play shows them one after another, this long each */
-  howReady: 5.1,             /* how long How to play lasts: Ready... begins this long after it starts (0226: the name is there already, from the loading screen) */
+  howReady: 5.1,             /* how long How to play lasts: Ready... begins this long after it starts (0228: the name is there already, from the loading screen) */
   howFadeIn: 0.55,           /* the world blurs in over this long (a round with no cover: out of the dark) */
   coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
   coverOut: 0.7,             /* on GO the blur clears into the live game this slowly, on a gentle curve (0118: the 0.3 s page fade of 0117 felt abrupt here) */
@@ -347,7 +347,7 @@ export function drawStartWorld(c, W, H, run, env = {}){
   }
 }
 
-/* (0200, 0226) the game's name, big at the top, and how many play in a pill under it (the step dots, 0197, at its end); on the canvas in How to play and on the page while the game loads */
+/* (0200, 0228) the game's name, big at the top, and how many play in a pill under it (the step dots, 0197, at its end); on the canvas in How to play and on the page while the game loads */
 function title(c, name, players, dy = 0, steps = 0, step = 0){
   plainLine(c, name, DESIGN_W / 2, SIZE.nameY + dy, SIZE.nameS);
   if (players || steps) pill(c, players || '', DESIGN_W / 2, SIZE.whoY + dy, SIZE.whoS, 1, { people: !!players, steps, step });

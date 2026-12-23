@@ -1,4 +1,4 @@
-/* Going into a game, and coming back out: straight fades, with no screen of its own in between (decision 0226, which amends 0117; the owner, 2026-12-23, picked "Straight fades").
+/* Going into a game, and coming back out: straight fades, with no screen of its own in between (decision 0228, which amends 0117; the owner, 2026-12-23, picked "Straight fades").
 
    The way in, for every game (built-in, LABS, sandboxed, downloaded, made in Create) and from every screen: whatever is on screen fades (the standard page crossfade, ui/transition.js PAGE_S)
    to How to play's own ground, a soft Orlis wash (ui/backdrop.js) with the game's name and how many play on it. The Orlis launch sting strikes as it lands. It is the loading screen: it stays,
@@ -133,7 +133,7 @@ export class Signature {
 
 
 
-/* ======================= the way into a game and back out (decisions 0117, 0226) ======================= */
+/* ======================= the way into a game and back out (decisions 0117, 0228) ======================= */
 /* seconds: every fade is the standard page crossfade (ui/transition.js PAGE_S) */
 export const FADE = { secs: PAGE_S };
 
@@ -178,7 +178,7 @@ export const launch = {
   /* The way in, for every game and from every screen: the Orlis backdrop fades in over whatever is on screen (PAGE_S). under: a snapshot of the screen to fade from (launch.snapshot()), for a
      screen that is about to be cleared (the results stage on Play again, the line-up, the phones' join card); from Home nothing is needed, Home stays where it is under the fade.
      sting: the Orlis launch sting strikes as the backdrop lands (a pick from Home, from Create, from a store preview).
-     g: the game. Its name and how many play are on the picture from the first moment, exactly where How to play has them, so loading and How to play are one screen (0226). */
+     g: the game. Its name and how many play are on the picture from the first moment, exactly where How to play has them, so loading and How to play are one screen (0228). */
   begin({ g = null, under = null, sting = true } = {}){
     this.release(true);
     const { W, H } = screenSize();
@@ -269,7 +269,7 @@ export const launch = {
     } catch { return null; }
   },
 
-  /* Straight from one screen to the next (0226): cover() holds a snapshot over everything while the next screen is built beneath it, and reveal() fades it away (PAGE_S). The way out of
+  /* Straight from one screen to the next (0228): cover() holds a snapshot over everything while the next screen is built beneath it, and reveal() fades it away (PAGE_S). The way out of
      every game (Home, Back to Create) and Play again. No zoom, no sound. reveal() resolves when it is over. */
   cover(snap){
     this.release(true);

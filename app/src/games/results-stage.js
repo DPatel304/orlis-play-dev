@@ -337,7 +337,7 @@ export function draw(c, W, H, stage, env = {}){
   const rise = easeInOut(t / T.rise), veil = easeOut(t / T.rise);
   const cs = countState(plan, Math.max(0, t - tm.countStart)), counting = t >= tm.countStart;
 
-  /* the world, blurred and dimmed under a soft veil (where the game had it: no zoom, 0226; drifting a little so it never freezes) */
+  /* the world, blurred and dimmed under a soft veil (where the game had it: no zoom, 0228; drifting a little so it never freezes) */
   if (env.backdrop){
     const bl = T.blurPx * (W / DESIGN_W) * easeOut(t / T.rise), sw = (env.sway || 0) * veil;
     c.drawImage(env.backdrop, 0, 0, W, H);                   /* (under the blurred copy, whose edges fade to nothing) */

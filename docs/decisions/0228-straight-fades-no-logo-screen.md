@@ -1,4 +1,4 @@
-# 0226: Straight fades between every screen, with no logo screen
+# 0228: Straight fades between every screen, with no logo screen
 Status: Accepted (owner, 2026-12-23)
 Date: 2026-12-23
 ## Context

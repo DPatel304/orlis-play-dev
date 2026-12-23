@@ -212,7 +212,7 @@ function go(next, build){
 function hidePlayers(){ fxState.hidePlayers = true; try { inst && inst.resultsView && inst.resultsView(true); } catch {} }
 function showPlayers(){ if (!fxState.hidePlayers) return; fxState.hidePlayers = false; try { inst && inst.resultsView && inst.resultsView(false); } catch {} }
 
-/* The way out of a game (0117), the same for every game: the screen fades straight into the next one, built beneath it (0226). Home's button on the
+/* The way out of a game (0117), the same for every game: the screen fades straight into the next one, built beneath it (0228). Home's button on the
    results stage, the pause card and "Still there?" goes Home; a game made in Create goes back to Create the same way. */
 function leaveGame(to){
   const snap = game && (mode === 'results' || mode === 'play' || mode === 'outro') ? launch.snapshot() : null;
@@ -325,7 +325,7 @@ function toPlaceTwo(){
 }
 testingHooks.placeTwo = toPlaceTwo;
 
-/* Into the game (0117, 0226): the Orlis backdrop has faded in with the game's name on it (launch.begin, from Home, All games, Create or a preview); it is the loading screen and waits until the
+/* Into the game (0117, 0228): the Orlis backdrop has faded in with the game's name on it (launch.begin, from Home, All games, Create or a preview); it is the loading screen and waits until the
    camera is ready, then it becomes How to play.
    Every game has room for four, and whoever is there plays: another child can step in partway through, and anyone can step out, without anything stopping. */
 function toGame(g){
@@ -334,7 +334,7 @@ function toGame(g){
   game = g;
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
-  if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0226) */
+  if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
   playedLately(g.id);
   const loaded = loadGame(g);                          /* (its code arrives while the backdrop fades in: only the catalogue is loaded at start) */
   ambience.stop();

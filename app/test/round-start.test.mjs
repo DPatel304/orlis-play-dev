@@ -296,14 +296,14 @@ test('the Orlis backdrop (the loading screen, 0117) fades early into the game\'s
     while (plain.t < plain.times.go - 1e-6){ plain.step(DT); assert.deepEqual(log(plain, {}), [['backdrop', 1]]); }
     plain.step(0.35); const a = log(plain, {}).find(e => e[0] === 'backdrop'); assert.ok(a && a[1] > 0.2 && a[1] < 0.8);
   }
-  /* Play again (0226): no backdrop, and the world is blurred from the first frame, under the fading end of the last round */
+  /* Play again (0228): no backdrop, and the world is blurred from the first frame, under the fading end of the last round */
   const again = new StartRun({ how: false, sound: recorder(), blurred: true });
   assert.equal(again.veil, 1); assert.deepEqual(new Set(log(again, { backdrop: world, light: true }).map(e => e[0])), new Set(['world']));
   /* a round with no picture draws none */
   const none = new StartRun({ how: true, sound: recorder() }); assert.equal(none.cover, null); assert.equal(none.coverAlpha, 0);
 });
 
-test('main.js wiring (0117, 0194): every fresh round takes the backdrop (not after the song picker, 0192, 0193, nor Play again, 0226), draws the game\'s world blurred under it with a light wash, then drops the page\'s copy; a game whose world is not ready keeps the backdrop (startOnBackdrop)', () => {
+test('main.js wiring (0117, 0194): every fresh round takes the backdrop (not after the song picker, 0192, 0193, nor Play again, 0228), draws the game\'s world blurred under it with a light wash, then drops the page\'s copy; a game whose world is not ready keeps the backdrop (startOnBackdrop)', () => {
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker && !playAgain\) launch\.begin\(\{ g: game, under: launch\.snapshot\(\), sting: false \}\);\s*const cover = viaPicker \|\| playAgain && !inst\.startOnBackdrop \? null : launch\.takeCover\(\);/);
   assert.match(main, /fromPicker = true;/); assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
@@ -316,7 +316,7 @@ test('main.js wiring (0117, 0194): every fresh round takes the backdrop (not aft
   assert.ok(tick.indexOf('drawStartWorld(c, W, H, start') < tick.indexOf('launch.drop()'), 'the page\'s copy goes only after the canvas has the same picture');
   assert.match(main, /const startEnvNow = mode === 'play' && inst && start \? startEnv\(\) : null;/);
   const bd = readFileSync(new URL('../src/ui/backdrop.js', import.meta.url), 'utf8');
-  assert.ok(!/fillText/.test(bd), 'no logo, no words of its own (0226)'); assert.match(bd, /tok\('--blue'/); assert.match(bd, /tok\('--violet'/);
+  assert.ok(!/fillText/.test(bd), 'no logo, no words of its own (0228)'); assert.match(bd, /tok\('--blue'/); assert.match(bd, /tok\('--violet'/);
   assert.ok(SIZE.cuboBase[0] - SIZE.cuboH[0] > SIZE.nameY + SIZE.nameS, 'the game\'s name sits above Cubo\'s head');
   assert.ok(SIZE.goalY > SIZE.lineY[0] + SIZE.lineS[0] * 0.6 && SIZE.goalY + SIZE.goalS < SIZE.base - SIZE.avatar * 0.8, 'how you win sits between the line and the children');
 });

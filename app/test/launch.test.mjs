@@ -90,7 +90,7 @@ test('begin (0117): the sting is started by the launch clock a hair before the b
     assert.equal([...stripComments(src).matchAll(/songPlayer\.shot\(/g)].length, 2, 'two places: the launch clock and the power-on signature clock');
     const leave = stripComments(src.slice(src.indexOf('  cover(snap){'), src.indexOf('  dropBack(){')));
     assert.ok(!/shot\(|ZoomClock|STING/.test(leave), 'the way out plays no sound');
-    assert.match(main, /if \(playAgain\) launch\.cover\(launch\.snapshot\(\)\);/, 'Play again: no backdrop and no sting, straight from the end into the new round (0226)');
+    assert.match(main, /if \(playAgain\) launch\.cover\(launch\.snapshot\(\)\);/, 'Play again: no backdrop and no sting, straight from the end into the new round (0228)');
     assert.match(main, /launch\.begin\(\{ g: game, under: launch\.snapshot\(\), sting: false \}\)/, 'a round from a screen that is not the backdrop: the quiet begin, over a copy of that screen');
   } finally { songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; raf.restore(); launch.release(true); }
 });
@@ -188,7 +188,7 @@ test('Orlis\'s own transitions ignore the operating system\'s reduced-motion set
   } finally { setCalmerMotion(was); media(); back(); launch.release(true); }
 });
 
-test('the way out and Play again (0226): the screen as it was stays over the next one while it is built, then fades straight into it; no sound, it finishes by itself and leaves nothing behind; every way out of every game uses it', async () => {
+test('the way out and Play again (0228): the screen as it was stays over the next one while it is built, then fades straight into it; no sound, it finishes by itself and leaves nothing behind; every way out of every game uses it', async () => {
   const back = quiet();
   try {
     const snap = document.createElement('div'); snap.className = 'zc-snap';
