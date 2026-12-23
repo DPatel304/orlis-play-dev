@@ -240,4 +240,5 @@ Date: YYYY-MM-DD
 | 0220 | Another side of a piece comes from a 3D model of it that matches the painting, turned and made 2D again, in every game (adds to 0153 and 0158) | Accepted |
 | 0221 | Ninja Course is fuller to run through (treehouses, bells, birds, leaves, a crowd) and a full run is about 40% faster; same zoom (builds 0213, amends 0127) | Accepted |
 | 0222 | Sandcastle Guard leaves LABS for Home | Accepted |
-| 0223 | Paint Plane is in space at night, the Glow Beats theme: jellyfish, aliens and a Robot King, from pictures we already had (amends 0133 and 0214) | Accepted |
+| 0223 | Updates download only what changed: the app takes the changed files, the server the changed parts of its exe; the whole installer stays as the fallback | Accepted |
+| 0226 | Paint Plane is in space at night, the Glow Beats theme: jellyfish, aliens and a Robot King, from pictures we already had (amends 0133 and 0214) | Accepted |

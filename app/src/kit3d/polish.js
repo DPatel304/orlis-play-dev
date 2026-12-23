@@ -16,7 +16,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { isLaptop, LAPTOP_3D } from '../tracking/budget.js';
 
@@ -24,7 +23,7 @@ import { isLaptop, LAPTOP_3D } from '../tracking/budget.js';
 export const POLISH = {
   exposure: 0.95,                                                        /* the tone mapping's exposure (neutral tone mapping keeps the palette's hues) */
   env: { intensity: 0.45, hemiScale: 0.55, sunGlow: 6 },                   /* the sky light's strength; how much of the game's hemisphere light it replaces (kept: 0.6); how bright the sun's spot in it is */
-  bloom: { strength: 0.22, radius: 0.4, threshold: 1.5 },               /* threshold is in scene light before tone mapping: only things brighter than white glow */
+  bloom: { strength: 0.22, radius: 0.4, threshold: 1.5 },               /* threshold is in scene light before tone mapping: only things brighter than white glow. null: no glow (a game with nothing that bright saves about a fifth of its drawing) */
   grade: { saturation: 1.12, contrast: 1.06, warmth: 0.01, lift: 0.01, vignette: 0.1 }
 };
 
@@ -65,24 +64,19 @@ export function skyFog(scene, horizon, near, far){
   return scene.fog;
 }
 
-const GRADE = {
-  uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, con: { value: 1 }, warm: { value: 0 }, lift: { value: 0 }, vig: { value: 0 }, },
-  vertexShader: 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: [
-    'uniform sampler2D tDiffuse; uniform float sat, con, warm, lift, vig; varying vec2 vUv;',
-    'void main(){',
-    '  vec4 c = texture2D(tDiffuse, vUv); vec3 x = c.xyz;',
-    '  float l = dot(x, vec3(0.2126, 0.7152, 0.0722));',
-    '  x = mix(vec3(l), x, sat);',                                                     /* a touch more colour */
-    '  x = (x - 0.5) * con + 0.5;',                                                    /* a touch more contrast */
-    '  x += vec3(warm, warm * 0.45, -warm * 0.6) * (1.0 - l);',                        /* warm shadows and mid-tones, the highlights untouched */
-    '  x = x * (1.0 - lift) + lift;',                                                   /* the darkest dark is never black */
-    '  vec2 d = (vUv - 0.5) * 2.0;',
-    '  x *= 1.0 - vig * smoothstep(0.3, 1.0, dot(d, d) * 0.5);',                            /* a soft vignette */
-    '  gl_FragColor = vec4(clamp(x, 0.0, 1.0), c.w);',
-    '}'
-  ].join('\n')
-};
+/* the grade, at the end of the output pass (after the tone mapping): one trip over the whole picture instead of two */
+const GRADE = `
+  float l = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vec3 x = mix(vec3(l), gl_FragColor.rgb, sat);   // a touch more colour
+  x = (x - 0.5) * con + 0.5;                                     // a touch more contrast
+  x += vec3(warm, warm * 0.45, -warm * 0.6) * (1.0 - l);         // warm shadows and mid-tones, the highlights untouched
+  x = x * (1.0 - lift) + lift;                                   // the darkest dark is never black
+  vec2 d = (vUv - 0.5) * 2.0; x *= 1.0 - vig * smoothstep(0.3, 1.0, dot(d, d) * 0.5);   // a soft vignette
+  gl_FragColor.rgb = clamp(x, 0.0, 1.0);
+}`;
+function addGrade(m, g){
+  Object.assign(m.uniforms, { sat: { value: g.saturation }, con: { value: g.contrast }, warm: { value: g.warmth }, lift: { value: g.lift }, vig: { value: g.vignette } });
+  m.fragmentShader = m.fragmentShader.replace('void main()', 'uniform float sat, con, warm, lift, vig;\nvoid main()').replace(/}\s*$/, GRADE);
+}
 
 export function createPolish(renderer, { look = POLISH } = {}){
   const P = { renderer, look, composer: null, tier: null, pw: 0, ph: 0, env: null, passes: null };
@@ -118,11 +112,8 @@ export function createPolish(renderer, { look = POLISH } = {}){
     const comp = new EffectComposer(renderer, rt); comp.setPixelRatio(1); comp.setSize(P.pw, P.ph);
     const ps = { render: new RenderPass(scene, camera) };
     comp.addPass(ps.render);
-    if (t.bloom && !P.plain){ const b = look.bloom; ps.bloom = new UnrealBloomPass(new THREE.Vector2(P.pw, P.ph), b.strength, b.radius, b.threshold); comp.addPass(ps.bloom); }
-    ps.output = new OutputPass(); comp.addPass(ps.output);
-    ps.grade = new ShaderPass(GRADE); const gr = look.grade, u = ps.grade.material.uniforms;
-    u.sat.value = gr.saturation; u.con.value = gr.contrast; u.warm.value = gr.warmth; u.lift.value = gr.lift; u.vig.value = gr.vignette;
-    if (!P.plain) comp.addPass(ps.grade);
+    if (t.bloom && look.bloom && !P.plain){ const b = look.bloom; ps.bloom = new UnrealBloomPass(new THREE.Vector2(P.pw, P.ph), b.strength, b.radius, b.threshold); comp.addPass(ps.bloom); }
+    ps.output = new OutputPass(); if (!P.plain) addGrade(ps.output.material, look.grade); comp.addPass(ps.output);
     if (t.fxaa && !P.plain){ ps.fxaa = new FXAAPass(); ps.fxaa.setSize(P.pw, P.ph); comp.addPass(ps.fxaa); }
     P.composer = comp; P.passes = ps; P.scene = scene; P.camera = camera;
   }

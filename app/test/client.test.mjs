@@ -191,3 +191,15 @@ test('lighter updates: the app carries one build of the tracking engine and no o
   assert.ok(web.includes("rmSync('client/dist/models/hand_landmarker.task'"), 'the Exact hands model comes from the CDN when switched on');
   assert.ok(web.includes("'wasm/vision_wasm_internal.wasm'"), 'the one build the app loads is still checked for');
 });
+
+test('a small update: only the changed files, signed, with the installer to fall back on (0223)', () => {
+  const web = read('src-tauri/src/web.rs');
+  assert.ok(web.includes('genuine(app, &list, &offer.signature)?') && web.includes('sha(&raw) != f.sha256'), 'the list is signed, each file checked against it');
+  assert.ok(web.includes('Component::Normal'), 'no file can land outside its folder');
+  assert.ok(main.includes('context.set_assets(Box::new(web::Files(built_in)))') && main.includes('web::update_works'));
+  const page = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(page, /if \(HOMEY\.has\(next\)\)\{ window\.orlisApp\?\.works\?\.\(\)/, 'reaching Home keeps the update');
+  const wf = readFileSync(new URL('../../.github/workflows/orlis-play-windows.yml', import.meta.url), 'utf8');
+  assert.ok(wf.includes('ORLIS_SHELL=$(git rev-parse HEAD:app/client/src-tauri HEAD:app/pads') && web.includes('option_env!("ORLIS_SHELL")'), 'a changed program means the installer');
+  assert.ok(wf.indexOf('"web-$VERSION.pack" "web-$VERSION.json" --clobber') < wf.indexOf('upload "$TAG" latest.json'), 'the pack is up before the file that offers it');
+});

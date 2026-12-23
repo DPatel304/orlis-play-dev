@@ -181,7 +181,7 @@ function go(next, build){
   /* (a passive game - a story - never turns the camera on: nobody has to do anything) */
   if (CAMERA.has(next)) pose.wake(); else if (HOMEY.has(next)) pose.standby(); else pose.sleep();
   if (game && game.passive && (INTO_GAME.has(next) || next === 'results')) pose.sleep();
-  if (HOMEY.has(next)) updateIfWaiting();
+  if (HOMEY.has(next)){ window.orlisApp?.works?.(); updateIfWaiting(); }   /* (works: the app keeps an update that got this far, client web.rs) */
   library.roundEnded();                      /* (a downloaded game waiting to be swapped for its newer version, 0081: it goes in once its round is over) */
   clearUI();
   cursor.reset();
@@ -1064,6 +1064,7 @@ function frame(now){
   if (startEnvNow && start && !paused) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
   const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
   ovDirty = cursor.rings.length > 0;
+  over.hidden = ovStill;      /* (a blank sheet over the whole screen still costs the graphics chip) */
   if (!ovStill) oc.clearRect(0, 0, W, H);
   stepGift(dt);
   startUnwrapWhenReady(dt);

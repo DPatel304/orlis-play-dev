@@ -1,5 +1,5 @@
 /* Paint Plane (brief: docs/paint-plane/README.md): a Scroll game (types/scroll.js, decision 0121). Each child's own Cubo flies face down, arms out like a little
-   plane, up through space at night, the Glow Beats theme (owner, 2026-12-23, 0223); lean to steer (0128). He lets glowing dots of his colour fly by himself.
+   plane, up through space at night, the Glow Beats theme (owner, 2026-12-23, 0226); lean to steer (0128). He lets glowing dots of his colour fly by himself.
    Jellyfish, fuzzy aliens and big fuzzy aliens weave about (swoop, zig-zag, strafe, loop, dive), pop and vanish when hit (owner: "enemies should die and disappear"),
    and flick orange sparks back (0132: a child hit by one or bumping an alien pops and is back in 2 s with everything kept). At 1:28 the Giant Alien (the halfway
    boss) stops mid-sky and sways; at 2:24 the Robot King. One power-up (0134): a green circle with a white up-arrow; each one a child catches is a step: faster,

@@ -1,4 +1,4 @@
-# 0223: Paint Plane is in space at night, the Glow Beats theme
+# 0226: Paint Plane is in space at night, the Glow Beats theme
 Status: Accepted (owner, 2026-12-23)
 Date: 2026-12-23
 Amends: [0214](0214-paint-plane-up-in-the-clouds.md) (its sky) and [0133](0133-paint-plane-desk-set-level-one.md) (its enemies)

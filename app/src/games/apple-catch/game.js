@@ -427,8 +427,9 @@ class AppleCatch {
       const sh = 1 - Math.min(0.5, ch.hop * 3);
       c.fillStyle = alpha('shade.shadow', 0.28); c.beginPath(); c.ellipse(cx, feet - b.h * 0.005, b.w * 0.36 * sh, b.h * 0.045 * sh, 0, 0, TAU); c.fill();
       const swing = clamp(this.vx[i] * 0.25, -0.12, 0.12), ln = clamp(this.lean[i] * 0.16 + swing, -0.24, 0.24), up = feet - ch.hop * b.h;
+      /* (the glance in steps of a twelfth: the same face comes round again, and the paper cut keeps it) */
       c.save(); c.translate(cx, feet); c.rotate(ln); c.translate(-cx, -feet);
-      body(c, cx, up, b.h, this._look(i), 0.9, ch.arms ? 'cheer' : 'hug', { face: { blink: blinkAt(this.t + i * 1.3), look: [clamp(this.lean[i], -1, 1) * 0.5, ch.hop ? -0.2 : -0.7] } });
+      body(c, cx, up, b.h, this._look(i), 0.9, ch.arms ? 'cheer' : 'hug', { face: { blink: blinkAt(this.t + i * 1.3), look: [Math.round(clamp(this.lean[i], -1, 1) * 6) / 12, ch.hop ? -0.2 : -0.7] } });
       c.restore();
       basketBack(c, cx, top, b.w, depth);
       /* the apples in the basket, peeking over the rim */
