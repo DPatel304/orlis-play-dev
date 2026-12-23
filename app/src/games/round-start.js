@@ -100,8 +100,8 @@ export function howOf(inst){
 export const linesOf = (hw) => hw.steps || [hw];
 export const stepAt = (t, n) => clamp(Math.floor((t - START.lineAt) / START.step), 0, n - 1);
 
-/* (0194) How you win, when the game does not say: a race is won by the fastest, a contest by the most, one child alone does their best. A team game says nothing
-   (0200, the owner: "Work together" was redundant; the hint already says what to do together).
+/* (0194) How you win, when the game does not say: a race is won by the fastest, one child alone does their best. A team game and a contest for the most points say nothing
+   (0200, 0225, the owner: "Work together" and "Most points wins" were redundant; the hint already says what to do).
    A story (no score) and a passive game have none. kids: how many play. */
 export function goalOf(inst, { kids = 1, passive = false, lowerWins = false } = {}){
   if (!inst || passive) return null;
@@ -110,7 +110,7 @@ export function goalOf(inst, { kids = 1, passive = false, lowerWins = false } = 
   if (story) return null;
   if (typeof inst.teamTotal === 'function') return null;
   if (lowerWins) return kids > 1 ? 'Fastest wins!' : 'Go as fast as you can!';
-  return kids > 1 ? 'Most points wins!' : 'Get as many points as you can!';
+  return kids > 1 ? null : 'Get as many points as you can!';
 }
 
 /* ---------- the clock of a start, and its sounds ---------- */
