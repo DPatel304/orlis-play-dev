@@ -2360,8 +2360,14 @@ dependencies = [
 name = "orlis-play"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "brotli",
+ "minisign-verify",
  "orlis-pad-hub",
+ "reqwest",
+ "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-updater",

@@ -13,9 +13,16 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["time", "macros"] }
 orlis-pad-hub = { path = "pad-hub" }
+# Small updates (src/web.rs): the versions the updater and Tauri already bring.
+reqwest = { version = "0.13", default-features = false }
+brotli = "9"
+sha2 = "0.10"
+base64 = "0.22"
+minisign-verify = "0.3"
 
 [profile.release]
 codegen-units = 1
