@@ -238,3 +238,16 @@ test('every stage draws, for one to four children, and the round ends', () => {
     assert.ok(g.hud().score);
   }
 });
+
+test('behind How to play it is already the opening picture: every child at their size and in their place, on any screen, and nothing jumps on GO (the owner, 2026-12-23)', () => {
+  pose.players.forEach((p, i) => { p.present = i < 2; p.centre = { x: i ? 0.3 : 0.7, y: 0.5 }; });
+  const g = game.create(2), at = () => g.holders().map(i => ({ i, x: Math.round(g.bx[i] * 100), h: g.basket(i).h }));
+  g.startStep(1 / 60, 1280, 720);
+  const before = at();
+  assert.deepEqual(before.map(q => q.i), [1, 0], 'left to right as they stand');
+  assert.equal(before[0].h, basketFor(2, 1280, 720).h);
+  g.step(1 / 60, 1280, 720);
+  assert.deepEqual(at(), before);
+  assert.equal(g.card, undefined, 'no move card in play');
+  pose.players.forEach(p => { p.present = false; });
+});

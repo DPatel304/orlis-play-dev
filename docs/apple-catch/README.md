@@ -45,7 +45,7 @@ Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's
 
 ## The Game Brief
 - **Type:** Catch (fixed stage, 2D kit). **Moods:** team. **Players:** 1 to 4. LABS only (Settings > Testing > Test games). It replaced Bunny Blanket in LABS on 2026-12-08 (the owner's choice); Bunny Blanket's module stays, listed nowhere, and Apple Catch reuses its butterfly.
-- **Moves:** lean (the `lean` card), and nothing else. Nothing is touched, so the game sets `noHands: true` (0110) and no hand dots are drawn.
+- **Moves:** lean, and nothing else. How to play shows it; there is no move card in play (the owner, 2026-12-23). Nothing is touched, so the game sets `noHands: true` (0110) and no hand dots are drawn.
 - **Round:** 90 s, a short round (0079). There is no song of its own (the Orlis music plays) and no captions in play except the first hint ("Lean to catch the apples" / "Lean together to catch the apples").
 - **Score:** an apple 1, a golden apple 3, the big golden apple 5. There is one goal bar with three stars, full at 55 (of about 82 a round can give; it was 25 before the trail apples came in, 2026-12-09). The results are one shared stand ("We did it!"): `winner()` is null and `teamTotal()` is the points. Every catch counts for every child holding the basket.
 - **Art:** new, in `app/src/games/apple-catch/art.js`: the orchard (sky, sun, far rows of apple trees, two big trees whose canopy runs across the top), the smiling apples (object colours scarlet and orange, gold for the bonus), the wicker basket and the squirrel. The children are their own characters (`ui/avatar-art.js` `body`, the look from `crew.lookOf`). The bird is `kit2d/rocket.js`'s and the butterfly is Bunny Blanket's.
