@@ -55,7 +55,7 @@ export class Friends {
   step(g, dt, loud){
     if (!this.begun){ this.begun = true; for (const d of [16, 30, 42]) this.place(g, d); }      /* (the first picture is not empty) */
     this.next -= dt;
-    if (this.next <= 0){ this.place(g, AHEAD); this.next = rnd(...EVERY); }
+    if (this.next <= 0) this.next = this.place(g, AHEAD) ? rnd(...EVERY) : 0.4;      /* (no room just here: try again a little farther on) */
     for (const f of this.list){
       if (f.wokeAt == null && g._ahead(f.x, f.z) < WAKE){ f.wokeAt = g.t; if (loud) SOUND[f.kind](); }
       if (!f.met && g.alt < HELLO_ALT && Math.hypot(f.x - g.x, f.z - g.z) < HELLO){ f.met = true; g.hello(); }
