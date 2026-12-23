@@ -152,10 +152,10 @@ export class SandcastleGuard {
   }
   /* the lowest turret has caught up: the main castle rises too, the biggest show of all when it has never been so high */
   _castleUp(W, H){
-    const g = this.gate; g.level++; g.grew = 0; g.best = g.level > g.top;
+    const g = this.gate; g.level++; g.grew = 0;
     this.fx.sparkle(g.x * W, this.topOf(g) * H, 'touch.sunflower', 30);
-    if (!g.best){ sfx.golden?.(); return; }
-    g.top = g.level; sfx.winnerFanfare?.(); this.moment.say(`Castle level ${g.level}!`, { warn: false });
+    if (g.level <= g.top){ sfx.golden?.(); return; }
+    g.top = g.level; sfx.winnerFanfare?.();
     for (const side of [-0.12, 0.12]) this.fx.confetti(g.x * W + side * H, this.topOf(g) * H, 30, 1.2);
   }
   /* wiggling shakes off the Crab King first (he takes everyone), then the crab on the child's own turret; with none there, it helps wherever one has sat the longest */
@@ -324,11 +324,10 @@ export class SandcastleGuard {
       flag(c, tw.x * W + shake(tw), top - rise, H * (0.7 + 0.05 * level), level === FULL ? color('ui.gold') : PLAYER_COLORS[tw.seat]);
     }
   }
-  /* the level just gained, stamped over the tower and floating up */
+  /* the level just gained, stamped over the tower (bigger for the castle) and floating up */
   _number(c, W, H, k){
-    const e = k.grew / SHOW, y = this.topOf(k) - 0.09 - 0.05 * e;
-    if (k.gate && k.best) return;                                          /* (the big words say it) */
-    c.save(); c.globalAlpha = clamp((1 - e) * 3, 0, 1); c.translate((k.x - 0.5) * W, 0); lettering(c, W, H, k.grew, String(k.level), y * H, 0.42); c.restore();
+    const e = k.grew / SHOW, y = this.topOf(k) - (k.gate ? 0.13 : 0.09) - 0.05 * e;
+    c.save(); c.globalAlpha = clamp((1 - e) * 3, 0, 1); c.translate((k.x - 0.5) * W, 0); lettering(c, W, H, k.grew, String(k.level), y * H, k.gate ? 0.75 : 0.42); c.restore();
   }
   _drawCrab(c, W, H, k){
     const s = CRABS[k.kind].h * H * (k.mood === 'walk' ? clamp(0.3 + k.age * 1.4, 0, 1) : 1), hop = k.mood === 'dance' ? Math.abs(Math.sin(k.step * 0.7)) * s * 0.35 : 0, x = k.x * W, y = k.y * H - hop - (k.mood === 'sit' ? s * 0.3 : 0);

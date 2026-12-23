@@ -50,7 +50,7 @@ test('squat, then lift: a scoop; enough scoops are a level, of ten, and a taller
 test('the main castle is at the level of the lowest turret, up and down, with a show when it rises; a child who has left does not hold it back', () => {
   const g = start(0, 1), [a, b] = g.turrets; a.level = 3; b.level = 2; run(g, 0.1); assert.equal(g.gate.level, 2); g.gate.top = 2; g.gate.grew = 9;
   a.sand = COST[3] - 1; dig(g, 0); assert.equal(a.level, 4); assert.equal(g.gate.level, 2); assert.ok(g.gate.grew > 5, 'only the turret');
-  b.sand = COST[2] - 1; dig(g, 1); assert.equal(g.gate.level, 3); assert.ok(g.gate.grew < 1); assert.equal(g.hud().moment.text, 'Castle level 3!');
+  b.sand = COST[2] - 1; dig(g, 1); assert.equal(g.gate.level, 3); assert.ok(g.gate.grew < 1); assert.equal(g.gate.top, 3);
   b.level = 1; run(g, 0.1); assert.equal(g.gate.level, 1);
   pose.players[1].present = false; run(g, AWAY + 0.2); assert.equal(g.gate.level, 4); assert.equal(g.spawn('s').to, a);
   stand(1); run(g, 0.1); assert.equal(b.level, 4, 'back, and level with the castle');
