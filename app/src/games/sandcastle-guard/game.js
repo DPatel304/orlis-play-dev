@@ -373,7 +373,7 @@ export class SandcastleGuard {
     const { t } = this, shown = (from) => from != null && t >= from && t < from + 8;
     return this.phase !== 'play' ? null : shown(this.sat) && !this.freed ? 'wiggle' : t < 8 ? 'squat' : shown(WAVE.secs) ? 'scrub' : null;
   }
-  howTo(){ return { move: 'squat', text: 'Dig to build your turret!', steps: [{ move: 'squat', text: 'Squat, then lift the sand!' }, { move: 'scrub', text: 'Roll your arms to shoot faster!' }, { move: 'wiggle', text: 'Hands up and wiggle crabs off!' }], goal: 'How many waves can you last?' }; }
+  howTo(){ return { move: 'squat', text: 'Dig to build your turret!', steps: [{ move: 'squat', text: 'Squat, then lift the sand!' }, { move: 'scrub', text: 'Roll your arms to shoot faster!' }, { move: 'wiggle', text: 'Hands up and wiggle crabs off!' }] }; }
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true, top: { badges: [{ icon: 'wave', value: this.wave + 1 }] }, moment: this.moment.spec }; }
   tally(){ return this.score.slice(0, this.players).flatMap((value, i) => value || this.seen[i] ? [{ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i], quiet: true }] : []); }
   winner(){ return null; }
