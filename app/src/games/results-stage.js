@@ -34,12 +34,12 @@ export const T = {
   lift: 0.4                  /* "Finished!" lifts away over this long as the stage begins */
 };
 export const SIZE = {        /* the 1920 x 1080 picture */
-  floor: 820,                /* where the stands stand (0195: a little higher, so each child's award fits on the floor in front) */
+  floor: 820,                /* where the stands stand */
   standW: 380, standGap: 40, teamW: 880,
   standMin: 190, standGrow: 180,   /* a stand is at least standMin tall and grows up to standGrow more for the leader (0195: room for the number and what it counts) */
   avatar: 250,               /* the avatars' size (their height is 0.875 of it) */
   numberSize: 104, teamNumberSize: 190,
-  unitS: 32, awardS: 30, awardY: 870,   /* (0195) what the number counts, under it; each child's award, in a white pill on the floor in front of their stand */
+  unitS: 32,                 /* (0195) what the number counts, under it */
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
 export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' };
@@ -438,27 +438,8 @@ export function draw(c, W, H, stage, env = {}){
     else confetti(c, DESIGN_W, DESIGN_H, tm.reveal + 0.3, t, cols, DESIGN_W / 2, SIZE.floor - 400);
     /* the big lettering, in the same style as "Finished!" */
     if (reveal >= T.lettersAt) lettering(c, DESIGN_W, DESIGN_H, reveal - T.lettersAt, plan.words, SIZE.lettersY, plan.words.length > 14 ? SIZE.lettersXLongK : plan.words.length > 9 ? SIZE.lettersLongK : SIZE.lettersK);
-    /* (0195) every child's award, on the floor in front of them, popping in one after another with the lettering */
-    pos.forEach((p, n) => {
-      const words = plan.awards && plan.awards[plan.entries[p.i].seat], a = clamp((reveal - T.lettersAt - 0.3 - n * 0.15) / 0.3);
-      if (words && a > 0) awardPill(c, words, p.x, SIZE.awardY, SIZE.awardS * (0.8 + 0.2 * a), a);
-    });
     c.restore();
   }
-}
-
-/* (0195) an award: dark words in a white pill with a small gold star */
-function awardPill(c, text, x, y, size, alpha){
-  c.save(); c.globalAlpha *= alpha; c.font = `800 ${Math.round(size)}px ${FONT}`; c.textBaseline = 'middle';
-  const tw = c.measureText ? c.measureText(text).width : text.length * size * 0.5, h = size * 1.8, w = tw + size * 2.6;
-  c.shadowColor = palAlpha('shade.ink', 0.3); c.shadowBlur = size * 0.5; c.shadowOffsetY = size * 0.12;
-  c.fillStyle = pal('earth.snow'); rr(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill();
-  c.shadowColor = 'transparent';
-  c.fillStyle = pal('ui.gold'); c.beginPath();
-  for (let k = 0; k < 10; k++){ const an = -Math.PI / 2 + k * Math.PI / 5, q = (k % 2 ? 0.45 : 1) * size * 0.5; c.lineTo(x - w / 2 + size * 1.05 + Math.cos(an) * q, y + Math.sin(an) * q); }
-  c.fill();
-  c.fillStyle = pal('shade.ink'); c.textAlign = 'left'; c.fillText(text, x - w / 2 + size * 1.75, y + size * 0.04);
-  c.restore();
 }
 
 /* One avatar on a stand: the child's own pose when the camera has them (figure(), moved onto the stand), else standing calmly (a gentle bob and blink, no sadness).

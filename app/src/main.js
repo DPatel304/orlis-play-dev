@@ -20,7 +20,6 @@ import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun, quietHud } from './games/moments.js';
-import { track, awardsFor } from './ui/awards.js';
 import { StartRun, START, howOf, goalOf, linesOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale, detectLaptop } from './tracking/budget.js';
@@ -100,7 +99,7 @@ detectLaptop().then(l => l && resize());      /* (a laptop draws a smaller pictu
 let scene = null, mode = 'boot';
 let game = null, inst = null, players = 1, roundLeft = 0, played = 0;
 let shortPlan = null;      /* (this round's Short rounds plan, ui/testing.js: null in every family round) */
-let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set(), moves = new Map();      /* (moves: each child's movement this round, for their award: games/awards.js) */
+let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
 /* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
@@ -478,7 +477,7 @@ function makeReport(){
 }
 function startRound(){
   frameMs.length = 0;
-  joined = new Set(); moves = new Map();
+  joined = new Set();
   if (pose.recorder) pose.recorder.clear();      /* (a recording is one round: saved at its end, or dropped here) */
   stillUp = false; idle.reset();
   hud.quiet = false;
@@ -646,8 +645,8 @@ function showResults(){
     /* a game can give the stage its own big words (Dodge with nobody out: "Everybody made it!"): they take the place of "We did it!", and are not said a second time small */
     let head = null; try { head = inst.headline ? inst.headline(n, (i) => crew.nameOf(i) || `Player ${i + 1}`, isBest) : null; } catch {}
     if (head) plan.words = head;
-    /* (0195) each child's award, and what the number counts ("points", "apples") */
-    plan.awards = awardsFor(moves, seats); if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
+    /* (0195) what the number counts ("points", "apples") */
+    if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
@@ -999,7 +998,6 @@ function frame(now){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
     } else {
     inst.step(dt, W, H);
-    for (const i of joined){ const p = pose.players[i]; if (p && p.present) track(moves, i, p.clm || p.lm); }
     if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's "Last round" line in Settings) */
     roundLeft -= dt; played += dt;
     songPlayer.follow(played);
