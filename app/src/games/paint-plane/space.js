@@ -13,11 +13,11 @@ const fillEdge = (c, f, w) => { c.fillStyle = f; c.fill(); edge(c, w); c.stroke(
 const rrect = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
 /* ---------- the players: their own Cubo from above, face down, arms out like a plane ---------- */
 /* (x, y) his middle; s his size (he is 1.95 s tall); o: tilt (he banks as he glides), boing (a bump's squash), glow (the Rainbow Burst is ready), charge (0..1, a gold arc over his head), t the clock */
-export function flyer(c, x, y, s, look, { tilt = 0, boing = 0, glow = 0, charge = 0, t = 0 } = {}){
+export function flyer(c, x, y, s, look, { tilt = 0, boing = 0, glow: ready = 0, charge = 0, t = 0 } = {}){
   const h = s * 1.95;
   c.save();
   if (charge > 0 && charge < 1){ c.strokeStyle = alpha('ui.gold', 0.85); c.lineWidth = Math.max(2, s * 0.1); c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * 1.2, Math.PI, Math.PI * (1 + charge)); c.stroke(); }
-  if (glow > 0){ c.globalAlpha = glow * 0.35; c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(x, y, s * 1.15, 0, TAU); c.fill(); c.globalAlpha = 1; }
+  if (ready > 0) glow(c, x, y, s * 1.9, color('ui.gold'), ready);
   c.translate(x, y); c.rotate(tilt); c.scale(1 + boing * 0.2, 1 - boing * 0.2);
   /* the wind off his hands */
   c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = s * 0.06; c.lineCap = 'round';
@@ -81,7 +81,6 @@ export function pips(c, x, y, n, s){
 }
 
 /* ---------- the sky: night, with the ringed planet and the moon hanging still, stars and moonlit clouds sliding down. wy: how far up they have flown, in picture heights ---------- */
-const CLOUDS = ['cloud-long', 'cloud-puffy', 'cloud-small'];
 export function nightSky(c, W, H, wy){
   unit(H);
   const g = c.createLinearGradient(0, 0, 0, H); [['night.sky', 0], ['night.dusk', 0.65], ['dusk.deep', 1]].forEach(([n, at]) => g.addColorStop(at, color(n))); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -94,8 +93,8 @@ export function nightSky(c, W, H, wy){
   glow(c, W * 0.88, H * 0.2, H * 0.26, color('night.moon'), 0.5); drawPic(c, 'moon', W * 0.88, H * 0.2, H * 0.14);
   /* a cloud every 0.6 heights, at the left and right edges in turn */
   for (let n = Math.floor((wy - 1.2) / 0.6); n * 0.6 < wy + 0.2; n++){
-    const id = CLOUDS[Math.floor(hash(n + 0.6) * 3)]; if (!aiOn(id)) continue;
-    drawPic(c, id, W * ((n & 1) + (hash(n * 3 + 0.6) - 0.5) * 0.06), (wy - n * 0.6) * H, H * 0.19 * (0.85 + hash(n * 7 + 0.6) * 0.3), { as: moonlit(pic(id)), alpha: 0.75 });
+    const id = hash(n + 0.6) < 0.5 ? 'cloud-puffy' : 'cloud-small'; if (!aiOn(id)) continue;
+    drawPic(c, id, W * ((n & 1) + (hash(n * 3 + 0.6) - 0.5) * 0.06), (wy - n * 0.6) * H, H * 0.19 * (0.85 + hash(n * 7 + 0.6) * 0.3), { as: moonlit(pic(id)) });
   }
 }
 
