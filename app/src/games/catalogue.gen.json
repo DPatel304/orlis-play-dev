@@ -11,7 +11,7 @@
  "mirror-cubo": {"id":"mirror-cubo","moods":["move"],"unit":"","name":"Mirror Cubo (tracking test)","stars":1,"accent":"#3da9ff","secs":600,"endless":true,"moves":["arms","legs"],"lab":true},
  "phone-cam": {"id":"phone-cam","moods":["move"],"unit":"","name":"Phone camera (lag test)","theme":"spring","stars":1,"accent":"#3da9ff","secs":600,"endless":true,"moves":["arms","phone"],"lab":true,"seats":{"tracked":[0,1],"pads":[0,1]},"pads":{"program":"/pads/phone-cam/","need":"controller"}},
  "strike-a-pose": {"id":"strike-a-pose","moods":["move","versus"],"unit":"stars","name":"Toy Works","stars":1,"accent":"#14b8a6","secs":90,"moves":["reach","lean","side"],"lab":true},
- "mirror-me": {"id":"mirror-me","moods":["move","versus"],"unit":"stars","name":"Mirror Me","stars":1,"accent":"#ff1a1a","secs":90,"theme":"spring","moves":["reach","lean","side"],"lab":true,"noHands":true},
+ "mirror-me": {"id":"mirror-me","moods":["move","versus"],"unit":"stars","name":"Mirror Me","stars":1,"accent":"#14b8a6","secs":90,"theme":"outer","moves":["reach","lean","side"],"lab":true,"noHands":true},
  "lost-alien-ship": {"id":"lost-alien-ship","name":"Lost Alien Ship","moods":["team","move"],"unit":"stars","stars":1,"accent":"#ff8a3d","endless":true,"secs":120,"moves":["reach","jump","lean"]},
  "snowman-rescue": {"id":"snowman-rescue","name":"Snowman Rescue","moods":["team","move"],"unit":"stars","stars":1,"accent":"#8fc0e2","theme":"winter","endless":true,"secs":240,"noHands":true,"moves":["jump","lean","wave"]},
  "spring-sandbox": {"id":"spring-sandbox","name":"Spring Sandbox","lab":true,"moods":["calm"],"unit":"things","stars":1,"accent":"#58b068","theme":"spring","secs":90,"endless":true,"passive":true,"moves":[]},
