@@ -134,12 +134,19 @@ jobs:
           fi
           gh release upload server "$UPD" Orlis-Server.exe Pop-Party.orlis --clobber
           if [ -f "$UPD.sig" ]; then
+            # the same exe in parts, so a running server takes only the ones it hasn't got (parts.mjs, src/update.js)
+            BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/server"
+            gh release view server --json assets -q '.assets[].name' > up.txt
+            node parts.mjs "$UPD" parts "$BASE" up.txt
+            for f in parts/*.br; do [ -e "$f" ] && gh release upload server "$f" --clobber; done
+            curl -fsSL "$BASE/server.json" -o last.json || echo '{}' > last.json
             node -e '
               const fs = require("fs"), crypto = require("crypto"), [file, sig, version, url] = process.argv.slice(1);
               fs.writeFileSync("server.json", JSON.stringify({ version, url, pub_date: new Date().toISOString(),
                 sha256: crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex"),
-                signature: fs.readFileSync(sig, "utf8").trim() }, null, 2));
-            ' "$UPD" "$UPD.sig" "$V" "https://github.com/$GITHUB_REPOSITORY/releases/download/server/$UPD"
+                signature: fs.readFileSync(sig, "utf8").trim(),
+                parts: JSON.parse(fs.readFileSync("parts/parts.json")) }, null, 2));
+            ' "$UPD" "$UPD.sig" "$V" "$BASE/$UPD"
             cat server.json
             gh release upload server server.json --clobber
           fi
@@ -149,3 +156,9 @@ jobs:
           gh release view server --json assets -q '.assets[].name' | grep -E '^Orlis-Server-[0-9.]+\.exe$' | grep -vx "$UPD" | while read -r old; do
             gh release delete-asset server "$old" --yes || true
           done || true   # (none to clear is fine)
+          # and parts neither this build nor the last one uses (a server may be part-way through the last one)
+          if [ -f last.json ]; then
+            gh release view server --json assets -q '.assets[].name' | grep '^part-' | while read -r old; do
+              grep -q "$old" server.json last.json || gh release delete-asset server "$old" --yes || true
+            done || true
+          fi

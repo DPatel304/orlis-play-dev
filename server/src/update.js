@@ -2,7 +2,8 @@
 
    As it starts, and every few hours after, it asks GitHub whether there's a
    newer Orlis Server (server.json, beside the exe in the "server" release).
-   If there is, it downloads it and checks it's genuine: signed with Orlis
+   If there is, it downloads it (only the parts that changed: most of the exe is
+   Node itself, the same every time - parts.mjs) and checks it's genuine: signed with Orlis
    Play's own update key (the same one the app's updates are signed with -
    only its builds on GitHub have it). Then, at a quiet moment - nobody
    having asked it anything for a couple of minutes - it backs up its data
@@ -14,9 +15,10 @@
    and never with ORLIS_NO_UPDATE set. Going online to check is the one
    thing it does on the internet; nobody on the internet can reach it. */
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { existsSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { spawn as spawnChild } from 'node:child_process';
+import { brotliDecompressSync } from 'node:zlib';
 
 /* Orlis Play's update key (its public half), as in client/src-tauri/tauri.conf.json */
 export const PUBKEY = 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzRTVCRDAwRkE1Qjg3RjYKUldUMmgxdjZBTDNsNDBLU2pUVlBEQnc1WmU2dlBWU2F4T1JleElvb0xGVElVVjhra2czU3pYT3oK';
@@ -67,12 +69,26 @@ export function updater({ version, exe, dataDir, close, backup = null, supervise
     finally { clearTimeout(t); }
   }
 
+  const file = async (url) => Buffer.from(await (await get(url, 10 * 60 * 1000)).arrayBuffer());
+
+  /* The new exe put together from its parts: each one from this exe if it's in here, else downloaded. */
+  async function assemble(parts){
+    const mine = readFileSync(exe), all = [];
+    for (const p of parts){
+      const at = mine.indexOf(Buffer.from(p.head, 'base64')), here = mine.subarray(at, at + p.bytes);
+      all.push(at >= 0 && sha256(here) === p.sha256 ? here : brotliDecompressSync(await file(p.url)));
+    }
+    return Buffer.concat(all);
+  }
+
   /* A newer one, downloaded and checked - or null. */
   async function find(){
     const info = await (await get(feed, 20000)).json();
     if (!info || !newer(info.version, version)) return null;
-    const bytes = Buffer.from(await (await get(info.url, 10 * 60 * 1000)).arrayBuffer());
-    if (info.sha256 && sha256(bytes) !== info.sha256) throw new Error('the download came through damaged');
+    const right = (b) => !info.sha256 || sha256(b) === info.sha256;
+    let bytes = info.parts && await assemble(info.parts).catch(() => null);
+    if (!bytes || !right(bytes)) bytes = await file(info.url);
+    if (!right(bytes)) throw new Error('the download came through damaged');
     if (!genuine(bytes, info.signature, pub)) throw new Error('the download is not signed by Orlis Play - not using it');
     return { version: info.version, bytes };
   }

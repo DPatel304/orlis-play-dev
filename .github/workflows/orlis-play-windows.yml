@@ -119,6 +119,8 @@ jobs:
             echo "SETUP=Orlis-Play-Beta-Setup.exe" >> $GITHUB_ENV
           fi
           cat client/release.json
+          # The app's Rust side, by its content: an installed app with the same one takes only the changed files (client/pack-web.mjs)
+          echo "ORLIS_SHELL=$(git rev-parse HEAD:app/client/src-tauri HEAD:app/pads | tr -d '\r\n')" >> $GITHUB_ENV
 
       # The release: a new GitHub release for each version.
       - name: Build the app and publish it (release)
@@ -176,17 +178,23 @@ jobs:
           fi
           gh release upload "$TAG" "$UPD" "$SETUP" --clobber
           if [ -f "$exe.sig" ]; then
+            # the small update: the same files, packed so an app can take only the ones that changed
+            node client/pack-web.mjs "$VERSION" "$ORLIS_SHELL" .
+            npx tauri signer sign "web-$VERSION.json"
+            gh release upload "$TAG" "web-$VERSION.pack" "web-$VERSION.json" --clobber
             node -e '
-              const fs = require("fs"), [sig, version, notes, url] = process.argv.slice(1);
+              const fs = require("fs"), [sig, version, notes, url, shell] = process.argv.slice(1);
+              const web = url.replace(/[^/]+$/, `web-${version}`);
               fs.writeFileSync("latest.json", JSON.stringify({ version, notes, pub_date: new Date().toISOString(),
-                platforms: { "windows-x86_64": { signature: fs.readFileSync(sig, "utf8").trim(), url } } }, null, 2));
-            ' "$exe.sig" "$VERSION" "$NOTES" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$UPD"
+                platforms: { "windows-x86_64": { signature: fs.readFileSync(sig, "utf8").trim(), url } },
+                web: { shell, index: `${web}.json`, signature: fs.readFileSync(`web-${version}.json.sig`, "utf8").trim(), pack: `${web}.pack` } }, null, 2));
+            ' "$exe.sig" "$VERSION" "$NOTES" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$UPD" "$ORLIS_SHELL"
             cat latest.json
             gh release upload "$TAG" latest.json --clobber
           fi
           gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true >/dev/null || true
           # older betas' update copies, no longer pointed at
-          gh release view "$TAG" --json assets -q '.assets[].name' | grep -E '_x64-setup\.exe(\.sig)?$' | grep -vx "$UPD" | while read -r old; do
+          gh release view "$TAG" --json assets -q '.assets[].name' | grep -E '_x64-setup\.exe(\.sig)?$|^web-' | grep -vx -e "$UPD" -e "web-$VERSION.pack" -e "web-$VERSION.json" | while read -r old; do
             gh release delete-asset "$TAG" "$old" --yes || true
           done || true   # (none to clear is fine)
