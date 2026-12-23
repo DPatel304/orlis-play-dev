@@ -1264,7 +1264,7 @@ export const BRAINS = {
       else if (!m.want || now >= (m.until || 0)){
         m.until = now + between(r, 3, 6);
         const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), k = r(), card = g.card();
-        m.want = !first ? (tw.blocks < 4 && near.length < 2 ? 'dig' : near.length ? 'crank' : 'dig')
+        m.want = !first ? (tw.level < 10 && near.length < 2 ? 'dig' : near.length ? 'crank' : 'dig')
           : card && k < 0.6 ? { squat: 'dig', scrub: 'crank', wiggle: 'wiggle' }[card] : k < 0.45 ? 'dig' : k < 0.7 ? 'crank' : k < 0.76 ? 'wiggle' : 'rest';
       }
       if (m.want === 'dig'){

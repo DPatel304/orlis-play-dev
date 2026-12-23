@@ -1,9 +1,10 @@
-/* Sandcastle Guard (0218): a turret for each child who steps in, squat and lift builds it (then mends the gatehouse), rolling the arms shoots faster, hands up and
-   a wiggle shakes a crab off (a friend's too), a crab that sits long enough takes one block, and the waves go on, ever harder, until the gatehouse is down. */
+/* Sandcastle Guard (0219): a turret of ten levels for each child who steps in, squat and lift builds it, and the main castle is always at the level of the lowest one;
+   rolling the arms shoots faster, hands up and a wiggle shakes a crab off (a friend's too), a crab that sits long enough takes levels, and the waves go on, ever
+   harder, until a crab sits out its time on a castle that is flat. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, GATE, MEND, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
+import game, { CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, AWAY, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SEATS = [0, 1, 2, 3];
@@ -31,22 +32,28 @@ test('the waves go on: the Crab King first in every fifth, and tougher crabs fro
   assert.equal(toughOf(WAVES.length - 1), 1); assert.ok(first(9).hp > first(4).hp * 3); assert.ok(first(9).shake > first(4).shake * 3);
 });
 
-test('a turret for each child who steps in, whatever their seat, and a stronger gatehouse', () => {
+test('a turret for each child who steps in, whatever their seat; one who joins late starts at the castle\'s level', () => {
   const g = start(1);
-  assert.deepEqual(g.turrets.map(tw => tw.seat), [1]); assert.equal(g.gate.blocks, GATE[0]); assert.equal(g.gate.x, PLACES[0][1]);
-  stand(3); run(g, 3);
-  assert.deepEqual(g.turrets.map(tw => tw.seat), [1, 3]); assert.equal(g.gate.blocks, GATE[1]);
-  assert.ok(Math.abs(g.turrets[1].x - PLACES[1][1]) < 0.01);
+  assert.deepEqual(g.turrets.map(tw => [tw.seat, tw.level]), [[1, 1]]); assert.equal(g.gate.x, PLACES[0][1]);
+  g.turrets[0].level = 4; run(g, 0.1); stand(3); run(g, 3);
+  assert.deepEqual(g.turrets.map(tw => [tw.seat, tw.level]), [[1, 4], [3, 4]]); assert.ok(Math.abs(g.turrets[1].x - PLACES[1][1]) < 0.01);
 });
 
-test('squat, then lift: a scoop; enough scoops are a block, and a taller turret shoots farther', () => {
-  const g = start(0), tw = g.turrets[0]; run(g, 0.5);
-  for (let k = 0; k < COST[1] - 1; k++) dig(g);
-  assert.equal(tw.sand, COST[1] - 1); assert.equal(tw.blocks, 1);
-  dig(g); assert.equal(tw.blocks, 2); assert.ok(reachOf(2) > reachOf(1)); assert.ok(COST.every((c, i) => !i || c > COST[i - 1]));
-  tw.blocks = FULL; g.gate.blocks = 2; for (let k = 0; k < MEND; k++) dig(g);
-  assert.equal(tw.blocks, FULL); assert.equal(g.gate.blocks, 3, 'a full turret: the sand mends the gatehouse');
-  g.gate.blocks = GATE[0]; dig(g); assert.equal(g.gate.sand, 0, 'never above its first height');
+test('squat, then lift: a scoop; enough scoops are a level, of ten, and a taller turret shoots farther', () => {
+  const g = start(0), tw = g.turrets[0]; run(g, 0.5); assert.equal(FULL, 10); assert.ok(COST.every((c, i) => !i || c >= COST[i - 1])); assert.ok(reachOf(2) > reachOf(1));
+  tw.level = 5; for (let k = 0; k < COST[5] - 1; k++) dig(g);
+  assert.equal(tw.sand, COST[5] - 1); assert.equal(tw.level, 5);
+  dig(g); assert.equal(tw.level, 6); assert.equal(tw.sand, 0); assert.ok(tw.grew < 1);
+  tw.level = FULL; dig(g); assert.equal(tw.level, FULL); assert.equal(tw.sand, 0);
+});
+
+test('the main castle is at the level of the lowest turret, up and down, with a show when it rises; a child who has left does not hold it back', () => {
+  const g = start(0, 1), [a, b] = g.turrets; a.level = 3; b.level = 2; run(g, 0.1); assert.equal(g.gate.level, 2); g.gate.top = 2; g.gate.grew = 9;
+  a.sand = COST[3] - 1; dig(g, 0); assert.equal(a.level, 4); assert.equal(g.gate.level, 2); assert.ok(g.gate.grew > 5, 'only the turret');
+  b.sand = COST[2] - 1; dig(g, 1); assert.equal(g.gate.level, 3); assert.ok(g.gate.grew < 1); assert.equal(g.gate.top, 3);
+  b.level = 1; run(g, 0.1); assert.equal(g.gate.level, 1);
+  pose.players[1].present = false; run(g, AWAY + 0.2); assert.equal(g.gate.level, 4); assert.equal(g.spawn('s').to, a);
+  stand(1); run(g, 0.1); assert.equal(b.level, 4, 'back, and level with the castle');
 });
 
 test('a scoop nobody lifts pours itself; standing still builds nothing', () => {
@@ -75,31 +82,39 @@ test('both hands up and going from side to side is a wiggle; hands held still, o
   const g = start(0); dig(g); assert.equal(g.kids[0].wiggle, false);
 });
 
-test('a crab that sits long enough takes one block and leaves, and its turret cannot shoot meanwhile', () => {
-  const g = start(0), tw = g.turrets[0]; tw.blocks = 3;
-  const c = seat(g, 's', tw), far = g.spawn('s', tw); far.y = 0.6; far.x = tw.x; far.lane = 0;
-  run(g, 2); assert.equal(g.bubbles.length, 0); assert.equal(tw.blocks, 3);
-  run(g, CRABS.s.sit - 2 + 0.2); assert.equal(tw.blocks, 2); assert.equal(c.mood, 'off');
+test('a crab that sits long enough takes levels, more the bigger it is, and its turret cannot shoot meanwhile', () => {
+  const g = start(0), tw = g.turrets[0];
+  for (const kind of ['s', 'm', 'b']){
+    tw.level = 7; const c = seat(g, kind, tw), far = g.spawn('s', tw); far.y = 0.6; far.x = tw.x; far.lane = 0;
+    run(g, 2); assert.equal(g.bubbles.length, 0); assert.equal(tw.level, 7);
+    run(g, CRABS[kind].sit - 2 + 0.2); assert.equal(tw.level, 7 - CRABS[kind].takes); assert.equal(c.mood, 'off'); g.crabs = []; g.bubbles = [];
+  }
+  assert.ok(CRABS.s.takes < CRABS.m.takes && CRABS.m.takes < CRABS.b.takes);
 });
 
 test('a wiggle shakes the crab off and saves the block; with none on their own turret it helps a friend, a bit slower', () => {
   const g = start(0, 1), [a, b] = g.turrets, only = (seat) => { g._bodies = (dt) => g._shake(g.turretOf(seat), seat, dt, W, H); };
   only(0); const c = seat(g, 's', a), d = seat(g, 's', b); run(g, CRABS.s.shake + 0.1);
-  assert.equal(c.mood, 'up'); assert.equal(d.mood, 'sit'); assert.equal(a.blocks, 1); assert.equal(g.score[0], 1); assert.ok(g.freed);
-  run(g, CRABS.s.shake / HELP - 0.3); assert.equal(d.mood, 'sit'); run(g, 0.5); assert.equal(d.mood, 'up'); assert.equal(b.blocks, 1);
+  assert.equal(c.mood, 'up'); assert.equal(d.mood, 'sit'); assert.equal(a.level, 1); assert.equal(g.score[0], 1); assert.ok(g.freed);
+  run(g, CRABS.s.shake / HELP - 0.3); assert.equal(d.mood, 'sit'); run(g, 0.5); assert.equal(d.mood, 'up'); assert.equal(b.level, 1);
 });
 
-test('the Crab King on the gatehouse takes everyone wiggling, before any other crab', () => {
+test('the Crab King on the castle takes everyone wiggling, before any other crab', () => {
   const g = start(0, 1); g._bodies = (dt) => g._shake(g.turrets[0], 0, dt, W, H);
   const c = seat(g, 's', g.turrets[0]), k = seat(g, 'k', g.gate); run(g, 1);
   assert.equal(c.shaken, 0); assert.ok(Math.abs(k.shaken - 0.5) < 0.05, 'one of two children: half as fast');
   g._bodies = (dt) => { for (const i of [0, 1]) g._shake(g.turrets[i], i, dt, W, H); }; run(g, CRABS.k.shake); assert.equal(k.mood, 'up'); assert.match(g.hud().moment.text, /Crab King/);
 });
 
-test('crabs leave a flat turret for the gatehouse, and the castle falls when that has crumbled', () => {
-  const g = start(0), tw = g.turrets[0]; tw.blocks = 0;
-  const c = g.spawn('s', tw); run(g, DT * 2); assert.equal(c.to, g.gate);
-  g.gate.blocks = 1; seat(g, 's', g.gate); run(g, CRABS.s.sit + 0.2);
+test('the Crab King takes levels from every turret, and stays', () => {
+  const g = start(0, 1); g.turrets[0].level = 6; g.turrets[1].level = 9; const k = seat(g, 'k', g.gate); run(g, CRABS.k.sit + 0.2);
+  assert.deepEqual(g.turrets.map(tw => tw.level), [6 - CRABS.k.takes, 9 - CRABS.k.takes]); assert.equal(g.gate.level, 6 - CRABS.k.takes); assert.equal(k.mood, 'sit'); assert.equal(g.phase, 'play');
+});
+
+test('crabs leave a flat turret for the castle, and the round ends when one has sat there long enough', () => {
+  const g = start(0), tw = g.turrets[0]; tw.level = 0;
+  const c = g.spawn('s', tw); run(g, DT * 2); assert.equal(c.to, g.gate); assert.equal(g.gate.level, 0);
+  seat(g, 's', g.gate); run(g, CRABS.s.sit + 0.2);
   assert.equal(g.phase, 'lost'); assert.equal(g.over, false); assert.equal(g.headline(1, null, false), 'You reached wave 1!'); assert.equal(g.headline(1, null, true), 'New record! Wave 1'); assert.equal(g.winner(), null); const stood = g.value();
   run(g, CHEER + 0.2); assert.ok(g.over); assert.equal(g.value(), stood, 'the record is how long the castle stood');
 });

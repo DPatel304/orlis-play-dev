@@ -1,5 +1,5 @@
 # 0218: Sandcastle Guard goes on until the castle falls
-Status: Accepted (owner, 2026-12-23); supersedes [0217](0217-sandcastle-guard-five-minutes-and-losing.md); an exception to [0115](0115-every-round-is-90-seconds.md) (90 s rounds) and to "no fail screen" in [0070](0070-three-minute-rounds-and-pacing.md) for this game
+Status: Accepted (owner, 2026-12-23); supersedes [0217](0217-sandcastle-guard-five-minutes-and-losing.md); an exception to [0115](0115-every-round-is-90-seconds.md) (90 s rounds) and to "no fail screen" in [0070](0070-three-minute-rounds-and-pacing.md) for this game; rules 4 (building) and 5 replaced by [0219](0219-sandcastle-guard-ten-levels.md)
 Date: 2026-12-23
 
 ## Context
