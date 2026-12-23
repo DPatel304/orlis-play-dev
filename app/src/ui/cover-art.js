@@ -192,8 +192,8 @@ export const ART = {
   },
   /* Paint Plane: two children flying up through the clouds, arms out like planes, their paint on its way to the Eraser King and two erasers, one already in its colours (the game's own pieces) */
   'paint-plane': (c, W, H) => ppCover(c, W, H, (i) => ({ ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] })),
-  /* Move Train: the toy train in the meadow, Cubo on the cab roof showing a move, carriages with their move cards and a few stars in the players' colours (the title is the cover's) */
-  'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
+  /* Move Train: the toy train on the shore, three Cubos riding in its carriages with their arms up (the title is the cover's) */
+  'move-train': (c, W, H) => { mtCover(c, W, H); },
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
   /* Bop the Bears (id hedgehog-hollow): the autumn afternoon, a stump on the left with a bear cub leaning out, and the golden bear with its crown

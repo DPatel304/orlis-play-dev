@@ -47,7 +47,7 @@ export const BLURB = {
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
   'big-swing': 'Swing the bat and send the balls flying over the fence',
   'paint-plane': 'Fly like a plane and splat the grumpy erasers with paint!',
-  'move-train': 'A train grows a carriage a round, each with a move. Pick the next move, then copy the whole train!',
+  'move-train': 'Ride the train together: roll your arms to drive it, duck under the low bridges and ring the bells!',
   'apple-catch': 'Hold one big basket together and lean to catch the falling apples',
   'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',
   'pips-way-home': 'Watch a puppet show about Pip the baby penguin, and join in to bring Pip home',

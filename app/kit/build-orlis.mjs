@@ -51,13 +51,13 @@ export const PACKAGES = {
   'move-train': {
     entry: 'src/games/move-train/game.js',
     manifest: {
-      id: 'move-train', name: 'Move Train', version: '1.0', by: 'Orlis Play',
-      blurb: 'Pick the next move, then copy the whole train',
-      about: 'A toy train grows a carriage every round, and each carriage has a move: clap, jump or reach. One child picks the new move, then everyone copies the whole train from the engine to the last carriage.',
-      players: [1, 4], uses: 'body', ages: 4, tags: ['Memory', 'Together'],
+      id: 'move-train', name: 'Move Train', version: '2.0', by: 'Orlis Play',
+      blurb: 'Drive the train together, duck the bridges, ring the bells',
+      about: 'Everyone rides in a carriage of their own. Roll your arms to drive the train, duck when a low bridge reaches you, and reach up to ring the bells.',
+      players: [1, 4], uses: 'body', ages: 4, tags: ['Active', 'Together'],
       howto: [
-        { move: 'reach', title: 'Pick a move', line: 'Reach for the card you want' },
-        { move: 'jump', title: 'Copy the train', line: 'Every carriage, in order' },
+        { move: 'scrub', title: 'Drive the train', line: 'Roll your arms round and round' },
+        { move: 'duck', title: 'Duck the bridges', line: 'When one reaches your carriage' },
         { move: 'together', title: 'Play together', line: 'Up to four at once' }
       ],
       icon: { cols: ['#ff4b4b', '#3b82f6'], glyph: TRAIN }

@@ -38,7 +38,7 @@ window.COPY = {
     feats: [['Fly by leaning', 'Steer your plane with your body.'], ['Power-ups', 'Catch the green arrow to paint faster.'], ['Boss erasers', 'The Big Eraser and the Eraser King await.']] },
   'mirror-me': { head: 'Copy me!', about: 'A fairground mirror show. Take turns striking a pose, and everyone else copies it in their own funny mirror. Matching pops a star, missing gets a wobbly honk.',
     feats: [['Be the leader', 'Strike any pose you like.'], ['Copy cats', 'Everyone tries to match it.'], ['Funhouse mirrors', 'Misses are funny, never a telling-off.']] },
-  'move-train': { head: 'All aboard the Move Train', about: 'A toy train grows a carriage every round, each carrying a move. Pick the next move, then everyone copies the whole train from memory.',
+  'move-train': { head: 'All aboard the Move Train', about: 'Everyone rides in a carriage of their own. Roll your arms to drive the train, duck as the low bridges reach you, and ring the bells.',
     feats: [['Pick a move', 'The driver chooses what comes next.'], ['Remember the train', 'Copy every carriage in order.'], ['Stars as cargo', 'Every move in time drops a star.']] },
   'lost-alien-ship': { head: 'Fix the ship!', about: "A friendly alien named Zib has crash-landed. Fix the ship room by room with your bodies, then wave Zib off home.",
     feats: [['Room by room', 'Each room is a new puzzle to solve.'], ['More players, more to do', 'Every child gets a job.'], ['No clock', 'Take the time you need.']] },

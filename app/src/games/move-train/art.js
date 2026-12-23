@@ -1,10 +1,8 @@
-/* Move Train's art (2D kit, palette names only; the look of docs/move-train/mockups, drawn by tools/move-train-mock.js).
-   Everything is drawn in "design units" of a 1920 x 1080 picture, scaled by u = H / 1080; the train itself by tu = u * its own scale (as big as fits: layout()), its rail low, at RAIL of the height.
-   The big still pictures are baked once with sprite() (the meadow, the engine's body, a carriage's body, a move card at rest) and laid down; the moving parts
-   (sleepers, clouds, wheels, stars, the flag, steam, the cards that are lit) are drawn live. The player colours are passed in by the game (PLAYER_COLORS, read live):
-   nothing here names one; each carriage is its move's object colour (MOVE_COL), the engine toy blue with a red chimney.
-   Every function leaves the canvas state as it found it (save/restore balanced; no transform left changed). */
-import { color, alpha, sprite, cuboFigure, lettering, FONT, drawTheme, aiOn, pic, clamp } from '../../../kit/index.js';
+/* Move Train's art (2D kit, palette names only): the toy train the children ride, and what it goes under.
+   Everything is drawn in "design units" of a 1920 x 1080 picture, scaled by u = H / 1080; the train and what stands over it by tu = u * the train's own scale (layout()).
+   The big still pictures are baked once with sprite() (the meadow, the engine's body, a carriage's body); the moving parts (sleepers, clouds, wheels, steam) are drawn live.
+   The carriages are all toy red: the child in each is what tells them apart. Every function leaves the canvas state as it found it. */
+import { color, alpha, sprite, cuboFigure, drawTheme, aiOn, pic, drawPic, clamp } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -12,25 +10,24 @@ const rr = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x
 /* the pixel ratio the canvas is drawn at, so a baked picture is made at the pixels it is laid down at */
 const scaleOf = (c) => { try { const a = Number(c.getTransform && c.getTransform().a); return a > 1.05 ? Math.min(3, Math.ceil(a - 0.05)) : 1; } catch (e){ return 1; } };
 
-/* the train's measures (design units, before the train's own scale): the card is nearly as wide as its carriage and stands up out of it like a big sign */
-export const CAR = { w: 200, h: 118, pitch: 216, K: 176, sink: 12 };
+/* the train's measures (design units, before the train's own scale); a child's height, how deep they stand in the carriage, and how much deeper they duck */
+export const CAR = { w: 200, h: 118, pitch: 216 };
 export const ENG = { w: 330, h: 210, nose: 30 };   /* (nose: how far its lamp stands out past w) */
-export const KID_FLOOR = 0.97;                            /* where the children stand */
-export const RAIL = 0.66;                                 /* the rail's height, a share of the picture: low, close to the children */
-/* every move has its own strong colour (an object colour: 0078, 0111), on its card AND its carriage, so a clap carriage is red, a jump one teal, a reach one orange from across the room */
-export const MOVE_COL = { clap: 'thing.scarlet', jump: 'thing.teal', reach: 'thing.orange' };
-export const colOf = (move) => MOVE_COL[move] || 'thing.cocoa';
-export const GOLD_COL = 'ui.gold';
-export const TRAIN_MAX = 1.46;                             /* the train's biggest scale (a short train); a long one shrinks to fit the picture */
-export const trainScale = (W, H, n = 6) => { const u = H / 1080; return clamp((W / u - 50) / (ENG.w + ENG.nose + Math.max(1, n) * CAR.pitch + 20), 0.5, TRAIN_MAX); };
+export const KID = { h: 226, in: 42, duck: 38 };
+export const RAIL = 0.8;                                 /* the rail's height, a share of the picture */
+export const TRAIN_MAX = 1.46;                           /* the train's biggest scale; with more carriages it shrinks to keep room ahead (AHEAD) to see what is coming */
+const AHEAD = 0.14, MARGIN = 30;
+/* what the train goes under: how far its foot is from its middle (in carriages), and the underside of its top above the rails */
+export const OVER = { low: { half: 0.56, under: 292 }, long: { half: 1.7, under: 292 }, bell: { half: 0.56, under: 470 } };
 
-/* where everything of the train stands in a W x H picture: the engine's right edge near the right edge, the carriages behind it, the front one (slot 0) next to the engine.
-   n: how many carriages it has (may be fractional while it grows): the train is drawn at tu = u * trainScale, as big as fits. wy: the line the wheels run on. cardY: the middle of a carriage's card. */
-export function layout(W, H, n = 6){
-  const u = H / 1080, s = trainScale(W, H, n), tu = u * s, rail = H * RAIL, engineX = W - 20 * u - (ENG.w + ENG.nose) * tu, wy = rail + 21 * u;
-  const cardY = wy - (32 + CAR.h - CAR.sink + CAR.K / 2) * tu, top = cardY - (CAR.K / 2 + 40) * tu;
-  return { u, s, tu, rail, wy, cardY, top, engineX, slotX: (k) => engineX - (k + 1) * CAR.pitch * tu, floor: H * KID_FLOOR, kidH: 250 * u };
+/* where the train stands in a W x H picture with n carriages: the front one is slot 0, next to the engine. wy: the line the wheels run on; rim: a carriage's top edge */
+export function layout(W, H, n = 4){
+  const u = H / 1080, len = ENG.w + ENG.nose + n * CAR.pitch, tu = u * clamp((W / u * (1 - AHEAD) - MARGIN) / len, 0.5, TRAIN_MAX);
+  const wy = H * RAIL + 21 * u, left = Math.max(MARGIN * u, (W * 0.62 - len * tu) / 2), engineX = left + n * CAR.pitch * tu;
+  const slotX = (k) => engineX - (k + 1) * CAR.pitch * tu;
+  return { u, tu, wy, rim: wy - (32 + CAR.h + 11) * tu, engineX, slotX, kidX: (k) => slotX(k) + CAR.w * tu / 2 };
 }
+export const halfOf = (kind, L) => OVER[kind].half * CAR.pitch * L.tu;
 
 /* ---------- baking ---------- */
 function baked(c, key, w, h, paint){
@@ -94,13 +91,6 @@ export function puff(c, x, y, s, a = 0.95){
   for (const [dx, dy, r] of [[0, 0, 1], [0.8, -0.3, 0.8], [-0.7, -0.2, 0.75], [0.1, -0.8, 0.7]]){ c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); c.fill(); }
   c.restore();
 }
-export function star(c, x, y, r, col, gold = false){
-  c.save(); c.translate(x, y); c.beginPath();
-  for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * 0.48 : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
-  c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = Math.max(1.5, r * 0.16); c.strokeStyle = gold ? color('ui.gold') : INK(); c.lineJoin = 'round'; c.stroke();
-  if (gold){ c.lineWidth = Math.max(1, r * 0.07); c.strokeStyle = INK(); c.stroke(); }
-  c.restore();
-}
 function wheel(c, x, y, r, rot = 0){
   c.fillStyle = INK(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
   c.fillStyle = color('toy.steel'); c.beginPath(); c.arc(x, y, r * 0.62, 0, TAU); c.fill();
@@ -108,8 +98,7 @@ function wheel(c, x, y, r, rot = 0){
   c.moveTo(x - r * 0.6 * Math.cos(rot), y - r * 0.6 * Math.sin(rot)); c.lineTo(x + r * 0.6 * Math.cos(rot), y + r * 0.6 * Math.sin(rot)); c.stroke();
 }
 
-/* ---------- the engine ---------- (local origin: the cab's back-bottom corner, y up is negative)
-   o: { flag: a player's colour or null, toot, rot (wheel turn), cubo: { pose, t, face } shown on the roof, or null; the window shows his face }  */
+/* ---------- the engine ---------- (local origin: the cab's back-bottom corner, y up is negative; o: { toot, rot (wheel turn), t, duck (0..1: Cubo ducks in his window) }) */
 function paintEngine(g){
   const w = ENG.w, h = ENG.h;
   g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INK();
@@ -126,162 +115,54 @@ export function engine(c, x, y, u, o = {}){
   const bg = baked(c, 'mt|engine|' + Math.round(u * 100), (ENG.w + 50) * u, (ENG.h + 60) * u, (g) => { g.scale(u, u); g.translate(14, ENG.h + 36); paintEngine(g); });
   c.save(); c.translate(x, y - 44 * u); c.scale(u, u);
   if (bg) c.drawImage(bg, -14, -(ENG.h + 36), ENG.w + 50, ENG.h + 60); else { c.save(); paintEngine(c); c.restore(); }
-  /* Cubo at the controls: his face in the window; when he shows a move he hops up onto the roof */
+  /* Cubo at the controls: his face in the window */
   const h = ENG.h;
   c.save(); rr(c, 24, -h + 26, 104, 78, 12); c.clip();
-  cuboFigure(c, 76, -h + 205, 190, 'stand', o.t || 0, o.toot ? 'joy' : 'grin');
+  cuboFigure(c, 76, -h + 205 + 46 * (o.duck || 0), 190, 'stand', o.t || 0, o.toot ? 'joy' : 'grin');
   c.restore();
-  c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = INK();
-  if (o.cubo){
-    const hop = Math.abs(Math.sin((o.cubo.t || 0) * 5)) * 10;
-    cuboFigure(c, 70, -h - 24 - hop, 150, o.cubo.pose, o.cubo.t || 0, o.cubo.face || null, { arrows: false });
-  }
-  /* the driver's flag on the cab */
-  if (o.flag){
-    const fk = o.flagK == null ? 1 : clamp(o.flagK, 0, 1), top = -h - 90 - (o.cubo ? 150 : 0), base = top + 72 + (o.cubo ? 150 : 0), fy = base - (base - top) * fk, wave = Math.sin((o.t || 0) * 6) * 5 * fk;
-    c.fillStyle = color('earth.bark'); c.fillRect(138, fy, 8, base - fy);
-    c.fillStyle = o.flag; c.beginPath(); c.moveTo(146, fy); c.quadraticCurveTo(196, fy - 6 + wave, 222, fy + 18); c.quadraticCurveTo(190, fy + 34 - wave, 146, fy + 36); c.closePath(); c.fill(); c.stroke();
-  }
   for (const wx of [50, 130, 250]) wheel(c, wx, 4, wx === 50 ? 40 : 34, o.rot || 0);
   if (o.toot){ puff(c, 285, -260, 34, 0.9 * o.toot); puff(c, 230, -322, 44, 0.8 * o.toot); puff(c, 150, -372, 52, 0.65 * o.toot); }
   c.restore();
 }
 
-/* ---------- the move cards: big, each move in its own colour, with its own bold picture ----------
-   A cream card with a thick rim in the move's colour and a strong ink edge; inside, a chunky picture that reads from a sofa: CLAP two mittens meeting with a burst, JUMP a little cube figure
-   in the air (legs tucked, arms flung up, dashes under it), REACH the figure standing tall with both arms straight up to a star. t animates it (lit: the hands clap, the jumper bounces). */
-const limb = (c, pts, col, w) => {
-  c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
-  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK(); c.lineWidth = w + 6; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
-};
-function cubeBody(c, x, y, col){
-  c.fillStyle = col; c.strokeStyle = INK(); c.lineWidth = 5; rr(c, x - 19, y - 19, 38, 38, 9); c.fill(); c.stroke();
-  c.fillStyle = INK(); for (const ex of [-7, 7]){ c.beginPath(); c.arc(x + ex, y - 3, 3.4, 0, TAU); c.fill(); }
-  c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(x, y + 3, 6, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
+/* ---------- a carriage ---------- (local origin: its back-bottom corner; x: its back edge, y: the line its wheels run on; o: { rot (wheel turn), wob (radians) }) */
+function paintCar(g){
+  const { w, h } = CAR;
+  g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INK();
+  g.fillStyle = color('toy.red'); rr(g, 0, -h, w, h, 20); g.fill(); g.stroke();
+  g.fillStyle = color('toy.red', 'shade'); rr(g, 0, -30, w, 30, 10); g.fill(); g.stroke();
+  rr(g, -6, -h - 8, w + 12, 20, 8); g.fill(); g.stroke();
 }
-export function moveIcon(c, move, S, t = 0, live = false){
-  const col = color(colOf(move)), k = S / 100;
-  c.save(); c.scale(k, k); c.lineJoin = 'round';
-  if (move === 'clap'){
-    const gap = live ? (1 - Math.abs(Math.sin(t * 7))) * 7 : 0;
-    for (const sd of [-1, 1]){
-      c.save(); c.translate(sd * (15 + gap), 10); c.rotate(-sd * 0.3);
-      c.fillStyle = color('earth.snow'); c.strokeStyle = INK(); c.lineWidth = 5; rr(c, -15, 22, 30, 16, 5); c.fill(); c.stroke();
-      c.fillStyle = col; rr(c, -15, -32, 30, 58, 15); c.fill(); c.stroke();
-      c.beginPath(); c.ellipse(-sd * 15, 2, 7, 12, sd * 0.5, 0, TAU); c.fill(); c.stroke();
-      c.restore();
-    }
-    c.strokeStyle = INK(); c.lineWidth = 6; c.lineCap = 'round';
-    for (const a of [-90, -135, -45, -160, -20]){ const r0 = 12 + gap, r1 = a === -90 ? 30 : 26, ra = a * Math.PI / 180; c.beginPath(); c.moveTo(Math.cos(ra) * r0, -30 + Math.sin(ra) * r0); c.lineTo(Math.cos(ra) * r1, -30 + Math.sin(ra) * r1); c.stroke(); }
-  } else if (move === 'jump'){
-    /* up in the air: legs tucked, arms flung out wide, two fat arrows under him pointing up */
-    const bob = live ? -Math.abs(Math.sin(t * 5)) * 7 : 0, y = -16 + bob;
-    for (const ay of [30, 43]) limb(c, [-15, ay + 6 + bob * 0.4, 0, ay - 5 + bob * 0.4, 15, ay + 6 + bob * 0.4], col, 7);
-    for (const sd of [-1, 1]){ limb(c, [sd * 14, y - 6, sd * 30, y - 14, sd * 36, y - 27], col, 10); limb(c, [sd * 9, y + 16, sd * 22, y + 20, sd * 12, y + 27], col, 10); }
-    cubeBody(c, 0, y, col);
-  } else if (move === 'reach'){
-    const st = live ? Math.abs(Math.sin(t * 4)) * 5 : 0;
-    c.strokeStyle = INK(); c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, 48); c.lineTo(30, 48); c.stroke();
-    for (const sd of [-1, 1]){ limb(c, [sd * 10, 26, sd * 11, 46], col, 10); limb(c, [sd * 14, -2, sd * 14, -36 - st], col, 10); }
-    cubeBody(c, 0, 12, col);
-    star(c, 0, -44 - st, 12, color('ui.gold'));
-  }
-  c.restore();
-}
-export function moveCard(c, move, K, cx, cy, t = 0, { live = false, hidden = false } = {}){
-  const rim = K * 0.1, e = K * 0.04, r = K * 0.18;
-  c.save(); c.translate(cx, cy);
-  c.fillStyle = alpha('shade.shadow', 0.2); rr(c, -K / 2, -K / 2 + K * 0.05, K, K, r); c.fill();
-  c.fillStyle = hidden ? color('shade.mid') : color(colOf(move)); rr(c, -K / 2, -K / 2, K, K, r); c.fill();
-  c.fillStyle = color('shade.card'); rr(c, -K / 2 + rim, -K / 2 + rim, K - 2 * rim, K - 2 * rim, r * 0.6); c.fill();
-  c.lineWidth = e * 0.6; c.strokeStyle = INK(); c.stroke();
-  c.lineWidth = e; rr(c, -K / 2 + e / 2, -K / 2 + e / 2, K - e, K - e, r - e / 2); c.stroke();
-  if (hidden){ c.font = `900 ${K * 0.62}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.mid'); c.fillText('?', 0, K * 0.03); }
-  else moveIcon(c, move, K * 0.72, t, live);
+export function carriage(c, x, y, u, { rot = 0, wob = 0 } = {}){
+  const { w, h } = CAR, bg = baked(c, 'mt|car|' + Math.round(u * 100), (w + 30) * u, (h + 30) * u, (g) => { g.scale(u, u); g.translate(15, h + 18); paintCar(g); });
+  c.save(); c.translate(x + w * u / 2, y - 32 * u); c.rotate(wob); c.translate(-w * u / 2, 0); c.scale(u, u);
+  if (bg) c.drawImage(bg, -15, -(h + 18), w + 30, h + 30); else paintCar(c);
+  for (const wx of [42, w - 42]) wheel(c, wx, 4, 28, rot);
+  c.fillStyle = INK(); c.fillRect(w, -40, CAR.pitch - w + 4, 10);
   c.restore();
 }
 
-/* ---------- a carriage ---------- (local origin: its back-bottom corner)
-   x: its back edge, y: the line its wheels run on, u: the train's scale.
-   o: { pose, col (a colour name; the move's own by default), golden, hidden (a "?" card), lit (0..1: how lit), ring (0..1 closing, or null), pulse (0..1 after the beat), wob (radians), hop, rot, stars: [{ col, k (pop 0..1) }], a (alpha) } */
-function paintCar(g, col, golden){
-  const w = CAR.w, h = CAR.h;
-  g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INK();
-  g.fillStyle = color(golden ? GOLD_COL : col); rr(g, 0, -h, w, h, 20); g.fill(); g.stroke();
-  g.fillStyle = color(golden ? GOLD_COL : col, 'shade'); rr(g, 0, -30, w, 30, 10); g.fill(); g.stroke();
-  g.fillStyle = color(golden ? GOLD_COL : col, 'shade'); rr(g, -6, -h - 8, w + 12, 20, 8); g.fill(); g.stroke();
-  if (golden){ g.fillStyle = color('earth.snow'); g.globalAlpha = 0.55; rr(g, 14, -h + 20, w - 28, 12, 6); g.fill(); g.globalAlpha = 1; }
+/* ---------- what the train goes under ---------- a stone footbridge to duck under (low; long: a covered way), or an arch with a bell to ring (bell).
+   x: its middle; swing: the bell's swing (radians); gold: a glow behind the golden bell */
+function stone(c, x, y, w, h){
+  c.fillStyle = color('earth.path'); rr(c, x, y, w, h, 9); c.fill(); c.stroke();
+  c.save(); c.strokeStyle = color('earth.bark'); c.lineWidth = 2; c.globalAlpha = 0.45; c.beginPath();
+  for (let q = y + 32; q < y + h - 8; q += 32){ c.moveTo(x + 6, q); c.lineTo(x + w - 6, q); }
+  c.stroke(); c.restore();
 }
-export function carriage(c, x, y, u, o = {}){
-  const w = CAR.w, h = CAR.h, K = CAR.K, col = o.col || colOf(o.pose), key = col + (o.golden ? '|g' : '');
-  const bg = baked(c, 'mt|car2|' + key + '|' + Math.round(u * 100), (w + 30) * u, (h + 30) * u, (g) => { g.scale(u, u); g.translate(15, h + 18); paintCar(g, col, o.golden); });
-  const y0 = y - 32 * u;
-  c.save(); c.globalAlpha *= o.a == null ? 1 : o.a;
-  c.translate(x + w * u / 2, y0 - (o.hop || 0) * u); c.rotate(o.wob || 0); c.translate(-w * u / 2, 0); c.scale(u, u);
-  const cx = w / 2, cy = -h + CAR.sink - K / 2;
-  if ((o.lit || 0) > 0){
-    const gr = c.createRadialGradient(cx, cy, 40, cx, cy, 300); gr.addColorStop(0, alpha('earth.snow', 0.85 * o.lit)); gr.addColorStop(1, alpha('earth.snow', 0));
-    c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, 300, 0, TAU); c.fill();
-  }
-  /* the card stands in the carriage, as wide as it, its foot hidden behind the carriage's front */
-  if (o.hidden) moveCard(c, o.pose, K, cx, cy, 0, { hidden: true });
-  else if (o.lit > 0.5) moveCard(c, o.pose, K, cx, cy, o.t || 0, { live: true });
-  else {
-    const k = scaleOf(c) * u, P = K + 24, cs = sprite('mt|card2|' + o.pose + '|' + Math.round(k * 100), Math.ceil(P * k), Math.ceil(P * k), (g) => { g.scale(k, k); moveCard(g, o.pose, K, P / 2, P / 2); });
-    if (cs) c.drawImage(cs, cx - P / 2, cy - P / 2, P, P); else moveCard(c, o.pose, K, cx, cy);
-  }
-  if (bg) c.drawImage(bg, -15, -(h + 18), w + 30, h + 30); else { c.save(); paintCar(c, col, o.golden); c.restore(); }
-  for (const wx of [42, w - 42]) wheel(c, wx, 4, 28, o.rot || 0);
-  c.fillStyle = INK(); c.fillRect(w, -40, CAR.pitch - w + 4, 10);
-  /* cargo above the card: a star for each child's try that landed (in their colour); more than five go in a second row */
-  (o.stars || []).forEach((s, i) => {
-    const row = Math.floor(i / 5), colN = i % 5, pop = clamp(s.k == null ? 1 : s.k, 0, 1.2), sc = pop < 0.7 ? pop / 0.7 * 1.25 : 1.25 - (pop - 0.7) * 0.5;
-    star(c, 24 + colN * 38, cy - K / 2 - 22 - row * 38, 19 * Math.max(0.2, sc), s.col, !!o.golden);
-  });
-  c.restore();
-  /* the beat ring, closing on the card (drawn upright, outside the wobble) */
-  if (o.ring != null){
-    c.save(); c.translate(x + cx * u, y0 - (o.hop || 0) * u + cy * u);
-    const R = (K * 0.66 + 70 * (1 - clamp(o.ring, 0, 1))) * u;
-    c.globalAlpha = 0.35 + 0.65 * clamp(o.ring, 0, 1); c.lineWidth = 10 * u; c.strokeStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke();
-    c.lineWidth = 3.5 * u; c.strokeStyle = INK(); c.beginPath(); c.arc(0, 0, R + 7 * u, 0, TAU); c.stroke();
+export function over(c, kind, x, L, { swing = 0, gold = false } = {}){
+  const under = OVER[kind].under, half = OVER[kind].half * CAR.pitch;
+  c.save(); c.translate(x, L.wy); c.scale(L.tu, L.tu); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = INK();
+  if (kind === 'bell'){
+    if (gold){ const g = c.createRadialGradient(0, 70 - under, 10, 0, 70 - under, 95); g.addColorStop(0, alpha('ui.gold', 0.8)); g.addColorStop(1, alpha('ui.gold', 0)); c.fillStyle = g; c.fillRect(-95, -25 - under, 190, 190); }
+    c.save(); c.translate(0, 6 - under); c.rotate(swing);
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 34); c.stroke();
+    if (!drawPic(c, 'bell', 0, 68, 84)){ c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(0, 66, 34, Math.PI, 0); c.lineTo(42, 100); c.lineTo(-42, 100); c.closePath(); c.fill(); c.stroke(); }
     c.restore();
   }
-  if ((o.pulse || 0) > 0){
-    c.save(); c.translate(x + cx * u, y0 - (o.hop || 0) * u + cy * u); c.globalAlpha = o.pulse * 0.8; c.lineWidth = 9 * u; c.strokeStyle = color('ui.gold');
-    c.beginPath(); c.arc(0, 0, (K * 0.66 + 40 * (1 - o.pulse)) * u, 0, TAU); c.stroke(); c.restore();
-  }
-}
-
-/* ---------- the driver's spotlight and floor ring (their colour) ---------- */
-export function spot(c, W, H, x, col, a = 0.3){
-  const floor = H * KID_FLOOR, w = H * 0.4;
-  c.save();
-  const g = c.createLinearGradient(0, H * 0.55, 0, floor); g.addColorStop(0, hexA(col, 0)); g.addColorStop(1, hexA(col, a));
-  c.fillStyle = g; c.beginPath(); c.moveTo(x - w * 0.3, H * 0.55); c.lineTo(x + w * 0.3, H * 0.55); c.lineTo(x + w * 0.55, floor); c.lineTo(x - w * 0.55, floor); c.closePath(); c.fill();
-  c.lineWidth = H * 0.008; c.strokeStyle = col; c.beginPath(); c.ellipse(x, floor, w * 0.45, H * 0.028, 0, 0, TAU); c.stroke();
-  c.restore();
-}
-const hexA = (hex, a) => String(hex).slice(0, 7) + Math.round(255 * clamp(a, 0, 1)).toString(16).padStart(2, '0');
-
-/* ---------- the move cards on offer, floating by the driver ---------- */
-/* the bubble the moves on offer float in, over the driver's head, its tail pointing down at them: it sets the choices apart from the train's own cards behind */
-export function offerBubble(c, x0, y0, x1, y1, tx, ty, u){
-  const r = 34 * u, bx = clamp(tx, x0 + r + 30 * u, x1 - r - 30 * u);
-  c.save(); c.lineJoin = 'round';
-  c.fillStyle = alpha('shade.paper', 0.94); c.strokeStyle = INK(); c.lineWidth = 6 * u;
-  c.beginPath();
-  c.moveTo(x0 + r, y0); c.lineTo(x1 - r, y0); c.quadraticCurveTo(x1, y0, x1, y0 + r); c.lineTo(x1, y1 - r); c.quadraticCurveTo(x1, y1, x1 - r, y1);
-  c.lineTo(bx + 26 * u, y1); c.lineTo(tx, Math.max(y1 + 10 * u, ty)); c.lineTo(bx - 26 * u, y1);
-  c.lineTo(x0 + r, y1); c.quadraticCurveTo(x0, y1, x0, y1 - r); c.lineTo(x0, y0 + r); c.quadraticCurveTo(x0, y0, x0 + r, y0); c.closePath();
-  c.fill(); c.stroke();
-  c.restore();
-}
-export function offerCard(c, pose, K, x, y, t, { glow = 0, picked = 0, fade = 1 } = {}){
-  c.save(); c.globalAlpha *= fade;
-  if (glow > 0){ c.strokeStyle = color('ui.gold'); c.lineWidth = K * 0.07; c.globalAlpha *= 0.4 + 0.6 * glow; rr(c, x - K * 0.6, y - K * 0.6, K * 1.2, K * 1.2, K * 0.24); c.stroke(); c.globalAlpha = fade; }
-  const s = 1 + picked * 0.22; c.translate(x, y); c.scale(s, s);
-  moveCard(c, pose, K, 0, Math.sin(t * 3) * K * 0.03, t, { live: true });
+  for (const s of [-1, 1]) stone(c, s * half - 20, -under, 40, under + 20);
+  stone(c, -half - 40, -under - 58, half * 2 + 80, 58);
+  c.fillStyle = color('meadow.leaf'); rr(c, -half - 50, -under - 78, half * 2 + 100, 29, 14); c.fill(); c.stroke();
   c.restore();
 }
 
@@ -302,38 +183,9 @@ export function cow(c, x, y, s, face = 1, step = 0){
   c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(52, -98, 6, 11, -0.6, 0, TAU); c.fill(); c.stroke();
   c.restore();
 }
-/* the tunnel: a grassy hill in front of the carriages (the engine stays outside), with a stone window at each of the n carriages, so its card and its stars show in the dark
-   inside. k: 0..1 how far in (the hill comes down from above). L: the train's layout (its size changes as it grows). */
-const windows = (L, n) => Array.from({ length: n }, (_, k) => ({ x: L.slotX(k) + (CAR.w / 2) * L.tu, w: (CAR.pitch - 26) * L.tu, y: L.cardY - (CAR.K / 2 + 26) * L.tu, b: L.wy + 14 * L.u }));
-function windowPath(c, { x, w, y, b }){ const r = w * 0.34; c.moveTo(x - w / 2, b); c.lineTo(x - w / 2, y + r); c.quadraticCurveTo(x - w / 2, y, x - w / 2 + r, y); c.lineTo(x + w / 2 - r, y); c.quadraticCurveTo(x + w / 2, y, x + w / 2, y + r); c.lineTo(x + w / 2, b); c.closePath(); }
-export function tunnelBack(c, n, k, L){
-  if (k <= 0) return;
-  const x = L.slotX(n - 1), y = L.cardY - (CAR.K / 2 + 26) * L.tu;
-  c.save(); c.globalAlpha = k; c.fillStyle = color('night.dusk'); c.fillRect(x, y, L.engineX - x, L.wy + 14 * L.u - y); c.restore();
-}
-export function tunnelFront(c, n, k, L){
-  if (k <= 0) return;
-  const { u, tu } = L, ws = windows(L, n), x0 = L.slotX(n - 1), x1 = L.engineX + 90 * u, foot = L.wy + 22 * u, top = ws[0].y - 70 * tu, rise = foot - top;
-  c.save(); c.translate(0, -(1 - k) * (foot + 40 * u));
-  /* the hill, its windows cut out */
-  c.fillStyle = color('meadow.leaf'); c.beginPath();
-  c.moveTo(x0 - 260 * u, foot); c.bezierCurveTo(x0 - 120 * u, foot - rise * 0.2, x0 - 110 * u, top, x0 + 120 * u, top);
-  c.bezierCurveTo(x0 + (x1 - x0) * 0.4, top - 50 * u, x1 - 200 * u, top - 20 * u, x1 - 60 * u, top + 10 * u); c.bezierCurveTo(x1 + 30 * u, top + 40 * u, x1 + 20 * u, foot - rise * 0.3, x1 + 50 * u, foot); c.closePath();
-  for (const w of ws) windowPath(c, w);
-  c.fill('evenodd');
-  /* each window's stone rim, its joints */
-  c.lineJoin = 'round';
-  for (const w of ws){
-    c.beginPath(); windowPath(c, w);
-    c.lineWidth = 18 * tu; c.strokeStyle = color('earth.path'); c.stroke();
-    c.setLineDash?.([3 * tu, 34 * tu]); c.strokeStyle = color('earth.bark'); c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1; c.setLineDash?.([]);
-  }
-  c.restore();
-}
 /* a bridge: water under the track, with a trestle and a rail; k: 0..1 how far in; d: the scroll */
 export function bridge(c, W, H, k, d = 0, t = 0, L){
   if (k <= 0) return;
-  L = L || layout(W, H);
   const u = L.u, y0 = L.wy + 20 * u, y1 = L.wy + 130 * u;
   c.save(); c.globalAlpha = clamp(k, 0, 1);
   c.fillStyle = color('sea.sunlit'); c.fillRect(0, y0, W, y1 - y0);
@@ -347,30 +199,17 @@ export function bridge(c, W, H, k, d = 0, t = 0, L){
   c.restore();
 }
 /* speed lines behind the train (not in reduced motion) */
-export function speedLines(c, W, H, t, k, L){
+export function speedLines(c, W, t, k, L, H = L.u * 1080){
   if (k <= 0) return;
-  L = L || layout(W, H);
-  const u = L.u, y0 = L.top, span = Math.max(60 * u, L.wy - 60 * L.tu - y0); c.save(); c.strokeStyle = alpha('earth.snow', 0.8 * k); c.lineCap = 'round'; c.lineWidth = 8 * u;
+  const u = L.u, y0 = H * 0.2, span = Math.max(60 * u, L.rim - y0); c.save(); c.strokeStyle = alpha('earth.snow', 0.8 * k); c.lineCap = 'round'; c.lineWidth = 8 * u;
   for (let i = 0; i < 12; i++){ const ph = (t * 2.2 + i * 0.37) % 1, y = y0 + ((i * 97) % 260) / 260 * span, x = W * (1 - ph) - 100 * u; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (120 + (i % 3) * 60) * u, y); c.stroke(); }
   c.restore();
 }
-/* a siding: a short spur of rail under the track's tail where the oldest carriage rolls off */
-export function siding(c, W, H, k, L){
-  if (k <= 0) return;
-  L = L || layout(W, H);
-  const u = L.u, y = L.wy + 40 * u; c.save(); c.globalAlpha = k;
-  c.strokeStyle = color('toy.steel'); c.lineWidth = 7 * u; c.lineCap = 'round';
-  for (const o of [0, 14]){ c.beginPath(); c.moveTo(W * 0.02, y + o * u); c.lineTo(W * 0.3, y + o * u); c.stroke(); }
-  c.restore();
-}
 
-/* ---------- the cover ---------- */
-export function cover(c, W, H, cols = []){
-  const L = layout(W, H, 4), tu = L.tu;
-  scenery(c, W, H, { t: 0, d: 0 });
-  engine(c, L.engineX, L.wy, tu, { flag: cols[2] || null, toot: 1, t: 1 });
-  const poses = ['reach', 'jump', 'clap', 'clap'];
-  poses.forEach((p, k) => carriage(c, L.slotX(k), L.wy, tu, { pose: p, lit: k === 1 ? 1 : 0, ring: k === 1 ? 0.7 : null, stars: k < 3 ? cols.slice(0, 3 - k).map(col => ({ col })) : [] }));
-  return L;
+/* ---------- the cover ---------- three Cubos in the players' colours, arms up as the train sets off */
+export function cover(c, W, H, looks = ['pink', 'yellow', 'green']){
+  const L = layout(W, H, looks.length);
+  scenery(c, W, H);
+  looks.forEach((colour, k) => { cuboFigure(c, L.kidX(k), L.rim + KID.in * L.tu, KID.h * L.tu, 'reach', 1, 'joy', { colour }); carriage(c, L.slotX(k), L.wy, L.tu); });
+  engine(c, L.engineX, L.wy, L.tu, { toot: 1, t: 1 });
 }
-export { lettering, cuboFigure };
