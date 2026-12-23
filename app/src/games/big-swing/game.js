@@ -385,8 +385,8 @@ class BigSwing {
   finish(){ this.cheer = 1; }
   holdStep(dt){ this.j.step(dt); for (const p of this.bits){ p.x += p.vx * dt; p.y += p.vy * dt; } }
   resultsView(on){ this.hidePlayers = !!on; }
-  /* How to play: Cubo does the sweep, with its swoosh lines but not its autumn leaves (the owner, 2026-12-09: it showed "leaves") */
-  howTo(){ return { move: 'sweep', text: 'Swing the bat!', icon: '', leaves: false }; }
+  /* How to play: Cubo does the sweep, with its swoosh lines but not its autumn leaves (the owner, 2026-12-09: it showed "leaves"); no "Most points wins!" (the owner, 2026-12-23: redundant) */
+  howTo(){ return { move: 'sweep', text: 'Swing the bat!', icon: '', leaves: false, goal: false }; }
   /* no move card (the owner, 2026-12-09: "we could just remove it, since it should be obvious"): How to play shows the swing, and the batter swings on screen */
   card(){ return null; }
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true, moment: this.moment.spec }; }
