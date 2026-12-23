@@ -25,7 +25,7 @@
    up or down the lawn, and never past the edges, so a leaf is never blown out of anyone's reach. Nothing to lose: no clock pressure, no wrong moves. First person: the players are their hands. */
 import {
   color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
-  Avatars, MomentSlot, aiOn, pic, treeAt, drawTinted, drawTheme, clamp} from '../../../kit/index.js';
+  Avatars, MomentSlot, aiOn, pic, drawPic, treeAt, drawTinted, drawTheme, clamp} from '../../../kit/index.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from './leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
