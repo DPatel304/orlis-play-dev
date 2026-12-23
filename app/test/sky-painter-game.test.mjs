@@ -1,15 +1,16 @@
 /* Sky Painter, the rebuild to the Game Brief (docs/games/sky-painter.md, owner approved 2026-12-02): a 90 s round that passes the short-round pacing rules, one team
-   number (pictures uncovered), two hands wear three times faster than one, (0093: no tough patches; three see-through layers: test/sky-painter-layers.test.mjs) "What is it?" at about half uncovered, a reveal for
-   each picture, the finale (a sweep, a gift that does not count, the gallery), twenty pictures in a shuffled order, the scrub move card, and stepping out of view
+   number (pictures uncovered), two hands wear three times faster than one, (0093: no tough patches; three see-through layers: test/sky-painter-layers.test.mjs) a reveal for
+   each picture, the finale (a sweep, a gift that does not count, the gallery), twenty pictures in a shuffled order, no move card in play (0227), and stepping out of view
    never stopping the game (0083). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { sfx } from '../src/audio/sound.js';
-import skyPainter, { ROUND, FINALE, DONE, ALIVE, ROLL, GUESS, GUESS_SECS, GRID, PAIR, PAIR_R, SWEEP, GIFT, PICTURES, COVER_IDS, timeline } from '../src/games/sky-painter/game.js';
+import skyPainter, { ROUND, FINALE, DONE, ALIVE, ROLL, GRID, PAIR, PAIR_R, SWEEP, GIFT, PICTURES, COVER_IDS, timeline } from '../src/games/sky-painter/game.js';
 import { PICS, PIC_IDS, picOf, paint } from '../src/games/sky-painter/pictures.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { hudZones } from '../src/games/hud.js';
+import { howOf } from '../src/games/round-start.js';
 import { GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -53,11 +54,11 @@ test('the round is 90 s, a short round (0079), and its timeline passes the pacin
   assert.equal(skyPainter.moves[0], 'scrub');
 });
 
-test('the move card at the start is the scrub card (both hands washing), then it tucks away', () => {
+test('no move card in play (0227); How to play still shows the scrubbing, with the cover\'s words', () => {
   players(1);
   const g = skyPainter.create(1);
-  assert.equal(g.card(), 'scrub');
-  g.t = 9; assert.equal(g.card(), null);
+  for (const t of [0, 5, 30]){ g.t = t; assert.equal(g.card(), null); }
+  assert.equal(howOf(g).move, 'scrub'); assert.equal(howOf(g).text, g.cover.hint);
 });
 
 test('one team number: the badge shows the pictures uncovered, the pills are faces only, the results have no per-player number', () => {
@@ -101,25 +102,6 @@ test('any movement over the cover wears it: strokes, circles and jiggling all co
 });
 
 /* (0093: the tough patches' tests - where they sit, two hands breaking them, the cover they shield - are gone with the patches: the owner found the clumps awkward) */
-
-test('"What is it?" pops up when about half is uncovered, stays about 3 s, once per picture, and nothing pauses', () => {
-  const g = fresh(1);
-  assert.equal(g.guess, null);
-  assert.ok(GUESS >= 0.35 && GUESS <= 0.5 && GUESS_SECS >= 2.5 && GUESS_SECS <= 4);
-  /* wear until the guess share is clear, by hand */
-  let n = 0; const wt = g.wt;
-  for (let c = 0; c < g.cells.length && g.covered < GUESS + 0.01; c++){ if (g.out[c] || g.cells[c]) continue; g._wear(0, c, g.cum[2] + 1); n++; }
-  assert.ok(g.covered >= GUESS);
-  const t0 = g.t; g.step(DT, W, H);
-  assert.ok(g.guess && g.guess.t < 0.1, 'the bubble is up');
-  let up = 0; const seen = [];
-  for (let k = 0; k < 150; k++){ set(0, 'right', 0.3 + 0.4 * ((k % 20) / 19), 0.75); const before = g.t; g.step(DT, W, H); assert.ok(g.t > before, 'the clock runs'); if (g.guess) up += DT; seen.push(!!g.guess); }
-  assert.ok(up > GUESS_SECS - 0.2 && up < GUESS_SECS + 0.2, 'about ' + GUESS_SECS + ' s: ' + up.toFixed(2));
-  assert.equal(g.guessed, true); assert.equal(g.guess, null, 'and it is gone');
-  assert.ok(g.painted > n, 'and everyone kept scrubbing while it was up');
-  /* it does not come back for this picture */
-  g.guessed = true; for (let k = 0; k < 30; k++) g.step(DT, W, H); assert.equal(g.guess, null);
-});
 
 test('when a picture is uncovered it comes alive with its own sound and a "+1", then the next cover rolls in; a hand cannot wear it until it has', () => {
   const g = fresh(1);
@@ -237,7 +219,7 @@ test('the finale with nothing half-finished (or a picture just coming alive): no
   assert.ok(h.fin.gal);
 });
 
-test('draws the whole round without trouble (scrub, layers, bubble, reveal, finale, gallery) on canvases', () => {
+test('draws the whole round without trouble (scrub, layers, reveal, finale, gallery) on canvases', () => {
   const log = []; const mk = () => { const ctx = new Proxy({ log }, { get(t, k){ if (k in t) return t[k]; if (k === 'createLinearGradient' || k === 'createRadialGradient' || k === 'createPattern') return () => ({ addColorStop(){} }); if (k === 'measureText') return () => ({ width: 10 }); return (...a) => { log.push(k); }; }, set(t, k, v){ t[k] = v; return true; } }); return { width: 1, height: 1, getContext: () => ctx }; };
   /* the same luck every run: these scripted hands miss finishing a picture in about one shuffle of covers in sixty (CI, 2026-12-22) */
   const luck = Math.random; let s = 7919; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -245,13 +227,13 @@ test('draws the whole round without trouble (scrub, layers, bubble, reveal, fina
   try {
     players(4);
     const g = skyPainter.create(4), c = mk().getContext('2d');
-    let seenGuess = false, seenFin = false, seenGallery = false, seenAlive = false;
+    let seenFin = false, seenGallery = false, seenAlive = false;
     for (let t = 0; t < 95; t += DT){
       for (let i = 0; i < 4; i++){ const k = t * 3 + i * 1.7; set(i, 'right', 0.5 + 0.3 * Math.sin(k * 2.2), 0.6 + 0.25 * Math.sin(k * 1.3)); set(i, 'left', 0.5 + 0.3 * Math.sin(k * 2.2) + 0.04, 0.6 + 0.25 * Math.sin(k * 1.3) + 0.03); }
       g.step(DT, W, H); g.draw(c, W, H);
-      seenGuess = seenGuess || !!g.guess; seenFin = seenFin || !!g.fin; seenGallery = seenGallery || !!(g.fin && g.fin.gal); seenAlive = seenAlive || g.alive > 0;
+      seenFin = seenFin || !!g.fin; seenGallery = seenGallery || !!(g.fin && g.fin.gal); seenAlive = seenAlive || g.alive > 0;
     }
-    assert.ok(seenGuess && seenFin && seenGallery && seenAlive, JSON.stringify({ seenGuess, seenFin, seenGallery, seenAlive }));
+    assert.ok(seenFin && seenGallery && seenAlive, JSON.stringify({ seenFin, seenGallery, seenAlive }));
     assert.ok(g.done >= 1);
   } finally { document.createElement = was; Math.random = luck; }
 });
