@@ -12,7 +12,7 @@
    their turret is flat, and since the castle is then flat too, the round ends if one sits there long enough. There is no clock and no last wave: a wave a
    minute, each with a breather after it, the Crab King in every fifth, and from the sixth on ever tougher crabs. How far can we get? */
 import {
-  color, alpha, pose, body, crew, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, sprite, pic, aiOn, drawPic, drawPop, bearCrown, DuckWatch, CrankWatch, MomentSlot, lettering, clamp, lerp
+  color, alpha, pose, body, crew, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, sprite, pic, aiOn, drawPic, drawPop, bearCrown, DuckWatch, CrankWatch, MomentSlot, clamp, lerp
 } from '../../../kit/index.js';
 
 /* ---------- all of it in numbers ---------- */
@@ -89,6 +89,11 @@ export class SandcastleGuard {
     this.gate.level = Math.min(...this.manned().map(tw => tw.level));
     [...this.turrets, this.gate].forEach((k, i) => { const x = PLACES[this.n - 1][i]; k.x = first || k.x == null ? x : k.x + (x - k.x) * Math.min(1, dt * 4); });
   }
+  /* a tower at the top level keeps sparkling, now here, now there */
+  _twinkle(dt, W, H){
+    const n = Math.floor(this.t * 5); if (n === Math.floor((this.t - dt) * 5)) return;
+    [...this.turrets, this.gate].forEach((k, i) => { if (k.level === FULL) this.fx.sparkle(k.x * W + Math.sin(n * 2.4 + i) * H * 0.09, lerp(this.topOf(k), 1, (n * 0.38 + i * 0.3) % 1) * H, 'earth.snow', 5); });
+  }
   /* the turrets whose child is there (all of them when nobody is) */
   manned(){ const l = this.turrets.filter(tw => tw.away < AWAY); return l.length ? l : this.turrets; }
   topOf(k){ return k.gate ? WALL - 0.045 - 0.017 * k.level : FOOT - STEP * k.level - 0.018; }
@@ -98,7 +103,7 @@ export class SandcastleGuard {
   sitters(k){ return this.crabs.filter(c => c.mood === 'sit' && c.to === k); }
 
   step(dt, W, H){
-    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.moment.step(dt);
+    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.moment.step(dt); this._twinkle(dt, W, H);
     for (const k of [...this.turrets, this.gate]){ k.grew += dt; k.shook = Math.max(0, k.shook - dt); }
     this._join(dt); this._bodies(dt, W, H);
     if (this.phase === 'play'){
@@ -276,7 +281,6 @@ export class SandcastleGuard {
       c.globalAlpha = 1;
       if (k.scoop) heap(c, x + (k.down ? H * 0.09 : 0), H * (k.down ? 0.98 : 0.8), H * 0.035);
     }
-    for (const k of [...this.turrets, this.gate]) if (k.grew < SHOW) this._number(c, W, H, k);
     this.fx?.draw(c);
   }
   /* the shared castle: the moat, one long wall, the main castle, and a turret of stepped blocks for each child, the next level rising as they dig */
@@ -288,9 +292,10 @@ export class SandcastleGuard {
       const hop = 1 + 0.16 * Math.sin(k.grew * 14) * Math.max(0, 1 - k.grew * 1.6);
       c.drawImage(im, k.x * W - (w / 2 + m) * (2 - hop) + shake(k), foot - h * hop, (w + m * 2) * (2 - hop), h * hop);
     };
-    /* one tower: rays and a glow of gold behind it when it has just gained a level, and a flash of gold over it */
+    /* one tower: rays and a glow of gold behind it when it has just gained a level, and a flash of gold over it; at the top level the glow stays */
     const tower = (k, key, w, h, paint, between) => {
       const e = k.grew / SHOW, a = c.globalAlpha;
+      if (k.level === FULL){ c.globalAlpha = a * (0.55 + 0.15 * Math.sin(this.t * 3)); put(k, key + '|gold', w, h, paint, glowing('ui.gold', H)); c.globalAlpha = a; }
       if (e < 1){
         rays(c, k.x * W, (this.topOf(k) + 0.04) * H, H * (k.gate ? 0.42 : 0.24) * Math.min(1, e * 6), this.t * 0.8, 1 - e);
         c.globalAlpha = a * (1 - e); put(k, key + '|gold', w, h, paint, glowing('ui.gold', H));
@@ -304,16 +309,16 @@ export class SandcastleGuard {
     if (wall) c.drawImage(wall, 0, H - wall.height);
     const g = this.gate, gw = H * (0.2 + 0.014 * g.level), gt = this.topOf(g);
     tower(g, 'gate' + g.level, gw, H * 0.42, (a) => {
-      block(a, 0, 0, gw, H * (1 - gt - 0.018), 5 + (g.level >> 2), H); door(a, 0, 0, H * 0.1, H * 0.12);
+      block(a, 0, 0, gw, H * (1 - gt - 0.018), 5 + (g.level >> 2), H, g.level === FULL); door(a, 0, 0, H * 0.1, H * 0.12);
       for (const [from, y] of [[4, 0.18], [8, 0.25]]) if (g.level >= from) for (const x of [-0.07, 0.07]) door(a, H * x, -H * y, H * 0.022, H * 0.036);
     });
-    flag(c, g.x * W + shake(g), gt * H, H * (0.8 + 0.05 * g.level), color(g.level === FULL ? 'ui.gold' : 'summer.flag'));
+    flag(c, g.x * W + shake(g), gt * H, H * (0.8 + 0.05 * g.level), color('summer.flag'));
     for (const tw of this.turrets){
       const { level } = tw, foot = H * (0.2 + 0.007 * level), wide = (l) => foot - H * (0.03 + 0.024 * l), next = level >> 1, teeth = (l) => l > 2 ? 3 : 4;
       const rise = tw.sand && lerp(0.012, STEP, tw.sand / COST[level]) * H, top = this.topOf(tw) * H, w = H * 0.27, h = H * 0.42;
       const paint = (a) => {
-        block(a, 0, 0, foot, H * (1 - FOOT), 5, H);
-        for (let l = 0; l * 2 < level; l++) block(a, 0, -H * (1 - FOOT + STEP * 2 * l), wide(l), H * STEP * Math.min(2, level - l * 2), teeth(l), H);
+        block(a, 0, 0, foot, H * (1 - FOOT), 5, H, level === FULL);
+        for (let l = 0; l * 2 < level; l++) block(a, 0, -H * (1 - FOOT + STEP * 2 * l), wide(l), H * STEP * Math.min(2, level - l * 2), teeth(l), H, level === FULL);
         for (const [from, l] of [[6, 2], [10, 4]]) if (level >= from) door(a, 0, -H * (1 - FOOT + STEP * 2 * l + 0.009), H * 0.02, H * 0.032);
       };
       /* rolling: a glow in the child's colour round their turret, brighter the faster they roll */
@@ -321,13 +326,8 @@ export class SandcastleGuard {
       tower(tw, 'turret' + level, w, h, paint, () => {                       /* (the next level comes up behind the top one's teeth) */
         if (rise) put(tw, `rise${level}|${tw.sand}`, wide(next), Math.ceil(H * 0.05), (a) => block(a, 0, 0, wide(next), rise, teeth(next), H), outlined, top + H * 0.018);
       });
-      flag(c, tw.x * W + shake(tw), top - rise, H * (0.7 + 0.05 * level), level === FULL ? color('ui.gold') : PLAYER_COLORS[tw.seat]);
+      flag(c, tw.x * W + shake(tw), top - rise, H * (0.7 + 0.05 * level), PLAYER_COLORS[tw.seat]);
     }
-  }
-  /* the level just gained, stamped over the tower (bigger for the castle) and floating up */
-  _number(c, W, H, k){
-    const e = k.grew / SHOW, y = this.topOf(k) - (k.gate ? 0.13 : 0.09) - 0.05 * e;
-    c.save(); c.globalAlpha = clamp((1 - e) * 3, 0, 1); c.translate((k.x - 0.5) * W, 0); lettering(c, W, H, k.grew, String(k.level), y * H, k.gate ? 0.75 : 0.42); c.restore();
   }
   _drawCrab(c, W, H, k){
     const s = CRABS[k.kind].h * H * (k.mood === 'walk' ? clamp(0.3 + k.age * 1.4, 0, 1) : 1), hop = k.mood === 'dance' ? Math.abs(Math.sin(k.step * 0.7)) * s * 0.35 : 0, x = k.x * W, y = k.y * H - hop - (k.mood === 'sit' ? s * 0.3 : 0);
@@ -411,11 +411,11 @@ function rays(c, x, y, r, turn, a){
   for (let k = 0; k < 12; k++){ c.rotate(TAU / 12); c.beginPath(); c.moveTo(0, 0); c.lineTo(r, -r * 0.1); c.lineTo(r, r * 0.1); c.fill(); }
   c.restore();
 }
-/* a block of bucket-packed sand standing on (x, foot): a little wider at its foot, a square toothed top, shade down its right side */
-function block(c, x, foot, w, h, teeth, H){
+/* a block of bucket-packed sand standing on (x, foot): a little wider at its foot, a square toothed top, shade down its right side; all gold on a tower that can go no higher */
+function block(c, x, foot, w, h, teeth, H, gold = false){
   const l = x - w / 2, r = x + w / 2, top = foot - h, tuck = Math.min(w * 0.03, H * 0.008), n = teeth * 2 - 1, tw = (w - tuck * 2) / n;
   const quad = (a, b, d, e) => { c.beginPath(); c.moveTo(a, foot); c.lineTo(b, top); c.lineTo(d, top); c.lineTo(e, foot); c.fill(); };
-  c.fillStyle = color('summer.castle'); quad(l, l + tuck, r - tuck, r);
+  c.fillStyle = color(gold ? 'ui.gold' : 'summer.castle'); quad(l, l + tuck, r - tuck, r);
   for (let q = 0; q < n; q += 2) c.fillRect(l + tuck + q * tw, top - H * 0.018, tw, H * 0.02);
   c.fillStyle = alpha('earth.clay', 0.22); if (w < H) quad(r - w * 0.12, r - w * 0.14, r - tuck, r);
   c.fillStyle = alpha('earth.clay', 0.4); c.fillRect(l, foot - H * 0.004, w, H * 0.004);
