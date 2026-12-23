@@ -17,27 +17,30 @@ import {
 
 /* ---------- all of it in numbers ---------- */
 export const CHEER = 6;                                 /* seconds the crabs dance on the castle before the results */
-export const WAVE = { secs: 60, first: 6, rush: 42 };   /* a wave a minute: crabs come for `rush` seconds, then a breather */
-/* the first waves: seconds between crabs for one child, and which crabs, in turn (s small, m middle, b big). The last one comes again and again after that, its crabs TOUGHER times as hard to pop and to shake off each time */
+export const WAVE = { secs: 60, first: 6, rush: 42, end: 56 };   /* a wave a minute: crabs come for `rush` seconds, then a breather, and from `end` the sea comes up the beach */
+export const TIDE = { secs: 5.5, far: 0.44, dry: 3 };    /* that takes `secs`, it reaches this much farther down the beach (share of H), and the sand is dry again `dry` seconds later */
+/* the first waves: seconds between crabs for one child, and who comes, in turn (crabs: s small, m middle, b big; r a rolling starfish, g a seagull on foot). The last one comes again and again after that, its crabs TOUGHER times as hard to pop and to shake off each time */
 export const WAVES = [
   { every: 6, crabs: 's' },
-  { every: 4, crabs: 'sssm' },
-  { every: 3.1, crabs: 'ssmsb' },
-  { every: 2.6, crabs: 'smsmb' },
-  { every: 2.2, crabs: 'msmsmbm' }
+  { every: 4, crabs: 'srsm' },
+  { every: 3.1, crabs: 'srgsb' },
+  { every: 2.6, crabs: 'rmsgb' },
+  { every: 2.2, crabs: 'mrgsmbg' }
 ];
 export const KING = 5, TOUGHER = 1.6;                   /* the Crab King (k) comes first in every KING-th wave */
 export const toughOf = (wave) => TOUGHER ** Math.max(0, wave + 1 - WAVES.length);
 /* more children: how many times as often the crabs come, and how many times the sand each takes (so the beach never gets too full) */
-export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.15, 1.6, 2.4, 3.6];
-/* the crabs: height (share of H), seconds from the sea to the castle, hits until it digs itself in, seconds it sits before the sand goes, levels it takes, seconds of wiggling to shake it off */
+export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.15, 1.6, 2.5, 4];
+/* the crabs and the others: height (share of H), seconds from the sea to the castle, hits until it digs itself in, seconds it sits before the sand goes, levels it takes, seconds of wiggling to shake it off */
 export const CRABS = {
   s: { h: 0.075, secs: 17, hp: 2, sit: 8, takes: 1, shake: 1.2 },
   m: { h: 0.1, secs: 19, hp: 5, sit: 8, takes: 2, shake: 1.8 },
   b: { h: 0.15, secs: 25, hp: 14, sit: 8, takes: 3, shake: 3 },
+  r: { h: 0.07, secs: 9, hp: 1, sit: 8, takes: 1, shake: 1 },      /* (small and twice as fast) */
+  g: { h: 0.15, secs: 20, hp: 5, sit: 8, takes: 2, shake: 1.8 },   /* (never digs: it flies away) */
   k: { h: 0.19, secs: 30, hp: 34, sit: 8, takes: 2, shake: 5 }     /* (the king goes for the castle, takes this from every turret, and stays until he is shaken off) */
 };
-export const COST = [2, 2, 2, 3, 3, 4, 5, 6, 7, 9], FULL = COST.length;   /* scoops to a turret's first level, its second...; and so the levels there are */
+export const COST = [2, 2, 2, 3, 3, 4, 5, 6, 8, 10], FULL = COST.length;   /* scoops to a turret's first level, its second...; and so the levels there are */
 export const FIRE = 1.5, SHOT = 0.9;                     /* seconds between a turret's shots, and how fast one flies (H a second) */
 export const FASTER = 2, HELP = 0.6;                     /* what rolling is worth, and wiggling for a friend (their own wiggling is 1) */
 export const reachOf = (level) => 0.28 + 0.028 * level; /* how far a turret shoots (share of H) */
@@ -70,9 +73,9 @@ export class SandcastleGuard {
     this.gate = { x: 0.5, level: 1, top: 1, gate: true, grew: 9, shook: 0 };      /* the main castle (top: the highest it has been) */
     this.kids = Array.from({ length: MAX_PLAYERS }, () => ({ crank: new CrankWatch(), mid: {}, sway: 0, scoop: false, stood: 0, dumped: 9, roll: 0, wiggle: false, down: false }));
     this.duck = new DuckWatch();
-    this.crabs = [];                                                       /* { kind, from, x, y, hp, to, lane (beside its goal, so two waiting don't stand on each other), mood: 'walk' | 'sit' | 'off' | 'dig' | 'dance', age, step } */
+    this.crabs = [];                                                       /* { kind, from, x, y, hp, to, lane (beside its goal, so two waiting don't stand on each other), mood: 'walk' | 'sit' | 'off' | 'dig' | 'fly' | 'dance', age, step } */
     this.shots = [];                                                     /* { x, y, to, seat } */
-    this.wave = 0; this.nextCrab = WAVE.first; this.sent = 0; this.turn = 0; this.sat = null; this.freed = false;   /* (sat: when a crab last sat down, until one has been shaken off) */
+    this.wave = 0; this.nextCrab = WAVE.first; this.sent = 0; this.turn = 0; this.sat = null; this.freed = false; this.ended = -1; this.tide = 99;   /* (sat: when a crab last sat down, until one has been shaken off; ended: the last wave got through; tide: seconds since the sea came up) */
     this.moment = new MomentSlot();
     this.rand = rng(1 + Math.floor(Math.random() * 1e6)); this.fx = null;
   }
@@ -105,16 +108,16 @@ export class SandcastleGuard {
   sitters(k){ return this.crabs.filter(c => c.mood === 'sit' && c.to === k); }
 
   step(dt, W, H){
-    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.moment.step(dt); this._twinkle(dt, W, H);
+    this.t += dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.moment.step(dt); this._twinkle(dt, W, H); this.tide += dt;
     for (const k of [...this.turrets, this.gate]){ k.grew += dt; k.shook = Math.max(0, k.shook - dt); }
     this._join(dt); this._bodies(dt, W, H);
     if (this.phase === 'play'){
-      this._waves();
+      this._waves(W, H);
       this._shoot(dt);
     } else if ((this.endT += dt) >= CHEER) this.over = true;
     this._fly(dt, W, H);
     for (const c of this.crabs) this._crab(c, dt, W, H);
-    this.crabs = this.crabs.filter(c => !(c.mood === 'dig' && c.age > DIG.gone) && c.x > -0.15 && c.x < 1.15);
+    this.crabs = this.crabs.filter(c => !(c.mood === 'dig' && c.age > DIG.gone) && c.x > -0.15 && c.x < 1.15 && c.y > -0.2);
   }
 
   /* ---------- what the children do ---------- */
@@ -175,9 +178,17 @@ export class SandcastleGuard {
   }
 
   /* ---------- the crabs ---------- */
-  _waves(){
+  /* a wave got through: a cheer, everyone dances, and the sea smooths the beach for the next one */
+  _waveDone(w, W, H){
+    this.ended = w; this.tide = 0; sfx.cheer?.(); sfx.splash?.();
+    for (const x of [0.3, 0.7]) this.fx.confetti(W * x, H * 0.5, 30, 1.2);
+  }
+  /* how far down the beach the sea has come */
+  get tideAt(){ return this.tide < TIDE.secs ? TIDE.far * Math.sin(Math.PI * this.tide / TIDE.secs) ** 1.5 : 0; }
+  _waves(W, H){
     const w = Math.floor(this.t / WAVE.secs), into = this.t - w * WAVE.secs, plan = WAVES[Math.min(w, WAVES.length - 1)], king = (w + 1) % KING === 0;
     if (w !== this.wave){ this.wave = w; this.sent = 0; this.nextCrab = w * WAVE.secs + 2; this.moment.say(king ? 'The Crab King!' : `Wave ${w + 1}!`, { warn: king }); if (!king) sfx.drum?.(); }
+    if (into >= WAVE.end && this.ended !== w) this._waveDone(w, W, H);
     if (into > WAVE.rush || this.t < this.nextCrab) return;
     this.nextCrab = this.t + plan.every / (w ? CROWD[this.n - 1] : 1) * (0.8 + 0.4 * this.rand());
     this.spawn(king && !this.sent ? 'k' : plan.crabs[this.sent % plan.crabs.length]); this.sent++;
@@ -190,12 +201,13 @@ export class SandcastleGuard {
   }
   _crab(c, dt, W, H){
     const { secs, sit } = CRABS[c.kind];
-    c.age += dt; c.step += dt * 8; c.bump = Math.max(0, c.bump - dt * 5);
+    c.age += dt; c.step += dt * 8; c.clean = Math.max(c.clean || SHORE, SEA + this.tideAt);      /* (no footprints where the sea has been) */ c.bump = Math.max(0, c.bump - dt * 5);
     if (c.mood === 'dig'){
       if (c.fall > 0){ const u = Math.min(1, dt / c.fall); c.x += (c.land.x - c.x) * u; c.y += (c.land.y - c.y) * u; c.fall -= dt; c.age = 0; }
       else if (c.age < DIG.secs && Math.floor(c.age * 8) !== Math.floor((c.age - dt) * 8)) this.fx.dust(c.x * W, (c.y + CRABS[c.kind].h * 0.4) * H, Math.floor(c.age * 8) % 2 ? 1 : -1, 'earth.sand', 3);
     }
     else if (c.mood === 'off'){ c.x += (c.x < c.to.x ? -1 : 1) * dt * 0.16; c.y = Math.min(EDGE, c.y + dt * 0.3); }
+    else if (c.mood === 'fly'){ c.x += (c.x < 0.5 ? -1 : 1) * dt * 0.09; c.y -= dt * Math.min(0.7, 0.12 + c.age * 0.4); }
     else if (c.mood === 'walk'){
       if (!c.to.gate && !c.to.level && this.manned().includes(c.to)) c.to = this.gate;      /* (a flat turret is no fun: on to the castle) */
       const v = (EDGE - SHORE) / secs * dt, busy = this.sitters(c.to).length, left = this.edgeOf(c.to) - (busy ? 0.07 : 0) - c.y;
@@ -212,7 +224,7 @@ export class SandcastleGuard {
      else a crab on the castle takes from every turret. (In the first wave, while they learn, a turret keeps its first level.) */
   _crumble(c, W, H){
     const k = c.to, { takes } = CRABS[c.kind]; c.age = 0;
-    if (c.kind !== 'k'){ c.mood = 'off'; c.sand = true; c.x += this.rand() < 0.5 ? -0.001 : 0.001; }
+    if (c.kind !== 'k'){ c.mood = c.kind === 'g' ? 'fly' : 'off'; c.sand = true; c.x += this.rand() < 0.5 ? -0.001 : 0.001; }
     sfx.rustle?.();
     if (k.gate && !k.level) this._end(W, H);
     for (const t of k.gate ? [k, ...this.manned()] : [k]){
@@ -220,10 +232,11 @@ export class SandcastleGuard {
       if (!t.gate){ t.level = Math.max(this.t < WAVE.secs ? 1 : 0, t.level - takes); t.sand = 0; }
     }
   }
-  /* enough sand, or wiggled off (then it tumbles down beside the tower first): it digs itself in, and only a little heap is left for a moment */
+  /* enough sand, or wiggled off (then it tumbles down beside the tower first): it digs itself in, and only a little heap is left for a moment. A seagull flies away */
   _bury(c, seat, W, H){
-    if (c.mood === 'sit') Object.assign(c, { fall: DIG.fall, land: { x: c.x + (c.x < 0.5 ? 1 : -1) * 0.085, y: EDGE - 0.05 } });
-    c.mood = 'dig'; c.age = 0; this.home++; this.score[seat]++; sfx.rustle?.();
+    const fly = c.kind === 'g';
+    if (c.mood === 'sit' && !fly) Object.assign(c, { fall: DIG.fall, land: { x: c.x + (c.x < 0.5 ? 1 : -1) * 0.085, y: EDGE - 0.05 } });
+    c.mood = fly ? 'fly' : 'dig'; c.age = 0; this.home++; this.score[seat]++; sfx.rustle?.();
     if (c.kind === 'k'){ for (const x of [0.25, 0.5, 0.75]) this.fx.confetti(W * x, H * 0.4, 40, 1.2); sfx.tada?.(); this.moment.say('Bye bye, Crab King!', { warn: false }); } else sfx.boing?.(1);
   }
   /* the castle is down: a cheer for how far they got, and the crabs who took it dance along its wall */
@@ -266,7 +279,7 @@ export class SandcastleGuard {
     const { t } = this, px = (k) => k.x * W;
     const ground = sprite(`sandcastle-guard|beach|${W}x${H}`, W, H, (g) => beach(g, W, H));
     if (ground) c.drawImage(ground, 0, 0); else { c.fillStyle = color('summer.sand'); c.fillRect(0, 0, W, H); }
-    sea(c, W, H, t);
+    wetSand(c, W, H, t, this.tide); sea(c, W, H, t, this.tideAt);
     /* a turret that has just grown shows how far it can shoot now, for a moment */
     c.save(); c.beginPath(); c.rect(0, H * (SEA + 0.02), W, H * (EDGE - SEA - 0.02)); c.clip(); c.lineWidth = H * 0.005; c.setLineDash([H * 0.017, H * 0.013]);
     for (const tw of this.turrets) if (tw.grew < 2.5){
@@ -282,7 +295,7 @@ export class SandcastleGuard {
     c.strokeStyle = color('summer.door'); c.lineWidth = H * 0.003;
     for (const b of this.shots){ c.beginPath(); c.arc(b.x * W, b.y * H, H * 0.012, 0, TAU); damp(c); c.stroke(); }
     for (const tw of this.turrets){
-      const i = tw.seat, k = this.kids[i], move = this.phase === 'lost' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.wiggle ? 'wiggle' : k.roll ? 'scrub' : 'stand', x = px(tw);
+      const i = tw.seat, k = this.kids[i], move = this.phase === 'lost' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.wiggle ? 'wiggle' : k.roll ? 'scrub' : this.tide < 3 ? 'dance' : 'stand', x = px(tw);
       c.globalAlpha = pose.players[i]?.present ? 1 : 0.45;
       body(c, x, H * 0.985, H * 0.142, crew.lookOf(i), t, move);
       c.globalAlpha = 1;
@@ -345,10 +358,11 @@ export class SandcastleGuard {
     if (dug){                                                              /* (going down behind the heap it throws up, then just the heap) */
       c.globalAlpha = clamp((DIG.gone - k.age) / (DIG.gone - DIG.fade), 0, 1); c.save(); c.beginPath(); c.rect(x - s * 2, foot - s * 2, s * 4, s * 2); c.clip(); c.translate(0, dug * s * 1.4);
     }
-    if (k.mood === 'walk'){ c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(x + s * 0.14, y + s * 0.42, s * 0.55, s * 0.15, 0, 0, TAU); c.fill(); }
-    if (dug < 1) drawPic(c, 'crab', x, y, s, { rot: k.fall > 0 ? k.step * 1.5 : Math.sin(k.step * (k.mood === 'sit' ? 2 : 1)) * wild, sx: 1 + k.bump * 0.2 });
+    if (k.mood === 'walk'){ const wide = k.kind === 'g' ? 0.3 : 0.55; c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(x + s * wide * 0.25, foot, s * wide, s * wide * 0.27, 0, 0, TAU); c.fill(); }
+    if (k.kind === 'g') gull(c, x, foot, s * (1 + k.bump * 0.08), k.step, k.mood === 'fly' || (k.mood === 'sit' && k.shaken > 0));      /* (it flaps while it is being wiggled off) */
+    else if (dug < 1) drawPic(c, k.kind === 'r' ? 'starfish' : 'crab', x, y, s, { rot: k.kind === 'r' && k.mood === 'walk' ? k.step * 0.9 : k.fall > 0 ? k.step * 1.5 : Math.sin(k.step * (k.mood === 'sit' ? 2 : 1)) * wild, sx: 1 + k.bump * 0.2 });
     if (k.kind === 'k' && dug < 1) bearCrown(c, x, y - s * 0.38, s * 0.75);
-    if (k.sand) heap(c, x, y - s * 0.4, s * 0.35);
+    if (k.sand) heap(c, x, k.kind === 'g' ? foot : y - s * 0.4, s * 0.35);
     if (dug){ c.restore(); mound(c, x, foot, s * 0.55 * Math.min(1, dug * 1.5)); }
     c.restore();
   }
@@ -389,20 +403,27 @@ function beach(c, W, H){
   tiles(c, 'sand-top', W, 0, H, H * 0.39);
   c.fillStyle = alpha('earth.snow', 0.28); c.fillRect(0, 0, W, H);
   shore(c, W, H, 0.043, 0.013); c.fillStyle = alpha('summer.sandWet', 0.55); c.fill();
-  drawPic(c, 'towel-top', W * 0.035, H * 0.36, H * 0.15, { rot: -0.2 }); drawPic(c, 'umbrella-top', W * 0.965, H * 0.4, H * 0.19);
   drawPic(c, 'starfish', W * 0.94, H * 0.2, H * 0.045, { rot: 0.4 });
   /* a border of shells along the wall, a starfish among every few */
   const wet = c.createLinearGradient(0, H * 0.79, 0, H * WALL); wet.addColorStop(0, alpha('earth.clay', 0)); wet.addColorStop(1, alpha('earth.clay', 0.45)); c.fillStyle = wet; c.fillRect(0, H * 0.79, W, H * 0.09);
   for (let n = 0, x = H * 0.04; x < W; x += H * 0.075, n++) drawPic(c, n % 4 === 2 ? 'starfish' : 'shell', x, H * (0.808 + 0.004 * Math.sin(n * 2)), H * 0.05, { rot: Math.sin(n * 5) * 0.35 });
 }
-function sea(c, W, H, t){
-  shore(c, W, H, 0.011, 0.008, t); c.fillStyle = color('summer.foam'); c.fill();
-  c.save(); shore(c, W, H, 0, 0.008, t); c.clip(); c.fillStyle = color('beach.sea'); c.fillRect(0, 0, W, H * 0.13); tiles(c, 'sea-top', W, 0, H * 0.13, H * 0.28, t * H * 0.01); c.restore();
+/* the sand the sea has just left, wet for a while */
+function wetSand(c, W, H, t, tide){
+  if (tide < TIDE.secs / 2 || tide > TIDE.secs + TIDE.dry) return;
+  shore(c, W, H, TIDE.far, 0.008, t); c.fillStyle = alpha('earth.clay', 0.22 * clamp((TIDE.secs + TIDE.dry - tide) / TIDE.dry, 0, 1)); c.fill();
+}
+/* the sea, `at` farther down the beach than usual, and the towel and the umbrella, bobbing when it gets to them */
+function sea(c, W, H, t, at){
+  const end = H * (SEA + 0.03 + at), bob = clamp(at * 8 - 1.6, 0, 1) * Math.sin(t * 4);
+  shore(c, W, H, at + 0.011, 0.008, t); c.fillStyle = color('summer.foam'); c.fill();
+  c.save(); shore(c, W, H, at, 0.008, t); c.clip(); c.fillStyle = color('beach.sea'); c.fillRect(0, 0, W, end); tiles(c, 'sea-top', W, 0, end, H * 0.28, t * H * 0.01); c.restore();
+  drawPic(c, 'towel-top', W * 0.035, H * (0.36 + 0.006 * bob), H * 0.15, { rot: -0.2 + 0.08 * bob }); drawPic(c, 'umbrella-top', W * 0.965, H * (0.4 - 0.006 * bob), H * 0.19, { rot: 0.1 * bob });
 }
 /* a crab's footprints, from the sea to where it is */
 function prints(c, W, H, k){
   c.fillStyle = alpha('earth.clay', 0.3); const s = CRABS[k.kind].h;
-  for (let y = SHORE + 0.02, i = 0; y < k.y - s * 0.4; y += 0.022, i++) for (const d of [-1, 1]){
+  for (let y = SHORE + 0.02, i = 0; y < k.y - s * 0.4; y += 0.022, i++) if (y > k.clean) for (const d of [-1, 1]){
     c.beginPath(); c.ellipse(W * lerp(k.from, k.x, (y - SHORE) / (k.y - SHORE)) + d * s * H * 0.26, H * (y + (i % 2 ? 0.004 : 0)), H * 0.0045, H * 0.0035, 0, 0, TAU); c.fill();
   }
 }
@@ -443,5 +464,10 @@ function mound(c, x, y, r){
 }
 /* the path filled with damp sand, darker than the dry beach */
 function damp(c){ c.fillStyle = color('earth.sand'); c.fill(); c.fillStyle = alpha('earth.clay', 0.4); c.fill(); }
+/* the seagull seen from the front, its feet at (x, y) and h tall: it waddles from foot to foot with `step`; with its wings `up` it beats them (tools/blender/seagull.py makes its pictures) */
+function gull(c, x, y, h, step, up){
+  const sway = Math.sin(step), id = up ? (Math.sin(step * 2) > 0 ? 'up' : 'down') : Math.abs(sway) > 0.4 && 'step';
+  c.save(); c.translate(x, y); c.rotate(sway * (up ? 0.03 : 0.07)); drawPic(c, 'seagull-front' + (id ? '-' + id : ''), 0, -h * 0.5, h * 1.1, { flip: !up && sway > 0 }); c.restore();
+}
 /* a little heap of loose sand, its foot at y */
 function heap(c, x, y, h){ c.fillStyle = color('earth.sand'); c.strokeStyle = alpha('earth.clay', 0.9); c.lineWidth = Math.max(1, h * 0.1); c.beginPath(); c.moveTo(x - h * 1.5, y); c.quadraticCurveTo(x - h * 0.4, y - h * 0.2, x, y - h); c.quadraticCurveTo(x + h * 0.4, y - h * 0.2, x + h * 1.5, y); c.closePath(); c.fill(); c.stroke(); }

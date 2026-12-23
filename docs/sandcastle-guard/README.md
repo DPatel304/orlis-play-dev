@@ -14,7 +14,7 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
 
 ## Brief
 - **Players:** 1 to 4 as one team, a turret for each child who steps in. A child who joins late gets one too, at the castle's level.
-- **Dig (squat, then lift):** each squat and lift is one scoop, and the next level rises behind the top with each. A turret starts at level 1; the levels up to 10 cost 2, 2, 3, 3, 4, 5, 6, 7 and 9
+- **Dig (squat, then lift):** each squat and lift is one scoop, and the next level rises behind the top with each. A turret starts at level 1; the levels up to 10 cost 2, 2, 3, 3, 4, 5, 6, 8 and 10
   scoops (2 to come back from flat). Each level adds reach, and a ring on the sand shows the new reach for a moment. A scoop nobody lifts pours itself after 1.6 s of standing.
 - **The main castle** is always at the level of the lowest turret whose child is there. Nobody digs for it.
 - **A new level:** the turret flashes gold in front of turning rays, with a sound that climbs; the castle's is bigger, with confetti and a fanfare the first time. No numbers: the tower is seen to grow.
@@ -24,6 +24,9 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
   the friend's own speed) or the castle. The Crab King on the castle comes first and takes everyone. Read as both hands over the nose with one going from side to side, so a lifted scoop is not a wiggle.
 - **The attack:** a crab sits on a turret for 8 s (it can't shoot meanwhile), then takes levels: a small one 1, a middle one 2, a big one 3. The Crab King sits on the castle and takes 2 from every
   turret every 8 s. A flat turret means a flat castle: its crabs go there, and one that sits out its 8 s ends the round with confetti and the wave they reached. In the first wave a turret keeps its first level.
+- **The others** (the owner, 2026-12-23: "I like starfish. Can we make the seagulls walk instead?"): a small starfish cartwheels down the beach twice as fast as a crab, one ball of sand stops it alone, and it takes 1 level.
+  A seagull waddles down the beach on foot, facing us, as tough as a middle crab, and takes 2 levels. It never digs in: when it has had enough or is wiggled off it flaps and flies away. The owner wanted it
+  to be the library's own seagull, turned: "make the seagull 3d, face it forward, and then make it 2d again". So it is one 3D model in the painting's colours (`app/tools/blender/seagull.py`), checked against the painting from the side.
 - **A crab that has had enough** sand, or is wiggled off, digs itself into the beach and leaves a little heap that fades (the owner's pick over a splash back to the sea or a treat to take home).
 - **Look:** the beach from above with a very slight tilt, 10% sea at the top (the owner asked for this view). Painted Summer tiles and pieces; the castle's square stepped blocks are drawn in code. A border of shells and starfish runs along the wall (it was a strip of water; the owner's pick over plain sand or a ditch).
 - **Each child** stands in the gate of their own turret, on a little sand (in front of a bare wall they seemed to float).
@@ -33,11 +36,14 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
 | Wave | Crabs | New |
 |---|---|---|
 | 1 | Small | Digging (and the wiggle, as soon as a crab sits down) |
-| 2 | Small, some middle | Rolling the arms |
-| 3 | The first big ones | |
+| 2 | Small, some middle | Rolling the arms, and the starfish |
+| 3 | The first big ones | The seagull |
 | 4 | More of all of them | |
 | 5, 10, 15... | The Crab King first, going for the castle, and his crabs | |
 | 6 and on | As wave 5, each wave 1.6 times as hard to pop and to shake off as the one before | |
+
+**The end of a wave** (the owner, 2026-12-23: "yes please"): four seconds before the next one there is a cheer, every child dances unless they are busy, and the sea runs up the beach, smooths the footprints away and leaves the sand
+wet for a moment. The towel and the umbrella float. Crabs still on the beach walk on, so it changes nothing about how hard the game is.
 
 ## Balance (the playtest rig)
 Simulated families on their first tries: mostly digging, some rolling, gazing about, and noticing a crab on the turret late or not at all. 40 rounds each; and 8 each of simulated
@@ -45,10 +51,10 @@ families who play very well (`--practised`).
 
 | Line-up | Out by 5:00 | Longest | A turret at level 10 | Playing very well: half are out by, longest |
 |---|---|---|---|---|
-| 1 child | 63% | 8:12 | 3% | 9:25, 9:39 |
-| Adult and child | 58% | 7:31 | 8% | 7:59, 8:26 |
-| 2 adults and a child | 55% | 7:44 | 8% | 7:50, 8:12 |
-| 2 adults and 2 children | 58% | 7:00 | 20% | 7:45, 8:04 |
+| 1 child | 68% | 7:07 | 0% | 9:24, 9:48 |
+| Adult and child | 53% | 7:28 | 8% | 8:06, 8:39 |
+| 2 adults and a child | 58% | 6:40 | 10% | 7:47, 8:02 |
+| 2 adults and 2 children | 48% | 6:42 | 20% | 8:05, 9:03 |
 
 About 1 first-try family in 10 gets a turret to level 10; everyone who plays very well does. A castle nobody guards still stands for more than a minute and a half.
 
