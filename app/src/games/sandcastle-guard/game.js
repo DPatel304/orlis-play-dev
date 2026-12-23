@@ -464,36 +464,10 @@ function mound(c, x, y, r){
 }
 /* the path filled with damp sand, darker than the dry beach */
 function damp(c){ c.fillStyle = color('earth.sand'); c.fill(); c.fillStyle = alpha('earth.clay', 0.4); c.fill(); }
-/* a seagull seen from the front, walking towards us, its feet at (x, y) and h tall: it waddles from foot to foot with `step`; with its wings `up` it flies, feet tucked in */
+/* the seagull seen from the front, its feet at (x, y) and h tall: it waddles from foot to foot with `step`; with its wings `up` it beats them (tools/blender/seagull.py makes its pictures) */
 function gull(c, x, y, h, step, up){
-  const sway = Math.sin(step), oval = (cx, cy, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(cx, cy, rx, ry, rot, 0, TAU); c.fill(); };
-  c.save(); c.translate(x, y); c.scale(h, h); c.lineCap = c.lineJoin = 'round';
-  c.strokeStyle = c.fillStyle = color('touch.tangerine'); c.lineWidth = 0.035;
-  for (const side of [-1, 1]){                                             /* (the foot of the side it leans away from is lifted) */
-    const fx = side * 0.13, fy = up ? -0.12 : -0.09 * Math.max(0, side * sway);
-    c.beginPath(); c.moveTo(fx, -0.25); c.lineTo(fx, fy - 0.03); c.stroke();
-    c.beginPath(); c.moveTo(fx, fy - 0.05); c.lineTo(fx - 0.09, fy + 0.01); c.lineTo(fx + 0.09, fy + 0.01); c.closePath(); c.fill(); c.stroke();
-  }
-  c.translate(0, -0.15); c.rotate(sway * (up ? 0.03 : 0.09));
-  const wings = () => { for (const side of [-1, 1]){                       /* folded round its sides, or out and beating, the tips dark */
-    c.save(); c.scale(side, 1); c.translate(0.2, -0.4); c.rotate(up ? -0.75 + 0.6 * Math.sin(step * 2) : 0);
-    for (const [name, k] of up ? [['shade.ink', 1], ['summer.gullWing', 0.84]] : [['summer.gullWing', 1]]){
-      c.fillStyle = color(name); c.beginPath();
-      if (up){ c.moveTo(-0.06, 0.1); c.quadraticCurveTo(0.25, -0.2, 0.62 * k, -0.06); c.quadraticCurveTo(0.35 * k, 0.12, -0.06, 0.1); }
-      else { c.moveTo(-0.06, -0.12); c.quadraticCurveTo(0.17, 0, 0.13, 0.36); c.quadraticCurveTo(-0.07, 0.2, -0.06, -0.12); }
-      c.fill();
-    }
-    c.restore();
-  } };
-  if (up) wings();
-  c.strokeStyle = color('summer.gullMid'); c.lineWidth = 0.028; c.fillStyle = color('earth.snow');
-  const shape = () => { c.beginPath(); c.moveTo(-0.14, -0.6); c.bezierCurveTo(-0.42, -0.3, -0.3, 0, 0, 0); c.bezierCurveTo(0.3, 0, 0.42, -0.3, 0.14, -0.6); c.closePath(); c.moveTo(0.18, -0.62); c.arc(0, -0.62, 0.18, 0, TAU, true); };
-  shape(); c.stroke(); shape(); c.fill();
-  if (!up) wings();
-  for (const side of [-1, 1]){ c.fillStyle = color('shade.ink'); oval(side * 0.09, -0.66, 0.034, 0.042); c.fillStyle = color('earth.snow'); oval(side * 0.09 - 0.012, -0.675, 0.012, 0.014); }
-  c.fillStyle = color('touch.tangerine'); c.beginPath(); c.moveTo(-0.05, -0.61); c.quadraticCurveTo(0, -0.66, 0.05, -0.61); c.quadraticCurveTo(0.035, -0.5, 0, -0.44); c.quadraticCurveTo(-0.035, -0.5, -0.05, -0.61); c.fill();
-  c.fillStyle = color('touch.cherry'); oval(0, -0.49, 0.013, 0.018);
-  c.restore();
+  const sway = Math.sin(step), id = up ? (Math.sin(step * 2) > 0 ? 'up' : 'down') : Math.abs(sway) > 0.4 && 'step';
+  c.save(); c.translate(x, y); c.rotate(sway * (up ? 0.03 : 0.07)); drawPic(c, 'seagull-front' + (id ? '-' + id : ''), 0, -h * 0.5, h * 1.1, { flip: !up && sway > 0 }); c.restore();
 }
 /* a little heap of loose sand, its foot at y */
 function heap(c, x, y, h){ c.fillStyle = color('earth.sand'); c.strokeStyle = alpha('earth.clay', 0.9); c.lineWidth = Math.max(1, h * 0.1); c.beginPath(); c.moveTo(x - h * 1.5, y); c.quadraticCurveTo(x - h * 0.4, y - h * 0.2, x, y - h); c.quadraticCurveTo(x + h * 0.4, y - h * 0.2, x + h * 1.5, y); c.closePath(); c.fill(); c.stroke(); }
