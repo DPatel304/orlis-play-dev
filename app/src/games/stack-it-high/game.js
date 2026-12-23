@@ -1,21 +1,21 @@
-/* Stack It High: a team game. Everybody builds ONE tower in the middle of the meadow, as tall as they can in 90 seconds (0206).
+/* Stack It High: a team game. Everybody builds as tall as they can in 90 seconds, anywhere on the meadow (0224).
 
-   Big painted blocks - a cube, a long plank, a pillar, a roof, an arch, a dome - drop in at the two sides. Put both hands on one, one
+   Big painted blocks - a cube, a long plank, a pillar, a roof, an arch, a dome - lie on the grass, and more drop in wherever there is room. Put both hands on one, one
    each side, and hold for a moment: it glows in your colour and follows the middle of your hands, heavy and smooth. Tilt your hands and a
    plank or a cube turns a quarter turn. Let go by moving your hands apart, dropping them, or pressing down once it sits on something. One
    hand only wobbles a block; a block somebody has hold of can't be taken, and one with something on it stays put. With a mouse, a click
    picks a block up and a click puts it down.
 
    A tower built off centre leans, and hangs there a moment: a block on the other side saves it. If not, it topples (blocks.js): the
-   blocks tumble over the grass and everybody builds again with them. Nothing is lost: the team's number is the tallest the tower stood.
+   blocks tumble over the grass and everybody builds again with them. Nothing is lost: the team's number is the tallest any tower stood.
 
-   THE VIEW climbs with the tower, so its top stays in reach and the blocks stay the same size (the owner, 2026-12-21: pan, not zoom); the
-   spare blocks ride up on clouds at the sides. It pulls back to show it all when the tower topples and at the end.
+   THE VIEW climbs with the highest tower, so its top stays in reach and the blocks stay the same size (the owner, 2026-12-21: pan, not zoom); the
+   loose blocks ride up on clouds. It pulls back to show it all when the tower topples and at the end.
    First person: the players are their hands, no Cubos (0204). */
 import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot, drawPic, clamp } from '../../../kit/index.js';
-import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, PAD, TIP_SECS, topH, liftAt, FADE_SECS } from './blocks.js';
+import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, TIP_SECS, TOUCH, topH, liftAt } from './blocks.js';
 
-/* a 90 s short round (0079): the first blocks come at once, then one every 3.5-5 s, quicker in the finale */
+/* a 90 s short round (0079): one block comes at once, then one every 3.5-5 s, quicker in the finale */
 export const ROUND = 90;
 /* both hands must stay on a block this long (seconds) before it is yours; a hand counts as on it within NEAR (picture heights) of its edge */
 /* (NEAR was 0.05 until the playtest, 2026-12-16: a child alone set down only 5 to 8 blocks a round, their hands kept slipping off the block's sides) */
@@ -27,11 +27,11 @@ export const LET_GO = 0.14, DROPPED = 0.02, PRESS = 0.05;
 const FOLLOW = 9;
 /* the hands tilted this much (radians) for this long (seconds) turn a plain block a quarter turn */
 const TILT = 0.5, TILT_SECS = 0.35;
-/* how many blocks there can be at most (more people, a bit more), how many that nobody has touched yet may lie about, and how long
-   (seconds) between new ones (the first few come quicker) */
-export const capFor = (n) => 10 + 2 * Math.max(1, n);
+/* the blocks on the grass at the start: [shape, where (share of the width)]; together in the middle, so there is room for more on both sides */
+export const STARTERS = [['cube', 0.31], ['plank', 0.5], ['pillar', 0.68]];
+/* how many blocks that nobody has touched yet may lie about (more people, a bit more), and how long (seconds) between new ones */
 const UNUSED = (n) => 2 + Math.max(1, n);
-const EVERY = [3.5, 5], FIRST = 1.6, STARTERS = 3;
+const EVERY = [3.5, 5], FIRST = 1.6;
 /* the finale: in the last FINALE seconds the blocks come this much quicker (the share of the usual wait) */
 export const FINALE = 15, FINALE_EVERY = 0.75;
 /* the feel of a block (drawing only, nothing here changes what counts): how hard it squashes as it lands (landSquash's power, by landing speed), and the
@@ -68,7 +68,11 @@ class StackItHigh {
     this.stacked = 0;          /* blocks put down, all together */
     this.peak = 0;             /* the most blocks high anything has stood */
     this.moment = new MomentSlot();
-    this.spawnT = FIRST; this.spawned = 0; this.bag = [];
+    this.spawnT = FIRST; this.bag = [];
+    for (const [kind, x] of STARTERS){
+      const b = this.yard.add(kind, x * this.A, GROUND - SHAPES[kind].h / 2, { mark: MARKS[(Math.random() * MARKS.length) | 0] });
+      Object.assign(b, { state: 'rest', lo: b.X - b.w / 2, hi: b.X + b.w / 2 });
+    }
     this.t = 0; this.over = false;
     this.j = new Juice();
     this.scene = new Scene({ place: 'hilltop' });
@@ -142,7 +146,7 @@ class StackItHigh {
   _view(dt, wide){
     const y = this.yard; this.look = Math.max(0, this.look - dt);
     const up = wide ? 0 : Math.max(0, VIEW_TOP - y.top());
-    y.rise((up - y.up) * Math.min(1, dt * (wide ? 3 : 1.6)));
+    y.rise((up - y.up) * Math.min(1, dt * (wide ? 3 : 1.6)), dt);
     const high = Math.min(y.top(), ...this.blocks.filter(b => b.state === 'tumble').map(b => b.Y - b.h / 2)) + y.up;
     this.z += ((wide ? Math.min(1, (1 - CEILING) / (1 - high)) : 1) - this.z) * Math.min(1, dt * 4);
   }
@@ -171,7 +175,7 @@ class StackItHigh {
       if (this.pend[i].t >= this.k.grab){ this.pend[i] = null; this._take(b, i, false); }
     }
   }
-  /* the blocks anyone may lift: standing still, free on top, not fading */
+  /* the blocks anyone may lift: standing still, free on top */
   _hit(b, i){ const p = this._spot(b); this.avatars.hit(p.x, p.y, i); }
   _pickable(){ return this.blocks.filter(b => this.yard.liftable(b)); }
   _take(b, i, mouse){
@@ -258,10 +262,8 @@ class StackItHigh {
     if (this.spawnT > 0) return;
     const y = this.yard, n = this._present();
     if (!n){ this.spawnT = 0.5; return; }
-    /* too many: an old one nobody is using fades away to make room (one that has something on it never does) */
-    if (y.count() >= capFor(n)){ const old = y.idle(); if (old) y.fadeOut(old); this.spawnT = old ? 0.4 : 1; return; }
-    const sky = this.blocks.filter(b => b.sky && b.state === 'fall' && !b.fade);
-    const unused = this.blocks.filter(b => !b.used && !b.fade).length;
+    const sky = this.blocks.filter(b => b.sky && b.state === 'fall');
+    const unused = this.blocks.filter(b => !b.used).length;
     if (sky.length >= 2 || unused >= UNUSED(n)){ this.spawnT = 0.6; return; }
     if (!this.bag.length) this.bag = shuffled([...SHAPE_NAMES, 'cube', 'plank'], Math.random);
     const kind = this.bag.pop(), s = SHAPES[kind], A = this.A;
@@ -269,20 +271,19 @@ class StackItHigh {
     let low = 0.2; for (let i = 0; i < this.players; i++) if (pose.players[i] && pose.players[i].present) low = Math.max(low, this.reach[i].top);
     let best = null;
     for (let k = 0; k < 14; k++){
-      /* at one of the sides, never on the tower */
-      const lo = s.w / 2 + 0.03, hi = Math.max(lo, A / 2 - PAD - s.w / 2 - 0.02), x = lo + Math.random() * (hi - lo), X = Math.random() < 0.5 ? x : A - x;
+      /* on clear ground, never on something built */
+      const lo = s.w / 2 + 0.03, X = lo + Math.random() * (A - 2 * lo);
       const l = y.land({ kind, w: s.w, h: s.h, X }, X);
-      if (!l.stable || l.bottom + y.up - s.h < low + 0.02) continue;
+      if (l.bottom < y.floor - TOUCH || GROUND - s.h < low + 0.02) continue;
       if (sky.some(o => Math.abs(o.X - X) < (o.w + s.w) / 2 + 0.1)) continue;
-      const score = (l.bottom < y.floor(X) - 0.01 ? 0.5 : 0) + Math.random() * 0.4 + (this.blocks.some(o => !o.used && Math.abs(o.X - X) < 0.3) ? 0.3 : 0);
+      const score = Math.random() * 0.4 + (this.blocks.some(o => !o.used && Math.abs(o.X - X) < 0.3) ? 0.3 : 0);
       if (!best || score < best.score) best = { X, score };
     }
-    if (!best){ this.bag.push(kind); this.spawnT = 0.7; const old = y.idle(); if (old) y.fadeOut(old); return; }      /* (no room: the ground is full) */
+    if (!best){ this.bag.unshift(kind); this.spawnT = 0.7; return; }      /* (no room for this one: try another shape) */
     const prev = this.lastCol, col = Math.random() < 0.7 ? s.col : PAINTS[(Math.random() * PAINTS.length) | 0];
     const b = y.add(kind, best.X, -s.h - y.up, { col: col === prev ? s.col : col, mark: MARKS[(Math.random() * MARKS.length) | 0], extra: { sky: true, used: false } });
     b.vy = 0.05; this.lastCol = b.col;
-    this.spawned++;
-    this.spawnT = this.spawned < STARTERS ? FIRST : (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) * this.k.every / (1 + 0.2 * (n - 1)) * (this.t >= ROUND - FINALE ? FINALE_EVERY : 1);
+    this.spawnT = (EVERY[0] + Math.random() * (EVERY[1] - EVERY[0])) * this.k.every / (1 + 0.2 * (n - 1)) * (this.t >= ROUND - FINALE ? FINALE_EVERY : 1);
   }
 
   /* a block came to rest */
@@ -331,8 +332,6 @@ class StackItHigh {
     if (this.sparks) this.sparks.step(dt);
     for (const f of this.fx){ f.age += dt; f.X += f.vx * dt; f.Y += f.vy * dt; f.vx *= Math.pow(0.2, dt); }
     this.fx = this.fx.filter(f => f.age < f.life);
-    /* a block that is held by a player who is gone, or any that has strayed out of the world, falls back in */
-    for (const b of this.blocks) if (b.Y > 3 || b.X < -1 || b.X > this.A + 1) b.fade = Math.max(b.fade, 0.999);
   }
 
   /* ---------- the end: the view pulls back to show the whole tower, from the grass up ---------- */
@@ -371,15 +370,10 @@ class StackItHigh {
     this.avatars.drawMitts(c, W, H, this.players);
   }
   _yard(c, H){
-    const y = this.yard, mid = this.A / 2, puff = clamp(y.up / 0.1, 0, 1);
-    /* the tower's place, until something stands there */
-    if (!y.tower().length && !this.out){
-      const k = 0.5 + 0.5 * Math.sin(this.t * 3);
-      c.fillStyle = alpha('sky.sunGlow', 0.35 + 0.3 * k); c.beginPath(); c.ellipse(mid * H, GROUND * H, PAD * H * 0.8, H * 0.03, 0, 0, 6.2832); c.fill();
-    }
+    const y = this.yard, puff = clamp(y.up / 0.1, 0, 1);
     /* where a block that is falling or carried would land: a faint shadow on what is under it */
     for (const b of this.blocks){
-      if (b.fade || (b.state !== 'fall' && b.state !== 'held')) continue;
+      if (b.state !== 'fall' && b.state !== 'held') continue;
       const l = y.land(b), gap = l.bottom - (b.Y + b.h / 2), near = Math.max(0, 1 - gap / 0.7);
       c.fillStyle = alpha('shade.shadow', 0.1 + 0.12 * near);
       c.beginPath(); c.ellipse(b.X * H, l.bottom * H, b.w * H * 0.5 * (0.8 + 0.2 * near), H * 0.01 * (0.6 + near * 0.6), 0, 0, 6.2832); c.fill();
@@ -393,8 +387,10 @@ class StackItHigh {
       if (tip && tip.load.includes(b)){ const x = tip.pivot.X * H, yy = tip.pivot.Y * H; c.translate(x, yy); c.rotate(lean); c.translate(-x, -yy); }
       drawPiece(c, b, H, this.t, null, k); c.restore();
     }
-    /* the clouds that carry the spare blocks */
-    if (puff > 0) for (const s of [-1, 1]) drawPic(c, 'cloud-puffy', (mid + s * (mid + PAD) / 2) * H, (y.floor(0) + 0.075) * H, H * 0.2, { w: H * 0.66, alpha: puff });
+    /* the clouds: one under each tower begun up here, and the bank that carries the loose blocks */
+    const cloud = (X, Y, w, a) => drawPic(c, 'cloud-puffy', X * H, (Y + w * 0.16) * H, w * 0.3 * H, { w: w * H, alpha: a });
+    for (const b of y.built()) if (!b.supports.length && b.Y + b.h / 2 < GROUND - 0.03) cloud(b.X, b.Y + b.h / 2, b.w + 0.25, 1);
+    if (puff > 0) for (let k = 0; k < 4; k++) cloud(this.A * (k + 0.5) / 4, y.floor, 0.66, puff);
     for (const f of fxState.hidden ? [] : this.fx){
       c.globalAlpha = 0.5 * (1 - f.age / f.life); c.fillStyle = color('earth.sand');
       c.beginPath(); c.arc(f.X * H, f.Y * H, H * f.r * (1 + f.age * 2.2), 0, 6.2832); c.fill();
@@ -405,7 +401,7 @@ class StackItHigh {
   /* the new-height marker: a gold badge with the tower's height pops in over its top block (with a burst of gold stars), floats a little and fades */
   _mark(c, H){
     const m = this.mark, b = m && this.blocks.find(q => q.id === m.id);
-    if (!b || b.held != null || b.fade) return;
+    if (!b || b.held != null) return;
     if (!this.sparks) this.sparks = createFx({ scale: H / 1080, seed: 7 });
     const x = (b.X + b.nx) * H, top = (b.Y - b.h / 2) * H, R = H * 0.06;
     if (!m.burst){ m.burst = true; this.sparks.sparkle(x, top - R * 1.6, 'ui.gold', 14); }
@@ -425,7 +421,7 @@ class StackItHigh {
   /* the move card: both arms lifting, for the first few seconds */
   card(){ return this.t < 8 ? 'lift' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */
-  howTo(){ return { move: 'lift', text: 'Build one tall tower!', icon: 'block' }; }
+  howTo(){ return { move: 'lift', text: 'Build a tall tower!', icon: 'block' }; }
   hud(){ return { score: this.score, scoreStyle: 'faces', showLives: false, top: this.peak ? { badges: [{ icon: 'block', value: this.peak }] } : null, words: this.say, moment: this.moment.spec }; }
   /* lifting a block with both arms is how you play; Back on the remote pauses */
   pausable(){ return false; }
@@ -443,7 +439,7 @@ class StackItHigh {
     for (let i = 0; i < this.players; i++) if (this.score[i] > 0 || pose.players[i].present) played++;
     return played < 2 ? null : -1;
   }
-  /* the team's number is the tallest the tower stood, toppled since or not */
+  /* the team's number is the tallest any tower stood, toppled since or not */
   summary(){ return this.peak >= 2 ? `Your tower was ${this.peak} blocks tall!` : null; }
   value(){ return this.peak; }
   teamTotal(){ return this.peak; }
@@ -472,9 +468,9 @@ function shapePath(c, kind, wp, hp, hole){
 }
 const MARK_ALIAS = { star: 'stars', dot: 'dots', heart: 'stars' };
 /* a painted block: its colour, a white pattern, then soft light over both: lit from the top left, a darker rim and foot, and a shine along the top. Used by the game and the cover. */
-export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dots', { glow = null, alphaK = 1 } = {}){
+export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dots', { glow = null } = {}){
   const s = SHAPES[kind];
-  c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha *= alphaK;
+  c.save(); c.translate(x, y); c.rotate(rot);
   const path = () => { shapePath(c, kind, wp, hp, s.hole); };
   if (glow){ c.save(); c.shadowColor = glow; c.shadowBlur = hp * 0.35 + 18; path(); c.fillStyle = glow; c.fill('evenodd'); c.restore(); }
   path(); c.fillStyle = color(col); c.fill('evenodd');
@@ -514,7 +510,7 @@ export function drawBlock(c, x, y, kind, wp, hp, rot, col, mark = 'dots', { glow
 }
 /* one block of the yard, with the sway, the wobble and the glow of whoever is carrying it or is about to */
 function drawPiece(c, b, H, t, holder, near = 0){
-  const x = (b.X + b.nx) * H, y = b.Y * H, a = b.fade ? Math.max(0, 1 - b.fade) : 1;
+  const x = (b.X + b.nx) * H, y = b.Y * H;
   const rot = b.ang + b.wob * 0.9 + (b.spinAng || 0) + (b.state === 'slide' ? b.dir * Math.min(0.3, b.spin * 0.4) : 0);
   /* the corner it turns about is its bottom: tilt there, not at the middle */
   const bx = x, by = y + b.h * H / 2;
@@ -529,7 +525,7 @@ function drawPiece(c, b, H, t, holder, near = 0){
     c.save(); c.globalAlpha = 0.25 + 0.5 * p; c.strokeStyle = col; c.lineWidth = Math.max(3, H * 0.006);
     c.beginPath(); c.roundRect(x - b.w * H / 2 - H * 0.012, y - b.h * H / 2 - H * 0.012, b.w * H + H * 0.024, b.h * H + H * 0.024, H * 0.02); c.stroke(); c.restore();
   }
-  drawBlock(c, x, y, b.kind, b.w * H, b.h * H, 0, b.col, b.mark, { glow, alphaK: a });
+  drawBlock(c, x, y, b.kind, b.w * H, b.h * H, 0, b.col, b.mark, { glow });
   c.restore();
 }
-export { topH, liftAt, FADE_SECS };
+export { topH, liftAt };

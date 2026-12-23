@@ -304,20 +304,17 @@ function coverAt(c, W, H, run, a){
 }
 
 /* ---------- the drawing ---------- */
-/* The WORLD, blurred and veiled (what the shell draws instead of the game while the veil is up). env.backdrop: an image or canvas of the live game, or null; env.sway: a small slow drift
-   for a world that does not move by itself. The floor shade under the avatars comes with it. */
+/* The WORLD, blurred and veiled (what the shell draws instead of the game while the veil is up). env.backdrop: an image or canvas of the live game, or null. It stays exactly
+   where the game has it, so on GO only the blur clears (the owner, 2026-12-23: "why do we zoom out slightly? I'd rather games just start on the beginning screen"). The floor shade under the avatars comes with it. */
 export function drawStartWorld(c, W, H, run, env = {}){
   const t = run.t, ve = run.veil, k = frameOf(W, H), light = !!env.light;
   /* (0194) the Orlis backdrop, while it fades into the world: over the blurred world when there is one; with none it stays plain until GO (0117) */
   const coverA = run.cover ? (env.backdrop ? run.coverAlpha : run.coverHold) : 0;
   if (run.cover && coverA >= 1){ coverAt(c, W, H, run, 1); if (run.cover.backdrop) return; }
   if (env.backdrop){
-    const bl = START.blurPx * (W / DESIGN_W) * ve, sw = env.sway || 0;
-    c.save();
-    if ('filter' in c && bl > 0.1) c.filter = `blur(${bl.toFixed(2)}px)`;
-    c.translate(W / 2 + Math.sin(t * 0.5) * W * 0.004 * sw, H / 2 + Math.cos(t * 0.4) * H * 0.004 * sw);
-    const z = 1 + 0.06 * ve + 0.01 * sw * (0.5 + 0.5 * Math.sin(t * 0.3));
-    c.scale(z, z); c.drawImage(env.backdrop, -W / 2, -H / 2, W, H); c.restore();
+    const bl = START.blurPx * (W / DESIGN_W) * ve;
+    c.drawImage(env.backdrop, 0, 0, W, H);                   /* (under the blurred copy, whose edges fade to nothing) */
+    if ('filter' in c && bl > 0.1){ c.save(); c.filter = `blur(${bl.toFixed(2)}px)`; c.drawImage(env.backdrop, 0, 0, W, H); c.restore(); }
   } else if (!run.cover){ c.fillStyle = pal('night.shade'); c.fillRect(0, 0, W, H); }
   if (light){
     /* (0194) behind How to play and Ready, Set, GO!: a light wash, so the world reads as the game, softly, and the lettering's ink edge stands out */

@@ -370,3 +370,13 @@ test('how many play is next to the name on How to play (0200: one screen, not a 
   assert.equal(playersLine({ name: 'A story', passive: true }), '');
   assert.match(main, /players: playersLine\(game, \{ cap: pose\.cap \}\)/);
 });
+
+test('the world behind How to play stands exactly where the game has it: on GO only the blur clears, nothing zooms or drifts', () => {
+  const calls = [], c = new Proxy({ filter: 'none' }, { get: (o, k) => k in o ? o[k] : (...a) => { calls.push([k, ...a]); return { addColorStop(){} }; }, set: (o, k, v) => { o[k] = v; return true; } });
+  const world = {};
+  for (const [t, veil] of [[0, 1], [3, 1], [6, 0.5], [7, 0.01]]) drawStartWorld(c, 1920, 1080, { t, veil, cover: null }, { backdrop: world, light: true });
+  const drawn = calls.filter(q => q[0] === 'drawImage');
+  assert.ok(drawn.length >= 4);
+  for (const q of drawn) assert.deepEqual(q.slice(1), [world, 0, 0, 1920, 1080]);
+  assert.ok(!calls.some(q => ['scale', 'translate', 'transform', 'setTransform'].includes(q[0])));
+});
