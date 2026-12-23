@@ -8,6 +8,6 @@ export const BUILT_IN_GAMES = [
   ['last-known-position', 'Last Known Position'], ['tiny-dash', 'Tiny Dash'], ['ninja-course', 'Ninja Course'], ['glow-beats', 'Glow Beats'],
   ['paint-plane', 'Paint Plane'], ['mirror-me', 'Mirror Me'], ['move-train', 'Move Train'], ['lost-alien-ship', 'Lost Alien Ship'],
   ['pips-way-home', "Pip's Way Home"], ['tumble-town', 'Tumble Town'], ['snowman-rescue', 'Snowman Rescue'],
-  ['hedgehog-hollow', 'Bop the Bears'], ['garden-grow', 'Garden Grow'], ['cubo-board', "Cubo's Board Game"]
+  ['hedgehog-hollow', 'Bop the Bears'], ['garden-grow', 'Garden Grow'], ['cubo-board', "Cubo's Board Game"], ['sandcastle-guard', 'Sandcastle Guard']
 ];
 export const builtIn = (id) => { const g = BUILT_IN_GAMES.find(x => x[0] === id); return g ? { id: g[0], name: g[1] } : null; };

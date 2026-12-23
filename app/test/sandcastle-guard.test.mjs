@@ -20,8 +20,8 @@ const dig = (g, i = 0) => { stand(i, { low: true }); run(g, 0.3); stand(i, { up:
 const seat = (g, kind, to) => { const c = g.spawn(kind, to); Object.assign(c, { x: to.x, y: g.edgeOf(to), mood: 'sit', age: 0 }); return c; };
 const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : f, set: () => true, apply: () => p }); return p; };
 
-test('it is a LABS test game in the Summer theme with no clock, a breather after every wave', () => {
-  assert.ok(LABS.some(g => g.id === 'sandcastle-guard') && !GAMES.some(g => g.id === 'sandcastle-guard'));
+test('it is a Home game (left LABS 2026-12-23, 0222) in the Summer theme with no clock, a breather after every wave', () => {
+  assert.ok(!LABS.some(g => g.id === 'sandcastle-guard') && GAMES.some(g => g.id === 'sandcastle-guard'));
   assert.equal(game.theme, 'summer'); assert.equal(game.endless, true); assert.ok(WAVE.rush < WAVE.secs - 10);
   const h = start(0).hud(); assert.equal(h.hideClock, true); assert.equal(h.top.badges[0].value, 1, 'the wave instead');
 });

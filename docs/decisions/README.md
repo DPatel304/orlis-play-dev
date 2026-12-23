@@ -239,3 +239,4 @@ Date: YYYY-MM-DD
 | 0219 | Sandcastle Guard's turrets have ten levels, and the main castle is always at the level of the lowest one (replaces rules 4 and 5 of 0218) | Accepted |
 | 0220 | Another side of a piece comes from a 3D model of it that matches the painting, turned and made 2D again, in every game (adds to 0153 and 0158) | Accepted |
 | 0221 | Ninja Course is fuller to run through (treehouses, bells, birds, leaves, a crowd) and a full run is about 40% faster; same zoom (builds 0213, amends 0127) | Accepted |
+| 0222 | Sandcastle Guard leaves LABS for Home | Accepted |
