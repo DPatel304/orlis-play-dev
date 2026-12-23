@@ -145,7 +145,7 @@ export function countState(plan, c){
 /* The times of the stage's moments, seconds after it began. */
 export function timesOf(plan){
   const countStart = T.rise;
-  const countEnd = countStart + (plan.kind === 'players' ? T.countLast : T.countSingle);
+  const countEnd = countStart + (!plan.numbers ? 0 : plan.kind === 'players' ? T.countLast : T.countSingle);      /* (no number to show: no wait, and no sound of counting) */
   const reveal = countEnd + T.gap, lettering = reveal + T.lettersAt, buttons = lettering + T.buttonsAfter;
   return { countStart, countEnd, reveal, crown: reveal + T.crownAt + T.crownFall, lettering, buttons, buttonsDone: buttons + T.buttonsFade, end: buttons + T.buttonsFade + T.tail };
 }
@@ -191,7 +191,7 @@ export class ResultsStage {
       }
     }
     /* a "ding" as each number stops (higher for each, the leader's last and bigger) */
-    if (t >= T_.countStart){
+    if (plan.numbers && t >= T_.countStart){
       const cs = countState(plan, t - T_.countStart), ranks = [...new Set(cs.ends)].sort((a, b) => a - b);
       cs.ends.forEach((e, i) => {
         if (t - T_.countStart >= e && !this.ringed.has(e)){

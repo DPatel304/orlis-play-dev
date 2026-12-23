@@ -247,6 +247,12 @@ test('the sounds: a whoosh, a drumroll through the count (faster with two left),
   assert.ok(team.includes('cheer') && !team.includes('winnerFanfare') && !team.includes('crownLand'));
   const solo = run(planFrom({ kids: [kid(0, 'A', 12)], total: 12 })).map(l => l[0]);
   assert.ok(solo.includes('cheer') && !solo.includes('winnerFanfare'));
+  /* nothing to count (a team or a child on 0, a story): no counting sound, and no wait for it (the owner, 2026-12-23) */
+  for (const none of [planFrom({ kids: three.map(k => ({ ...k, value: null })), total: 0, team: true }), planFrom({ kids: [kid(0, 'A', 0)] }), planFrom({ kids: three, total: 5, story: true })]){
+    const heard = run(none).map(l => l[0]);
+    assert.ok(!heard.includes('drumHit') && !heard.includes('countDing') && heard.includes('cheer'), heard.join());
+    assert.ok(timesOf(none).lettering < 2.5, 'the words come at once');
+  }
   /* every sound it asks for exists in the synthesiser, with no file and no dependency */
   const snd = read('audio/sound.js');
   for (const f of ['drumHit', 'countDing', 'cymbal', 'crownLand', 'winnerFanfare', 'cheer']) assert.ok(new RegExp(`\\b${f}\\(`).test(snd), f + ' is synthesised in sound.js');
