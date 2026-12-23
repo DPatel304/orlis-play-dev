@@ -60,7 +60,7 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 .launchveil.bootveil{ animation:none; }
 
 /* ---------- going into a game and back (decision 0117; ui/launch.js) ----------
-   One plain branded screen, the Orlis backdrop (ui/backdrop.js), fades in over whatever is on screen and away to whatever comes next: the standard page crossfade (--t-page), opacity only.
+   The Orlis backdrop (ui/backdrop.js) with the game's name (0228) fades in over whatever is on screen and away to whatever comes next: the standard page crossfade (--t-page), opacity only.
    Under it, while it fades in or out, a snapshot of the screen it is leaving (.zc-under). No zoom, no veil, no shrink. */
 .zoomveil{ position:fixed; inset:0; z-index:30; overflow:hidden; pointer-events:auto; background:transparent; }
 .zoomveil.away{ opacity:0; pointer-events:none; transition:opacity var(--t-page) ease-out; }

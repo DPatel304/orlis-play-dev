@@ -37,7 +37,7 @@ import { OVERLAY_MS as FADE_MS } from './transition.js';
 /* a saved game, played now: the standard way in (0117: the Orlis backdrop fades in), then the shell takes it like any game */
 export function playMade(c, onPlay){
   const g = madeGame(c);
-  try { launch.begin(); } catch {}
+  try { launch.begin({ g }); } catch {}
   onPlay(g);
 }
 

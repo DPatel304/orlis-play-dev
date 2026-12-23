@@ -1,19 +1,17 @@
-/* Going into a game, and coming back out (decision 0117, which replaces 0095's tile zoom, cover and shrink; owner, 2026-12-07: "more generic and standard").
+/* Going into a game, and coming back out: straight fades, with no screen of its own in between (decision 0228, which amends 0117; the owner, 2026-12-23, picked "Straight fades").
 
-   The way in, for every game (built-in, LABS, sandboxed, downloaded, made in Create) and from every screen (Home, Create, a store preview, the results stage on Play again, the line-up, the
-   phones' join card): whatever is on screen fades (the standard page crossfade, ui/transition.js PAGE_S) to ONE plain branded screen, the Orlis backdrop (ui/backdrop.js: a soft Orlis wash
-   and the logo). The Orlis launch sting strikes as it lands. It is the loading screen: it stays, unmoving, until the camera is ready. Then the shell paints the same picture on the game's
-   canvas, and How to play and Ready... Set... GO! happen on it (games/round-start.js); after GO it fades into the game. No game is previewed (no cover, no blurred world), so nothing "flips".
-   The way out (Home, Back to Create): the game fades to the same backdrop, it holds a moment, and it fades to the next screen. The Orlis signature (the cubes' hops) is for power-on only (ui/boot.js).
+   The way in, for every game (built-in, LABS, sandboxed, downloaded, made in Create) and from every screen: whatever is on screen fades (the standard page crossfade, ui/transition.js PAGE_S)
+   to How to play's own ground, a soft Orlis wash (ui/backdrop.js) with the game's name and how many play on it. The Orlis launch sting strikes as it lands. It is the loading screen: it stays,
+   unmoving, until the camera is ready. Then the shell paints the same picture on the game's canvas, Cubo comes in, and the wash fades into the game's own world (games/round-start.js).
+   Play again and the way out (Home, Back to Create): the screen as it was fades straight into the next one, built beneath it. The Orlis signature (the cubes' hops) is for power-on only (ui/boot.js).
 
-     launch.begin({ under, sting, hold })  the fade in, at once. under: a snapshot to fade from when the screen is about to be cleared; sting: play the launch sting (not on Play again)
+     launch.begin({ g, under, sting })  the fade in, at once. g: the game (its name is on it). under: a snapshot to fade from when the screen is about to be cleared; sting: play the launch sting
      launch.landed()      a promise: the backdrop is in AND painted (two animation frames after). main.js starts the camera only after it (0089).
-     launch.held()        a promise: it has been held its least time after landing
      launch.takeCover()   the picture for the shell to paint (always one, launch or not)
      launch.drop()        the shell has painted it: the page's copy goes (once its own fade is over)
-     launch.release(now)  the backdrop goes (the standard fade, or at once): for a screen that is not a round's start (the line-up, the phones' join card)
+     launch.release(now)  what is up goes (the standard fade, or at once): for a screen that is not a round's start (the line-up, the phones' join card)
      launch.snapshot()    the screen as it is now (to fade from)
-     launch.leave({ snap })   the way out: snap fades to the backdrop, it holds, it fades to the screen built beneath it
+     launch.cover(snap), launch.reveal()   hold that snapshot over everything while the next screen is built, then fade it away
      launch.seek(T)       (stills and tests) stop the clock and put the fade at T seconds after its landing (negative: before it)
 
    Only opacity moves, by the browser's own animation engine (the Web Animations API), so a blocked main thread cannot stop it. The clock (0089, kept): the sting is started from the launch's
@@ -27,6 +25,9 @@ import { calmerMotion } from './motion.js';
 import { orlisBackdrop } from './backdrop.js';
 import { PAGE_S, PAGE_MS } from './transition.js';
 import { lerp } from '../math.js';
+import { pose } from '../tracking/pose.js';
+import { playersLine } from './home-model.js';
+import { drawTitle } from '../games/round-start.js';
 
 export const STING = 'orlis-launch-sting';
 /* the power-on signature's seconds: from its start to the landing, the cubes' three hops before it (holdAfter only counts frames for Signature.painted) */
@@ -132,10 +133,9 @@ export class Signature {
 
 
 
-/* ======================= the way into a game and back out: one fade through the Orlis backdrop (decision 0117) ======================= */
-/* seconds: every fade to and from the backdrop is the standard page crossfade (ui/transition.js PAGE_S); the least the backdrop is held after a launch's fade (so it reads as a beat,
-   however quick the camera), and after Play again's; and how long it is held on the way out before the next screen fades in */
-export const FADE = { secs: PAGE_S, hold: 0.8, holdAgain: 0.25, holdOut: 0.15 };
+/* ======================= the way into a game and back out (decisions 0117, 0228) ======================= */
+/* seconds: every fade is the standard page crossfade (ui/transition.js PAGE_S) */
+export const FADE = { secs: PAGE_S };
 
 const div = (cls, tag = 'div') => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 const canAnimate = (e) => !!e && typeof e.animate === 'function';
@@ -168,25 +168,26 @@ export class ZoomClock {
 const drop = (e) => { try { if (e && typeof e.remove === 'function') e.remove(); } catch { /* (gone already) */ } };
 
 export const launch = {
-  el: null, at: 0, clock: null, run: null, ready: null, heldP: null, fallback: null, back: null, pic: null, anims: [], lead: FADE.secs, art: null, pending: null,
+  el: null, at: 0, clock: null, run: null, ready: null, fallback: null, back: null, pic: null, anims: [], lead: FADE.secs, art: null, pending: null,
 
   /* the sting has played for this launch */
   get played(){ return !!(this.clock && this.clock.stung); },
-  /* the least wall time of a launch with no stutter: the fade and the hold after it (for the stills' tools) */
-  get minMs(){ return (this.lead + FADE.hold) * 1000; },
+  /* the least wall time of a launch with no stutter: the fade (for the stills' tools) */
+  get minMs(){ return this.lead * 1000; },
 
   /* The way in, for every game and from every screen: the Orlis backdrop fades in over whatever is on screen (PAGE_S). under: a snapshot of the screen to fade from (launch.snapshot()), for a
      screen that is about to be cleared (the results stage on Play again, the line-up, the phones' join card); from Home nothing is needed, Home stays where it is under the fade.
-     sting: the Orlis launch sting strikes as the backdrop lands (a pick from Home, from Create, from a store preview; not Play again). hold: the least time it stays after landing.
-     (g, from and url are accepted and ignored: no game is previewed any more, 0117.) The game's name and how many play are on How to play, not here (0200: one screen, not two). */
-  begin({ under = null, sting = true, hold = FADE.hold } = {}){
-    this.release(true); this.dropBack();
+     sting: the Orlis launch sting strikes as the backdrop lands (a pick from Home, from Create, from a store preview).
+     g: the game. Its name and how many play are on the picture from the first moment, exactly where How to play has them, so loading and How to play are one screen (0228). */
+  begin({ g = null, under = null, sting = true } = {}){
+    this.release(true);
     const { W, H } = screenSize();
     const size = pictureSize(W, H);
     const root = div('zoomveil'), pic = this.pic = div('zc-pic');
     const art = this.art = orlisBackdrop(size);
     if (art){ const cv = div('zc-art', 'canvas'); cv.width = art.width; cv.height = art.height; try { cv.getContext('2d').drawImage(art, 0, 0); } catch { /* (no canvas in the tests' little DOM) */ } pic.appendChild(cv); }
     else pic.classList.add('zc-plain');
+    if (g){ const cv = div('zc-art', 'canvas'); cv.width = W; cv.height = H; try { drawTitle(cv.getContext('2d'), W, H, g.name, playersLine(g, { cap: pose.cap })); } catch { /* (no canvas in the tests' little DOM) */ } pic.appendChild(cv); }
     if (under){ under.classList.add('zc-under'); root.appendChild(under); }
     root.appendChild(pic);
     document.body.appendChild(root);
@@ -199,12 +200,9 @@ export const launch = {
     let done; const ready = new Promise((r) => { done = r; });
     const run = this.run = { on: true, done };
     this.ready = ready;
-    let heldDone; this.heldP = new Promise((r) => { heldDone = r; });
     const finish = () => {
       run.on = false; if (this.fallback){ clearInterval(this.fallback); this.fallback = null; }
       if (under) drop(under);                                   /* (what it faded from is covered now) */
-      const left = Math.max(0, hold - this.clock.T);
-      setTimeout(() => heldDone(true), left * 1000);
       run.done(true);
     };
     if (typeof requestAnimationFrame === 'function'){
@@ -225,9 +223,6 @@ export const launch = {
 
   /* resolves once the backdrop is in and painted; at once when there is none */
   landed(){ return this.el && this.ready ? this.ready : Promise.resolve(true); },
-  /* resolves once the backdrop has been there for its least time after landing; at once when there is none */
-  held(){ return this.el && this.heldP ? this.heldP : Promise.resolve(true); },
-
   /* The shell takes the picture over (the background of How to play and Ready... Set... GO!, drawn on the game's canvas): the backdrop itself (no blur, no title: it is already plain). Always
      a picture, launch or not, so every round starts on the same screen. The page's copy stays up until the shell has painted it AND its own fade is over (drop()). */
   takeCover(){
@@ -247,6 +242,7 @@ export const launch = {
 
   /* the backdrop goes: the standard fade (a screen that is not a round's start comes up: the line-up, the phones' join card), or at once */
   release(now = false){
+    if (now) this.dropBack(); else this.reveal();
     const el = this.el; if (!el) return;
     this.el = null; this.pic = null; this.pending = null;
     if (this.fallback){ clearInterval(this.fallback); this.fallback = null; }
@@ -273,32 +269,23 @@ export const launch = {
     } catch { return null; }
   },
 
-  /* The way out of a game (Home, Back to Create; from the results stage, the pause card, "Still there?"): the snapshot of the game fades to the Orlis backdrop (PAGE_S), the backdrop holds a
-     moment, then fades away to the next screen, which was built beneath it (PAGE_S). The same for every game; no zoom, no shrink, no sound. Resolves when it is over. */
-  leave({ snap = null } = {}){
-    this.release(true); this.dropBack();
-    const { W, H } = screenSize();
-    const root = this.back = div('zoomveil back'), pic = div('zc-pic');
-    root.style.pointerEvents = 'none';
-    const art = orlisBackdrop(pictureSize(W, H));
-    if (art){ const cv = div('zc-art', 'canvas'); cv.width = art.width; cv.height = art.height; try { cv.getContext('2d').drawImage(art, 0, 0); } catch { /* (tests) */ } pic.appendChild(cv); }
-    else pic.classList.add('zc-plain');
-    if (snap){ snap.classList.add('zc-under'); root.appendChild(snap); }
-    root.appendChild(pic);
+  /* Straight from one screen to the next (0228): cover() holds a snapshot over everything while the next screen is built beneath it, and reveal() fades it away (PAGE_S). The way out of
+     every game (Home, Back to Create) and Play again. No zoom, no sound. reveal() resolves when it is over. */
+  cover(snap){
+    this.release(true);
+    if (!snap) return;
+    const root = this.back = div('zoomveil back');
+    snap.classList.add('zc-under'); root.appendChild(snap);
     document.body.appendChild(root);
-    const ms = PAGE_MS, hold = FADE.holdOut * 1000, total = ms * 2 + hold;
-    const anims = this.anims = [];
-    const add = (e, kf, o) => { if (!canAnimate(e)) return null; try { const a = e.animate(kf, { fill: 'both', ...o }); anims.push(a); return a; } catch { return null; } };
-    add(pic, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
-    if (snap) add(snap, [{ opacity: 1 }, { opacity: 1, offset: ms / total }, { opacity: 0, offset: Math.min(1, (ms + 1) / total) }, { opacity: 0 }], { duration: total, easing: 'linear' });
-    add(root, [{ opacity: 1 }, { opacity: 1, offset: (ms + hold) / total }, { opacity: 0 }], { duration: total, easing: 'ease-out' });
-    return new Promise((resolve) => {
-      let over = false;
-      const end = () => { if (over) return; over = true; if (this.back === root) this.back = null; drop(root); this.anims = []; resolve(true); };
-      setTimeout(end, total + 60);
-    });
   },
-  dropBack(){ const b = this.back; this.back = null; if (b){ for (const a of this.anims) { try { a.cancel(); } catch { /* (gone) */ } } this.anims = []; drop(b); } },
+  reveal(){
+    const root = this.back; if (!root) return Promise.resolve(true);
+    this.back = null;
+    void root.offsetWidth;                                    /* (its first look is settled, so the fade has something to start from) */
+    root.classList.add('away');
+    return new Promise((resolve) => { setTimeout(() => { drop(root); resolve(true); }, PAGE_MS + 80); });
+  },
+  dropBack(){ drop(this.back); this.back = null; },
 
   /* for stills and tests: stop the clock and put the fade at T seconds after its landing (negative: before it) */
   seek(T){

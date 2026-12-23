@@ -63,7 +63,7 @@ test('a one-shot (the sting) plays through the song player at the app\'s volume 
 function manualFrames(){
   const q = []; const was = globalThis.requestAnimationFrame;
   globalThis.requestAnimationFrame = (f) => { q.push(f); return q.length; };
-  let now = 1000;
+  let now = performance.now();      /* (begin() reads the real clock for its first frame) */
   return { frame(ms){ now += ms; const f = q.shift(); if (f) f(now); return !!f; }, pending: () => q.length, restore(){ globalThis.requestAnimationFrame = was; } };
 }
 const quiet = () => { const real = { shot: songPlayer.shot, prep: songPlayer.prepareShot }; songPlayer.shot = () => true; songPlayer.prepareShot = () => {}; return () => { songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; }; };
@@ -75,7 +75,7 @@ test('begin (0117): the sting is started by the launch clock a hair before the b
   songPlayer.shot = (id) => { calls.push(id); return true; }; songPlayer.prepareShot = () => {};
   try {
     launch.begin();
-    while (launch.clock.T < -(STING_STRIKE + 0.05) - 0.04) raf.frame(16);
+    while (launch.clock.T < -(STING_STRIKE + 0.05) - 0.03) raf.frame(16);
     assert.deepEqual(calls, [], 'not yet: the clock has not reached the strike');
     raf.frame(16); raf.frame(16);
     assert.deepEqual(calls, [STING], 'once, just before the landing');
@@ -88,10 +88,10 @@ test('begin (0117): the sting is started by the launch clock a hair before the b
     const src = read('ui/launch.js'), home = read('ui/home.js'), main = read('main.js');
     assert.ok(!/\.shot\((STING|'orlis-launch-sting')/.test(home + main), 'only launch.js plays the sting');
     assert.equal([...stripComments(src).matchAll(/songPlayer\.shot\(/g)].length, 2, 'two places: the launch clock and the power-on signature clock');
-    const leave = stripComments(src.slice(src.indexOf('  leave({ snap'), src.indexOf('  dropBack(){')));
+    const leave = stripComments(src.slice(src.indexOf('  cover(snap){'), src.indexOf('  dropBack(){')));
     assert.ok(!/shot\(|ZoomClock|STING/.test(leave), 'the way out plays no sound');
-    assert.match(main, /launch\.begin\(\{ sting: false, hold: FADE\.holdAgain \}\)/, 'Play again: the quiet begin');
-    assert.match(main, /launch\.begin\(\{ under: launch\.snapshot\(\), sting: false, hold: 0 \}\)/, 'a round from a screen that is not the backdrop: the quiet begin, over a copy of that screen');
+    assert.match(main, /if \(playAgain\) launch\.cover\(launch\.snapshot\(\)\);/, 'Play again: no backdrop and no sting, straight from the end into the new round (0228)');
+    assert.match(main, /launch\.begin\(\{ g: game, under: launch\.snapshot\(\), sting: false \}\)/, 'a round from a screen that is not the backdrop: the quiet begin, over a copy of that screen');
   } finally { songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; raf.restore(); launch.release(true); }
 });
 
@@ -123,34 +123,21 @@ test('landed() (0089 kept): the camera may start only after the backdrop is in A
     assert.equal(raf.pending(), 0, 'and no more JS animation frames are asked for');
     assert.equal(launch.el.classList.contains('zoomveil'), true);
     launch.release(true);
-    await launch.landed(); await launch.held();            /* none: nothing to wait for */
+    await launch.landed();                                 /* none: nothing to wait for */
   } finally { back(); raf.restore(); launch.release(true); }
 });
 
-test('the backdrop is held at least its hold after landing, however quick the camera: held() waits for it (FADE.hold for a launch, less for Play again)', async () => {
-  const raf = manualFrames(), back = quiet(), real = globalThis.setTimeout, delays = [];
-  globalThis.setTimeout = (fn, ms, ...a) => { delays.push(ms); return real(fn, 0, ...a); };
-  try {
-    launch.begin();
-    while (!launch.clock.painted) raf.frame(16);
-    await launch.landed(); await launch.held();
-    assert.ok(delays.some(d => d > FADE.hold * 1000 - 120 && d <= FADE.hold * 1000 + 1), 'a wait of about the hold was made: ' + delays.join(','));
-    assert.ok(FADE.hold >= 0.5 && FADE.hold <= 1.2 && FADE.holdAgain < FADE.hold);
-  } finally { globalThis.setTimeout = real; back(); raf.restore(); launch.release(true); }
-});
-
-test('the order of a launch in main.js: launch.begin (from Home, All games or Create), then launch.landed(), then the camera (inside start()), then the least hold, then the round; the phones wait too', () => {
+test('the order of a launch in main.js: launch.begin (from Home, All games or Create), then launch.landed(), then the camera (inside start()), then the round; the phones wait too', () => {
   const main = read('main.js');
-  /* (0200: the name and players are on How to play, not on the backdrop) */
-  for (const f of ['ui/home.js', 'ui/all-games.js']) assert.match(read(f), /launch\.begin\(\)/, f + ' begins the standard way in');
-  assert.match(read('ui/create-page.js'), /launch\.begin\(\)/, 'ui/create-page.js begins the standard way in, with nothing of the game');
+  for (const f of ['ui/home.js', 'ui/all-games.js']) assert.match(read(f), /launch\.begin\(\{ g \}\)/, f + ' begins the standard way in');
+  assert.match(read('ui/create-page.js'), /launch\.begin\(\{ g \}\)/, 'ui/create-page.js begins the standard way in');
   const toGame = main.slice(main.indexOf('function toGame(g){'), main.indexOf("/* Who's who, once a session"));
   const wakes = [...toGame.matchAll(/pose\.wake\(\)|go\('starting'/g)].map(m => m.index);
   const startFn = toGame.indexOf('const start = () => {'), firstWake = Math.min(...wakes);
   assert.ok(firstWake > startFn && startFn > 0, 'the camera is woken only inside start()');
   assert.ok(/launch\.landed\(\)\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) start\(\); \}\)/.test(toGame), 'and start() runs only after launch.landed()');
   assert.ok(!/preparePads|stopPads/.test(toGame.slice(0, toGame.indexOf('const prepare'))), 'the phones session waits too');
-  assert.match(toGame, /Promise\.all\(\[launch\.held\(\), loaded\]\)\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) lineUpThenPlay\(\); \}/, 'the round only starts after the backdrop has been held (and the game\'s code has come)');
+  assert.match(toGame, /loaded\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) lineUpThenPlay\(\); \}/, 'the round only starts once the game\'s code has come');
 });
 
 test('begin (0117): one plain picture, the Orlis backdrop, fading in by opacity alone over whatever is on screen; no zoom, no clip, no veil, no game picture; Home is left as it is', () => {
@@ -158,7 +145,7 @@ test('begin (0117): one plain picture, the Orlis backdrop, fading in by opacity 
   document.createElement = (tag) => { const e = was.call(document, tag); e.animate = (kf, o) => { anims.push({ e, kf, o }); return { cancel(){}, pause(){}, currentTime: 0 }; }; return e; };
   const back = quiet();
   try {
-    launch.begin({ g: { id: 'pop-party', name: 'Pop Party' }, from: document.createElement('div'), url: 'data:x' });   /* (a caller's old arguments are ignored) */
+    launch.begin({ g: { id: 'pop-party', name: 'Pop Party' } });
     const el = launch.el;
     assert.ok(el && el.classList.contains('zoomveil'));
     assert.ok(!el.querySelector('.zc-in, .zveil, .zc-face, .zc-title, .lscene, .lcard, .spinner'), 'no zoom frame, no veil, no tile face, no title, no logo scene, no card');
@@ -201,19 +188,23 @@ test('Orlis\'s own transitions ignore the operating system\'s reduced-motion set
   } finally { setCalmerMotion(was); media(); back(); launch.release(true); }
 });
 
-test('the way out (0117): the game fades to the backdrop, holds, and fades to the next screen; no sound, it finishes by itself and leaves nothing behind; every way out of every game uses it', async () => {
+test('the way out and Play again (0228): the screen as it was stays over the next one while it is built, then fades straight into it; no sound, it finishes by itself and leaves nothing behind; every way out of every game uses it', async () => {
   const back = quiet();
   try {
     const snap = document.createElement('div'); snap.className = 'zc-snap';
-    const done = launch.leave({ snap });
-    assert.ok(launch.back && launch.back.classList.contains('back'));
-    assert.ok(launch.back.querySelector('.zc-snap'), 'it fades from the screen as it was');
+    launch.cover(snap);
+    const root = launch.back;
+    assert.ok(root.querySelector('.zc-snap') && !root.querySelector('.zc-pic'), 'the screen as it was, and no backdrop between');
+    assert.ok(!root.classList.contains('away'), 'it stays until the next screen is there');
+    const done = launch.reveal();
+    assert.ok(root.classList.contains('away'), 'then fades');
     assert.equal(await Promise.race([done, new Promise(r => setTimeout(() => r('late'), 2000))]), true, 'it ends by itself');
     assert.equal(launch.back, null); assert.equal(document.querySelectorAll('.zoomveil').length, 0, 'nothing left on the page');
+    launch.cover(document.createElement('div')); launch.release(true); assert.equal(document.querySelectorAll('.zoomveil').length, 0, 'going somewhere else instead takes it away at once');
     assert.ok(!('shrink' in launch), 'no shrink any more');
     const main = read('main.js');
     const fn = main.slice(main.indexOf('function leaveGame(to){'), main.indexOf('/* The menus are quiet'));
-    assert.ok(fn.indexOf('launch.snapshot()') < fn.indexOf('to();') && fn.indexOf('to();') < fn.indexOf('launch.leave('), 'the screen is copied before the next is built, and faded after');
+    assert.ok(fn.indexOf('launch.snapshot()') < fn.indexOf('to();') && fn.indexOf('to();') < fn.indexOf('launch.cover('), 'the screen is copied before the next is built, and faded after');
     assert.match(fn, /function toHomeFromGame\(\)\{ leaveGame\(/);
     assert.match(fn, /if \(back\) leaveGame\(back\)/, 'a game made in Create goes back to Create the same way');
     assert.match(main, /const back = exitGame, backLabel/, 'the results stage');

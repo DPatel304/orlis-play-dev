@@ -60,7 +60,7 @@ the line here points there. Keep this page short: one line each, no stories.
 
 **Feel**
 - The picture moving as play begins: "why do we zoom out slightly? I'd rather games just start on the beginning screen" (Apple Catch, 2026-12-23). And a move card in play that repeats How to play: "this game doesn't need any move cards within the game, because the loading screen explains it".
-- Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
+- Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`. No logo screen between screens: he picked straight fades (2026-12-23, 0228).
 - A game drawn in its own style: "should we redraw paint plane to be more in line with the rest of the games?", "I think cubo should replace the pencils honestly, so its consistent" (Paint Plane, 2026-12-22). The children are their Cubos in every game, on the same painted look.
 - Zooming in to fix an empty picture: "instead of zooming in, I want to eventually fill up the level a bit more and speed up the running speed" (Ninja Course, 2026-12-22, 0213).
 
