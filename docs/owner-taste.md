@@ -62,6 +62,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Stars to collect as the way to build, and flags to count as the way to lose (Sandcastle Guard, 2026-12-22). What you do with your body builds it, and what you built is what gets attacked.
 - Bubbles that are too big, and reach rings that stay on: "I want bullets to be smaller", "Show a ring only when a turret grows" (Sandcastle Guard, 2026-12-22).
 - Enemies that only pass by from the side: "I'm picturing the 'towers' at the bottom of the screen and enemies coming in from the top ... so we can see enemies approaching from afar, then it feels like enemies are approaching towards you" (Sandcastle Guard's look, 2026-12-22). In a defending game, use depth: far and small at the top, near and big at the bottom.
+- A marked place to build, and blocks that vanish: "we don't need a 'center' area, this is more open ended", "blocks should never disappear" (Stack It High, 2026-12-23, 0224). A sound of counting with nothing to see is "weird".
 
 ## He likes
 - Today's painted 2D look with sunlight on it: "Perfect!" (2026-12-22, 0208). A recognizable, versatile look (he named Fortnite, "I don't necessarily want to copy the look") and "I love the look of little big planet" (2026-12-22): handmade, touchable, soft light.
