@@ -26,6 +26,7 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
   turret every 8 s. A flat turret means a flat castle: its crabs go there, and one that sits out its 8 s ends the round with confetti and the wave they reached. In the first wave a turret keeps its first level.
 - **A crab that has had enough** sand, or is wiggled off, digs itself into the beach and leaves a little heap that fades (the owner's pick over a splash back to the sea or a treat to take home).
 - **Look:** the beach from above with a very slight tilt, 10% sea at the top (the owner asked for this view). Painted Summer tiles and pieces; the castle's square stepped blocks are drawn in code. A border of shells and starfish runs along the wall (it was a strip of water; the owner's pick over plain sand or a ditch).
+- **Each child** stands in the gate of their own turret, on a little sand (in front of a bare wall they seemed to float).
 - **Song and sounds:** the Summer song and existing sounds. No words in play.
 
 ## The waves (a minute each: 42 s of crabs, then a breather)

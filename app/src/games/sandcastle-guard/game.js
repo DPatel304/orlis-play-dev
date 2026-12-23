@@ -284,9 +284,9 @@ export class SandcastleGuard {
     for (const tw of this.turrets){
       const i = tw.seat, k = this.kids[i], move = this.phase === 'lost' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.wiggle ? 'wiggle' : k.roll ? 'scrub' : 'stand', x = px(tw);
       c.globalAlpha = pose.players[i]?.present ? 1 : 0.45;
-      body(c, x, H * 0.985, H * 0.165, crew.lookOf(i), t, move);
+      body(c, x, H * 0.985, H * 0.142, crew.lookOf(i), t, move);
       c.globalAlpha = 1;
-      if (k.scoop) heap(c, x + (k.down ? H * 0.09 : 0), H * (k.down ? 0.98 : 0.8), H * 0.035);
+      if (k.scoop) heap(c, x + (k.down ? H * 0.09 : 0), H * (k.down ? 0.98 : 0.83), H * 0.035);
     }
     this.fx?.draw(c);
   }
@@ -325,6 +325,8 @@ export class SandcastleGuard {
       const paint = (a) => {
         block(a, 0, 0, foot, H * (1 - FOOT), 5, H, level === FULL);
         for (let l = 0; l * 2 < level; l++) block(a, 0, -H * (1 - FOOT + STEP * 2 * l), wide(l), H * STEP * Math.min(2, level - l * 2), teeth(l), H, level === FULL);
+        door(a, 0, 0, H * 0.13, H * Math.min(0.162, 1 - this.topOf(tw) - 0.012));                    /* (the child stands in their own gate, on a little sand) */
+        a.fillStyle = color('earth.sand'); a.beginPath(); a.ellipse(0, -H * 0.012, H * 0.065, H * 0.012, 0, 0, TAU); a.fill();
         for (const [from, l] of [[6, 2], [10, 4]]) if (level >= from) door(a, 0, -H * (1 - FOOT + STEP * 2 * l + 0.009), H * 0.02, H * 0.032);
       };
       /* rolling: a glow in the child's colour round their turret, brighter the faster they roll */
