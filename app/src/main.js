@@ -985,7 +985,7 @@ function frame(now){
       if (introLeft <= 0){ sfx.select?.(); if (veilIntro){ veilIntro = false; launch.release(); } }
     } else if (start && !start.went){
       /* How to play, Ready, Set: the game is not stepped (its clock `t` stays at 0, nobody can score); what it shows as How to play is kept up to date, and its world may drift a little */
-      start.hw = howOf(inst);
+      if (!(show && show.world && start.t < start.times.ready)) start.hw = howOf(inst);      /* (the window keeps its words until they have gone: the fresh round may have others, as Sky Painter's snow and sand) */
       /* (0196) Cubo says each line as it appears (once; 0197: each step's in turn; the app's volume and mute; nothing for a line with no recording) */
       const ls = linesOf(start.hw), vi = start.voiced | 0;
       if (start.how && vi < ls.length && start.t >= START.lineAt + vi * START.step){ start.voiced = vi + 1; const v = howtoVoice(ls[vi].text); if (v) songPlayer.shot(v.id); }

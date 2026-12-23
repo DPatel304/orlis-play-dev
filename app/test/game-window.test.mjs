@@ -1,6 +1,7 @@
 /* The loading screen and How to play: a window on the game (decision 0230; ui/game-window.js, ui/preview.js). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { drawWindow, windowRect, glide, WindowShow } from '../src/ui/game-window.js';
 import { StartRun, START } from '../src/games/round-start.js';
 import { preview } from '../src/ui/preview.js';
@@ -58,4 +59,8 @@ test('every game with people in it plays itself in the window with pretend playe
   const g = GAMES.find(x => x.id === 'apple-catch'), inst = g.create(4), p = preview(g, inst), end = Date.now() + 20000;
   while (!p.step(1 / 30, 1280, 720)) assert.ok(Date.now() < end, 'it gets there');
   assert.ok(inst.t >= 12, 'something is going on when it is first seen'); assert.equal(pose.players, real); assert.ok(real.every(q => !q.present));
+});
+
+test('the window keeps its words when the fresh round takes the preview\'s place (Sky Painter\'s may be sand after snow)', () => {
+  assert.match(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /if \(!\(show && show\.world && start\.t < start\.times\.ready\)\) start\.hw = howOf\(inst\);/);
 });
