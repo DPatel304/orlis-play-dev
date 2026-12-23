@@ -1442,8 +1442,6 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Move Train: a child at the controls does the move they want when it is their turn to pick; everyone copies each carriage as its ring closes.
-     They remember the train most of the time (a little less as it grows, children a little less than grown-ups) and are a little early or late (children later, with more spread). */
   /* ------------------------------------------------------------ Tumble Town (3D, no timer): when it is your shot, crank your arms at the winch, run on the spot in the wheel, raise both arms when it asks
      (a child notices a moment late), lean to curve the ball in the flight (a way picked each shot, a little late, then held), and hop now and then in the crash to rumble the town.
      Walking between the stations, and the bench, rest */
@@ -1475,46 +1473,14 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Move Train: roll the arms, duck as a low bridge reaches their carriage, both arms up for a bell. A child looks less far ahead, and misses one now and then */
   'move-train': {
     act(ctx, p, now, dt){
-      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.cmd.hold = false;
-      const m = p.mem.mt || (p.mem.mt = { seen: new Set(), q: [], cur: null, pickR: -1 }), ask = g.asks(seat, 1.4), ch = p.isChild;
-      /* the pick: when it is my turn, choose one of the cards a moment after they float up */
-      if (ask.pick && ask.pick.length && m.pickR !== g.ri){
-        m.pickR = g.ri;
-        m.q.push({ move: ask.pick[Math.floor(p.rng() * ask.pick.length)], at: g.t + p.delay + (ch ? 0.3 : 0.2) + p.rng() * (ch ? 0.7 : 0.5), pick: true });
-      }
-      /* the carriages about to light: do the move when its ring closes (if I remember) */
-      for (const s of ask.slots){
-        const key = g.ri + ':' + s.id; if (m.seen.has(key)) continue; m.seen.add(key);
-        const n = g.R.n, pr = Math.max(0.6, (ch ? 0.9 : 0.97) - 0.025 * Math.max(0, n - 3));
-        if (p.rng() < pr) m.q.push({ move: s.move, at: s.at + (ch ? 0.06 : -0.02) + (p.rng() - 0.4) * (ch ? 0.3 : 0.16) });
-      }
-      m.q.sort((a, b) => a.at - b.at);
-      /* the next thing to do starts as soon as the one before is done (a clap is done a moment after the hands meet) */
-      /* (the body does what it is told about p.delay later, as a person who sees the ring coming starts a little early: the clock here is the game's, ahead by that delay) */
-      const gt = g.t + p.delay;
-      if (m.cur && (gt > m.cur.at + 0.6 || (m.q.length && gt > m.cur.at + 0.12 && gt > m.q[0].at - 0.5))) m.cur = null;
-      if (!m.cur && m.q.length && gt >= m.q[0].at - 0.5) m.cur = m.q.shift();
-      const c = m.cur;
-      if (!c){ p.state = 'idle'; p.releaseHands(now); return; }
-      const ph = gt - c.at, sh = p.J.shY, cx = (p.J.lSh.x + p.J.rSh.x) / 2, sw = Math.abs(p.J.rSh.x - p.J.lSh.x);
-      p.state = 'on';
-      if (c.move === 'clap'){
-        const gy = sh + p.armLen * p.k * 0.3;
-        if (ph < -0.45){ p.releaseHands(now); }
-        else if (ph < 0){ p.L.goal(cx - sw * 0.9, gy, now); p.R.goal(cx + sw * 0.9, gy, now); }
-        else if (ph < 0.3){ p.L.goal(cx - 0.004, gy, now); p.R.goal(cx + 0.004, gy, now); }
-        else m.cur = null;
-      } else if (c.move === 'jump'){
-        if (ph >= -0.12 && !c.hopped){ c.hopped = true; p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); }
-        p.L.goal(p.J.lSh.x - 0.03, sh + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, sh + p.armLen * p.k * 0.5, now);
-        if (ph > 0.5) m.cur = null;
-      } else if (c.move === 'reach'){
-        if (ph < -0.45){ p.releaseHands(now); }
-        else if (ph < 0.45){ const gy = p.J.topY - p.armLen * p.k * 0.6; p.L.goal(p.J.lSh.x - 0.015, gy, now); p.R.goal(p.J.rSh.x + 0.015, gy, now); }
-        else m.cur = null;
-      } else m.cur = null;
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, ask = g.asks(seat, p.delay + (p.isChild ? 0.35 : 0.5)); m.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';
+      if (ask !== m.mtAsk){ m.mtAsk = ask; m.mtMiss = p.rng() < (p.isChild ? 0.12 : 0.04); }
+      if (ask === 'duck' && !m.mtMiss){ p.cmd.crouch = 0.9 * p.amp.squat; p.releaseHands(now); }
+      else if (ask === 'reach' && !m.mtMiss) doMove(p, 'armsup', now, dt);
+      else doMove(p, 'crank', now, dt);
     }
   }
 };

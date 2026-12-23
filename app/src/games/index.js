@@ -68,7 +68,7 @@ export const GAMES = [
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
 /* (Ninja Course, the first Course game, 0103: a test game too: owner-only, never on Home or All games until the owner has played it) */
 /* (Rapid Riders (id white-water, was White Water), a team rafting game (docs/white-water/README.md): the whole team in one raft, a paddle each, lean together to turn; a test game to compare with Rocket Race) */
-/* (Move Train, a copy-the-moves memory game (docs/move-train/README.md): a train that grows a carriage a round, each with a move card; a child picks each new move and everyone copies the whole train; a test game until the owner has played it) */
+/* (Move Train, a team ride (docs/move-train/README.md): a carriage each, arm rolls drive the train, low bridges to duck and bells to ring, one carriage after another; a test game until the owner has played it) */
 /* (Glow Beats, a move-to-music rhythm game (docs/glow-beats/README.md): glowing pads in each child's colour, tapped on the beat of its own song; a test game until the owner has played it) */
 /* (Toy Works, was Strike a Pose (id strike-a-pose kept, so saved bests stay): a toy robot on a factory belt, make each tester's shape to get built; a test game until the owner has played it) */
 /* (Big Swing, a baseball batting game (docs/big-swing/README.md): every child bats at once, Lobbo the toy pitching machine lobs a ball to each, swing to hit it; a test game until the owner has played it) */
