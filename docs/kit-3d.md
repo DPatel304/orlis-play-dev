@@ -117,6 +117,8 @@ P.render(scene, camera);                                                 // inst
 P.dispose();
 ```
 
+**No glow where nothing glows:** the bloom costs about a fifth of a frame even when nothing on screen is bright enough for it, so such a game passes `look: { ...POLISH, bloom: null }` (the board games and Tumble Town do; 2026-12-23).
+
 The numbers are `POLISH` (one place for every game). The steps (`POLISH_TIERS`): everything at up to 2560 wide; 1920 wide; FXAA and 512 shadows; no glow, no shadows; no post-processing (tone mapping stays); a smaller picture. Before-and-after stills of the same frame: `BOTH=1 GAME=pterry-sky node tools/polish-stills.mjs 1c --at 12,45 --size 1920x1080` (app/).
 
 ## The Sandbox viewer (0155)
