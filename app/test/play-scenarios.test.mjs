@@ -97,7 +97,7 @@ const PLAY = {
       else hand({ l: tx - mine.w / 2, r: tx + mine.w / 2 }, ty, 1.2);
     } else {
       k.still = 0;
-      if (k.carrying){ k.carrying = false; k.n = (k.n || 0) + 1; } const free = g.blocks.filter(b => g.yard.liftable(b) && !g.yard.onPad(b.X)).sort((a, b) => Math.abs(a.X - k.x * A) - Math.abs(b.X - k.x * A))[0];
+      if (k.carrying){ k.carrying = false; k.n = (k.n || 0) + 1; } const free = g.blocks.filter(b => g.yard.liftable(b) && !b.supports.length).sort((a, b) => Math.abs(a.X - k.x * A) - Math.abs(b.X - k.x * A))[0];
       if (free) hand({ l: free.X - free.w / 2 + 0.02, r: free.X + free.w / 2 - 0.02 }, free.Y + up, 1.4); else hand({ l: k.x * A - 0.1, r: k.x * A + 0.1 }, 0.9, 0.8);
     }
   },
