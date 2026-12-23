@@ -9,15 +9,23 @@ import { SEASONS } from './home-theme.js';
 
 export const seasonReady = (season) => SEASONS.includes(season) && themeOn(season);
 
-const made = new Map();
-export function seasonPicture(season, w = 1600, h = 900, filter = ''){
+const made = new Map(), drawn = new Map();
+/* the same as a canvas, to draw (the loading screen's land, ui/game-window.js); kept too */
+export function seasonCanvas(season, w = 1600, h = 900, filter = ''){
   const key = `${season}:${w}x${h}:${filter}`;
-  if (made.has(key)) return made.get(key);
+  if (drawn.has(key)) return drawn.get(key);
   if (typeof document === 'undefined' || !seasonReady(season)) return null;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const c = cv.getContext && cv.getContext('2d'); if (!c) return null;
   if (!drawTheme(c, w, h, season, { t: 0 })) return null;
   if (filter){ c.filter = filter; c.drawImage(cv, 0, 0); }
+  drawn.set(key, cv);
+  return cv;
+}
+export function seasonPicture(season, w = 1600, h = 900, filter = ''){
+  const key = `${season}:${w}x${h}:${filter}`;
+  if (made.has(key)) return made.get(key);
+  const cv = seasonCanvas(season, w, h, filter); if (!cv) return null;
   let url = null; try { url = cv.toDataURL('image/jpeg', 0.88); } catch (e){ return null; }
   made.set(key, url);
   return url;

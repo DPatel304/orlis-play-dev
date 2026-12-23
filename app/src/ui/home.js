@@ -735,7 +735,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
-    launch.begin({ g });
+    launch.begin({ g, from: t.el });
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {

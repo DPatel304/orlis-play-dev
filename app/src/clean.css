@@ -59,13 +59,11 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 /* the power-on intro is the scene on the veil, there from the first frame, no fade-in */
 .launchveil.bootveil{ animation:none; }
 
-/* ---------- going into a game and back (decision 0117; ui/launch.js) ----------
-   The Orlis backdrop (ui/backdrop.js) with the game's name (0228) fades in over whatever is on screen and away to whatever comes next: the standard page crossfade (--t-page), opacity only.
-   Under it, while it fades in or out, a snapshot of the screen it is leaving (.zc-under). No zoom, no veil, no shrink. */
+/* ---------- going into a game and back (decisions 0228, 0230; ui/launch.js) ----------
+   In: one canvas over the page (.zc-art), on which the picked tile grows into the window on the game. Out, and Play again: a snapshot of the screen being left (.zc-snap), fading away over the
+   next one with the standard page crossfade (--t-page), opacity only. */
 .zoomveil{ position:fixed; inset:0; z-index:30; overflow:hidden; pointer-events:auto; background:transparent; }
 .zoomveil.away{ opacity:0; pointer-events:none; transition:opacity var(--t-page) ease-out; }
-.zoomveil .zc-pic{ position:absolute; inset:0; will-change:opacity; }
-.zoomveil .zc-pic.zc-plain{ background:linear-gradient(135deg,#e3f1ff,#ece4ff); }
 .zoomveil .zc-art{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
 .zoomveil .zc-snap{ position:absolute; inset:0; }
 .zoomveil .zc-snap .uiclone{ position:fixed; inset:0; pointer-events:none; }

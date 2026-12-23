@@ -1,6 +1,5 @@
-/* The Orlis backdrop (decisions 0117, 0228): the one plain ground every game loads on, with the game's name over it (ui/launch.js); it then fades into the game's own world.
-   A soft wash from pale Orlis blue to pale Orlis violet (style.css --blue and --violet, 20 per cent over white) and a few large, very faint rounded squares (the logo's own shape). No logo:
-   it is How to play's ground, not a screen of its own. It never moves, so it is a safe screen to hold while the camera starts and the main thread is blocked (0089).
+/* The Orlis backdrop (decision 0117): the plain ground the window on the game stands on when Home's own land is switched off (ui/game-window.js, 0230).
+   A soft wash from pale Orlis blue to pale Orlis violet (style.css --blue and --violet, 20 per cent over white) and a few large, very faint rounded squares (the logo's own shape).
 
      orlisBackdrop({ w, h })  ->  a canvas (w x h), made once per size and kept */
 import { tok } from './brand.js';

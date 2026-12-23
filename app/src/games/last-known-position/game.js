@@ -269,7 +269,6 @@ export default def;
 
 class LastKnownPosition {
   constructor(players){
-    this.startOnBackdrop = true;      /* (0194: its world is dark until the mission begins, so How to play stays on the Orlis backdrop) */
     this.players = players;
     /* The level being played (only the first, for now), in its colours;
        its robots asleep till its depot wakes them. */

@@ -1,33 +1,31 @@
-/* Going into a game, and coming back out: straight fades, with no screen of its own in between (decision 0228, which amends 0117; the owner, 2026-12-23, picked "Straight fades").
+/* Going into a game, and coming back out (decisions 0228 and 0230; the owner, 2026-12-23: "This transition looks great! Build it").
 
-   The way in, for every game (built-in, LABS, sandboxed, downloaded, made in Create) and from every screen: whatever is on screen fades (the standard page crossfade, ui/transition.js PAGE_S)
-   to How to play's own ground, a soft Orlis wash (ui/backdrop.js) with the game's name and how many play on it. The Orlis launch sting strikes as it lands. It is the loading screen: it stays,
-   unmoving, until the camera is ready. Then the shell paints the same picture on the game's canvas, Cubo comes in, and the wash fades into the game's own world (games/round-start.js).
+   The way in, for every game (built-in, LABS, sandboxed, downloaded, made in Create) and from every screen: the tile that was picked grows into a big window on Home's own land, with the game's
+   name over it and Cubo beside it (ui/game-window.js draws it). The Orlis launch sting strikes as it lands. It stays, unmoving, until the camera is ready; then the shell paints the same
+   picture on the game's canvas and carries on from there: the game plays itself in the window, and the window grows into the game.
    Play again and the way out (Home, Back to Create): the screen as it was fades straight into the next one, built beneath it. The Orlis signature (the cubes' hops) is for power-on only (ui/boot.js).
 
-     launch.begin({ g, under, sting })  the fade in, at once. g: the game (its name is on it). under: a snapshot to fade from when the screen is about to be cleared; sting: play the launch sting
-     launch.landed()      a promise: the backdrop is in AND painted (two animation frames after). main.js starts the camera only after it (0089).
-     launch.takeCover()   the picture for the shell to paint (always one, launch or not)
-     launch.drop()        the shell has painted it: the page's copy goes (once its own fade is over)
-     launch.release(now)  what is up goes (the standard fade, or at once): for a screen that is not a round's start (the line-up, the phones' join card)
-     launch.snapshot()    the screen as it is now (to fade from)
+     launch.begin({ g, from, under, sting })  at once. g: the game. from: the picked tile's element (none: the window just comes up). under: a snapshot to come from when the screen is about
+                          to be cleared; sting: play the launch sting
+     launch.landed()      a promise: the window is in AND painted (two animation frames after). main.js starts the camera only after it (0089).
+     launch.takeCover()   what the shell needs to draw the same picture (null when no launch is up)
+     launch.release(now)  what is up goes, at once (the shell has painted it) or with the standard fade (a screen that is not a round's start: the line-up, the phones' join card)
+     launch.snapshot()    the screen as it is now (to come from)
      launch.cover(snap), launch.reveal()   hold that snapshot over everything while the next screen is built, then fade it away
-     launch.seek(T)       (stills and tests) stop the clock and put the fade at T seconds after its landing (negative: before it)
+     launch.seek(T)       (stills and tests) stop the clock and put the window at T seconds after its landing (negative: before it)
 
-   Only opacity moves, by the browser's own animation engine (the Web Animations API), so a blocked main thread cannot stop it. The clock (0089, kept): the sting is started from the launch's
-   own clock, which advances by each frame's time with the step capped (CAP, 1/30 s), so a stall pauses it instead of skipping it, and nothing cancels the sting. These are fades already, so
-   Calmer motion (ui/motion.js) changes nothing here.
+   The clock (0089, kept): the sting and the tile's growth run on the launch's own clock, which advances by each frame's time with the step capped (CAP, 1/30 s), so a stall pauses them instead
+   of skipping them, and nothing cancels the sting. The way back is a fade by the browser's own animation engine.
 
    The power-on intro (ui/boot.js) is the Signature (below): its picture and clock, in the same file as it always was (decision 0089's signature, on white by 0094). */
 import { songPlayer } from '../audio/songs.js';
 import { STING_STRIKE } from '../audio/cues.js';
 import { calmerMotion } from './motion.js';
-import { orlisBackdrop } from './backdrop.js';
-import { PAGE_S, PAGE_MS } from './transition.js';
+import { PAGE_MS } from './transition.js';
 import { lerp } from '../math.js';
 import { pose } from '../tracking/pose.js';
 import { playersLine } from './home-model.js';
-import { drawTitle } from '../games/round-start.js';
+import { drawWindow, loadPictures } from './game-window.js';
 
 export const STING = 'orlis-launch-sting';
 /* the power-on signature's seconds: from its start to the landing, the cubes' three hops before it (holdAfter only counts frames for Signature.painted) */
@@ -134,17 +132,14 @@ export class Signature {
 
 
 /* ======================= the way into a game and back out (decisions 0117, 0228) ======================= */
-/* seconds: every fade is the standard page crossfade (ui/transition.js PAGE_S) */
-export const FADE = { secs: PAGE_S };
+/* seconds: the tile grows into the window (0230); the fades are the standard page crossfade (ui/transition.js) */
+export const FADE = { secs: 0.75 };
 
 const div = (cls, tag = 'div') => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
-const canAnimate = (e) => !!e && typeof e.animate === 'function';
 const screenSize = () => ({ W: Math.max(1, innerWidth || 1920), H: Math.max(1, innerHeight || 1080) });
-/* the backdrop is made for this screen's own shape (1920 wide), so nothing is cut or stretched */
-const pictureSize = (W, H) => ({ w: 1920, h: Math.max(800, Math.min(1600, Math.round(1920 * H / W))) });
 
 /* The launch's own clock and sting (decision 0089's rule, kept): it advances by each frame's time with the step capped (CAP), so a stall pauses it instead of skipping it; the sting is
-   started once, when the clock reaches the strike (a hair early for the audio element's start-up), and nothing cancels it. T is seconds after the backdrop is fully in (negative before). */
+   started once, when the clock reaches the strike (a hair early for the audio element's start-up), and nothing cancels it. T is seconds after the window has landed (negative before). */
 export class ZoomClock {
   constructor(lead = FADE.secs, { sting = true } = {}){
     this.lead = lead; this.T = -lead; this.stung = false; this.muted = !sting; this.after = 0;
@@ -160,7 +155,7 @@ export class ZoomClock {
     if (!this.stung && !this.muted && this.T >= -(STING_STRIKE + AUDIO_EARLY)){ this.stung = true; try { songPlayer.shot(STING); } catch (e) { /* (silent) */ } }
     if (this.T >= 0) this.after++;
   }
-  /* the backdrop is fully in */
+  /* the window is in its place */
   get landed(){ return this.T >= 0; }
   /* it is in and two frames have gone by since (so it is painted) */
   get painted(){ return this.after >= 3; }
@@ -168,34 +163,32 @@ export class ZoomClock {
 const drop = (e) => { try { if (e && typeof e.remove === 'function') e.remove(); } catch { /* (gone already) */ } };
 
 export const launch = {
-  el: null, at: 0, clock: null, run: null, ready: null, fallback: null, back: null, pic: null, anims: [], lead: FADE.secs, art: null, pending: null,
+  el: null, clock: null, run: null, ready: null, fallback: null, back: null, from: null, lead: FADE.secs, art: null, draw: null,
 
-  /* the sting has played for this launch */
-  get played(){ return !!(this.clock && this.clock.stung); },
-  /* the least wall time of a launch with no stutter: the fade (for the stills' tools) */
-  get minMs(){ return this.lead * 1000; },
-
-  /* The way in, for every game and from every screen: the Orlis backdrop fades in over whatever is on screen (PAGE_S). under: a snapshot of the screen to fade from (launch.snapshot()), for a
-     screen that is about to be cleared (the results stage on Play again, the line-up, the phones' join card); from Home nothing is needed, Home stays where it is under the fade.
-     sting: the Orlis launch sting strikes as the backdrop lands (a pick from Home, from Create, from a store preview).
-     g: the game. Its name and how many play are on the picture from the first moment, exactly where How to play has them, so loading and How to play are one screen (0228). */
-  begin({ g = null, under = null, sting = true } = {}){
+  /* The way in, for every game and from every screen (0230): the tile that was picked (from: its element, or none) grows into the window on Home's own land, over whatever is on screen.
+     g: the game. under: a snapshot of the screen to come from (launch.snapshot()), for a screen that is about to be cleared (the line-up, the phones' join card).
+     sting: the Orlis launch sting strikes as the window lands (a pick from Home, from Create, from a store preview). */
+  begin({ g = null, under = null, sting = true, from = null } = {}){
     this.release(true);
-    const { W, H } = screenSize();
-    const size = pictureSize(W, H);
-    const root = div('zoomveil'), pic = this.pic = div('zc-pic');
-    const art = this.art = orlisBackdrop(size);
-    if (art){ const cv = div('zc-art', 'canvas'); cv.width = art.width; cv.height = art.height; try { cv.getContext('2d').drawImage(art, 0, 0); } catch { /* (no canvas in the tests' little DOM) */ } pic.appendChild(cv); }
-    else pic.classList.add('zc-plain');
-    if (g){ const cv = div('zc-art', 'canvas'); cv.width = W; cv.height = H; try { drawTitle(cv.getContext('2d'), W, H, g.name, playersLine(g, { cap: pose.cap })); } catch { /* (no canvas in the tests' little DOM) */ } pic.appendChild(cv); }
+    const { W, H } = screenSize(), dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    const root = div('zoomveil'), cv = div('zc-art', 'canvas');
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const b = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, rect = b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height, r: b.width * 0.1 } : null;
+    let c = null; try { c = cv.getContext('2d'); } catch { /* (no canvas in the tests' little DOM) */ }
+    const pics = loadPictures(g, rect, () => draw());
+    const art = this.art = { name: g ? g.name : '', players: g ? playersLine(g, { cap: pose.cap }) : '', calm: calmerMotion(), lineA: 0, t: 0, get land(){ return pics.land; }, get cover(){ return pics.cover; }, get tile(){ return rect && { rect, pic: pics.tile }; } };
+    const draw = () => {
+      if (!c || !this.clock || this.art !== art) return;
+      art.t = this.clock.elapsed;
+      if (rect && pics.tile && from.style.visibility !== 'hidden'){ from.style.visibility = 'hidden'; this.from = from; }      /* (the tile itself has lifted off the page) */
+      try { c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); c.clearRect(0, 0, W, H); drawWindow(c, W, H, { ...art, tile: art.tile, land: pics.land, cover: pics.cover, grow: this.clock.elapsed / this.lead }); } catch { /* (the start goes on) */ }
+    };
     if (under){ under.classList.add('zc-under'); root.appendChild(under); }
-    root.appendChild(pic);
+    root.appendChild(cv);
     document.body.appendChild(root);
-    this.el = root; this.at = performance.now();
-    const lead = this.lead = FADE.secs, ms = lead * 1000;
-    const anims = this.anims = [];
-    if (canAnimate(pic)){ try { anims.push(pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out', fill: 'both' })); } catch { /* (no animation: it is simply there) */ } }
-    /* the clock: the sting is started from it, and "painted" is two frames after the fade ends. Then the JS stops: the backdrop does not move, so it may freeze while the camera starts. */
+    this.el = root;
+    const lead = this.lead = FADE.secs; this.draw = draw;
+    /* the clock: the sting is started from it, and "painted" is two frames after the window lands. Then the JS stops: nothing moves, so it may freeze while the camera starts. */
     this.clock = new ZoomClock(lead, { sting });
     let done; const ready = new Promise((r) => { done = r; });
     const run = this.run = { on: true, done };
@@ -211,43 +204,30 @@ export const launch = {
         if (!run.on) return;
         const t = typeof now === 'number' ? now : performance.now();
         const dt = Math.max(0, (t - last) / 1000); last = t;
-        this.clock.advance(dt);
+        this.clock.advance(dt); draw();
         if (this.clock.painted) finish(); else requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
     } else {
       /* (a page with no animation frames at all - the tests' little DOM - ticks the same clock from a timer) */
-      this.fallback = setInterval(() => { if (!run.on) return; this.clock.advance(1 / 60); if (this.clock.painted) finish(); }, 1000 / 60);
+      this.fallback = setInterval(() => { if (!run.on) return; this.clock.advance(1 / 60); draw(); if (this.clock.painted) finish(); }, 1000 / 60);
     }
   },
 
-  /* resolves once the backdrop is in and painted; at once when there is none */
+  /* resolves once the window is in and painted; at once when there is none */
   landed(){ return this.el && this.ready ? this.ready : Promise.resolve(true); },
-  /* The shell takes the picture over (the background of How to play and Ready... Set... GO!, drawn on the game's canvas): the backdrop itself (no blur, no title: it is already plain). Always
-     a picture, launch or not, so every round starts on the same screen. The page's copy stays up until the shell has painted it AND its own fade is over (drop()). */
-  takeCover(){
-    const { W, H } = screenSize();
-    const art = this.el && this.art ? this.art : orlisBackdrop(pictureSize(W, H));
-    if (!art) return null;
-    return { art, cover: null, soft: null, w: art.width, h: art.height, scale: 1, rate: 0, backdrop: true };
-  },
-  /* the shell has painted the backdrop: the page's copy goes (at once if it is fully in, else as soon as its fade is over: nothing is cut short) */
-  drop(){
-    if (!this.el) return;
-    if (this.clock && this.clock.landed){ this.release(true); return; }
-    if (this.pending) return;
-    const el = this.el;
-    this.pending = this.landed().then(() => { this.pending = null; if (this.el === el) this.release(true); });
-  },
+  /* the shell takes the picture over (ui/game-window.js WindowShow), from where Cubo had got to; the page's copy stays up until the shell has painted it (release(true)) */
+  takeCover(){ return this.el && this.art; },
 
-  /* the backdrop goes: the standard fade (a screen that is not a round's start comes up: the line-up, the phones' join card), or at once */
+  /* the window goes: the standard fade (a screen that is not a round's start comes up: the line-up, the phones' join card), or at once */
   release(now = false){
     if (now) this.dropBack(); else this.reveal();
     const el = this.el; if (!el) return;
-    this.el = null; this.pic = null; this.pending = null;
+    this.el = null;
+    if (this.from){ this.from.style.visibility = ''; this.from = null; }
     if (this.fallback){ clearInterval(this.fallback); this.fallback = null; }
     const run = this.run; this.run = null;
-    if (now){ if (run) run.on = false; for (const a of this.anims) { try { a.cancel(); } catch { /* (gone) */ } } this.anims = []; drop(el); return; }
+    if (now){ if (run) run.on = false; drop(el); return; }
     el.classList.add('away');
     setTimeout(() => { if (run) run.on = false; drop(el); }, PAGE_MS + 80);
   },
@@ -287,11 +267,10 @@ export const launch = {
   },
   dropBack(){ drop(this.back); this.back = null; },
 
-  /* for stills and tests: stop the clock and put the fade at T seconds after its landing (negative: before it) */
+  /* for stills and tests: stop the clock and put the window at T seconds after its landing (negative: before it) */
   seek(T){
     if (this.run) this.run.on = false;
     if (this.clock) this.clock.T = T;
-    const ms = Math.max(0, (T + this.lead) * 1000);
-    for (const a of this.anims){ try { a.pause(); a.currentTime = ms; } catch { /* (no animation to set) */ } }
+    if (this.draw) this.draw();
   }
 };

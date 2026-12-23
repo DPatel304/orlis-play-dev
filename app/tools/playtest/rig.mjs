@@ -1528,14 +1528,28 @@ BRAINS['strike-a-pose'] = {
     if (m.sapId !== at){ m.sapId = at; m.sapGo = at - (p.isChild ? 1.6 : 1.9) + p.rng() * 0.5; m.sapTry = p.rng() < (p.isChild ? 0.9 : 0.96); }
     if (!m.sapTry || g.t < m.sapGo){ p.state = 'wait'; p.releaseHands(now); return; }
     p.state = 'on';
-    const P = SAP_POSES[id], R = p.armLen * p.k, rad = Math.PI / 180;
-    for (const [side, arm] of [['l', P.armL], ['r', P.armR]]){
-      const S = p.shoulderOf(side), ux = Math.sin(arm[0] * rad) + Math.sin(arm[1] * rad), uy = Math.cos(arm[0] * rad) + Math.cos(arm[1] * rad);
-      (side === 'l' ? p.L : p.R).goal(S.x + ux * R * 0.49 / A, S.y + uy * R * 0.49, now);
-    }
-    p.cmd.lean = P.lean ? Math.tan(P.lean * rad) * 1.5 * p.amp.lean : 0;
-    if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
-    if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
+    makePose(p, SAP_POSES[id], now);
+  }
+};
+/* a body in one of the figures' shapes: the arms point each wrist where the shape's hand is, a lean leans, a leg out is a knee lifted */
+function makePose(p, P, now){
+  const R = p.armLen * p.k, rad = Math.PI / 180;
+  for (const [side, arm] of [['l', P.armL], ['r', P.armR]]){
+    const S = p.shoulderOf(side), ux = Math.sin(arm[0] * rad) + Math.sin(arm[1] * rad), uy = Math.cos(arm[0] * rad) + Math.cos(arm[1] * rad);
+    (side === 'l' ? p.L : p.R).goal(S.x + ux * R * 0.49 / A, S.y + uy * R * 0.49, now);
+  }
+  p.cmd.lean = P.lean ? Math.tan(P.lean * rad) * 1.5 * p.amp.lean : 0;
+  if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
+  if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
+}
+/* ------------------------------------------------------------ Mirror Me: the cut-out's shape, a moment after it is held up */
+BRAINS['mirror-me'] = {
+  act(ctx, p, now){
+    const P = ctx.inst && ctx.inst.target, m = p.mem; p.cmd.hold = false;
+    if (m.mmPose !== P){ m.mmPose = P; m.mmGo = now + (p.isChild ? 0.5 : 0.3) + p.rng() * 0.5; }
+    p.cmd.lean = p.cmd.kl = p.cmd.kr = 0;
+    if (!P || now < m.mmGo){ p.state = 'wait'; p.releaseHands(now); return; }
+    p.state = 'on'; makePose(p, P, now);
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */

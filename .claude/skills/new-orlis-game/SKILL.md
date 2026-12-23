@@ -64,7 +64,7 @@ ask the owner before building. A rule changes only by a new decision record.
    gives `tally()`, `winner()` and, for a team game, `teamTotal()`. Never draw names or an
    ending of your own.
 9. **The standard flow and transitions.** The way in, How to play, Ready Set GO (0091,
-   0095), the last ten seconds and Finished! (0087) and the results (0088) are the shell's:
+   0230), the last ten seconds and Finished! (0087) and the results (0088) are the shell's:
    the game does nothing for them. Any screen or overlay change uses `ui/transition.js`
    and its two durations (0113). No fades, timings or countdowns of your own.
 10. **The Orlis look.** One kit (2D in Phase 1, 0074/0076); reuse the Orlis set first;
