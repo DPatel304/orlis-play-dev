@@ -234,4 +234,5 @@ Date: YYYY-MM-DD
 | 0214 | Paint Plane is up in the clouds, and the children are their own Cubos flying face down, arms out (amends 0133 and 0212) | Accepted |
 | 0215 | One HUD for every game: six rules, six allowed extras each with one place; the faces never dim (amends 0034) | Accepted |
 | 0216 | One board game look: a rectangle of round spaces on one road, always whole on the screen, in the season's colours; shared by Snowman Rescue and Cubo's Board Game | Accepted |
-| 0217 | Sandcastle Guard is five minutes long and can be lost (an exception to 0115 and 0070 for this game) | Accepted |
+| 0217 | Sandcastle Guard is five minutes long and can be lost (an exception to 0115 and 0070 for this game) | Superseded by 0218 |
+| 0218 | Sandcastle Guard goes on until the castle falls: no clock, a wave a minute, one job for each move (an exception to 0115 and 0070 for this game) | Accepted |

@@ -620,6 +620,10 @@ export function doMove(p, move, now, dt){
     /* both arms straight up (Tiny Dash's turbo): the wrists well above the head */
     const gy = headTop - p.armLen * p.k * 0.6;
     p.L.goal(p.J.lSh.x - 0.015, gy, now); p.R.goal(p.J.rSh.x + 0.015, gy, now);
+  } else if (move === 'wiggle'){
+    /* both hands up, wiggling (Sandcastle Guard): the arms and the body go from side to side together */
+    const s = Math.sin(2 * Math.PI * cyc / per(0.7, 0.9)), gy = headTop - p.armLen * p.k * 0.2, sx = 0.35 * s * p.armLen * p.k / A; p.cmd.lean = 0.35 * s * p.amp.lean;
+    p.L.goal(p.J.lSh.x - 0.015 + sx, gy, now); p.R.goal(p.J.rSh.x + 0.015 + sx, gy, now);
   } else if (move === 'sidestep'){
     /* a step to the side (Tiny Dash's milk): out a few centimetres, then back, every 2.4 s (3 s for a grown-up); the hips move, the shoulders go with them */
     const T = per(2.4, 3.0), u = (cyc % T) / T, home = p.mem.stepHome == null ? (p.mem.stepHome = p.sx) : p.mem.stepHome;
@@ -1248,20 +1252,20 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Sandcastle Guard: a new thing to do every few seconds. A family's FIRST tries (GUARD.skill 'first'): mostly digging, some running,
-     rolling when the card shows it, gazing about, and a crab on the turret noticed late or not at all. 'practised': shakes a crab off at once, digs while the beach near the castle is clear, else fights */
+  /* ------------------------------------------------------------ Sandcastle Guard: a new thing to do every few seconds. A family's FIRST tries (GUARD.skill 'first'): mostly digging, some rolling,
+     wiggling when the card shows it, gazing about, and a crab on the turret noticed late or not at all. 'practised': shakes a crab off at once (a friend's after 3 s), digs while the beach near the castle is clear, else rolls */
   'sandcastle-guard': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, tw = g.turretOf(seat), m = p.mem, r = p.rng, first = GUARD.skill === 'first'; m.now = now; p.cmd.hold = false; p.state = 'on';
       if (!tw){ p.releaseHands(now); return; }
-      const sat = g.sitters(tw)[0] || g.sitters(g.gate)[0];
+      const sat = g.sitters(tw)[0] || g.sitters(g.gate)[0] || (first ? null : g.crabs.find(c => c.mood === 'sit' && c.age > 3));
       if (sat !== m.sat){ m.sat = sat; m.seeAt = sat && r() < (first ? 0.75 : 1) ? now + (first ? between(r, 1.5, 5) : between(r, 0.4, 1.2)) : null; }
-      if (sat && m.seeAt != null && now >= m.seeAt) m.want = 'run';
+      if (sat && m.seeAt != null && now >= m.seeAt) m.want = 'wiggle';
       else if (!m.want || now >= (m.until || 0)){
         m.until = now + between(r, 3, 6);
-        const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), tough = near.some(c => c.kind !== 's'), k = r(), card = g.card();
-        m.want = !first ? (tw.blocks < 4 && near.length < 2 ? 'dig' : tough ? 'crank' : near.length ? 'run' : tw.blocks < 4 ? 'dig' : 'rest')
-          : card && k < 0.6 ? { squat: 'dig', run: 'run', scrub: 'crank' }[card] : k < 0.45 ? 'dig' : k < 0.68 ? 'run' : k < 0.78 ? 'crank' : 'rest';
+        const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), k = r(), card = g.card();
+        m.want = !first ? (tw.blocks < 4 && near.length < 2 ? 'dig' : near.length ? 'crank' : 'dig')
+          : card && k < 0.6 ? { squat: 'dig', scrub: 'crank', wiggle: 'wiggle' }[card] : k < 0.45 ? 'dig' : k < 0.7 ? 'crank' : k < 0.76 ? 'wiggle' : 'rest';
       }
       if (m.want === 'dig'){
         const T = p.isChild ? 2.2 : 2.8, u = ((m.digPh = (m.digPh || 0) + dt) % T) / T, low = u < 0.45, y = low ? p.J.shY + p.armLen * p.k * 0.7 : p.J.topY - p.armLen * p.k * 0.4;

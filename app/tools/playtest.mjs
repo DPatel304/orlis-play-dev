@@ -153,7 +153,7 @@ const PROBES = {
       }
     };
   },
-  /* did the castle stand, how long, the blocks dug and lost, and what is left of it */
+  /* how long the castle stood, the blocks dug and lost, and what is left of it */
   'sandcastle-guard'(ctx){
     let dug = 0, lost = 0, was = null; const at = {};
     return {
@@ -162,7 +162,7 @@ const PROBES = {
         if (was) now.forEach((b, i) => { if (b > was[i]) dug++; else if (b < was[i]) lost++; }); was = now;
         const top = Math.max(...now.slice(0, -1)); for (let k = 2; k <= top; k++) at[k] ??= r2(t);
       },
-      finish(){ const g = ctx.inst; return { won: g.phase === 'won', secs: r2(g.t), wave: g.wave + 1, home: g.home, dug, lost, gate: g.gate.blocks, turrets: g.turrets.map(k => k.blocks), firstBlocksAt: at }; }
+      finish(){ const g = ctx.inst; return { secs: g.value(), wave: g.wave + 1, home: g.home, dug, lost, gate: g.gate.blocks, turrets: g.turrets.map(k => k.blocks), firstBlocksAt: at }; }
     };
   },
   'sleepy-bear'(ctx){
@@ -566,7 +566,7 @@ function runOne(gid, lineup, seed, o = {}){
   const probe = (PROBES[gid] || (() => ({ frame(){}, finish(){ return {}; } })))(ctx);
   const n = world.persons.length;
   const stat = world.persons.map(p => ({ score: 0, firstPoint: null, lastPoint: 0, longestNoPoints: 0, present: 0, lost: 0, wasPresent: p.present, scoreWhileAway: 0, offTarget: 0, longestOff: 0, curOff: 0 }));
-  const limit = game.endless ? (gid === 'save-the-harvest' ? 340 : gid === 'tumble-town' ? 900 : 420) : game.secs + 5;
+  const limit = game.endless ? (gid === 'save-the-harvest' ? 340 : gid === 'tumble-town' || gid === 'sandcastle-guard' ? 900 : 420) : game.secs + 5;
   /* a second hop detector looking on (the games' own is HOP): a detection with no real hop in the second before is a false jump */
   const { JumpWatch: JW, HOP: HOPP } = jumpMod, obs = new JW(JP || HOPP), jstat = world.persons.map(() => ({ jumps: 0, false: 0, lastLift: -9 }));
   let prev = inst.score ? inst.score.slice() : [], step = 0, t = 0, issues = [], scoreDown = 0, scoreAbsent = 0, absentWhy = [], stuckFor = 0, longestStuck = 0, lastSum = 0, nonFin = null;

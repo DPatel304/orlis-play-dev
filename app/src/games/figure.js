@@ -43,6 +43,8 @@ export const POSES = {
     legs: [[[0.35 * a, 0.3], [0.62 * a, 0.7 - up(a)]], [[-0.35 * a, 0.3], [-0.62 * a, 0.7 - up(-a)]]] }; },
   dance:  (p) => { const l = L(-0.3, 0.3, p); return { lean: l,
     arms: [[[-0.95 + l, L(-0.8, -1.2, p)]], [[0.95 + l, L(-1.2, -0.8, p)]]] }; },
+  /* both hands high, the whole body going from side to side (Sandcastle Guard shakes a crab off with it) */
+  wiggle: (p) => { const l = L(-0.35, 0.35, p); return { lean: l, arms: [[[-0.42 + l, -1.3]], [[0.42 + l, -1.3]]] }; },
   freeze: (p) => ({ yOff: p * 0.03, arms: [[[-0.42 - p * 0.04, 0.3]], [[0.42 + p * 0.04, 0.3]]] }),   /* a tiny shiver */
   /* washing a window with both hands: the hands go round in circles in front of the chest (p: how far round the circle, 0..1) */
   scrub:  (p) => { const a = p * 6.2832; return { arms: [[[-0.5, -0.1], [-0.3 + 0.28 * Math.cos(a), -0.42 + 0.2 * Math.sin(a)]], [[0.5, -0.1], [0.3 - 0.28 * Math.cos(a), -0.42 + 0.2 * Math.sin(a)]]] }; },
@@ -71,6 +73,7 @@ export const FRAMES = {
   duck:   [[0, 'smile'], [0.5, 'wink'], [1, 'wink'], [1, 'wink']],
   run:    [[0, 'grin'], [0.5, 'smile'], [1, 'grin'], [0.5, 'smile']],
   dance:  [[0, 'joy'], [0.5, 'grin'], [1, 'joy'], [0.5, 'tongue']],
+  wiggle: [[0, 'joy'], [0.5, 'grin'], [1, 'joy'], [0.5, 'tongue']],
   freeze: [[0, 'wow'], [1, 'wow'], [0, 'wow'], [1, 'wow']],
   side:   [[0, 'smile'], [0.5, 'smirk'], [1, 'smirk'], [1, 'smirk']],
   scrub:  [[0, 'grin'], [0.25, 'smile'], [0.5, 'grin'], [0.75, 'joy']],                 /* a quarter of the way round the circle each drawing */
