@@ -851,7 +851,7 @@ export const BRAINS = {
         p.state = 'on';
         const half = Math.min(held.w / 2 + 0.01, maxHalf);
         if (m.heldId !== held.id){ m.heldId = held.id; m.site = null; m.rel = null; m.still = 0; m.since = now; m.alt = false; }
-        /* where to put it: on the tower in the middle, a little off as children do (looked at again each second until it is there) */
+        /* where to put it: on one tower, a little off as children do (looked at again each second until it is there) */
         /* (a place stays chosen while it still works, so the block is not chasing a new one every second) */
         if (m.site && !m.site.any && now > m.site.until && !m.rel){
           const l = g.yard.land(held, m.site.X);
@@ -896,12 +896,12 @@ export const BRAINS = {
       m.skip = m.skip || {};
       let best = null;
       for (const b of g.blocks){
-        if (!g.yard.liftable(b) || (m.skip[b.id] || 0) > now || (g.yard.onPad(b.X) && b.supports.length)) continue;
+        if (!g.yard.liftable(b) || (m.skip[b.id] || 0) > now || b.supports.length) continue;
         const half = Math.min(b.w / 2 + 0.01, maxHalf);
         if (!okAt(b.X, b.Y, half)) continue;
         const walk = Math.max(0, Math.abs(b.X - p.sx * g.A) - p.armLen * p.k * 0.8);
         if (walk > 1.2) continue;
-        const cost = walk * 2 + (b.used ? 3 : 0) + (b.supports.length ? 2 : 0) + p.rng() * 0.1;
+        const cost = walk * 2 + (b.used ? 3 : 0) + p.rng() * 0.1;
         if (!best || cost < best.cost) best = { b, cost, half };
       }
       if (!best){ p.tgt = null; p.state = 'idle'; m.tgtId = null; idleStance(p, now, 0.5); return; }
