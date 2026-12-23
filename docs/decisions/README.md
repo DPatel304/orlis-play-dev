@@ -212,7 +212,7 @@ Date: YYYY-MM-DD
 | 0192 | After the song picker, How to play goes over the game's own world (no second Orlis backdrop) | Superseded by 0193 |
 | 0193 | How to play comes before the song picker; after the pick, Ready, Set, GO! over the game's own world | Accepted |
 | 0194 | How to play goes over the game's own world, blurred, with the game's name and how you win | Accepted |
-| 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted; amended by 0202 (no Next) and 0227 (no awards) |
+| 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted; amended by 0202 (no Next) and 0229 (no awards) |
 | 0196 | Cubo says the How to play line, once, as it appears (recorded once, shipped with the app; none on Play again) | Accepted |
 | 0197 | How to play shows a game's rules one at a time (Cubo's move, the line, step dots; 2.6 s each): Snowman Rescue, Cubo's Board Game | Accepted |
 | 0198 | Home's covers are small pictures drawn once by a tool (tools/cover-pictures.mjs); no cover or game code at the app's start | Accepted |
@@ -242,5 +242,7 @@ Date: YYYY-MM-DD
 | 0222 | Sandcastle Guard leaves LABS for Home | Accepted |
 | 0223 | Updates download only what changed: the app takes the changed files, the server the changed parts of its exe; the whole installer stays as the fallback | Accepted |
 | 0224 | Stack It High: towers anywhere, three blocks at the start, no block ever disappears; an ending with no number has no counting sound or wait, in every game (amends 0206, 0088) | Accepted |
+| 0225 | How to play no longer says how you win, in any game (amends 0194 and 0200) | Accepted |
 | 0226 | Paint Plane is in space at night, the Glow Beats theme: jellyfish, aliens and a Robot King, from pictures we already had (amends 0133 and 0214) | Accepted |
-| 0227 | No awards on the end screen (amends 0195 and 0202) | Accepted |
+| 0227 | Sky Painter has no move card in play and no "What is it?" bubble (amends 0109, 0215, 0093) | Accepted |
+| 0229 | No awards on the end screen (amends 0195 and 0202) | Accepted |

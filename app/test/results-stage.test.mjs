@@ -381,7 +381,7 @@ test('the stage\'s numbers are named constants in one module, readable across a 
   assert.equal(SIZE.nameSize, undefined, 'no name size: the stands carry no names');
 });
 
-test('0195: under each number, what it counts once the number has stopped; no awards (0227); a light wash, not the old dusk veil', () => {
+test('0195: under each number, what it counts once the number has stopped; no awards (0229); a light wash, not the old dusk veil', () => {
   const plan = planFrom({ kids: three, total: 1055, winner: 1 });
   plan.unitOf = (v) => v === 1 ? 'point' : 'points';
   const texts = (t) => { const log = []; const st = new ResultsStage(plan); st.t = t; draw(fakeCanvas(log), 1920, 1080, st, {}); return log.filter(([k]) => k === 'fillText').map(([, a]) => a[0]); };

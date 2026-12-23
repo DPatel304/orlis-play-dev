@@ -1,4 +1,4 @@
-# 0227: No awards on the end screen
+# 0229: No awards on the end screen
 Status: Accepted (owner, 2026-12-23)
 Date: 2026-12-23
 ## Context

@@ -1,6 +1,6 @@
 /* Renders the five look stills of Sky Painter from tools/sky-painter-mock.html to ../docs/sky-painter/mock/:
      node tools/sky-painter-mock.mjs [--out ../docs/sky-painter/mock] [--quality 88]
-   1-scrub.jpg, 2-tough.jpg, 3-guess.jpg, 4-reveal.jpg, 5-finale.jpg (1920 x 1080, each under 500 KB: it lowers the quality until it fits).
+   1-scrub.jpg, 2-tough.jpg, 3-half.jpg, 4-reveal.jpg, 5-finale.jpg (1920 x 1080, each under 500 KB: it lowers the quality until it fits).
    Starts vite on port 6193 itself and stops it afterwards. The browser is the one draw-common.mjs launches (Playwright: PLAYWRIGHT_PATH or /opt/node-tools). */
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
@@ -11,7 +11,7 @@ import { launch } from './draw-common.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const dir = resolve(process.cwd(), opt('out', resolve(app, '../docs/sky-painter/mock'))), q0 = +opt('quality', 88), PORT = 6193, MAX_KB = 500;
-const VIEWS = ['scrub', 'tough', 'guess', 'reveal', 'finale'];
+const VIEWS = ['scrub', 'tough', 'half', 'reveal', 'finale'];
 
 const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: app, stdio: 'ignore' });
 try {
