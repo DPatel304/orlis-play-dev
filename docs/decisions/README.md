@@ -237,3 +237,4 @@ Date: YYYY-MM-DD
 | 0217 | Sandcastle Guard is five minutes long and can be lost (an exception to 0115 and 0070 for this game) | Superseded by 0218 |
 | 0218 | Sandcastle Guard goes on until the castle falls: no clock, a wave a minute, one job for each move (an exception to 0115 and 0070 for this game) | Accepted |
 | 0219 | Sandcastle Guard's turrets have ten levels, and the main castle is always at the level of the lowest one (replaces rules 4 and 5 of 0218) | Accepted |
+| 0220 | Another side of a piece comes from a 3D model of it that matches the painting, turned and made 2D again, in every game (adds to 0153 and 0158) | Accepted |

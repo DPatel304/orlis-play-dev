@@ -95,6 +95,9 @@ ask the owner before building. A rule changes only by a new decision record.
     moves with gentle motion, pose swaps or cut-out parts. Never redo backdrops or UI for this.
     **2D first, always (0158):** any new piece is painted in 2D first (ComfyUI on the owner's PC) and the owner picks it;
     a rough layout only starts the painting. The 3D model is then made in Blender to match the picked painting.
+    **Another side of a piece (0220):** when a game needs a side that has no picture (the seagull from the front), never draw or guess it. Build the
+    piece in Blender to match its painting, check it beside the painting from the same side, turn it, and render it flat as a 2D picture.
+    This needs no new yes from the owner; show the comparison with the result. How: `docs/kit-3d.md`, "Another side".
 15. **A look sheet before a second version ships** (owner, 2026-12-13). Before a 3D or a 2D version of a character,
     creature or thing ships when the other version exists (or is planned), it gets a row in `app/src/kit3d/look-sheets.js`
     with both versions side by side, and the sheet is made again (`node tools/look-sheets.mjs <sheet>`, pictures in
