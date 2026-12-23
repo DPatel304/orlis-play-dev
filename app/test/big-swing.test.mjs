@@ -4,8 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE } from '../src/games/big-swing/game.js';
-import { FENCE } from '../src/games/big-swing/ballfield.js';
+import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE, HAND } from '../src/games/big-swing/game.js';
+import { FENCE, HOME_CAM, MOUND_Z, view, project } from '../src/games/big-swing/ballfield.js';
+import { pawAt } from '../src/games/big-swing/animal-team.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -159,4 +160,19 @@ test('taking turns (2026-12-11): with four batting a child is back at the plate 
   assert.ok(sawWindup >= WINDUP - 0.05, 'the full wind-up before each ball');
   for (const s of spans){ assert.equal(s.length, turnsFor(4)); for (let k = 1; k < s.length; k++) assert.ok(s[k].start - s[k - 1].end < 60, `waited ${(s[k].start - s[k - 1].end).toFixed(0)} s`); }
   assert.equal(g.hits[3] + g.misses[3], swingsFor(4) * turnsFor(4), 'swings while waiting are not counted');
+});
+
+test('the pitch leaves the raised paw and goes to the ring; a hit in the park is caught by a fielder who got there in time, and nobody throws it back (the owner, 2026-12-23)', () => {
+  const v = view(HOME_CAM, W, H), feet = project(v, [0, 0, MOUND_Z]), hand = project(v, HAND), [px, py] = pawAt(1);
+  assert.ok(Math.hypot(feet.x + px * 2.6 * feet.s - hand.x, feet.y + py * 2.6 * feet.s - hand.y) < 4, 'the ball starts in the drawn paw');
+  players(1); const g = game.create(1); let last = null, caught = 0;
+  while (!g.over && g.t < 200){
+    run(g, g.t + DT, atMine(g, () => true, 0.35)); const b = g.ball;
+    if (b && b !== last && b.state === 'down' && b.kind === 'hit'){
+      last = b; caught++;
+      assert.ok(Math.hypot(b.catcher.x + px * 2.4 - b.land[0], b.catcher.z - b.land[2]) < 0.1, 'the mitt is under the ball'); assert.ok(b.catcher.mitt > 0.9, 'and up');
+    }
+  }
+  assert.ok(caught >= 5, `${caught} caught`);
+  for (const f of g.fielders) assert.ok(Math.hypot(f.x - f.home[0], f.z - f.home[1]) < 0.3, 'everyone is home again at the end');
 });
