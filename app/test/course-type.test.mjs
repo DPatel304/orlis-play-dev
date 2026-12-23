@@ -56,20 +56,20 @@ test('the pace is capped, and a child who is not running at all still walks', ()
   assert.ok(paceOf(0.4) > SPEED.walk && paceOf(0.4) < SPEED.max);
   const fast = make().create(1), slow = make().create(1), still = make().create(1);
   for (const [g, run] of [[fast, 1], [slow, 0.8], [still, 0]]){ g.auto = 'manual'; g.inp[0].run = run; }
-  /* (manual: the test holds the run level; nothing is asked of the body, so the early obstacles are stumbled over: look at the first 13 s only, before the first hurdle at 17) */
-  for (let i = 0; i < 13 * 30; i++) for (const g of [fast, slow, still]){ g.inp[0].run = g === fast ? 1 : g === slow ? 0.8 : 0; g.step(1 / 30, 1920, 1080); }
+  /* (manual: the test holds the run level; nothing is asked of the body, so the early obstacles are stumbled over: look at the first 11 s only, before the first hurdle at 17) */
+  for (let i = 0; i < 11 * 30; i++) for (const g of [fast, slow, still]){ g.inp[0].run = g === fast ? 1 : g === slow ? 0.8 : 0; g.step(1 / 30, 1920, 1080); }
   near(fast.R[0].x, slow.R[0].x, 0.01, 'a runner at 1.0 and one at 0.8 are equally fast: the cap');
-  near(fast.R[0].x, SPEED.max * 13, 0.5, 'full speed');
-  near(still.R[0].x, SPEED.walk * 13, 0.1, 'a child who has stopped keeps walking');
+  near(fast.R[0].x, SPEED.max * 11, 0.5, 'full speed');
+  near(still.R[0].x, SPEED.walk * 11, 0.1, 'a child who has stopped keeps walking');
 });
 
-test('a perfect run: every obstacle clean, nobody slowed, the finish in about 58 to 68 seconds (the faster course, 2026-12-08); the round ends a moment after, with the cheer', () => {
+test('a perfect run: every obstacle clean, nobody slowed, the finish in about 53 to 63 seconds (the faster run, 0221); the round ends a moment after, with the cheer', () => {
   const g = play(1, true);
   const r = g.R[0];
   assert.equal(g.over, true); assert.equal(g.stumbles[0], 0); assert.equal(g.lates[0], 0);
   const all = COURSE.obstacles.length; assert.equal(g.offered[0], all, 'every obstacle dealt with');
   assert.equal(g.cleared[0], all);
-  assert.ok(r.time > 58 && r.time < 68, 'time ' + r.time);
+  assert.ok(r.time > 53 && r.time < 63, 'time ' + r.time);
   assert.ok(r.stars === 3, 'a perfect run is 3 stars: ' + r.stars);
   near(g.t - r.finishT, TAIL, 0.1, 'the round goes on TAIL seconds after the last finish');
   assert.equal(g.tally()[0].value, r.time); assert.equal(g.winner(), null);
@@ -295,7 +295,7 @@ test('a played round saves its run as the ghost, a faster one beats it and says 
   const first = play(1, true, store);
   assert.equal(first.R[0].beat, false, 'nothing to beat the first time');
   const saved = store.raceOf('backyard', null);
-  assert.ok(saved && Math.abs(saved.time - first.R[0].time) < 0.06 && saved.s.length > 600, 'the run is kept: ' + (saved && saved.s.length));
+  assert.ok(saved && Math.abs(saved.time - first.R[0].time) < 0.06 && saved.s.length > 550, 'the run is kept: ' + (saved && saved.s.length));
   /* the same perfect run again is not faster (it ties: not a new best); a slower pace is never kept */
   const slow = make(1, store).create(1); slow.auto = true; slow.autoRun = 0.2;
   let i = 0; while (!slow.over && i++ < 200 * 30) slow.step(1 / 30, 1920, 1080);
