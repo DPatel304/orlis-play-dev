@@ -14,6 +14,7 @@ import {
   pastel, disposeTree
 } from '../../../kit/3d.js';
 import { alpha, clamp, lerp } from '../../../kit/index.js';
+import { createFriends } from './friends-3d.js';
 
 const TAU = Math.PI * 2;
 /* the game's world to the scene: U scene units to one game unit across the ground; Pterry flies at FLY0 + alt * VS over the land (the 2D game flew at 1 to 5 units with trees 1 to 2 tall:
@@ -21,6 +22,8 @@ const TAU = Math.PI * 2;
 export const U = 3, VS = 10, FLY0 = 14, CHUNK = 240, SEG = 36, RING = 2, LAND_RING = 3, WATER = 0.4;
 /* RING: the chunks round Pterry that have trees, herds and clouds (5 by 5); LAND_RING: the bare land goes one ring further (7 by 7), into the haze, so hills and volcanoes come out of the haze instead of popping in */
 export const TREES_PER_CHUNK = 45;
+/* a dinosaur farther off than FAR_DINO times its size is drawn from its lighter model (a fifth of the triangles, tools/far-models.mjs), and so is every dinosaur's shadow; the herds within HOP of Pterry hop to say hello */
+export const FAR_DINO = 100, HOP = 80;
 /* the widest crown (scene units, at size 1), and the half gap trees keep from each other at size 1; no tree stands within WONDER_GAP of a wonder */
 export const TREE_R = 5.4, TREE_GAP = 7, WONDER_GAP = 32;
 /* the time a frame may spend building land ahead (ms) */
@@ -82,7 +85,7 @@ export const DINO3D = { ring: { reps: 5, top: 175, foot: -60 }, tree: { mushroom
    each kind swaps to its model the frame it is ready, and the code shapes below stay as the fallback. */
 /* The herds (2026-12-13, app/tools/blender/pterry-dinos.py): the painted Dino Valley dinosaurs in 3D, the lilac long-neck ('pterry-longneck') and the golden round
    horned dinosaur of art/pilot/dino-round (its slot keeps the old name 'pterry-trike'), each with a face, spots, a pale belly and its back bumps or plates. */
-export const MODEL_SLOTS = { trees: ['pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-mushroom-coral', 'pterry-mushroom-teal'], herd: ['pterry-longneck', 'pterry-trike'], cloud: 'pterry-cloud' };
+export const MODEL_SLOTS = { trees: ['pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-mushroom-coral', 'pterry-mushroom-teal'], herd: ['pterry-longneck', 'pterry-trike'], far: ['pterry-longneck-far', 'pterry-trike-far'], cloud: 'pterry-cloud' };
 export function createSkyArt(look = LOOK, pics = null, models = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
@@ -113,7 +116,7 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
     S.mats.add(S.lit);
     /* the trees and the clouds catch more of the sun than the land (their models' own colours are a step darker) */
     S.leafy = litMaterial(look); S.leafy.color.setRGB(1.3, 1.45, 1.15); S.fluffy = litMaterial(look); S.fluffy.color.setRGB(1.2, 1.2, 1.25); S.rough = litMaterial({ ...look, gloss: 0 }); S.mats.add(S.leafy).add(S.fluffy).add(S.rough);
-    buildSky(); buildLights(); buildWater(); buildChunks(); buildInstanced(); buildPterry(); buildThings();
+    buildSky(); buildLights(); buildWater(); buildChunks(); buildInstanced(); buildPterry(); buildThings(); buildRainbow();
     applyTier(true);
   }
 
@@ -374,6 +377,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     S.trees = (P.far ? [0, 1, 2, 3, 4] : [0, 1, 2]).map(k => instanced(k > 2 ? mushroomGeo(k) : (P.far ? roundTreeGeo : treeGeo)(k), cap, { mat: S.leafy, cast: !!P.far }));
     S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
     S.lists = new Map([...S.trees, ...S.herd].map(m => [m, []])); [...S.trees, ...S.herd].forEach(m => { if (m.castShadow) twinFor(m); });
+    S.herdFar = [instanced(longneckGeo(), 160), instanced(trikeGeo(), 80)]; S.guests = S.herd.map(() => []);
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true, mat: S.fluffy });
     const sm = new THREE.MeshStandardMaterial({ color: col('earth.snow'), emissive: tint('shade.light', 0.1), emissiveIntensity: 0.35, roughness: 1 }); S.mats.add(sm);
     const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
@@ -388,13 +392,15 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     S.glow = instanced(gp, 4, { mat: gm });
   }
   const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
-  function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
+  function setI(im, i, x, y, z, s, ry, sy = s){ _q.setFromEuler(_e.set(0, ry, 0, 'YXZ')); _m.compose(_p.set(x, y, z), _q, _s.set(s, sy, s)); im.setMatrixAt(i, _m); }
   /* ---------- only what can be seen (2026-12-15, the performance audit) ----------
      Trees and herds are kept in lists (refill) and each frame (cull, just before the picture) a tree or dinosaur is drawn only if it is inside the camera's
      view, and casts its shadow only if it is inside the sun's shadow box round Pterry. Before, all of them (about 2,000 trees in the Outer World) were drawn
      every frame, behind the camera too, and drawn again into the shadow map although the map only covers 160 units round Pterry: about 2.7 million triangles
      a frame. Nothing on the screen changes: what is left out could not be seen. The shadows come from a twin of each kind that only the sun sees (layer 1). */
-  function keep(im, i, x, y, z, s, r){ _q.setFromEuler(_e.set(0, r, 0)); _m.compose(_p.set(x, y, z), _q, _s.set(s, s, s)); S.lists.get(im)[i] = [x, y, z, s, Float32Array.from(_m.elements)]; }
+  function keep(im, i, x, y, z, s, r){ _q.setFromEuler(_e.set(0, r, 0, 'YXZ')); _m.compose(_p.set(x, y, z), _q, _s.set(s, s, s)); S.lists.get(im)[i] = [x, y, z, s, Float32Array.from(_m.elements)]; }
+  /* a dinosaur for this frame only (the friends, friends-3d.js): `nose` tips it up */
+  function dino(k, x, y, z, s, ry, nose){ _q.setFromEuler(_e.set(0, ry, nose, 'YXZ')); _m.compose(_p.set(x, y, z), _q, _s.set(s, s, s)); S.guests[k].push([x, y, z, s, Float32Array.from(_m.elements)]); }
   function twinFor(m){
     const t = new THREE.InstancedMesh(m.geometry, m.material, m.instanceMatrix.count); t.count = 0; t.castShadow = true; t.frustumCulled = false; t.layers.set(SHADOW_LAYER);
     t.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = false; m.userData.twin = t; S.scene.add(t); return t;
@@ -404,17 +410,26 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     if (!S.lists) return;
     cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
     const sun = S.sunL, sf = sun.castShadow ? (sun.updateMatrixWorld(), sun.target.updateMatrixWorld(), sun.shadow.updateMatrices(sun), sun.shadow.getFrustum()) : null;
-    const wonders = S.wonders.filter(w => w.g.visible).map(w => w.g.position);
+    const gaps = S.wonders.filter(w => w.g.visible).map(w => [w.g.position.x, w.g.position.z, WONDER_GAP]).concat(S.gaps || []), at = S.pterry.g.position;
     for (const [m, list] of S.lists){
       const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
       const bs = g.boundingSphere, rr = bs.radius + Math.hypot(bs.center.x, bs.center.z), tw = m.userData.twin, a = m.instanceMatrix.array, ta = tw ? tw.instanceMatrix.array : null;
-      let n = 0, ns = 0;
+      const h = S.herd.indexOf(m), far = h < 0 ? null : S.herdFar[h], light = far && far.userData.model, fa = far && far.instanceMatrix.array;
+      let n = 0, ns = 0, nf = 0;
+      const show = (it, hop) => {
+        _sph.center.set(it[0], it[1] + bs.center.y * it[3], it[2]); _sph.radius = rr * it[3];        /* (only turned about the up axis, or nearly: a sphere round every way it can face) */
+        if (_fr.intersectsSphere(_sph)){
+          const off = light && _sph.center.distanceTo(cam.position) > FAR_DINO * it[3], to = off ? fa : a, i = 16 * (off ? nf++ : n++);
+          to.set(it[4], i); to[i + 13] += hop;
+        }
+        if (ta && sf && sf.intersectsSphere(_sph)){ const i = 16 * ns++; ta.set(it[4], i); ta[i + 13] += hop; }
+      };
       for (const it of list){
-        if (wonders.some(w => Math.hypot(w.x - it[0], w.z - it[2]) < WONDER_GAP)) continue;
-        _sph.center.set(it[0], it[1] + bs.center.y * it[3], it[2]); _sph.radius = rr * it[3];        /* (only turned about the up axis: a sphere round every way it can face) */
-        if (_fr.intersectsSphere(_sph)) a.set(it[4], 16 * n++);
-        if (ta && sf && sf.intersectsSphere(_sph)) ta.set(it[4], 16 * ns++);
+        if (gaps.some(([x, z, r]) => (x - it[0]) ** 2 + (z - it[2]) ** 2 < r * r)) continue;
+        const d = far ? Math.hypot(it[0] - at.x, it[2] - at.z) : HOP;
+        show(it, d < HOP ? Math.abs(Math.sin(st.t * 5 + it[0])) * 3 * sstep(HOP, HOP * 0.6, d) : 0);
       }
+      if (far){ for (const it of S.guests[h]) show(it, 0); far.count = nf; far.instanceMatrix.needsUpdate = true; }
       m.count = n; m.instanceMatrix.needsUpdate = true;
       if (tw){ tw.count = ns; tw.instanceMatrix.needsUpdate = true; }
     }
@@ -443,8 +458,8 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
   function useModels(){
     if (!models){ S.modelsIn = true; return; }
     let all = true;
-    const put = (im, slot) => { if (im.userData.model) return; const g = models(slot); if (!g){ all = false; return; } const c = g.clone(); S.geos.add(c); im.geometry = c; if (im.userData.twin) im.userData.twin.geometry = c; im.userData.model = slot; };
-    S.trees.forEach((m, k) => put(m, MODEL_SLOTS.trees[k])); S.herd.forEach((m, k) => put(m, MODEL_SLOTS.herd[k])); put(S.cloudI, MODEL_SLOTS.cloud);
+    const put = (im, slot) => { if (im.userData.model) return; const g = models(slot); if (!g){ all = false; return; } const c = g.clone(); S.geos.add(c); im.geometry = c; if (im.userData.twin && !im.userData.twin.userData.model) im.userData.twin.geometry = c; im.userData.model = slot; };
+    S.trees.forEach((m, k) => put(m, MODEL_SLOTS.trees[k])); S.herd.forEach((m, k) => { put(m, MODEL_SLOTS.herd[k]); put(S.herdFar[k], MODEL_SLOTS.far[k]); put(m.userData.twin, MODEL_SLOTS.far[k]); }); put(S.cloudI, MODEL_SLOTS.cloud);
     S.modelsIn = all;
   }
 
@@ -452,25 +467,25 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
   /* Pterry's look: "Buddy" (owner's pick from the mock-ups, 2026-12-09; spike3d/pterry-sky/looks.js): round and cuddly, big shiny eyes that show from behind, rosy cheeks,
      a two-colour crest, two-tone wings with yellow tips. Local axes: +y up, -z forward, the wings along x; k scales the whole flyer (the baby flock is 0.45). */
   const scaled = (k) => (q = {}) => ({ ...q, x: (q.x || 0) * k, y: (q.y || 0) * k, z: (q.z || 0) * k, sx: (q.sx || 1) * k, sy: (q.sy || 1) * k, sz: (q.sz || 1) * k });
-  function membrane(sgn, pts){
+  function membrane(sgn, pts, fine){
     const cr = new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(a, b, 0)), true, 'centripetal'), sh = new THREE.Shape();
-    cr.getPoints(40).forEach((v, i) => i ? sh.lineTo(v.x, v.y) : sh.moveTo(v.x, v.y)); sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 8 });
+    cr.getPoints(fine ? 40 : 18).forEach((v, i) => i ? sh.lineTo(v.x, v.y) : sh.moveTo(v.x, v.y)); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: fine, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 8 });
     g.rotateX(-Math.PI / 2); if (sgn > 0) return g;
     g.scale(-1, 1, 1); const f = g.index ? g.toNonIndexed() : g;      /* (mirrored, so its triangles are turned round again: inside out, the left wing had no sun on it) */
     for (const at of Object.values(f.attributes)) for (let i = 0; i < at.count; i += 3) for (let k = 0; k < at.itemSize; k++){ const a = at.getComponent(i + 1, k); at.setComponent(i + 1, k, at.getComponent(i + 2, k)); at.setComponent(i + 2, k, a); }
     return f;
   }
   function wingParts(sgn, k = 1){
-    const p = new Parts(), o = scaled(k);
-    p.add(membrane(sgn, [[0, 0.35], [1.8, 0.55], [3.9, 0.12], [3.5, -0.3], [2.7, -0.75], [1.6, -1.0], [0.6, -1.25], [0, -0.9]]), col('autumn.amber'), o({ y: 0.05, z: -0.3, sx: 1.25, sz: 1.55 }));
-    p.add(membrane(sgn, [[3.0, 0.32], [3.95, 0.1], [3.55, -0.32], [2.9, -0.45]]), col('toy.yellow'), o({ y: 0.09, z: -0.3, sx: 1.25, sz: 1.55 }));
+    const p = new Parts(), o = scaled(k), fine = k === 1;
+    p.add(membrane(sgn, [[0, 0.35], [1.8, 0.55], [3.9, 0.12], [3.5, -0.3], [2.7, -0.75], [1.6, -1.0], [0.6, -1.25], [0, -0.9]], fine), col('autumn.amber'), o({ y: 0.05, z: -0.3, sx: 1.25, sz: 1.55 }));
+    p.add(membrane(sgn, [[3.0, 0.32], [3.95, 0.1], [3.55, -0.32], [2.9, -0.45]], fine), col('toy.yellow'), o({ y: 0.09, z: -0.3, sx: 1.25, sz: 1.55 }));
     p.add(shapes.capsule(0.14, 4.3, 3, 8), col('touch.lagoon'), o({ x: sgn * 2.5, y: 0.14, z: -0.9, rz: Math.PI / 2, ry: sgn * 0.08 }));
     for (const q of [0, 1, 2]) p.add(shapes.cone(0.07, 0.35, 6), col('shade.card'), o({ x: sgn * (2.3 + q * 0.14), y: 0.2, z: -1.15 - q * 0.05, rx: -Math.PI / 2 }));
     return p;
   }
   function bodyParts(k = 1){
-    const p = new Parts(), o = scaled(k), Sp = (r) => shapes.sphere(r, 16, 12);
+    const p = new Parts(), o = scaled(k), Sp = (r) => k === 1 ? shapes.sphere(r, 16, 12) : shapes.sphere(r, 9, 6);      /* (the babies are small: a third of the triangles) */
     p.add(Sp(0.78), col('touch.lagoon'), o({ sz: 1.35 }));
     p.add(Sp(0.6), col('earth.peach'), o({ y: -0.28, z: -0.1, sx: 0.95, sy: 0.7, sz: 1.5 }));
     p.add(Sp(0.74), col('touch.lagoon'), o({ y: 0.62, z: -1.25 }));
@@ -489,15 +504,20 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     for (const s of [-1, 1]) p.add(shapes.sphere(0.16, 10, 8), col('toy.orange'), o({ x: s * 0.3, y: -0.62, z: 0.5, sz: 1.4 }));
     return p;
   }
-  function flyer(k){
-    const g = new THREE.Group();
-    const body = mesh((p) => app(p, bodyParts(k)), { parent: null }); g.add(body);
-    const wings = [-1, 1].map((s) => { const piv = new THREE.Group(); piv.position.set(s * 0.4 * k, 0.1 * k, 0); const w = mesh((p) => app(p, wingParts(s, k)), { parent: null }); piv.add(w); g.add(piv); return piv; });
-    S.scene.add(g); return { g, wings };
-  }
   function buildPterry(){
-    S.pterry = flyer(1);
-    S.flock = []; for (let i = 0; i < 5; i++){ const f = flyer(0.45); f.g.visible = false; S.flock.push(f); }
+    const g = new THREE.Group(); g.add(mesh((p) => app(p, bodyParts()), { parent: null }));
+    const wings = [-1, 1].map((s) => { const piv = new THREE.Group(); piv.position.set(s * 0.4, 0.1, 0); piv.add(mesh((p) => app(p, wingParts(s)), { parent: null })); g.add(piv); return piv; });
+    S.scene.add(g); S.pterry = { g, wings };
+    /* the baby flock and the friends along the way */
+    const tinted = litMaterial(look), foam = glassMaterial(col('earth.snow'), 0.55); S.mats.add(tinted).add(foam);
+    S.friends = createFriends({ instanced, dino, lit: S.lit, tinted, glass: foam, birdParts: [bodyParts(0.45), wingParts(-1, 0.45), wingParts(1, 0.45)] });
+  }
+  /* the finale: a rainbow over the way we go, high enough to fly under at any height */
+  function buildRainbow(){
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true }); S.mats.add(m);
+    S.rainbow = mesh((p) => { ['thing.scarlet', 'thing.orange', 'ui.gold', 'meadow.fresh', 'sea.far', 'dusk.deep'].forEach((c, i) => { p.add(shapes.torus(104 - i * 4, 2.1, 5, 40, Math.PI), col(c)); for (const s of [-1, 1]) p.add(shapes.cyl(2.1, 2.1, 40, 5), col(c), { x: s * (104 - i * 4), y: -20 }); }); }, { mat: m, cast: false });
+    S.feet = [-1, 1].map((s) => mesh((p) => app(p, cloudGeo(4), { x: s * 94, y: 1, sx: 1.5, sy: 1.5, sz: 1.5 }), { mat: S.fluffy, cast: false, parent: S.rainbow }));      /* (a cloud on the ground at each end) */
+    S.rainbow.frustumCulled = false;
   }
 
   /* ---------- the wonders, the rings and fruit, the soft clouds ---------- */
@@ -611,17 +631,18 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     /* the camera: behind and above, looking down the way we go */
     cam.position.set(X - fx * 13 - st.roll * 4 * fz, Y + 9, Z - fz * 13 + st.roll * 4 * fx);
     cam.up.set(0, 1, 0); cam.lookAt(X + fx * 40, Y - 10, Z + fz * 40); cam.rotateZ(-st.roll * 0.22);
-    /* the flock of baby pterosaurs, now and then flying along beside us */
-    const fk = view.flock || 0;
-    S.flock.forEach((f, i) => {
-      f.g.visible = fk > 0.01;
-      if (!f.g.visible) return;
-      const side = -9 - (1 - fk) * 30, a = i * 1.3 + t * 0.6, ahead = 12 + (i % 3) * 2.4;
-      const sx = side + i * 2.2, sy = 1.6 + (i % 2) * 1.1 + Math.sin(a * 1.4) * 0.5;
-      f.g.position.set(X + fx * ahead - fz * sx, Y + sy, Z + fz * ahead + fx * sx);
-      f.g.rotation.set(-0.1, Math.PI - view.head, 0.2 * Math.sin(a), 'YXZ');
-      const ff = Math.sin(t * 7 + i) * 0.35; f.wings[0].rotation.z = -ff; f.wings[1].rotation.z = ff;
-    });
+    /* the flock of baby pterosaurs, now and then flying along beside us (on both sides in the finale), and the friends on the ground */
+    const F = S.friends, fk = view.flock || 0; F.begin(); S.guests.forEach(q => { q.length = 0; });
+    if (fk > 0.01) for (let i = 0; i < (view.rainbow ? 10 : 5); i++){
+      const lr = i < 5 ? 1 : -1, j = i % 5, side = lr * (-9 - (1 - fk) * 30 + j * 2.2 - (view.rainbow ? 5 : 0)), a = i * 1.3 + t * 0.6, ahead = 12 + (j % 3) * 2.4;
+      F.flyer(X + fx * ahead - fz * side, Y + 1.6 + (j % 2) * 1.1 + Math.sin(a * 1.4) * 0.5, Z + fz * ahead + fx * side, 1, fx, fz, Math.sin(t * 7 + i) * 0.35, 0.2 * Math.sin(a), -0.1);
+    }
+    F.draw(view.friends || [], { t, Y, fx, fz }); F.end(); S.gaps = F.near(view.friends || []);
+    const rb = view.rainbow, up = rb ? sstep(0, 3, rb.age) : 0; S.rainbow.visible = !!rb || t < 1;      /* (drawn once under the land at the start, so its first real picture has no hitch) */
+    if (rb){ const p = toScene(rb.x, rb.z); 
+      const y = landH(p.X, p.Z), foot = (s) => landH(p.X + s * 94 * Math.cos(rb.h), p.Z + s * 94 * Math.sin(rb.h));
+      S.rainbow.position.set(p.X, y - 110 * (1 - up), p.Z); S.rainbow.rotation.y = -rb.h; S.feet.forEach((c, i) => { c.position.y = Math.max(WATER, foot(i * 2 - 1)) - y; });
+    } else S.rainbow.position.set(X, -400, Z);
     /* the light follows us; toward the end the evening comes, warmer */
     const f = clamp(view.f || 0, 0, 1);
     S.sunL.position.copy(SUN_DIR).multiplyScalar(300).add(_p.set(X + fx * 30, 0, Z + fz * 30)); S.sunL.target.position.set(X + fx * 30, 0, Z + fz * 30);
