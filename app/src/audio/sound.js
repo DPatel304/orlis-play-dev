@@ -1363,7 +1363,7 @@ export const music = {
   hold(on){
     held = !!on;
     if (AC && holdGain) holdGain.gain.setTargetAtTime(held ? 0 : 1, AC.currentTime, held ? 0.015 : 0.04);
-    songs.setVolume(held ? 0 : state.vol, state.muted);
+    for (const s of [songs, songPlayer]) s.setVolume(held ? 0 : state.vol, state.muted);
   },
   get held(){ return held; },
   /* A song starts a round quietly - about 40% - and swells with the round
@@ -1395,7 +1395,7 @@ export const audio = {
     if (AC){ try { on ? AC.suspend() : AC.resume(); } catch (e) {} }
     /* (back in front mid-freeze: the music stays stopped) */
     songs.setVolume(on || held ? 0 : state.vol, state.muted);
-    songPlayer.setVolume(on ? 0 : state.vol, state.muted);
+    songPlayer.setVolume(on || held ? 0 : state.vol, state.muted);
   }
 };
 
