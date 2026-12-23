@@ -1,4 +1,5 @@
 /* Leaf Pile: an autumn afternoon, rebuilt to the Game Brief (docs/games/leaf-pile.md; owner approved 2026-12-02; the look stills are docs/leaf-pile/mock/ and docs/leaf-pile/game/).
+   The more leaves go in, the taller the pile and the further the camera pulls back (zoomFor): from a heap by the trees to a mountain over them.
    Leaves lie all over the grass and keep drifting down from the trees; sweep them with your hands into the pile in the middle. The pile grows with every leaf, and at
    the end everyone JUMPS IN: the pile bursts into the air and rains down all over you.
 
@@ -25,13 +26,13 @@
    up or down the lawn, and never past the edges, so a leaf is never blown out of anyone's reach. Nothing to lose: no clock pressure, no wrong moves. First person: the players are their hands. */
 import {
   color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
-  Avatars, MomentSlot, aiOn, pic, drawPic, treeAt, drawTinted, drawTheme, clamp} from '../../../kit/index.js';
-import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral } from './leaf-fx.js';
+  Avatars, MomentSlot, aiOn, pic, drawPic, treeAt, drawTinted, drawTheme, themeOn, sprite, clamp } from '../../../kit/index.js';
+import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral, rng } from './leaf-fx.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
 export { leaf };
-/* the leaf pile alone, k (0 to 1) how big, for the cover (ui/cover-art.js): the game's own pile, standing still */
-export const drawPile = (c, W, H, k) => LeafPile.prototype._pile.call({ ready: false, t: 0, wob: 0 }, c, W, H, k);
+/* the leaf pile alone, k (0 to 1) how big, for the cover (ui/cover-art.js): the game's own pile close up, standing still */
+export const drawPile = (c, W, H, k) => heap(c, W, H, { hw: (0.0525 + k * 0.54) * H, top: (0.0325 + k * 0.575) * H, size: 1 + k * 0.7, edge: 24 + Math.round(k * 60) });
 
 /* the round: 90 s, a short round (0079). Sweeping goes on until SWEEP_END; then it's "Jump in!" (it bursts when everyone present has jumped, or after JUMP_WAIT s), and the leaves
    rain down until the round ends (FINALE s in all) */
@@ -39,11 +40,13 @@ export const ROUND = 90, SWEEP_END = 80, JUMP_WAIT = 3, FINALE = ROUND - SWEEP_E
 /* the painted trees, back to front: where each foot stands (screen shares, on the field: up on the far hills a tree seemed to float, the owner, 2026-12-10) and how tall it is
    (in 900ths of the screen's height). The big one in front, and three more a little further back: five looked repetitive, so two of the four are the wide tree (the owner, 2026-12-21) */
 export const TREES = [[0.47, 0.715, 275], [0.7, 0.755, 355], [0.92, 0.73, 305], [0.22, 0.83, 500]].map(([x, y, tall]) => ({ x, y, tall }));
-export function drawTrees(c, W, H, sway = 0){
-  const U = H / 900;
-  for (const [i, { x, y, tall }] of TREES.entries()){
-    const tp = pic(treeAt('autumn-tree', i + 1)), k = tall / 500, h = U * tall, w = h * tp.width / tp.height;
-    c.save(); c.translate(W * x, H * y);
+/* (z: the camera's zoom, 1 close up; the lawn's depth shrinks less than its width, like the hills behind: landZoom) */
+export function drawTrees(c, W, H, sway = 0, z = 1, trees = TREES){
+  const U = H / 900 * z;
+  for (const [i, { x, y, tall }] of trees.entries()){
+    const tp = pic(treeAt('autumn-tree', i + 1)), k = tall / 500, h = U * tall, w = h * tp.width / tp.height, sx = W * (PILE.x + (x - PILE.x) * z);
+    if (sx < -w || sx > W + w) continue;
+    c.save(); c.translate(sx, H * (PILE.y + (y - PILE.y) * landZoom(z)));
     c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(26 * k * U, 4 * k * U, 150 * k * U, 20 * k * U, 0, 0, Math.PI * 2); c.fill();
     c.rotate(sway); c.drawImage(tp, -w / 2, 6 * k * U - h, w, h); c.restore();
   }
@@ -52,21 +55,33 @@ export function drawTrees(c, W, H, sway = 0){
    (the owner, 2026-12-21: "6 more trees") */
 export const AUTUMN_TREES = [[0.012, 0.14, 0.05, false], [0.1, 0.13, 0.055, true], [0.165, 0.11, 0.05, false], [0.345, 0.15, 0.05, true], [0.41, 0.12, 0.05, false], [0.535, 0.13, 0.055, true],
   [0.595, 0.12, 0.05, false], [0.645, 0.14, 0.055, true], [0.775, 0.12, 0.05, false], [0.845, 0.14, 0.055, true], [0.988, 0.15, 0.05, false]];
-/* the pile is one pile for the whole game. Its size follows how many leaves are in it: GROW leaves make it about two thirds of its biggest, and it is
-   still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
-export const GROW = 70, PILE_FLOOR = 0.14, PILE_BY = 60;
+/* the pile is one pile for the whole game. Its size follows how many leaves are in it: GROW leaves make it about two thirds of its biggest (TALLEST, in screen heights as seen close up),
+   and it is still growing long after. A little of it is always there as the round goes on (PILE_FLOOR of the biggest by PILE_BY seconds), so a lone child's pile still looks like a pile */
+export const GROW = 600, TALLEST = 6, PILE_FLOOR = 0.01, PILE_BY = 60;
+/* where the pile sits (screen fractions), and how far its pull reaches */
+export const PILE = { x: 0.5, y: 0.86 }, PULL = 0.34, GLIDE = 0.5;
+/* THE CAMERA PULLS BACK AS THE PILE GROWS (the owner, 2026-12-23: "zoom out as the pile gets bigger", and a very tall pile, up to ten times today's). A pile `tall` screen heights high is seen at zoomFor(tall):
+   close up (1) while it is small, then so that it always fits, filling a little more of the picture the taller it is (never above FRAME). The trees shrink with it, the hills hardly (they are far
+   away, and the leaves lie in front of them), the hands not at all and the loose leaves only a little (leafZoom): they are still to be swept */
+const FRAME = 0.7;
+export const zoomFor = (tall) => Math.min(1, FRAME / (tall + 0.5));
+const landZoom = (z) => z ** 0.12, leafZoom = (z) => z ** 0.2;
+/* the trees that come into the picture from the sides as the camera pulls back, each a little further out, over the lawn and up the hill behind the pile (smaller the further back) */
+const WOOD = Array.from({ length: 34 }, (_, i) => {
+  const back = 1 - i * 0.382 % 1;
+  return { x: PILE.x + (i % 2 ? 1 : -1) * (0.78 + i * 0.12 + (i * 0.618 % 1) * 0.12), y: 0.84 - 0.18 * back, tall: (330 + (i * 0.71 % 1) * 170) * (1 - 0.45 * back) };
+}).sort((a, b) => a.y - b.y);
 /* a flurry (0:12 and 0:58): this many ordinary leaves drift down from the trees at once, near the players, with no words and no bonus */
-export const FLURRY = 6;
+export const FLURRY = 18;
 /* a sweep: a hand moving at least this fast (screen widths a second) within REACH (screen heights) of a leaf pushes it */
 export const SWEEP_SPEED = 0.3, REACH = 0.09;
 /* A sweep is one gentle push, not a swat: a leaf is pushed once (then not again for SWEEP_GAP seconds, however long the hand stays over it), at most MAX_SLIDE screen widths a second
    whatever the hand's speed, nudged toward the pile (STEER: how much of the push goes toward it), and only when the hand is going the pile's way. It slides along the ground
    (hopping a little as it goes) - never up into the air. */
 export const SWEEP_GAP = 0.5, MAX_SLIDE = 0.6, STEER = 0.5;
-/* where the pile sits (screen fractions), and how far its pull reaches */
-export const PILE = { x: 0.5, y: 0.86 }, PULL = 0.34, GLIDE = 0.5;
 /* where leaves lie when nobody is there to say (the start, or an empty room), and the most a swept leaf can wander */
-const GROUND_TOP = 0.7, GROUND_BOTTOM = 0.9, MAX_LEAVES = 180;
+const GROUND_TOP = 0.7, GROUND_BOTTOM = 0.9;
+export const MAX_LEAVES = 300;
 const WANDER_TOP = 0.4, WANDER_BOTTOM = 0.92;
 /* leaves lie, and are blown, no nearer the sides than this (a hand starts a sweep a little way outside the leaf, so it has to be in the picture): at the very edges they drift back in */
 const EDGE = 0.12;
@@ -77,13 +92,13 @@ export const BAND = [-0.1, 0.3];
 /* how fast a lying leaf slides sideways-in-depth toward the band of the player it is nearest to (screen heights a second) */
 const SETTLE = 0.05;
 /* how often a leaf comes down from the trees (seconds between, a range), in the ordinary way and in the leaf shower */
-export const FALL = [0.4, 1.0], SHOWER_FALL = [0.13, 0.25];
+export const FALL = [0.13, 0.33], SHOWER_FALL = [0.043, 0.083];
 /* the gust: it starts to show at GUST_WARN, blows from GUST_AT for GUST_LEN seconds (a bell: soft, hardest in the middle, soft); a lying leaf's top speed from it (screen widths a second), how far it carries a leaf (a range, screen widths), and the sides it never carries one into */
 export const GUST_WARN = 20, GUST_AT = 22, GUST_LEN = 6, GUST_SPEED = 0.16, GUST_SIDE = 0.2, GUST_FAR = [0.05, 0.3];
 /* the shower: the big tree shakes from SHOWER_AT to SHOWER_END (full shake for most of it), leaves rain down all that time */
 export const SHOWER_AT = 45, SHOWER_END = 67;
 /* the squirrel: it runs across the lawn for SQ_SECS, kicks SQ_KICK leaves (at most) out of the pile as it passes it */
-export const SQ_SECS = 3.4, SQ_KICK = 7;
+export const SQ_SECS = 3.4, SQ_KICK = 21;
 /* Cubo's countdown (a recording over the music): the cue starts at COUNT_AT, so that the word JUMP is heard at SWEEP_END exactly; the numerals 3, 2 and 1 show from each word for NUM_SECS */
 export const COUNT_AT = SWEEP_END - COUNTDOWN_WORDS[3], NUM_SECS = 0.95;
 /* the card for the jump comes up this long before it (the countdown builds) */
@@ -180,6 +195,72 @@ export const heapAt = (u) => {
   const w = 2 * Math.pow((u + 1) / 2, 0.82) - 1, b = Math.pow(1 - w * w, 1.35), lump = 0.045 * Math.sin(u * 7.3 + 2.7) + 0.06 * Math.sin(u * 15.7 + 2.1);
   return clamp(b * (0.93 + lump) / 1.02, 0, 1);
 };
+
+/* the Autumn theme with the camera pulled back to z: its sky and clouds stay, its hills (painted once) shrink a little toward the pile's foot, with their mirror image on either side to fill
+   the picture, and its far wood fades into them; the front lawn stays. False when the painted art isn't there */
+function drawLand(c, W, H, t, z){
+  const k = c.getTransform?.()?.a || 1, w = W * k, h = H * k, y = PILE.y, s = landZoom(z), wood = clamp(2 * z - 1, 0, 1);
+  const land = (trees) => sprite('leaf-pile-land|' + [W, H, k, trees.length], w, h, (g) => { g.scale(k, k); drawTheme(g, W, H, 'autumn', { sky: false, clouds: false, trees }); });
+  const bare = z < 1 && themeOn('autumn') && aiOn('autumn-tree-wide') && land([]);
+  if (!bare) return drawTheme(c, W, H, 'autumn', { t, trees: AUTUMN_TREES });
+  drawTheme(c, W, H, 'autumn', { t, strips: false });
+  for (const [im, a] of [[bare, 1], [wood && land(AUTUMN_TREES), wood]]) if (a) for (const side of [-1, 1, 0]){
+    c.save(); c.globalAlpha = a; c.translate(W * (0.5 + side * s), H * y); c.scale(side ? -s : s, s);
+    c.drawImage(im, 0, 0, w, h * y, -W / 2 - 1, -H * y, W + 2, H * y + 2); c.restore();
+  }
+  c.drawImage(bare, 0, h * y, w, h * (1 - y), 0, H * y, W, H * (1 - y));
+  return true;
+}
+
+/* a square of leaves that repeats, for a tall pile's body, each with a soft shadow under it (null without the painted leaf) */
+const TILE = 640;
+const leafTile = () => aiOn('leaf') ? sprite('leaf-pile-tile', TILE, TILE, (g) => {
+  g.fillStyle = COLS[4]; g.fillRect(0, 0, TILE, TILE);
+  const R = rng(8);
+  for (let i = 0; i < 230; i++){
+    const x = R() * TILE, y = R() * TILE, rot = R() * 6.28, h = 80 + R() * 30, col = COLS[[0, 4, 0, 3, 0, 4, 1][i % 7]];
+    for (const dx of [-TILE, 0, TILE]) for (const dy of [-TILE, 0, TILE]){
+      g.globalAlpha = 0.3; drawTinted(g, 'leaf', color('earth.bark'), x + dx + 3, y + dy + 6, h, { rot });
+      g.globalAlpha = 1; drawTinted(g, 'leaf', col, x + dx, y + dy, h, { rot });
+    }
+  }
+}) : null;
+
+/* A heap of leaves standing at the pile's place, half its width at the foot (hw) and its height (top) in pixels. Its outline is a raked heap, not a dome (owner, 2026-12-10: "it looks too
+   round"): wide at the foot with soft slopes, a peak a little off the middle, lumps along the top, and `edge` leaves of `size` along it (every fourth one along the foot). Close up its body is the painted pile; far off
+   (`far` 0 to 1) that turns into many small leaves with the light from the left */
+function heap(c, W, H, { hw, top, size, edge, far = 0, wob = 0, bounce = 0 }){
+  const cx = PILE.x * W, cy = PILE.y * H, r = hw / 1.5, U = H / 900, lift = top + bounce;
+  /* (a light soft shadow under it: it was a heavy dark one) */
+  c.fillStyle = alpha('shade.shadow', 0.07); c.beginPath(); c.ellipse(cx + r * 0.15, cy + r * 0.06, hw * 1.08, r * 0.24, 0, 0, 6.2832); c.fill();
+  c.save(); c.translate(cx, cy); c.scale(1 + wob, 1 - wob * 0.8);
+  c.save(); c.beginPath(); c.moveTo(-hw, 2);
+  for (let i = 0; i <= 64; i++){ const u = -1 + i / 32; c.lineTo(u * hw, -lift * heapAt(u)); }
+  c.lineTo(hw, 2); c.closePath();
+  const tile = far > 0 && leafTile(), pile = aiOn('leaf-pile');
+  if (!pile && !tile){ c.fillStyle = COLS[4]; c.fill(); }
+  if (pile && !(tile && far === 1)){
+    /* (the picture is a half disc, taller than the heap everywhere inside it; its last tenth is loose leaves under the dome: that strip goes below the foot, out of the cut) */
+    const ph = top * 1.4;
+    c.save(); c.clip(); drawTinted(c, 'leaf-pile', COLS[0], 0, 2 - ph * 0.4, ph, { sx: (hw * 2.1) / (ph * 1024 / 446) }); c.restore();
+  }
+  if (tile){
+    const light = c.createLinearGradient(-hw, 0, hw, 0);
+    light.addColorStop(0, alpha('sky.sunGlow', 0.28)); light.addColorStop(0.45, alpha('sky.sunGlow', 0)); light.addColorStop(0.5, alpha('shade.shadow', 0)); light.addColorStop(1, alpha('shade.shadow', 0.3));
+    c.globalAlpha = far;
+    c.save(); c.scale(size * U, size * U); c.fillStyle = c.createPattern(tile, 'repeat'); c.fill(); c.restore();
+    c.fillStyle = light; c.fill();
+  }
+  c.restore();
+  /* the leaves along its edge, some a little past it, so the outline is leaves and not a smooth line (the same scatter every frame, evenly spread, and each stays where it is as more come in between) */
+  let sd = 0x2f6e2b1; const R = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const band = 0.22 * Math.min(1, size);
+  for (let i = 0; i < edge; i++){
+    const u = ((i * 0.618034 % 1) * 2 - 1) * 0.96, x = u * hw, y = -lift * (i % 4 ? heapAt(u) * (1 + band * (R() - 0.636)) : 0), rot = R() * 6.28, sz = (1.15 + R() * 0.5) * size * U, col = COLS[i % COLS.length];
+    if (!drawTinted(c, 'leaf', col, x, y, sz * 50, { rot })) leaf(c, x, y, sz, rot, col);
+  }
+  c.restore();
+}
 
 class LeafPile {
   /* is that player standing in their place now (a player who has left has no place to credit) */
@@ -328,15 +409,15 @@ class LeafPile {
 
     /* leaves keep drifting down from the trees (a rain of them in the shower) */
     this.fallT -= dt;
-    if (this.fallT <= 0){
+    while (this.fallT <= 0){
       const shower = this.shake > 0, [a, b] = shower ? SHOWER_FALL : FALL;
-      this.fallT = (a + Math.random() * (b - a)) * (this.wind > 0.05 ? 0.5 : 1);      /* (the gust shakes more leaves down too) */
       /* they come down near someone who's playing, within reach (in the shower, some all over, from the big tree's side too) */
       const here = this._present();
-      this.fallT /= Math.sqrt(Math.max(1, here.length));          /* (more people, more leaves: each one still gets a good share, though not twice as many for twice the people) */
+      /* (the gust shakes more leaves down too; more people, more leaves: each one still gets a good share, though not twice as many for twice the people) */
+      this.fallT += (a + Math.random() * (b - a)) * (this.wind > 0.05 ? 0.5 : 1) / Math.sqrt(Math.max(1, here.length));
       const who = here.length ? here[(Math.random() * here.length) | 0] : -1;
       const wide = shower && Math.random() < 0.4;
-      const near = who >= 0 && !wide ? pose.players[who].centre.x + (Math.random() - 0.5) * 0.2 : EDGE + (1 - 2 * EDGE) * Math.random();
+      const near = who >= 0 && !wide ? pose.players[who].centre.x + (Math.random() - 0.5) * 0.3 : EDGE + (1 - 2 * EDGE) * Math.random();
       const L = this._leaf(false, inside(near), shower ? 0.12 + Math.random() * 0.2 : null, wide ? -1 : who);
       if (L && shower){ L.vx = 0.04 + Math.random() * 0.06; L.s *= 1.1; }
     }
@@ -457,7 +538,7 @@ class LeafPile {
       this.finale += dt; this.burstAge += dt;
       if (!this.wheee && this.finale >= 1.6){ this.wheee = true; this._say(LEAF, 'Wheee!'); }
       /* more leaves from the sky for a few seconds (a long rain) */
-      if (this.finale < 5 && Math.random() < dt * 14){ const L = this._leaf(false, Math.random(), -0.05); if (L){ L.vx = (Math.random() - 0.5) * 0.1; L.spin = (Math.random() - 0.5) * 6; } }
+      if (this.finale < 5 && Math.random() < dt * 42){ const L = this._leaf(false, Math.random(), -0.05); if (L){ L.vx = (Math.random() - 0.5) * 0.1; L.spin = (Math.random() - 0.5) * 6; } }
     }
 
     /* the pile's size (drawn): eases to what it should be, and wobbles as it grows */
@@ -495,10 +576,14 @@ class LeafPile {
     this._milestone();
   }
 
-  /* how big the pile is, 0 to 1: a little with every leaf, never quite full (and never nothing, once the round has got going) */
-  _k(){ return Math.max(1 - Math.exp(-this.pile / GROW), PILE_FLOOR * Math.min(1, this.t / PILE_BY)); }
+  /* how big the pile is, 0 to 1: a little with every leaf (slower at first, so four pairs of hands don't build a mountain in five seconds), never quite full (and never nothing, once the round has got going) */
+  _k(){ return Math.max(1 - Math.exp(-((this.pile / GROW) ** 1.3)), PILE_FLOOR * Math.min(1, this.t / PILE_BY)); }
+  /* how tall the pile is close up (screen heights, eased), how far the camera has pulled back for it, and how tall that makes it on screen */
+  get tall(){ return 0.035 + this.kS * TALLEST; }
+  get zoom(){ return zoomFor(this.tall); }
+  get seen(){ return this.tall * this.zoom; }
   /* how far from its middle a leaf has to be to count as in (screen heights) */
-  _pileR(){ return 0.04 + this.kS * 0.28; }
+  _pileR(){ return 0.04 + 0.28 * Math.min(1, this.seen / 0.6); }
   /* (the words as the pile grows were today's; the brief's banners are on the schedule now) */
   _milestone(){}
   _full(){
@@ -509,7 +594,7 @@ class LeafPile {
   /* everyone jumped in: the pile bursts, and comes down all over */
   _burst(){
     this.piles++; this.ready = 0; this.burstT = 1.5; this.burstAge = 0; this.finale = 0;
-    const n = Math.min(Math.max(this.pile, 60), 150);
+    const n = Math.min(Math.max(this.pile, 60), 240);
     for (let k = 0; k < n; k++){
       const L = this._leaf(false, PILE.x + (Math.random() - 0.5) * 0.1, PILE.y - 0.02);
       if (!L) break;
@@ -525,17 +610,18 @@ class LeafPile {
     const U = H / 900;
     /* the AI art pilot (the art slots, ui/art-slots.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
     /* the shared Autumn theme first (the owner, 2026-12-11), its trees kept clear of the big one on the left */
-    const painted = drawTheme(c, W, H, 'autumn', { t: this.t, trees: AUTUMN_TREES });
+    const z = this.zoom, painted = drawLand(c, W, H, this.t, z);
     if (!painted) this.scene.drawBack(c, W, H);
     /* the trees (they shake in the leaf shower) */
-    if (pic('autumn-tree')) drawTrees(c, W, H, Math.sin(this.t * 30) * this.shake * 0.014);
+    const sway = Math.sin(this.t * 30) * this.shake * 0.014;
+    if (pic('autumn-tree')){ drawTrees(c, W, H, sway, z, WOOD); drawTrees(c, W, H, sway, z); }
     else bigTree(c, W * 0.30, H * 0.70, U * 1.1, { shake: this.shake, t: this.t, trunk: 200 });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     /* (no Cubos along the bottom in Leaf Pile: the owner, 2026-12-12: "leaf pile shouldn't show cubo - remove him". The players are their hands) */
     /* leaves on the ground behind the pile, the pile, then the rest */
     const sorted = [...this.leaves].sort((a, b) => a.y - b.y);
     for (const L of sorted) if (!L.air && L.y < PILE.y) this._drawLeaf(c, L, W, H, U);
-    this._pile(c, W, H, this.piles ? 0.2 : this.kS);
+    this._pile(c, W, H);
     for (const L of sorted) if (!L.air && L.y >= PILE.y) this._drawLeaf(c, L, W, H, U);
     const q = this.sq;
     if (q) this._squirrel(c, W, H, U, q);
@@ -547,7 +633,7 @@ class LeafPile {
       c.save(); c.globalAlpha = a; burstLeaves(c, W, H, PILE.x * W, 0.8 * H, { n: 45, k, seed: 9, height: 1.05 }); c.restore();
       landBurst(c, PILE.x * W, 0.86 * H, 3 * U, Math.min(0.9, this.burstAge * 0.8), 5);
     }
-    for (const b of this.bursts) landBurst(c, b.x * W, b.y * H, (b.big ? 1.6 : 1) * U * 0.9, 0.9 * b.age / 0.6, b.seed);
+    for (const b of this.bursts) landBurst(c, b.x * W, b.y * H, (b.big ? 1.6 : 1) * U * 0.9 * leafZoom(z), 0.9 * b.age / 0.6, b.seed);
     /* the soft swooshes behind the sweeping hands */
     if (this.swooshes.length){
       c.save(); c.lineCap = 'round';
@@ -574,48 +660,18 @@ class LeafPile {
 
   /* one leaf, as it is now: lying flat (and bigger than today's, in autumn colours), or flipping and fluttering while it is pushed, blown or falling */
   _drawLeaf(c, L, W, H, U){
-    const s = L.s * U * 1.45, x = L.x * W, y = (L.y - L.z) * H;
+    const s = L.s * U * 1.45 * leafZoom(this.zoom), x = L.x * W, y = (L.y - L.z) * H;
     const sp = Math.hypot(L.vx, L.vy);
     if (aiOn('leaf')){ drawTinted(c, 'leaf', L.col, x, y, s * 50, { rot: L.rot + 1.5708, sy: L.air || L.z > 0.002 || sp > 0.06 ? Math.cos(L.fl) : 1 }); return; }
     if (L.air || L.z > 0.002 || sp > 0.06) leafFlip(c, x, y, s, L.rot, L.col, { flip: Math.cos(L.fl), trail: L.vy < -0.35 ? Math.min(30, -L.vy * 40) * U : 0, dx: L.vx || 0.01, dy: L.vy });
     else leaf(c, x, y, s, L.rot, L.col, true);           /* (lying where it can be swept: the ink edge of a touchable, 0038) */
   }
 
-  /* the pile: a heap of leaves, growing and wobbling as leaves land; bouncing when it's ready. Its outline is a raked heap, not a dome (owner, 2026-12-10: "it looks
-     too round"): wide at the foot with soft slopes, a peak a little off the middle, lumps along the top, and leaves sticking out past the edge */
-  _pile(c, W, H, k = this._k()){
-    /* (owner, 2026-12-08: it can get much bigger - about twice as tall as before at its biggest, its top two thirds of the way up the picture; it grows up more than out) */
-    const r = (0.035 + k * 0.36) * H, rh = (0.035 + k * 0.62) * H / 1.1, cx = PILE.x * W, cy = PILE.y * H;
-    const bounce = this.ready ? Math.abs(Math.sin(this.t * 6)) * H * 0.008 : 0;
-    const hw = r * 1.5, top = rh * 1.02;                     /* half its width at the foot, its height */
-    /* (a light soft shadow under it: it was a heavy dark one) */
-    c.fillStyle = alpha('shade.shadow', 0.07); c.beginPath(); c.ellipse(cx + r * 0.15, cy + r * 0.06, hw * 1.08, r * 0.24, 0, 0, 6.2832); c.fill();
-    const n = 14 + Math.round(k * 420), ls = 1 + k * 0.7, wob = (this.wob || 0) * 0.05 * Math.sin((this.t || 0) * 24);
-    c.save(); c.translate(cx, cy); c.scale(1 + wob, 1 - wob * 0.8); c.translate(-cx, -cy);
-    /* (the same scatter every frame: a small good generator - the old one left rows in a big pile) */
-    let sd = 0x2f6e2b1; const R = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const yAt = (u) => cy - top * heapAt(u) - bounce * heapAt(u);
-    const ai = aiOn('leaf') && aiOn('leaf-pile');
-    if (ai){
-      /* the painted pile, cut to the heap's outline (the picture is a half disc, taller than the heap everywhere inside it) */
-      c.save(); c.beginPath(); c.moveTo(cx - hw, cy + 2);
-      for (let i = 0; i <= 64; i++){ const u = -1 + i / 32; c.lineTo(cx + u * hw, yAt(u)); }
-      c.lineTo(cx + hw, cy + 2); c.closePath(); c.clip();
-      /* (the picture's last tenth is loose leaves under the dome: that strip goes below the foot, out of the cut) */
-      const ph = top * 1.4; drawTinted(c, 'leaf-pile', COLS[0], cx, cy - ph * 0.4 + 2, ph, { sx: (hw * 2.1) / (ph * 1024 / 446) });
-      c.restore();
-    }
-    /* the leaves on it: most near its surface (so the outline is leaves, not a smooth line), some a little past it, the rest inside; more at the foot than in a disc */
-    /* (on the painted pile, fewer and only along its edge, so it reads as one calm heap with a leafy outline: the art audit, 2026-12-13) */
-    const m = ai ? Math.min(n, 24 + Math.round(k * 60)) : n;
-    for (let i = 0; i < m; i++){
-      const u = (R() * 2 - 1) * 0.96, h = heapAt(u), surf = ai || i % 3 !== 2;
-      const v = surf ? h * (0.86 + R() * 0.22) : h * Math.sqrt(R()) * 0.9;
-      const lx = cx + u * hw, ly = cy - top * v - bounce * v, rot = R() * 6.28, sz = (1.15 + R() * 0.5) * ls * H / 900;
-      if (ai) drawTinted(c, 'leaf', COLS[i % COLS.length], lx, ly, sz * 50, { rot });
-      else leaf(c, lx, ly, sz, rot, COLS[i % COLS.length]);
-    }
-    c.restore();
+  /* the pile as the camera sees it: growing and wobbling as leaves land (a tall one wobbles less), bouncing when it's ready; the taller, the steeper, its leaves smaller and more of them */
+  _pile(c, W, H){
+    const z = this.zoom, size = 1.2 * z ** 0.5, top = this.seen * H;
+    heap(c, W, H, { hw: top * (0.8 + 0.7 * Math.exp(-5 * this.tall)), top, size, edge: Math.round(12 + 60 / size), far: clamp((1 - z) * 4, 0, 1),
+      wob: this.wob * 0.05 * z * Math.sin(this.t * 24), bounce: this.ready ? Math.abs(Math.sin(this.t * 6)) * H * 0.008 : 0 });
   }
 
   /* the squirrel running through, in front of the pile: speed lines and a puff of dust behind it, a sparkle where it kicks */
