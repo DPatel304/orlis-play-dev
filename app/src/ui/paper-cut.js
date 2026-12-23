@@ -8,7 +8,8 @@
      steps - is just a copy. Kept in the shared sprite cache (draw-cache.js: least recently used, capped at 96 MB, emptied when the window changes size).
    - one that is not kept (posed by the camera, which never repeats) is still made faster: for a big figure the edge is laid at whole-pixel offsets
      (a copy, not a blend) and the soft shadow is made at half size and stretched back, and the whole thing is put on the screen on a whole pixel.
-   - anything unusual (a turned or squashed canvas, a fading one, a filter) is drawn the way it always was (cutPlain).
+   - a figure on a turned or squashed canvas (a lean) uses the kept cut too, laid down turned.
+   - anything unusual (a fading canvas, a filter, a turned one whose cut is not kept) is drawn the way it always was (cutPlain).
    Nothing here looks at the camera (the figure is drawn from numbers) and nothing uses Math.random. */
 import { color, alpha } from '../games/assets/palette.js';
 import { setPaperCut } from './avatar-art.js';
@@ -92,10 +93,11 @@ function recordKey(flat){
 const BIG = 2.5;                             /* the edge, in pixels, from which it is laid at whole-pixel offsets */
 function cut(c, box, S, flat, sc, again = true){
   const m = c.getTransform ? c.getTransform() : null;
-  const k = Math.min(3, Math.max(0.25, sc));
-  /* only a canvas that is moved and scaled evenly, not fading, with no filter: what the fast way can do exactly */
-  if (!m || Math.abs(m.b) > 1e-9 || Math.abs(m.c) > 1e-9 || m.a <= 0 || Math.abs(m.a - m.d) > 1e-6 * m.a || Math.abs(k - sc) > 1e-9 ||
-      c.globalAlpha !== 1 || c.globalCompositeOperation !== 'source-over' || (c.filter && c.filter !== 'none')) return cutPlain(c, box, S, flat, sc);
+  let k = Math.min(3, Math.max(0.25, sc));
+  /* a canvas that is moved and scaled evenly is what the fast way can do exactly; on a turned or squashed one only a kept cut is used, laid down turned */
+  const even = m && Math.abs(m.b) <= 1e-9 && Math.abs(m.c) <= 1e-9 && m.a > 0 && Math.abs(m.a - m.d) <= 1e-6 * m.a && Math.abs(k - sc) <= 1e-9;
+  if (!m || !(even || again) || c.globalAlpha !== 1 || c.globalCompositeOperation !== 'source-over' || (c.filter && c.filter !== 'none')) return cutPlain(c, box, S, flat, sc);
+  if (!even) k = Math.round(k * 1e4) / 1e4;      /* (a turn's scale wobbles in its last digits, and the key must not) */
   const e = S * 0.009, pad = e + S * 0.06;
   const bx = box[0] - pad, by = box[1] - pad, w = Math.ceil((box[2] + pad * 2) * k), h = Math.ceil((box[3] + pad * 2) * k);
   if (w * h * 4 > MAX_SHEET || !sheet(0, w, h)) return cutPlain(c, box, S, flat, sc);
@@ -111,13 +113,14 @@ function cut(c, box, S, flat, sc, again = true){
       C = peek(key) || (seenBefore(key) ? sprite(key, w, h, paint) : null);
     }
   }
+  if (!C && !even) return cutPlain(c, box, S, flat, sc);
   if (!C){                                   /* (not kept: made on the shared scratch sheet) */
     const T = sheet(2, w, h);
     if (!T || !T.getContext) return cutPlain(c, box, S, flat, sc);
     const g = T.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w + EDGE, h + EDGE);
     paint(g); C = T;
   }
-  if (big){                                  /* (on a whole pixel: a copy, where a half-pixel position is a blend of every pixel with its neighbours) */
+  if (big && even){                          /* (on a whole pixel: a copy, where a half-pixel position is a blend of every pixel with its neighbours) */
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(C, 0, 0, w, h, Math.round(m.a * bx + m.e), Math.round(m.d * by + m.f), w, h);
     c.restore();
