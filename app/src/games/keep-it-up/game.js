@@ -84,6 +84,7 @@ export default {
   id: 'keep-it-up', moods: ['team'], unit: 'bounces', name: 'Keep It Up', stars: 1, accent: color('touch.skyBlue'),
   theme: 'summer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['bat', 'reach'],
+  fps: 60,   /* the ball flies and the eye follows it: at 30 it steps (frame-rate.js; Dharmesh, 2026-12-23: "why is keep it up choppy?") */
   create(n){ return new KeepItUp(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs keep-it-up`), made from the same schedule the game runs */
   timeline(){ return timeline(); }
@@ -527,9 +528,12 @@ class KeepItUp {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t;
-    beachScene(c, W, H, { warm: this.stage === 3 ? 1 : 0, beat: this.beatOn ? this.bt : null });
-    seaGlints(c, W, H, this.beatOn ? this.bt : null);
-    if (t > STAGES[3] - 14 && !this.warmed) this._warm(W, H);
+    const beat = this.beatOn ? this.bt : null;
+    /* the finale's warmer sky, made ahead of time so there is no hitch when it turns: drawn once under this frame's own beach, on the same canvas (another
+       canvas has another scale, and would bake the whole land again) */
+    if (t > STAGES[3] - 14 && !this.warmed){ this.warmed = true; beachScene(c, W, H, { warm: 1, beat }); }
+    beachScene(c, W, H, { warm: this.stage === 3 ? 1 : 0, beat });
+    seaGlints(c, W, H, beat);
     this._sun(c, W, H);
     this._visitors(c, W, H);
     for (const b of this.balls){
@@ -552,13 +556,6 @@ class KeepItUp {
     if (this.streak <= 0) return;
     const dur = this.popBig ? POP_BIG_SECS : POP_SECS, pop = this.beatOn && this.popT < dur ? this.popT / dur : 0;
     drawCount(c, W, H, 'b', this.streak, { pop, t: this.t, label: false, soft: !this.popBig });
-  }
-
-  /* make the finale's warmer sky ahead of time, so there is no hitch when it turns (the picture is baked once and copied) */
-  _warm(W, H){
-    this.warmed = true;
-    if (typeof document === 'undefined' || !document.createElement) return;
-    try { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const g = cv.getContext('2d'); if (g) beachScene(g, W, H, { warm: 1, beat: this.beatOn ? this.bt : null }); } catch (e) {}
   }
 
   /* one ball: grows in, fades out, and shows its "hit me" ring about 2 s before it comes down into reach */
