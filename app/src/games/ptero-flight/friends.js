@@ -10,7 +10,7 @@ export const FRIENDS = ['bloom', 'run', 'birds', 'hatch'];
 /* game units: how far ahead one is placed and how near it wakes; seconds between two */
 export const AHEAD = 48, WAKE = 25, EVERY = [2.8, 3.8];
 /* how near a friend may be to another one or to a wonder (game units) */
-export const ROOM = 10, STEP = 2;
+export const ROOM = 12, STEP = 2;
 /* right over one, and low: a hello */
 const HELLO = 3.6, HELLO_ALT = 3.6;
 const SOUND = { run: () => sfx.spring?.(3), hatch: () => sfx.pop?.(0.6), birds: () => sfx.chirp?.(2), bloom: () => sfx.twinkle?.(), swim: () => sfx.splash?.() };
@@ -24,6 +24,9 @@ export class Friends {
 
   /* is there room at (x, z) for something new? */
   free(g, x, z){ return [...this.list.flatMap(f => [f, ...f.path]), ...g.wonders].every(q => Math.hypot(q.x - x, q.z - z) > ROOM); }
+
+  /* a wonder comes at (x, z): whoever still sleeps there makes room */
+  clear(x, z){ this.list = this.list.filter(f => f.wokeAt != null || [f, ...f.path].every(q => Math.hypot(q.x - x, q.z - z) > ROOM)); }
 
   /* put the next friend about `d` ahead on the route: a swimmer where there is a lake, the next of FRIENDS where the ground is dry and gentle */
   place(g, d){

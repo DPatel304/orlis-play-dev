@@ -375,9 +375,9 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
   function buildInstanced(){
     const cap = TREES_PER_CHUNK * (RING * 2 + 1) ** 2;
     S.trees = (P.far ? [0, 1, 2, 3, 4] : [0, 1, 2]).map(k => instanced(k > 2 ? mushroomGeo(k) : (P.far ? roundTreeGeo : treeGeo)(k), cap, { mat: S.leafy, cast: !!P.far }));
-    S.herd = [instanced(longneckGeo(), 160, { cast: true }), instanced(trikeGeo(), 80, { cast: true })];
+    S.herd = [instanced(longneckGeo(), 200, { cast: true }), instanced(trikeGeo(), 130, { cast: true })];
     S.lists = new Map([...S.trees, ...S.herd].map(m => [m, []])); [...S.trees, ...S.herd].forEach(m => { if (m.castShadow) twinFor(m); });
-    S.herdFar = [instanced(longneckGeo(), 160), instanced(trikeGeo(), 80)]; S.guests = S.herd.map(() => []);
+    S.herdFar = [instanced(longneckGeo(), 200), instanced(trikeGeo(), 130)]; S.guests = S.herd.map(() => []);
     S.cloudI = instanced(cloudGeo(4), 60, { cast: true, mat: S.fluffy });
     const sm = new THREE.MeshStandardMaterial({ color: col('earth.snow'), emissive: tint('shade.light', 0.1), emissiveIntensity: 0.35, roughness: 1 }); S.mats.add(sm);
     const sp = new Parts(); Sp(sp, 1, tint('shade.light', 0.1), {}, 10, 7);
@@ -639,8 +639,8 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     }
     F.draw(view.friends || [], { t, Y, fx, fz }); F.end(); S.gaps = F.near(view.friends || []);
     const rb = view.rainbow, up = rb ? sstep(0, 3, rb.age) : 0; S.rainbow.visible = !!rb || t < 1;      /* (drawn once under the land at the start, so its first real picture has no hitch) */
-    if (rb){ const p = toScene(rb.x, rb.z); 
-      const y = landH(p.X, p.Z), foot = (s) => landH(p.X + s * 94 * Math.cos(rb.h), p.Z + s * 94 * Math.sin(rb.h));
+    if (rb){
+      const p = toScene(rb.x, rb.z), y = landH(p.X, p.Z), foot = (s) => landH(p.X + s * 94 * Math.cos(rb.h), p.Z + s * 94 * Math.sin(rb.h));
       S.rainbow.position.set(p.X, y - 110 * (1 - up), p.Z); S.rainbow.rotation.y = -rb.h; S.feet.forEach((c, i) => { c.position.y = Math.max(WATER, foot(i * 2 - 1)) - y; });
     } else S.rainbow.position.set(X, -400, Z);
     /* the light follows us; toward the end the evening comes, warmer */

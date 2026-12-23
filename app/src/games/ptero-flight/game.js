@@ -44,6 +44,7 @@ export class PterrySky extends PteroFlight {
       lat = (Math.random() * 2 - 1) * LANE * 0.6; p = this._routeAt(SPAWN[0] + Math.random() * (SPAWN[1] - SPAWN[0]), lat);
       if (this.friends.free(this, p.x, p.z)) break;
     }
+    this.friends.clear(p.x, p.z);
     this.wonders.push({ x: p.x, z: p.z, lat, w: WONDERS[this.nth % WONDERS.length], born: this.t });
     this.nth++;
   }
