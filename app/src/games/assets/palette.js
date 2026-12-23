@@ -39,7 +39,7 @@ export const PALETTE = {
      bunting fence and the hedge), so the 3D beach and its things match the 2D ones */
   summer: { seaFar: '#a2d9d6', sea: '#78c6c4', seaNear: '#57a8b6', foam: '#ffffff', sandWet: '#f1d6a8', sand: '#fde8c2', dune: '#fff3d8', grass: '#9fbf72',
     castle: '#fbdea2', door: '#b07252', flag: '#e8785a', crab: '#d6643a', dolphin: '#5585b5', dolphinBelly: '#a6cfdc', gull: '#e9eef0', gullWing: '#647f92',
-    gullMid: '#c4d2d4', gullBeak: '#f08c05', gullMouth: '#b9540f', gullEye: '#363234', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048', awning: '#db5a4b',
+    gullMid: '#c4d2d4', rock: '#93a3a4', wood: '#d3a271', hedge: '#3e6e45', hedgeLight: '#62a048', awning: '#db5a4b',
     sky: '#c6eaff', skyLow: '#eef9ff' },   /* the 3D beach sky (kit3d/summer3d.js): a step bluer than beach.sky, so after the polish's exposure it is the 2D sky (look sheet, 2026-12-13) */
   /* Outer World (the owner, 2026-12-13: Dino Valley and Strange Planet as one "Outer World" theme; mock-up OK'd): the painted Strange Planet's own colours,
      sampled from its pictures, for the 3D pieces that match them in Pterry Flight: the mint volcanoes and their rust tops (layer-far@planet), the mushroom

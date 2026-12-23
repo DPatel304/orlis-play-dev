@@ -13,7 +13,7 @@ from mathutils import Vector, Euler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUMMER = re.search(r'\bsummer: \{([^}]*)\}', open(os.path.join(HERE, '..', '..', 'src', 'games', 'assets', 'palette.js')).read()).group(1)
-HEX = {**dict(re.findall(r"(\w+): '(#[0-9a-f]{6})'", SUMMER)), 'white': '#fdfefe'}
+HEX = {**dict(re.findall(r"(\w+): '(#[0-9a-f]{6})'", SUMMER)), 'white': '#fdfefe', 'gullBeak': '#f08c05', 'gullMouth': '#b9540f', 'gullEye': '#363234'}      # (the last ones read off the painting)
 TILT = 10                                               # degrees the camera looks down: the game is seen a little from above
 
 def lin(name): return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in (int(HEX[name][i:i + 2], 16) / 255 for i in (1, 3, 5))] + [1]
