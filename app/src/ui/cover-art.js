@@ -43,7 +43,6 @@ import { body as charBody } from './avatar-art.js';
 import { coverArt as ppCover } from '../games/paint-plane/game.js';
 import * as PW from '../games/pips-way-home/art.js';
 import { bearCrown } from './pop-bear.js';
-import { drawLayer } from './layered-ground.js';
 import { flower as ggFlower, rainCloud as ggCloud, drop as ggDrop } from './garden.js';
 import { dizzyStars as hhDizzy } from './hedgehog.js';
 import { popBear, goldGlow } from './pop-bear.js';
@@ -229,18 +228,29 @@ export const ART = {
     /* (a burst going up from the pile) */
     for (let i = 0; i < 80; i++){ const a = -Math.PI * (0.15 + r() * 0.7), d = 0.1 + Math.pow(r(), 0.7) * 0.55; leaf(c, W * 0.62 + Math.cos(a) * d * W * 0.5, H * 0.84 + Math.sin(a) * d * H * 1.15, H / (200 + r() * 260), r() * TAU, cols[(i + 2) % cols.length]); }
   },
-  /* Sandcastle Guard: the Crab King nearly at the castle, bucket towers on both sides (the game's own pieces) */
+  /* Sandcastle Guard: the beach from above, the Crab King coming down it to the castle, bubbles on their way to him */
   'sandcastle-guard': (c, W, H) => {
-    if (!drawTheme(c, W, H, 'summer', { t: 0, strips: false })){ c.fillStyle = color('beach.sand'); c.fillRect(0, 0, W, H); }
-    drawLayer(c, W, H, 'layer-sea', 0.44, 0.17, { wide: 1.6 }); drawLayer(c, W, H, 'layer-sand', 0.66, 0.32, { shift: 0.2, wide: 1.2 });
     const at = (id, x, y, h, o) => drawPic(c, id, W / 2 + x * H, y * H, h * H, o);      /* (x from the middle, all in shares of the height: the same picture in any shape) */
-    at('crab', -0.36, 0.5, 0.08); at('crab', 0.38, 0.47, 0.07);
-    at('crab', 0, 0.48, 0.24); bearCrown(c, W / 2, 0.38 * H, 0.19 * H);
-    c.fillStyle = color('beach.sea'); c.beginPath(); c.ellipse(W / 2, H * 0.948, H * 0.24, H * 0.042, 0, 0, TAU); c.fill();
-    drawTinted(c, 'sandcastle', color('earth.sand', 'shade'), W / 2, H * 0.806, H * 0.31); at('sandcastle', 0, 0.81, 0.3);
-    for (const x of [-0.137, -0.075, 0.075, 0.137]) at('shell', x, 0.95, 0.052);
-    for (const [x, n] of [[-0.29, 3], [0.29, 2]]) for (let k = 0; k < n; k++) at('bucket', x, 0.895 - k * 0.085, 0.13);
-    at('star', -0.25, 0.3, 0.1, { rot: 0.2 }); at('star', 0.24, 0.26, 0.1, { rot: -0.2 });
+    c.fillStyle = color('summer.sand'); c.fillRect(0, 0, W, H);
+    const wave = (y, col) => { c.fillStyle = color(col); c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, H * (y + 0.012 * Math.sin(x / H * 9))); c.lineTo(W, 0); c.fill(); };
+    wave(0.2, 'summer.sandWet'); wave(0.165, 'summer.foam'); wave(0.15, 'summer.seaNear');
+    at('starfish', -0.62, 0.42, 0.08, { rot: 0.4 }); at('umbrella-top', 0.78, 0.4, 0.3);
+    at('crab', -0.36, 0.36, 0.1); at('crab', 0.4, 0.33, 0.09);
+    at('crab', 0, 0.42, 0.27); bearCrown(c, W / 2, 0.31 * H, 0.21 * H);
+    c.fillStyle = color('summer.seaNear'); c.fillRect(0, H * 0.8, W, H * 0.08);
+    /* (the castle's stepped blocks, square and toothed, as in the game) */
+    const block = (x, foot, w, h, teeth) => {
+      const l = W / 2 + (x - w / 2) * H, n = teeth * 2 - 1, tw = w * H / n; c.fillStyle = color('summer.castle'); c.fillRect(l, (foot - h) * H, w * H, h * H);
+      for (let q = 0; q < n; q += 2) c.fillRect(l + q * tw, (foot - h - 0.022) * H, tw, H * 0.024);
+      if (w < 1){ c.fillStyle = alpha('earth.clay', 0.25); c.fillRect(l + w * H * 0.87, (foot - h) * H, w * H * 0.13, h * H); } c.fillStyle = alpha('earth.clay', 0.5); c.fillRect(l, foot * H - H * 0.005, w * H, H * 0.005);
+    };
+    block(0, 1, W / H * 1.02, 0.14, Math.round(W / H * 10));
+    for (const [x, n, col] of [[-0.33, 4, 'fav.sky'], [0.33, 3, 'touch.mint']]){
+      for (let k = 0; k < n; k++) block(x, 0.98 - k * 0.09, 0.3 - k * 0.035, 0.09, 4);
+      const top = (0.98 - n * 0.09 - 0.02) * H, fx = W / 2 + x * H; c.fillStyle = color('earth.bark'); c.fillRect(fx - H * 0.004, top - H * 0.08, H * 0.008, H * 0.085);
+      c.fillStyle = color(col); c.beginPath(); c.moveTo(fx, top - H * 0.08); c.lineTo(fx + H * 0.075, top - H * 0.055); c.lineTo(fx, top - H * 0.03); c.fill();
+    }
+    for (const [x, y] of [[-0.22, 0.52], [-0.15, 0.47], [0.24, 0.58], [0.17, 0.51]]) at('bubble', x, y, 0.045);
   },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {

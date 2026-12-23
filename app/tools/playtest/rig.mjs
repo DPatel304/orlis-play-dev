@@ -31,6 +31,8 @@ const gauss = (r) => { let u = 0, v = 0; while (!u) u = r(); v = r(); return Mat
 const between = (r, a, b) => a + (b - a) * r();
 /* how the playtest's people scrub Sky Painter: the share of targets scrubbed with both hands, how long they stay on a target (s); `--sky --hard`: a hard-working team */
 export const SKY = { two: 0.6, hold: [1.2, 2.5], amp: [0.11, 0.07], rate: { child: 6.5, adult: 5 } };
+/* how the playtest's people play Sandcastle Guard: 'first' (a family's first tries) or 'practised' (`--practised`) */
+export const GUARD = { skill: 'first' };
 
 /* ------------------------------------------------------------------------------------------------------------------ the bodies */
 /* Proportions are fractions of the person's height, measured from the top of the head. */
@@ -1246,19 +1248,27 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Sandcastle Guard: an empty hand goes for the nearest star it can reach, a hand with a star for a tower: one not full yet,
-     on the side with more crabs (a child just takes the nearest) */
+  /* ------------------------------------------------------------ Sandcastle Guard: a new thing to do every few seconds. A family's FIRST tries (GUARD.skill 'first'): mostly digging, some running,
+     rolling when the card shows it, gazing about, and a crab on the turret noticed late or not at all. 'practised': shakes a crab off at once, digs while the beach near the castle is clear, else fights */
   'sandcastle-guard': {
-    act(ctx, p, now){
-      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.state = 'on';
-      const held = ['right', 'left'].find(s => g.carry.has(seat + s)), spots = held ? g.feedSpots() : g.targets();
-      const cands = spots.map(t => ({ t, r: p.reach(t.x, t.y) })).filter(({ t, r }) => r.kind !== 'no' && Math.abs(t.x - p.sx) < 0.35)
-        .map(c => ({ ...c, cost: Math.abs(c.t.x - p.sx) + (held ? (c.t.full ? 0.2 : 0) - (p.isChild ? 0 : 0.03 * c.t.crabs) : ctx.world.persons.some(q => q !== p && q.tgt === c.t.star && Math.abs(q.sx - c.t.x) < Math.abs(p.sx - c.t.x)) ? 0.5 : 0) }))
-        .sort((a, b) => a.cost - b.cost);
-      const pick = cands[0];
-      if (!pick){ p.tgt = null; p.state = 'idle'; idleStance(p, now, null); return; }
-      p.tgt = held ? pick.t : pick.t.star;
-      p.approach(pick.t.x, pick.t.y, now, { hand: held ? held[0] : pick.r.side });
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, tw = g.turretOf(seat), m = p.mem, r = p.rng, first = GUARD.skill === 'first'; m.now = now; p.cmd.hold = false; p.state = 'on';
+      if (!tw){ p.releaseHands(now); return; }
+      const sat = g.sitters(tw)[0] || g.sitters(g.gate)[0];
+      if (sat !== m.sat){ m.sat = sat; m.seeAt = sat && r() < (first ? 0.75 : 1) ? now + (first ? between(r, 1.5, 5) : between(r, 0.4, 1.2)) : null; }
+      if (sat && m.seeAt != null && now >= m.seeAt) m.want = 'run';
+      else if (!m.want || now >= (m.until || 0)){
+        m.until = now + between(r, 3, 6);
+        const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), tough = near.some(c => c.kind !== 's'), k = r(), card = g.card();
+        m.want = !first ? (tw.blocks < 4 && near.length < 2 ? 'dig' : tough ? 'crank' : near.length ? 'run' : tw.blocks < 4 ? 'dig' : 'rest')
+          : card && k < 0.6 ? { squat: 'dig', run: 'run', scrub: 'crank' }[card] : k < 0.45 ? 'dig' : k < 0.68 ? 'run' : k < 0.78 ? 'crank' : 'rest';
+      }
+      if (m.want === 'dig'){
+        const T = p.isChild ? 2.2 : 2.8, u = ((m.digPh = (m.digPh || 0) + dt) % T) / T, low = u < 0.45, y = low ? p.J.shY + p.armLen * p.k * 0.7 : p.J.topY - p.armLen * p.k * 0.4;
+        p.cmd.crouch = low ? 0.85 * p.amp.squat : 0; p.L.goal(p.J.lSh.x - 0.02, y, now); p.R.goal(p.J.rSh.x + 0.02, y, now); return;
+      }
+      p.cmd.crouch = 0;
+      if (m.want === 'rest') p.releaseHands(now); else doMove(p, m.want, now, dt);
     }
   },
 

@@ -18,7 +18,7 @@ const b = await chromium.launch({ args: ['--no-sandbox'] }), errs = [];
 try {
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  for (const f of ['warm', 'parade', 'big', 'king', 'party']){
+  for (const f of ['dig', 'run', 'king', 'lost']){
     await p.goto(`${BASE}tools/sandcastle-guard-mock.html?frame=${f}`);
     await p.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => console.log('timeout', errs));
     const path = join(OUT, f + '.jpg'); await p.locator('#c').screenshot({ path, type: 'jpeg', quality: 88 }); console.log(path);
