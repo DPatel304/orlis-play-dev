@@ -54,6 +54,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Extra figures: "Remove the next cubo and the bar/table because it's distracting" (Big Swing, 2026-12-21). When children take turns, only the one playing is on the screen.
 - Decoration with no job: "what are the stars on the fence for? Can we remove them", "in some places the fencing is awkwardly connected" (Big Swing, 2026-12-21). Repeated pieces meet without a step.
 - A held thing sits in both hands: "Cubo holding the bat looks unnatural" (Big Swing, 2026-12-21).
+- Waiting while one child leads: "can mirror me be a dancing game? Cubo on stage doing some dancing and then strikes a pose that everyone needs to copy?" (Mirror Me, 2026-12-23). Two games on one idea "still seem too similar" (Move Train and Mirror Me, the same day).
 
 **Feel**
 - The picture moving as play begins: "why do we zoom out slightly? I'd rather games just start on the beginning screen" (Apple Catch, 2026-12-23). And a move card in play that repeats How to play: "this game doesn't need any move cards within the game, because the loading screen explains it".

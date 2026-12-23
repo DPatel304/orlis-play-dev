@@ -1,12 +1,14 @@
-/* Mirror Me (LABS): players take turns striking a pose, and everyone else copies it where they stand. The plan of a round against the pacing rules (0070),
-   a pose made from a leader's body (and refused when it is just standing), the kind match, the leaders' rotation, and whole rounds played by scripted bodies. */
+/* Mirror Me: Cubo dances, freezes in a pose, and everyone copies it. The plan of a round against the pacing rules (0070), the dances on the beat, the kind match, and
+   whole rounds played by scripted bodies. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pose, L } from '../src/tracking/pose.js';
 import { GAMES, LABS, byId } from '../src/games/index.js';
 import mirrorMe from '../src/games/mirror-me/game.js';
-import { ROUND, TURNS, TURN, POSE, COPY, FINALE, FINALE_POSES, CUBO_POSES, IDEAS, IDEA_IDS, SURPRISES, planRound, timeline, poseFrom, cuboPose, fullPose, matchPose, nextLeader, seededRandom, STAND } from '../src/games/mirror-me/round.js';
+import { ROUND, TURNS, TURN, DANCE, COPY, FINALE, FAST, FINALE_POSES, CUBO_POSES, DANCES, SURPRISES, planRound, timeline, cuboPose, fullPose, matchPose, danceAt, seededRandom, STAND } from '../src/games/mirror-me/round.js';
+import { music } from '../src/audio/sound.js';
+import { songFor } from '../src/audio/songs.js';
 import { CubeKid } from '../kit/index.js';
 const { bodyAngles } = CubeKid;
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
@@ -21,7 +23,6 @@ const fakeCanvas = () => new Proxy({}, {
     : k === 'measureText' ? (s) => ({ width: String(s).length * 9 }) : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : () => {},
   set: () => true
 });
-const TEAPOT = { armL: [-35, 55], armR: [125, 150], lean: 14 };
 const WAVE = { armL: [-10, -6], armR: [150, 120] };
 
 test('Mirror Me is a test game (LABS), never on Home; whole body, so no hand dots; a 90 s round with a cover, blurb and icon; no "!" in its name', () => {
@@ -38,45 +39,32 @@ test('Mirror Me is a test game (LABS), never on Home; whole body, so no hand dot
   assert.equal(mirrorMe.create(1).card(), null, 'no move card: the pose itself shows what to do (the owner, 2026-12-23)');
 });
 
-test('the round meets the pacing rules (0070) for one child and for a group, whatever the poses', () => {
-  for (const solo of [true, false]) for (const seed of [1, 7, 42]){
-    const r = checkTimeline(timeline(planRound(solo, seededRandom(seed))));
-    assert.deepEqual(r.rules.filter(x => x.status === 'fail').map(f => f.id + ': ' + JSON.stringify(f.notes)), [], `solo ${solo}, seed ${seed}`);
+test('the round meets the pacing rules (0070), whatever the poses', () => {
+  for (const seed of [1, 7, 42]){
+    const r = checkTimeline(timeline(planRound(seededRandom(seed))));
+    assert.deepEqual(r.rules.filter(x => x.status === 'fail').map(f => f.id + ': ' + JSON.stringify(f.notes)), [], `seed ${seed}`);
   }
   assert.equal(mirrorMe.timeline().secs, ROUND);
 });
 
-test('the plan: nine 8 s turns then the finale; Cubo leads first and in the finale; reach poses only while the main move is taught; golden and wobbly turns', () => {
-  for (const solo of [true, false]){
-    const s = planRound(solo, seededRandom(3));
-    assert.equal(s.length, TURNS + FINALE_POSES);
-    s.slice(0, TURNS).forEach((x, k) => { assert.equal(x.t0, k * TURN); assert.equal(x.snap, x.t0 + POSE); assert.equal(x.judge, x.t0 + POSE + COPY); });
-    assert.equal(s[0].leader, 'cubo'); assert.equal(s[1].leader, 'kid');
-    assert.ok(s.slice(TURNS).every((x, j) => x.finale && x.leader === 'cubo' && x.t0 === FINALE + j * 3 && x.golden));
-    assert.ok(s.filter(x => x.judge <= 16).every(x => x.move === 'reach'), 'only the main move in the first 15 s');
-    assert.equal(s.find(x => x.move === 'lean').k, 4, 'Cubo brings in the lean when he butts in');
-    assert.ok(s.find(x => x.move === 'side').finale, 'the leg-out shapes come in the finale');
-    assert.ok(s[2].golden && s[7].golden && s[8].golden && s[5].wobbly);
-    assert.ok(s.filter(x => x.leader === 'kid').every(x => IDEAS[x.idea]), 'every leader gets a picture idea');
-    for (const x of s) if (x.pose) assert.ok(CUBO_POSES[x.pose], x.pose);
-  }
-  assert.ok(planRound(true).filter(x => x.leader === 'kid').every(x => x.cuboCopies), 'one child alone: Cubo copies them when they lead');
-  assert.equal(planRound(false).filter(x => x.cuboCopies).length, 1, 'a group: Cubo copies once (and topples over)');
+test('the plan: nine 8 s turns then the finale; reach poses only while the main move is taught; golden and wobbly turns; no dance twice in a row', () => {
+  const s = planRound(seededRandom(3)), turns = s.slice(0, TURNS), finale = s.slice(TURNS);
+  assert.equal(finale.length, FINALE_POSES);
+  turns.forEach((x, k) => { assert.equal(x.t0, k * TURN); assert.equal(x.snap, x.t0 + DANCE); assert.equal(x.judge, x.snap + COPY); });
+  finale.forEach((x, j) => { assert.ok(x.finale && x.golden); assert.equal(x.snap, FINALE + j * FAST); });
+  assert.ok(s.filter(x => x.snap <= 28).every(x => x.move === 'reach')); assert.equal(s.find(x => x.move === 'lean').k, 4); assert.ok(s.find(x => x.move === 'side').finale);
+  assert.ok(s[2].golden && s[7].golden && s[8].golden && s[5].wobbly);
+  for (const [k, x] of s.entries()){ assert.ok(CUBO_POSES[x.pose] && DANCES[x.dance]); if (k) assert.notEqual(x.dance, s[k - 1].dance); }
   assert.ok(SURPRISES.every((x, k) => !k || x.t > SURPRISES[k - 1].t));
 });
 
-test('a pose from the leader\'s body: arms always, legs and lean only when used; just standing (or one arm unseen) cannot be copied', () => {
-  const p = poseFrom(seen(TEAPOT));
-  assert.ok(p && p.lean > 8 && !p.legL && !p.legR, 'a teapot: arms and the lean, not the standing legs');
-  const k = poseFrom(seen({ armL: [-90, -90], armR: [90, 90], legR: [48, 48] }));
-  assert.ok(k.legR && !k.legL, 'a kick: that leg only');
-  assert.equal(poseFrom(seen(STAND)), null, 'standing there is not a pose');
-  assert.equal(poseFrom(seen({ armL: [-14, -10], armR: [16, 9] })), null, 'nor nearly standing');
-  const lm = body(TEAPOT); lm[L.R_WRIST].v = 0.1;
-  assert.equal(poseFrom(bodyAngles(lm)), null, 'an arm the camera cannot see');
-  assert.ok(poseFrom(seen(WAVE)), 'one arm up is a pose');
-  for (const id of Object.keys(CUBO_POSES)) assert.equal(matchPose(seen(STAND), cuboPose(id)).fit, false, `standing does not copy Cubo's ${id}`);
-  for (const id of IDEA_IDS) assert.ok(CUBO_POSES[IDEAS[id].pose], `the ${id} idea has a pose`);
+test('the dance is on the song\'s beat: 120 bpm, so a turn is four bars; each dance alternates two shapes and never stands still', () => {
+  assert.equal(Math.round(songFor('mirror-me').bpm * TURN / 60), 16);
+  for (const id of Object.keys(DANCES)){
+    const a = danceAt(id, 3.99), b = danceAt(id, 4.99);
+    assert.notDeepEqual(a.armL, b.armL, id);
+    for (let n = 0; n < 4; n += 0.05){ const p = danceAt(id, n), q = danceAt(id, n + 0.001); for (const k of ['armL', 'armR', 'legL', 'legR']) p[k].forEach((v, i) => assert.ok(Math.abs(v - q[k][i]) < 2, `${id} jumps at ${n}`)); }
+  }
 });
 
 test('the match is kind and fair: a pose copies itself; 15 degrees off still counts; a small child copies a grown-up; something else does not', () => {
@@ -87,21 +75,9 @@ test('the match is kind and fair: a pose copies itself; 15 degrees off still cou
     assert.ok(matchPose(seen({ ...a, armL: off(a.armL), armR: off(a.armR), legL: off(a.legL), legR: off(a.legR), lean: a.lean + 5 }), p).fit, `${id}, 15 degrees off`);
     assert.ok(matchPose(seen(a, { torso: 0.1, x: 0.2 }), p).fit, `${id}, a small child at the left`);
   }
-  /* a leader's own pose, copied by somebody else */
-  const lead = poseFrom(seen(TEAPOT, { torso: 0.3, x: 0.8 }));
-  assert.ok(matchPose(seen(TEAPOT, { torso: 0.1, x: 0.2 }), lead).fit, 'a small child copies the grown-up\'s teapot');
-  assert.equal(matchPose(seen({ armL: [-90, -90], armR: [90, 90] }), lead).fit, false, 'arms out wide is not a teapot');
-  assert.equal(matchPose(seen(TEAPOT), poseFrom(seen(WAVE))).fit, false, 'nor is a teapot a wave');
-  assert.equal(matchPose(seen({ armL: [-35, 55], armR: [10, 6], lean: 14 }), lead).fit, false, 'one arm right is not enough');
-  assert.equal(matchPose(null, lead).overall, null);
-});
-
-test('the leaders take turns in seat order among the children in view, and skip one who has stepped out', () => {
-  assert.equal(nextLeader([0, 1, 2, 3], -1), 0);
-  assert.equal(nextLeader([0, 1, 2, 3], 1), 2);
-  assert.equal(nextLeader([0, 1, 2, 3], 3), 0);
-  assert.equal(nextLeader([0, 2, 3], 0), 2, 'seat 1 is out of view');
-  assert.equal(nextLeader([], 0), null);
+  assert.equal(matchPose(seen({ armL: [-90, -90], armR: [90, 90] }), cuboPose('teapot')).fit, false, 'arms out wide is not a teapot');
+  for (const id of Object.keys(CUBO_POSES)) assert.equal(matchPose(seen(STAND), cuboPose(id)).fit, false, `standing does not copy Cubo's ${id}`);
+  assert.equal(matchPose(null, cuboPose('y')).overall, null);
 });
 
 /* ---------------------------------------------------------------- whole rounds */
@@ -110,7 +86,7 @@ function playRound(players, who, seed = 5, o = {}){
   pose.mouse.active = false;
   for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = i < players; p.lm = null; p.clm = null; p.centre = { x: (i + 0.5) / 4, y: 0.5 }; }
   const g = mirrorMe.create(o.made || players), c = fakeCanvas();
-  g.plans = [planRound(false, seededRandom(seed)), planRound(true, seededRandom(seed))];
+  g.plan = planRound(seededRandom(seed));
   g.draw(c, W, H);
   const dt = 1 / 30;
   for (let f = 0; f < ROUND / dt + 30; f++){
@@ -121,56 +97,53 @@ function playRound(players, who, seed = 5, o = {}){
   g.draw(c, W, H);
   return g;
 }
-/* a good copier: the pose to copy once it is there (a teapot while leading) */
-const copyIt = (i, g) => { const t = g.turn; if (t && t.seat === i && !t.snapped) return TEAPOT; return g.target && t && t.snapped && !t.judged && t.seat !== i ? fullPose(g.target) : STAND; };
+/* a good copier: the pose once Cubo freezes, swaying along while he dances */
+const copyIt = (i, g) => (g.frozen ? fullPose(g.target) : { ...STAND, armL: [-90 + 60 * Math.sin(g.t * 6), -90], armR: [90, 90] });
+const MOST = planRound().reduce((n, x) => n + (x.golden ? 2 : 1), 0);
 
-test('two children who copy every pose and lead with a teapot: each copy is a star (golden two), each lead a star; the round ends at 1:30', () => {
+test('two children who copy every pose get every star; the round ends at 1:30 and the family total is theirs together', () => {
   const g = playRound(2, copyIt);
-  assert.equal(g.over, true);
-  const s = g.steps, gold = (x) => x.golden ? 2 : 1;
-  for (const i of [0, 1]){
-    let want = 0;
-    for (const x of s){ if (x.seat === i) want += 1; else want += gold(x); }
-    assert.equal(g.score[i], want, `child ${i}: ${g.score[i]} of ${want}`);
-  }
-  assert.equal(g.gallery.length, s.filter(x => x.leader === 'kid').length, 'every lead was their own pose, kept for the gallery');
-  assert.deepEqual(s.filter(x => x.leader === 'kid').map(x => x.seat), [0, 1, 0, 1, 0, 1, 0], 'they take turns');
+  assert.equal(g.over, true); assert.deepEqual(g.score.slice(0, 2), [MOST, MOST]);
+  assert.equal(g.winner(), null, 'one team: no winner'); assert.equal(g.teamTotal(), MOST * 2); assert.deepEqual(g.tally().map(r => r.value), [MOST, MOST]);
 });
 
-test('a child who just stands copies nothing; when they lead, Cubo helps with the picture idea, and the other child copies that', () => {
+test('a child who just stands copies nothing, and dancing the wrong thing loses nothing', () => {
   const g = playRound(2, (i, gm) => (i === 0 ? copyIt(i, gm) : STAND));
-  const helped = g.steps.filter(x => x.seat === 1);
-  assert.ok(helped.length && helped.every(x => x.helped), 'their leads used the idea\'s pose');
-  assert.equal(g.score[1], 0, 'standing still earns nothing: no copies, and no leader\'s star for a pose Cubo gave (the playtest, 2026-12-16)');
-  assert.ok(g.score[0] > 10);
-  assert.equal(g.winner(), null, 'one team: no winner');
-  assert.equal(g.teamTotal(), g.score[0] + g.score[1]);
-  assert.deepEqual(g.tally().map(r => r.value), [g.score[0], g.score[1]]);
+  assert.deepEqual(g.score.slice(0, 2), [MOST, 0]);
 });
 
-test('one child alone: copies Cubo, and Cubo copies them when they lead (a star each time); draw() survives the results stage', () => {
-  const g = playRound(1, copyIt);
-  assert.ok(g.steps.filter(x => x.leader === 'kid').every(x => x.cuboCopies), 'one child\'s plan');
-  /* the shell may make the game for four: what counts is who is in view */
-  const g4 = playRound(1, copyIt, 5, { made: 4 });
-  assert.deepEqual(g4.steps.map(x => x.leader), g.steps.map(x => x.leader));
-  const s = g.steps;
-  const want = s.reduce((n, x) => n + (x.seat === 0 ? 1 : x.golden ? 2 : 1), 0);
-  assert.equal(g.score[0], want);
-  assert.equal(g.winner(), null, 'a child alone has no winner, only their count');
+test('passing through the pose while still dancing is no copy: it must be held', () => {
+  const g = playRound(1, (i, gm) => (gm.frozen && Math.floor(gm.t * 5) % 2 ? fullPose(gm.target) : STAND));
+  assert.equal(g.score[0], 0);
+});
+
+test('one child alone copies Cubo too (the shell may make the game for four); draw() survives the results stage', () => {
+  const g = playRound(1, copyIt, 5, { made: 4 });
+  assert.equal(g.score[0], MOST); assert.equal(g.lanes, 1);
   g.holdStep(1 / 30, W, H); g.draw(fakeCanvas(), W, H);
+});
+
+test('the music stops while everyone copies and comes back with the stars; the finale never stops it; a child who dances along gets notes', () => {
+  const was = music.hold, held = []; let on = false; music.hold = (x) => { on = x; };
+  try {
+    let noted = false;
+    const g = playRound(1, (i, gm) => { held.push([gm.t, on, gm.frozen]); if (!gm.frozen && gm.notesT[0] > 0) noted = true; return copyIt(i, gm); });
+    assert.ok(noted); assert.equal(on, false);
+    for (const [t, h, f] of held) assert.equal(h, f && t < FINALE, `at ${t}`);
+    assert.ok(g.over);
+  } finally { music.hold = was; }
 });
 
 test('four children: four places; a miss is a funhouse squash with dizzy stars, never a loss; the closest copy wears the crown', () => {
   pose.mouse.active = false;
   for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = true; p.clm = null; p.centre = { x: (i + 0.5) / 4, y: 0.5 }; }
-  const g = mirrorMe.create(4); g.plans = [planRound(false, seededRandom(2)), planRound(true, seededRandom(2))];
+  const g = mirrorMe.create(4); g.plan = planRound(seededRandom(2));
   const dt = 1 / 30;
   const run = (until, who) => { while (g.t < until){ for (let i = 0; i < 4; i++) pose.players[i].lm = body(who(i), { x: (i + 0.5) / 4 }); g.step(dt, W, H); } };
-  /* turn 0 (Cubo leads): child 0 nails it, child 1 is close, child 2 waves, child 3 stands */
-  run(g.plans[0][0].judge - 0.01, (i) => { const p = g.target ? fullPose(g.target) : STAND; return i === 0 ? p : i === 1 ? { ...p, armL: [p.armL[0] + 14, p.armL[1] + 14] } : i === 2 ? WAVE : STAND; });
+  /* turn 0: child 0 nails it, child 1 is close, child 2 waves, child 3 stands */
+  run(g.plan[0].judge - 0.01, (i) => { const p = g.target ? fullPose(g.target) : STAND; return i === 0 ? p : i === 1 ? { ...p, armL: [p.armL[0] + 14, p.armL[1] + 14] } : i === 2 ? WAVE : STAND; });
   const before = g.score.slice();
-  run(g.plans[0][0].judge + 0.05, (i) => STAND);
+  run(g.plan[0].judge + 0.05, (i) => STAND);
   assert.equal(new Set(g.laneOf.slice(0, 4)).size, 4, 'four places');
   assert.equal(g.score[0] - before[0], 1); assert.equal(g.score[1] - before[1], 1);
   assert.equal(g.score[2], before[2]); assert.equal(g.score[3], before[3]);

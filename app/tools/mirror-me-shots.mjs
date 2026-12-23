@@ -1,7 +1,7 @@
-/* Mirror Me's stills (docs/mirror-me/): the LABS game in the real app (the shell's How to play, HUD, clock, moments and results stage), 1920x1080, JPEG.
+/* Mirror Me's stills (docs/mirror-me/): the game in the real app (the shell's How to play, HUD, clock, moments and results stage), 1920x1080, JPEG.
    Made like Strike a Pose's (tools/strike-a-pose-shots.mjs): the page's clock is moved by hand, and once the round starts the children's bodies are written
-   straight into the tracker each step. A leader gets into their picture idea's pose (with a little twist of their own) during their pose time and holds it;
-   a copier gets into the cut-out's pose a moment after the snap, at their own pace, and relaxes after the judging; one can be told to get every n-th turn wrong.
+   straight into the tracker each step. The children dance along,
+   and get into Cubo's pose a moment after he freezes, at their own pace; one can be told to get every n-th turn wrong. --film a,b also saves the frames from a to b s.
      cd app && npx vite --port 5197 --strictPort &   then   BASE=http://127.0.0.1:5197 node tools/mirror-me-shots.mjs [out dir] [--dpr 2] [--sets one,two,four] [--only name,name] */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -47,10 +47,8 @@ async function takeOver(page, kids){
       kids.forEach((kid, i) => {
         const p = pose.players[i];
         let want = R.fullPose(R.STAND);
-        if (st && st.seat === i){
-          if (this.t - st.t0 > 0.7 && st.idea){ const a = R.CUBO_POSES[R.IDEAS[st.idea].pose]; want = R.fullPose({ ...a, armR: [a.armR[0] - 8 * i, a.armR[1]] }); }
-          if (st.snapped && this.t > st.judge - 0.5) want = R.fullPose(R.STAND);
-        } else if (st && st.snapped && this.target && this.t - st.snap > kid.lag && this.t < st.judge + 0.4){
+        if (st && (!st.snapped || this.t > st.judge + 0.4)) want = R.danceAt(st.dance, this.t * 2 - 0.4 - i * 0.2);      /* (dancing along, a little behind Cubo) */
+        else if (st && this.t - st.snap > kid.lag){
           want = kid.miss && st.k % kid.miss === kid.miss - 1 ? WRONG : R.fullPose(this.target);
         }
         const k = Math.min(1, dt * 7), c = cur[i];
@@ -88,13 +86,24 @@ async function round(lineup, kids, { howTo = false } = {}){
   await takeOver(page, kids);
   return { ctx, page };
 }
-/* run the real app to time t of the round (the shell steps the game), then take the picture */
-async function at(page, name, t){
+async function runTo(page, t){
   for (let i = 0; i < 20000; i++){
     const g = await page.evaluate(() => { const r = window.__round(); return { t: r ? r.t : 0, md: window.__mode() }; });
     if (g.t >= t - 1e-6 || g.md !== 'play') break;
     await pump(page, Math.max(1, Math.min(120, Math.floor((t - g.t) * 60))));
   }
+}
+async function film(page, name, [from, to]){
+  await runTo(page, from); mkdirSync(join(OUT, name), { recursive: true });
+  for (let f = 0; f < (to - from) * 30; f++){ await pump(page, 2); await page.screenshot({ path: join(OUT, name, String(f).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 90 }); }
+}
+/* run the real app to time t of the round (the shell steps the game), then take the picture */
+async function at(page, name, t){
+  /* (undrawn until just before the picture: much quicker) */
+  await page.evaluate(() => { window.__round().draw = () => {}; });
+  await runTo(page, t - 0.2);
+  await page.evaluate(() => { delete window.__round().draw; });
+  await runTo(page, t);
   if (ONLY && !ONLY.includes(name)) return;
   await page.screenshot({ path: join(OUT, name + sfx + '.jpg'), type: 'jpeg', quality: 88 });
   console.log('wrote', name, await page.evaluate(() => { const g = window.__round(); return `t=${g.t.toFixed(2)} turn=${g.turn && g.turn.k} score=${g.score.slice(0, 4)} mode=${window.__mode()}`; }));
@@ -107,39 +116,17 @@ async function results(page, name, secs = 7){
   await page.screenshot({ path: join(OUT, name + sfx + '.jpg'), type: 'jpeg', quality: 88 });
   console.log('wrote', name, await page.evaluate(() => window.__mode()));
 }
-const turnAt = (page, k) => page.evaluate((k) => window.__round().plans[0][k], k);
-
-if (SETS.includes('one')){
-  const { ctx, page } = await round('1c', [{ lag: 0.9, x: 0.5 }], { howTo: true });
-  await at(page, 'one-cubo-poses', 2.2);
-  await at(page, 'one-copy-cubo', 6.2);
-  await at(page, 'one-your-turn', 9.6);
-  await at(page, 'one-cubo-copies-you', 13.6);
-  await at(page, 'one-golden-finale', 77.3);
-  await at(page, 'one-gallery', 89.0);
-  await results(page, 'results-one');
-  await ctx.close();
-}
-if (SETS.includes('two')){
-  const { ctx, page } = await round('2m', [{ lag: 1.0, x: 0.33 }, { lag: 0.8, miss: 3, x: 0.67 }]);
-  const s2 = await turnAt(page, 2);
-  await at(page, 'two-golden-mirror', s2.snap + 2.4);
-  await at(page, 'two-reveal-honk', s2.judge + 0.2);
-  await results(page, 'results-two');
-  await ctx.close();
-}
-if (SETS.includes('four')){
-  const { ctx, page } = await round('4m', [{ lag: 1.0, x: 0.14 }, { lag: 0.7, x: 0.38 }, { lag: 1.2, miss: 2, x: 0.62 }, { lag: 0.9, x: 0.86 }]);
-  const s1 = await turnAt(page, 1);
-  await at(page, 'four-leader-poses', s1.t0 + 2.2);
-  await at(page, 'four-snap', s1.snap + 0.12);
-  await at(page, 'four-copying', s1.snap + 2.6);
-  await at(page, 'four-reveal', s1.judge + 0.25);
-  await at(page, 'four-cubo-jumps-in', 34.6);
-  await at(page, 'four-wobbly-mirrors', 45.5);
-  await at(page, 'four-cubo-copies-too', 71.4);
-  await at(page, 'four-all-together', 74.0);
-  await results(page, 'results-four');
+const FILM = opt('film', null)?.split(',').map(Number);
+const PLAYS = {
+  one: { lineup: '1c', kids: [{ lag: 0.7, x: 0.5 }], shots: { 'one-dancing': 2.3, 'one-copying': 6.2, 'one-leap': 10.45, 'one-golden': 22.2, 'one-finale': 77.3, 'one-party': 88.4 } },
+  two: { lineup: '2m', kids: [{ lag: 0.8, x: 0.33 }, { lag: 0.6, miss: 3, x: 0.67 }], shots: { 'two-dancing': 17.7, 'two-golden': 22.2, 'two-stars-and-honk': 23.25 } },
+  four: { lineup: '4m', kids: [{ lag: 0.8, x: 0.14 }, { lag: 0.5, x: 0.38 }, { lag: 1.0, miss: 2, x: 0.62 }, { lag: 0.7, x: 0.86 }],
+    shots: { 'four-dancing': 9.2, 'four-freeze': 12.3, 'four-copying': 14.2, 'four-stars-and-honk': 15.25, 'four-trick': 33.4, 'four-wobbly': 46, 'four-topple': 66, 'four-finale': 74.2, 'four-party': 88.4 } }
+};
+for (const set of SETS){
+  const { lineup, kids, shots } = PLAYS[set], { ctx, page } = await round(lineup, kids, { howTo: set === 'one' });
+  if (FILM) await film(page, `film-${set}`, FILM);
+  else { for (const [name, t] of Object.entries(shots)) await at(page, name, t); if (set !== 'two') await results(page, `results-${set}`, 5); }
   await ctx.close();
 }
 await browser.close();
