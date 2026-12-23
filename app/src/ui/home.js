@@ -48,6 +48,7 @@ import { iconEl } from './icons.js';
 import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure } from './avatar-art.js';
+import { frameAt } from '../games/figure.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
@@ -70,6 +71,8 @@ import { introArrive } from './intro.js';
 import { seasonReady, seasonPicture } from './home-season.js';
 import { seasonGames, featuredGames, worldSections, SEASON_TITLES } from './season-games.js';
 
+/* Cubo's wave, in the same five drawings each time (his arm 9 degrees either way), so the paper cut keeps them (ui/paper-cut.js) */
+const WAVE = [0, 1, 2, 3, 4].map(k => ({ of: 'wave', arms: [[-152 + 9 * Math.sin(k / 5 * Math.PI * 2)], []] }));
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 6;                      /* where the bento box's top sits while it is in view (0156; units of the screen height) */
@@ -255,17 +258,19 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   }
   /* the season's page: its painted land behind everything, a header bar of the same land with the season's edge under it, and the drifting flair */
   /* the season's land, once its pictures are there (then the backdrop is drawn again with it) */
-  let seasonWorld = null, seaT = null, seaTries = 0, heroAgain = null;
+  let seasonWorld = null, seasonLand = null, seaT = null, seaTries = 0, heroAgain = null;
   if (season){
+    /* (behind the box the land is a little livelier: drawn into its picture once, not a CSS filter, which the browser works out again every frame) */
+    const landed = () => { seasonLand = bentoOn ? seasonPicture(season, WORLD.w, WORLD.h, 'saturate(1.25) brightness(1.04)') : seasonWorld; s.classList.add('landed'); blurLand(seasonWorld); };
     const land = () => {
       seaT = null;
       if (!seasonReady(season)){ if (seaTries++ < 60) seaT = setTimeout(land, 250); return; }
       seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
-      if (seasonWorld){ s.classList.add('landed'); blurLand(seasonWorld); if (heroAgain) heroAgain(); }
+      if (seasonWorld){ landed(); if (heroAgain) heroAgain(); }
       if (seasonWorld) s.querySelectorAll('.htile.seat').forEach(e => { e.style.backgroundImage = `url(${seasonWorld})`; });
     };
     if (seasonReady(season)) seasonWorld = seasonPicture(season, WORLD.w, WORLD.h);
-    if (seasonWorld){ s.classList.add('landed'); blurLand(seasonWorld); } else seaT = setTimeout(land, 250);
+    if (seasonWorld) landed(); else seaT = setTimeout(land, 250);
   }
   const box = h('div', 'hbox');
   const top = h('div', 'htop');
@@ -311,13 +316,16 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (who && who.name){ cuboName = h('span', 'hcuboname'); cuboName.textContent = who.name; wrap.appendChild(cuboName); if (dressable) wrap.setAttribute('aria-label', `${who.name}'s Cubo: change his colour`); }
     box.append(wrap);
     const t0 = performance.now(), still0 = reduced();
+    let drawing = 0;
     const drawCubo = () => {
       if (!cv.isConnected){ if (cuboT) clearInterval(cuboT); cuboT = null; return; }
+      if (drawing++ && s.classList.contains('deep')) return;      /* (out of sight below the box) */
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
       if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
       const c = cv.getContext && cv.getContext('2d'); if (!c) return;
       c.clearRect(0, 0, w, hh);
-      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, 'wave', still0 ? 0 : (performance.now() - t0) / 1000, null, { colour: dressable && account.current ? colourOf(account.current.id) : null, wear: dressable && account.current ? wearOf(account.current.id) : null }); } catch { /* (no drawing: an empty spot) */ }
+      const t = still0 ? 0 : (performance.now() - t0) / 1000;
+      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, WAVE[still0 ? 0 : drawing % 5], t, frameAt('wave', t).face, { colour: dressable && account.current ? colourOf(account.current.id) : null, wear: dressable && account.current ? wearOf(account.current.id) : null }); } catch { /* (no drawing: an empty spot) */ }
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawCubo);
     if (!still0) cuboT = setInterval(drawCubo, 125);
@@ -584,7 +592,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     lastWorld = url; bg ^= 1;
     const on = layers[bg], off = layers[bg ^ 1];
     /* (the season's land is shown sharp, dimmed by the scrim; a game's art is blurred) */
-    const soft = url && (url === seasonWorld ? url : softOf(url, (u) => { if (lastWorld === url) on.style.backgroundImage = `url(${u})`; }));
+    const soft = url && (url === seasonLand ? url : softOf(url, (u) => { if (lastWorld === url) on.style.backgroundImage = `url(${u})`; }));
     on.style.backgroundImage = soft ? `url(${soft})` : '';
     on.style.setProperty('--dir', dirOf(id)); on._dir = dirOf(id); on._t0 = clock; on.style.transform = '';
     on.classList.toggle('plain', !url);
@@ -593,7 +601,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     if (settle) clearTimeout(settle);
     settle = setTimeout(() => { settle = null; layers.forEach(l => { if (!l.classList.contains('on')) l.classList.remove('was'); }); }, 600);
   };
-  /* The slow drift of the art and the lit tile's bob, moved from the page's tick (the main loop's 30 a second; here 5 a second, together, so few frames are made only for them). A pan of 6.4% and a zoom
+  /* The slow drift of the art, the lit tile's bob and the down arrow's, moved from the page's tick (the main loop's 30 a second; here 5 a second, together, so few frames are made only for them). A pan of 6.4% and a zoom
      from 1.10 to 1.15 over 22 s, there and back, each picture its own way; the tile rises and falls by half a unit every 2.4 s. Reduced motion: neither. */
   const still = reduced();
   const smooth = (x) => x * x * (3 - 2 * x);
@@ -603,6 +611,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const ph = ((clock - l._t0) / 22) % 2, p = smooth(ph < 1 ? ph : 2 - ph);
       l.style.transform = `translate(${(l._dir * (-3.2 + 6.4 * p)).toFixed(3)}%, ${(-1.2 * p).toFixed(3)}%) scale(${(1.1 + 0.05 * p).toFixed(4)})`;
     }
+    more.style.translate = `0 calc(var(--u)*${(0.3 - 0.3 * Math.cos(clock / 1.6 * Math.PI * 2)).toFixed(3)})`;
     if (litEl){
       const k = Math.max(0, Math.min(1, (clock - litAt) / 0.4)), v = -0.5 * k * (0.5 - 0.5 * Math.cos((clock - litAt) / 2.4 * Math.PI * 2));
       litEl.style.translate = `0 calc(var(--u)*${v.toFixed(3)})`;
@@ -635,7 +644,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const pl = it.g && !it.g.discover && (it.kind === 'game') ? playsLine(playsMap()[it.g.id] || (played[it.g.id] ? 1 : 0)) : null;
     if (pl){ const e = h('span', 'hhow hh-plays'); e.innerHTML = icon('play'); e.append(pl.text); e.setAttribute('aria-label', pl.label); how.appendChild(e); }
     s.style.setProperty('--accent', it.g ? iconOf(it.g).cols[0] : 'var(--violet)');
-    if (seasonWorld) setWorld(seasonWorld, 'season');
+    if (seasonLand) setWorld(seasonLand, 'season');
     else setWorld(it.g ? worldOf(it.g) : null, it.g ? it.g.id : 'discover');
   }
   heroAgain = () => { try { paintHero(current()); } catch (e){} };
