@@ -20,7 +20,7 @@ import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid,
   clamp, lerp } from '../../../kit/index.js';
 import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle } from './ballpark.js';
-import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inRiver } from './ballfield.js';
+import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inPond } from './ballfield.js';
 import { pitcher, fielder, pawAt } from './animal-team.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
@@ -243,7 +243,7 @@ class BigSwing {
     const b = this.ball, i = b.i; b.landAt = this.t; b.state = 'down';
     /* the child's score is their longest hit */
     b.best = b.ft > this.best[i]; if (b.best){ this.best[i] = b.ft; this.score[i] = b.ft; }
-    b.splash = inRiver(b.land[0], b.land[2]);
+    b.splash = inPond(b.land[0], b.land[2]);
     if (b.splash) noise(() => sfx.splash());
     if (b.kind === 'homer'){ this.homers[i]++; this.moment.say(`${b.ft} ft`); this.fwAt = this.t; noise(() => { sfx.fanfare(); sfx.cheer(); }); }
     else { noise(() => { sfx.thump(0.6); if (b.best) sfx.sparkles(); }); b.catcher.cheer = this.t; }
@@ -288,7 +288,9 @@ class BigSwing {
   draw(c, W, H){
     const t = this.t, v = view(this.cam, W, H), b = this.ball;
     const bp = b && this.ballPos(), out = b && b.state !== 'fly' && Math.hypot(bp[0], bp[2]) > FENCE, drawBall = () => this._ball(c, v, bp, t), caught = b && b.catcher && b.state === 'down';
-    field(c, v, { t, reveal: !!(b && b.reveal), past: out ? drawBall : null });
+    /* (the world past the fence comes in as the camera sets off after a really big hit, and goes as it comes back) */
+    const reveal = !b || !b.reveal ? 0 : this.phase === 'back' ? 1 - ease((t - this.phaseAt) / this.pause('back')) : ease((t - b.at) / 0.5);
+    field(c, v, { t, reveal, to: b && b.land, past: out ? drawBall : null });
     this._fireworks(c, v, W, H);
     /* everything standing on the field, far first */
     const things = [];
