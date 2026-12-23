@@ -221,12 +221,8 @@ The plan for creating (decided):
     and fall back to the old one if the new one fails to start; ship only the changed files; warm up the first few games on Home so
     they open instantly.
   - When built: show a recording of a boot right after an update.
-- **Updates that download only the changed files (the owner, 2026-12-17; backlogged).** Today every app update is the whole installer
-  (43.7 MB, about 33 MB after the trim in PR 308). Most builds only change the code, about 1 to 3 MB of it. Idea: the app keeps its game
-  files in its own folder, and an update fetches only the files whose content changed (Vite already names them by content), serving them
-  through Tauri's own assets so saves and the library keep the same origin. The whole installer stays for changes to the app's Rust side.
-  It changes how Orlis starts, so it gets tried on the Beta app before the TV. Also possible: re-encode the 10 music tracks smaller
-  (about 3.5 MB), with a listen first.
+- **Smaller music.** Re-encode the music tracks (12 MB of the app) with a listen first. It only helps a first install: updates already
+  download only what changed (0223).
 
 - **Make the privacy promise visible.** In words a parent sees, on the
   Store page and in Settings: games get body points only, never camera
