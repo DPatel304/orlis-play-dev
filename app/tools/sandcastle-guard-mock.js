@@ -6,7 +6,7 @@ const W = 1920, H = 1080, DT = 1 / 30, x = document.getElementById('c').getConte
 /* each: how many play, the second, each turret's level and what its child is doing */
 const [n, at, set] = {
   dig: [1, 40, [[3, 'dig']]], roll: [2, WAVE.secs * 2 + 30, [[7, 'roll'], [5, 'grew']]],
-  castle: [2, WAVE.secs * 2 + 5, [[5, 'castle'], [7, '']]],
+  castle: [2, WAVE.secs * 2 + 5, [[5, 'castle'], [10, '']]],
   king: [4, WAVE.secs * 4 + 32, [[10, 'roll'], [4, 'dig'], [6, 'wiggle'], [5, 'sat']]], lost: [2, WAVE.secs * 3 + 20, [[0, ''], [3, '']]]
 }[new URLSearchParams(location.search).get('frame') || 'roll'];
 await new Promise(r => setTimeout(r, 2500)); await document.fonts.ready;

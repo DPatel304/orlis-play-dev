@@ -17,7 +17,8 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
 - **Dig (squat, then lift):** each squat and lift is one scoop, and the next level rises behind the top with each. A turret starts at level 1; the levels up to 10 cost 2, 2, 3, 3, 4, 5, 6, 7 and 9
   scoops (2 to come back from flat). Each level adds reach, and a ring on the sand shows the new reach for a moment. A scoop nobody lifts pours itself after 1.6 s of standing.
 - **The main castle** is always at the level of the lowest turret whose child is there. Nobody digs for it.
-- **A new level:** the turret flashes gold in front of turning rays, with its number and a sound that climbs. The castle's is bigger, with a big number, and confetti and a fanfare the first time.
+- **A new level:** the turret flashes gold in front of turning rays, with a sound that climbs; the castle's is bigger, with confetti and a fanfare the first time. No numbers: the tower is seen to grow.
+- **Level 10**, the highest: the whole tower turns gold, glows and keeps sparkling, until a crab takes a level. The castle does too when every turret is there.
 - **Roll the arms (the wheels on the bus):** the turret glows in the child's colour and shoots up to twice as fast.
 - **Hands up and wiggle:** the crab on the child's turret wobbles more and more, then tumbles off. With none there it helps where a crab has sat the longest: a friend's turret (at 0.6 of
   the friend's own speed) or the castle. The Crab King on the castle comes first and takes everyone. Read as both hands over the nose with one going from side to side, so a lifted scoop is not a wiggle.

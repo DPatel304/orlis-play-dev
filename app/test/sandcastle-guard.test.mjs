@@ -47,6 +47,12 @@ test('squat, then lift: a scoop; enough scoops are a level, of ten, and a taller
   tw.level = FULL; dig(g); assert.equal(tw.level, FULL); assert.equal(tw.sand, 0);
 });
 
+test('only a tower at the top level keeps sparkling', () => {
+  const g = start(0); run(g, 0.1); let n = 0; g.fx.sparkle = () => n++;
+  g.turrets[0].level = FULL - 1; g.nextCrab = 1e9; run(g, 2); assert.equal(n, 0);
+  g.turrets[0].level = FULL; run(g, 2); assert.ok(n >= 8);
+});
+
 test('the main castle is at the level of the lowest turret, up and down, with a show when it rises; a child who has left does not hold it back', () => {
   const g = start(0, 1), [a, b] = g.turrets; a.level = 3; b.level = 2; run(g, 0.1); assert.equal(g.gate.level, 2); g.gate.top = 2; g.gate.grew = 9;
   a.sand = COST[3] - 1; dig(g, 0); assert.equal(a.level, 4); assert.equal(g.gate.level, 2); assert.ok(g.gate.grew > 5, 'only the turret');
