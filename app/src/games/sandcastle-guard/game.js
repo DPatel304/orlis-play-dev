@@ -19,26 +19,28 @@ import {
 export const CHEER = 6;                                 /* seconds the crabs dance on the castle before the results */
 export const WAVE = { secs: 60, first: 6, rush: 42, end: 56 };   /* a wave a minute: crabs come for `rush` seconds, then a breather, and from `end` the sea comes up the beach */
 export const TIDE = { secs: 5.5, far: 0.44, dry: 3 };    /* that takes `secs`, it reaches this much farther down the beach (share of H), and the sand is dry again `dry` seconds later */
-/* the first waves: seconds between crabs for one child, and which crabs, in turn (s small, m middle, b big). The last one comes again and again after that, its crabs TOUGHER times as hard to pop and to shake off each time */
+/* the first waves: seconds between crabs for one child, and who comes, in turn (crabs: s small, m middle, b big; r a rolling starfish, g a seagull on foot). The last one comes again and again after that, its crabs TOUGHER times as hard to pop and to shake off each time */
 export const WAVES = [
   { every: 6, crabs: 's' },
-  { every: 4, crabs: 'sssm' },
-  { every: 3.1, crabs: 'ssmsb' },
-  { every: 2.6, crabs: 'smsmb' },
-  { every: 2.2, crabs: 'msmsmbm' }
+  { every: 4, crabs: 'srsm' },
+  { every: 3.1, crabs: 'srgsb' },
+  { every: 2.6, crabs: 'rmsgb' },
+  { every: 2.2, crabs: 'mrgsmbg' }
 ];
 export const KING = 5, TOUGHER = 1.6;                   /* the Crab King (k) comes first in every KING-th wave */
 export const toughOf = (wave) => TOUGHER ** Math.max(0, wave + 1 - WAVES.length);
 /* more children: how many times as often the crabs come, and how many times the sand each takes (so the beach never gets too full) */
-export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.15, 1.6, 2.4, 3.6];
-/* the crabs: height (share of H), seconds from the sea to the castle, hits until it digs itself in, seconds it sits before the sand goes, levels it takes, seconds of wiggling to shake it off */
+export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.15, 1.6, 2.5, 4];
+/* the crabs and the others: height (share of H), seconds from the sea to the castle, hits until it digs itself in, seconds it sits before the sand goes, levels it takes, seconds of wiggling to shake it off */
 export const CRABS = {
   s: { h: 0.075, secs: 17, hp: 2, sit: 8, takes: 1, shake: 1.2 },
   m: { h: 0.1, secs: 19, hp: 5, sit: 8, takes: 2, shake: 1.8 },
   b: { h: 0.15, secs: 25, hp: 14, sit: 8, takes: 3, shake: 3 },
+  r: { h: 0.07, secs: 9, hp: 1, sit: 8, takes: 1, shake: 1 },      /* (small and twice as fast) */
+  g: { h: 0.15, secs: 20, hp: 5, sit: 8, takes: 2, shake: 1.8 },   /* (never digs: it flies away) */
   k: { h: 0.19, secs: 30, hp: 34, sit: 8, takes: 2, shake: 5 }     /* (the king goes for the castle, takes this from every turret, and stays until he is shaken off) */
 };
-export const COST = [2, 2, 2, 3, 3, 4, 5, 6, 7, 9], FULL = COST.length;   /* scoops to a turret's first level, its second...; and so the levels there are */
+export const COST = [2, 2, 2, 3, 3, 4, 5, 6, 8, 10], FULL = COST.length;   /* scoops to a turret's first level, its second...; and so the levels there are */
 export const FIRE = 1.5, SHOT = 0.9;                     /* seconds between a turret's shots, and how fast one flies (H a second) */
 export const FASTER = 2, HELP = 0.6;                     /* what rolling is worth, and wiggling for a friend (their own wiggling is 1) */
 export const reachOf = (level) => 0.28 + 0.028 * level; /* how far a turret shoots (share of H) */
@@ -71,7 +73,7 @@ export class SandcastleGuard {
     this.gate = { x: 0.5, level: 1, top: 1, gate: true, grew: 9, shook: 0 };      /* the main castle (top: the highest it has been) */
     this.kids = Array.from({ length: MAX_PLAYERS }, () => ({ crank: new CrankWatch(), mid: {}, sway: 0, scoop: false, stood: 0, dumped: 9, roll: 0, wiggle: false, down: false }));
     this.duck = new DuckWatch();
-    this.crabs = [];                                                       /* { kind, from, x, y, hp, to, lane (beside its goal, so two waiting don't stand on each other), mood: 'walk' | 'sit' | 'off' | 'dig' | 'dance', age, step } */
+    this.crabs = [];                                                       /* { kind, from, x, y, hp, to, lane (beside its goal, so two waiting don't stand on each other), mood: 'walk' | 'sit' | 'off' | 'dig' | 'fly' | 'dance', age, step } */
     this.shots = [];                                                     /* { x, y, to, seat } */
     this.wave = 0; this.nextCrab = WAVE.first; this.sent = 0; this.turn = 0; this.sat = null; this.freed = false; this.ended = -1; this.tide = 99;   /* (sat: when a crab last sat down, until one has been shaken off; ended: the last wave got through; tide: seconds since the sea came up) */
     this.moment = new MomentSlot();
@@ -115,7 +117,7 @@ export class SandcastleGuard {
     } else if ((this.endT += dt) >= CHEER) this.over = true;
     this._fly(dt, W, H);
     for (const c of this.crabs) this._crab(c, dt, W, H);
-    this.crabs = this.crabs.filter(c => !(c.mood === 'dig' && c.age > DIG.gone) && c.x > -0.15 && c.x < 1.15);
+    this.crabs = this.crabs.filter(c => !(c.mood === 'dig' && c.age > DIG.gone) && c.x > -0.15 && c.x < 1.15 && c.y > -0.2);
   }
 
   /* ---------- what the children do ---------- */
@@ -205,6 +207,7 @@ export class SandcastleGuard {
       else if (c.age < DIG.secs && Math.floor(c.age * 8) !== Math.floor((c.age - dt) * 8)) this.fx.dust(c.x * W, (c.y + CRABS[c.kind].h * 0.4) * H, Math.floor(c.age * 8) % 2 ? 1 : -1, 'earth.sand', 3);
     }
     else if (c.mood === 'off'){ c.x += (c.x < c.to.x ? -1 : 1) * dt * 0.16; c.y = Math.min(EDGE, c.y + dt * 0.3); }
+    else if (c.mood === 'fly'){ c.x += (c.x < 0.5 ? -1 : 1) * dt * 0.09; c.y -= dt * Math.min(0.7, 0.12 + c.age * 0.4); }
     else if (c.mood === 'walk'){
       if (!c.to.gate && !c.to.level && this.manned().includes(c.to)) c.to = this.gate;      /* (a flat turret is no fun: on to the castle) */
       const v = (EDGE - SHORE) / secs * dt, busy = this.sitters(c.to).length, left = this.edgeOf(c.to) - (busy ? 0.07 : 0) - c.y;
@@ -221,7 +224,7 @@ export class SandcastleGuard {
      else a crab on the castle takes from every turret. (In the first wave, while they learn, a turret keeps its first level.) */
   _crumble(c, W, H){
     const k = c.to, { takes } = CRABS[c.kind]; c.age = 0;
-    if (c.kind !== 'k'){ c.mood = 'off'; c.sand = true; c.x += this.rand() < 0.5 ? -0.001 : 0.001; }
+    if (c.kind !== 'k'){ c.mood = c.kind === 'g' ? 'fly' : 'off'; c.sand = true; c.x += this.rand() < 0.5 ? -0.001 : 0.001; }
     sfx.rustle?.();
     if (k.gate && !k.level) this._end(W, H);
     for (const t of k.gate ? [k, ...this.manned()] : [k]){
@@ -229,10 +232,11 @@ export class SandcastleGuard {
       if (!t.gate){ t.level = Math.max(this.t < WAVE.secs ? 1 : 0, t.level - takes); t.sand = 0; }
     }
   }
-  /* enough sand, or wiggled off (then it tumbles down beside the tower first): it digs itself in, and only a little heap is left for a moment */
+  /* enough sand, or wiggled off (then it tumbles down beside the tower first): it digs itself in, and only a little heap is left for a moment. A seagull flies away */
   _bury(c, seat, W, H){
-    if (c.mood === 'sit') Object.assign(c, { fall: DIG.fall, land: { x: c.x + (c.x < 0.5 ? 1 : -1) * 0.085, y: EDGE - 0.05 } });
-    c.mood = 'dig'; c.age = 0; this.home++; this.score[seat]++; sfx.rustle?.();
+    const fly = c.kind === 'g';
+    if (c.mood === 'sit' && !fly) Object.assign(c, { fall: DIG.fall, land: { x: c.x + (c.x < 0.5 ? 1 : -1) * 0.085, y: EDGE - 0.05 } });
+    c.mood = fly ? 'fly' : 'dig'; c.age = 0; this.home++; this.score[seat]++; sfx.rustle?.();
     if (c.kind === 'k'){ for (const x of [0.25, 0.5, 0.75]) this.fx.confetti(W * x, H * 0.4, 40, 1.2); sfx.tada?.(); this.moment.say('Bye bye, Crab King!', { warn: false }); } else sfx.boing?.(1);
   }
   /* the castle is down: a cheer for how far they got, and the crabs who took it dance along its wall */
@@ -354,10 +358,11 @@ export class SandcastleGuard {
     if (dug){                                                              /* (going down behind the heap it throws up, then just the heap) */
       c.globalAlpha = clamp((DIG.gone - k.age) / (DIG.gone - DIG.fade), 0, 1); c.save(); c.beginPath(); c.rect(x - s * 2, foot - s * 2, s * 4, s * 2); c.clip(); c.translate(0, dug * s * 1.4);
     }
-    if (k.mood === 'walk'){ c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(x + s * 0.14, y + s * 0.42, s * 0.55, s * 0.15, 0, 0, TAU); c.fill(); }
-    if (dug < 1) drawPic(c, 'crab', x, y, s, { rot: k.fall > 0 ? k.step * 1.5 : Math.sin(k.step * (k.mood === 'sit' ? 2 : 1)) * wild, sx: 1 + k.bump * 0.2 });
+    if (k.mood === 'walk'){ const wide = k.kind === 'g' ? 0.3 : 0.55; c.fillStyle = alpha('shade.shadow', 0.25); c.beginPath(); c.ellipse(x + s * wide * 0.25, foot, s * wide, s * wide * 0.27, 0, 0, TAU); c.fill(); }
+    if (k.kind === 'g') gull(c, x, foot, s * (1 + k.bump * 0.08), k.step, k.mood === 'fly' || (k.mood === 'sit' && k.shaken > 0));      /* (it flaps while it is being wiggled off) */
+    else if (dug < 1) drawPic(c, k.kind === 'r' ? 'starfish' : 'crab', x, y, s, { rot: k.kind === 'r' && k.mood === 'walk' ? k.step * 0.9 : k.fall > 0 ? k.step * 1.5 : Math.sin(k.step * (k.mood === 'sit' ? 2 : 1)) * wild, sx: 1 + k.bump * 0.2 });
     if (k.kind === 'k' && dug < 1) bearCrown(c, x, y - s * 0.38, s * 0.75);
-    if (k.sand) heap(c, x, y - s * 0.4, s * 0.35);
+    if (k.sand) heap(c, x, k.kind === 'g' ? foot : y - s * 0.4, s * 0.35);
     if (dug){ c.restore(); mound(c, x, foot, s * 0.55 * Math.min(1, dug * 1.5)); }
     c.restore();
   }
@@ -459,5 +464,36 @@ function mound(c, x, y, r){
 }
 /* the path filled with damp sand, darker than the dry beach */
 function damp(c){ c.fillStyle = color('earth.sand'); c.fill(); c.fillStyle = alpha('earth.clay', 0.4); c.fill(); }
+/* a seagull seen from the front, walking towards us, its feet at (x, y) and h tall: it waddles from foot to foot with `step`; with its wings `up` it flies, feet tucked in */
+function gull(c, x, y, h, step, up){
+  const sway = Math.sin(step), oval = (cx, cy, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(cx, cy, rx, ry, rot, 0, TAU); c.fill(); };
+  c.save(); c.translate(x, y); c.scale(h, h); c.lineCap = c.lineJoin = 'round';
+  c.strokeStyle = c.fillStyle = color('touch.tangerine'); c.lineWidth = 0.035;
+  for (const side of [-1, 1]){                                             /* (the foot of the side it leans away from is lifted) */
+    const fx = side * 0.13, fy = up ? -0.12 : -0.09 * Math.max(0, side * sway);
+    c.beginPath(); c.moveTo(fx, -0.25); c.lineTo(fx, fy - 0.03); c.stroke();
+    c.beginPath(); c.moveTo(fx, fy - 0.05); c.lineTo(fx - 0.09, fy + 0.01); c.lineTo(fx + 0.09, fy + 0.01); c.closePath(); c.fill(); c.stroke();
+  }
+  c.translate(0, -0.15); c.rotate(sway * (up ? 0.03 : 0.09));
+  const wings = () => { for (const side of [-1, 1]){                       /* folded round its sides, or out and beating, the tips dark */
+    c.save(); c.scale(side, 1); c.translate(0.2, -0.4); c.rotate(up ? -0.75 + 0.6 * Math.sin(step * 2) : 0);
+    for (const [name, k] of up ? [['shade.ink', 1], ['summer.gullWing', 0.84]] : [['summer.gullWing', 1]]){
+      c.fillStyle = color(name); c.beginPath();
+      if (up){ c.moveTo(-0.06, 0.1); c.quadraticCurveTo(0.25, -0.2, 0.62 * k, -0.06); c.quadraticCurveTo(0.35 * k, 0.12, -0.06, 0.1); }
+      else { c.moveTo(-0.06, -0.12); c.quadraticCurveTo(0.17, 0, 0.13, 0.36); c.quadraticCurveTo(-0.07, 0.2, -0.06, -0.12); }
+      c.fill();
+    }
+    c.restore();
+  } };
+  if (up) wings();
+  c.strokeStyle = color('summer.gullMid'); c.lineWidth = 0.028; c.fillStyle = color('earth.snow');
+  const shape = () => { c.beginPath(); c.moveTo(-0.14, -0.6); c.bezierCurveTo(-0.42, -0.3, -0.3, 0, 0, 0); c.bezierCurveTo(0.3, 0, 0.42, -0.3, 0.14, -0.6); c.closePath(); c.moveTo(0.18, -0.62); c.arc(0, -0.62, 0.18, 0, TAU, true); };
+  shape(); c.stroke(); shape(); c.fill();
+  if (!up) wings();
+  for (const side of [-1, 1]){ c.fillStyle = color('shade.ink'); oval(side * 0.09, -0.66, 0.034, 0.042); c.fillStyle = color('earth.snow'); oval(side * 0.09 - 0.012, -0.675, 0.012, 0.014); }
+  c.fillStyle = color('touch.tangerine'); c.beginPath(); c.moveTo(-0.05, -0.61); c.quadraticCurveTo(0, -0.66, 0.05, -0.61); c.quadraticCurveTo(0.035, -0.5, 0, -0.44); c.quadraticCurveTo(-0.035, -0.5, -0.05, -0.61); c.fill();
+  c.fillStyle = color('touch.cherry'); oval(0, -0.49, 0.013, 0.018);
+  c.restore();
+}
 /* a little heap of loose sand, its foot at y */
 function heap(c, x, y, h){ c.fillStyle = color('earth.sand'); c.strokeStyle = alpha('earth.clay', 0.9); c.lineWidth = Math.max(1, h * 0.1); c.beginPath(); c.moveTo(x - h * 1.5, y); c.quadraticCurveTo(x - h * 0.4, y - h * 0.2, x, y - h); c.quadraticCurveTo(x + h * 0.4, y - h * 0.2, x + h * 1.5, y); c.closePath(); c.fill(); c.stroke(); }

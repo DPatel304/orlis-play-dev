@@ -105,6 +105,15 @@ test('a wiggle shakes the crab off and saves the block; with none on their own t
   run(g, CRABS.s.shake / HELP - 0.3); assert.equal(d.mood, 'sit'); run(g, 0.5); assert.equal(d.mood, 'dig'); assert.equal(b.level, 1);
 });
 
+test('a starfish rolls in twice as fast as a crab and digs in; a seagull walks, and flies away when it has had enough, is wiggled off or takes its levels', () => {
+  assert.deepEqual(WAVES.map(w => [w.crabs.includes('r'), w.crabs.includes('g')]), [[false, false], [true, false], [true, true], [true, true], [true, true]]);
+  const g = start(0), tw = g.turrets[0], beach = (kind) => { tw.level = 7; g.crabs = []; g.shots = []; return g.spawn(kind, tw); };
+  assert.ok(CRABS.r.secs * 1.8 < CRABS.s.secs);
+  let c = beach('r'); g._bury(c, 0, W, H); assert.equal(c.mood, 'dig');
+  c = beach('g'); run(g, 2); assert.equal(c.mood, 'walk'); assert.ok(c.y > 0.14); g._bury(c, 0, W, H); assert.equal(c.mood, 'fly'); assert.equal(g.score[0], 2); run(g, 4); assert.ok(!g.crabs.includes(c));
+  c = seat(g, 'g', tw); g.shots = []; tw.level = 7; run(g, CRABS.g.sit + 0.1); assert.equal(c.mood, 'fly'); assert.equal(tw.level, 7 - CRABS.g.takes);
+});
+
 test('the Crab King on the castle takes everyone wiggling, before any other crab', () => {
   const g = start(0, 1); g._bodies = (dt) => g._shake(g.turrets[0], 0, dt, W, H);
   const c = seat(g, 's', g.turrets[0]), k = seat(g, 'k', g.gate); run(g, 1);
