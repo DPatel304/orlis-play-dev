@@ -2,8 +2,9 @@
 # On every merge to main that touches the games or the kit: every game that packs for the shared kit library is packed (app/kit/build-feed.mjs),
 # a game whose code changed gets a new version, and the "games" release on GitHub gets the new .orlis files and games.json, signed with Orlis
 # Play's update key (the same key the app and the server update with), last. Each family's Orlis Server checks games.json every few minutes
-# (server/src/games-feed.js): it takes a game only if games.json is signed with that key and the file's hash matches. Old files stay up, so a
-# server part-way through a download never loses its file. Runs on GitHub's machines: no Claude tokens.
+# (server/src/games-feed.js): it takes a game only if games.json is signed with that key and the file's hash matches. The newest 3 files
+# of each game stay up, so a server part-way through a download never loses its file; older ones are deleted (GitHub holds 1000 files a release,
+# and the feed filled it: the owner, 2026-12-22). Runs on GitHub's machines: no Claude tokens.
 name: Games feed
 
 on:
@@ -56,6 +57,18 @@ jobs:
           if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::error::No TAURI_SIGNING_PRIVATE_KEY secret: servers would not trust this feed."; exit 1; fi
           (cd app && npx tauri signer sign "$RUNNER_TEMP/feed/games.json")
           test -f "$RUNNER_TEMP/feed/games.json.sig"
+      - name: Make room (the newest 3 files of each game stay)
+        run: |
+          [ -f "$RUNNER_TEMP/prev/games.json" ] || exit 0
+          files="repos/$GITHUB_REPOSITORY/releases/$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/games" --jq .id)/assets?per_page=100"
+          gh api --paginate --slurp "$files" > "$RUNNER_TEMP/files.json"
+          jq -r --slurpfile now "$RUNNER_TEMP/prev/games.json" -f app/kit/feed-old.jq "$RUNNER_TEMP/files.json" > "$RUNNER_TEMP/old.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/old.txt") old files"
+          # (300 a run, one at a time: GitHub limits how much a workflow may ask of it in an hour; the next run takes the rest)
+          head -n 300 "$RUNNER_TEMP/old.txt" | while read -r id name; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" && echo "deleted $name" || echo "::warning::could not delete $name"
+            sleep 0.5
+          done
       - name: Publish
         run: |
           cd "$RUNNER_TEMP/feed"
