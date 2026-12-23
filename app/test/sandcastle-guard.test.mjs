@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, AWAY, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
+import game, { CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, AWAY, DIG, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SEATS = [0, 1, 2, 3];
@@ -92,8 +92,8 @@ test('a crab that sits long enough takes levels, more the bigger it is, and its 
   const g = start(0), tw = g.turrets[0];
   for (const kind of ['s', 'm', 'b']){
     tw.level = 7; const c = seat(g, kind, tw), far = g.spawn('s', tw); far.y = 0.6; far.x = tw.x; far.lane = 0;
-    run(g, 2); assert.equal(g.bubbles.length, 0); assert.equal(tw.level, 7);
-    run(g, CRABS[kind].sit - 2 + 0.2); assert.equal(tw.level, 7 - CRABS[kind].takes); assert.equal(c.mood, 'off'); g.crabs = []; g.bubbles = [];
+    run(g, 2); assert.equal(g.shots.length, 0); assert.equal(tw.level, 7);
+    run(g, CRABS[kind].sit - 2 + 0.2); assert.equal(tw.level, 7 - CRABS[kind].takes); assert.equal(c.mood, 'off'); g.crabs = []; g.shots = [];
   }
   assert.ok(CRABS.s.takes < CRABS.m.takes && CRABS.m.takes < CRABS.b.takes);
 });
@@ -101,15 +101,15 @@ test('a crab that sits long enough takes levels, more the bigger it is, and its 
 test('a wiggle shakes the crab off and saves the block; with none on their own turret it helps a friend, a bit slower', () => {
   const g = start(0, 1), [a, b] = g.turrets, only = (seat) => { g._bodies = (dt) => g._shake(g.turretOf(seat), seat, dt, W, H); };
   only(0); const c = seat(g, 's', a), d = seat(g, 's', b); run(g, CRABS.s.shake + 0.1);
-  assert.equal(c.mood, 'up'); assert.equal(d.mood, 'sit'); assert.equal(a.level, 1); assert.equal(g.score[0], 1); assert.ok(g.freed);
-  run(g, CRABS.s.shake / HELP - 0.3); assert.equal(d.mood, 'sit'); run(g, 0.5); assert.equal(d.mood, 'up'); assert.equal(b.level, 1);
+  assert.equal(c.mood, 'dig'); assert.equal(d.mood, 'sit'); assert.equal(a.level, 1); assert.equal(g.score[0], 1); assert.ok(g.freed);
+  run(g, CRABS.s.shake / HELP - 0.3); assert.equal(d.mood, 'sit'); run(g, 0.5); assert.equal(d.mood, 'dig'); assert.equal(b.level, 1);
 });
 
 test('the Crab King on the castle takes everyone wiggling, before any other crab', () => {
   const g = start(0, 1); g._bodies = (dt) => g._shake(g.turrets[0], 0, dt, W, H);
   const c = seat(g, 's', g.turrets[0]), k = seat(g, 'k', g.gate); run(g, 1);
   assert.equal(c.shaken, 0); assert.ok(Math.abs(k.shaken - 0.5) < 0.05, 'one of two children: half as fast');
-  g._bodies = (dt) => { for (const i of [0, 1]) g._shake(g.turrets[i], i, dt, W, H); }; run(g, CRABS.k.shake); assert.equal(k.mood, 'up'); assert.match(g.hud().moment.text, /Crab King/);
+  g._bodies = (dt) => { for (const i of [0, 1]) g._shake(g.turrets[i], i, dt, W, H); }; run(g, CRABS.k.shake); assert.equal(k.mood, 'dig'); assert.match(g.hud().moment.text, /Crab King/);
 });
 
 test('the Crab King takes levels from every turret, and stays', () => {
@@ -136,4 +136,11 @@ test('the move cards: digging first, the wiggle when a crab sits down (until one
 
 test('every stage draws with no pictures, for one child and four', () => {
   for (const here of [[0], SEATS]){ const g = new SandcastleGuard(4), c = canvas(); g.draw(c, W, H); for (const i of here) stand(i); g.holdStep(DT, W, H); while (!g.over){ run(g, 5); g.draw(c, W, H); } }
+});
+
+test('a crab with enough sand digs itself in where it stands, one wiggled off tumbles down first, and both are gone soon', () => {
+  const g = start(0), a = g.spawn('s'), b = seat(g, 's', g.turrets[0]); g.nextCrab = 1e9; a.y = 0.4; run(g, DT); const at = a.y;
+  g._bury(a, 0, W, H); g._bury(b, 0, W, H); run(g, DIG.fall + 0.1);
+  assert.equal(a.y, at); assert.ok(b.y > 0.7 && Math.abs(b.x - g.turrets[0].x) > 0.05); assert.equal(g.home, 2);
+  run(g, DIG.gone); assert.equal(g.crabs.length, 0);
 });
