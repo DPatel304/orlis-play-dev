@@ -241,3 +241,4 @@ Date: YYYY-MM-DD
 | 0221 | Ninja Course is fuller to run through (treehouses, bells, birds, leaves, a crowd) and a full run is about 40% faster; same zoom (builds 0213, amends 0127) | Accepted |
 | 0222 | Sandcastle Guard leaves LABS for Home | Accepted |
 | 0223 | Updates download only what changed: the app takes the changed files, the server the changed parts of its exe; the whole installer stays as the fallback | Accepted |
+| 0227 | Sky Painter has no move card in play and no "What is it?" bubble (amends 0109, 0215, 0093) | Accepted |

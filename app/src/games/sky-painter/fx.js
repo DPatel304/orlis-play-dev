@@ -1,4 +1,4 @@
-/* The new art of the tightened Sky Painter (look stills: docs/sky-painter/mock/): tough patches, the "What is it?" bubble, the gallery of uncovered
+/* The new art of the tightened Sky Painter (look stills: docs/sky-painter/mock/): tough patches, the gallery of uncovered
    pictures, the scrubbing marks and flakes, and the glow where both of a player's hands scrub one spot. New flat art in the house style, soft and clean:
    one base colour per object, shade and light by rule, a thin ink edge only on what a player touches or wins. Palette by name only; scenery is
    lighter than every player colour (0069), and player colours appear only on the hands (0078).
@@ -8,7 +8,6 @@ import { color, alpha, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const FONT = (px) => `700 ${Math.round(px)}px Fredoka, Outfit, sans-serif`;
 const canvasOf = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.round(w); cv.height = Math.round(h); return cv; };
 
 /* ---------------------------------------------------------------- scrubbing: paths of a hand, and rubbing the cover out */
@@ -179,39 +178,6 @@ export function drawChunks(c, chunks, kind = 'sand'){
     c.fill(); c.fillStyle = alpha('earth.snow', 0.5); c.beginPath(); c.arc(-b.s * 0.3, -b.s * 0.25, b.s * 0.25, 0, TAU); c.fill();
     c.restore();
   }
-}
-
-/* ---------------------------------------------------------------- the "What is it?" bubble */
-
-/* A big friendly speech bubble with a tail toward (tx, ty): white, a soft outline in the sky's deep blue, Fredoka letters in the title rose.
-   (x, y) its centre in pixels, w and h its size; `pop` 0..1 how far it has popped in (1: settled; it overshoots a little on the way). */
-export function whatIsIt(c, x, y, w, h, tx, ty, { text = 'What is it?', pop = 1, t = 0 } = {}){
-  const k = pop >= 1 ? 1 : 1 + Math.sin(pop * Math.PI) * 0.12 - (1 - pop) * 0.6;
-  const wob = Math.sin(t * 2.2) * 0.012;
-  c.save(); c.translate(x, y); c.rotate(-0.025 + wob); c.scale(k, k);
-  const dx = (tx - x) / k, dy = (ty - y) / k, ang = Math.atan2(dy, dx);
-  const tail = () => {                          /* a curved tail leaving the bubble toward the picture */
-    const bx = Math.cos(ang) * w * 0.2, by = Math.sin(ang) * h * 0.4, n = [-Math.sin(ang), Math.cos(ang)], l = Math.min(Math.hypot(dx, dy) * 0.5, h * 0.7), hw = h * 0.16;
-    c.beginPath(); c.moveTo(bx + n[0] * hw, by + n[1] * hw);
-    c.quadraticCurveTo(bx + Math.cos(ang) * l * 0.5 + n[0] * hw * 0.5, by + Math.sin(ang) * l * 0.5 + n[1] * hw * 0.5, bx + Math.cos(ang) * (l + h * 0.22) + n[0] * hw * 0.4, by + Math.sin(ang) * (l + h * 0.22) + n[1] * hw * 0.4);
-    c.quadraticCurveTo(bx + Math.cos(ang) * l * 0.5 - n[0] * hw * 0.9, by + Math.sin(ang) * l * 0.5 - n[1] * hw * 0.9, bx - n[0] * hw, by - n[1] * hw); c.closePath();
-  };
-  const body = () => { c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h * 0.5); };
-  c.fillStyle = alpha('shade.shadow', 0.22); c.save(); c.translate(0, h * 0.06); body(); c.fill(); tail(); c.fill(); c.restore();
-  c.lineJoin = 'round'; c.strokeStyle = color('sky.high', 'shade'); c.lineWidth = h * 0.065;
-  body(); c.stroke(); tail(); c.stroke();
-  c.fillStyle = color('earth.snow'); body(); c.fill(); tail(); c.fill();
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = FONT(h * 0.46);
-  c.lineWidth = h * 0.05; c.strokeStyle = alpha('ui.go', 0.25); c.strokeText(text, 0, h * 0.02);
-  c.fillStyle = color('ui.go'); c.fillText(text, 0, h * 0.02);
-  c.restore();
-  /* little question marks and sparkles bobbing round it */
-  c.save(); c.fillStyle = color('ui.gold'); c.font = FONT(h * 0.3); c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.lineWidth = h * 0.03; c.strokeStyle = color('earth.snow');
-  for (const [dx, dy, s, r] of [[-0.55, -0.62, 1, -0.3], [0.58, -0.6, 0.8, 0.3]]){
-    c.save(); c.translate(x + w * dx * k, y + h * dy * k + Math.sin(t * 2 + dx * 5) * h * 0.03); c.rotate(r); c.scale(s * k, s * k); c.strokeText('?', 0, 0); c.fillText('?', 0, 0); c.restore();
-  }
-  c.restore();
 }
 
 /* ---------------------------------------------------------------- the gallery */

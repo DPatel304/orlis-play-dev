@@ -16,7 +16,7 @@
    src/games/sky-painter/fx.js, the avatar hand orbs in the player colours, and the shell's real HUD on top (the clock; the team count as the badge):
      tools/sky-painter-mock.html?view=scrub    0:20  frosty window part worn, two players scrubbing, one spot scrubbed by both hands of one player
      tools/sky-painter-mock.html?view=tough    0:41  sand cover with a thick tough patch breaking, chunks bursting
-     tools/sky-painter-mock.html?view=guess    0:55  a butterfly half uncovered under foam, the "What is it?" bubble
+     tools/sky-painter-mock.html?view=half     0:55  a butterfly half uncovered under foam
      tools/sky-painter-mock.html?view=reveal   1:03  a finished picture comes alive, sparkle, "+1" on the team count
      tools/sky-painter-mock.html?view=finale   1:24  everything cleared, the gallery of what the team uncovered, confetti
    The clock is the shell's (it counts what is LEFT of a 90 s round). tools/sky-painter-mock.mjs screenshots all five into docs/sky-painter/mock/.
@@ -24,7 +24,7 @@
 import { alpha, color, installPaperCut, createFx, createFlyUps, Orb, drawOrb, drawShellHud, figureCard, crew } from '../src/kit2d/index.js';
 import { COVERS, dice, makeBit, stepBit, drawBit, burst } from '../src/games/sky-painter/covers.js';
 import { background, whale, hotAir, butterfly } from '../src/games/sky-painter/game.js';
-import { scribble, circles, wornCover, flakes, doubleGlow, toughPatch, chunkBurst, drawChunks, whatIsIt, gallery } from '../src/games/sky-painter/fx.js';
+import { scribble, circles, wornCover, flakes, doubleGlow, toughPatch, chunkBurst, drawChunks, gallery } from '../src/games/sky-painter/fx.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { hud as shellHud } from '../src/games/hud.js';
 
@@ -99,7 +99,7 @@ if (view === 'scrub'){
   bitsDraw(bits);
   orb(0, A); orb(0, B, 0.5); orb(2, P2a); orb(2, P2b, 0.5); orb(3, P3);
   hud(41, { count: 2, words: { icon: 'shell', text: 'Sweep away the sand!', t: 3 } });
-} else if (view === 'guess'){
+} else if (view === 'half'){
   /* foam over a butterfly, about half uncovered: its left side shows (a purple wing, a pink one), the right is still under bubbles */
   const A = scribble(0.30, 0.34, 0.47, 0.62, 6, 5), B = scribble(0.33, 0.38, 0.50, 0.58, 5, 12), C = scribble(0.50, 0.36, 0.60, 0.62, 4, 3);
   const D = scribble(0.64, 0.58, 0.76, 0.72, 4, 8);
@@ -107,7 +107,6 @@ if (view === 'scrub'){
   const fm = cover('foam'), bits = [];
   for (const [P, s] of [[A, 41], [B, 42], [C, 43], [D, 44]]) bits.push(...flakes(makeBit, stepBit, fm, 0, P[P.length - 1].x, P[P.length - 1].y, 7, s, { dx: -0.3, dy: -0.4 }));
   bitsDraw(bits);
-  whatIsIt(c, W * 0.2, H * 0.3, W * 0.3, H * 0.19, W * 0.355, H * 0.5, { pop: 1, t: 0.4 });
   orb(0, A); orb(0, B, 0.5); orb(1, C); orb(2, D);
   hud(55, { count: 2, words: { icon: 'bubbles', text: 'Scrub off the bubbles!', t: 3 } });
 } else if (view === 'reveal'){
