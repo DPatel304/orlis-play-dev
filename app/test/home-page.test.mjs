@@ -343,7 +343,7 @@ test('the rows\' places work for any number of rows: the focused tiles at 43.5, 
   }
 });
 
-test('picking a game begins the standard way in (0117): launch.begin() with nothing of the game (0200), and no measuring of the tile', async () => {
+test('picking a game begins the standard way in (0117): launch.begin() with the game, for its name (0226), and no measuring of the tile', async () => {
   const { launch } = await import('../src/ui/launch.js');
   const begin = launch.begin; const seen = [];
   const { page, s } = build();
@@ -353,7 +353,7 @@ test('picking a game begins the standard way in (0117): launch.begin() with noth
     const t = page.items.find(x => x.row === 1 && x.col === f);
     if (t.item.kind === 'game'){
       t.el.dispatchEvent(new CustomEvent('pick'));
-      assert.equal(seen.length, 1); assert.equal(seen[0], undefined, 'nothing of the game: no tile, no picture, no name (0200: the name and players are on How to play)');
+      assert.equal(seen.length, 1); assert.deepEqual(Object.keys(seen[0]), ['g'], 'no tile, no picture'); assert.equal(seen[0].g.id, t.item.g.id, 'the game, for its name (0226)');
       assert.equal(q(s, '.hrows').classList.contains('snap'), false);
     }
   } finally { launch.begin = begin; page.leave(); hooks.forget(); }

@@ -193,7 +193,7 @@ test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', (
 });
 
 /* (0095 changed this test: the launch is the tile zoom into the game's own full-screen cover, not the logo's sequence with a name card) */
-test('going into a game shows the Orlis backdrop at once (0117): one plain picture, no zoom, no logo scene, no name card, nothing of the game', async () => {
+test('going into a game shows the Orlis backdrop at once (0117): one plain picture, no zoom, no logo scene, no name card', async () => {
   const { launch } = await import('../src/ui/launch.js');
   launch.begin();
   assert.ok(launch.el.classList.contains('zoomveil') && launch.el.querySelector('.zc-pic'), 'the backdrop is up straight away');
@@ -201,7 +201,7 @@ test('going into a game shows the Orlis backdrop at once (0117): one plain pictu
   launch.release(true);
   assert.equal(launch.el, null);
   assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
-  assert.match(read('ui/home.js'), /launch\.begin\(\)/, 'Home begins the standard way in');
+  assert.match(read('ui/home.js'), /launch\.begin\(\{ g \}\)/, 'Home begins the standard way in');
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {

@@ -337,14 +337,14 @@ export function draw(c, W, H, stage, env = {}){
   const rise = easeInOut(t / T.rise), veil = easeOut(t / T.rise);
   const cs = countState(plan, Math.max(0, t - tm.countStart)), counting = t >= tm.countStart;
 
-  /* the world, blurred and dimmed under a soft veil (a little larger so the blur has no clear edge, drifting a little so it never freezes) */
+  /* the world, blurred and dimmed under a soft veil (where the game had it: no zoom, 0226; drifting a little so it never freezes) */
   if (env.backdrop){
-    const bl = T.blurPx * (W / DESIGN_W) * easeOut(t / T.rise), sw = (env.sway || 0);
+    const bl = T.blurPx * (W / DESIGN_W) * easeOut(t / T.rise), sw = (env.sway || 0) * veil;
+    c.drawImage(env.backdrop, 0, 0, W, H);                   /* (under the blurred copy, whose edges fade to nothing) */
     c.save();
     if ('filter' in c && bl > 0.1) c.filter = `blur(${bl.toFixed(2)}px)`;
     c.translate(W / 2 + Math.sin(t * 0.5) * W * 0.004 * sw, H / 2 + Math.cos(t * 0.4) * H * 0.004 * sw);
-    const z = 1 + 0.06 * easeOut(t / T.rise) + 0.01 * sw * (0.5 + 0.5 * Math.sin(t * 0.3));
-    c.scale(z, z); c.drawImage(env.backdrop, -W / 2, -H / 2, W, H); c.restore();
+    c.drawImage(env.backdrop, -W / 2, -H / 2, W, H); c.restore();
   }
   c.fillStyle = palAlpha('earth.snow', 0.28 * veil); c.fillRect(0, 0, W, H);      /* (0195: a light wash, brighter than the old dusk veil) */
 

@@ -1,9 +1,8 @@
 /* The standard START of every round (decision 0091), the mirror of the ending (0087, 0088); its How to play is "Cubo shows you" (0095); its background is the Orlis backdrop (0117).
 
    First round of a game:  How to play (about 5 s, timed, it never waits for anyone)  ->  Ready... Set... GO!  ->  play.
-   Play again:             Ready... Set... GO! on the Orlis backdrop (about 2.5 s)  ->  play.
-   Every round starts on the same plain branded screen, the Orlis backdrop (ui/backdrop.js), never on a picture of the game: the owner (2026-12-07) found Ready... Set... GO! over the blurred
-   game "flipped" to a game that looked different. On GO the backdrop fades gently into the live game (0.7 s, 0118).
+   Play again:             Ready... Set... GO! (about 2 s)  ->  play, straight from the end of the last round (0226).
+   A fresh round starts on the loading screen, a plain wash with the game's name (ui/backdrop.js), which fades into the game's own world, blurred (0194). On GO only the blur clears (0.7 s, 0118).
    A game with its own countdown (Rocket Race, 0085: `ownStart: true`): How to play, and then ITS countdown is the GO (no Ready, Set, GO!).
 
    How to play (0095, layout C of the owner-approved mock-up docs/launch/calm-mock/): the background is the Orlis backdrop, the very screen that faded in and waited as the loading screen
@@ -25,14 +24,13 @@ import { lettering, standLandmarks, FONT, DESIGN_W, DESIGN_H } from './results-s
 /* ---------- the named numbers (seconds unless said) ---------- */
 export const START = {
   gap: 0.7,                  /* Ready... and Set... each hold this long; GO! is on its own timing */
-  lineAt: 1.0,               /* the hint line appears this long in (and Cubo says it) */
+  lineAt: 0.7,               /* the hint line appears this long in (and Cubo says it) */
   step: 2.6,                 /* (0197) each step of a game with more than one rule: How to play shows them one after another, this long each */
-  howReady: 5.4,             /* how long How to play lasts: Ready... begins this long after the world appears (the name drops in at 0.25 s, so about 5 s of it) */
+  howReady: 5.1,             /* how long How to play lasts: Ready... begins this long after it starts (0226: the name is there already, from the loading screen) */
   howFadeIn: 0.55,           /* the world blurs in over this long (a round with no cover: out of the dark) */
   coverSoft: 0.8,            /* the cover softens over this long (0095: the blur and veil come in over its picture; its title fades inside the blur) */
   coverOut: 0.7,             /* on GO the blur clears into the live game this slowly, on a gentle curve (0118: the 0.3 s page fade of 0117 felt abrupt here) */
-  coverFrom: 0.3, coverFromAgain: 0.05,   /* (0194) the Orlis backdrop (the loading screen) starts to fade into the game's own world, blurred, this long after the round's start (Play again: at once) */
-  coverFade: 0.8, coverFadeAgain: 0.35,   /* ...over this long */
+  coverFade: 0.8,            /* (0194) the Orlis backdrop (the loading screen) fades into the game's own world, blurred, over this long from the round's start */
   lightVeil: 0.4,            /* (0194) the white wash over the blurred world behind How to play (light, so it reads as the game, softly) */
   againReady: 0.35,          /* play again: Ready... begins this long after the world appears (the world blurs in over the same time) */
   goShown: 0.5,              /* GO! stays this long, then lifts away (0.85 s until the playtest, 2026-12-16: a faded GO! hung over the first second of play) */
@@ -42,7 +40,7 @@ export const START = {
   dock: 0.5,                 /* (no longer used for docking: 0096 clears How to play before Ready...) */
   howOut: 0.35,              /* How to play (Cubo, the line, the avatars) fades away completely this long before Ready... stamps in, so only Ready Set GO! is on screen (owner, 2026-12-03, 0096) */
   blurPx: 11,                /* the same blur as the results stage's */
-  riseAt: 0.7,               /* the avatars begin to rise this long after the world appears (the first; each next one a little later) */
+  riseAt: 0.4,               /* the avatars begin to rise this long after the world appears (the first; each next one a little later) */
   riseStep: 0.12, rise: 0.6,
   stamp: { ready: 0.92, set: 1.0, go: 1.32 },   /* the lettering's size next to "Finished!" */
 };
@@ -116,7 +114,8 @@ export function goalOf(inst, { kids = 1, passive = false, lowerWins = false } = 
 /* ---------- the clock of a start, and its sounds ---------- */
 /* sound: { whoosh, readyBeep(n 1..3), goHorn }: sfx has them all; a test passes a recorder. */
 export class StartRun {
-  constructor({ how = true, own = false, sound = null, cover = null, steps = 1 } = {}){
+  constructor({ how = true, own = false, sound = null, cover = null, steps = 1, blurred = !!cover } = {}){
+    this.blurred = blurred;                                            /* (the world is blurred from the first frame: something is still fading away over it) */
     this.how = how; this.own = own; this.sound = sound || {};
     this.cover = cover || null;                                        /* (0095: the launch cover, taken over from ui/launch.js: its canvases, its soft copy, its drift) */
     this.times = timesFor({ how, own, cover: !!cover, steps });
@@ -153,7 +152,7 @@ export class StartRun {
   /* the world's blur and veil (0..1): in over fadeIn, out over `clear` from GO */
   get veil(){
     /* (0194) with the Orlis backdrop in front at first, the world behind it is blurred from the start (it shows only as the backdrop fades); on GO the blur clears gently (START.coverOut) */
-    const T = this.times, into = this.cover ? 1 : T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0, clear = this.t < T.go ? 0 : smooth((this.t - T.go) / START.coverOut);
+    const T = this.times, into = this.blurred ? 1 : T.fadeIn > 0 ? easeOut(this.t / T.fadeIn) : 0, clear = this.t < T.go ? 0 : smooth((this.t - T.go) / START.coverOut);
     return into * (1 - clear);
   }
   /* how far the cover has softened (0..1, only ever up: the title is gone with it) */
@@ -162,8 +161,7 @@ export class StartRun {
   get coverAlpha(){
     /* (0194) the backdrop fades early into the game's own world, blurred (How to play happens over the game); so on GO only the blur clears and the picture stays the same */
     if (!this.cover) return 0;
-    const from = this.how ? START.coverFrom : START.coverFromAgain, over = this.how ? START.coverFade : START.coverFadeAgain;
-    return 1 - smooth((this.t - from) / over);
+    return 1 - smooth(this.t / START.coverFade);
   }
   /* (when the game's world cannot be drawn: the backdrop stays until GO, then fades into the game, as 0117 had it) */
   get coverHold(){ return !this.cover ? 0 : this.t < this.times.go ? 1 : 1 - smooth((this.t - this.times.go) / START.coverOut); }
@@ -352,6 +350,16 @@ export function drawStartWorld(c, W, H, run, env = {}){
   }
 }
 
+/* (0200, 0226) the game's name, big at the top, and how many play in a pill under it (the step dots, 0197, at its end); on the canvas in How to play and on the page while the game loads */
+function title(c, name, players, dy = 0, steps = 0, step = 0){
+  plainLine(c, name, DESIGN_W / 2, SIZE.nameY + dy, SIZE.nameS);
+  if (players || steps) pill(c, players || '', DESIGN_W / 2, SIZE.whoY + dy, SIZE.whoS, 1, { people: !!players, steps, step });
+}
+export function drawTitle(c, W, H, name, players){
+  const { k, ox, oy } = frameOf(W, H);
+  c.save(); c.translate(ox, oy); c.scale(k, k); title(c, name, players); c.restore();
+}
+
 /* What goes OVER the world and the HUD: Cubo doing the move, the line, the avatars, and Ready... Set... GO!. env: { how: { move, text, icon }, kids: [{ seat, name, look, lm }], calm }
    (calm: Calmer motion, 0095: Cubo stands in the move's last drawing instead of doing it) */
 export function drawStartOver(c, W, H, run, env = {}){
@@ -366,19 +374,16 @@ export function drawStartOver(c, W, H, run, env = {}){
     /* they fly off on GO: up and out, speeding up. The words fade first, so GO!'s overshoot never lands on them. */
     const fly = away, al = (1 - clamp((away - 0.35) / 0.65)) * ha, lineAl = (1 - clamp((t - T.go) / 0.12)) * ha;
     const n = hw.steps ? hw.steps.length : 0, si = n ? stepAt(t, n) : 0, cur = n ? hw.steps[si] : hw, st = START.lineAt + si * START.step;
-    const ck = clamp((t - 0.4) / 0.6), lk = clamp((t - st) / 0.35) * (si < n - 1 ? clamp((st + START.step - t) / 0.2) : 1);
+    const ck = clamp((t - 0.1) / 0.6), lk = clamp((t - st) / 0.35) * (si < n - 1 ? clamp((st + START.step - t) / 0.2) : 1);
 
     /* Cubo, doing the game's first move in a loop (the move card's own drawings, at the card's own beat); a game with no move: he waves */
     c.save(); c.globalAlpha = Math.min(1, ck * 3) * al;
     const cs = 0.7 + 0.3 * back(ck);
     c.translate(DESIGN_W / 2, cuboY - fly * 560); c.scale(cs, cs);
-    try { cuboFigure(c, 0, 0, cuboH, cur.move || 'wave', env.calm ? 0.6 : Math.max(0, t - (si ? st : 0.4)), null, { arrows: true, leaves: hw.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
+    try { cuboFigure(c, 0, 0, cuboH, cur.move || 'wave', env.calm ? 0.6 : Math.max(0, t - (si ? st : 0.1)), null, { arrows: true, leaves: hw.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
     c.restore();
-    /* (0200) the game's name, big at the top, and how many play in a pill under it (the step dots, 0197, at its end) */
     if (env.name){
-      const nk = clamp((t - 0.2) / 0.4), wk = clamp((t - 0.45) / 0.4);
-      c.save(); c.globalAlpha = nk * al; plainLine(c, env.name, DESIGN_W / 2, SIZE.nameY - fly * 200, SIZE.nameS * (0.94 + 0.06 * back(nk))); c.restore();
-      if (env.players || n) pill(c, env.players || '', DESIGN_W / 2, SIZE.whoY - fly * 200, SIZE.whoS * (0.94 + 0.06 * back(wk)), wk * al, { people: !!env.players, steps: n, step: si });
+      c.save(); c.globalAlpha = al; title(c, env.name, env.players, -fly * 200, n, si); c.restore();
     }
     /* the hint, one plain line */
     if (cur.text){
