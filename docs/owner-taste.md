@@ -42,6 +42,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Signs left over after their words went: "copy the pose doesn't need move cards, its redundant", "what's with the speech bubbles after I copy a pose and the star appearing" (Mirror Me, 2026-12-23). When words leave a game, check that what stays still explains itself.
 - One size too soon: "leaf pile is kinda boring": three times the leaves, "zoom out as the pile gets bigger", a pile that can get "very tall" (Leaf Pile, 2026-12-23). What the children build keeps growing to the end.
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).
+- Two games with one idea: "move train and mirror me still seem too similar to me" (2026-12-23), after each had its own place and colours. A new look does not set games apart when both are "one leads, everyone copies"; he picked a new way to play (Move Train became a ride).
 - Too easy or scripted: Tumble Town "too scripted and easy" and "almost too easy to cause so much chaos" (2026-12-09).
 - Enemies and power-ups that don't read: "Enemies should die and disappear when shot ... power ups should look more positive and be clear they are power ups" (Paint Plane, 2026-12-09, 0134).
 - A bar or a number that means nothing in that game: "the progress bar doesn't make sense for apple catch, please remove it" (2026-12-11); Glow Beats lost its goal bar, hint words, captions and rating words (2026-12-08) and its move card.
