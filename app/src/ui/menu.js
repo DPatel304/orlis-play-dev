@@ -46,7 +46,7 @@ export const BLURB = {
   'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!',
   'glow-beats': 'Tap the glowing pads right on the beat of the song',
   'big-swing': 'Swing the bat and send the balls flying over the fence',
-  'paint-plane': 'Fly like a plane and splat the grumpy erasers with paint!',
+  'paint-plane': 'Fly through space and splat the silly aliens with paint!',
   'move-train': 'Ride the train together: roll your arms to drive it, duck under the low bridges and ring the bells!',
   'apple-catch': 'Hold one big basket together and lean to catch the falling apples',
   'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',
@@ -132,7 +132,7 @@ export const HIDDEN = new Set(['animal-gym']);   /* (Last Known Position came ba
 /* (Sleepy Bear, Stack It High and Save the Harvest came back for the Spring playtest, the owner 2026-12-14: "Yes, put those three back please") */
 /* Each game's theme: its own `theme`, else this list (games whose art picks its world itself). */
 export const THEME_OF = { 'ptero-flight': 'outer', 'last-known-position': 'outer', 'lost-alien-ship': 'outer', 'tiny-dash': 'playroom', 'strike-a-pose': 'spring',   /* (Toy Works: Spring, the owner 2026-12-15) */
-  'paint-plane': 'sketchbook', 'tumble-town': 'candy', 'ninja-course': 'spring' };
+  'paint-plane': 'outer', 'tumble-town': 'candy', 'ninja-course': 'spring' };
 export const themeOf = (g) => (g && (g.theme || THEME_OF[g.id])) || null;
 /* (No theme focus: every game shows all year round, whatever the season, the owner 2026-12-16 (0177).) */
 /* on Home and All games: not HIDDEN, and not hidden by a grown-up (Settings > Games, family-hidden.js) */

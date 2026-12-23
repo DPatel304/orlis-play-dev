@@ -4,7 +4,7 @@
    13 m out, the outfield fence is an arc FENCE m from home between the foul lines (45 degrees either side), a little higher than a grown-up.
    A camera is { P: [x, y, z], T: [x, y, z], f } (where it is, what it looks at, the focal length in screen heights). project() turns a world point into
    { x, y, s, z } (s: screen pixels per metre there); the drawing functions paint the sky, the hills, the field, the fence and the fielders. */
-import { color, alpha, OBJECT, raft, rubberDuck, buoy, log, swimRing, crocodile, lilyPad, reeds, themeOn, drawPic, treeAt, drawLayer, ridgeAt, aiOn, pic } from '../../../kit/index.js';
+import { color, alpha, OBJECT, themeOn, drawPic, treeAt, drawLayer, ridgeAt, aiOn, pic } from '../../../kit/index.js';
 import { star } from './ballpark.js';
 
 const TAU = Math.PI * 2;
@@ -146,25 +146,21 @@ function springSky(c, v, hy, shift, wrap){
 }
 
 /* ---------- the park ---------- */
-/* reveal: draw the world past the fence (only for a rare, really big hit) */
-/* the world past the hedge is put away for now (the owner, 2026-12-11: "in big swing, let's get rid of all the extra stuff behind the stadium for now
-   please"): a big hit flies out over plain meadow, and no ball lands in the river. Set true to bring it all back. */
-export const PAST_THE_HEDGE = false;
 /* the trees behind the fence ([angle, metres from home, height, wide]): a few in uneven groups, open hill between (the owner, 2026-12-21: the tall hedge "looks too planned") */
 const TREES = [[-0.44, 73, 9.5, 0], [-0.37, 78, 7, 1], [0.31, 76, 8.5, 1], [0.39, 70, 11.5, 0], [0.66, 80, 7.5, 0], [0.95, 72, 10, 1], [1.1, 70, 12.5, 0], [-1.02, 74, 9, 0], [-1.2, 70, 12, 1]].sort((a, b) => b[1] - a[1]);
 function trees(c, v){
   for (const [a, R, h, wide] of TREES){ const p = project(v, [Math.sin(a) * R, 0, Math.cos(a) * R]); if (p) drawPic(c, treeAt('tree-green', wide), p.x, p.y - h * p.s * 0.47, h * p.s); }
 }
-/* past: draws what is beyond the fence (a home run's ball), so the fence stands in front of it */
+/* reveal 0..1: the world past the fence (beyond), only for a really big hit that comes down at `to`; past: draws what is beyond the fence (a home run's ball), so the fence stands in front of it */
 /* the ground in the sun: a colour lit toward the horizon and deeper toward us */
 const sunlitGround = (c, v, far, near) => { const y = horizon(v).y, g = c.createLinearGradient(v.W * 0.35, y, v.W * 0.65, Math.max(v.H, y + v.H * 0.6)); g.addColorStop(0, far); g.addColorStop(1, near); return g; };
-export function field(c, v, { dusk = 0, t = 0, reveal = false, past = null } = {}){
+export function field(c, v, { dusk = 0, t = 0, reveal = 0, to = [0, 0, 1], past = null } = {}){
   const { W } = v, grass = sunlitGround(c, v, color('meadow.lawn'), color('meadow.fresh', 'shade'));
   sky(c, v, dusk > 0.5);
   /* the land beyond the fence, the hills' own green so it runs on into them */
   fill(c, v, [[-600, 0, -40], [600, 0, -40], [600, 0, 700], [-600, 0, 700]], color(!(dusk > 0.5) && (summerOn() || themeOn('spring')) ? 'meadow.fresh' : 'meadow.lawn'));
   if (!(dusk > 0.5) && summerOn()) hills(c, v);
-  if (reveal && PAST_THE_HEDGE){ beyondGround(c, v, t); beyond(c, v, t); }
+  if (reveal > 0){ c.save(); c.globalAlpha *= reveal; beyond(c, v, t, to); c.restore(); }
   trees(c, v);
   fill(c, v, [[-80, 0, -14], [80, 0, -14], ...arcPts(FENCE + 1, FOUL + 0.35, -FOUL - 0.35, 28)], grass);
   /* mowing stripes: wedges fanning out from home */
@@ -242,88 +238,49 @@ export function fielder(c, p, s, { tint = 'thing.teal', mitt = 0, t = 0, run = 0
   c.restore();
 }
 
-/* ---------- the world past the fence (the owner, 2026-12-09: "make the background behind the stadium more interesting and make it so you can hit way
-   beyond the end of the stadium"; then: "that pathway beyond the stadium should be removed ... perhaps there is a slow river immediately on the other side.
-   The river can feature some of the graphics from the river raft game, and then beyond the river some rural looking houses and wild animals roaming. The
-   windmill you have is a nice touch."): a slow river curving round just behind the fence, with Rapid Riders' raft, rubber ducks, buoys, a log, a swim ring,
-   the friendly crocodile and the rowing river's lily pads and reeds drifting along it; past it farmhouses, red barns and a silo, a striped field, the
-   windmill, a water tower with a star, deer and foxes wandering about, orchards, hills, hot-air balloons, and distance boards every 100 ft.
-   Everything stands on the ground as a billboard (drawn far first). (Then, 2026-12-09: "the river needs to be wider and the stuff inside of it
-   smaller and more subtle": 68 to 110 m, fewer and smaller things on it, a little faded.) ---------- */
-export const RIVER = { r0: 68, r1: 110 };          /* the river's near and far banks, metres from home */
-export const inRiver = (x, z) => { const R = Math.hypot(x, z); return PAST_THE_HEDGE && z > 0 && R > RIVER.r0 && R < RIVER.r1; };
-const RA = 1.45;                                   /* how far round it curves either side of straight out */
-const FLOW = 1.1;                                  /* a slow river: metres a second */
-/* the distance boards and chalk arcs, in feet (what the children see; 2026-12-09), each placed at its distance in metres */
-const DISTS = [400, 500, 600, 700, 800].map(ft => ({ ft, R: ft / 3.281 }));
-function beyondGround(c, v, t){
-  const { r0, r1 } = RIVER, n = 40;
-  /* the striped field */
-  fill(c, v, [[40, 0, 130], [105, 0, 130], [120, 0, 185], [50, 0, 185]], color('autumn.straw'));
-  for (let k = 0; k < 5; k++) fill(c, v, [[42 + k * 14, 0, 130], [48 + k * 14, 0, 130], [62 + k * 14, 0, 185], [56 + k * 14, 0, 185]], color('autumn.hay'));
-  /* the river: sandy banks, the water, a lighter middle, slow light streaks drifting along it */
-  fill(c, v, [...arcPts(r0 - 2.5, -RA, RA, n), ...arcPts(r1 + 2.5, RA, -RA, n)], color('earth.sand'));
-  fill(c, v, [...arcPts(r0, -RA, RA, n), ...arcPts(r1, RA, -RA, n)], color('sea.far'));
-  fill(c, v, [...arcPts(r0 + 8, -RA, RA, n), ...arcPts(r1 - 8, RA, -RA, n)], color('sea.sunlit'));
-  const lw = Math.max(1, v.f * 0.0016);
-  for (let k = 0; k < 34; k++){
-    const R = r0 + 2 + ((k * 7) % 13) * (r1 - r0 - 4) / 13, a = -RA + (((t * FLOW / R) * 1.6 + k * 0.137) % 1 + 1) % 1 * RA * 2;
-    line(c, v, [Math.sin(a) * R, 0, Math.cos(a) * R], [Math.sin(a + 3 / R) * R, 0, Math.cos(a + 3 / R) * R], alpha('earth.snow', 0.5), lw * 1.4);
-  }
-  /* the distance lines: a dotted chalk arc every 50 m */
-  for (const { R } of DISTS) for (let k = -8; k <= 8; k += 2){ const a0 = k * 0.05, a1 = a0 + 0.05; line(c, v, [Math.sin(a0) * R, 0, Math.cos(a0) * R], [Math.sin(a1) * R, 0, Math.cos(a1) * R], alpha('earth.snow', 0.7), lw); }
-}
-const r0 = rnd(31);
+/* ---------- the world past the fence, for a really big hit only (the owner, 2026-12-23: "hitting the ball outside the stadium is cool, but we need something going on
+   behind the stadium"; he picked a pond with a waterfall and the woodland together, from pictures) ----------
+   A pond straight out, with a waterfall, a drifting boat and two bears watching; a sleeping bear by its cave to the left; squirrels to and fro, bluebirds over the pond, butterflies,
+   flower bushes, and trees in uneven groups with open grass between. All painted art the kit has, standing on the ground, far first. */
+const POND = [2, 150, 27, 24];                     /* its middle (x, z) and how far it reaches (x, z) */
+const shore = (k) => Array.from({ length: 48 }, (_, i) => { const a = i * TAU / 48, w = k * (1 + 0.06 * Math.sin(a * 3 + 1)); return [POND[0] + Math.cos(a) * POND[2] * w, 0, POND[1] + Math.sin(a) * POND[3] * w]; });
+const BANKS = [[1.08, 'earth.sand'], [1, 'sea.far'], [0.8, 'sea.sunlit']].map(([k, col]) => [shore(k), col]);
+export const inPond = (x, z) => Math.hypot((x - POND[0]) / POND[2], (z - POND[1]) / POND[3]) < 0.95;
+/* the woods: groups of [x, z, trees, how wide]; then everything else, [picture, x, z, metres tall, how it moves, ...] */
+const WOODS = [[-52, 112, 5, 22], [50, 118, 6, 22], [-88, 150, 6, 34], [92, 160, 7, 36], [-22, 214, 5, 26], [34, 222, 6, 30], [-72, 226, 7, 40], [84, 240, 7, 40], [0, 290, 7, 60], [-80, 300, 8, 60], [84, 310, 8, 60], [0, 360, 8, 150]];
+const LIFE = [
+  ['waterfall', 2, 172, 20], ['boat', 6, 148, 4, 'drift'], ['reeds', -27, 134, 6], ['reeds', -23, 129, 5], ['reeds', 30, 138, 6], ['mossy-rock', -30, 156, 4], ['mossy-rock', 32, 158, 4],
+  ['bear-awake', -15, 118, 4.5, 'bob'], ['bear-peek', -10.5, 119, 3.2, 'bob'], ['bear-cave', -52, 142, 11], ['bear-sleep', -52, 137, 4.4, 'sleep'],
+  ['squirrel-run', 8, 98, 3.2, 'run', 13], ['squirrel-run', 24, 108, 2.8, 'run', 10], ['squirrel-run', -38, 122, 3, 'run', 9], ['squirrel-run', 46, 176, 3.4, 'run', 14], ['squirrel-run', -34, 190, 3.4, 'run', 14], ['squirrel-run', 8, 236, 3.4, 'run', 14],
+  ['bluebird', -10, 128, 2.6, 'fly', 13], ['bluebird', 8, 140, 2.4, 'fly', 17], ['bluebird', 40, 165, 2.8, 'fly', 15], ['bluebird', -45, 175, 2.8, 'fly', 15], ['bluebird', 0, 230, 2.8, 'fly', 14],
+  ['butterfly', 2, 103, 1.6, 'flit', 4], ['butterfly', -20, 112, 1.5, 'flit', 5], ['butterfly', 34, 116, 1.5, 'flit', 5], ['butterfly', -44, 134, 1.6, 'flit', 4],
+  ['blossom-bush', -28, 114, 4], ['blossom-bush', 34, 124, 4.6], ['blossom-bush', -38, 150, 4.4], ['blossom-bush', 44, 192, 5], ['blossom-bush', -14, 196, 5], ['blossom-bush', 14, 254, 5], ['stump', 40, 142, 3], ['stump', -36, 206, 3],
+  /* where the ball comes down when it is pulled left or right */
+  ['squirrel-run', -52, 246, 3.4, 'run', 12], ['squirrel-run', 66, 246, 3.4, 'run', 12], ['blossom-bush', -44, 258, 5], ['blossom-bush', 54, 262, 5], ['bluebird', -60, 256, 2.8, 'fly', 9], ['bluebird', 64, 258, 2.8, 'fly', 9]
+].map(([id, x, z, h, how, far], k) => ({ id, x, z, h, how, far, ph: k * 1.7 }));
 const WORLD = (() => {
-  const o = [], r = r0, far = RIVER.r1 + 6;
-  /* farmhouses and barns, spread out over the country past the river */
-  const roofs = ['earth.brick', 'earth.plumRoof', 'thing.teal', 'thing.orange'], walls = ['shade.card', 'earth.peach', 'sky.sun', 'earth.path'];
-  const farms = [[-60, 128], [70, 185], [-150, 210], [10, 250], [140, 290], [-90, 300], [190, 160], [-210, 150], [55, 340], [-30, 190]];
-  farms.forEach(([x, z], k) => {
-    o.push({ kind: 'house', x, z, w: 9 + r() * 4, h: 6 + r() * 3, roof: roofs[k % 4], wall: walls[(k * 3) % 4] });
-    if (k % 2 === 0) o.push({ kind: 'barn', x: x + 15, z: z + 6, s: 1 });
-    if (k % 3 === 0) o.push({ kind: 'silo', x: x + 25, z: z + 9, s: 1 });
-    for (let m = 0; m < 2; m++) o.push({ kind: 'tree', x: x - 10 - r() * 8, z: z + r() * 10, s: 4 + r() * 2 });
-  });
-  /* trees: a few along the far bank, orchards and woods further out */
-  for (let k = 0; k < 12; k++){ const a = -1.3 + k * 0.23 + r() * 0.06, R = far + 2 + r() * 5; o.push({ kind: 'tree', x: Math.sin(a) * R, z: Math.cos(a) * R, s: 3 + r() * 1.5 }); }
-  for (let k = 0; k < 34; k++){ const x = -170 + r() * 340, z = 140 + r() * 260; if (farms.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 30)) continue; o.push({ kind: 'tree', x, z, s: 4 + r() * 3 }); }
-  /* reeds along both banks */
-  for (let k = 0; k < 16; k++){ const a = -1.3 + k * 0.17 + r() * 0.05, R = k % 2 ? RIVER.r0 - 0.5 : RIVER.r1 + 0.5; o.push({ kind: 'reeds', x: Math.sin(a) * R, z: Math.cos(a) * R }); }
-  o.push({ kind: 'windmill', x: -110, z: 170, s: 1 }, { kind: 'tower', x: 40, z: 340, s: 1 });
-  for (const { R, ft } of DISTS) o.push({ kind: 'sign', x: -26 - R * 0.05, z: R, d: ft });
-  /* wild animals wandering about: deer (one with a fawn) and foxes; each strolls to and fro (x .. x + walk) */
-  const roam = [['deer', -22, far + 6, 10], ['deer', -15, far + 9, 7, 0.6], ['fox', 18, far + 4, 12], ['deer', 40, far + 10, 9], ['fox', -45, 132, 14], ['deer', 95, 150, 16], ['deer', 105, 156, 12, 0.6], ['fox', -120, 190, 18], ['deer', -70, 160, 12], ['fox', 60, 230, 16], ['deer', 150, 230, 14]];
-  roam.forEach(([kind, x, z, walk, size = 1], k) => o.push({ kind, x, z, walk, size, ph: k * 1.7, sp: kind === 'fox' ? 0.16 : 0.09 }));
-  /* hot-air balloons, high up */
-  o.push({ kind: 'balloon', x: -70, z: 260, y: 70, c: 0 }, { kind: 'balloon', x: 90, z: 330, y: 95, c: 1 }, { kind: 'balloon', x: 10, z: 420, y: 120, c: 3 });
-  /* far hills */
-  for (let k = 0; k < 7; k++) o.push({ kind: 'hill', x: -300 + k * 100, z: 470 + (k % 2) * 40, s: 60 + (k % 3) * 18 });
-  return o;
+  const r = rnd(31), o = LIFE.slice();
+  for (const [x, z, n, w] of WOODS) for (let k = 0; k < n; k++) o.push({ wide: r() < 0.5 ? 1 : 0, x: x + (r() - 0.5) * w, z: z + (r() - 0.5) * w, h: 8 + r() * 7 });
+  return o.sort((a, b) => b.z - a.z);
 })();
-/* the things drifting down the slow river (left to right as you look out): Rapid Riders' raft and friends, and lily pads */
-const FLOAT = [['raft', 0.12, 0.55], ['duck', 0.3, 0.3], ['duck', 0.32, 0.36], ['pad', 0.45, 0.85], ['log', 0.58, 0.6], ['croc', 0.74, 0.45], ['buoy', 0.88, 0.2], ['pad', 0.02, 0.1]];
-function floats(t){
-  const L = RA * 2;
-  return FLOAT.map(([kind, u, w], k) => {
-    const R = RIVER.r0 + 2 + w * (RIVER.r1 - RIVER.r0 - 4), a = -RA + (((u + t * FLOW / R / L) % 1) + 1) % 1 * L;
-    return { kind, x: Math.sin(a) * R, z: Math.cos(a) * R, k, edge: Math.min(a + RA, RA - a) };
-  });
-}
-function beyond(c, v, t){
-  const list = [];
-  for (const o of [...WORLD, ...floats(t)]){
-    let x = o.x, dir = 1;
-    if (o.walk){ const u = Math.sin(t * o.sp + o.ph); x = o.x + (u + 1) / 2 * o.walk; dir = Math.cos(t * o.sp + o.ph) >= 0 ? 1 : -1; }
-    const p = project(v, [x, o.y || 0, o.z]); if (p && p.x > -v.W && p.x < v.W * 2) list.push([p, o, dir]);
-  }
-  list.sort((a, b) => b[0].z - a[0].z);
-  /* (things the following camera flies right past fade out rather than fill the screen; floating things fade in and out at the river's ends) */
-  for (const [p, o, dir] of list){
-    let a = o.kind === 'hill' || o.kind === 'balloon' ? 1 : clamp01((p.z - 14) / 16);
-    if (o.edge != null) a *= 0.85 * clamp01(o.edge / 0.12);
-    if (a <= 0) continue;
-    c.save(); c.globalAlpha *= a; THING[o.kind](c, p, p.s, o, t, dir); c.restore();
+/* how each kind moves at time t: { x, y (metres), flip, id, sx, sy (a stretch) } */
+const MOVES = {
+  drift: (o, t) => ({ x: Math.sin(t * 0.25) * 5, y: Math.sin(t * 1.6) * 0.12 }),
+  bob: (o, t) => ({ y: Math.abs(Math.sin(t * 4 + o.ph)) * 0.35 }),
+  sleep: (o, t) => ({ sy: 1 + 0.03 * Math.sin(t * 1.8) }),
+  run: (o, t) => { const a = t * 6 / o.far + o.ph; return { x: Math.sin(a) * o.far / 2, y: Math.abs(Math.sin(t * 7 + o.ph)) * 0.7, flip: Math.cos(a) < 0 }; },
+  fly: (o, t) => { const a = t * 0.7 + o.ph; return { x: Math.sin(a) * 9, y: o.far + Math.sin(t * 2 + o.ph), flip: Math.cos(a) < 0, id: Math.sin(t * 14 + o.ph) > 0 ? 'bluebird-up' : 'bluebird-down' }; },
+  flit: (o, t) => ({ x: Math.sin(t * 0.9 + o.ph) * 2.5, y: o.far + Math.sin(t * 2.3 + o.ph), sx: 0.45 + 0.55 * Math.abs(Math.sin(t * 9 + o.ph)) })
+};
+/* to: where the ball comes down. The camera flies along the line from home to there, so no tree stands on that line, and what it flies right past fades out (the taller, the sooner) */
+function beyond(c, v, t, to){
+  const far = Math.hypot(to[0], to[2]) || 1;
+  for (const [pts, col] of BANKS) fill(c, v, pts, color(col));
+  for (const o of WORLD){
+    if (o.wide != null && Math.abs(o.x * to[2] - o.z * to[0]) / far < 9 && Math.hypot(o.x, o.z) < far + 8) continue;
+    const m = o.how ? MOVES[o.how](o, t) : {}, p = project(v, [o.x + (m.x || 0), m.y || 0, o.z]); if (!p) continue;
+    const h = o.h * p.s, near = clamp01((p.z / o.h - 1) * 2); if (h < 2 || near <= 0 || p.x < -h || p.x > v.W + h) continue;
+    c.save(); c.globalAlpha *= near; c.translate(p.x, p.y); c.scale(m.sx || 1, m.sy || 1); drawPic(c, m.id || o.id || treeAt('tree-green', o.wide), 0, -h * 0.47, h, { flip: !!m.flip }); c.restore();
   }
 }
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -334,123 +291,3 @@ function cornerSafe(c, W, x, draw){
   c.save(); c.globalAlpha *= a; const ok = draw(); c.restore();
   return ok;
 }
-const box = (c, x, y, w, h) => { c.beginPath(); c.rect(x, y, w, h); };
-const THING = {
-  hill(c, p, s, o){ c.fillStyle = color('meadow.grass'); c.beginPath(); c.ellipse(p.x, p.y, o.s * s * 1.4, o.s * s * 0.45, 0, Math.PI, TAU); c.fill(); },
-  tree(c, p, s, o){
-    const R = o.s * s; if (R < 0.6) return;
-    c.fillStyle = color('earth.bark'); box(c, p.x - R * 0.12, p.y - R * 0.9, R * 0.24, R * 0.9); c.fill();
-    c.fillStyle = color('meadow.leaf'); c.beginPath(); c.arc(p.x, p.y - R * 1.4, R * 0.8, 0, TAU); c.arc(p.x - R * 0.45, p.y - R * 1.05, R * 0.55, 0, TAU); c.arc(p.x + R * 0.45, p.y - R * 1.05, R * 0.55, 0, TAU); c.fill();
-    c.fillStyle = color('meadow.grass'); c.beginPath(); c.arc(p.x - R * 0.28, p.y - R * 1.62, R * 0.22, 0, TAU); c.fill();
-  },
-  house(c, p, s, o){
-    const w = o.w * s, h = o.h * s; if (w < 1.5) return;
-    c.lineJoin = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, w * 0.02);
-    c.fillStyle = color(o.wall); box(c, p.x - w / 2, p.y - h, w, h); c.fill(); c.stroke();
-    c.fillStyle = color(o.roof); c.beginPath(); c.moveTo(p.x - w * 0.6, p.y - h); c.lineTo(p.x, p.y - h * 1.75); c.lineTo(p.x + w * 0.6, p.y - h); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = color('thing.cocoa'); box(c, p.x - w * 0.09, p.y - h * 0.45, w * 0.18, h * 0.45); c.fill();
-    c.fillStyle = color('sky.mid'); for (const d of [-1, 1]){ box(c, p.x + d * w * 0.3 - w * 0.08, p.y - h * 0.75, w * 0.16, h * 0.22); c.fill(); c.stroke(); }
-  },
-  windmill(c, p, s, o, t){
-    const h = 22 * s; c.lineJoin = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(0.8, h * 0.012);
-    c.fillStyle = color('shade.card'); c.beginPath(); c.moveTo(p.x - h * 0.18, p.y); c.lineTo(p.x - h * 0.1, p.y - h); c.lineTo(p.x + h * 0.1, p.y - h); c.lineTo(p.x + h * 0.18, p.y); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = color('earth.brick'); c.beginPath(); c.moveTo(p.x - h * 0.14, p.y - h); c.lineTo(p.x, p.y - h * 1.18); c.lineTo(p.x + h * 0.14, p.y - h); c.closePath(); c.fill(); c.stroke();
-    const cx = p.x, cy = p.y - h * 0.98;
-    for (let k = 0; k < 4; k++){ const a = t * 0.8 + k * Math.PI / 2; c.save(); c.translate(cx, cy); c.rotate(a); c.fillStyle = color('earth.snow'); box(c, -h * 0.05, -h * 0.62, h * 0.1, h * 0.55); c.fill(); c.stroke(); c.restore(); }
-    c.fillStyle = INK(); c.beginPath(); c.arc(cx, cy, h * 0.04, 0, TAU); c.fill();
-  },
-  tower(c, p, s){
-    const h = 26 * s, w = 10 * s; c.strokeStyle = color('shade.inkSoft'); c.lineWidth = Math.max(0.8, w * 0.05);
-    c.beginPath(); for (const d of [-1, 1]){ c.moveTo(p.x + d * w * 0.4, p.y); c.lineTo(p.x + d * w * 0.25, p.y - h * 0.62); } c.moveTo(p.x - w * 0.36, p.y - h * 0.2); c.lineTo(p.x + w * 0.31, p.y - h * 0.45); c.stroke();
-    c.fillStyle = color('thing.teal'); c.beginPath(); c.ellipse(p.x, p.y - h * 0.8, w * 0.55, h * 0.2, 0, 0, TAU); c.fill();
-    c.fillStyle = color('thing.teal', 'shade'); c.beginPath(); c.ellipse(p.x, p.y - h * 0.97, w * 0.4, h * 0.06, 0, 0, TAU); c.fill();
-    star(c, p.x, p.y - h * 0.8, w * 0.26, color('ui.gold'));
-  },
-  sign(c, p, s, o){
-    const w = 9 * s, h = 4.2 * s; if (w < 4) return;
-    c.fillStyle = color('room.woodDeep'); box(c, p.x - w * 0.04, p.y - h * 1.6, w * 0.08, h * 1.6); c.fill();
-    c.fillStyle = color('shade.card'); c.strokeStyle = color('thing.orange'); c.lineWidth = Math.max(1, h * 0.1);
-    c.beginPath(); if (c.roundRect) c.roundRect(p.x - w / 2, p.y - h * 2.3, w, h, h * 0.25); else box(c, p.x - w / 2, p.y - h * 2.3, w, h); c.fill(); c.stroke();
-    c.fillStyle = INK(); c.font = `800 ${Math.round(h * 0.62)}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(`${o.d} ft`, p.x, p.y - h * 1.78);
-  },
-  balloon(c, p, s, o, t){
-    const R = 7 * s, y = p.y + Math.sin(t * 0.6 + o.c) * R * 0.1; if (R < 1) return;
-    c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, R * 0.04);
-    c.beginPath(); c.moveTo(p.x - R * 0.45, y + R * 0.7); c.lineTo(p.x - R * 0.18, y + R * 1.35); c.moveTo(p.x + R * 0.45, y + R * 0.7); c.lineTo(p.x + R * 0.18, y + R * 1.35); c.stroke();
-    c.fillStyle = color('thing.cocoa'); box(c, p.x - R * 0.2, y + R * 1.3, R * 0.4, R * 0.3); c.fill();
-    c.save(); c.beginPath(); c.ellipse(p.x, y, R * 0.85, R, 0, 0, TAU); c.clip();
-    c.fillStyle = color(OBJECT[o.c % 4]); c.fillRect(p.x - R, y - R, R * 2, R * 2);
-    c.fillStyle = color('earth.snow'); for (const d of [-0.5, 0.15]) c.fillRect(p.x + d * R, y - R, R * 0.32, R * 2);
-    c.restore();
-    c.beginPath(); c.ellipse(p.x, y, R * 0.85, R, 0, 0, TAU); c.stroke();
-  },
-  barn(c, p, s){
-    const w = 14 * s, h = 8 * s; if (w < 2) return;
-    c.lineJoin = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, w * 0.015);
-    c.fillStyle = color('earth.brick'); box(c, p.x - w / 2, p.y - h, w, h); c.fill(); c.stroke();
-    /* the gambrel roof */
-    c.fillStyle = color('earth.brick', 'shade'); c.beginPath(); c.moveTo(p.x - w * 0.56, p.y - h); c.lineTo(p.x - w * 0.4, p.y - h * 1.45); c.lineTo(p.x, p.y - h * 1.7); c.lineTo(p.x + w * 0.4, p.y - h * 1.45); c.lineTo(p.x + w * 0.56, p.y - h); c.closePath(); c.fill(); c.stroke();
-    /* the big door with its white cross */
-    c.fillStyle = color('earth.brick', 'shade'); box(c, p.x - w * 0.18, p.y - h * 0.62, w * 0.36, h * 0.62); c.fill();
-    c.strokeStyle = color('earth.snow'); c.lineWidth = Math.max(0.6, w * 0.025); box(c, p.x - w * 0.18, p.y - h * 0.62, w * 0.36, h * 0.62); c.stroke();
-    c.beginPath(); c.moveTo(p.x - w * 0.18, p.y - h * 0.62); c.lineTo(p.x + w * 0.18, p.y); c.moveTo(p.x + w * 0.18, p.y - h * 0.62); c.lineTo(p.x - w * 0.18, p.y); c.stroke();
-    c.fillStyle = color('earth.snow'); box(c, p.x - w * 0.07, p.y - h * 1.32, w * 0.14, h * 0.2); c.fill();
-  },
-  silo(c, p, s){
-    const w = 5 * s, h = 15 * s; if (w < 1) return;
-    c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, w * 0.04);
-    c.fillStyle = color('shade.card'); box(c, p.x - w / 2, p.y - h, w, h); c.fill(); c.stroke();
-    c.strokeStyle = alpha('shade.shadow', 0.25); for (let k = 1; k < 5; k++){ c.beginPath(); c.moveTo(p.x - w / 2, p.y - h * k / 5); c.lineTo(p.x + w / 2, p.y - h * k / 5); c.stroke(); }
-    c.fillStyle = color('thing.teal'); c.strokeStyle = INK(); c.beginPath(); c.arc(p.x, p.y - h, w / 2, Math.PI, TAU); c.closePath(); c.fill(); c.stroke();
-  },
-  reeds(c, p, s, o, t){ if (s < 1.2) return; reeds(c, p.x, p.y, 2.4 * s, t, 1); },
-  /* a deer and a fox, side on, strolling (dir: which way they face); legs step as they go */
-  deer(c, p, s, o, t, dir){
-    const k = 4.2 * s * o.size; if (k < 2) return;
-    const step = Math.sin(t * 6 + o.ph) * 0.12;
-    c.save(); c.translate(p.x, p.y); c.scale(dir, 1); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, k * 0.035);
-    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 0, k * 0.5, k * 0.07, 0, 0, TAU); c.fill();
-    /* legs */
-    c.strokeStyle = color('thing.cocoa', 'shade'); c.lineWidth = Math.max(0.8, k * 0.07);
-    for (const [x, sw] of [[-0.28, step], [-0.18, -step], [0.2, -step], [0.3, step]]){ c.beginPath(); c.moveTo(x * k, -k * 0.42); c.lineTo((x + sw) * k, 0); c.stroke(); }
-    c.strokeStyle = INK(); c.lineWidth = Math.max(0.6, k * 0.035);
-    /* body, white tail, neck and head */
-    c.fillStyle = color('earth.clay'); c.beginPath(); c.ellipse(0, -k * 0.5, k * 0.42, k * 0.17, 0, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(-k * 0.42, -k * 0.58, k * 0.06, k * 0.08, -0.4, 0, TAU); c.fill();
-    c.fillStyle = color('earth.clay'); c.beginPath(); c.moveTo(k * 0.25, -k * 0.6); c.lineTo(k * 0.38, -k * 0.92); c.lineTo(k * 0.48, -k * 0.86); c.lineTo(k * 0.4, -k * 0.52); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(k * 0.48, -k * 0.95, k * 0.13, k * 0.09, 0.3, 0, TAU); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(k * 0.36, -k * 1.06, k * 0.04, k * 0.08, -0.6, 0, TAU); c.fill(); c.stroke();
-    /* spots, eye, nose; little antlers on the grown-ups */
-    c.fillStyle = alpha('earth.snow', 0.85); for (const [x, y] of [[-0.15, -0.58], [0.0, -0.6], [0.12, -0.55], [-0.05, -0.5]]){ c.beginPath(); c.arc(x * k, y * k, k * 0.025, 0, TAU); c.fill(); }
-    c.fillStyle = INK(); c.beginPath(); c.arc(k * 0.5, -k * 0.98, k * 0.022, 0, TAU); c.arc(k * 0.6, -k * 0.92, k * 0.025, 0, TAU); c.fill();
-    if (o.size >= 1){ c.strokeStyle = color('earth.bark'); c.lineWidth = Math.max(0.6, k * 0.03); c.beginPath(); c.moveTo(k * 0.44, -k * 1.02); c.lineTo(k * 0.4, -k * 1.2); c.lineTo(k * 0.33, -k * 1.28); c.moveTo(k * 0.41, -k * 1.15); c.lineTo(k * 0.5, -k * 1.24); c.stroke(); }
-    c.restore();
-  },
-  fox(c, p, s, o, t, dir){
-    const k = 2.8 * s; if (k < 2) return;
-    const step = Math.sin(t * 9 + o.ph) * 0.1;
-    c.save(); c.translate(p.x, p.y); c.scale(dir, 1); c.lineJoin = 'round'; c.lineCap = 'round';
-    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 0, k * 0.45, k * 0.07, 0, 0, TAU); c.fill();
-    c.strokeStyle = INK(); c.lineWidth = Math.max(0.8, k * 0.06);
-    for (const [x, sw] of [[-0.2, step], [-0.12, -step], [0.15, -step], [0.22, step]]){ c.beginPath(); c.moveTo(x * k, -k * 0.25); c.lineTo((x + sw) * k, 0); c.stroke(); }
-    c.lineWidth = Math.max(0.6, k * 0.035);
-    /* the big bushy tail with a white tip */
-    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(-k * 0.42, -k * 0.42, k * 0.24, k * 0.1, -0.5 + Math.sin(t * 3 + o.ph) * 0.15, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(-k * 0.6, -k * 0.54, k * 0.06, 0, TAU); c.fill();
-    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(0, -k * 0.33, k * 0.3, k * 0.13, 0, 0, TAU); c.fill(); c.stroke();
-    /* head with pointy ears and a white chin */
-    c.beginPath(); c.moveTo(k * 0.22, -k * 0.5); c.lineTo(k * 0.26, -k * 0.72); c.lineTo(k * 0.34, -k * 0.56); c.lineTo(k * 0.42, -k * 0.72); c.lineTo(k * 0.46, -k * 0.5); c.lineTo(k * 0.62, -k * 0.4); c.lineTo(k * 0.36, -k * 0.3); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = color('earth.snow'); c.beginPath(); c.moveTo(k * 0.36, -k * 0.32); c.lineTo(k * 0.6, -k * 0.4); c.lineTo(k * 0.42, -k * 0.42); c.closePath(); c.fill();
-    c.fillStyle = INK(); c.beginPath(); c.arc(k * 0.4, -k * 0.5, k * 0.025, 0, TAU); c.arc(k * 0.62, -k * 0.4, k * 0.03, 0, TAU); c.fill();
-    c.restore();
-  },
-  /* on the river (Rapid Riders' things and the rowing river's lily pads, seen a little from above) */
-  raft(c, p, s, o, t){ if (s < 0.5) return; raft(c, p.x, p.y - s * 0.6, 3.6 * s, { t, tilt: Math.sin(t * 0.9 + o.k) * 0.06 }); },
-  duck(c, p, s, o, t){ if (s < 0.8) return; rubberDuck(c, p.x, p.y - s * 0.4, 0.6 * s, t); },
-  buoy(c, p, s, o, t){ if (s < 0.8) return; buoy(c, p.x, p.y - s * 0.4, 0.55 * s, o.k % 2 ? 'thing.scarlet' : 'thing.teal', t); },
-  ring(c, p, s, o, t){ if (s < 0.8) return; swimRing(c, p.x, p.y - s * 0.4, 0.7 * s, t); },
-  log(c, p, s, o, t){ if (s < 0.5) return; log(c, p.x, p.y - s * 0.3, 4.5 * s, 0.7 * s, 0.05, t); },
-  croc(c, p, s, o, t){ if (s < 0.5) return; crocodile(c, p.x, p.y - s * 0.3, 4.5 * s, { t, dir: 1 }); },
-  pad(c, p, s, o){ if (s < 0.8) return; c.save(); c.translate(p.x, p.y); c.scale(1, 0.35); lilyPad(c, 0, 0, 1.5 * s, o.k, o.k % 2 === 0); c.restore(); }
-};

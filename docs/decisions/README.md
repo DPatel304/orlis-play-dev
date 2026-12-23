@@ -242,3 +242,6 @@ Date: YYYY-MM-DD
 | 0222 | Sandcastle Guard leaves LABS for Home | Accepted |
 | 0223 | Updates download only what changed: the app takes the changed files, the server the changed parts of its exe; the whole installer stays as the fallback | Accepted |
 | 0224 | Stack It High: towers anywhere, three blocks at the start, no block ever disappears; an ending with no number has no counting sound or wait, in every game (amends 0206, 0088) | Accepted |
+| 0225 | How to play no longer says how you win, in any game (amends 0194 and 0200) | Accepted |
+| 0226 | Paint Plane is in space at night, the Glow Beats theme: jellyfish, aliens and a Robot King, from pictures we already had (amends 0133 and 0214) | Accepted |
+| 0227 | Sky Painter has no move card in play and no "What is it?" bubble (amends 0109, 0215, 0093) | Accepted |

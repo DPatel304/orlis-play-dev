@@ -37,6 +37,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - "there's a lot of 'hints' and bubbles at the top during the game. I think there are too many" (all games, 2026-12-22): no words in play until he asks for them (0210).
 
 **Play**
+- One size too soon: "leaf pile is kinda boring": three times the leaves, "zoom out as the pile gets bigger", a pile that can get "very tall" (Leaf Pile, 2026-12-23). What the children build keeps growing to the end.
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).
 - Two games with one idea: "move train and mirror me still seem too similar to me" (2026-12-23), after each had its own place and colours. A new look does not set games apart when both are "one leads, everyone copies"; he picked a new way to play (Move Train became a ride).
 - Too easy or scripted: Tumble Town "too scripted and easy" and "almost too easy to cause so much chaos" (2026-12-09).
@@ -75,10 +76,11 @@ the line here points there. Keep this page short: one line each, no stories.
 - Plain over clever: when he picks between options, he usually picks the simpler, calmer one.
 - 2D first: "2d should be the baseline, so let's start there please".
 - Testing it himself quickly: arrow keys and Space for the board game, 20-second rounds, F for 30/60 fps. Give him a fast way to try a new game.
-- Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200). Big Swing's "Most points wins!" too: "that is redundant" (2026-12-23).
+- Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200). No line about how to win in any game: "stuff like 'most points win'" is redundant (2026-12-23, 0225).
 - End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202).
 - Games on one theme must not look alike: "All the spring games are start to look too similar". Give each its own place (sky, trees, one landmark; PLACES in `app/src/ui/themes.js`) (2026-12-21).
 - Every game in the same look, and the children are always Cubo: "should we redraw paint plane to be more in line with the rest of the games?", "cubo should replace the pencils honestly, so its consistent". No plane wings on Cubo, just arms out (Paint Plane, 2026-12-22, 0214).
+- Glowing shots and creatures on the Glow Beats night sky: "Glow beats looks awesome". New assets wait for his yes: "I want to approve any new assets before you add them" (Paint Plane, 2026-12-23, 0226).
 - Snow should look like snow: rounded mountains with light and shade, real drifts and a real snowball, one kind of snowy pine in a game. A story game is mostly watched, "a story which just has a few moments of interaction", with no caption lines; he picked a little puppet theatre over a pop-up book, a cartoon and a snow globe (Pip's Way Home, 2026-12-22).
 - What the game is about should be big: he said yes to bringing Tumble Town's town closer, keeping the catapult clear of the move card, hazier hills behind, and no waiting "Next" Cubo or corner picture there either (2026-12-22).
 - One HUD for every game: "the HUD looks vastly different than other games. I want the HUD to be pretty consistent throughout all games", "consistent and standard, but allows for some flexibility for different game types". A game never draws its own bars, tracks or camera windows at the top (Snowman Rescue, 2026-12-22).
@@ -95,3 +97,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - Hit crabs floating off in bubbles, and a strip of water in front of the castle ("a little weird"), were sent back. From pictures the owner picked crabs that dig themselves into the sand, and a border of shells (Sandcastle Guard, 2026-12-23).
 - A character needs ground under it: Cubo in front of a tower was "awkward floating" until given a gate to stand in (Sandcastle Guard, 2026-12-23).
 - Something that comes at the children faces them: a side-view seagull walking down the beach would not do, "seagulls should walk from the top to the bottom, so their look will have to change" (Sandcastle Guard, 2026-12-23). A known creature from a new angle is the same creature: "draw it so it looks the same, but just a different angle", made "3d, face it forward, and then make it 2d again", so that "assets remain consistent".
+- Nothing over the picture being uncovered: "Remove the move card and also remove the 'what is it' text" (Sky Painter, 2026-12-23, 0227).

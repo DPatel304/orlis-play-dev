@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE, HAND } from '../src/games/big-swing/game.js';
-import { FENCE, HOME_CAM, MOUND_Z, view, project } from '../src/games/big-swing/ballfield.js';
+import { FENCE, HOME_CAM, MOUND_Z, view, project, inPond } from '../src/games/big-swing/ballfield.js';
 import { pawAt } from '../src/games/big-swing/animal-team.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
@@ -175,4 +175,8 @@ test('the pitch leaves the raised paw and goes to the ring; a hit in the park is
   }
   assert.ok(caught >= 5, `${caught} caught`);
   for (const f of g.fielders) assert.ok(Math.hypot(f.x - f.home[0], f.z - f.home[1]) < 0.3, 'everyone is home again at the end');
+});
+
+test('a really big hit that comes down in the pond behind the stadium splashes; one in the woods does not (the owner, 2026-12-23)', () => {
+  assert.ok(inPond(0, 155)); assert.ok(!inPond(0, 230)); assert.ok(!inPond(0, FENCE), 'and never inside the park');
 });
