@@ -14,7 +14,7 @@ them. Jumping a turning rope is a playground game, and Mario Party has a minigam
 - **A miss (0013):** a boing, a tumble and dizzy stars for a moment. Nothing is lost and the rope never stops.
 - **One child alone** plays the same round. A child who leaves keeps their place for when they are back.
 - **Pieces:** the robots are Block Bots and the little aliens are Gumdrops, new pictures in the Cubos' own style, picked by the owner from four looks each (2026-12-24: "I don't like the look for the
-  robot or the alien creature"). The looks and how a pick becomes a picture: `app/tools/robot-rope-looks.mjs`. Lost Alien Ship and Cosmic Cubo keep the older robot and aliens. Only the rope is
+  robot or the alien creature"). The looks and how a pick becomes a picture: `app/tools/robot-rope-looks.mjs`. Lost Alien Ship and Cosmic Cubo wear them too (his yes, the same day). Only the rope is
   drawn in code. Existing sounds.
 
 ## Timeline (90 s; `BEATS`, `GOLD` and `timeline()` in `game.js`; `node tools/pacing-check.mjs robot-rope`)
