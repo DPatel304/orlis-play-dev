@@ -29,12 +29,15 @@ The pacing check passes with one warning: the surprises at 0:36 and 0:43 are 7 s
 `JumpWatch` with the usual `HOP` numbers, unchanged. A jump counts from 0.85 s before the rope is under the feet to 0.4 s after, because small children jump early and the tracker is a moment late.
 The child's Cubo floats until the rope has gone by, so a jump that counts always looks like one that cleared it. Mouse: a click jumps.
 
+The Cubos copy the children's arms through the shared `armsBigger`, which turns each arm part 1.7 times as far from straight down. The first film's pretend children stood with their elbows folded in,
+and that made it a sharp kink (the owner, 2026-12-24: "why do cubos arms look weird in the video"). They now hang their arms straight and fling them out in a jump.
+
 ## Rig numbers (stars of 36, seeds 1 to 3; `node tools/playtest.mjs --games robot-rope --lineups 1c,2m,4m`)
 | Line-up | Children | Adults |
 |---|---|---|
 | One child | 23, 23, 27 | |
 | Child and adult | 28, 26, 28 | 35, 33, 35 |
-| Two and two | 24 to 30 | 30 to 35 |
+| Two and two | 24 to 30 | 29 to 36 |
 
 ## Not checked yet
 - **On the real TV with real children and a camera.** Above all: whether 0.9 s of rope is enough warning for a 3 year old, and whether the pairs from 0:50 are too quick for them.
