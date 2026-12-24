@@ -210,17 +210,17 @@ export async function startCuboRig(){
   const rig = { base, browser, dev };
 
   /* a page on the Create tab: Player app, the family signed in, the server answered by the rig. opts: w, h, profiles, items (the games already made),
-     down (the server out of reach), person (a body standing at x, or false for none), framed (false: the camera first shows legs cut off) */
+     first (they have never made a game: Create guides the first, 0243), down (the server out of reach), person (a body standing at x, or false for none), framed (false: the camera first shows legs cut off) */
   rig.open = async (opts = {}) => {
-    const { w = 1280, h = 720, profiles = PROFILES, items = [], down = false, person = null, quiet = false, reduced = false, kid = false } = opts;
+    const { w = 1280, h = 720, profiles = PROFILES, items = [], down = false, person = null, quiet = false, reduced = false, kid = false, first = false } = opts;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     contexts.push(ctx);
-    await ctx.addInitScript(([acc, items]) => {
+    await ctx.addInitScript(([acc, items, first]) => {
       try {
         localStorage.setItem('orlis.account', JSON.stringify(acc)); localStorage.setItem('orlis_framing_shown', '1'); localStorage.setItem('orlis_mode', 'player');
-        localStorage.setItem('orlis.creations:here', JSON.stringify(items));
+        localStorage.setItem('orlis.creations:here', JSON.stringify(items)); if (!first) localStorage.setItem('orlis.firstGame:here', 'made');
       } catch { /* no storage */ }
-    }, [accountOf(profiles), items]);
+    }, [accountOf(profiles), items, first]);
     if (opts.laptop) await ctx.addInitScript(() => localStorage.setItem('orlis_laptop', '1'));      /* (budget.js: draw as a laptop does) */
     await ctx.addInitScript((off) => { window.__feedOff = off; }, opts.mouse === true);
     /* opts.app: the page believes it is the Windows app (account.needed: the family's server is used), its native calls answered with nothing */

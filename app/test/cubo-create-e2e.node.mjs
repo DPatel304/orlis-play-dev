@@ -281,6 +281,22 @@ for (const [w, h] of SIZES) for (const kid of [false, true]){
 /* ======================================================================================================================================== */
 /* AND ALSO                                                                                                                                 */
 /* ======================================================================================================================================== */
+for (const kid of [false, true]) test(`the family's first game, guided, ${kid ? 'held by a child' : 'with the remote'}: a place, a thing, Play, a name - and the next one has every card`, async () => {
+  const s = await rig.open({ profiles: ONE, first: true, kid, person: kid ? null : false }), on = async () => (await s.targets()).map(t => t.name).filter(n => n !== 'back').join();
+  const pick = async (id, right, pred) => { if (kid) await holdOn(s, at(id), pred); else { await s.keys(...Array(right).fill('ArrowRight')); await focusIs(s, id); await s.keys('Enter'); } await until(pred, 8000, id); };
+  const look = async (name, want) => { await ready(s); assert.equal(await on(), want); await noOverlaps(s, name); if (kid) await assertInReach(s, name); await s.shot(name); };
+  await s.stepIs('start'); if (kid) await holdOn(s, '.chcubo', async () => (await s.step()) === 'make'); else await s.keys('Enter'); await s.stepIs('make');
+  await look('first-place', 'meadow,beach'); await pick('beach', 1, async () => (await st(s)).open === 'things');
+  await look('first-things', 'apple,star,beachball'); await pick('star', 1, async () => !(await st(s)).open);
+  assert.deepEqual(await live(s).then(l => l.scene), 'beach'); assert.ok((await live(s)).names.every(n => /star/.test(n)));
+  await look('first-play', 'play'); await pick('play', 0, async () => (await s.step()) === 'name');
+  await look('first-name', 'title-0,title-1,title-2'); await pick('title-1', 1, async () => (await s.step()) !== 'name');
+  await until(async () => (await s.mode()) === 'play', 25000, 'the game to play'); assert.equal(posts(s), 1);
+  await s.page.evaluate(() => window.__go.toCreate()); await s.stepIs('start'); await s.keys('Enter'); await s.stepIs('make'); await ready(s);
+  assert.equal(await on(), 'place,things,game,speed,play', 'the next game: the whole of Create');
+  noErrors(s); await s.ctx.close();
+});
+
 test('slots full: Make a game says so and starts nothing; remove one and it starts', async () => {
   const items = [1, 2, 3].map(i => ({ id: 'srv-' + i, name: 'Game ' + i, makerId: 'p1', picks: { things: [{ id: 'apple', job: 'collect' }], where: 'meadow' }, desc: 'x', createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z' }));
   for (const [w, h] of SIZES){

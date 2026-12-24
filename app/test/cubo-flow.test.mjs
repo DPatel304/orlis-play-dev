@@ -37,6 +37,17 @@ test('a place or a kind of game changes the game and closes its fan; the card it
   assert.equal(F.titleFor(go(r.s, open('things')).s), 'What do we stack?', 'the question follows the kind of game');
 });
 
+test('the first game (0243): Cubo asks for one of two places, then one of three things, then only Play is left', () => {
+  let r = go(F.newFlow({ first: true }), 'ok'); assert.equal(r.s.open, 'place'); assert.deepEqual(items(r.s), F.GUIDE.place); assert.deepEqual(says(r.fx), [F.LINES.place]);
+  r = go(r.s, { t: 'place', id: 'beach' }); assert.equal(r.s.picks.where, 'beach'); assert.deepEqual(items(r.s), F.GUIDE.things); assert.deepEqual(says(r.fx), ['What falls down?']);
+  r = go(r.s, thing('star')); assert.deepEqual(ids(r.s), ['star']); assert.deepEqual(items(r.s), ['play']); assert.deepEqual(says(r.fx), [F.LINES.first]);
+  let b = go(r.s, 'back').s; assert.equal(b.open, 'things'); assert.deepEqual(ids(go(b, thing('beachball')).s), ['beachball'], 'another one instead, not a second');
+  b = go(b, 'back').s; assert.equal(b.open, 'place'); assert.equal(go(b, 'back').s.step, 'start');
+  r = go(r.s, 'ok'); assert.equal(r.s.step, 'name'); assert.equal(r.s.names.length, 3); assert.deepEqual(items(go(r.s, 'back').s), ['play']);
+  const play = go(r.s, 'ok').fx.find(f => f.play).play; assert.equal(play.picks.where, 'beach'); assert.ok(build(play.picks));
+  assert.equal(F.newFlow({ first: true, creation: GAME }).first, false, 'changing a game is never the guided one');
+});
+
 test('things: a group opens inside, the first pick takes the place of the one the game came with, five at most, one at least', () => {
   let s = go(make(), open('things')).s;
   assert.deepEqual(items(s), [...choices.what.map(g => g.id), 'done']);

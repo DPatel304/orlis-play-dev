@@ -20,6 +20,7 @@ import { openWardrobe } from './wardrobe.js';
 import { isFamilyHidden, setFamilyHidden, familyHidden } from './family-hidden.js';
 import { GAMES } from '../games/index.js';
 import { week } from './week.js';
+import { creations } from '../create/creations.js';
 import { icon as drawAccessoryIcon } from './accessories.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
@@ -415,6 +416,9 @@ function settings(onRecalibrate){
     rmark();
     hint = `Every round lasts about ${SHORT_ROUND_SECS} seconds, for a quick playtest. Games with no clock end after ${SHORT_ROUND_SECS} seconds of play.`;
     row('Short rounds', rseg);
+    /* the guided first game of Create (0243), which a family sees once: have it again */
+    hint = 'The next time you open Create, Cubo guides you as if it were your first game. It needs a free slot.';
+    row('Guided first game', small('Show it again', () => { sfx.select?.(); creations.setFirst(true); toast('Open Create to see it'); }, 'hands'));
     /* the owner's sliders for how the hands and each game feel (tracking/tuning.js), and the speed check on this machine (ui/speedcheck.js) */
     hint = 'Sliders for the hands and each game. Copy my tuning sends your values to Claude by paste.';
     row('Tuning', small('Open', () => { sfx.select?.(); openTuning({ under: s }); }, 'hands'));

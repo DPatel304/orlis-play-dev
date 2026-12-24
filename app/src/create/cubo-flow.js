@@ -4,7 +4,7 @@
      steps       start -> make -> name -> play     (Back goes the other way; from start, or from make on a game being changed, it leaves)
      make        the game is already playing, with four cards round Cubo and the Play button over him. A card opens its fan (open: 'place' | 'things' | 'game'
                  | 'speed'); a pick there changes the running game at once. Things opens on its groups, then a group's things, a page at a time.
-     newFlow({ creation, full })     a new game (at start), or the game being changed (at make, with its own picks)
+     newFlow({ creation, full, first })     a new game (at start), or the game being changed (at make, with its own picks). first: the family's very first, guided (GUIDE)
      reduce(state, event)            -> { state, fx }      (never changes the state it is given)
      itemsOf(state)                  everything that can be held now: [{ id, at, ev, ... }]. `at` is its place round Cubo (SPOTS), `ev` what holding it does
      titleFor, hintFor, lineFor      the big words, the line under them, and what Cubo says on arriving
@@ -22,6 +22,8 @@ export const CARDS = [['place', 'Place'], ['things', 'Things'], ['game', 'Game']
 /* the places round Cubo: two columns beside him (L, R), two rows (0, 1), and over his head (T; T0 and T1 side by side). [column, row] for the remote's arrows */
 export const SPOTS = { L0: [0, 0], L1: [0, 1], T0: [1, 0], T: [1.5, 0], T1: [2, 0], R0: [3, 0], R1: [3, 1] };
 const SIDES = ['L0', 'L1', 'R0', 'R1'];
+/* the family's first game (0243): Cubo asks two things, one after the other, each with only these to pick from; then Play is the one thing left to hold */
+export const GUIDE = { place: ['meadow', 'beach'], things: ['apple', 'star', 'beachball'] };
 export const PAGE = 4;                         /* things on a page: one at each side place */
 
 const FALLS = { collect: 'What falls down?', dodge: 'What falls down?', keepup: 'What stays up?', stack: 'What do we stack?' };
@@ -29,14 +31,16 @@ export const LINES = {
   start: "Let's make a game! Touch me and hold.",
   make: 'Your game is already playing! Hold a card to change it.',
   place: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast? How many?',
+  first: "That's your game! Hold the green button to play it!",
   name: 'Here are three names! Hold the one you like!',
   play: 'Here we go!'
 };
-const TITLES = { make: 'Make it yours!', place: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast? How many?', name: 'Pick a name!' };
-const HINTS = { make: 'Hold a card to change it, or hold Play', place: 'Hold one to go there', game: 'Hold one to try it', name: 'Hold one to play it' };
-const at = (s) => (s.step === 'make' && s.open) || s.step;
+const TITLES = { make: 'Make it yours!', first: 'That’s your game!', place: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast? How many?', name: 'Pick a name!' };
+const HINTS = { make: 'Hold a card to change it, or hold Play', first: 'Hold the green button to play it', place: 'Hold one to go there', game: 'Hold one to try it', name: 'Hold one to play it' };
+const at = (s) => s.step !== 'make' ? s.step : s.open || (s.first ? 'first' : 'make');
 export const titleFor = (s) => at(s) === 'things' ? FALLS[gameJob(s.picks)] : TITLES[at(s)] || '';
 export const hintFor = (s) => {
+  if (s.first && s.open) return 'Hold your hand on one';
   if (at(s) === 'things') return s.group ? 'Hold one to add it, or to take it out' : 'Hold one to look inside';
   if (at(s) === 'speed') return ['speed', 'many'].map(k => choices.rules[k].labels[s.picks[k]]).join(', ');
   return HINTS[at(s)] || '';
@@ -50,6 +54,9 @@ export function itemsOf(s){
   const p = s.picks, has = p.things.map(t => t.id);
   if (s.step === 'name') return s.names.map((label, ix) => ({ id: `title-${ix}`, label, at: ['L0', 'T', 'R0'][ix], ev: { t: 'title', ix } }));
   if (s.step !== 'make') return [];
+  const play = { id: 'play', label: 'Play', at: 'T', ev: { t: 'go' } };
+  if (s.first) return !s.open ? [play] : GUIDE[s.open].map((id, i, all) => ({ id, at: all.length < 3 ? ['L0', 'R0'][i] : ['L0', 'T', 'R0'][i],
+    ...(s.open === 'place' ? { label: choices.where.find(w => w.id === id).label, ev: { t: 'place', id } } : { label: pieceInfo(id).label, piece: id, ev: { t: 'thing', id } }) }));
   switch (s.open){
     case 'place': return choices.where.map((w, i) => ({ id: w.id, label: w.label, at: ['L0', 'L1', 'T0', 'T1', 'R0', 'R1'][i], on: w.id === p.where, ev: { t: 'place', id: w.id } }));
     case 'game': return choices.jobs.map((j, i) => ({ id: j.id, label: j.label, at: ['L0', 'T', 'R0'][i], on: j.id === gameJob(p), ev: { t: 'job', id: j.id } }));
@@ -63,16 +70,16 @@ export function itemsOf(s){
         .concat({ id: 'more', label: 'More', at: 'T0', ev: { t: 'more' } }, { ...DONE, at: 'T1' });
     }
   }
-  return CARDS.map(([id, label], i) => ({ id, label, at: SIDES[i], card: true, ev: { t: 'open', id } })).concat({ id: 'play', label: 'Play', at: 'T', ev: { t: 'go' } });
+  return CARDS.map(([id, label], i) => ({ id, label, at: SIDES[i], card: true, ev: { t: 'open', id } })).concat(play);
 }
 /* the one thing the remote's OK would act on */
 export const focusOf = (s) => itemsOf(s)[s.ix] || null;
 
 /* a new flow. creation: a saved game to change (its picks stay; it opens on them, playing). full: the family's slots are all used. */
-export function newFlow({ creation = null, full = false } = {}){
+export function newFlow({ creation = null, full = false, first = false } = {}){
   const step = creation ? 'make' : 'start';
   return {
-    step, full: !!full && !creation, picks: creation ? clean({ ...creation.picks, name: undefined }) : defaultPicks(), editing: creation ? creation.id : null,
+    step, full: !!full && !creation, first: !!first && !creation, picks: creation ? clean({ ...creation.picks, name: undefined }) : defaultPicks(), editing: creation ? creation.id : null,
     own: !!creation,                           /* (false: the things are still the ones the game came with; the first pick takes their place) */
     open: null, group: null, page: 0, ix: 0, names: [], startName: creation ? (creation.name || creation.picks.name || null) : null,
     say: LINES[step]
@@ -92,14 +99,15 @@ export function reduce(state, ev){
 
   switch (ev.t){
     case 'ok':
-      if (s.step === 'start'){ if (s.full) fx.push({ full: true }, { say: FULL_LINE }); else go({ step: 'make' }); break; }
+      if (s.step === 'start'){ if (s.full) fx.push({ full: true }, { say: FULL_LINE }); else go({ step: 'make', open: s.first ? 'place' : null }); break; }
       return focusOf(s) ? reduce(s, focusOf(s).ev) : done();
     case 'back':
       if (s.step === 'start' || (making && !s.open && s.editing)) fx.push({ exit: true });
+      else if (making && s.first) go(s.open === 'place' ? { step: 'start' } : { open: s.open ? 'place' : 'things' });
       else if (making && !s.open) go({ step: 'start' });
       else if (fan && s.group) s = { ...s, ix: choices.what.findIndex(g => g.id === s.group), group: null, page: 0 };
       else if (fan) close();
-      else if (s.step === 'name') go({ step: 'make' }, CARDS.length);
+      else if (s.step === 'name') go({ step: 'make' }, s.first ? 0 : CARDS.length);
       break;
     case 'open': if (making && CARDS.some(c => c[0] === ev.id)){ go({ open: ev.id }); s = { ...s, ix: Math.max(0, itemsOf(s).findIndex(i => i.on)) }; } break;
     case 'done': if (fan) close(); break;
@@ -108,7 +116,7 @@ export function reduce(state, ev){
       s = { ...s, page: (s.page + 1) % Math.ceil(groupOf(s.group).pieces.length / PAGE) };
       s = { ...s, ix: itemsOf(s).findIndex(i => i.id === 'more') };      /* (the last page may be a short one: More stays lit) */
     } break;
-    case 'place': if (making && choices.where.some(w => w.id === ev.id)){ pick(clean({ ...s.picks, where: ev.id })); close(); } break;
+    case 'place': if (making && choices.where.some(w => w.id === ev.id)){ pick(clean({ ...s.picks, where: ev.id })); if (s.first) go({ open: 'things' }); else close(); } break;
     case 'job': if (making && choices.jobs.some(j => j.id === ev.id)){ pick(setAllJobs(s.picks, ev.id)); close(); } break;
     case 'thing': {
       if (!making || !pieceInfo(ev.id)) break;
@@ -116,7 +124,8 @@ export function reduce(state, ev){
       if (has && p.things.length < 2){ fx.push({ msg: 'A game needs one thing!' }); break; }
       /* (the thing the game came with makes room for the first one picked, and with five in, the oldest makes room for a new one) */
       pick(has ? removeThing(p, ev.id) : clean({ ...p, things: s.own ? [...p.things.slice(p.things.length >= MAX_THINGS ? 1 : 0), ...only] : only }));
-      s = { ...s, own: true };
+      s = { ...s, own: !s.first };                     /* (the first game has the one thing: picked again, it is another one instead) */
+      if (s.first) go({});
       break;
     }
     case 'nudge': {
