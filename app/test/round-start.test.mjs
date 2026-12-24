@@ -253,7 +253,7 @@ test('0197: a game with more than one rule shows them one after another (Cubo do
   assert.deepEqual(linesOf(howOf({ howTo: () => ({ move: 'jump', text: 'Jump!' }) })).map(l => l.text), ['Jump!'], 'one rule: one line');
   assert.equal(stepAt(START.lineAt + 0.1, 2), 0); assert.equal(stepAt(START.lineAt + START.step + 0.1, 2), 1); assert.equal(stepAt(60, 2), 1);
   for (const steps of [2, 3]) assert.ok(timesFor({ steps }).still >= START.lineAt + steps * START.step - 1e-9, 'each rule has its whole step'); assert.equal(timesFor({ how: false, steps: 2 }).ready, timesFor({ how: false }).ready, 'Play again: no steps');
-  for (const id of ['snowman-rescue', 'cubo-board']) assert.match(readFileSync(new URL(`../src/games/${id}/game.js`, import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!' \}, \{ move: 'lean'/);
+  assert.match(readFileSync(new URL('../src/games/snowman-rescue/game.js', import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!' \}, \{ move: 'lean'/);
 });
 
 test('how many play is next to the name on How to play (0200: one screen, not a loading card first)', async () => {

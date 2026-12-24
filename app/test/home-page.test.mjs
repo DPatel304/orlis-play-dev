@@ -353,7 +353,7 @@ test('picking a game begins the standard way in (0230): launch.begin() with the 
     const t = page.items.find(x => x.row === 1 && x.col === f);
     if (t.item.kind === 'game'){
       t.el.dispatchEvent(new CustomEvent('pick'));
-      assert.equal(seen.length, 1); assert.deepEqual(Object.keys(seen[0]), ['g', 'from']); assert.equal(seen[0].g.id, t.item.g.id); assert.equal(seen[0].from, t.el);
+      assert.equal(seen.length, 1); assert.deepEqual(Object.keys(seen[0]), ['g', 'from', 'cubo']); assert.equal(seen[0].g.id, t.item.g.id); assert.equal(seen[0].from, t.el);
       assert.equal(q(s, '.hrows').classList.contains('snap'), false);
     }
   } finally { launch.begin = begin; page.leave(); hooks.forget(); }

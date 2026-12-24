@@ -17,6 +17,7 @@
    own picture scale (picture height of the person / real height). */
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
+import { danceAt } from '../../src/games/mirror-me/round.js';
 import { POSES as SAP_POSES } from '../../src/games/strike-a-pose/poses.js';
 
 export const W = 1920, H = 1080, A = 16 / 9;
@@ -1260,7 +1261,8 @@ export const BRAINS = {
       if (!tw){ p.releaseHands(now); return; }
       const sat = g.sitters(tw)[0] || g.sitters(g.gate)[0] || (first ? null : g.crabs.find(c => c.mood === 'sit' && c.age > 3));
       if (sat !== m.sat){ m.sat = sat; m.seeAt = sat && r() < (first ? 0.75 : 1) ? now + (first ? between(r, 1.5, 5) : between(r, 0.4, 1.2)) : null; }
-      if (sat && m.seeAt != null && now >= m.seeAt) m.want = 'wiggle';
+      if (ctx.cue) m.want = { squat: 'dig', scrub: 'crank', wiggle: 'wiggle' }[ctx.cue];      /* (the loading screen's preview shows the move being named) */
+      else if (sat && m.seeAt != null && now >= m.seeAt) m.want = 'wiggle';
       else if (!m.want || now >= (m.until || 0)){
         m.until = now + between(r, 3, 6);
         const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), k = r(), card = g.card();
@@ -1528,14 +1530,24 @@ function makePose(p, P, now){
   if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
   if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
 }
-/* ------------------------------------------------------------ Dance Like Cubo: the cut-out's shape, a moment after it is held up */
+/* ------------------------------------------------------------ Dance Like Cubo: dance as he does, then the cut-out's shape, a moment after it is held up */
 BRAINS['mirror-me'] = {
   act(ctx, p, now){
-    const P = ctx.inst && ctx.inst.target, m = p.mem; p.cmd.hold = false;
+    const g = ctx.inst, P = g && g.target, m = p.mem; p.cmd.hold = false;
     if (m.mmPose !== P){ m.mmPose = P; m.mmGo = now + (p.isChild ? 0.5 : 0.3) + p.rng() * 0.5; }
     p.cmd.lean = p.cmd.kl = p.cmd.kr = 0;
+    if (g && g.cur && !g.frozen){ p.state = 'on'; makePose(p, danceAt(g.cur.dance, g.t * 2 + p.idx * 0.1), now); return; }
     if (!P || now < m.mmGo){ p.state = 'wait'; p.releaseHands(now); return; }
     p.state = 'on'; makePose(p, P, now);
+  }
+};
+/* ------------------------------------------------------------ Cubo's Board Game: hop when it is your roll (everyone at once for who goes first), a little late */
+BRAINS['cubo-board'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, turn = g.phase === 'first' || (g.phase === 'roll' && g.mover === seat), key = g.phase + g.mover; p.cmd.hold = false;
+    p.releaseHands(now); p.state = turn ? 'on' : 'idle';
+    if (m.cbKey !== key){ m.cbKey = key; m.cbAt = now + p.delay + 0.4 + p.rng() * 0.6; }
+    if (turn && g.rolled[seat] == null && now >= m.cbAt){ m.cbAt = now + 1.2; p.hop(p.kind.jumpM * p.amp.jump); }
   }
 };
 /* ------------------------------------------------------------ Ice Hop: a step to the called ice, a moment after its card comes up; a child now and then goes to the wrong one */

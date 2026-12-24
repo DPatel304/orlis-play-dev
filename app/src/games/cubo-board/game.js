@@ -47,7 +47,7 @@ export function boardMeta(over = {}){
        Set back to true to play the family's games between turns (decision 0171). */
     miniGames: false,
     endless: true, secs: 720, noHands: true, opensGames: true,
-    moves: ['jump', 'lean'],
+    moves: ['jump'],
     /* the shell, after a game time's results: what each seat got and who won (decision 0171) */
     gameDone({ kids = [], winner = null } = {}){ const values = {}; for (const k of kids) values[k.seat] = k.value == null ? 0 : k.value; KEPT.result = { values, winner: winner == null || winner < 0 ? null : winner }; },
     /* the shell, on the way back to the board */
@@ -261,7 +261,7 @@ export class CuboBoard {
   startStep(dt){ this.idle += dt; }
   resultsView(on){ this.hidePlayers = !!on; }
   card(){ return this.t < (this.cardUntil || 0) ? (this.phase === 'fork' ? 'lean' : 'jump') : null; }
-  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to choose', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to choose!' }] }; }
+  howTo(){ return { move: 'jump', text: 'Jump to roll!' }; }      /* (the square has no forks, so there is no way to choose) */
   hud(){ return { score: Array.from({ length: MAX_PLAYERS }, (_, s) => this.r.eggs[s] || 0), scoreStyle: 'faces', showLives: false, words: null, hideClock: true }; }
   tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.eggs[s], color: PLAYER_COLORS[s] })); }
   winner(){ if (this.seats.length < 2) return null; const w = this.r.winners(); return w.length === 1 ? w[0] : -1; }

@@ -61,6 +61,8 @@ export async function wear(profileId, next){
   return w;
 }
 
+/* how a child's Cubo is dressed, as cuboFigure takes it (no child: his own blue) */
+export const dressOf = (profileId) => (profileId ? { colour: colourOf(profileId), wear: wearOf(profileId) } : {});
 export const colourOf = (profileId) => normalizeLook((profileById(profileId) || {}).look).colour;
 
 export async function setColour(profileId, name){

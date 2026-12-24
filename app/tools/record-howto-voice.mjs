@@ -19,7 +19,7 @@ export const LINES = [
   'Wipe away the frost!', 'Sweep away the sand!', 'Brush off the snow!', 'Keep it up!', 'Spread your arms!', 'Watch the wheel!', 'Swing the bat!',
   'Lean to catch the apples', 'Lean to catch apples', 'Make the shape!', 'Stomp to go!', 'Run on the spot!', 'Tap the pads on the beat!',
   'Lean to steer!', 'Lean to steer your pencil!', 'Copy the pose!', 'Copy the train!', 'Touch the glowing plugs', 'Help bring Pip home!',
-  'Crank your arms!', 'Jump to roll!', 'Lean to go!', 'Bop the bears!', 'Wave to make rain', 'Lean to choose!'
+  'Crank your arms!', 'Jump to roll!', 'Lean to go!', 'Bop the bears!', 'Wave to make rain'
 ];
 
 const VOICE = 'FGY2WhTYpPnrIDTdsKH5', MODEL = 'eleven_v3';

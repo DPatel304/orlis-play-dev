@@ -35,7 +35,7 @@ import { appMode } from './mode.js';
 import { library, isBuiltIn } from './library.js';
 import { notHereGames } from './one-list.js';
 import { toast } from './toast.js';
-import { wardrobe, colourOf, wearOf } from './gifts.js';
+import { wardrobe, colourOf, dressOf } from './gifts.js';
 import { openCloset } from './closet.js';
 import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from './gift-art.js';
@@ -47,7 +47,8 @@ import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
 import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
-import { cuboFigure } from './avatar-art.js';
+import { cuboFigure, helloWave } from './avatar-art.js';
+import { cuboSpot } from './game-window.js';
 import { frameAt } from '../games/figure.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
@@ -69,8 +70,6 @@ import { introArrive } from './intro.js';
 import { seasonReady, seasonPicture } from './home-season.js';
 import { seasonGames, featuredGames, worldSections, SEASON_TITLES } from './season-games.js';
 
-/* Cubo's wave, in the same five drawings each time (his arm 9 degrees either way), so the paper cut keeps them (ui/paper-cut.js) */
-const WAVE = [0, 1, 2, 3, 4].map(k => ({ of: 'wave', arms: [[-152 + 9 * Math.sin(k / 5 * Math.PI * 2)], []] }));
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 6;                      /* where the bento box's top sits while it is in view (0156; units of the screen height) */
@@ -303,7 +302,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const more = h('i', 'hmore'); more.setAttribute('aria-hidden', 'true');
   box.append(top, info, rowsEl, more);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
-  let cuboT = null, cuboBtn = null, closet = null, cuboName = null;
+  let cuboT = null, cuboNow = null, cuboBtn = null, closet = null, cuboName = null;
   /* Cubo is a button too (0173): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
   const dressable = !!(who && account.signedIn && !discovering);
   if (bentoOn){
@@ -313,17 +312,18 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the child's name under Cubo (the owner, 2026-12-15) */
     if (who && who.name){ cuboName = h('span', 'hcuboname'); cuboName.textContent = who.name; wrap.appendChild(cuboName); if (dressable) wrap.setAttribute('aria-label', `${who.name}'s Cubo: change his colour`); }
     box.append(wrap);
-    const t0 = performance.now(), still0 = reduced();
-    let drawing = 0;
+    const t0 = performance.now(), still0 = reduced(), dress = () => dressOf(dressable && account.current && account.current.id);
+    let drawn = false;
+    cuboNow = () => (s.classList.contains('deep') ? null : { el: cv, t: still0 ? 0 : (performance.now() - t0) / 1000 });      /* (the loading screen's Cubo is this one, where he stands) */
     const drawCubo = () => {
       if (!cv.isConnected){ if (cuboT) clearInterval(cuboT); cuboT = null; return; }
-      if (drawing++ && s.classList.contains('deep')) return;      /* (out of sight below the box) */
+      if (drawn && s.classList.contains('deep')) return;      /* (out of sight below the box) */
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
       if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
       const c = cv.getContext && cv.getContext('2d'); if (!c) return;
       c.clearRect(0, 0, w, hh);
-      const t = still0 ? 0 : (performance.now() - t0) / 1000;
-      try { cuboFigure(c, w / 2, hh * 0.95, Math.min(w, hh) * 0.86, WAVE[still0 ? 0 : drawing % 5], t, frameAt('wave', t).face, { colour: dressable && account.current ? colourOf(account.current.id) : null, wear: dressable && account.current ? wearOf(account.current.id) : null }); } catch { /* (no drawing: an empty spot) */ }
+      const t = still0 ? 0 : (performance.now() - t0) / 1000, at = cuboSpot(w, hh); drawn = true;
+      try { cuboFigure(c, at.x, at.base, at.h, helloWave(t), t, frameAt('wave', t).face, dress()); } catch { /* (no drawing: an empty spot) */ }
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawCubo);
     if (!still0) cuboT = setInterval(drawCubo, 125);
@@ -726,7 +726,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
-    launch.begin({ g, from: t.el });
+    launch.begin({ g, from: t.el, cubo: cuboNow && cuboNow() });
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {

@@ -4,21 +4,25 @@
    does the move beside it, and then the window grows until it is the game: it lands exactly on the round's first picture, so nothing moves or changes at Ready, Set, GO!.
    One function draws all of it, on the page while the game loads and on the game's canvas after, so the two are the same picture.
 
-     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), name, players, how: { move, text, leaves }, live, liveA, still, stillA, calm }
+     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, players, how: { move, text, leaves }, live, liveA, still, stillA, calm }
      loadPictures(g, big)     -> { land, cover, tile }, filled in as the pictures arrive (all of them are Home's own, already here)
      class WindowShow         the shell's side of a round's start: the preview, then the fresh round's first picture */
-import { cuboFigure } from './avatar-art.js';
+import { cuboFigure, helloWave } from './avatar-art.js';
 import { artImage, coverPics, generatedArt } from './covers.js';
 import { homeTheme } from './home-theme.js';
 import { seasonCanvas } from './home-season.js';
 import { orlisBackdrop } from './backdrop.js';
 import { color as pal, alpha as palAlpha } from '../games/assets/palette.js';
-import { START } from '../games/round-start.js';
+import { START, stepAt } from '../games/round-start.js';
+import { frameAt } from '../games/figure.js';
 import { FONT } from '../games/results-stage.js';
 
 /* the 1920 x 1080 picture: the window's widest and tallest (it has the screen's own shape), its middle, and what stands round it */
 const BOX = { w: 1416, h: 797, right: 1866, cy: 549, r: 33, edge: 10 };
-const CUBO = { x: 225, base: 795, h: 369 }, NAME = { y: 75, s: 93 }, LINE = { y: 1014, s: 60 }, WHO = { y: 864, s: 33 };
+const NAME = { y: 75, s: 93 }, LINE = { y: 1014, s: 60 }, WHO = { under: 46, s: 33 };
+/* where Cubo stands in his box on Home (w x h), and where that is in the picture: he is in the same place on the loading screen (the owner, 2026-12-24: "I want cubo to stay in the same spot") */
+export const cuboSpot = (w, h) => ({ x: w / 2, base: h * 0.95, h: Math.min(w, h) * 0.86 });
+const CUBO = { x: 194, base: 609, h: 316 };
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 export const glide = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };      /* the zooms' curve */
 
@@ -56,17 +60,18 @@ function pill(c, text, x, y, size){
 }
 
 export function drawWindow(c, W, H, s){
-  const { k, ox, oy } = frameOf(W, H), grow = glide(s.grow ?? 1), zoom = glide(s.zoom || 0), win = windowRect(W, H), from = s.tile && s.tile.rect, how = s.how || {};
+  const { k, ox, oy } = frameOf(W, H), grow = glide(s.grow ?? 1), zoom = glide(s.zoom || 0), win = windowRect(W, H), from = s.tile && s.tile.rect, how = s.how || {}, cb = s.cubo ? { x: (s.cubo.x - ox) / k, base: (s.cubo.base - oy) / k, h: s.cubo.h / k } : CUBO;
   const words = smooth((grow - 0.6) / 0.4) * (1 - smooth(zoom * 8));
   /* Home's land, and what stands on it */
   c.save(); c.globalAlpha = smooth(grow * 3); if (s.land) c.drawImage(s.land, 0, 0, W, H); c.restore();
   c.save(); c.translate(ox, oy); c.scale(k, k);
-  c.save(); c.globalAlpha = smooth(grow * 3);
-  try { cuboFigure(c, CUBO.x, CUBO.base, CUBO.h, grow < 1 ? 'wave' : how.move || 'wave', s.calm ? 0.6 : s.t || 0, null, { arrows: !!how.move, leaves: how.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
+  c.save(); c.globalAlpha = s.cubo ? 1 : smooth(grow * 3);
+  const t = s.calm ? 0 : s.t || 0;
+  try { cuboFigure(c, cb.x, cb.base, cb.h, how.move || helloWave(t), how.move && s.calm ? 0.6 : t, how.move ? null : frameAt('wave', t).face, { ...s.dress, arrows: !!how.move, leaves: how.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
   c.restore();
   const mid = (win.x + win.w / 2 - ox) / k;
   c.globalAlpha = words;
-  if (s.players) pill(c, s.players, CUBO.x, WHO.y, WHO.s);
+  if (s.players) pill(c, s.players, cb.x, cb.base + WHO.under, WHO.s);
   plainLine(c, s.name || '', mid, NAME.y, NAME.s, BOX.w);
   if (how.text){ c.globalAlpha = words * clamp(s.lineA ?? 1); plainLine(c, how.text, mid, LINE.y, LINE.s, BOX.w); }
   c.restore();
@@ -111,8 +116,9 @@ export class WindowShow {
     this.paintLive = painter((BOX.w + 8) / 1920); this.paintStill = painter(1);
   }
   step(dt, W, H){
-    const { start } = this;
-    if (this.preview && start.t < start.times.still){ if (this.preview.step(dt, W, H)) this.shown += dt; }
+    const { start } = this, steps = start.hw && start.hw.steps;
+    this.cue = steps ? steps[stepAt(start.t, steps.length)].move : null;
+    if (this.preview && start.t < start.times.still){ if (this.preview.step(dt, W, H, this.cue)) this.shown += dt; }
     if (!this.world && start.t >= start.times.still){ this.preview = null; this.world = this.fresh(); }
     if (this.world){ try { this.world.startStep && this.world.startStep(dt, W, H); } catch { /* (a world that cannot drift just stands) */ } }      /* (the children take their places in it) */
   }

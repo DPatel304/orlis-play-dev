@@ -645,6 +645,10 @@ export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { 
   body(c, x, base, h, LOOKS[f] || LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows, leaves });
 }
 
+/* Cubo's hello wave on Home and on the loading screen, in the same five drawings each time (his arm 9 degrees either way), eight a second, so the paper cut keeps them (ui/paper-cut.js) */
+const WAVE = [0, 1, 2, 3, 4].map(k => ({ of: 'wave', arms: [[-152 + 9 * Math.sin(k / 5 * Math.PI * 2)], []] }));
+export const helloWave = (t) => WAVE[Math.floor(Math.max(0, t) * 8) % 5];
+
 /* ---------- a portrait: for tiles and name chips ---------- */
 export function portrait(c, x, y, s, look, t = 0, { tile = true, bare = false, face = null } = {}){
   const a = resolve(look);

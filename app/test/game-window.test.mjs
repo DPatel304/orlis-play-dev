@@ -55,7 +55,7 @@ test('every game with people in it plays itself in the window with pretend playe
   for (const g of GAMES){
     const p = preview(g, g.create(4)); if (!p){ none.push(g.id); continue; }
   }
-  assert.deepEqual(none.filter(id => !['cubo-board', 'last-known-position'].includes(id)), []);
+  assert.deepEqual(none.filter(id => !['last-known-position'].includes(id)), []);
   const g = GAMES.find(x => x.id === 'apple-catch'), inst = g.create(4), p = preview(g, inst), end = Date.now() + 20000;
   while (!p.step(1 / 30, 1280, 720)) assert.ok(Date.now() < end, 'it gets there');
   assert.ok(inst.t >= 12, 'something is going on when it is first seen'); assert.equal(pose.players, real); assert.ok(real.every(q => !q.present));
@@ -63,4 +63,15 @@ test('every game with people in it plays itself in the window with pretend playe
 
 test('the window keeps its words when the fresh round takes the preview\'s place (Sky Painter\'s may be sand after snow)', () => {
   assert.match(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /if \(!\(show && show\.world && start\.t < start\.times\.ready\)\) start\.hw = howOf\(inst\);/);
+});
+
+test('in a game with more than one rule the preview is told the move being named, and starts as a turn begins', () => {
+  const start = new StartRun({ how: true, steps: 2 }), cues = []; start.hw = { steps: [{ move: 'jump', text: 'a' }, { move: 'lean', text: 'b' }] };
+  const doc = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => paper().c }) };
+  const show = new WindowShow({ start, art: {}, preview: { step: (dt, W, H, cue) => { cues.push(cue); return true; }, draw(){} }, fresh: () => ({ draw(){} }) }); globalThis.document = doc;
+  while (start.t < start.times.still - 0.1){ start.step(1 / 30); show.step(1 / 30, 1920, 1080); }
+  assert.deepEqual([...new Set(cues)], ['jump', 'lean']);
+  const g = GAMES.find(x => x.id === 'cubo-board'), inst = g.create(4), p = preview(g, inst); for (let i = 0; i < 900 && !p.step(1 / 30, 1280, 720); i++);
+  assert.equal(inst.phase, 'roll', 'the Board Game: someone is about to jump'); for (let i = 0; i < 100 && inst.phase === 'roll'; i++) p.step(1 / 30, 1280, 720);
+  assert.equal(inst.phase, 'hop', 'and they roll with a jump, before the die would roll itself');
 });
