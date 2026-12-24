@@ -10,8 +10,7 @@ family (0056, 0099) and the owner approves every game in the Store (0008).
 - **One kind of made game.** "There is no home vs discover, any game made at home should show up in discover." A finished game goes to
   the checks by itself, and shows on Discover once it passes and is approved; there is no friends-only step.
 - **Only Orlis pieces, everywhere.** No family drawings, voices or typed names, at home either. How a game plays may be as open as we can
-  make it (mixing kinds, rule cards, levels, worlds, AI that only fills in the same picks). A Create feature that could be used to say
-  something is not built.
+  make it (mixing kinds, rule cards, levels, worlds, AI that only fills in the same picks), within the limits of 0239.
 - **Automatic checks, then two moderators.** A new game passes the checks, then two moderators must approve it. Initially the two are not
   needed: the owner plays every game and approves it alone, as in 0008.
 
