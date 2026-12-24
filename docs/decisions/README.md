@@ -251,3 +251,4 @@ Date: YYYY-MM-DD
 | 0231 | How updates fit together, and never backwards: what travels which way, and the newest copy always wins (amends 0187) | Accepted |
 | 0232 | A UI update reaches a TV that is already on: a quiet restart once Home has been idle for 10 minutes (amends 0231) | Accepted |
 | 0233 | In play, move cards are only for moves the loading screen has not shown; new moves later in a round keep theirs (amends 0109) | Accepted |
+| 0234 | Fresher Rapid Riders, Tumble Town and Tiny Dash: bigger things, and nobody waits to wind (amends 0142) | Accepted |

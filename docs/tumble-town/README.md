@@ -34,13 +34,14 @@
   6. Run C (or lava) reaches the **golden cupcake**. It is held until 1.6 s after volcano 2, so it is the finale.
   - Along the way **gumball machines** pop when bumped and shove their neighbours. Each secondary crash gets its own impact and camera focus. Nothing flying in starts a domino run, the small volcano or the rocket: only the chain does.
 - **Points** (each kid's own; nothing is lost): 100 a building, plus 10 for each thing in the chain before it (at most 250 more); gumball machine 150; volcano 1 400; soda rocket 300; volcano 2 800; golden cupcake 1,000. A full shot is worth roughly 30,000 to 60,000.
-- **Turns.** Each kid takes their own shot(s). 1 kid: 3 shots. 2 kids: 2 shots each. 3 or 4 kids: 1 shot each. Kids on the bench watch (not on the screen, since 2026-12-22); only the child who is up winds and steers. With two or more kids the walks are quicker, a stage nobody fills ends sooner and the crash hands over sooner, and in the crash everybody jumps: a waiting kid's jump rumbles the town too and their bench figure hops (0142, `MANY`, the world's `BRISK`). The round ends (`over = true`) when everybody has had their turn and the last chain has settled. Each kid keeps their own score (the results show colour only, 0088). No score numbers in play when 2 or more kids play (the chain count of the 2D version is gone).
+- **Turns.** Each kid takes their own shot(s). 1 kid: 3 shots. 2 kids: 2 shots each. 3 or 4 kids: 1 shot each. **Everybody winds, then the child who is up steers (0234):** all the Cubos stand in a row on one long winch axle, and the bars fill from all of them (their sum over 0.6 of the number of children, so a team is a little quicker than one child and a child who rests spoils nothing); the throw goes when half of them have their arms up. With two or more kids the walks are quicker, a stage nobody fills ends sooner and the crash hands over sooner, and in the crash everybody jumps: a waiting kid's jump rumbles the town too and their bench figure hops (0142, `MANY`, the world's `BRISK`). The round ends (`over = true`) when everybody has had their turn and the last chain has settled. Each kid keeps their own score (the results show colour only, 0088). No score numbers in play when 2 or more kids play (the chain count of the 2D version is gone).
 - **Why no timer, and why one shot per kid (the owner's decision, 2026-12-08).** A shot is about a minute of effort, walking and watching a crash: it does not fit in a 90 s round, and a crash cut off at a clock would be a sad ending. So the game decides when it is over. The shots per group size keep a round from ending after one minute (1 kid 3 shots, 2 kids 2 each) and keep the wait short for the benches of 3 or 4 (1 shot each). A round is about 3 minutes with 1 kid, 4 minutes with 2 or 4.
 - **Look and physics.** Real 3D with the 3D kit (`app/src/games/tumble-town/town-3d.js`, decision 0074) and `cannon-es` 0.20.0 (MIT) for the physics. The town is about four times the 2D one: 49 to 236 buildings by quality tier and, at the top tier, about 1,650 bodies.
   - **Dominoes are driven, not free physics.** cannon-es stalls long free domino runs, so each domino is a KINEMATIC body that tips on its front edge with `th'' = 1.5 g / h sin th`; when it reaches the next one the next starts with about 85 % of its speed. Dominoes do not collide with each other (collision group 2) but they push everything else.
   - Everything else is free physics. Bodies start asleep and wake only when something moving hits them: a landing never wakes the town.
   - The crash camera follows the front of one domino line, high and behind (height 25, distance 30; a low camera gets blocked by the towers). Big moments take it with about 0.5 s of slow motion (sim time scale 0.32), a shake and a lens punch; minor hits nudge it at most once every 0.8 to 1.1 s.
   - Between shots the town is rebuilt behind the standard page fade (`ui/transition.js`, 0.3 s) over the last picture of the crash.
+- **The town stands close (0234).** The winding picture is taken from far back through a long lens (`BEHIND` in `town-3d.js`), so the town is about twice as big behind the trebuchet, and it slides over a little for each child beside the winch (`MATE`).
 - **Colours.** Object colours for the town and the trebuchet; the child's colour only on the ball's band (and Cubo). Cubo is the child's own cube in their band colour.
 
 ## Timeline (no 90 s timeline: there is no clock)
@@ -67,7 +68,7 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
 - **Arms up:** `ArmsUpWatch` (tracking/arms-up.js), both wrists held over the head. Quick (within 2 s) is a full throw, slow (6 s) or never is 0.4 of it.
 - **Lean:** Rocket Race's `torsoLean` / `leanUnit` through White Water's `leanOf` (shoulders against hips in shoulder widths; the mouse's side of the screen). A lean to the child's right curves the ball to the screen's right.
 - **Jump:** `JumpWatch` with the light `HOP` settings (tracking/jump.js): a jump by the shooter, at least 1 s into the crash, rumbles the town.
-- Only the child who is up is read. No new detector, move or game type. The camera's picture is never shown.
+- Everybody is read in the winding stages, only the child who is up in the flight. No new detector, move or game type. The camera's picture is never shown.
 
 ## Where it is
 - **Code:**
@@ -75,7 +76,7 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
   - The game (turns, phases, detectors, HUD, shell hooks): `app/src/games/tumble-town/game.js`.
   - The 3D scene (the one InstancedMesh per kind of piece, the cameras, Cubo, the particles): `app/src/games/tumble-town/town-3d.js`.
   - The cover: `app/src/ui/covers.js` (`ttCover`, painted flat). The blurb and tile: `app/src/ui/menu.js`. The LABS entry: `app/src/games/index.js`.
-  - Tests: `app/test/tumble-town.test.mjs` (17, whole shots run headless in Node).
+  - Tests: `app/test/tumble-town.test.mjs` (19, whole shots run headless in Node).
   - The rig's brain (crank, run, arms up, lean, jump) and probe: `app/tools/playtest/rig.mjs`, `app/tools/playtest.mjs`. The video and stills tools: `app/tools/tumble-town-round.mjs`, `app/tools/tumble-town-stills.mjs`.
   - The old 2D art (`app/src/kit2d/tumble-town.js`) and the old 90 s brief are gone: a game uses one kit.
 - **Rig** (2 seeds each; every shot fires, every round ends by itself):

@@ -1442,13 +1442,13 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Tumble Town (3D, no timer): when it is your shot, crank your arms at the winch, run on the spot in the wheel, raise both arms when it asks
-     (a child notices a moment late), lean to curve the ball in the flight (a way picked each shot, a little late, then held), and hop now and then in the crash to rumble the town.
-     Walking between the stations, and the bench, rest */
+  /* ------------------------------------------------------------ Tumble Town (3D, no timer): crank your arms at the winch, run on the spot, raise both arms when it asks, whoever is up
+     (a child notices a moment late), when it is your shot lean to curve the ball in the flight (a way picked each shot, a little late, then held), and hop now and then in the crash to rumble the town.
+     Everybody rests while Cubo walks between the stations */
   'tumble-town': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem; m.now = now; p.cmd.hold = false; p.cmd.lean = 0;
-      if (g.upSeat() !== seat || !g.shot){ p.state = 'idle'; p.releaseHands(now); return; }
+      if (!g.shot || (g.upSeat() !== seat && g.phase() === 'fly')){ p.state = 'idle'; p.releaseHands(now); return; }      /* (everybody winds and jumps; only the one who is up steers) */
       p.state = 'on';
       const ph = g.phase(), sk = g.shot.k;
       if (m.ttShot !== sk){ m.ttShot = sk; m.upAt = null; m.leanTo = (p.rng() < 0.5 ? -1 : 1) * (0.5 + 0.5 * p.rng()); m.leanAt = null; m.jumpAt = null; m.crankPh = p.isChild ? 0.35 : 0.45; p.mem.movePh = m.crankPh; }

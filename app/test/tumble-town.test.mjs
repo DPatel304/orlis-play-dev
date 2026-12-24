@@ -201,7 +201,7 @@ test('one child plays three shots and the round is over when the last chain has 
   assert.equal(g.winner(), null); assert.equal(g.tally().length, 1); assert.match(g.summary(1), /things tumbled/);
 });
 
-test('turns: 2 children take 2 shots each in turn and 4 take one each; only the child who is up is read; the bench is not', () => {
+test('turns: 2 children take 2 shots each in turn and 4 take one each; everybody winds every throw together', () => {
   for (const n of [2, 4]){
     players(n); const g = game.create(n, { tier: TIER }), order = [];
     run(g, 3000, eager(), (x) => { if (x.shot && x.shot.phase === 'walk1' && x.shot.pt < 0.1 && order.at(-1) !== x.shot.k) order.push(x.shot.k); return x.over; });
@@ -211,10 +211,13 @@ test('turns: 2 children take 2 shots each in turn and 4 take one each; only the 
     /* each child's shots come in turn, left to right on the screen */
     assert.deepEqual(g.done.map(d => d.who), Array.from({ length: shotsFor(n) }, (_, k) => k % n), `${n}: turn order`);
   }
-  /* seat 1 cranks all the time; while seat 0 is up (and does nothing) the bars do not fill */
-  players(2); const g = game.create(2, { tier: TIER }); let worst = 0;
-  while (g.t < 20){ run(g, g.t + 0.1, (i, gg) => (i === 1 ? (gg.phase() === 'run' ? 'run' : 'crank') : null)); if (g.upSeat() === 0 && (g.phase() === 'crank' || g.phase() === 'run')) worst = Math.max(worst, g.spinBar(), g.speedBar()); }
-  assert.equal(worst, 0);
+  /* winding together (2026-12-24): a child who is not up fills the bars too, more children fill them sooner, and the points stay with the one who steers */
+  const wind = (n, who) => { players(n); const g = game.create(n, { tier: TIER, steady: true }); let s = 0; run(g, 60, (i, x) => (who.includes(i) ? { crank: 'crank', run: 'run' }[x.phase()] : null), (x) => { if (x.phase() === 'crank') s += DT; return x.phase() === 'arms'; }); return { g, s }; };
+  const mate = wind(2, [1]), both = wind(2, [0, 1]);
+  assert.equal(mate.g.upSeat(), 0); assert.ok(mate.g.spinBar() > 0.5 && mate.g.speedBar() > 0.5, `the other child winds: ${mate.g.spinBar()} ${mate.g.speedBar()}`);
+  assert.ok(both.s < mate.s, `two wind faster than one: ${both.s} ${mate.s}`);
+  /* the rope: one of four with their arms up is not enough, two are */
+  for (const [up, how] of [[[3], 'time'], [[2, 3], 'arms']]){ players(4); const g = game.create(4, { tier: TIER, steady: true }); run(g, 60, (i, x) => (x.phase() === 'arms' && up.includes(i) ? 'up' : null), (x) => x.phase() === 'fly'); assert.equal(g.shot.how, how); }
 });
 
 test('tally and winner: each child keeps their own score; the most points wins, a tie is nobody, one child is nobody', () => {

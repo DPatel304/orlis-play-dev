@@ -59,7 +59,7 @@ const PLAY = {
     move(g, i, kind){
       const p = pose.players[i], x = p.centre.x;
       let what = null;
-      if (g.upSeat() === i){
+      if (g.shot){      /* (everybody winds, 2026-12-24) */
         const late = kind === 'typical' ? 1.5 : 0, s = g.shot;
         if (s.pt >= late) what = { crank: 'crank', run: 'run', arms: 'up', fly: null, crash: null }[s.phase] || null;
       }
