@@ -431,7 +431,7 @@ export const ART = {
    the close-up from four mock-ups). [x, y, size]: the square of the square cover that the tile shows, as fractions of its side. The art is drawn bigger and cut, so it
    stays sharp. Only the square tiles use it: the wide hero and banners show the whole scene. A game with none shows its whole cover. */
 const CLOSE = {
-  'pop-party': [0.02, 0.02, 0.7], 'white-water': [0.3, 0.08, 0.68], 'sleepy-bear': [0.2, 0.14, 0.6], 'leaf-pile': [0.04, 0.18, 0.8], 'stack-it-high': [0.28, 0.28, 0.72],
+  'pop-party': [0.02, 0.02, 0.7], 'white-water': [0.3, 0.08, 0.68], 'sleepy-bear': [0.31, 0.41, 0.58], 'leaf-pile': [0.04, 0.18, 0.8], 'stack-it-high': [0.28, 0.28, 0.72],
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
   'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'robot-rope': [0.05, 0.1, 0.9], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
