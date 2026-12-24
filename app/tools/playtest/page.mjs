@@ -26,7 +26,10 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
   const passive = !!(ctx.game && ctx.game.passive);
   clearInterval(timer);
   /* until the round starts the people just stand in view (the line-up screen, the 3-2-1) */
-  timer = setInterval(() => { if (!ctx.inst && !passive){ world.step(1 / 30, null, null); feeder.step(world, 1 / 30); } }, 33);
+  timer = setInterval(() => {
+    if (!ctx.inst && !passive){ world.step(1 / 30, null, null); feeder.step(world, 1 / 30); }
+    else if (ctx.inst && window.__round() && window.__round() !== ctx.inst) drive(window.__round());     /* (the way in played the game by itself: the round after it is a new one, 0230) */
+  }, 33);
   for (let i = 0; i < 40; i++){ world.step(1 / 30, null, null); feeder.step(world, 1 / 30); }
   const old = window.__round();
   /* (a story is passive: no camera, nobody to count: the round the address started is the one to look at) */
@@ -43,7 +46,12 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
     }, 50);
   });
   const inst = window.__round();
-  ctx.inst = inst; ctx.game = window.__game();
+  drive(inst);
+  return { players: inst.players, mode: window.__mode() };
+}
+/* the bodies play this round: they move, and are seen, before each of its steps */
+function drive(inst){
+  ctx.inst = inst; ctx.game = window.__game() || ctx.game;
   const orig = inst.step.bind(inst);
   inst.step = (dt, W, H) => {
     dt = Math.min(dt, 1 / 20); pose.mouse.active = false;
@@ -53,7 +61,6 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
     probeTo.step.push(performance.now() - t0); if (probeTo.at) probeTo.at.push(t0);
     return r;
   };
-  return { players: inst.players, mode: window.__mode() };
 }
 
 /* run the game forward by `secs` seconds without waiting for it (30 fps steps, the bodies playing) */
