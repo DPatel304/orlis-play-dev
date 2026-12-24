@@ -31,7 +31,7 @@ function porthole(g, x, y, r, u){
   g.fillStyle = color('space.deep'); g.fillRect(x - r, y - r, r * 2, r * 2);
   const s = rnd(Math.round(x) + 7); g.fillStyle = color('space.star');
   for (let i = 0; i < 14; i++){ g.beginPath(); g.arc(x - r + s() * r * 2, y - r + s() * r * 2, (1.5 + s() * 2) * u, 0, TAU); g.fill(); }
-  g.fillStyle = color('space.planet'); g.beginPath(); g.arc(x + r * 0.35, y + r * 0.3, r * 0.35, 0, TAU); g.fill();
+  g.fillStyle = color('space.planet'); g.beginPath(); g.arc(x + r * 0.25, y + r * 0.35, r * 0.62, 0, TAU); g.fill();
   g.restore();
   g.lineWidth = 14 * u; g.strokeStyle = color('toy.steel'); g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
   g.lineWidth = 4 * u; g.strokeStyle = INK(); g.beginPath(); g.arc(x, y, r + 7 * u, 0, TAU); g.stroke();
@@ -58,7 +58,7 @@ function paintRoom(g, W, H, kind){
   g.fillStyle = alpha('shade.card', 0.28); g.strokeStyle = alpha('shade.mid', 0.4); g.lineWidth = 4 * u;
   const pw = 280 * u, gap = 40 * u, n = Math.ceil(W / (pw + gap)) + 1, x0 = (W - (n * pw + (n - 1) * gap)) / 2;
   for (let i = 0; i < n; i++){ rr(g, x0 + i * (pw + gap), H * 0.36, pw, H * 0.26, 26 * u); g.fill(); g.stroke(); }
-  if (kind !== 'antenna') for (const x of kind === 'wires' ? [W * 0.24, W * 0.935] : [W * 0.25, W * 0.7]) { pool(g, x, H * 0.36, 230 * u, 230 * u, 'space.star', 0.45); porthole(g, x, H * 0.36, 90 * u, u); }   /* (clear of the move card, the vent, the wires' panel and the fuel room's door) */
+  if (kind !== 'antenna'){ const x = W * 0.29; pool(g, x, H * 0.36, 330 * u, 330 * u, 'space.star', 0.45); porthole(g, x, H * 0.36, 175 * u, u); }   /* (one giant window, clear of the move card and the vent) */
   /* the deck */
   const f = g.createLinearGradient(0, wb, 0, H); f.addColorStop(0, color('shade.mid')); f.addColorStop(1, color('shade.light'));
   g.fillStyle = f; g.fillRect(0, wb, W, H - wb);
