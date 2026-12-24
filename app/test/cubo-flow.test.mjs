@@ -1,197 +1,119 @@
-/* Cubo's Create as a state machine (decisions 0060, 0061): start, where, game, what (tiles, then a parade), rules (two questions), name, play;
-   back; the remote's paths; slots full; Cubo shows each gesture once. */
+/* Cubo's Create as a state machine (decisions 0060, 0242): the game is already playing with four cards round Cubo; a card opens its fan of choices, a pick
+   changes the game at once, Play leads to three names, a name plays. Back, the remote's arrows, slots full, a game being changed. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const F = await import('../src/create/cubo-flow.js');
-const { isGoodName, build, gameJob } = await import('../src/create/recipe.js');
+const { isGoodName, build, gameJob, choices, defaultPicks, MAX_THINGS } = await import('../src/create/recipe.js');
 const { FULL_LINE } = await import('../src/create/slots.js');
 
 const go = (s, ...evs) => { const fx = []; for (const e of evs){ const r = F.reduce(s, typeof e === 'string' ? { t: e } : e); s = r.state; fx.push(...r.fx); } return { s, fx }; };
 const says = (fx) => fx.filter(f => f.say).map(f => f.say);
-const key = (k) => ({ t: 'key', key: k });
-/* a game as far as Rules: start, where, game (a kind), what (a group and its things), on */
-const toRules = (job = 'collect', group = 'food', ...things) => go(F.newFlow(), 'arms', 'arms', { t: 'job', id: job }, { t: 'group', id: group }, ...things.map(id => ({ t: 'grab', id })), 'arms');
+const key = (k) => ({ t: 'key', key: k }), open = (id) => ({ t: 'open', id }), thing = (id) => ({ t: 'thing', id }), nudge = (key, by) => ({ t: 'nudge', key, by });
+const make = () => go(F.newFlow(), 'ok').s;
+const ids = (s) => s.picks.things.map(t => t.id), items = (s) => F.itemsOf(s).map(i => i.id), lit = (s) => F.focusOf(s).id;
+const GAME = { id: 'c9', name: 'Super Bee Party', picks: { things: [{ id: 'bee', job: 'collect' }, { id: 'frog', job: 'collect' }], where: 'beach', speed: 5, many: 4 } };
 
-test('the steps run start, where, game, what, rules, name, play, and each one says its line once on arriving', () => {
-  assert.deepEqual(F.STEPS, ['start', 'where', 'game', 'what', 'rules', 'name', 'play']);
-  assert.deepEqual(F.DOTS, ['where', 'game', 'what', 'rules', 'name'], 'the step dots across the top');
-  let s = F.newFlow();
-  assert.equal(s.step, 'start'); assert.equal(s.say, "Let's make a game! Raise both arms to start.");
-  let r = go(s, 'arms'); assert.equal(r.s.step, 'where'); assert.deepEqual(says(r.fx), [F.LINES.where]);
-  r = go(r.s, { t: 'world', ix: 2 }, 'arms'); assert.equal(r.s.step, 'game'); assert.equal(r.s.picks.where, F.WORLDS[2]); assert.deepEqual(says(r.fx), [F.LINES.game]);
-  r = go(r.s, { t: 'job', id: 'keepup' }); assert.equal(r.s.step, 'what'); assert.equal(r.s.job, 'keepup');
-  assert.deepEqual(says(r.fx), ['What shall we keep up? Hold one to open it!']);
-  assert.ok(r.fx.some(f => f.cheer === 'keepup'), 'Cubo reacts to the pick');
-  assert.equal(r.s.group, null, 'the group tiles first');
-  r = go(r.s, { t: 'group', id: 'animals' }, { t: 'grab', id: 'bee' }, { t: 'grab', id: 'frog' }, 'arms');
-  assert.equal(r.s.step, 'rules'); assert.deepEqual(r.s.picks.things, [{ id: 'bee', job: 'keepup' }, { id: 'frog', job: 'keepup' }], 'every thing has the game’s one job');
-  assert.equal(r.s.q, 'speed'); assert.deepEqual(says(r.fx), [F.LINES.speed]);
-  r = go(r.s, { t: 'meter', i: 6 }, 'set'); assert.equal(r.s.q, 'many', 'one question at a time'); assert.deepEqual(says(r.fx), [F.LINES.many]);
-  r = go(r.s, { t: 'meter', i: 0 }, 'set', 'arms');
-  assert.equal(r.s.step, 'name'); assert.equal(r.s.picks.speed, 6); assert.equal(r.s.picks.many, 0);
-  assert.deepEqual(says(r.fx), [F.LINES.name]);
-  assert.ok(r.s.names.length === 3 && r.s.names.every(isGoodName), 'three good names');
-  const want = r.s.names[0];
-  r = go(r.s, 'ok'); assert.equal(r.s.step, 'play');
-  const play = r.fx.find(f => f.play).play;
-  assert.equal(play.name, want); assert.equal(play.picks.name, want); assert.equal(play.id, null);
-  assert.ok(build(play.picks), 'the picks build a game');
+test('one touch from the start to a whole game: nothing has to be answered, Play and a name play it', () => {
+  assert.deepEqual(F.STEPS, ['start', 'make', 'name', 'play']);
+  let s = F.newFlow(); assert.equal(s.step, 'start'); assert.equal(s.say, F.LINES.start);
+  let r = go(s, 'ok'); assert.equal(r.s.step, 'make'); assert.deepEqual(says(r.fx), [F.LINES.make]);
+  assert.deepEqual(items(r.s), ['place', 'things', 'game', 'speed', 'play']);
+  assert.ok(build(r.s.picks), 'what it opens on is a game already');
+  r = go(r.s, 'go'); assert.equal(r.s.step, 'name'); assert.deepEqual(says(r.fx), [F.LINES.name]);
+  assert.equal(new Set(r.s.names).size, 3); assert.ok(r.s.names.every(isGoodName));
+  assert.equal(go(r.s, { t: 'title', ix: 3 }).s.step, 'name', 'there is no fourth');
+  const name = r.s.names[2]; r = go(r.s, { t: 'title', ix: 2 });
+  assert.equal(r.s.step, 'play'); assert.deepEqual(says(r.fx), [F.LINES.play]);
+  const { play } = r.fx.find(f => f.play); assert.equal(play.name, name); assert.equal(play.picks.name, name); assert.equal(play.id, null);
+  assert.equal(go(r.s, 'saved-failed').s.step, 'name', 'a play that did not save goes back to the names');
 });
 
-test('Cubo shows each gesture the first time it is needed, once: arms up at Where, hold on the game cards', () => {
-  assert.deepEqual(F.DEMO_LINES, { hold: 'Hold your hand on one!', arms: "Arms up when you're done!" });
-  let r = go(F.newFlow(), 'arms');
-  assert.deepEqual(r.fx.filter(f => f.demo), [{ demo: 'arms' }], 'arms up, at Where');
-  r = go(r.s, 'arms'); assert.deepEqual(r.fx.filter(f => f.demo), [{ demo: 'hold' }], 'hold, at the game cards');
-  r = go(r.s, 'back'); r = go(r.s, 'arms'); assert.deepEqual(r.fx.filter(f => f.demo), [], 'never twice');
-  assert.deepEqual(r.s.demoed, { hold: true, arms: true });
-  /* a second game in the same session starts knowing both */
-  r = go(F.newFlow({ demoed: r.s.demoed }), 'arms', 'arms'); assert.deepEqual(r.fx.filter(f => f.demo), []);
-  /* Change it opens at Where: Cubo shows arms up there */
-  const edit = F.newFlow({ creation: { id: 'c', name: 'N', picks: { things: [{ id: 'apple', job: 'collect' }] } } });
-  assert.equal(edit.demo, 'arms');
-  assert.equal(F.newFlow({ demoed: { arms: true }, creation: { id: 'c', name: 'N', picks: { things: [{ id: 'apple', job: 'collect' }] } } }).demo, null);
+test('a place or a kind of game changes the game and closes its fan; the card it came from is lit', () => {
+  let r = go(make(), open('place')); assert.deepEqual(items(r.s), choices.where.map(w => w.id)); assert.equal(lit(r.s), r.s.picks.where, 'the one it has is lit');
+  r = go(r.s, { t: 'place', id: 'beach' }); assert.equal(r.s.picks.where, 'beach'); assert.equal(r.s.open, null); assert.equal(lit(r.s), 'place'); assert.ok(r.fx.some(f => f.cheer));
+  r = go(r.s, open('game')); assert.deepEqual(items(r.s), ['collect', 'keepup', 'stack']);
+  assert.equal(go(r.s, { t: 'job', id: 'dodge' }).s.open, 'game', 'Dodge can not be picked (0241)');
+  r = go(r.s, { t: 'job', id: 'stack' }); assert.equal(gameJob(r.s.picks), 'stack'); assert.equal(r.s.open, null); assert.equal(lit(r.s), 'game');
+  assert.equal(F.titleFor(go(r.s, open('things')).s), 'What do we stack?', 'the question follows the kind of game');
 });
 
-test('three titles: holding one keeps it and plays; arms up does not choose for them', () => {
-  const { s } = go(toRules('collect', 'food', 'apple').s, 'arms', 'arms');
-  assert.equal(s.step, 'name'); assert.equal(s.names.length, 3); assert.equal(new Set(s.names).size, 3);
-  assert.equal(go(s, 'arms').s.step, 'name'); assert.equal(go(s, { t: 'title', ix: 3 }).s.step, 'name', 'there is no fourth');
-  const r = go(s, { t: 'title', ix: 2 });
-  assert.equal(r.s.step, 'play'); assert.equal(r.fx.find(f => f.play).play.name, s.names[2]);
+test('things: a group opens inside, the first pick takes the place of the one the game came with, five at most, one at least', () => {
+  let s = go(make(), open('things')).s;
+  assert.deepEqual(items(s), [...choices.what.map(g => g.id), 'done']);
+  s = go(s, { t: 'group', id: 'animals' }, thing('bee')).s; assert.deepEqual(ids(s), ['bee'], 'the first pick replaces the apple'); assert.equal(s.group, 'animals', 'and the fan stays open for more');
+  s = go(s, thing('frog')).s; assert.deepEqual(ids(s), ['bee', 'frog']);
+  s = go(s, thing('bee')).s; assert.deepEqual(ids(s), ['frog'], 'held again, it is out');
+  const last = go(s, thing('frog')); assert.deepEqual(ids(last.s), ['frog'], 'a game needs one thing'); assert.ok(last.fx.some(f => f.msg));
+  s = go(s, ...['apple', 'pear', 'banana', 'orange', 'cherry'].map(thing)).s;
+  assert.equal(ids(s).length, MAX_THINGS); assert.ok(!ids(s).includes('frog') && ids(s).includes('cherry'), 'with five in, the oldest makes room');
+  assert.ok(s.picks.things.every(t => t.job === 'collect'), 'every thing has the game’s one job');
+  assert.equal(go(s, thing('nothing')).s, s, 'not an Orlis piece: nothing');
+  /* More turns the pages, round to the first; every thing is on one of them */
+  const seen = new Set(), pages = Math.ceil(choices.what[1].pieces.length / F.PAGE); let p = go(s, { t: 'group', id: 'animals' }).s;
+  for (let i = 0; i < pages; i++){ items(p).forEach(x => seen.add(x)); p = go(p, 'more').s; assert.equal(lit(p), 'more'); }
+  assert.equal(p.page, 0); for (const x of choices.what[1].pieces) assert.ok(seen.has(x.id), x.id);
+  s = go(p, 'done').s; assert.equal(s.open, null); assert.equal(lit(s), 'things');
 });
 
-test('slots full: Cubo says so and nothing starts, by arms or by the remote', () => {
-  const s = F.newFlow({ full: true });
-  for (const e of ['arms', 'ok']){
-    const r = go(s, e);
-    assert.equal(r.s.step, 'start'); assert.ok(r.fx.some(f => f.full)); assert.deepEqual(says(r.fx), [FULL_LINE]);
-  }
-  assert.equal(F.newFlow({ full: true, creation: { id: 'x', name: 'N', picks: { things: [{ id: 'apple', job: 'collect' }] } } }).full, false, 'changing a game you already have is allowed');
+test('speed: faster, slower, more, fewer, a step at a time and never past the ends', () => {
+  let s = go(make(), open('speed')).s; const was = s.picks.speed;
+  let r = go(s, nudge('speed', 1)); assert.equal(r.s.picks.speed, was + 1); assert.equal(r.s.open, 'speed', 'the fan stays open'); assert.ok(r.fx.some(f => f.cheer));
+  r = go(r.s, ...Array(12).fill(nudge('speed', 1))); assert.equal(r.s.picks.speed, choices.rules.speed.steps - 1);
+  r = go(r.s, nudge('speed', 1)); assert.deepEqual(r.fx, [], 'at the end nothing happens');
+  r = go(r.s, ...Array(12).fill(nudge('many', -1))); assert.equal(r.s.picks.many, 0);
+  assert.equal(F.hintFor(r.s), `${choices.rules.speed.labels.at(-1)}, ${choices.rules.many.labels[0]}`, 'the hint says where they are');
+  assert.equal(go(r.s, nudge('size', 1)).s, r.s, 'only those two');
 });
 
-test('What: five at most, a sixth is turned down with a line; holding the tray takes one back; none cannot go on; Groups goes back to the tiles', () => {
-  let { s } = go(F.newFlow(), 'arms', 'arms', { t: 'job', id: 'collect' }, { t: 'group', id: 'food' });
-  let r = go(s, 'arms'); assert.equal(r.s.step, 'what', 'nothing grabbed yet: stays'); assert.deepEqual(says(r.fx), [F.LINES.none]);
-  const ids = ['apple', 'pear', 'banana', 'orange', 'cherry'];
-  r = go(s, ...ids.map(id => ({ t: 'grab', id }))); assert.equal(r.s.tray.length, 5); assert.ok(r.fx.filter(f => f.pop).length === 5);
-  r = go(r.s, { t: 'grab', id: 'cupcake' }); assert.equal(r.s.tray.length, 5); assert.ok(r.fx.some(f => f.msg));
-  r = go(r.s, { t: 'grab', id: 'apple' }); assert.equal(r.s.tray.length, 5, 'the same one twice is not a second pick');
-  r = go(r.s, { t: 'take', id: 'pear' }); assert.deepEqual(r.s.tray, ['apple', 'banana', 'orange', 'cherry']);
-  r = go(r.s, 'ungroup'); assert.equal(r.s.group, null, 'the tiles again'); assert.equal(r.s.tray.length, 4, 'the tray is kept');
-  r = go(r.s, { t: 'group', id: 'toys' }, 'arms'); assert.equal(r.s.step, 'rules'); assert.deepEqual(r.s.picks.things.map(t => t.id), ['apple', 'banana', 'orange', 'cherry']);
-  assert.equal(gameJob(r.s.picks), 'collect');
+test('Back goes out a step at a time and keeps the picks; on a game being changed it leaves', () => {
+  let r = go(make(), open('things'), { t: 'group', id: 'toys' }, thing('balloon'), 'back');
+  assert.equal(r.s.group, null, 'out of the group first'); assert.equal(lit(r.s), 'toys');
+  r = go(r.s, 'back'); assert.equal(r.s.open, null); assert.equal(lit(r.s), 'things'); assert.deepEqual(ids(r.s), ['balloon']);
+  assert.equal(go(r.s, 'go', 'back').s.step, 'make'); assert.equal(lit(go(r.s, 'go', 'back').s), 'play');
+  r = go(r.s, 'back'); assert.equal(r.s.step, 'start'); assert.ok(go(r.s, 'back').fx.some(f => f.exit));
+  assert.ok(go(F.newFlow({ creation: GAME }), 'back').fx.some(f => f.exit));
 });
 
-test('Rules asks "How fast?" then "How many?", the hand live, held still to set; Cubo picks only after a quiet spell with nothing touched', () => {
-  let { s } = toRules('keepup', 'toys', 'beachball');
-  assert.equal(s.step, 'rules'); assert.equal(s.q, 'speed');
-  let r = go(s, { t: 'tick', dt: 7 }); assert.equal(r.s.step, 'rules');
-  /* the hand moves along the meter: live, nothing set yet */
-  const live = go(r.s, { t: 'meter', i: 5 }, { t: 'tick', dt: 30 });
-  assert.equal(live.s.step, 'rules', 'a touch ends the wait: the choosing is theirs'); assert.equal(live.s.picks.speed, 5, 'live'); assert.equal(live.s.q, 'speed', 'not set yet');
-  assert.equal(go(live.s, { t: 'meter', i: 99 }).s.picks.speed, 6, 'the top stop is the most');
-  assert.equal(go(live.s, { t: 'meter', i: -4 }).s.picks.speed, 0);
-  r = go(live.s, 'set'); assert.equal(r.s.q, 'many'); assert.equal(r.s.picks.speed, 5);
-  r = go(r.s, { t: 'meter', i: 4 }); assert.equal(r.s.picks.many, 4); assert.equal(r.s.picks.speed, 5, 'the speed stays');
-  assert.equal(r.s.manySet, false);
-  r = go(r.s, 'set'); assert.equal(r.s.manySet, true); assert.equal(r.s.step, 'rules', 'arms up goes on, setting does not');
-  r = go(r.s, 'arms'); assert.equal(r.s.step, 'name');
-  /* a quiet spell: Cubo picks the usual rules and goes on */
-  r = go(r.s, 'back'); assert.equal(r.s.step, 'rules');
-  r = go(toRules('keepup', 'toys', 'beachball').s, { t: 'tick', dt: 7 }, { t: 'tick', dt: 1.5 });
-  assert.equal(r.s.step, 'name'); assert.deepEqual(says(r.fx), ["I'll pick!", F.LINES.name]);
-  assert.equal(r.s.picks.speed, 3, 'the usual speed'); assert.equal(r.s.picks.many, 3);
-  /* a game being changed keeps its own rules when Cubo picks */
-  const edit = F.newFlow({ creation: { id: 'c1', name: 'N', picks: { things: [{ id: 'apple', job: 'collect' }], speed: 5, many: 4 } } });
-  let e = go(edit, 'arms', { t: 'job', id: 'collect' }, 'arms', { t: 'tick', dt: 9 });
-  assert.equal(e.s.step, 'name'); assert.equal(e.s.picks.speed, 5, 'its own speed'); assert.equal(e.s.picks.many, 4);
-  assert.equal(F.reduce(F.newFlow({ full: true }), { t: 'full', full: false }).state.full, false, 'a slot freed while waiting at the start');
-  assert.equal(F.reduce(F.newFlow(), { t: 'full', full: true }).state.full, true);
-  assert.equal(go(F.newFlow(), { t: 'tick', dt: 30 }).s.step, 'start', 'the clock only runs in Rules');
-});
-
-test('Back goes a step back at a time, out of a group first, from "How many?" to "How fast?", and leaves from the start', () => {
-  let { s } = go(F.newFlow(), 'arms', 'arms', { t: 'job', id: 'stack' }, { t: 'group', id: 'toys' }, { t: 'grab', id: 'balloon' });
-  assert.equal(s.group, 'toys');
-  let r = go(s, 'back'); assert.equal(r.s.step, 'what'); assert.equal(r.s.group, null, 'out of the group first'); assert.deepEqual(r.s.tray, ['balloon'], 'the pick is kept');
-  r = go(r.s, 'back'); assert.equal(r.s.step, 'game');
-  r = go(r.s, 'back'); assert.equal(r.s.step, 'where');
-  r = go(r.s, 'back'); assert.equal(r.s.step, 'start');
-  r = go(r.s, 'back'); assert.ok(r.fx.some(f => f.exit));
-  /* rules: how many back to how fast, then out to What */
-  let q = go(s, 'arms', 'set').s; assert.equal(q.step, 'rules'); assert.equal(q.q, 'many');
-  assert.deepEqual(says(go(q, 'back').fx), [F.LINES.speed]);
-  q = go(q, 'back').s; assert.equal(q.step, 'rules'); assert.equal(q.q, 'speed');
-  q = go(q, 'back').s; assert.equal(q.step, 'what'); assert.equal(q.group, null);
-  const named = go(s, 'arms', 'arms', 'arms').s; assert.equal(named.step, 'name');
-  assert.equal(go(named, 'back').s.step, 'rules'); assert.equal(go(go(named, 'ok').s, 'back').s.step, 'name');
-  assert.equal(go(go(named, 'ok').s, { t: 'saved-failed' }).s.step, 'name', 'a play that did not save goes back to the name');
-});
-
-test('Change it: opens at Where on the game’s own picks, keeps its things, job and name, and saves back into the same slot', () => {
-  const creation = { id: 'c9', name: 'Super Bee Dodge Party', picks: { things: [{ id: 'bee', job: 'dodge' }, { id: 'frog', job: 'dodge' }], where: 'beach', speed: 5, many: 4, name: 'Super Bee Dodge Party' } };
-  let s = F.newFlow({ creation });
-  assert.equal(s.step, 'where'); assert.equal(F.WORLDS[s.worldIx], 'beach'); assert.deepEqual(s.tray, ['bee', 'frog']); assert.equal(s.job, 'dodge');
-  let r = go(s, { t: 'world', ix: 1 }, 'arms'); assert.equal(r.s.picks.where, F.WORLDS[1]);
-  r = go(r.s, { t: 'job', id: 'dodge' }); assert.equal(r.s.step, 'game', 'Dodge can not be picked again (0241)');
-  r = go(r.s, { t: 'job', id: 'collect' }, 'arms'); assert.equal(r.s.step, 'rules', 'the picks were kept: straight on from What');
-  assert.equal(r.s.picks.speed, 5);
-  r = go(r.s, 'arms', 'arms'); assert.equal(r.s.names[0], 'Super Bee Dodge Party', 'its own name is the first of the three'); assert.equal(r.s.names.length, 3);
+test('Change it: opens on the game itself, playing, keeps its picks and its name, and saves back into the same slot', () => {
+  let s = F.newFlow({ creation: GAME, full: true });
+  assert.equal(s.step, 'make'); assert.equal(s.full, false, 'changing a game you already have is allowed'); assert.equal(s.picks.where, 'beach'); assert.equal(s.picks.speed, 5);
+  s = go(s, open('things'), { t: 'group', id: 'food' }, thing('apple')).s; assert.deepEqual(ids(s), ['bee', 'frog', 'apple'], 'its own things stay');
+  let r = go(s, 'done', 'go'); assert.equal(r.s.names[0], GAME.name, 'its own name is the first of the three');
   r = go(r.s, 'ok'); assert.equal(r.fx.find(f => f.play).play.id, 'c9');
-  assert.ok(go(s, 'back').fx.some(f => f.exit), 'Back from Where, in a game being changed, leaves');
+  /* a Dodge game made before 0241: it still plays, and a kind can be picked for it */
+  const old = F.newFlow({ creation: { ...GAME, picks: { ...GAME.picks, things: [{ id: 'bee', job: 'dodge' }] } } });
+  assert.equal(gameJob(old.picks), 'dodge'); assert.ok(F.titleFor(go(old, open('things')).s)); assert.equal(gameJob(go(old, open('game'), { t: 'job', id: 'collect' }).s.picks), 'collect');
 });
 
-test('the remote: arrows and OK on every step, one lit thing each', () => {
-  let r = go(F.newFlow(), 'ok'); assert.equal(r.s.step, 'where');
-  const n = F.WORLDS.length;
-  assert.deepEqual(F.focusOf(r.s), { zone: 'world', item: 0 });
-  r = go(r.s, key('right'), key('right')); assert.equal(r.s.worldIx, 2); assert.equal(r.s.picks.where, F.WORLDS[2]);
-  r = go(r.s, key('left'), key('left'), key('left')); assert.equal(r.s.worldIx, n - 1, 'it wraps');
-  r = go(r.s, 'ok'); assert.equal(r.s.step, 'game');
-  r = go(r.s, key('right'), key('right')); assert.equal(r.s.gameIx, 2, 'one row of three: the third card');
-  r = go(r.s, key('right')); assert.equal(r.s.gameIx, 0, 'it wraps');
-  r = go(r.s, key('left'), 'ok'); assert.equal(r.s.step, 'what'); assert.equal(r.s.job, 'stack');
-  /* the tiles */
-  assert.deepEqual(F.focusOf(r.s), { zone: 'tiles', item: 0 });
-  r = go(r.s, key('right'), key('right'), 'ok'); assert.equal(r.s.group, F.GROUPS[2]);
-  /* the parade: left and right pick the thing, OK grabs it; down goes to the tray, up to Groups */
-  assert.deepEqual(F.focusOf(r.s), { zone: 'parade', item: 0 });
-  const ids = F.idsOf('sky');
-  r = go(r.s, key('right'), 'ok'); assert.deepEqual(r.s.tray, [ids[1]], 'OK grabs the lit one');
-  r = go(r.s, 'ok'); assert.deepEqual(r.s.tray, [ids[1]], 'the same one again: not a second pick'); assert.ok(r.fx.some(f => f.msg));
-  r = go(r.s, key('right'), 'ok'); assert.deepEqual(r.s.tray, [ids[1], ids[2]]);
-  r = go(r.s, key('left'), key('left'), key('left')); assert.equal(r.s.parIx, ids.length - 1, 'the parade wraps');
-  r = go(r.s, key('down')); assert.deepEqual(F.focusOf(r.s), { zone: 'tray', item: 0 });
-  r = go(r.s, key('right'), 'ok'); assert.deepEqual(r.s.tray, [ids[1]], 'OK on a tray item takes it back');
-  r = go(r.s, key('up')); assert.equal(r.s.zone, 'parade');
-  r = go(r.s, key('up')); assert.deepEqual(F.focusOf(r.s), { zone: 'groups', item: 0 });
-  r = go(r.s, key('down')); assert.equal(r.s.zone, 'parade');
-  r = go(r.s, key('up'), 'ok'); assert.equal(r.s.group, null, 'OK on Groups goes back to the tiles');
-  r = go(r.s, 'ok'); r = go(r.s, key('down'), key('down')); assert.equal(r.s.zone, 'done');
-  r = go(r.s, 'ok'); assert.equal(r.s.step, 'rules');
-  /* rules: up is more, down is less, OK sets (and on) */
-  assert.deepEqual(F.focusOf(r.s), { zone: 'meter', item: 0 });
-  r = go(r.s, key('up'), key('up')); assert.equal(r.s.picks.speed, 5);
-  r = go(r.s, key('down')); assert.equal(r.s.picks.speed, 4);
-  r = go(r.s, 'ok'); assert.equal(r.s.q, 'many'); assert.deepEqual(F.focusOf(r.s), { zone: 'meter', item: 1 });
-  r = go(r.s, key('down'), key('down')); assert.equal(r.s.picks.many, 1);
-  r = go(r.s, key('up')); assert.equal(r.s.picks.many, 2);
-  r = go(r.s, 'ok'); assert.equal(r.s.step, 'name');
-  r = go(r.s, key('right'), key('right')); assert.equal(r.s.nameIx, 2);
-  r = go(r.s, 'ok'); assert.equal(r.s.step, 'play'); assert.equal(r.fx.find(f => f.play).play.name, r.s.names[2]);
+test('slots full: Cubo says so and nothing starts; a slot freed while the start screen waits lets it', () => {
+  const r = go(F.newFlow({ full: true }), 'ok');
+  assert.equal(r.s.step, 'start'); assert.ok(r.fx.some(f => f.full)); assert.deepEqual(says(r.fx), [FULL_LINE]);
+  assert.equal(go(r.s, { t: 'full', full: false }, 'ok').s.step, 'make');
+  assert.equal(go(F.newFlow(), { t: 'full', full: true }, 'ok').s.step, 'start');
 });
 
-test('there is one lit thing on every step the remote can reach', () => {
-  const must = (s) => { const f = F.focusOf(s); assert.ok(f && f.zone, `a focus on ${s.step}`); return f; };
-  let s = F.newFlow(); assert.equal(F.focusOf(s), null, 'the start screen is the page’s (the banner)');
-  for (const e of ['ok', 'ok']) s = go(s, e).s;
-  must(s);
-  s = go(s, { t: 'job', id: 'collect' }).s; must(s);
-  s = go(s, { t: 'group', id: 'food' }, { t: 'grab', id: 'apple' }).s; must(s);
-  s = go(s, 'ok').s;
-  for (const k of ['down', 'down', 'up', 'up', 'left', 'right']) { s = go(s, key(k)).s; must(s); }
-  s = go(s, 'arms').s; must(s);
-  s = go(s, 'ok', 'ok').s; must(s);
+test('the remote: arrows go to the nearest thing that way, and reach every one from any other; OK does what a held hand does', () => {
+  let s = make(); assert.equal(lit(s), 'place');
+  const walk = (s, ...ks) => go(s, ...ks.map(key)).s;
+  assert.equal(lit(walk(s, 'down')), 'things'); assert.equal(lit(walk(s, 'right')), 'play'); assert.equal(lit(walk(s, 'right', 'right')), 'game'); assert.equal(lit(walk(s, 'right', 'right', 'down')), 'speed');
+  assert.equal(lit(walk(s, 'left')), 'place', 'nothing that way: it stays');
+  const steps = [s, ...F.CARDS.map(c => go(s, open(c[0])).s), go(s, open('things'), { t: 'group', id: 'food' }).s, go(s, 'go').s];
+  for (const st of steps){
+    const list = F.itemsOf(st); assert.equal(new Set(list.map(i => i.at)).size, list.length, 'a place each'); assert.ok(list.every(i => F.SPOTS[i.at]));
+    for (let from = 0; from < list.length; from++){
+      const seen = new Set([from]), todo = [from];
+      while (todo.length){ const i = todo.pop(); for (const k of ['left', 'right', 'up', 'down']){ const j = F.nextIx(list, i, k); if (!seen.has(j)){ seen.add(j); todo.push(j); } } }
+      assert.equal(seen.size, list.length, `${st.open || st.step}: all of it from ${list[from].id}`);
+    }
+  }
+  s = go(walk(s, 'right'), 'ok').s; assert.equal(s.step, 'name'); assert.equal(lit(walk(s, 'right', 'right')), 'title-2');
+  assert.deepEqual(F.newFlow().picks, defaultPicks()); assert.equal(F.focusOf(F.newFlow()), null, 'the start screen is the page’s');
 });
 
+test('every view has one big question and one short line of hint', () => {
+  const s = make();
+  for (const st of [s, ...F.CARDS.map(c => go(s, open(c[0])).s), go(s, 'go').s]){
+    assert.ok(F.titleFor(st) && F.lineFor(st)); assert.ok(F.titleFor(st).length <= 24); assert.ok(F.hintFor(st).split(' ').length <= 10, F.hintFor(st));
+  }
+  assert.equal(F.titleFor(F.newFlow()), '');
+});

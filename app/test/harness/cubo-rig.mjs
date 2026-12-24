@@ -4,11 +4,10 @@
 
      const rig = await startCuboRig();
      const s = await rig.open({ w: 1280, h: 720, items: [] });     // a page on the Create tab, errors counted
-     s.key('Enter'); s.click('.chero'); s.body.add(0, { x: 0.5 }); await s.body.armsUp(0); s.shot('where');
+     s.key('Enter'); s.click('.chero'); s.body.add(0, { x: 0.5 }); await s.body.reachNear('.chcubo'); s.shot('make');
      await rig.close();
 
-   The body (in-page, window.__bodies) moves the way a person does, never faster: it walks at a walking pace, raises its arms over about half a
-   second, reaches a hand out to a thing on the screen (found by selector each frame, so a thing that moves is followed), jumps. A body is a
+   The body (in-page, window.__bodies) moves the way a person does, never faster: it walks at a walking pace, reaches a hand out to a thing on the screen (found by selector each frame, so a thing that moves is followed), jumps. A body is a
    grown-up's or a child's (opts.kid: lower in the picture, smaller, a shorter arm). Nothing here calls into the flow; everything goes through pose._assign and the page's own elements. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,13 +49,12 @@ export async function until(fn, ms = 6000, label = ''){
 function bodyScript(){
   const DEFAULT_STAND = { top: 0.15, span: 0.72 };          /* a grown-up: head top and height, in picture heights (a child is lower and smaller) */
   const bodies = window.__bodies = [];
-  const lerp = (a, b, k) => a + (b - a) * k;
   const toward = (v, goal, step) => Math.abs(goal - v) <= step ? goal : v + Math.sign(goal - v) * step;
   const vis = 0.95;
   const K = (x, y, v = vis) => ({ x, y, z: 0, v, visibility: v });
   class Person {
     constructor(o){
-      Object.assign(this, { x: 0.5, cx: 0.5, up: 0, upGoal: 0, lift: 0, legs: true, reach: { l: null, r: null }, hand: { l: null, r: null }, jumpT: -1, present: true, speed: 0.22, top: DEFAULT_STAND.top, span: DEFAULT_STAND.span }, o);
+      Object.assign(this, { x: 0.5, cx: 0.5, lift: 0, legs: true, reach: { l: null, r: null }, hand: { l: null, r: null }, jumpT: -1, present: true, speed: 0.22, top: DEFAULT_STAND.top, span: DEFAULT_STAND.span }, o);
       this.cx = this.x;
     }
     get sc(){ return this.span / DEFAULT_STAND.span; }
@@ -67,7 +65,6 @@ function bodyScript(){
     move(dt){
       this.x = toward(this.x, this.goalX ?? this.x, this.speed * dt);
       this.cx = this.x;
-      this.up = toward(this.up, this.upGoal, dt * 2.2);          /* both arms up take about half a second */
       if (this.jumpT >= 0){ this.jumpT += dt; const k = this.jumpT / 0.5; this.lift = k >= 1 ? 0 : Math.sin(Math.PI * k) * 0.1 * this.sc; if (k >= 1){ this.jumpT = -1; this.lift = 0; } }
       /* hands: toward the thing reached for (or back to the side), at a hand's pace */
       for (const s of ['l', 'r']){
@@ -106,13 +103,11 @@ function bodyScript(){
       at(25, -0.032, 0.78); at(26, 0.032, 0.78); at(27, -0.034, 1); at(28, 0.034, 1);
       for (const i of [29, 30, 31, 32]) at(i, i % 2 ? 0.034 : -0.034, 1.03);
       if (!this.legs) for (const i of [25, 26, 27, 28, 29, 30, 31, 32]) lm[i] = K(lm[i].x, 1.2, 0.05);     /* (legs out of the picture: the camera too close or tilted up) */
-      /* arms: the wrist where the hand is (raised arms lift it above the head), the elbow between shoulder and wrist, bent a little outward */
+      /* arms: the wrist where the hand is, the elbow between shoulder and wrist, bent a little outward */
       for (const [s, wi, ei, si] of [['l', 15, 13, 11], ['r', 16, 14, 12]]){
         const sg = s === 'l' ? -1 : 1, sh = lm[si], h = this.hand[s] || this.restPoint(s);
-        const upY = top + span * -0.1 - lift;
-        let w = { x: h.x, y: h.y };
-        if (this.up > 0){ w = { x: lerp(h.x, cx + sg * 0.08 * sc, this.up), y: lerp(h.y, upY, this.up) }; }
-        const reaching = h.reaching || this.up > 0.2 || Math.hypot(h.x - this.restPoint(s).x, h.y - this.restPoint(s).y) > 0.04;
+        const w = { x: h.x, y: h.y };
+        const reaching = h.reaching || Math.hypot(h.x - this.restPoint(s).x, h.y - this.restPoint(s).y) > 0.04;
         /* (a straight arm to something out to the side; a hand held in front of the chest has the elbow out and the forearm across) */
         const front = Math.abs(w.x - sh.x) < 0.1 * sc && w.y > sh.y;
         const e = reaching ? (front ? { x: sh.x + sg * 0.09 * sc, y: w.y + 0.03 * sc } : { x: (sh.x + w.x) / 2, y: (sh.y + w.y) / 2 }) : { x: cx + sg * 0.075 * sc, y: top + span * 0.38 - lift };
@@ -152,7 +147,6 @@ function bodyScript(){
     remove(i){ if (bodies[i]) bodies[i].present = false; },
     get(i){ return bodies[i]; },
     walkTo(i, x, speed){ const p = bodies[i]; p.goalX = x; if (speed) p.speed = speed; },
-    armsUp(i, on){ bodies[i].upGoal = on ? 1 : 0; },
     reach(i, side, r){ bodies[i].reach[side] = r; },
     jump(i){ bodies[i].jumpT = 0; },
     /* where a target is against a person's reach: how far the nearest point of it is from their shoulder (picture heights), how long their arm is, and where it is against their hips */
@@ -323,8 +317,6 @@ function helpers(s){
       .map(e => { const r = e.getBoundingClientRect(); return { name: e.dataset.t, x: r.left / innerWidth, y: r.top / innerHeight, w: r.width / innerWidth, h: r.height / innerHeight }; })),
     /* how far the player's arm has to go to a target (see reachInfo in the page's body) */
     reachInfo: (sel, nth = 0, i = 0, side = 'r') => page.evaluate(([i, sel, nth, side]) => window.__body.reachInfo(i, sel, nth, side), [i, sel, nth, side]),
-    /* the page's own words: the bubble, and any toast */
-    bubble: () => page.evaluate(() => (document.querySelector('.ccbubble .cctext') || {}).textContent || ''),
     /* a record of what Cubo has said (the page's voice calls), so a line said twice or at the wrong time shows */
     async hearLog(){ return page.evaluate(() => window.__said || []); },
     sfx: () => page.evaluate(() => window.__sfx),
@@ -335,8 +327,6 @@ function helpers(s){
       remove: (i) => page.evaluate((i) => window.__body.remove(i), i),
       walkTo: (i, x, speed) => page.evaluate(([i, x, speed]) => window.__body.walkTo(i, x, speed), [i, x, speed]),
       async walk(i, x){ await h.body.walkTo(i, x); await until(() => page.evaluate(([i, x]) => Math.abs(window.__body.get(i).x - x) < 0.004, [i, x]), 20000, 'the walk'); },
-      armsUp: (i = 0, on = true) => page.evaluate(([i, on]) => window.__body.armsUp(i, on), [i, on]),
-      armsDown: (i = 0) => page.evaluate((i) => window.__body.armsUp(i, false), i),
       /* reach for a thing the way a person would: to the nearest point of it, by the shoulder, else to its middle (reachEl) */
       reachNear: (sel, nth = 0, o = {}) => page.evaluate(([sel, nth, o]) => window.__body.reach(o.i || 0, o.side || 'r', { sel, nth, near: true }), [sel, nth, o]),
       reachEl: (sel, nth = 0, o = {}) => page.evaluate(([sel, nth, o]) => window.__body.reach(o.i || 0, o.side || 'r', { sel, nth, ...o }), [sel, nth, o]),

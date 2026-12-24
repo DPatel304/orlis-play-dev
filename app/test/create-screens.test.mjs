@@ -1,6 +1,5 @@
-/* The Create screens (decisions 0057, 0059): the family's three slots, the banner, the five-step builder (Where, What with up to five things and their
-   jobs, Your move with the real cards, Rules, Name) and what each pick does to the live game, "Rules" skipped to the usual, saving into a slot and
-   playing, kids with the Create tab, the "Made by us" row on Play, and the old request flow gone. */
+/* The Create screens (decisions 0057, 0059, 0242): the family's three slots, the banner, Cubo's Create and what each pick does to the running game (0242),
+   saving into a slot and playing, kids with the Create tab, the "Made by us" row on Play, and the old request flow gone. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -27,7 +26,6 @@ const env = playEnv();
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
 const pickEl = (el) => el.dispatchEvent(new CustomEvent('pick'));
-const byLabel = (root, label) => qa(root, '.btn').find(b => b.getAttribute('aria-label') === label);
 const one = (id, job = 'collect') => ({ things: [{ id, job }] });
 const game = (id, name = id, makerId = 'p1', over = {}) => { const picks = { ...defaultPicks(), ...over, name }; return { id, name, makerId, picks, desc: build(picks), createdAt: '2026-11-24T10:00:00Z', updatedAt: '2026-11-24T10:00:00Z' }; };
 
@@ -195,7 +193,7 @@ test('the Create home: three slots, Make a game starts the builder, and a full f
   assert.equal(qa(home, '.cslot.full').map(s => s.getAttribute('aria-label')).join('|'), 'Apple Catch: play, change or remove|Bee Pop: play, change or remove');
   assert.equal(qa(qa(home, '.cslot.full')[1], '.cby').length, 1, 'the maker\'s face on the tile');
   assert.match(txt(q(home, '.crowlab')), /Our games.*2 of 3$/, '"Our games  2 of 3" (0102)');
-  assert.match(txt(q(home, '.chero')), /Make a game/); assert.match(txt(q(home, '.chero')), /Raise both arms to start/);   /* (0102: the landing's own words) */
+  assert.match(txt(q(home, '.chero')), /Make a game/); assert.match(txt(q(home, '.chero')), /Touch and hold Cubo to start/);   /* (0102: the landing's own words) */
   assert.equal(qa(home, '.cministep').length, 0, 'no Pick, Play, Change a step tiles'); assert.equal(qa(home, '.chow').length, 0, 'no How it works card');
   pickEl(q(home, '.chero')); assert.deepEqual(calls, ['make']);
   pickEl(q(home, '.cslot.empty')); assert.deepEqual(calls, ['make', 'make'], 'an empty slot makes one too');
@@ -239,122 +237,71 @@ test('a slot opens to Play, Change and Remove, and Remove only on the second pre
 
 /* ---------- Cubo's Create (the screen; the steps and gestures are cubo-flow.test.mjs and cubo-gestures.test.mjs) ---------- */
 const { cuboCreate } = await import('../src/ui/cubo-create.js');
-const { pose } = await import('../src/tracking/pose.js');
 const tickFor = (cc, secs, dt = 1 / 30) => { for (let t = 0; t < secs - 1e-9; t += dt) cc.tick(dt); };
-const keyDown = (key) => { const e = { key, preventDefault(){}, stopImmediatePropagation(){} }; for (const f of (globalThis.__keys || [])) f(e); };
 
-test('Cubo’s Create walks the steps on the screen: big things to touch, Cubo’s line, the tray, and Play saves into a slot', async () => {
+const { livePreview } = await import('../src/create/preview.js');
+const shown = (cc) => qa(cc, '.btn').filter(e => !e.classList.contains('ccback')).map(e => e.getAttribute('data-t'));
+const hold = (cc, id) => pickEl(qa(cc, '.btn').find(e => e.getAttribute('data-t') === id));
+
+test('Cubo’s Create on the screen: the game is playing at once, a card opens its fan, a pick changes the running game, and a name saves it into a slot', async () => {
   signedIn(); resetDom(); El.prototype.getContext = () => null;
   const srv = fakeServer(); creations.call = srv.call;
-  const steps = [], played = [], said = [];
-  const cc = cuboCreate({ onStep: (s) => steps.push(s), onPlay: (g) => played.push(g), say: (t) => said.push(t) });
-  cc.start();
+  const steps = [], played = [];
+  const cc = cuboCreate({ onStep: (s) => steps.push(s), onPlay: (g) => played.push(g) }); cc.start();
   assert.equal(cc.step, 'start'); assert.ok(cc.classList.contains('hide'), 'the start screen is the page’s');
-  /* where */
-  cc.event({ t: 'ok' }); assert.equal(cc.step, 'where');
-  assert.match(txt(q(cc, '.cctext')), /Where shall we play/, 'Cubo says the step’s line');
-  assert.equal(txt(q(cc, '.cctitle')), 'Where shall we play?', 'and it is on the screen once, big'); assert.equal(txt(q(cc, '.cchint')), 'Hold one to choose it', 'with one plain line of hint');
-  assert.equal(txt(q(cc, '.ccarmstext')), 'Arms up: Game', 'the chip says what comes next');
-  assert.equal(qa(cc, '.ccsd').length, 5, 'step dots across the top: Where, Game, What, Rules, Name');
-  assert.ok(qa(cc, '.ccsd')[0].classList.contains('on'));
-  assert.equal(qa(cc, '.ccwcard').length, choices.where.length, 'the worlds are big cards like the game’s and the groups’ (four show at a time)');
-    assert.ok(qa(cc, '.ccwcard')[0].classList.contains('on'), 'the chosen one is lit');
-  cc.event({ t: 'key', key: 'right' }); assert.equal(cc.state.worldIx, 1);
-  assert.ok(qa(cc, '.ccwcard')[1].classList.contains('on') && !qa(cc, '.ccwcard')[0].classList.contains('on'));
-  assert.match(txt(qa(cc, '.ccwcard')[1]), new RegExp(choices.where[1].label));
-  pickEl(qa(cc, '.ccwcard')[0]); assert.equal(cc.state.worldIx, 0, 'a hand held on a card (here a pick) chooses that world; arms up goes on');
-  cc.event({ t: 'key', key: 'right' });
-  cc.event({ t: 'arms' }); assert.equal(cc.step, 'game');
-  /* the game: four big cards, each a single touch */
-  assert.equal(qa(cc, '.cccard').length, 3);
-  assert.deepEqual(qa(cc, '.cccard').map(b => b.getAttribute('aria-label')), ['Collect', 'Keep up', 'Stack']);
-  pickEl(qa(cc, '.cccard')[1]); assert.equal(cc.step, 'what'); assert.equal(cc.state.job, 'keepup');
-  assert.match(txt(q(cc, '.cctext')), /What shall we keep up/); assert.equal(txt(q(cc, '.cctitle')), 'What shall we keep up?'); assert.equal(txt(q(cc, '.cchint')), 'Hold one to open it');
-  /* what: five group tiles; a group opens its parade; the tray */
-  assert.deepEqual(qa(cc, '.cctile').map(b => b.getAttribute('aria-label')), ['Food', 'Animals', 'Sky', 'Toys', 'Nature']);
-  assert.equal(qa(cc, '.ccfloat').length, 0, 'no parade until a group is open');
-  pickEl(qa(cc, '.cctile')[1]); assert.equal(cc.state.group, 'animals');
-  assert.equal(qa(cc, '.ccfloat').length, choices.what[1].pieces.length, 'the group’s things float by');
-  pickEl(qa(cc, '.ccfloat')[0]); assert.deepEqual(cc.state.tray, ['bee'], 'touching one in the parade grabs it'); cc.event({ t: 'take', id: 'bee' });
-  pickEl(q(cc, '.ccgroups')); assert.equal(cc.state.group, null, 'the “Other things” target goes back to the tiles'); assert.ok(!/Groups/.test(txt(q(cc, '.cctray'))) && /Other things/.test(txt(q(cc, '.ccgroups'))), 'no confusing “Groups” heading'); pickEl(qa(cc, '.cctile')[1]);
-  cc.event({ t: 'grab', id: 'bee' }); cc.event({ t: 'grab', id: 'frog' });
-  assert.equal(qa(cc, '.cctrayslot').filter(b => !b.classList.contains('empty')).length, 2, 'two in the tray');
-  assert.match(txt(q(cc, '.cctray')), /2 of 5/);
-  pickEl(byLabel(cc, 'Put back the frog')); assert.deepEqual(cc.state.tray, ['bee'], 'touch a tray item to take it back');
-  cc.event({ t: 'grab', id: 'frog' });
-  cc.event({ t: 'arms' }); assert.equal(cc.step, 'rules');
-  /* rules: one question at a time on a tall meter of seven stops */
-  assert.equal(qa(cc, '.ccmstop').length, 7);
-  assert.equal(txt(q(cc, '.cctitle')), 'How fast?'); assert.equal(txt(q(cc, '.ccarmstext')), 'Arms up: How many');
-  pickEl(byLabel(cc, 'How fast: Rocket')); assert.equal(cc.state.picks.speed, 6); assert.equal(cc.state.q, 'many', 'set: on to the next question');
-  assert.equal(txt(q(cc, '.cctitle')), 'How many?'); assert.equal(txt(q(cc, '.ccarmstext')), 'Arms up: Name', 'the how-many chip says what comes next (the name), not play');
-  pickEl(byLabel(cc, 'How many: A storm')); assert.equal(cc.state.picks.many, 6);
-  assert.match(txt(q(cc, '.ccq')), /A storm/);
-  cc.event({ t: 'arms' }); assert.equal(cc.step, 'name');
-  assert.deepEqual(qa(cc, '.cctitlecard').map(b => b.getAttribute('aria-label')), cc.state.names, 'a card for each of the three titles'); assert.equal(cc.state.names.length, 3);
-  const keep = cc.state.names[1];
-  cc.event({ t: 'arms' }); assert.equal(cc.step, 'name', 'arms up does not pick one for them');
-  pickEl(qa(cc, '.cctitlecard')[1]);
-  await new Promise(r => setTimeout(r, 30));
-  assert.equal(cc.step, 'play'); assert.equal(played.length, 0, 'a 3-2-1 with Cubo first');
-  tickFor(cc, 1); assert.equal(played.length, 0); tickFor(cc, 1.6);
-  assert.equal(played.length, 1); assert.equal(played[0].name, keep); assert.equal(played[0].makerId, 'p2');
-  assert.equal(creations.items.length, 1); assert.deepEqual(played[0].picks.things.map(t => t.id), ['bee', 'frog']); assert.equal(played[0].picks.speed, 6);
-  assert.deepEqual(played[0].picks.things.map(t => t.job), ['keepup', 'keepup']);
+  cc.event({ t: 'ok' }); assert.equal(cc.step, 'make'); assert.deepEqual(shown(cc), ['place', 'things', 'game', 'speed', 'play']);
+  assert.equal(txt(q(cc, '.cctitle')), 'Make it yours!'); assert.equal(txt(q(cc, '.cchint')), 'Hold a card to change it, or hold Play');
+  assert.ok(cc.live.things.length, 'things are already coming down');
+  const t0 = cc.live.t; tickFor(cc, 1); assert.ok(cc.live.t > t0, 'and it goes on by itself');
+  hold(cc, 'place'); assert.deepEqual(shown(cc), choices.where.map(w => w.id)); const round = cc.live;
+  hold(cc, 'beach'); assert.equal(cc.live.spec.scene, 'beach'); assert.equal(cc.live, round, 'the same round goes on, somewhere else'); assert.deepEqual(shown(cc).length, 5);
+  hold(cc, 'things'); hold(cc, 'animals'); hold(cc, 'bee'); hold(cc, 'bird');
+  assert.ok(qa(cc, '.btn.on').length === 2, 'the picked ones are marked'); assert.ok(cc.live.things.length && cc.live.things.every(t => /bee|bird/.test(t.d.piece || t.d.name)), 'and they are what falls now');
+  hold(cc, 'done'); hold(cc, 'game'); hold(cc, 'keepup'); assert.ok(cc.live.things.some(t => /^keepup/.test(t.d.name)));
+  hold(cc, 'speed'); hold(cc, 'speed1'); assert.equal(cc.state.picks.speed, 4); hold(cc, 'done');
+  hold(cc, 'play'); assert.equal(cc.step, 'name');
+  assert.deepEqual(qa(cc, '.cctitlecard').map(b => b.getAttribute('aria-label')), cc.state.names); const keep = cc.state.names[1];
+  hold(cc, 'title-1'); await new Promise(r => setTimeout(r, 30));
+  assert.equal(cc.step, 'play'); tickFor(cc, 1); assert.equal(played.length, 0, 'a 3-2-1 with Cubo first'); tickFor(cc, 1.6);
+  assert.equal(played.length, 1); assert.equal(played[0].name, keep); assert.equal(played[0].makerId, 'p2'); assert.equal(creations.items.length, 1);
+  assert.deepEqual(played[0].picks.things, [{ id: 'bee', job: 'keepup' }, { id: 'bird', job: 'keepup' }]); assert.equal(played[0].picks.where, 'beach');
   assert.equal(validate(played[0].desc, env).length, 0, 'it plays on the real engine');
-  assert.ok(steps.includes('start') && steps.includes('play'));
+  assert.deepEqual(steps, ['start', 'make', 'name', 'play']);
   cc.dispose(); signedOut();
 });
 
-test('Cubo’s Create: a body walking across the picture changes the world; the second player does nothing; slots full say so', () => {
+test('the game behind the cards: Cubo plays every kind by himself, on his spot, and a round that ends starts again', () => {
+  for (const job of ['collect', 'keepup', 'stack']){
+    const live = livePreview(); live.set({ ...defaultPicks(), ...one('apple', job) });
+    let most = 0; for (let t = 0; t < 100; t += 1 / 30){ live.step(1 / 30, 1920, 1080); most = Math.max(most, live.round.total); assert.ok(Math.abs(live.x - 0.5) < 0.05, 'he stays between the cards'); }
+    assert.ok(most > 0, `${job}: he scores`); assert.ok(!live.round.over);
+  }
+});
+
+test('Cubo’s Create: the camera check can hold the start back; slots full say so', () => {
   signedIn(); resetDom(); El.prototype.getContext = () => null;
-  const cc = cuboCreate({ full: false }); cc.start(); cc.event({ t: 'ok' });
-  const person = (x, up = false) => {
-    const lm = Array.from({ length: 33 }, () => ({ x, y: 0.5, v: 0.95 }));
-    lm[0] = { x, y: 0.2, v: 0.95 }; lm[15] = { x: x - 0.1, y: up ? 0.08 : 0.55, v: 0.95 }; lm[16] = { x: x + 0.1, y: up ? 0.08 : 0.55, v: 0.95 };
-    lm[23] = { x: x - 0.03, y: 0.55, v: 0.95 }; lm[24] = { x: x + 0.03, y: 0.55, v: 0.95 };
-    return { present: true, lm, centre: { x, y: 0.4 }, scale: 0.4, hands: { left: { x: x - 0.1, y: up ? 0.08 : 0.55 }, right: { x: x + 0.1, y: up ? 0.08 : 0.55 } } };
-  };
-  const saved = pose.players.slice(); const was = pose.mouse.active; pose.mouse.active = false;
-  try {
-    pose.players.splice(0, pose.players.length, person(0.25), person(0.7, true), { present: false });
-    tickFor(cc, 1);   /* (the second player has both arms up the whole time) */
-    assert.equal(cc.step, 'where', 'the second player’s arms do nothing');
-    const seen = new Set();
-    for (let x = 0.2; x <= 0.8; x += 0.01){ pose.players[0] = person(x); tickFor(cc, 0.1); seen.add(cc.state.worldIx); }
-    assert.deepEqual([...seen].sort(), [0, 1, 2, 3, 4, 5], 'walking across the picture goes through every world');
-    pose.players[0] = person(0.8, true); tickFor(cc, 1);
-    assert.equal(cc.step, 'game', 'the first player’s arms up chose it');
-  } finally { pose.players.splice(0, pose.players.length, ...saved); pose.mouse.active = was; }
-  cc.dispose();
-  /* the page can hold the start back (the camera check): arms up asks it, and only a forced OK goes on */
   const asked = [], held = cuboCreate({ onStart: () => asked.push('asked') }); held.start();
-  held.event({ t: 'arms' }); held.event({ t: 'ok' }); assert.equal(held.step, 'start'); assert.deepEqual(asked, ['asked', 'asked']);
-  held.event({ t: 'ok', force: true }); assert.equal(held.step, 'where'); held.dispose();
-  /* slots full: Cubo says so, and it does not start */
-  const calls = [], full = cuboCreate({ full: true, onFull: () => calls.push('full'), say: () => {} }); full.start();
-  full.event({ t: 'arms' }); assert.equal(full.step, 'start'); assert.deepEqual(calls, ['full']);
+  held.event({ t: 'ok' }); assert.equal(held.step, 'start'); assert.deepEqual(asked, ['asked']);
+  held.event({ t: 'ok', force: true }); assert.equal(held.step, 'make'); held.dispose();
+  const calls = [], full = cuboCreate({ full: true, onFull: () => calls.push('full') }); full.start();
+  full.event({ t: 'ok' }); assert.equal(full.step, 'start'); assert.deepEqual(calls, ['full']);
   full.dispose(); signedOut();
 });
 
-test('Cubo’s Create: Change it opens at Where on the game’s own picks and saves back into its slot', async () => {
+test('Cubo’s Create: Change it opens on the game itself and saves back into its slot; a full family is told so', async () => {
   signedIn(); resetDom(); El.prototype.getContext = () => null;
   const srv = fakeServer(); creations.call = srv.call;
   const mine = await creations.save({ name: 'Super Bee Dodge Party', picks: { things: [{ id: 'bee', job: 'dodge' }], where: 'beach', speed: 4, many: 2 }, makerId: 'p1' });
-  const played = [];
-  const cc = cuboCreate({ creation: mine, onPlay: (g) => played.push(g) }); cc.start();
-  assert.equal(cc.step, 'where'); assert.equal(cc.state.picks.where, 'beach');
-  cc.event({ t: 'arms' }); cc.event({ t: 'job', id: 'collect' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' });
-  assert.equal(cc.step, 'name'); assert.equal(cc.state.names[0], 'Super Bee Dodge Party');
-  cc.event({ t: 'ok' }); await new Promise(r => setTimeout(r, 30)); tickFor(cc, 3.2);
+  const played = [], cc = cuboCreate({ creation: mine, onPlay: (g) => played.push(g) }); cc.start();
+  assert.equal(cc.step, 'make'); assert.equal(cc.live.spec.scene, 'beach');
+  hold(cc, 'game'); hold(cc, 'collect'); hold(cc, 'play'); assert.equal(cc.state.names[0], 'Super Bee Dodge Party');
+  hold(cc, 'title-0'); await new Promise(r => setTimeout(r, 30)); tickFor(cc, 3.2);
   assert.equal(played[0].id, mine.id); assert.equal(creations.items.length, 1, 'the same slot');
-  /* a full family cannot make another from here */
   await creations.save({ name: 'B', picks: defaultPicks(), makerId: 'p1' }); await creations.save({ name: 'C', picks: defaultPicks(), makerId: 'p1' });
   const said = [], third = cuboCreate({ onPlay: (g) => played.push(g), say: (t, bad) => said.push([t, bad]) }); third.start();
-  for (const e of ['ok', 'ok']) third.event({ t: e });
-  third.event({ t: 'job', id: 'collect' }); third.event({ t: 'group', id: 'food' }); third.event({ t: 'grab', id: 'apple' }); third.event({ t: 'arms' }); third.event({ t: 'arms' }); third.event({ t: 'arms' }); third.event({ t: 'title', ix: 0 });
+  third.event({ t: 'ok' }); hold(third, 'play'); hold(third, 'title-0');
   await new Promise(r => setTimeout(r, 30)); tickFor(third, 3.2);
-  assert.equal(played.length, 1); assert.deepEqual(said, [[FULL_LINE, true]]); assert.equal(third.step, 'name', 'a play that did not save goes back to the name');
+  assert.equal(played.length, 1); assert.deepEqual(said, [[FULL_LINE, true]]); assert.equal(third.step, 'name', 'a play that did not save goes back to the names');
   cc.dispose(); third.dispose(); signedOut();
 });
 

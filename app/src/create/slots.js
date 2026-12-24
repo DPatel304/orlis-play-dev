@@ -13,4 +13,4 @@ export const slotsLine = (list = []) => `${usedOf(list)} of ${MAX_SLOTS} slots u
 /* what "Make a game" says: its words, and whether it starts the builder */
 export const makeCard = (list = []) => isFull(list)
   ? { title: "Cubo's Create", line: FULL_LINE, full: true, starts: false }
-  : { title: "Cubo's Create", line: "Let's make a game! Raise both arms to start.", full: false, starts: true };
+  : { title: "Cubo's Create", line: "Let's make a game! Touch me and hold.", full: false, starts: true };

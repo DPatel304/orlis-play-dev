@@ -1,5 +1,5 @@
 # 0242: Create opens on a game that is already playing
-Status: Accepted (owner, 2026-12-24); amends 0060, 0061, 0102 and 0114 (the steps in a row, and arms up to go on); not built yet
+Status: Accepted (owner, 2026-12-24); amends 0060, 0061, 0102 and 0114 (the steps in a row, and arms up to go on)
 Date: 2026-12-24
 
 ## Context

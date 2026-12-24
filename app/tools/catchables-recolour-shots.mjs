@@ -88,10 +88,10 @@ for (const dpr of [1, 2]){
   await p.goto(BASE + '?splash=0'); await p.waitForTimeout(500);
   await p.evaluate(async (dpr) => {
     document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;background:#000';
-    const { makePreview } = await import('/src/create/preview.js');
+    const { livePreview } = await import('/src/create/preview.js');
     const cv = document.createElement('canvas'); cv.width = 960 * dpr; cv.height = 540 * dpr; cv.style.cssText = 'width:960px;height:540px;display:block'; document.body.appendChild(cv);
-    const pv = makePreview(cv); pv.set({ things: [{ id: 'balloon', job: 'collect' }], where: 'meadow', speed: 3, many: 5, size: 3, minutes: 1, mode: 'together', golden: false, bomb: false });
-    for (let i = 0; i < 90; i++) pv.tick(1 / 30);
+    const pv = livePreview(); pv.set({ things: [{ id: 'balloon', job: 'collect' }], where: 'meadow', speed: 3, many: 5, size: 3, minutes: 1, mode: 'together', golden: false, bomb: false });
+    for (let i = 0; i < 90; i++) pv.step(1 / 30, 960, 540);
     const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, 960, 540); pv.round.draw(c, 960, 540);
   }, dpr);
   await p.screenshot({ path: join(OUT, `create-balloons-${PHASE}-dpr${dpr}.jpg`), type: 'jpeg', quality: 88 });

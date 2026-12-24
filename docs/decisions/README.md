@@ -259,6 +259,6 @@ Date: YYYY-MM-DD
 | 0239 | Four limits for made games (no free arranging, no typed words, protected characters, physical safety); spooky games are allowed with a label (amends 0013; not built) | Accepted |
 | 0240 | Create offers three titles to pick from, out of a word bank of about 920 words; no name wheel (amends 0060, 0061, 0099) | Accepted |
 | 0241 | No Dodge in Create: three kinds of game (Collect, Keep up, Stack); Dodge games already made still play (amends 0059, 0060) | Accepted |
-| 0242 | Create opens on a game already playing: Place, Things, Game and Speed cards change it live, one Play button, no arms up (amends 0060, 0061, 0102, 0114; not built) | Accepted |
+| 0242 | Create opens on a game already playing: Place, Things, Game and Speed cards change it live, one Play button, no arms up (amends 0060, 0061, 0102, 0114) | Accepted |
 | 0243 | One family Cubo level opens more of Create, raised by real play time (never shown); a guided first game; bonus pieces; the week's Family challenge as a boost (amends 0056, 0099, 0106; not built) | Accepted |
 | 0244 | Sleepy Bear, Save the Harvest and Garden Grow: big cave, bear, tree, fruit, raven, flowers and rain; the bear wakes at the end and dances (follows 0234) | Accepted |

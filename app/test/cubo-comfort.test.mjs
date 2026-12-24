@@ -80,9 +80,16 @@ test('with no body (the remote, the mouse) the zone is the default, centred on t
   assert.equal(settle(new C.Comfort(), { present: false }, 1).body, false);
 });
 
-test('the meter runs from the hips up to the top of the zone', () => {
-  const z = settle(new C.Comfort(), person({ top: 0.38, span: 0.5 })), m = C.meterBand(z);
-  assert.ok(m.bottom <= z.floor + 1e-9 && m.top < m.bottom - 0.25 && m.top >= 0.12 - 1e-9);
+test('the places round Cubo (0242): on the screen, clear of each other, above the hips and an arm away, for a grown-up and a child, wherever they stand', () => {
+  for (const [who, p] of [['grown-up', person()], ['child', person({ top: 0.38, span: 0.5 })], ['grown-up at the left', person({ x: 0.1 })], ['child at the right', person({ x: 0.9, top: 0.38, span: 0.5 })], ['nobody', null]]){
+    const z = settle(new C.Comfort(), p), { x, spots } = C.arch(z), sets = [['L0', 'L1', 'T', 'R0', 'R1'], ['L0', 'L1', 'T0', 'T1', 'R0', 'R1']];
+    assert.ok(Math.abs(x - z.x) < 0.2, `${who}: round where they stand`);
+    for (const set of sets) for (const a of set){
+      const r = spots[a];
+      assert.ok(r.x >= 0.01 && r.x + r.w <= 0.99 && r.y >= 0.14 && r.y + r.h <= z.floor, `${who} ${a}: on the screen and above the hips`);
+      for (const b of set) if (a < b){ const q = spots[b]; assert.ok(r.x + r.w <= q.x + 1e-9 || q.x + q.w <= r.x + 1e-9 || r.y + r.h <= q.y + 1e-9 || q.y + q.h <= r.y + 1e-9, `${who}: ${a} and ${b} are clear of each other`); }
+    }
+  }
 });
 
 test('near: 1 on a target, falling to 0 a little away', () => {

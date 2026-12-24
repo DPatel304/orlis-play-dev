@@ -1,13 +1,10 @@
-/* The live game beside the builder's choices (decision 0057): the real built description (create/recipe.js build) running on the real
-   Orlis.play engine and library drawing, on a scripted hand that stands in for the camera - so things get caught and popped by themselves
-   and every pick shows at once. No camera, no sound.
-
-     const p = makePreview(canvas);  p.set(picks);  p.tick(dt)  (each frame: steps the game and draws it)  p.dispose()
-   headless(picks, secs): the same round run with no canvas, for the tests (what the hand did, and the round). */
+/* Made games playing by themselves, with no camera and no sound: Cubo playing the family's game behind Create's cards (livePreview, 0242), and
+   headless(picks, secs): a round with no canvas on a scripted hand, for the tests (what the hand did, and the round). */
 import { makePlay } from '../games/play/engine.js';
 import { assets } from '../games/assets/index.js';
-import { sayBubble, goalBar } from '../games/hud.js';
-import { cardTucker, figureCard } from '../games/figure.js';
+import { BODY, CUBO_LOOKS, figure } from '../ui/avatar-art.js';
+import { L } from '../tracking/pose-shared.js';
+import { clamp } from '../math.js';
 import { build, clean } from './recipe.js';
 
 export const SIZE = { w: 960, h: 540 };
@@ -51,45 +48,53 @@ export function makeHand(){
   };
 }
 
-function round(picks, { ui = { say: sayBubble, goal: goalBar }, a = assets } = {}){
-  const p = clean(picks), hd = makeHand();
-  const pose = { players: [{ present: true, hands: { left: null, right: hd.h } }], mouse: { active: true } };
-  const play = makePlay(build(p), { pose, sfx: SILENT, assets: a, ui, colors: ['#3da9ff'], max: 4 }).create(1);
-  return { play, hand: hd, picks: p };
-}
-
-export function makePreview(canvas){
-  const c = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-  const tucker = cardTucker();
-  let r = null, lastKey = '';
-  const WARM = 2.2;                                 /* seconds the game has already run when a pick shows it, so it is never an empty screen */
-  const start = (picks) => {
-    r = round(picks); tucker.reset && tucker.reset();
-    const dt = 1 / 30;
-    for (let t = 0; t < WARM; t += dt){ r.hand.step(dt, r.play.things); r.play.step(dt, SIZE.w, SIZE.h); }
-  };
-  return {
-    get picks(){ return r && r.picks; },
-    get round(){ return r && r.play; },
-    set(picks){
-      const key = JSON.stringify(build(clean(picks)));
-      if (key === lastKey) return false;
-      lastKey = key; start(picks); return true;
-    },
-    tick(dt){
-      if (!r) return;
-      dt = Math.min(0.05, dt || 0.016);
-      r.hand.step(dt, r.play.things); r.play.step(dt, SIZE.w, SIZE.h);
-      /* (a round that ends - the preview never does - starts again) */
-      if (r.play.over){ const p = r.picks; start(p); }
-      if (!c) return;
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, SIZE.w, SIZE.h);
-      r.play.draw(c, SIZE.w, SIZE.h);
-      const want = r.play.card(), k = tucker.step(want, dt);
-      if (k) figureCard(c, SIZE.w, SIZE.h, k.pose, k.age, { age: k.age, left: k.left });
-    },
-    dispose(){ r = null; }
-  };
+/* The family's own game, playing by itself full screen behind Create's cards (0242): Cubo is its player, with a body the engine reads like anyone's, so things
+   come down where he stands and he reaches for them.
+     const live = livePreview();  live.set(picks)  live.step(dt, W, H, { x, base, h })  (where he stands and how tall, shares of the picture)  live.draw(c, W, H, t) */
+const NO_ORBS = { ...assets, draw: (c, id, ...rest) => { if (id !== 'hand') assets.draw(c, id, ...rest); } };      /* (he has hands of his own) */
+const WARM = 5;                    /* seconds the game has already run when a pick shows it, so it is never an empty screen */
+export function livePreview(){
+  let play = null, key = '', x = 0.5, home = { x: 0.5, base: 0.8, h: 0.36 }, wave = 0, arm = { l: null, r: null };
+  const who = { present: true, lm: null, centre: { x: 0.5, y: 0.6 }, scale: 0.4, hands: { left: hand(), right: hand() } };
+  const pose = { players: [who], mouse: { active: false } }, ASPECT = 16 / 9;
+  /* his joints (picture shares), standing at x: the arms go straight at what each hand wants, no longer than they are (from the shoulders he is drawn with,
+     which are wider than the ones figure() measures him by) */
+  function stand(dt){
+    const S = home.h / BODY.tot, hipY = home.base - S * BODY.legLen, shY = hipY - S * BODY.bh * 0.9, long = S * (BODY.armLen + BODY.hand / 2), lm = [], put = (i, dx, y) => { lm[i] = { x: x + dx / ASPECT, y, v: 1 }; };
+    put(L.NOSE, 0, hipY - S * 0.475); put(L.L_EYE, -S * 0.05, hipY - S * 0.5); put(L.R_EYE, S * 0.05, hipY - S * 0.5);
+    for (const [side, sg, sh, el, wr, hip, kn, an, h] of [['l', -1, L.L_SHOULDER, L.L_ELBOW, L.L_WRIST, L.L_HIP, L.L_KNEE, L.L_ANKLE, who.hands.left], ['r', 1, L.R_SHOULDER, L.R_ELBOW, L.R_WRIST, L.R_HIP, L.R_KNEE, L.R_ANKLE, who.hands.right]]){
+      put(sh, sg * S * 0.14, shY); put(hip, sg * S * 0.1, hipY); put(kn, sg * S * 0.1, (hipY + home.base) / 2); put(an, sg * S * 0.1, home.base);
+      const want = arm[side] || { x: x + sg * S * 0.4 / ASPECT, y: shY - S * (0.05 + 0.05 * Math.sin(wave * 3 + sg)) };
+      const sx = x + sg * S * 0.265 / ASPECT, dx = (want.x - sx) * ASPECT, dy = want.y - shY, d = Math.hypot(dx, dy) || 1, k = Math.min(1, dt * 9), far = Math.min(d, long);
+      const gx = sx + dx / d * far / ASPECT, gy = shY + dy / d * far, nx = h.x + (gx - h.x) * k, ny = h.y + (gy - h.y) * k;
+      h.vx = (nx - h.x) / (dt || 1); h.vy = (ny - h.y) / (dt || 1); h.speed = Math.hypot(h.vx, h.vy); h.x = nx; h.y = ny;
+      for (const [i, f] of [[el, 0.5], [wr, 1]]) lm[i] = { x: lm[sh].x + (h.x - sx) * f, y: shY + (h.y - shY) * f, v: 1 };
+    }
+    who.lm = lm; who.centre = { x, y: hipY };
+    return { shY, long };
+  }
+  /* he walks under the lowest thing he can still catch and reaches for it with the nearer hand */
+  function step(dt, W, H, spot = home){
+    if (!play) return;
+    dt = Math.min(dt, 0.05); home = spot; wave += dt;
+    const { shY, long } = stand(dt), near = play.things.filter(t => !t.dead && CHASE.test(t.d.name || '') && Math.abs(t.x - home.x) < 0.13 && t.y > shY - long * 2.6 && t.y < home.base - 0.06);
+    const aim = near.reduce((a, b) => !a || b.y > a.y ? b : a, null), side = aim && aim.x < x ? 'l' : 'r', walk = clamp((aim ? aim.x + (side === 'l' ? 0.02 : -0.02) : home.x) - x, -dt * 0.16, dt * 0.16);
+    x = clamp(x + walk, home.x - 0.035, home.x + 0.035); arm = { l: null, r: null };
+    if (aim) arm[side] = { x: aim.x, y: aim.y + (/^keepup/.test(aim.d.name) ? 0.05 : 0) };
+    play.step(dt, W, H);
+    if (play.over){ const k = key; key = ''; set(JSON.parse(k)); }      /* (a round that ends starts again) */
+  }
+  function set(picks){
+    const p = clean({ ...picks, name: undefined }), k = JSON.stringify(p);
+    if (k === key) return false;
+    /* (only the place changed: the same round goes on, there) */
+    const rest = (q) => JSON.stringify({ ...q, where: '' });
+    if (play && key && rest(JSON.parse(key)) === rest(p)){ key = k; play.spec.scene = p.where; return true; }
+    key = k; play = makePlay(build(p), { pose, sfx: SILENT, assets: NO_ORBS, ui: { say(){}, goal(){} }, colors: [assets.color('fav.sky')], max: 4 }).create(1);
+    for (let t = 0; t < WARM; t += 1 / 30) step(1 / 30, 1920, 1080);
+    return true;
+  }
+  return { set, step, get round(){ return play; }, get x(){ return x; }, draw(c, W, H, t = 0){ play.draw(c, W, H); figure(c, who.lm, W, H, CUBO_LOOKS.joy, t); } };
 }
 
 /* a small seeded random (mulberry32), so a headless round plays out the same every time */
