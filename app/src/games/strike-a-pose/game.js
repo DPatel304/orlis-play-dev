@@ -225,7 +225,7 @@ class StrikeAPose {
         /* the animal looks through the hole's head while the wall is far, then ducks away before it arrives */
         const k2 = u < 0.15 ? u / 0.15 : u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.12);
         const hd = w.baked.lm.head, hx = x + (hd.x - L.wallW / 2) * s, hy = foot - (L.wallH - hd.y) * s;
-        peeker(c, w.peek, hx, hy, L.torso * 0.5 * s, k2, this.t);
+        peeker(c, w.peek, hx, hy, L.torso * 0.7 * s, k2, this.t);
       }
       if (fadeIn > 0.5) wallDust(c, x, base, L.wallW * s, L.wallH * s, u, this.t);
       drawWall(c, w, w.baked, x, foot, L.wallW, L.wallH, s, { wobble: wob, squash: sq, alpha: fadeIn, lights: this.t >= w.t - CUE ? 'cue' : 'off' });

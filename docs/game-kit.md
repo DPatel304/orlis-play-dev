@@ -67,7 +67,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 
 ## 5. Avatars and the screen around a game
 
-`Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `wornOf`, `drawBackLayer`, `drawTorsoFront`, `drawHeadFront` (what a child wears, for a game that draws its own Cubo, as Ninja Course does: see docs/accessories.md), `handsMode`, `PAGE_S` (page transition time).
+`Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `wornOf`, `drawBackLayer`, `drawTorsoFront`, `drawHeadFront`, `paintedLight`, `cuboLimb` (what a child wears, the light and the limbs, for a game that draws its own Cubo, as Ninja Course does: see docs/accessories.md), `handsMode`, `PAGE_S` (page transition time).
 
 ## 6. Game types
 
@@ -105,7 +105,7 @@ A body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the
 `CubeKid` (`app/src/ui/cube-kid.js`), one object so its short names don't clash with the kit's own: the shapes a child
 can make (`STAND`, `POSES`, `POSE_IDS`, `posesFor`, `anglesOf`), matching a body to one (`MATCH`, `bodyAngles`,
 `matchShape`), where the body is drawn (`BODY`, `kidBody`, `REACH`, `drawnAngles`), the cube kid drawn in a pose with its
-stars (`drawKid`, `star`, `dizzy`), and `seededRandom` for a planned round. Made for Toy Works; Dance Like Cubo uses it too.
+stars (`drawKid`, `star`, `dizzy`; he is Home's own Cubo, 0236), and `seededRandom` for a planned round. Made for Toy Works; Dance Like Cubo uses it too.
 Use it as `const { kidBody, drawKid } = CubeKid;`.
 
 ## 11. A canvas to paint on
