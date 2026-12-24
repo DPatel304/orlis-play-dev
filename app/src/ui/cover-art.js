@@ -392,16 +392,16 @@ export const ART = {
     c.save(); c.translate(150, 110); drawSun(c, 44, { spin: 0 }); c.restore();
     if (aiOn('tree-green'))SH_PLANTED(c);
     const fruit = (x, y, sz, rot = 0) => { if (!(aiOn('apple-grey') && drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, sz, { rot }))) assets.draw(c, 'apple', x, y, sz, { rotate: rot }); };
-    for (const [x, y, r] of [[470, 300, -0.2], [600, 250, 0.2], [660, 360, 0.1], [520, 410, -0.1], [420, 380, 0.3]]) fruit(x, y, 54, r);
+    for (const [x, y, r] of [[400, 285, -0.2], [510, 200, 0.2], [650, 235, 0.1], [745, 330, -0.1], [480, 370, 0.3], [620, 390, -0.2]]) fruit(x, y, 88, r);
     if (aiOn('basket-back') && aiOn('basket-front')){
       c.save(); c.translate(SH_BASKET[0], SH_BASKET[1]);
       c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 66, 105, 12, 0, 0, TAU); c.fill();
       drawPic(c, 'basket-back', 0, -28, 60, { w: 232 });
-      fruit(-50, -40, 56, -0.3); fruit(10, -50, 56, 0.2); fruit(60, -36, 56, 0.4);
+      fruit(-54, -44, 72, -0.3); fruit(8, -54, 72, 0.2); fruit(62, -40, 72, 0.4);
       drawPic(c, 'basket-front', 0, 22, 92, { w: 232 });
       c.restore();
     }
-    if (aiOn('raven')) drawPic(c, 'raven', 1000, 150, 140);
+    if (aiOn('raven')) drawPic(c, 'raven', 1030, 170, 190);
     c.restore();
   },
   'stack-it-high': (c, W, H) => {
