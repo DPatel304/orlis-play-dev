@@ -111,7 +111,7 @@ export class StartRun {
 
 /* ---------- the first words and move are not shown again over the opening of play ---------- */
 /* How to play showed the game's first words (`how`). In the opening of play the shell does not draw them again while they are still those words; as soon as the game says DIFFERENT words
-   they are free. The first MOVE CARD is held back the same way when the window played the game (`previewed`, 0231): it comes back once the game asks for something else, as a new move later in the round does. */
+   they are free. The first MOVE CARD is held back the same way when the window played the game (`previewed`, 0233): it comes back once the game asks for something else, as a new move later in the round does. */
 export class Opening {
   constructor(how, previewed = false){
     this.move = previewed && how && how.move || null;

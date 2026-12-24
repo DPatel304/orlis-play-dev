@@ -144,7 +144,7 @@ test('the hint is not drawn again over the opening of play, but the first move c
   const next = { score: [], words: { text: 'Giant balloon!', t: 0 } };
   assert.equal(o2.words(next).words.text, 'Giant balloon!', 'new words arrive');
   assert.equal(o2.words(spec).words.text, 'Pop the balloons!', 'and once released the old words are words like any');
-  /* 0231: the move the window showed gets no card until the game has asked for something else */
+  /* 0233: the move the window showed gets no card until the game has asked for something else */
   const o3 = new Opening({ move: 'reach', text: null }, true);
   assert.deepEqual(['reach', 'reach', 'jump', 'reach', null].map(m => o3.card(m)), [null, null, 'jump', 'reach', null]);
   const late = new Opening({ move: 'reach', text: null }, true); assert.equal(late.card(null), null); assert.equal(late.card('reach'), 'reach', 'a move first asked for later in the round has its card');

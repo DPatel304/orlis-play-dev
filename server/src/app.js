@@ -164,7 +164,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
     /* the owner's page in the app: this server, its backups */
     ['GET', '/api/server', ({ headers, ip }) => {
       owner(headers, ip);
-      return { name: info.name, version: VERSION, maker: status.maker || { state: 'off' }, addresses: lan(at), tailscale: tailscaleAt(), awayJoins: info.tailscaleJoin !== false, update: status.update, backups: safe.list(), restoring: safe.pending(), restored: restored ? restored.id : null, canRestart: !!restart };
+      return { name: info.name, version: VERSION, maker: status.maker || { state: 'off' }, addresses: lan(at), tailscale: tailscaleAt(), awayJoins: info.tailscaleJoin !== false, update: status.update, gamesFeed: feedStatus, backups: safe.list(), restoring: safe.pending(), restored: restored ? restored.id : null, canRestart: !!restart };
     }],
     ['POST', '/api/backups', ({ headers, ip }) => { owner(headers, ip); const b = safe.make('manual', db); backedUp(b); return [201, b]; }],
     ['POST', '/api/backups/:id/restore', ({ headers, params, ip }) => {

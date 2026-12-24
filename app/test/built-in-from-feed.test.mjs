@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../src/games/index.js';
 import { library } from '../src/ui/library.js';
-import { feedCopyWins, setBuiltInSources } from '../src/ui/built-in-sources.js';
+import { feedCopyWins, otherKit, setBuiltInSources } from '../src/ui/built-in-sources.js';
 import { plan } from '../src/ui/live-games.js';
-import { homeGameIds } from '../kit/build-feed.mjs';
+import { homeGameIds, mergedAt } from '../kit/build-feed.mjs';
 
 const H = (c) => c.repeat(64);
 const BUILT = { lib: H('a'), codes: { 'pop-party': H('1'), 'sky-painter': H('2') } };
@@ -75,4 +75,18 @@ test('the feed sends out only the games on Home: never one in LABS or in a folde
 test('the app build notes what each built-in game is; development and tests note nothing', () => {
   const cfg = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
   assert.match(cfg, /command === 'build' \? await builtInSources\(\) : \{ dev: true \}/);
+});
+
+test('a game never goes back to an older copy: not when the feed is behind the app, and not when the newest copy needs the next app update', () => {
+  const built = { ...BUILT, at: '261218.1000' };
+  assert.equal(feedCopyWins(copy('pop-party', H('9'), { version: '261218.0900' }), built), false, 'packed before this app was merged');
+  assert.equal(feedCopyWins(copy('pop-party', H('9'), { version: '261218.1100' }), built), true);
+  const over = { overHere: new Set(['pop-party']), wins: (e) => feedCopyWins(e, BUILT), later: (e) => otherKit(e, BUILT) };
+  const p = plan([copy('pop-party', H('8'), { version: '261219.0900', lib: H('b') })], new Map([['pop-party', '261218.0900']]), new Set(['pop-party']), over);
+  assert.deepEqual([p.fetch, p.update, p.remove], [[], [], []], 'the copy playing stays until the app catches up');
+});
+
+test('every game on Home is built into the app, and the app and the feed date their games the same way', async () => {
+  assert.deepEqual([...homeGameIds()].filter(id => !readFileSync(new URL('../src/games/index.js', import.meta.url), 'utf8').includes(`./${id}/game.js`)), []);
+  assert.match(mergedAt(), /^\d{6}\.\d{4}$/);
 });

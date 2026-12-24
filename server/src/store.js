@@ -111,6 +111,8 @@ export async function store(files, starters = [], prov){
     bump();
     return true;
   }
+  /* a game the feed no longer lists: its feed copy goes */
+  async function drop(id){ if (await files.del(`${FEED_PREFIX}${id}.orlis`)) bump(); }
   /* what the feed put in, id -> version (to know what to ask for) */
   async function fromFeedNow(){
     const out = new Map();
@@ -120,7 +122,7 @@ export async function store(files, starters = [], prov){
   const pub = ({ file, ...g }) => g;
 
   return {
-    dir: files.where(DIR), games, add, offer, fromFeedNow, adopted,
+    dir: files.where(DIR), games, add, offer, drop, fromFeedNow, adopted,
     pulled: (id) => pulled.get(id) || null,
     /* reach: { of(gameId) -> 'everyone' | 'family', canSee(account, gameId) }
        - a family's own games are for that family until the owner shares them */

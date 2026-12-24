@@ -321,7 +321,7 @@ class TumbleTown {
   howTo(){ return { move: 'scrub', text: WORDS.crank, icon: '' }; }
   /* the move card: whatever the shot's stage asks for (crank, run, arms up, lean, and a jump to rumble the town) */
   card(){
-    const s = this.shot; if (!s || (!s.k && (s.phase === 'look' || s.phase === 'walk1'))) return 'scrub';      /* (the first crank is asked from the start, so the shell knows the loading screen showed it, 0231) */
+    const s = this.shot; if (!s || (!s.k && (s.phase === 'look' || s.phase === 'walk1'))) return 'scrub';      /* (the first crank is asked from the start, so the shell knows the loading screen showed it, 0233) */
     return CARDS[s.phase] || null;
   }
   /* the bar while winding, on the right rail: spin while cranking, then speed from the walk to the arms up (bar colours, never a player's).

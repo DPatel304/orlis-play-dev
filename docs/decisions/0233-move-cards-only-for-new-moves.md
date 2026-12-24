@@ -1,4 +1,4 @@
-# 0231: In play, move cards are only for moves the loading screen has not shown
+# 0233: In play, move cards are only for moves the loading screen has not shown
 Status: Accepted (owner, 2026-12-24)
 Date: 2026-12-24
 Amends: [0109](0109-gifts-hidden-and-the-move-card-after-go.md) (the first move card after GO, in every game)

@@ -698,7 +698,7 @@ const SCRIPT = String.raw`
   function set(k, v, right, extra){ return T('<div class="set"><span class="k">{!k}</span><span>{!v}</span><span class="r">{!r}</span>{!x}</div>', { k: k, v: v, r: right || '', x: extra || '' }); }
   var code = function(s){ return '<code>' + esc(s) + '</code>'; };
   function drawSets(s, srv, o){
-    var net = s.internet, mailBox;
+    var net = s.internet, feed = srv.gamesFeed || {}, mailBox;
     var smtp = s.mail.ready
       ? set(hint('Email sending', TIP.mail), code((s.mail.user || '') + (s.mail.host ? ' · ' + s.mail.host : '')) + '<br><small class="sub">' + (s.mail.error ? 'last send failed: ' + esc(s.mail.error) : s.mail.lastSent ? 'last sent ' + esc(ago(s.mail.lastSent)) : 'none sent since start') + '</small>',
           '<button class="btn ghost" data-act="mail-test">Send a test</button><button class="btn no" data-act="mail-off" data-sure="Turn off? Click again">Turn off</button>')
@@ -712,6 +712,7 @@ const SCRIPT = String.raw`
       '<div class="card"><h2>Server</h2>' +
         '<div class="set" id="namerow"><span class="k">Name</span><span>' + code(s.name) + '</span><span class="r"><button class="btn ghost" data-act="rename">Rename</button></span></div>' +
         set('Version', code(s.version + ' · up ' + up(s.uptimeSecs)) + '<br><small class="sub">Updates: ' + esc(UPDATE[(srv.update || {}).state] || (srv.update || {}).state || '') + '</small>') +
+        set('Games feed', code(feed.at ? feed.games + ' games · last looked ' + stamp(feed.at) : 'not looked yet') + (feed.error || feed.state === 'not signed' ? '<br><small class="sub">Problem: ' + esc(feed.error || feed.state) + '</small>' : '')) +
         set(hint('Home network', 'LAN: the addresses other devices at home use to reach this server.'), s.lan.length ? s.lan.map(code).join(' ') : '<span class="sub">no home network found</span>') +
         set(hint('Public link', TIP.link), net.door === null ? '<span class="sub">Off: this server can only be reached at home.</span>' : code((net.publicUrl || 'no public address set') + ' → :' + net.door), net.door === null ? '<span class="tag off">off</span>' : '<span class="tag act">on</span>') +
         set('Start with Windows', code(s.startWithWindows), '<span class="sub">change it from the tray icon</span>') +

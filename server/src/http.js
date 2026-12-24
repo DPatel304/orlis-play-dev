@@ -49,8 +49,8 @@ export class Raw {
   constructor(data, name, type = 'application/octet-stream', { inline = false, cache = null } = {}){ this.data = data; this.name = name; this.type = type; this.inline = inline; this.cache = cache; }
 }
 
-/* When the server last heard from anyone (the updater waits for a quiet
-   moment). */
+/* When the server last heard from anyone (the updater and the daily backup wait for a quiet moment). A TV left on asks
+   GET .../wait again every 45 seconds: that is nobody doing anything, or neither would ever run while a TV is on. */
 export const activity = { last: 0 };
 
 /* How the server's been doing, kept in memory only (gone on a restart): the
@@ -91,7 +91,7 @@ function handler(routes){
     return { method, re, names, fn };
   });
   return async (req, res, internet) => {
-    activity.last = Date.now();
+    if (!/\/wait(\?|$)/.test(req.url)) activity.last = Date.now();
     const t0 = performance.now();
     res.once('finish', () => stats.record(res.statusCode, performance.now() - t0, whoFrom(req, internet) === INTERNET));
     /* The app is a page from its own address (tauri.localhost), so it needs

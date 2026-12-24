@@ -46,8 +46,7 @@ export const PACKAGES = {
       icon: { cols: ['#ff7eb3', '#ffa25a'], glyph: BALLOON }
     }
   },
-  /* The first game from its own folder (0140), and the first that only comes from the Store in the Windows app (FROM_STORE in
-     src/games/index.js): it tries out Store games running on their own thread (the safety guards plan, 2026-12-11). */
+  /* The first game from its own folder (0140): packed here for the tests of Store games. */
   'move-train': {
     entry: 'src/games/move-train/game.js',
     manifest: {

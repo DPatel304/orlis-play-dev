@@ -337,7 +337,7 @@ class SleepyBear {
   }
 
 
-  /* the move card: which move the card in the corner shows right now, or null for none (frozen; dancing is on the loading screen, 0231) */
+  /* the move card: which move the card in the corner shows right now, or null for none (frozen; dancing is on the loading screen, 0233) */
   card(){ return this.phase === 'dance' ? null : 'freeze'; }
   /* How to play (0091): the first move and words, shown on the start screen */
   howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote' }; }

@@ -68,7 +68,7 @@ test('march lifts the left knee and then the right', () => {
 
 test('the games that teach a move say which card to show, and it is one of the cards we have', async () => {
   const { GAMES } = await import('../src/games/index.js');
-  /* (not Leaf Pile: it shows no move cards since the owner took Cubo out of it, 2026-12-12; test/leaf-pile.test.mjs checks it shows none; nor Sky Painter, 0227: test/sky-painter-game.test.mjs; nor Sleepy Bear, whose only card is the freeze, 0231) */
+  /* (not Leaf Pile: it shows no move cards since the owner took Cubo out of it, 2026-12-12; test/leaf-pile.test.mjs checks it shows none; nor Sky Painter, 0227: test/sky-painter-game.test.mjs; nor Sleepy Bear, whose only card is the freeze, 0233) */
   const wants = ['pop-party', 'stack-it-high', 'keep-it-up', 'ptero-flight'];
   for (const id of wants){
     const g = GAMES.find(x => x.id === id); assert.ok(g, `${id} exists`);

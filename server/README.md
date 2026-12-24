@@ -7,7 +7,7 @@ home Wi-Fi** - it is not on the internet.
 ## On the laptop (Windows 11)
 
 1. Download **Orlis-Server.exe**:
-   https://github.com/dpatel304/orlis-play/releases/download/server/Orlis-Server.exe
+   https://github.com/DPatel304/orlis-play-dev/releases/download/server/Orlis-Server.exe
 2. Make a folder for it, such as `Documents\Orlis Server`, and put it there.
    Its data goes in an `Orlis Server data` folder beside it.
 3. Double-click it. It runs quietly: the Orlis cube appears by the clock
@@ -159,7 +159,7 @@ folder with the server quit.
 
 ## Updates
 
-It keeps itself up to date. As it starts, and every few hours, it checks
+It keeps itself up to date. As it starts, and every hour, it checks
 GitHub for a newer Orlis Server. It only takes one signed with Orlis Play's
 own update key, the same as the app's updates. When it finds one, it waits
 for a quiet moment (nobody using it for a couple of minutes), copies the
