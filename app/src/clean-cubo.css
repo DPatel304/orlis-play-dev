@@ -23,7 +23,7 @@
 /* the remote's focus (the white ring plus the colour ring, as on the Home tiles): exactly one thing wears .sel, and only while the remote is in use */
 /* the lit one, as Home's tiles: it grows about a tenth and wears the white ring (the remote's focus, and the chosen world) */
 body.remote .cc .sel,.cc .btn.ccwcard.on{ z-index:3; box-shadow:0 0 0 calc(var(--u)*.46) #fff, 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); scale:1.1; }
-body.remote .cc .ccmpill.sel,body.remote .cc .ccwheel.sel{ scale:1; }
+body.remote .cc .ccmpill.sel{ scale:1; }
 
 /* Cubo's words: bottom left, beside him */
 /* Cubo's remarks (a gesture he shows, "Grab one first!"): above the step's own big question, beside him */
@@ -60,8 +60,8 @@ body.remote .cc .ccmpill.sel,body.remote .cc .ccwheel.sel{ scale:1; }
 /* Where: a carousel. The worlds are drawn on the canvas; here are the peeks (hold a hand on one to slide it in) and the world's name */
 
 /* the game: one row of four tall cards, each with Cubo doing it once a hand is near */
-.cc .btn.cccard,.cc .btn.ccwcard{ border-radius:calc(var(--u)*3.6); background:rgba(255,255,255,.95); text-align:center; }
-.btn.cccard .lbl.cccardin,.btn.ccwcard .lbl.cccardin{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:100%; height:100%; padding:calc(var(--s)*.06); box-sizing:border-box; }
+.cc .btn.cccard,.cc .btn.ccwcard,.cc .btn.cctitlecard{ border-radius:calc(var(--u)*3.6); background:rgba(255,255,255,.95); text-align:center; }
+.btn.cccard .lbl.cccardin,.btn.ccwcard .lbl.cccardin,.btn.cctitlecard .lbl.cccardin{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:100%; height:100%; padding:calc(var(--s)*.06); box-sizing:border-box; }
 .cccardin canvas{ flex:1 1 0; min-height:0; width:100%; object-fit:contain; }
 .cccardtext b{ display:block; font:700 calc(var(--s)*.2)/1 var(--painted); }
 
@@ -97,9 +97,9 @@ body.remote .cc .ccmpill.sel,body.remote .cc .ccwheel.sel{ scale:1; }
 .cc .btn.ccmstop.on{ background:var(--violet); box-shadow:0 0 0 calc(var(--u)*.9) #fff, var(--soft); }
 .ccmend{ position:absolute; pointer-events:none; } .ccmend svg{ width:100%; height:100%; display:block; }
 
-/* the name: the wheel is on the canvas; a hand held on it spins it (so do the mouse and the remote's arrows) */
-.cc .btn.ccwheel{ overflow:visible; border-radius:calc(var(--u)*4); background:rgba(255,255,255,0); box-shadow:none; scale:1; display:block; }
-.cc .btn.ccwheel .lbl{ position:absolute; left:50%; top:calc(100% + var(--u)*1.2); transform:translateX(-50%); }
+/* the name: three cards, each a title under one of the game's things */
+.cctitlepic{ flex:1 1 0; min-height:0; display:flex; justify-content:center; } .cctitlepic .oicon{ height:100%; aspect-ratio:1; object-fit:contain; }
+.cctitleword{ font:700 calc(var(--s)*.128)/1.08 var(--painted); text-wrap:balance; padding-bottom:calc(var(--s)*.03); }
 .ccgo{ position:absolute; left:0; right:0; top:calc(var(--u)*30); text-align:center; font:700 calc(var(--u)*30)/1 var(--painted); color:#fff; text-shadow:0 0 calc(var(--u)*1.4) var(--ink), 0 calc(var(--u)*.4) calc(var(--u)*3) rgba(29,27,46,.6); }
 
 @media (prefers-reduced-motion: reduce){ .cc [data-t]:not(.orlis-word){ transition:none; } .btn.ccarms.rising{ scale:1; } .ccsd.on i{ transform:none; } }

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { choices, defaultPicks, clean, build, suggestNames, sentence, voice, VOICE_PHRASES, addThing, removeThing, toggleThing, setJob, setAllJobs, gameJob, moveOf, hasThing, goldenOn, bombOn, isGoodName, MAX_THINGS, NAME_MAX, SPEED_X, ON_SCREEN } from '../src/create/recipe.js';
+import { MOODS, TASTY, PLACES, DOING, EVENTS, OPENERS } from '../src/create/words.js';
 import { validate } from '../src/games/play/validate.js';
 import { playEnv } from '../src/games/play/env.js';
 import { makePlay } from '../src/games/play/engine.js';
@@ -271,12 +272,12 @@ test('names: three, each 3 to 5 words, short enough to show, from the things, th
   const all = new Set(); const r = rng(3);
   for (let i = 0; i < 400; i++) for (const x of suggestNames(randomPicks(r))) all.add(x);
   for (const x of all){ assert.ok(words(x) >= 3 && words(x) <= 5 && x.length <= NAME_MAX, x); }
-  assert.deepEqual(suggestNames(picksOf(['banana', 'collect'])).filter(x => /Banana/.test(x)).length, 3, 'the thing is in the names');
+  assert.equal(suggestNames(picksOf(['banana', 'collect'])).filter(x => /Banana/.test(x)).length, 3, 'the thing is in the names');
   assert.ok(suggestNames(picksOf(['bee', 'dodge'])).every(x => /Bee/i.test(x) || /Bees/i.test(x)));
-  assert.ok(suggestNames(picksOf(['cupcake', 'stack'])).some(x => /Stack|Tower/.test(x)), 'the job is in them');
-  assert.ok(suggestNames(picksOf(['duck', 'keepup'])).some(x => /Keep-Up|Bounce|Juggle|Up/.test(x)));
+  const has = (name, words) => words.some(w => name.includes(w));
+  for (const [id, job, verb] of [['cupcake', 'stack', 'Stack'], ['duck', 'keepup', 'Keep']]) assert.ok(has(suggestNames(picksOf([id, job]))[0], [...DOING[job], verb]), 'the job is in the first');
   assert.ok(suggestNames(picksOf(['bee', 'dodge'], ['banana', 'stack'])).some(x => /Bee/.test(x) && /Banana/.test(x)), 'a mix names both things');
-  assert.ok(suggestNames({ ...picksOf(['duck', 'collect']), where: 'night' }).some(x => /Starry/.test(x)), 'the place is in one');
+  assert.ok(has(suggestNames({ ...picksOf(['duck', 'collect']), where: 'night' })[2], PLACES.night), 'the place is in the third');
   assert.deepEqual(suggestNames(defaultPicks()), suggestNames(defaultPicks()), 'the same picks give the same names (the screen can redraw)');
   assert.equal(build(defaultPicks()).title, suggestNames(defaultPicks())[0]);
 });
@@ -287,8 +288,8 @@ test('names: plenty of variety across things, jobs and places', () => {
   assert.ok(seen.size > 1500, `${seen.size} different names`); assert.ok(firsts.size > 400, `${firsts.size} different first names`);
   /* different goofy words and different shapes, not one pattern */
   const shapes = new Set([...seen].map(x => x.split(' ')[0])); assert.ok(shapes.size >= 15, [...shapes].join());
-  const adjs = new Set(); for (const x of seen) for (const w of ['Wobbly', 'Sneaky', 'Dizzy', 'Giggly', 'Zippy', 'Bouncy', 'Squishy', 'Wacky']) if (x.includes(w)) adjs.add(w);
-  assert.ok(adjs.size >= 6, 'goofy words: ' + [...adjs].join());
+  const used = new Set([...seen].flatMap(x => x.split(' ')));
+  assert.ok(Object.values(MOODS).every(m => m.filter(w => used.has(w)).length > m.length * 0.9), 'nearly every word of every mood turns up');
   /* the same thing with another job or place changes the names */
   assert.notDeepEqual(suggestNames(picksOf(['bee', 'collect'])), suggestNames(picksOf(['bee', 'dodge'])));
   assert.notDeepEqual(suggestNames({ ...picksOf(['bee', 'collect']), where: 'night' }), suggestNames({ ...picksOf(['bee', 'collect']), where: 'beach' }));
@@ -314,6 +315,16 @@ test('names: the bad-words filter is kept, and nothing that could read as mean',
   }
   /* the pieces' own names are fine too */
   for (const id of ALL) assert.deepEqual(badWords(choices.what.flatMap(c => c.pieces).find(p => p.id === id).label), []);
+});
+
+test('the word bank: big, each word short enough for a title card, and none that is not for children', () => {
+  const bank = [...Object.values(MOODS).flat(), ...TASTY, ...Object.values(PLACES).flat(), ...Object.values(DOING).flat(), ...EVENTS, ...OPENERS];
+  assert.ok(new Set(bank).size > 900, `${new Set(bank).size} words`);
+  for (const w of bank){
+    assert.match(w, /^[A-Z][A-Za-z]*([ -][A-Z][a-z]*)*$/, w); assert.ok(w.split(/[ -]/).every(x => x.length <= 12), `"${w}" fits a card`);
+    assert.deepEqual(badWords(w), [], w); for (const m of MEAN) assert.ok(!new RegExp(`\\b${m}\\b`, 'i').test(w), `"${w}" has "${m}"`);
+  }
+  const all = suggestNames(picksOf(['bunny', 'collect'])).join(' '); assert.ok(!TASTY.some(w => all.split(' ').includes(w)), 'a bunny is not tasty');
 });
 
 test('the sentence sums the game up', () => {

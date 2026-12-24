@@ -291,9 +291,10 @@ test('Cubo’s Create walks the steps on the screen: big things to touch, Cubo�
   pickEl(byLabel(cc, 'How many: A storm')); assert.equal(cc.state.picks.many, 6);
   assert.match(txt(q(cc, '.ccq')), /A storm/);
   cc.event({ t: 'arms' }); assert.equal(cc.step, 'name');
-  assert.ok(cc.state.names.length >= 6);
-  const keep = cc.state.names[0];
-  cc.event({ t: 'arms' });
+  assert.deepEqual(qa(cc, '.cctitlecard').map(b => b.getAttribute('aria-label')), cc.state.names, 'a card for each of the three titles'); assert.equal(cc.state.names.length, 3);
+  const keep = cc.state.names[1];
+  cc.event({ t: 'arms' }); assert.equal(cc.step, 'name', 'arms up does not pick one for them');
+  pickEl(qa(cc, '.cctitlecard')[1]);
   await new Promise(r => setTimeout(r, 30));
   assert.equal(cc.step, 'play'); assert.equal(played.length, 0, 'a 3-2-1 with Cubo first');
   tickFor(cc, 1); assert.equal(played.length, 0); tickFor(cc, 1.6);
@@ -345,13 +346,13 @@ test('Cubo’s Create: Change it opens at Where on the game’s own picks and sa
   assert.equal(cc.step, 'where'); assert.equal(cc.state.picks.where, 'beach');
   cc.event({ t: 'arms' }); cc.event({ t: 'job', id: 'dodge' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' });
   assert.equal(cc.step, 'name'); assert.equal(cc.state.names[0], 'Super Bee Dodge Party');
-  cc.event({ t: 'arms' }); await new Promise(r => setTimeout(r, 30)); tickFor(cc, 3.2);
+  cc.event({ t: 'ok' }); await new Promise(r => setTimeout(r, 30)); tickFor(cc, 3.2);
   assert.equal(played[0].id, mine.id); assert.equal(creations.items.length, 1, 'the same slot');
   /* a full family cannot make another from here */
   await creations.save({ name: 'B', picks: defaultPicks(), makerId: 'p1' }); await creations.save({ name: 'C', picks: defaultPicks(), makerId: 'p1' });
   const said = [], third = cuboCreate({ onPlay: (g) => played.push(g), say: (t, bad) => said.push([t, bad]) }); third.start();
   for (const e of ['ok', 'ok']) third.event({ t: e });
-  third.event({ t: 'job', id: 'collect' }); third.event({ t: 'group', id: 'food' }); third.event({ t: 'grab', id: 'apple' }); third.event({ t: 'arms' }); third.event({ t: 'arms' }); third.event({ t: 'arms' }); third.event({ t: 'arms' });
+  third.event({ t: 'job', id: 'collect' }); third.event({ t: 'group', id: 'food' }); third.event({ t: 'grab', id: 'apple' }); third.event({ t: 'arms' }); third.event({ t: 'arms' }); third.event({ t: 'arms' }); third.event({ t: 'title', ix: 0 });
   await new Promise(r => setTimeout(r, 30)); tickFor(third, 3.2);
   assert.equal(played.length, 1); assert.deepEqual(said, [[FULL_LINE, true]]); assert.equal(third.step, 'name', 'a play that did not save goes back to the name');
   cc.dispose(); third.dispose(); signedOut();

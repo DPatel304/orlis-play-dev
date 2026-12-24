@@ -4,11 +4,10 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start } from '../src/app.js';
-import { build, clean, defaultPicks } from '../../app/src/create/recipe.js';
-import { nameWheel } from '../../app/src/create/cubo-flow.js';
+import { build, clean, defaultPicks, suggestNames } from '../../app/src/create/recipe.js';
 
 const grownUp = (email, extra = {}) => ({ email, password: 'correct horse', name: 'Sam', adult: true, device: 'Laptop', ...extra });
-const game = (over = {}) => { const picks = { ...defaultPicks(), ...over }; return { name: nameWheel(picks)[0], picks, desc: build(picks) }; };
+const game = (over = {}) => { const picks = { ...defaultPicks(), ...over }; return { name: suggestNames(picks)[0], picks, desc: build(picks) }; };
 
 async function rig(){
   const dataDir = mkdtempSync(join(tmpdir(), 'orlis-made-'));
@@ -31,12 +30,12 @@ test('a family keeps three games: save, list, change in the same slot, remove', 
 
     const a = await call('POST', '/api/creations', { ...game(), makerId: me }, fam.token);
     assert.equal(a.status, 201);
-    assert.equal(a.name, 'Silly Apples Roundup Day'); assert.equal(a.makerId, me); assert.deepEqual(a.picks.things, [{ id: 'apple', job: 'collect' }]); assert.equal(a.desc.scene, 'meadow');
+    assert.equal(a.name, game().name); assert.equal(a.makerId, me); assert.deepEqual(a.picks.things, [{ id: 'apple', job: 'collect' }]); assert.equal(a.desc.scene, 'meadow');
     assert.ok(a.id && a.createdAt && a.updatedAt);
     const b = await call('POST', '/api/creations', { ...game({ things: [{ id: 'bee', job: 'collect' }] }), makerId: me }, fam.token);
     const c = await call('POST', '/api/creations', { ...game({ things: [{ id: 'fish', job: 'dodge' }] }), makerId: me }, fam.token);
     assert.equal(b.status, 201); assert.equal(c.status, 201);
-    assert.deepEqual((await call('GET', '/api/creations', null, fam.token)).creations.map(x => x.name), ['Silly Apples Roundup Day', 'The Silly Bee Catching Party', 'Super Sneaky Fish Dodge']);
+    assert.deepEqual((await call('GET', '/api/creations', null, fam.token)).creations.map(x => x.name), [a.name, b.name, c.name]);
 
     /* all three used: no fourth */
     const d = await call('POST', '/api/creations', { ...game(), makerId: me }, fam.token);
@@ -44,8 +43,8 @@ test('a family keeps three games: save, list, change in the same slot, remove', 
     assert.match(d.message, /slots are full/i);
 
     /* changing one keeps its slot (and works when the slots are full) */
-    const ch = await call('POST', '/api/creations', { ...game({ speed: 4 }), id: a.id, name: 'Catch That Peppy Apple', makerId: me }, fam.token);
-    assert.equal(ch.status, 200); assert.equal(ch.id, a.id); assert.equal(ch.name, 'Catch That Peppy Apple'); assert.equal(ch.picks.speed, 4);
+    const changed = game({ speed: 4 }), ch = await call('POST', '/api/creations', { ...changed, id: a.id, makerId: me }, fam.token);
+    assert.equal(ch.status, 200); assert.equal(ch.id, a.id); assert.equal(ch.name, changed.name); assert.equal(ch.picks.speed, 4);
     assert.equal((await call('GET', '/api/creations', null, fam.token)).creations.length, 3);
 
     /* removing frees a slot */
@@ -100,16 +99,16 @@ test('only the picks count: the server builds the game and its name itself, so w
     for (const patch of [{ name: mean }, { picks: { ...ok.picks, name: mean, note: mean } }, { desc: { ...ok.desc, title: mean, hint: mean, things: [{ piece: 'apple', script: mean }] } }, { desc: null }]){
       const made = await send(patch);
       assert.equal(made.status, 201, made.message); assert.ok(!JSON.stringify(made).includes(mean), JSON.stringify(patch));
-      assert.ok(nameWheel(ok.picks).includes(made.name)); assert.deepEqual(made.desc, build({ ...ok.picks, name: made.name }));
+      assert.ok(suggestNames(ok.picks).includes(made.name)); assert.deepEqual(made.desc, build({ ...ok.picks, name: made.name }));
       /* nor by changing a game; its own name stays when the picks change */
       const ch = await send({ id: made.id, name: mean }); assert.equal(ch.status, 200); assert.notEqual(ch.name, mean);
       assert.equal((await send({ id: made.id, name: ch.name, picks: { ...ok.picks, things: [{ id: 'bee', job: 'dodge' }] } })).name, ch.name);
       await drop(made);
     }
-    /* every job, a mix of five things with all four, and every name on the wheel are kept as sent */
+    /* every job, a mix of five things with all four, and every title offered are kept as sent */
     const mix = { things: [{ id: 'bee', job: 'dodge' }, { id: 'apple', job: 'collect' }, { id: 'banana', job: 'stack' }, { id: 'beachball', job: 'keepup' }, { id: 'star', job: 'collect' }], bomb: true };
     for (const over of [{}, { things: [{ id: 'bee', job: 'dodge' }], bomb: true }, { things: [{ id: 'beachball', job: 'keepup' }] }, { things: [{ id: 'banana', job: 'stack' }] }, mix]){
-      const g = game(over), name = nameWheel(g.picks).at(-1);
+      const g = game(over), name = suggestNames(g.picks).at(-1);
       const made = await send({ ...g, name });
       assert.equal(made.status, 201, made.message); assert.equal(made.name, name); assert.deepEqual(made.picks, clean({ ...g.picks, name }));
       await drop(made);

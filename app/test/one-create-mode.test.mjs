@@ -16,8 +16,7 @@ const { account } = await import('../src/ui/account.js');
 const { creations } = await import('../src/create/creations.js');
 const { createPage } = await import('../src/ui/create.js');
 const { editProfile } = await import('../src/ui/kid-editor.js');
-const { nameWheel } = await import('../src/create/cubo-flow.js');
-const { defaultPicks, isGoodName } = await import('../src/create/recipe.js');
+const { defaultPicks, isGoodName, titlesFor } = await import('../src/create/recipe.js');
 const { badWords } = await import('../kit/creator/words.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
@@ -112,8 +111,8 @@ test('a child can open the picture maker; so can a grown-up; "Can make games" of
 test('nothing a child makes is typed: the picture maker has no text box, and every name is one of Orlis\'s own, through the word filter', () => {
   const src = ['ui/cubo-create.js', 'ui/create-home.js', 'ui/create-page.js'].map(read).join('\n');
   assert.ok(!/<input|<textarea|createElement\('(input|textarea)'\)|contenteditable|prompt\(/i.test(src), 'no way to type into the picture maker');
-  const names = nameWheel(defaultPicks());
-  assert.ok(names.length >= 6, 'a wheel of names to spin');
+  const names = titlesFor(defaultPicks());
+  assert.equal(names.length, 3, 'three titles to pick from');
   for (const n of names){ assert.ok(isGoodName(n), n); assert.deepEqual(badWords(n), [], n); }
 });
 

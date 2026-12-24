@@ -257,3 +257,4 @@ Date: YYYY-MM-DD
 | 0237 | The intro's doors open only once Home's land is painted | Accepted |
 | 0238 | Every made game goes to Discover once automatic checks pass and two moderators approve (at first the owner alone); only Orlis pieces everywhere (amends 0056, 0099; not built, after the beta) | Accepted |
 | 0239 | Four limits for made games (no free arranging, no typed words, protected characters, physical safety); spooky games are allowed with a label (amends 0013; not built) | Accepted |
+| 0240 | Create offers three titles to pick from, out of a word bank of about 920 words; no name wheel (amends 0060, 0061, 0099) | Accepted |

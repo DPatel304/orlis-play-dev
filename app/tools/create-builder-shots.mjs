@@ -73,7 +73,7 @@ const BODIES = async (p, lineup) => {
 };
 
 /* the stills are numbered as in the review (01-16, then 64-66) */
-const NUM = { 'home-create-row': 1, 'create-landing': 2, 'where-meadow': 3, 'game-kinds': 4, 'what-groups': 5, 'what-parade-food': 6, 'what-first-pick': 7, 'what-tray': 8, 'what-done-focus': 9, 'rules-speed': 10, 'rules-speed-set': 11, 'rules-many': 12, 'rules-many-set': 13, 'name-wheel': 14, 'name-spun': 15, 'play-countdown': 16, 'home-made-by-us': 64, 'create-landing-full': 65, 'slots-full': 66 };
+const NUM = { 'home-create-row': 1, 'create-landing': 2, 'where-meadow': 3, 'game-kinds': 4, 'what-groups': 5, 'what-parade-food': 6, 'what-first-pick': 7, 'what-tray': 8, 'what-done-focus': 9, 'rules-speed': 10, 'rules-speed-set': 11, 'rules-many': 12, 'rules-many-set': 13, 'name-titles': 14, 'name-second': 15, 'play-countdown': 16, 'home-made-by-us': 64, 'create-landing-full': 65, 'slots-full': 66 };
 const shotN = async (p, name, label, wait = 350) => {
   await p.waitForTimeout(wait);
   const n = NUM[name]; if (!n) throw new Error('unnumbered ' + name);
@@ -116,8 +116,8 @@ async function build(){
   await key(p, 'Enter'); await p.waitForTimeout(1200); await shotN(p, 'rules-many', 'Rules: how many', 100);
   await key(p, 'ArrowUp'); await p.waitForTimeout(250); await shotN(p, 'rules-many-set', 'Rules: how many raised one stop', 500);
   await key(p, 'Enter'); await waitStep(p, 'name'); await p.waitForTimeout(1500);
-  await shotN(p, 'name-wheel', 'Name: the wheel', 100);
-  await key(p, 'ArrowRight'); await p.waitForTimeout(900); await shotN(p, 'name-spun', 'Name: after one spin', 100);
+  await shotN(p, 'name-titles', 'Name: the three titles', 100);
+  await key(p, 'ArrowRight'); await p.waitForTimeout(900); await shotN(p, 'name-second', 'Name: the second title lit', 100);
   await BODIES(p, '1c');
   await key(p, 'Enter'); await waitStep(p, 'play').catch(() => {});
   await shotN(p, 'play-countdown', 'Play: the 3-2-1', 150);

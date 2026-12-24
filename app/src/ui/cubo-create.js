@@ -11,8 +11,7 @@
    Two gestures: a hand held on a target (a ring fills round the hand, a tone climbs, the target grows and glows as the hand nears and the hand's marker
    is pulled toward its centre; HOLD seconds picks it, with a pop) and both arms up for "done, next". Targets sit in the first player's comfort zone: between
    chest and just above head, around where they stand, never below the hips. Back and Arms up are in the same corners on every step. The mouse clicks the
-   same targets. The remote works on every step (arrows, OK, Back), with one visible focus. Stepping sideways still slides Where's carousel; a jump
-   (Name only) spins the names. */
+   same targets. The remote works on every step (arrows, OK, Back), with one visible focus. Stepping sideways still slides Where's carousel. */
 import { button, onPick } from './cursor.js';
 import { h, orlisWord, setWord } from './screens.js';
 import { sfx } from '../audio/sound.js';
@@ -25,12 +24,11 @@ import { magnet } from './magnet.js';
 import { assets } from '../games/assets/index.js';
 import { alpha as paletteAlpha } from '../games/assets/palette.js';
 import { pose } from '../tracking/pose.js';
-import { JumpWatch, HOP } from '../tracking/jump.js';
 import { choices, pieceInfo } from '../create/recipe.js';
 import { PICTURES } from '../create/pictures.js';
 import { creations } from '../create/creations.js';
 import { currentMaker } from '../create/maker.js';
-import { BodyReader, Dwell, worldAt, meterStop, jumped, HOLD, METER_HOLD } from '../create/gestures.js';
+import { BodyReader, Dwell, worldAt, meterStop, HOLD, METER_HOLD } from '../create/gestures.js';
 import { Comfort, rowOf, cardsBand, meterBand, near as nearK, TOP_LIMIT } from '../create/comfort.js';
 import * as F from '../create/cubo-flow.js';
 import { clamp } from '../math.js';
@@ -46,7 +44,7 @@ const WALKED = 0.04;               /* screen widths the hips must move to count 
 const LOCK = 0.9;                  /* seconds after a step opens before a hand can touch anything (it is probably still where the last pick was) */
 const COUNT_EVERY = 0.75;          /* seconds a number of the 3-2-1 stays */
 /* the rows of big targets (shares of the picture's width): the ends of a row must stay within a child's arm, so the cards are as wide as that allows */
-const WORLD_ROW = { minW: 0.14, maxW: 0.16, gap: 0.012 }, TILE_ROW = { minW: 0.1, maxW: 0.12, gap: 0.008 };
+const WORLD_ROW = { minW: 0.14, maxW: 0.16, gap: 0.012 }, TILE_ROW = { minW: 0.1, maxW: 0.12, gap: 0.008 }, TITLE_ROW = { minW: 0.17, maxW: 0.21, gap: 0.02 };
 const FADE = 0.2;                  /* seconds a step's things fade in or out (0113: --t-overlay) */
 const RISE_EVERY = 0.12;           /* seconds between the notes of the rising tone while a hand holds */
 const PARADE_SPEED = 0.028;        /* screen widths a second the parade floats */
@@ -119,9 +117,9 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   const root = h('div', 'cc');
   const still = reduced();
   let st = F.newFlow({ creation, full, demoed: SESSION }), clock = 0, gone = false, lock = 0, busy = false;
-  const reader = new BodyReader(), jumps = new JumpWatch(HOP), dwell = new Dwell(HOLD), meterDwell = new Dwell(METER_HOLD), comfort = new Comfort();
+  const reader = new BodyReader(), dwell = new Dwell(HOLD), meterDwell = new Dwell(METER_HOLD), comfort = new Comfort();
   let touch = [], layer = null, ui = {}, pops = [], lastHip = null, moving = 0, flying = [];
-  let nameShow = 0, nameGoal = 0, nameIxSeen = 0, toldLine = '', zone = comfort.z, holding = null, riseAt = 0, count = null, namedCards = new Set();
+  let toldLine = '', zone = comfort.z, holding = null, riseAt = 0, count = null, namedCards = new Set();
   let handsNow = [], lastMeterStop = null;
   let holdWorld = 0;                       /* (the clock until which the world is still drawn after the flow goes back to the start: the landing fades in over it) */
   const par = { ph: 0, goal: null, page: 0, pageT: 0 };
@@ -323,11 +321,17 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
       ui.meterQ = null;
     },
     name(){
-      ui.wheel = onPick(button('', 'ccwheel'), () => dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }));
-      ui.wheel.setAttribute('aria-label', 'Spin the names'); ui.wheel.setAttribute('data-t', 'wheel');
-      layer.appendChild(ui.wheel);
-      addTouch(ui.wheel, () => { sfx.whoosh?.(); dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }); });
-      nameShow = nameGoal = st.nameIx; nameIxSeen = st.nameIx;
+      /* three titles to pick from, each a card with one of the game's things over it */
+      const things = st.picks.things;
+      ui.titles = st.names.map((name, i) => {
+        const b = onPick(button('', 'cctitlecard'), () => dispatch({ t: 'title', ix: i }));
+        b.setAttribute('aria-label', name); b.setAttribute('data-t', 'title-' + i);
+        const lbl = b.querySelector('.lbl'); lbl.className = 'lbl cccardin';
+        const pic = h('span', 'cctitlepic'), word = h('b', 'cctitleword'); pic.innerHTML = iconHTML(things[i % things.length].id, 160); word.textContent = name;
+        lbl.append(pic, word);
+        layer.appendChild(b); addTouch(b, () => dispatch({ t: 'title', ix: i }));
+        return b;
+      });
     },
     play(){ ui.go = h('div', 'ccgo', ''); layer.appendChild(ui.go); }
   };
@@ -381,7 +385,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     else if (f.zone === 'groups') el = ui.groupsBtn;
     else if (f.zone === 'tray') el = ui.tray.querySelector(`[data-i="${f.item}"]`);
     else if (f.zone === 'meter') el = ui.mpill;
-    else if (f.zone === 'keep') el = ui.wheel;
+    else if (f.zone === 'title') el = ui.titles[f.item];
     else el = arms;                                        /* done */
     if (!el) return;
     lit = el; el.classList.add('sel'); el.setAttribute('data-zone', f.zone); el.setAttribute('data-item', String(f.item));
@@ -474,14 +478,9 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     } else if (step === 'rules'){
       layoutMeter(b, z, X, Y, sw, sh);
     } else if (step === 'name'){
-      const wb = wheelBox(z, sw, sh);
-      place(ui.wheel, wb.x - b.x, wb.y - b.y, wb.w, wb.h);
+      const row = rowOf(z, ui.titles.length, TITLE_ROW), band = cardsBand(z, 'cards', { maxBottom });
+      ui.titles.forEach((t, i) => place(t, X(row[i].x), Y(band.y), row[i].w * sw, band.h * sh));
     }
-  }
-  function wheelBox(z, sw, sh){
-    const w = sw * 0.62, hh = Math.max(sh * 0.26, Math.min(sh * 0.42, (z.floor - 0.182) * sh)), cx = clamp(z.x, 0.34, 0.66) * sw, mid = (z.top + z.bottom) / 2 * sh;
-    const y = clamp(mid - hh / 2, Math.max(TOP_LIMIT, 0.17) * sh, Math.max(0.17 * sh, z.floor * sh - hh));   /* (below the corner targets) */
-    return { x: cx - w / 2, y, w, h: hh };
   }
   function layoutParade(b, z, X, Y, sw, sh){
     const zoneH = (z.bottom - z.top) * sh, size = clamp(zoneH * 1.0, sw * 0.1, sw * 0.13);
@@ -561,7 +560,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     arms.classList.toggle('rising', body.armsProgress > 0 && lock <= 0);
 
     if (st.step !== 'play') layout(b, zone);
-    stepExtras(dt, b, zone, body, seen);
+    stepExtras(dt, b, zone, body);
     touching(dt, b, body);
 
     /* the pops fade, things fly to the tray, Cubo walks */
@@ -625,7 +624,7 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
   }
 
   /* what each step does with the body besides touching */
-  function stepExtras(dt, b, z, body, seen){
+  function stepExtras(dt, b, z, body){
     if (st.step === 'where'){
       /* the cards' pictures (each world once, the chosen one alive) */
       drawWorldCards();
@@ -655,14 +654,6 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
         if (d.fired){ holding = null; sfx.select(); pops.push({ x: hand.x, y: hand.y, t: 0 }); sfx.pop?.(); dispatch({ t: 'set' }); meterDwell.block(); }
       } else if (!hand){ lastMeterStop = null; meterDwell.step(dt, null); ui.mpill.style.setProperty('--dw', '0%'); }
     }
-    if (st.step === 'name'){
-      if (st.nameIx !== nameIxSeen){
-        const n = st.names.length; let d = (st.nameIx - nameIxSeen + n) % n; if (d > n / 2) d -= n;
-        nameGoal += d; nameIxSeen = st.nameIx;
-      }
-      nameShow = still ? nameGoal : nameShow + (nameGoal - nameShow) * Math.min(1, dt * 4.5);
-      if (lock <= 0 && jumped(jumps.step(dt, seen, seen.length), body.index)){ sfx.whoosh?.(); dispatch({ t: 'spin', by: 1 + Math.floor(Math.random() * 4) }); }
-    } else jumps.step(dt, seen, seen.length);
   }
 
   /* the parade floats along its lane, looping; a remote with a thing lit holds it still */
@@ -749,7 +740,6 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     assets.scene(c, W, H, st.picks.where, { t: clock, p: 0.3 });      /* (on the way back to the start the world is held while the landing fades in over it) */
     if (st.step === 'start') return;
     if (st.step === 'rules') drawRulesBackdrop(c, b, u);
-    if (st.step === 'name') drawNames(c, b, u);
     for (const p of pops) drawPop(c, b, u, p);
     drawCubo(c, b, u);
     if (holding) drawHold(c, b);
@@ -806,11 +796,11 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
       c.restore();
     }
   }
-  /* where the screen's own controls sit (the Back and Arms-up pills, the step dots, the question card, the meter, the name wheel, Cubo's bubble), as
+  /* where the screen's own controls sit (the Back and Arms-up pills, the step dots, the question card, the meter, Cubo's bubble), as
      rects in the same pixels the canvas draws in: the floating things keep out of them */
   function uiRects(){
     const out = [];
-    for (const el of [back, arms, steps, bubble, heading, ui.q, ui.mpill, ui.wheel]){
+    for (const el of [back, arms, steps, bubble, heading, ui.q, ui.mpill]){
       if (!el || !el.getBoundingClientRect || el.hidden) continue;
       const r = el.getBoundingClientRect();
       if (r && r.width > 0 && r.height > 0) out.push(r);
@@ -856,28 +846,6 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4 + 0.3; c.fillStyle = col(i % 2 ? 'touch.sunflower' : 'touch.bubblegum'); c.beginPath(); c.arc(p.x + Math.cos(a) * r * (0.8 + k * 1.8), p.y + Math.sin(a) * r * (0.8 + k * 1.8), u * 1.1 * (1 - k * 0.6), 0, 7); c.fill(); }
     c.restore();
   }
-  /* the wheel of names: the one you would keep is big in the middle (it sits where the hand can hold it) */
-  function drawNames(c, b, u){
-    const names = st.names; if (!names.length) return;
-    const wb = wheelBox(zone, VW(), VH()), cx = wb.x + wb.w / 2, cy = wb.y + wb.h / 2, row = wb.h / 4.4, ww = wb.w;
-    const at = Math.round(nameShow), off = nameShow - at, n = names.length;
-    c.save();
-    rrect(c, cx - ww / 2, cy - row * 2.2, ww, row * 4.4, u * 4); c.fillStyle = col('earth.snow'); c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1; c.clip();
-    for (let k = -2; k <= 2; k++){
-      const name = names[(((at + k) % n) + n) % n], y = cy + (k - off) * row, d = Math.abs(k - off);
-      const px = row * (d < 0.5 ? 0.74 : 0.5);
-      c.globalAlpha = Math.max(0, 1 - d * 0.42);
-      c.font = `700 ${px}px Fredoka, "Outfit", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      let size = px; while (c.measureText(name).width > ww * 0.92 && size > 10){ size -= 1; c.font = `700 ${size}px Fredoka, "Outfit", system-ui, sans-serif`; }
-      c.lineJoin = 'round'; c.lineWidth = size * (d < 0.5 ? 0.2 : 0.12); c.strokeStyle = col('shade.paper'); c.strokeText(name, cx, y);
-      c.fillStyle = d < 0.5 ? col('shade.ink') : col('shade.inkSoft'); c.fillText(name, cx, y);
-    }
-    c.restore();
-    /* the pointer: the one in the middle is the one kept */
-    c.save(); c.fillStyle = col('ui.go'); const ax = cx - ww / 2 - u * 1.2;
-    c.beginPath(); c.moveTo(ax - u * 5.5, cy - u * 4.6); c.lineTo(ax + u * 2.5, cy); c.lineTo(ax - u * 5.5, cy + u * 4.6); c.closePath(); c.fill(); c.restore();
-  }
-
   /* the little Cubos on the game cards (a card's Cubo moves while a hand is near it) */
   function tickCards(){
     if (st.step !== 'game' || !ui.cards) return;

@@ -5,15 +5,14 @@
      newFlow({ creation, full, demoed })   a new game (at start), or the game being changed (at where, with its own picks)
      reduce(state, event)            -> { state, fx }      (never changes the state it is given)
      LINES, lineFor(state)           what Cubo says on arriving at a step (once); DEMO_LINES what he says as he shows a gesture the first time
-     nameWheel(picks)                the goofy names the wheel spins through (all pass isGoodName)
 
    Two gestures do everything: reach-and-hold picks (a hand held on a target) and both arms up goes on ("arms"); the remote's OK is the same as either.
    Events (t): arms | ok | back | key (key: left right up down) | tick (dt) | world (ix) | job (id) | group (id) | ungroup | grab (id) | take (id)
-               meter (i: the stop the hand is at now, live) | set (the hand held still: the question is answered) | spin (by) | full (full) | saved-failed.
+               meter (i: the stop the hand is at now, live) | set (the hand held still: the question is answered) | title (ix: this one, and play) | full (full) | saved-failed.
    What is the group tiles (group null), then that group's parade (group set). Rules asks two questions in turn: q = 'speed', then 'many'.
    Effects (fx, in order): { say } Cubo says it | { demo: 'hold'|'arms' } Cubo shows the gesture (the first time only) | { cheer: job|'pick' } | { pop: id }
                { full } slots full | { msg } a short line on screen | { play: {...} } save and play | { exit } leave. */
-import { choices, clean, setAllJobs, defaultPicks, isGoodName, suggestNames, MAX_THINGS, pieceInfo } from './recipe.js';
+import { choices, clean, setAllJobs, defaultPicks, titlesFor, MAX_THINGS, pieceInfo } from './recipe.js';
 import { FULL_LINE } from './slots.js';
 
 export const STEPS = ['start', 'where', 'game', 'what', 'rules', 'name', 'play'];
@@ -32,7 +31,7 @@ export const LINES = {
   game: 'What kind of game?',
   speed: 'How fast? Raise your hand!',
   many: 'How many? Raise your hand!',
-  name: 'Jump to spin! Arms up to keep it!',
+  name: 'Here are three names! Hold the one you like!',
   play: "Here we go!",
   pick: "I'll pick!",
   none: 'Grab one first!'
@@ -46,13 +45,13 @@ export const lineFor = (state) => state.step === 'what' ? `What shall we ${VERB[
 /* What each step puts on the screen (the same look on every step, 0102): a big question line (TITLES), one plain line of hint (HINTS), and the chip's words.
    They are shorter than what Cubo says (LINES): the screen shows them, he says his. */
 export const TITLES = { where: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast?', many: 'How many?', name: 'Pick a name!' };
-export const HINTS = { where: 'Hold one to choose it', game: 'Hold one to pick it', tiles: 'Hold one to open it', parade: 'Hold a thing to pick it', speed: 'Raise a hand, then hold still', many: 'Raise a hand, then hold still', name: 'Jump to spin' };
+export const HINTS = { where: 'Hold one to choose it', game: 'Hold one to pick it', tiles: 'Hold one to open it', parade: 'Hold a thing to pick it', speed: 'Raise a hand, then hold still', many: 'Raise a hand, then hold still', name: 'Hold one to play it' };
 export const titleFor = (state) => state.step === 'what' ? `What shall we ${VERB[state.job] || 'play with'}?`
   : state.step === 'rules' ? TITLES[state.q || 'speed'] : (TITLES[state.step] || '');
 export const hintFor = (state) => state.step === 'what' ? (state.group ? HINTS.parade : HINTS.tiles)
   : state.step === 'rules' ? HINTS[state.q || 'speed'] : (HINTS[state.step] || '');
-/* the "Arms up" chip, one pattern on every step: "Arms up: " and the word of what comes next ("play!" on the last step). null: no chip on this step. */
-export const ARMS_NEXT = { where: 'Game', what: 'Rules', speed: 'How many', many: 'Name', name: 'play!' };
+/* the "Arms up" chip, one pattern on every step: "Arms up: " and the word of what comes next. null: no chip on this step (a card held goes on by itself). */
+export const ARMS_NEXT = { where: 'Game', what: 'Rules', speed: 'How many', many: 'Name' };
 export const armsChip = (state) => {
   const k = state.step === 'rules' ? (state.q === 'many' ? 'many' : 'speed') : state.step;
   return ARMS_NEXT[k] ? `Arms up: ${ARMS_NEXT[k]}` : null;
@@ -79,17 +78,6 @@ export function newFlow({ creation = null, full = false, demoed = {} } = {}){
   };
   if (creation && !flow.demoed.arms){ flow.demo = 'arms'; flow.demoed.arms = true; }
   return { ...flow, say: creation ? LINES.where : LINES.start };
-}
-
-/* the names the wheel turns through: the picks' own three first, then the same picks in each world and led by each thing, all good names */
-export function nameWheel(picks, own = null){
-  const p = clean({ ...picks, name: undefined }), out = [];
-  const add = (n) => { if (n && isGoodName(n) && !out.includes(n)) out.push(n); };
-  add(own);
-  suggestNames(p).forEach(add);
-  for (const w of WORLDS) suggestNames({ ...p, where: w }).forEach(add);
-  p.things.forEach((_, i) => suggestNames({ ...p, things: [...p.things.slice(i), ...p.things.slice(0, i)] }).forEach(add));
-  return out;
 }
 
 /* the things picked, as picks: the tray, each with the game's one job */
@@ -173,7 +161,8 @@ export function reduce(state, ev){
         else s = toName(s, fx);
         break;
       case 'name':
-        s = keepName(s, fx); break;
+        if (t === 'ok') return reduce(s, { t: 'title', ix: s.nameIx });
+        break;
     }
     return done();
   }
@@ -231,11 +220,9 @@ export function reduce(state, ev){
       else if (!s.manySet){ s = { ...s, manySet: true, touched: true }; fx.push({ cheer: 'pick' }); }
       break;
     }
-    case 'spin': {                       /* a jump, or the wheel held: the name wheel turns on */
-      if (s.step !== 'name') break;
-      s = { ...s, nameIx: wrap(s.nameIx + (ev.by || 1), s.names.length) };
+    case 'title':                        /* one of the three names: keep it, and play */
+      if (s.step === 'name' && s.names[ev.ix]) s = keepName({ ...s, nameIx: ev.ix }, fx);
       break;
-    }
     case 'key': s = keyed(s, ev.key, fx); break;
     case 'full': s = { ...s, full: !!ev.full && !s.editing }; break;      /* (the family's slots filled or freed while the start screen waits) */
   }
@@ -244,7 +231,7 @@ export function reduce(state, ev){
 
 /* where the remote is, as the screen must show it: { zone, item } (the one thing OK would act on, or the arrows move).
    where: the world (item = world) | game: a card | what: 'groups' tiles (group null) | in a group's parade: 'parade' (item = the thing), 'groups' (the
-   button back to the tiles), 'tray' (item = slot), 'done' | rules: 'meter' (item = 0 speed, 1 many) | name: 'keep'. Other steps: null. */
+   button back to the tiles), 'tray' (item = slot), 'done' | rules: 'meter' (item = 0 speed, 1 many) | name: a title. Other steps: null. */
 export function focusOf(s){
   switch (s.step){
     case 'where': return { zone: 'world', item: s.worldIx };
@@ -254,7 +241,7 @@ export function focusOf(s){
       if (s.zone === 'tray') return { zone: 'tray', item: s.trayIx };
       return { zone: s.zone, item: s.zone === 'parade' ? s.parIx : 0 };
     case 'rules': return { zone: 'meter', item: s.q === 'many' ? 1 : 0 };
-    case 'name': return { zone: 'keep', item: 0 };
+    case 'name': return { zone: 'title', item: s.nameIx };
   }
   return null;
 }
@@ -309,12 +296,10 @@ export function usualRules(s){
   return { ...s, picks: clean({ ...s.picks, ...usual }) };
 }
 function toName(s, fx){
-  const names = nameWheel(s.picks, s.startName);
-  return enter(s, 'name', fx, { names, nameIx: 0 });
+  return enter(s, 'name', fx, { names: titlesFor(s.picks, s.startName), nameIx: 0 });
 }
 function keepName(s, fx){
-  const name = s.names[s.nameIx] || nameWheel(s.picks)[0];
-  const picks = clean({ ...s.picks, name });
+  const name = s.names[s.nameIx], picks = clean({ ...s.picks, name });
   fx.push({ say: LINES.play }, { cheer: 'pick' }, { play: { id: s.editing, name, picks } });
   return { ...s, step: 'play', picks, say: LINES.play, quiet: 0 };
 }

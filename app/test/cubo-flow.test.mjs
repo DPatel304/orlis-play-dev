@@ -30,9 +30,9 @@ test('the steps run start, where, game, what, rules, name, play, and each one sa
   r = go(r.s, { t: 'meter', i: 0 }, 'set', 'arms');
   assert.equal(r.s.step, 'name'); assert.equal(r.s.picks.speed, 6); assert.equal(r.s.picks.many, 0);
   assert.deepEqual(says(r.fx), [F.LINES.name]);
-  assert.ok(r.s.names.length >= 6 && r.s.names.every(isGoodName), 'a wheel of good names');
+  assert.ok(r.s.names.length === 3 && r.s.names.every(isGoodName), 'three good names');
   const want = r.s.names[0];
-  r = go(r.s, 'arms'); assert.equal(r.s.step, 'play');
+  r = go(r.s, 'ok'); assert.equal(r.s.step, 'play');
   const play = r.fx.find(f => f.play).play;
   assert.equal(play.name, want); assert.equal(play.picks.name, want); assert.equal(play.id, null);
   assert.ok(build(play.picks), 'the picks build a game');
@@ -53,14 +53,12 @@ test('Cubo shows each gesture the first time it is needed, once: arms up at Wher
   assert.equal(F.newFlow({ demoed: { arms: true }, creation: { id: 'c', name: 'N', picks: { things: [{ id: 'apple', job: 'collect' }] } } }).demo, null);
 });
 
-test('a jump spins the name wheel on; arms up keeps the one it stopped at', () => {
-  let { s } = go(toRules('collect', 'food', 'apple').s, 'arms', 'arms');
-  assert.equal(s.step, 'name');
-  const first = s.names[0];
-  let r = go(s, { t: 'spin', by: 3 }); assert.equal(r.s.nameIx, 3);
-  r = go(r.s, { t: 'spin', by: s.names.length }); assert.equal(r.s.nameIx, 3, 'it wraps right round');
-  r = go(s, { t: 'spin', by: 2 }, 'arms');
-  assert.equal(r.fx.find(f => f.play).play.name, s.names[2]); assert.notEqual(s.names[2], first);
+test('three titles: holding one keeps it and plays; arms up does not choose for them', () => {
+  const { s } = go(toRules('collect', 'food', 'apple').s, 'arms', 'arms');
+  assert.equal(s.step, 'name'); assert.equal(s.names.length, 3); assert.equal(new Set(s.names).size, 3);
+  assert.equal(go(s, 'arms').s.step, 'name'); assert.equal(go(s, { t: 'title', ix: 3 }).s.step, 'name', 'there is no fourth');
+  const r = go(s, { t: 'title', ix: 2 });
+  assert.equal(r.s.step, 'play'); assert.equal(r.fx.find(f => f.play).play.name, s.names[2]);
 });
 
 test('slots full: Cubo says so and nothing starts, by arms or by the remote', () => {
@@ -127,8 +125,8 @@ test('Back goes a step back at a time, out of a group first, from "How many?" to
   q = go(q, 'back').s; assert.equal(q.step, 'rules'); assert.equal(q.q, 'speed');
   q = go(q, 'back').s; assert.equal(q.step, 'what'); assert.equal(q.group, null);
   const named = go(s, 'arms', 'arms', 'arms').s; assert.equal(named.step, 'name');
-  assert.equal(go(named, 'back').s.step, 'rules'); assert.equal(go(go(named, 'arms').s, 'back').s.step, 'name');
-  assert.equal(go(go(named, 'arms').s, { t: 'saved-failed' }).s.step, 'name', 'a play that did not save goes back to the name');
+  assert.equal(go(named, 'back').s.step, 'rules'); assert.equal(go(go(named, 'ok').s, 'back').s.step, 'name');
+  assert.equal(go(go(named, 'ok').s, { t: 'saved-failed' }).s.step, 'name', 'a play that did not save goes back to the name');
 });
 
 test('Change it: opens at Where on the game’s own picks, keeps its things, job and name, and saves back into the same slot', () => {
@@ -138,8 +136,8 @@ test('Change it: opens at Where on the game’s own picks, keeps its things, job
   let r = go(s, { t: 'world', ix: 1 }, 'arms'); assert.equal(r.s.picks.where, F.WORLDS[1]);
   r = go(r.s, { t: 'job', id: 'dodge' }, 'arms'); assert.equal(r.s.step, 'rules', 'the picks were kept: straight on from What');
   assert.equal(r.s.picks.speed, 5);
-  r = go(r.s, 'arms', 'arms'); assert.equal(r.s.names[0], 'Super Bee Dodge Party', 'its own name is first on the wheel');
-  r = go(r.s, 'arms'); assert.equal(r.fx.find(f => f.play).play.id, 'c9');
+  r = go(r.s, 'arms', 'arms'); assert.equal(r.s.names[0], 'Super Bee Dodge Party', 'its own name is the first of the three'); assert.equal(r.s.names.length, 3);
+  r = go(r.s, 'ok'); assert.equal(r.fx.find(f => f.play).play.id, 'c9');
   assert.ok(go(s, 'back').fx.some(f => f.exit), 'Back from Where, in a game being changed, leaves');
 });
 
@@ -196,8 +194,3 @@ test('there is one lit thing on every step the remote can reach', () => {
   s = go(s, 'ok', 'ok').s; must(s);
 });
 
-test('the wheel of names is the same for the same game, and every name passes isGoodName', () => {
-  const picks = { things: [{ id: 'apple', job: 'collect' }, { id: 'bee', job: 'collect' }], where: 'night' };
-  const a = F.nameWheel(picks), b = F.nameWheel(picks);
-  assert.deepEqual(a, b); assert.ok(a.length >= 8); assert.equal(new Set(a).size, a.length); assert.ok(a.every(isGoodName));
-});
