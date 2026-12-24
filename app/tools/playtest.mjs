@@ -507,6 +507,9 @@ PROBES['tumble-town'] = (ctx) => {
   };
 };
 
+/* Robot Rope: the share of ropes jumped, the longest run of turns nobody was caught in, stars per seat */
+PROBES['robot-rope'] = (ctx) => ({ frame(){}, finish(){ const g = ctx.inst; return { tries: g.tries, cleared: g.cleared, clearShare: r2(g.cleared / Math.max(1, g.tries)), bestRun: g.best, perSeat: g.score.map((x, i) => g.seen[i] ? x : null), team: g.teamTotal() }; } });
+
 /* Choo Choo Crew: the share of bridges and bells each child met that won a star, the stars from rolling, how hard they rolled, stars per seat */
 PROBES['move-train'] = (ctx) => {
   let power = 0, frames = 0;

@@ -1473,6 +1473,19 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Robot Rope: hop as the rope comes down, a child less exactly; now and then one is missed, or hopped far too soon */
+  'robot-rope': {
+    act(ctx, p, now){
+      const g = ctx.inst, left = g.untilRope(), m = p.mem; p.state = 'on';
+      /* the arms straight, a little out from the sides, and flung out in a jump (each goal is past the arm's reach, so the elbow never folds: the Cubos draw every bend bigger, armsBigger) */
+      const out = now < m.rrUp ? 1.2 : 0.15, far = p.armLen * p.k * 1.3;
+      for (const [hand, sh, way] of [[p.L, p.J.lSh, -1], [p.R, p.J.rSh, 1]]) hand.goal(sh.x + way * Math.sin(out) * far / A, sh.y + Math.cos(out) * far, now);
+      if (left == null) return;
+      if (m.rrBeat !== g.next){ m.rrBeat = g.next; m.rrAt = p.rng() < (p.isChild ? 0.12 : 0.04) ? (p.rng() < 0.5 ? -9 : 1.2) : 0.3 + (p.rng() - 0.5) * (p.isChild ? 0.5 : 0.25); }      /* (they know the beat: they set off a reaction early) */
+      if (left < p.delay + m.rrAt){ m.rrAt = -9; m.rrUp = now + 0.7; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
+    }
+  },
+
   /* ------------------------------------------------------------ Choo Choo Crew: roll the arms, duck as a low bridge reaches their carriage, both arms up for a bell. A child looks less far ahead, and misses one now and then */
   'move-train': {
     act(ctx, p, now, dt){
