@@ -255,3 +255,5 @@ Date: YYYY-MM-DD
 | 0235 | Tiny Dash's obstacles are bright toys in a mix of colours, never one colour (amends 0234) | Accepted |
 | 0236 | One Cubo everywhere: the cube kid (Dance Like Cubo, Toy Works) is the same drawing as Home's Cubo, arms and legs too; Ninja Course's has the painted light | Accepted |
 | 0237 | The intro's doors open only once Home's land is painted | Accepted |
+| 0238 | Every made game goes to Discover once automatic checks pass and two moderators approve (at first the owner alone); only Orlis pieces everywhere (amends 0056, 0099; not built, after the beta) | Accepted |
+| 0239 | Four limits for made games (no free arranging, no typed words, protected characters, physical safety); spooky games are allowed with a label (amends 0013; not built) | Accepted |
