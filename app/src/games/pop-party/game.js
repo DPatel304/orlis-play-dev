@@ -22,7 +22,7 @@ export const OPENING = 12;
 /* The song's first section (14 s; 0079 says the warm-up is about 15) is just balloons: nothing but reaching. */
 export const WARM = at(1);
 /* How many balloons, against the first version: the sky holds this many times as many at every moment, and refills that much faster when they
-   are popped. (1.5 from 2026-12-08, for the pacing; the owner, 2026-12-24: "increase number of balloons by 2x", 0246. More players get more: PER_PLAYER.) */
+   are popped. (1.5 from 2026-12-08, for the pacing; the owner, 2026-12-24: "increase number of balloons by 2x", 0247. More players get more: PER_PLAYER.) */
 export const MORE = 3;
 /* ...and the shared sky holds this much more for each player after the first, and refills that much quicker too. It was a quarter (the
    owner, 2026-12-08); the playtest of 2026-12-16 found four players' eight hands emptied that sky (players waited 9-12 s for a point, against
@@ -96,7 +96,7 @@ export const NEAR = 0.9, NEAR_X = 0.3;
 /* lanes: a new balloon keeps clear (its width and the other's, plus LANE_PAD screen widths) of every balloon still below LANE_Y (screen heights
    from the top: coming up, or hovering in reach), trying LANE_TRIES places */
 const LANE_Y = 0.25, LANE_PAD = 0.03, LANE_TRIES = 8;
-/* two balloons closer than this share of their two sizes (centre to centre) bump apart, this briskly (a crowded sky needs quick elbows, 0246) */
+/* two balloons closer than this share of their two sizes (centre to centre) bump apart, this briskly (a crowded sky needs quick elbows, 0247) */
 const BUMP = 0.9, PUSH = 14;
 /* ...and how strongly they come up by whoever is behind (0: not at all; 1: a player with none gets twice the share of one on the average) */
 export const FAIR = 6;

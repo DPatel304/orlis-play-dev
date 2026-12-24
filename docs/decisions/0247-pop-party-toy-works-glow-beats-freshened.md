@@ -1,4 +1,4 @@
-# 0246: Fresher Pop Party, Toy Works and Glow Beats: twice the balloons, dancing toys, bigger pads
+# 0247: Fresher Pop Party, Toy Works and Glow Beats: twice the balloons, dancing toys, bigger pads
 Status: Accepted (owner, 2026-12-24)
 Date: 2026-12-24
 Follows: [0234](0234-seven-freshen-ups.md) and [0244](0244-calm-games-freshened.md) (the first two sets of freshen-ups)

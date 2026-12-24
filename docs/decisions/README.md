@@ -263,4 +263,5 @@ Date: YYYY-MM-DD
 | 0243 | One family Cubo level opens more of Create, raised by real play time (never shown); a guided first game; bonus pieces; the week's Family challenge as a boost (amends 0056, 0099, 0106; built as 0245) | Accepted |
 | 0244 | Sleepy Bear, Save the Harvest and Garden Grow: big cave, bear, tree, fruit, raven, flowers and rain; the bear wakes at the end and dances (follows 0234) | Accepted |
 | 0245 | Cubo's levels as built: five steps in one table, Extras inside Game, the present after a round, the grown-up switch in Settings (follows 0243) | Accepted |
-| 0246 | Pop Party has twice the balloons and giant animals; Toy Works has a mint belt, giant toys and a toy dance at the end; Glow Beats has bigger pads, giant mushrooms and a bigger planet (follows 0234, 0244) | Accepted |
+| 0246 | The week's Family challenge is back in Home's wide spot, in place of the week's stats and minutes (amends 0245, 0106) | Accepted |
+| 0247 | Pop Party has twice the balloons and giant animals; Toy Works has a mint belt, giant toys and a toy dance at the end; Glow Beats has bigger pads, giant mushrooms and a bigger planet (follows 0234, 0244) | Accepted |

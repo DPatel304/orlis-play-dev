@@ -3,7 +3,7 @@
    far legs first, the face last - and that is also the order the parts pop
    in when one is caught.
 
-   Each is about as tall as half the screen or more, its feet on the grass (the owner, 2026-12-24: giant animals, 0246).
+   Each is about as tall as half the screen or more, its feet on the grass (the owner, 2026-12-24: giant animals, 0247).
    Units are fractions of the animal's size, facing right, with the origin at
    the middle of its body; `dir` mirrors them for walking left. */
 
