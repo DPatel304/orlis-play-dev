@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-24 (0102-0237).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-24 (0102-0244).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -115,6 +115,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Lost Alien Ship (LABS) has no clock: an escape-room team game whose rooms (wires, fuel, antenna, blast off) open when solved; hints after 3 s, help after a few more, so nothing gets stuck; it ends after the lift-off. Every other game stays a 90 s round. ([0122](0122-lost-alien-ship-has-no-clock.md), an exception to [0115](0115-every-round-is-90-seconds.md))
 - Big Swing (LABS) has no clock: three swings a turn, three turns each, round the children; the longest hit in metres wins; a ball not hit is a swing used, nobody is out; the camera looks down over the diamond and follows each hit to where it lands. ([0129](0129-big-swing-turns-of-three-swings-and-no-clock.md), an exception to [0115](0115-every-round-is-90-seconds.md))
 - In Tumble Town everybody winds the catapult together and then takes turns to steer a throw; the town stands close behind it. Rapid Riders has big treasures, toys and rocks on a faster river with wide banks; Tiny Dash has bright toy balls to jump, giant toys round the room, faster running and no hand dots ([0234](0234-seven-freshen-ups.md)); what is jumped or ducked there wears a mix of toy colours, never one a runner could wear ([0235](0235-tiny-dash-obstacles-are-a-mix-of-toy-colours.md)).
+- Sleepy Bear's cave sits in one big hill in the night land's own colours, and in the last 8 seconds the bear wakes, comes out and dances with the children; Save the Harvest's tree nearly fills the screen, with big fruit and a big raven; Garden Grow has big flowers from the start, big rain drops and no hand dots ([0244](0244-calm-games-freshened.md))
 - Shorter waits between turns: Big Swing with three or four batting has turns of two balls (still three turns), shorter pauses, and only the batter on the screen ([0207](0207-big-swing-only-the-batter.md)); Tumble Town with two or more has quicker walks, a sooner hand-over, and every child's jump rumbles the town in the crash. ([0142](0142-shorter-turn-waits.md), amends [0129](0129-big-swing-turns-of-three-swings-and-no-clock.md))
 
 ## Players, seats and phones

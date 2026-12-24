@@ -59,7 +59,7 @@ const SLOTS = {
   pear: [[-205, -45], [-80, -110], [50, -80], [175, -10]],
   berry: [[-250, 205], [-140, 215], [130, 213], [235, 200]]
 };
-/* how big it hangs and flies (the owner, 2026-12-24: much bigger fruit, 0242) */
+/* how big it hangs and flies (the owner, 2026-12-24: much bigger fruit, 0244) */
 const SIZE = { apple: 88, pear: 88, berry: 78 };
 const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
