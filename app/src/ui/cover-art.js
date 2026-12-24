@@ -276,6 +276,20 @@ export const ART = {
     c.fillStyle = color('earth.snow'); c.strokeStyle = color('shade.ink'); c.lineWidth = H * 0.014; c.beginPath(); c.roundRect(at(-0.14), H * 0.05, H * 0.28, H * 0.28, H * 0.05); c.fill(); c.stroke();
     drawPic(c, 'star', at(0), H * 0.19, H * 0.21);
   },
+  /* Puff Up: a Cubo lifted off the ground by a big balloon, another pumping up theirs beside it (kit pieces and the painted pump) */
+  'puff-up': (c, W, H) => {
+    drawTheme(c, W, H, 'autumn', { t: 0 });
+    const line = (w, col, path) => { c.strokeStyle = color(col); c.lineWidth = w * H; c.lineCap = 'round'; c.beginPath(); path(); c.stroke(); };
+    const balloon = (x, y, r, look) => { c.save(); c.translate(x, y * H); drawLook(c, r * H, look, 0); c.restore(); };
+    const cx = W / 2, x2 = cx + H * 0.27, px = cx + H * 0.43;
+    line(0.008, 'earth.snow', () => { c.moveTo(cx - H * 0.12, H * 0.5); c.lineTo(cx - H * 0.12, H * 0.66); });
+    balloon(cx - H * 0.12, 0.29, 0.23, { c: 1, p: 'dots' });
+    charBody(c, cx - H * 0.12, H * 0.84, H * 0.29, GENERIC_LOOK(0), 0, 'cheer');
+    line(0.012, 'shade.ink', () => { c.moveTo(px, H * 0.92); c.bezierCurveTo(px + H * 0.14, H * 0.9, px, H * 0.68, x2, H * 0.63); });
+    balloon(x2, 0.51, 0.1, { c: 3, p: 'stars' });
+    drawPic(c, 'pump-handle', px, H * 0.86, H * 0.24); drawRecoloured(c, 'pump', PLAYER_COLORS[3], px, H * 0.83, H * 0.24);
+    charBody(c, x2, H * 0.95, H * 0.27, GENERIC_LOOK(3), 1, 'squat');
+  },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {
     if (!drawTheme(c, W, H, 'blossom', { t: 0, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
@@ -416,7 +430,7 @@ const CLOSE = {
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
   'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'robot-rope': [0.05, 0.1, 0.9], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
-  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9], 'ice-hop': [0.04, 0.02, 0.92]
+  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9], 'puff-up': [0.05, 0.02, 0.95], 'ice-hop': [0.04, 0.02, 0.92]
 };
 export const closeOf = (id) => (ART[id] && CLOSE[id]) || null;
 /* a pop-out pose given on the whole cover, moved to where that spot is on the close-up (x, y as fractions of the tile, scale grown with the art) */

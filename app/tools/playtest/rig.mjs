@@ -1487,6 +1487,13 @@ export const BRAINS = {
   },
 
   /* ------------------------------------------------------------ Choo Choo Crew: roll the arms, duck as a low bridge reaches their carriage, both arms up for a bell. A child looks less far ahead, and misses one now and then */
+  /* ------------------------------------------------------------ Puff Up: down and up again at a child's own pace, a breather while their balloon flies */
+  'puff-up': {
+    act(ctx, p, now, dt){
+      const k = ctx.inst.kids[p.slot >= 0 ? p.slot : p.idx]; p.mem.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';
+      if (!k || k.fly < 0) doMove(p, 'squat', now, dt); else p.releaseHands(now);
+    }
+  },
   'move-train': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, ask = g.asks(seat, p.delay + (p.isChild ? 0.35 : 0.5)); m.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';

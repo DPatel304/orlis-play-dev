@@ -41,6 +41,7 @@ export const SOURCES = {
   'sandcastle-guard': () => import('./sandcastle-guard/game.js'),
   'ice-hop': () => import('./ice-hop/game.js'),
   'robot-rope': () => import('./robot-rope/game.js'),
+  'puff-up': () => import('./puff-up/game.js'),
   'cubo-board': () => import('./cubo-board/game.js'),
   'cubo-board-3d': () => import('./cubo-board/game3d.js')
 };
@@ -78,7 +79,8 @@ export const GAMES = [
    in 2.5D and in 3D, to compare (V switches while playing); test games until the owner has played them, 2026-12-14) */
 /* (Ice Hop, step to the ice with the called picture before the rest sinks (docs/ice-hop/README.md); a test game until the owner has played it, 2026-12-24) */
 /* (Robot Rope, a team jump-rope game (docs/robot-rope/README.md): two robots turn one long rope and everybody jumps it together; the owner's pick, 2026-12-24; a test game until the owner has played it) */
-export const LABS = ['phone-cam', 'robot-rope', 'ice-hop'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222). game ids, as in GAMES: new test games join here until the owner promotes them. Phone camera (lag test), 2026-12-20: is a phone a good wireless camera?) */
+/* (Puff Up, a balloon pumping race (docs/puff-up/README.md): squat to pump, a full balloon lifts its Cubo; a test game until the owner has played it, 2026-12-24) */
+export const LABS = ['phone-cam', 'robot-rope', 'puff-up', 'ice-hop'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222). game ids, as in GAMES: new test games join here until the owner promotes them. Phone camera (lag test), 2026-12-20: is a phone a good wireless camera?) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
