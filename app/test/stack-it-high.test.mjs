@@ -5,6 +5,7 @@ import stackItHigh, { ROUND, GRAB_SECS, STARTERS, drawBlock, CHEERS, VIEW_TOP } 
 import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, TIP_SECS } from '../src/games/stack-it-high/blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
+import { CubeKid } from '../kit/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, A = W / H;
 /* n players, standing at x = 0.25 and 0.75 (or in the middle when alone), hands out of the way down at their sides */
@@ -240,14 +241,21 @@ test('the round starts with three blocks on the grass, each free to lift, and no
   run(g, 5); assert.equal(g.peak, 0); assert.equal(g.yard.tip, null);
 });
 
+/* (dice of its own, the same every run: how many blocks find room on the grass is luck, four to seven, and about one run in thirty stopped at four) */
 test('no block ever disappears, however long the round and however many there are', () => {
-  const g = start(4), ever = new Set();
-  g.spawnT = 0;
-  for (let t = 0; t < 240; t += DT){
-    g.step(DT, W, H);
-    for (const b of g.blocks){ b.used = true; ever.add(b); }      /* (somebody is playing with them, so more keep coming) */
-  }
-  assert.ok(ever.size >= 5, `blocks came: ${ever.size}`); assert.equal(g.blocks.length, ever.size, 'and all of them are still there');
+  const dice = Math.random;
+  try {
+    for (const seed of [1, 2, 3]){
+      Math.random = CubeKid.seededRandom(seed * 7919);
+      const g = start(4), ever = new Set();
+      g.spawnT = 0;
+      for (let t = 0; t < 240; t += DT){
+        g.step(DT, W, H);
+        for (const b of g.blocks){ b.used = true; ever.add(b); }      /* (somebody is playing with them, so more keep coming) */
+      }
+      assert.ok(ever.size >= 5, `blocks came: ${ever.size}`); assert.equal(g.blocks.length, ever.size, 'and all of them are still there');
+    }
+  } finally { Math.random = dice; }
 });
 
 test('new blocks come down slowly from the top, one at a time, never too many, and low enough for a child to reach', () => {

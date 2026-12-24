@@ -101,12 +101,6 @@ export function lights(c, H, pod, n, { still = false, gold = false } = {}){
   const fl = sprite(`mirror-me-floor:${pod.w}:${odd}:${gold}`, (rx + m) * 2, (ry + m) * 2, g => paintFloor(g, rx, ry, m, odd, gold));
   if (fl) c.drawImage(fl, x - rx - m, y - ry - m);
 }
-/* the two robots who watch from behind the stage when more than one child plays, bobbing to the music */
-export function robots(c, W, H, lanes, n, still){
-  if (lanes < 2) return;
-  const h = H * 0.148, foot = H * 0.585, up = still ? 0 : pulseOf(n - Math.floor(n)) * h * 0.08;
-  for (const s of [-1, 1]) drawPic(c, 'friendly-robot', W * (0.5 + s * (lanes === 2 ? 0.37 : 0.24)), foot - h / 2 - up, h, { flip: s > 0, rot: still ? 0 : Math.sin(n * Math.PI / 2) * 0.06 * s });
-}
 /* the string of coloured bulbs; share: how many are lit (0..1: the time left to copy) */
 const BULBS = 20, BULB_COLS = ['toy.yellow', 'toy.pink', 'toy.orange', 'toy.green', 'toy.purple'], WIRE = (W, H, k) => [W * (0.08 + 0.84 * k), H * (0.125 - 0.015 * k + Math.sin(k * Math.PI) * 0.03)];
 export function bulbs(c, W, H, share = 1){
@@ -140,16 +134,9 @@ export function pool(c, m, col){
   if (cv) c.drawImage(cv, m.x - r, m.foot + m.torso * 0.08 - r * 0.17, r * 2, r * 0.34); else shade(c, m.x, m.foot, m.torso);
 }
 
-/* a child on the ground at place m: angles to draw with, the player's colour; o: { squash (0..1: the funhouse squash after a miss), wobble (0..1: wavy all over), t } */
-export function child(c, m, ang, col, o = {}){
-  c.save();
-  let sx = 1, sy = 1;
-  if (o.squash > 0){ const q = Math.sin(o.squash * Math.PI); sx = 1 + 0.45 * q; sy = 1 - 0.34 * q; }
-  if (o.wobble > 0){ const q = Math.sin((o.t || 0) * 5 + m.x) * o.wobble; sx *= 1 + q * 0.2; sy *= 1 - q * 0.16; }
-  if (sx !== 1 || sy !== 1){ c.translate(m.x, m.foot); c.scale(sx, sy); if (o.wobble > 0) c.transform(1, 0, Math.sin((o.t || 0) * 3.3) * 0.12 * o.wobble, 1, 0, 0); c.translate(-m.x, -m.foot); }
-  drawKid(c, kidBody(ang, m.torso, m.x, m.foot), col);
-  c.restore();
-}
+/* a child on the ground at place m, exactly as the camera sees them: nothing in the game ever moves their figure (the owner, 2026-12-24: "they should always follow
+   the human player. The one on stage is the only one dancing") */
+export const child = (c, m, ang, col) => drawKid(c, kidBody(ang, m.torso, m.x, m.foot), col);
 export { shade };
 
 /* ------------------------------------------------------------------------------------------------------------------ the cut-out and the ghost */

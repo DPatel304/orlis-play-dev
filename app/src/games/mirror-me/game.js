@@ -1,7 +1,7 @@
 /* Dance Like Cubo: a dancing game under the lights on Glow Beats' night planet (the owner, 2026-12-23: "Cubo on stage doing some dancing and then strikes a pose that everyone needs to
    copy"). Cubo dances on his stage and the children dance along; the music stops, he freezes in a pose, and everyone copies it at once where they stand. His outline
    round each child glows gold as they match it, and the bulbs on the string go out as the time runs down. A good copy pops a star and the closest wears the
-   crown. A miss is a wobbly funhouse squash with a honk and dizzy stars: funny, never a telling-off, nothing lost. The finale is a new pose every three seconds with
+   crown. A miss is a honk and dizzy stars: funny, never a telling-off, nothing lost. The finale is a new pose every three seconds with
    the music on, then everyone dances.
 
    Whole body, camera only, no hand dots (noHands, 0110/0116): each child is the kit's chunky cube kid in their colour, posed by the camera. Only the DIRECTIONS
@@ -11,12 +11,12 @@
    120 bpm: the dance is on its beat, and it is held silent while everyone copies. */
 import { color, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
 const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
-import { ROUND, SETTLE, HOLD, SURPRISES, TRICK, TOPPLE, LEAP, planRound, timeline, cuboPose, fullPose, matchPose, danceAt } from './round.js';
-import { layout, backdrop, lights, robots, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
+import { ROUND, SETTLE, HOLD, SURPRISES, TRICK, TOPPLE, LEAP, WOBBLE, planRound, timeline, cuboPose, fullPose, matchPose, danceAt } from './round.js';
+import { layout, backdrop, lights, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
 
-/* the feel: how long the funhouse squash, the dizzy stars and the crown last after a pose is judged (s); how long a child the camera loses keeps their place;
+/* the feel: how long the dizzy stars and the crown last after a pose is judged (s); how long a child the camera loses keeps their place;
    how fast the arms must move to be dancing along (degrees a second) */
-export const SQUASH = 1.0, DIZZY = 1.1, CROWN = 1.6, LANE_GRACE = 2, GROOVE = 60;
+export const DIZZY = 1.1, CROWN = 1.6, LANE_GRACE = 2, GROOVE = 60;
 const SONG = songFor('mirror-me'), PARTY = 87, TRICK_POSE = 'superhero';
 
 export default {
@@ -37,14 +37,14 @@ class MirrorMe {
     this.live = each(null);
     this.held = each(0);           /* how long they have been in the pose (s) */
     this.glow = each(0); this.groove = each(0);
-    this.squash = each(0); this.dizzy = each(0); this.crownT = each(0); this.notesT = each(0);
+    this.dizzy = each(0); this.crownT = each(0); this.notesT = each(0);
     this.laneOf = each(-1); this.seenAt = each(-99); this.lastX = each(0).map((_, i) => (i + 0.5) / MAX_PLAYERS);
     this.lanes = 1;
     this.t = 0; this.over = false; this.W = 1920; this.H = 1080;
     this.plan = planRound(o.rnd); this.si = -1; this.cur = null;
     this.target = null; this.cut = null; this.ghosts = new Map();
     this.surprises = SURPRISES.map(s => ({ ...s, done: false }));
-    this.trickT = this.toppleT = this.leapT = 0;
+    this.trickT = this.toppleT = this.leapT = this.wobbleT = 0;
     this.j = new Juice();
   }
 
@@ -72,10 +72,9 @@ class MirrorMe {
     for (let i = 0; i < MAX_PLAYERS; i++){
       const m = this.live[i], want = m && m.overall != null ? Math.max(0, Math.min(1, (m.overall - 40) / 40)) : 0;
       this.glow[i] += (want - this.glow[i]) * Math.min(1, dt * 8);
-      this.squash[i] = Math.max(0, this.squash[i] - dt / SQUASH);
       for (const k of ['dizzy', 'crownT', 'notesT']) this[k][i] = Math.max(0, this[k][i] - dt);
     }
-    for (const k of ['trickT', 'toppleT', 'leapT']) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['trickT', 'toppleT', 'leapT', 'wobbleT']) this[k] = Math.max(0, this[k] - dt);
     if (this.t >= ROUND && !this.over){ this.over = true; music.hold(false); }
   }
   /* the How to play and Ready, Set: nothing moves but the pop-ups */
@@ -114,7 +113,7 @@ class MirrorMe {
     this.target = cuboPose(st.pose); this.ghosts.clear(); this.best.fill(null); this.live.fill(null); this.held.fill(0); this.notesT.fill(0);
     const { cutTorso } = layout(this.W, this.H, this.lanes);
     this.cut = bakeCutout(this.target, cutTorso, color('fav.sky'), st.golden ? 'ui.gold' : 'earth.snow'); this.cutTorso = cutTorso;
-    this.trickT = this.toppleT = this.leapT = 0;
+    this.trickT = this.toppleT = this.leapT = this.wobbleT = 0;
     if (!st.finale) music.hold(true);
     sfx.pop?.(0.7);
   }
@@ -125,7 +124,7 @@ class MirrorMe {
     for (const i of here){
       const m = this.best[i], at = L.places[this.laneOf[i]]; this.live[i] = null;
       if (!m || m.overall == null) continue;
-      if (!m.fit){ this.squash[i] = 1; this.dizzy[i] = DIZZY; this.notesT[i] = 1; continue; }
+      if (!m.fit){ this.dizzy[i] = DIZZY; this.notesT[i] = 1; continue; }
       const pts = st.golden ? 2 : 1;
       this.score[i] += pts;
       this.j.score(at.x, at.top - 10 * L.u, pts, { color: PLAYER_COLORS[i], level: m.perfect || st.golden ? 2 : 1 });
@@ -141,6 +140,7 @@ class MirrorMe {
     if (kind === 'trick'){ this.trickT = TRICK; sfx.pop?.(0.7); }
     if (kind === 'topple'){ this.toppleT = TOPPLE; sfx.honk?.(); }
     if (kind === 'leap') this.leapT = LEAP;
+    if (kind === 'wobbly'){ this.wobbleT = WOBBLE; sfx.honk?.(); }
     if (kind === 'celebrate') sfx.twinkle?.();
   }
 
@@ -149,7 +149,6 @@ class MirrorMe {
     const L = layout(W, H, this.lanes), { u, pod } = L, st = this.cur, t = this.t, frozen = this.frozen;
     const { n } = beatAt(t, SONG), still = frozen && !st.finale, golden = !!st && st.golden;
     backdrop(c, W, H, pod);
-    robots(c, W, H, this.lanes, n, still);
     lights(c, H, pod, n, { still, gold: golden });
     bulbs(c, W, H, frozen ? Math.max(0, (st.judge - t) / (st.judge - st.snap)) : 1);
     spotlight(c, pod.x, pod.y, L.cutTorso * 1.7, u, still ? 0 : Math.sin(n * Math.PI / 4) * pod.w * 0.22);
@@ -159,7 +158,7 @@ class MirrorMe {
       const m = L.places[this.laneOf[i]], b = this.bodies[i]; if (!m) continue;
       pool(c, m, PLAYER_COLORS[i]);
       if (frozen) drawGhost(c, this._ghost(m.torso), m, this.glow[i]);
-      if (b && !fxState.hidePlayers) child(c, m, b.draw, PLAYER_COLORS[i], { squash: this.squash[i], wobble: st && st.wobbly && frozen ? Math.min(1, (t - st.snap) * 3) : 0, t });
+      if (b && !fxState.hidePlayers) child(c, m, b.draw, PLAYER_COLORS[i]);
       if (this.dizzy[i] > 0) dizzy(c, m.x, m.top, m.torso * 0.8, t, this.dizzy[i] / DIZZY);
       if (this.notesT[i] > 0) notes(c, m.x + m.torso * 1.1, m.top + 30 * u, 44 * u, this.notesT[i]);
       if (this.crownT[i] > 0){ const k = Math.min(1, (CROWN - this.crownT[i]) * 5); crown(c, m.x, m.top - 10 * u - (1 - k) * 40 * u, 46 * u, u); }
@@ -167,7 +166,7 @@ class MirrorMe {
     if (shook) c.restore();
     this.j.draw(c, H);
   }
-  /* Cubo on his stage: frozen in the pose (a white edge round him, gold when it is worth two), or dancing, with his leap, his trick freeze and his tumble */
+  /* Cubo on his stage: frozen in the pose (a white edge round him, gold when it is worth two), or dancing, with his leap, his jelly wobble, his trick freeze and his tumble */
   _cubo(c, { pod, cutTorso: T, u }, n){
     const st = this.cur, t = this.t, blue = color('fav.sky');
     shade(c, pod.x, pod.y, T);
@@ -179,6 +178,7 @@ class MirrorMe {
     const party = t >= PARTY, up = this.leapT > 0 ? Math.sin(this.leapT / LEAP * Math.PI) : 0, down = this.toppleT > 0 ? Math.min(1, (TOPPLE - this.toppleT) * 3, this.toppleT * 3) : 0;
     const ang = !st ? fullPose(STAND) : this.trickT > 0 ? fullPose(cuboPose(TRICK_POSE)) : up ? fullPose(cuboPose('star')) : danceAt(party ? 'pump' : st.dance, n);
     c.save(); c.translate(pod.x, pod.y - up * T * 0.7); c.rotate(down * 1.35);
+    if (this.wobbleT > 0){ const q = Math.sin(t * 9) * Math.sin(this.wobbleT / WOBBLE * Math.PI); c.transform(1 + q * 0.2, 0, q * 0.15, 1 - q * 0.16, 0, 0); }
     drawCutout(c, null, ang, T, blue, 0, 0);
     c.restore();
     if (down === 1) dizzy(c, pod.x + T * 2.3, pod.y - T * 0.9, T * 0.7, t, 1);

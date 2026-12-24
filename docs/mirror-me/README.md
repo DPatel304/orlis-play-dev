@@ -2,7 +2,7 @@
 
 **Pitch.** A dancing game for kids and grown-ups together, at a night party on Glow Beats' planet. Cubo dances in front of a wall of lights and everyone dances along. The music stops, Cubo
 freezes in a pose, and everyone copies it at once, where they stand. His outline round each child glows gold as they match it. Every good copy pops a star and the
-closest wears the crown. A miss is a wobbly squash with a honk and dizzy stars: funny, never a telling-off, nothing lost. The game is camera only.
+closest wears the crown. A miss is a honk and dizzy stars: funny, never a telling-off, nothing lost. The game is camera only.
 
 **How it got here.** It was a fairground mirror show where the children took turns to lead (2026-12-08). On 2026-12-23 the owner sent back its move card, its star and its
 idea bubble, picked the evening garden party from three Spring looks (Cubo on the grass, not on a tree trunk), and then asked: "can mirror me be a dancing game? Cubo on
@@ -19,7 +19,8 @@ road, no pads, nobody flying.
 - **A turn is 8 s, four bars of the song:** Cubo dances for 4 s, on the beat (six dances, never the same twice in a row). The music stops dead, he freezes with a white
   edge round him, and everyone copies for 3 s while the coloured bulbs go out one by one. The music comes back with the stars, and he dances again.
 - **The lights play the song:** each bar on the wall jumps to a new height on the beat and the floor's squares swap. When the music stops, the wall drops to one row and
-  the floor waits. With two or more children, two robots bob to the music behind the stage.
+  the floor waits.
+- **Only Cubo dances.** The children's figures do what the camera sees and nothing else: no squash, no wobble, no dance of their own (2026-12-24).
 - **Dancing along** is free: a child whose arms move with the music has notes float off them. It scores nothing and costs nothing.
 - **Score:** a good copy is a star (two when it is golden: a gold edge, a gold floor, sparkles). The crown is for show. No numbers in play with two or more children
   (0088); the end shows the family's stars together.
@@ -28,7 +29,7 @@ road, no pads, nobody flying.
 | Time | Zone | What happens | Surprise | Energy |
 |---|---|---|---|---|
 | 0:00 | Warm-up | Dance, freeze, copy: reach poses | 0:10 a great leap / 0:20 a golden pose | warm |
-| 0:25 | Build | Leaning joins at 0:36 | 0:33 a trick: Cubo freezes, then dances on / 0:44 everyone goes wobbly for the copy | build |
+| 0:25 | Build | Leaning joins at 0:36 | 0:33 a trick: Cubo freezes, then dances on / 0:42 Cubo goes wobbly all over as he dances | build |
 | 0:50 | Peak | Golden from 0:55 | 0:55 golden / 1:05 Cubo dances so hard he topples over, and springs up | peak |
 | 1:12 | Finale | A new golden pose every 3 s and the music never stops; the leg-out shapes are new here | 1:12 the quick poses | finale |
 | 1:27 | Party | Everyone dances | | finale |
