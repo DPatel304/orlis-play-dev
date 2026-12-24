@@ -61,7 +61,7 @@ and this page is brought into line.
 | Summer | Keep It Up: beach, sea, sand | beach ball, crab, seagull, dolphin, shell, starfish, sandcastle | batting, bouncing, catching |
 | Autumn | Leaf Pile: golden trees, leaves | leaves, leaf pile, apple, pear, squirrel, stump | catching, jumping, sorting |
 | Winter | Snowman Rescue: snow, pines | present, sled, star, bell, ice floes | throwing, rescuing, gathering |
-| Outer World | Lost Alien Ship: a bright strange planet | alien critters, gems, stars, robot | finding, collecting |
+| Outer World | Lost Alien Ship: a bright strange planet | Gumdrops (little aliens), gems, stars, Block Bot | finding, collecting |
 
 The full list of pieces by theme is `themePieces()` (`app/src/ui/theme-starter.js`) and the base kinds (0157). Use what's there.
 
