@@ -36,6 +36,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - "The volcano looks weird though, looks too fake" (Pterry Flight, 2026-12-22): a plain cone with a hard hem and balls of lilac smoke. A mountain flares into the grass, with worn ridges. After it: "volcano look great!"
 - "some of the trees are overlapping, please fix that" (Pterry Flight, 2026-12-22): scattered trees each keep room for their own crown and a little air.
 - "there's a lot of 'hints' and bubbles at the top during the game. I think there are too many" (all games, 2026-12-22): no words in play until he asks for them (0210).
+- Players' figures that move by themselves: "the cubo players shouldn't dance automatically, they should always follow the human player. The one on stage is the only one dancing", "remove the robots" (Mirror Me, 2026-12-24).
 - Mirror Me's stage: from eight he picked the wall of lights that jumps with the music, in the Glow Beats theme (2026-12-23).
 - Cubo up on a tree trunk: "cubo standing on the trunk looks weird" (Mirror Me, 2026-12-23). He stands on the grass, level with the children.
 

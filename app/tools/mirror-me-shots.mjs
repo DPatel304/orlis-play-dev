@@ -47,8 +47,7 @@ async function takeOver(page, kids){
       kids.forEach((kid, i) => {
         const p = pose.players[i];
         let want = R.fullPose(R.STAND);
-        if (st && (!st.snapped || this.t > st.judge + 0.4)) want = R.danceAt(st.dance, this.t * 2 - 0.4 - i * 0.2);      /* (dancing along, a little behind Cubo) */
-        else if (st && this.t - st.snap > kid.lag){
+        if (st && st.snapped && this.t - st.snap > kid.lag && this.t < st.judge + 0.4){      /* (standing still while Cubo dances) */
           want = kid.miss && st.k % kid.miss === kid.miss - 1 ? WRONG : R.fullPose(this.target);
         }
         const k = Math.min(1, dt * 7), c = cur[i];
@@ -121,7 +120,7 @@ const PLAYS = {
   one: { lineup: '1c', kids: [{ lag: 0.7, x: 0.5 }], shots: { 'one-dancing': 2.3, 'one-copying': 6.2, 'one-leap': 10.45, 'one-golden': 22.2, 'one-finale': 77.3, 'one-party': 88.4 } },
   two: { lineup: '2m', kids: [{ lag: 0.8, x: 0.33 }, { lag: 0.6, miss: 3, x: 0.67 }], shots: { 'two-dancing': 17.7, 'two-golden': 22.2, 'two-stars-and-honk': 23.25 } },
   four: { lineup: '4m', kids: [{ lag: 0.8, x: 0.14 }, { lag: 0.5, x: 0.38 }, { lag: 1.0, miss: 2, x: 0.62 }, { lag: 0.7, x: 0.86 }],
-    shots: { 'four-dancing': 9.2, 'four-freeze': 12.3, 'four-copying': 14.2, 'four-stars-and-honk': 15.25, 'four-trick': 33.4, 'four-wobbly': 46, 'four-topple': 66, 'four-finale': 74.2, 'four-party': 88.4 } }
+    shots: { 'four-dancing': 9.2, 'four-freeze': 12.3, 'four-copying': 14.2, 'four-stars-and-honk': 15.25, 'four-trick': 33.4, 'four-wobbly': 42.9, 'four-topple': 66, 'four-finale': 74.2, 'four-party': 88.4 } }
 };
 for (const set of SETS){
   const { lineup, kids, shots } = PLAYS[set], { ctx, page } = await round(lineup, kids, { howTo: set === 'one' });

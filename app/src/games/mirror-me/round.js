@@ -59,26 +59,26 @@ export const SURPRISES = [
   { t: 10, kind: 'leap' },          /* a great leap in the middle of the dance */
   { t: 20, kind: 'golden' },        /* turn 2: a copy is worth two */
   { t: 33, kind: 'trick' },         /* turn 4: Cubo freezes, and it was only a trick */
-  { t: 44, kind: 'wobbly' },        /* turn 5: everyone goes funhouse for the copy */
+  { t: 42, kind: 'wobbly' },        /* turn 5: Cubo goes wobbly all over as he dances */
   { t: 55, kind: 'golden' },        /* golden from here on */
   { t: 65, kind: 'topple' },        /* turn 8: Cubo dances so hard he topples over, and springs up again */
   { t: 72, kind: 'all-together' },  /* the finale */
   { t: 87, kind: 'celebrate' }      /* everyone dances */
 ];
-export const TRICK = 0.8, TOPPLE = 2.2, LEAP = 0.9;   /* how long each lasts (s) */
+export const TRICK = 0.8, TOPPLE = 2.2, LEAP = 0.9, WOBBLE = 1.8;   /* how long each lasts (s) */
 
 /* The poses by turn: reach shapes while the main move is taught, a lean from turn 4; the finale brings in the leg-out shapes. */
 const BY_TURN = [['y'], ['up-right', 'up-left'], ['t', 'superhero'], ['robot', 'wave'], ['lean-left', 'lean-right'], ['goal'], ['superhero', 'up-left'], ['teapot'], ['robot', 'goal']];
 const FINALE_BY_STEP = [['star'], ['kick-left', 'kick-right'], ['y', 'superhero'], ['lean-left', 'lean-right', 'teapot'], ['star']];
 
-/* The steps of a round: { k, t0 (the dance starts), snap (the freeze), judge, pose, dance, golden, wobbly, finale, move }. rnd: a 0..1 random source
+/* The steps of a round: { k, t0 (the dance starts), snap (the freeze), judge, pose, dance, golden, finale, move }. rnd: a 0..1 random source
    (Math.random in play, seeded in tests). */
 export function planRound(rnd = Math.random){
   const pick = (a) => a[Math.floor(rnd() * a.length) % a.length], first = Math.floor(rnd() * DANCE_IDS.length);
   const step = (k, t0, dance, copy, pose, o) => ({ k, t0, snap: t0 + dance, judge: t0 + dance + copy, pose, dance: DANCE_IDS[(first + k) % DANCE_IDS.length], move: CUBO_POSES[pose].move, ...o });
   return [
-    ...BY_TURN.map((p, k) => step(k, k * TURN, DANCE, COPY, pick(p), { golden: k === 2 || k >= 7, wobbly: k === 5, finale: false })),
-    ...FINALE_BY_STEP.map((p, j) => step(TURNS + j, FINALE + j * FAST, 0, FAST, pick(p), { golden: true, wobbly: false, finale: true }))
+    ...BY_TURN.map((p, k) => step(k, k * TURN, DANCE, COPY, pick(p), { golden: k === 2 || k >= 7, finale: false })),
+    ...FINALE_BY_STEP.map((p, j) => step(TURNS + j, FINALE + j * FAST, 0, FAST, pick(p), { golden: true, finale: true }))
   ];
 }
 

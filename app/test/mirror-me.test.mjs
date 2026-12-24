@@ -11,7 +11,7 @@ import { ROUND, TURNS, TURN, DANCE, COPY, FINALE, FAST, FINALE_POSES, CUBO_POSES
 import { music } from '../src/audio/sound.js';
 import { songFor } from '../src/audio/songs.js';
 import { CubeKid } from '../kit/index.js';
-const { bodyAngles } = CubeKid;
+const { bodyAngles, drawnAngles } = CubeKid;
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { BLURB, ICONS } from '../src/ui/menu.js';
@@ -53,13 +53,13 @@ test('the round meets the pacing rules (0070), whatever the poses', () => {
   assert.equal(mirrorMe.timeline().secs, ROUND);
 });
 
-test('the plan: nine 8 s turns then the finale; reach poses only while the main move is taught; golden and wobbly turns; no dance twice in a row', () => {
+test('the plan: nine 8 s turns then the finale; reach poses only while the main move is taught; golden turns; no dance twice in a row', () => {
   const s = planRound(seededRandom(3)), turns = s.slice(0, TURNS), finale = s.slice(TURNS);
   assert.equal(finale.length, FINALE_POSES);
   turns.forEach((x, k) => { assert.equal(x.t0, k * TURN); assert.equal(x.snap, x.t0 + DANCE); assert.equal(x.judge, x.snap + COPY); });
   finale.forEach((x, j) => { assert.ok(x.finale && x.golden); assert.equal(x.snap, FINALE + j * FAST); });
   assert.ok(s.filter(x => x.snap <= 28).every(x => x.move === 'reach')); assert.equal(s.find(x => x.move === 'lean').k, 4); assert.ok(s.find(x => x.move === 'side').finale);
-  assert.ok(s[2].golden && s[7].golden && s[8].golden && s[5].wobbly);
+  assert.ok(s[2].golden && s[7].golden && s[8].golden);
   for (const [k, x] of s.entries()){ assert.ok(CUBO_POSES[x.pose] && DANCES[x.dance]); if (k) assert.notEqual(x.dance, s[k - 1].dance); }
   assert.ok(SURPRISES.every((x, k) => !k || x.t > SURPRISES[k - 1].t));
 });
@@ -140,7 +140,7 @@ test('the music stops while everyone copies and comes back with the stars; the f
   } finally { music.hold = was; }
 });
 
-test('four children: four places; a miss is a funhouse squash with dizzy stars, never a loss; the closest copy wears the crown', () => {
+test('four children: four places; a miss is dizzy stars, never a loss; the closest copy wears the crown', () => {
   pose.mouse.active = false;
   for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = true; p.clm = null; p.centre = { x: (i + 0.5) / 4, y: 0.5 }; }
   const g = mirrorMe.create(4); g.plan = planRound(seededRandom(2));
@@ -154,7 +154,14 @@ test('four children: four places; a miss is a funhouse squash with dizzy stars, 
   assert.equal(g.score[0] - before[0], 1); assert.equal(g.score[1] - before[1], 1);
   assert.equal(g.score[2], before[2]); assert.equal(g.score[3], before[3]);
   assert.ok(g.crownT[0] > 0 && !g.crownT[1], 'the closest copy wears the crown');
-  assert.ok(g.squash[2] > 0 && g.dizzy[2] > 0 && g.squash[3] > 0, 'the misses squash and go dizzy');
+  assert.ok(g.dizzy[2] > 0 && g.dizzy[3] > 0, 'the misses go dizzy');
   assert.ok(!g.over && g.score.every(v => v >= 0), 'nothing lost, the round goes on');
   g.draw(fakeCanvas(), W, H);
+});
+
+test('only Cubo dances: a child who stands still is drawn standing still all round, through the dances, the misses and the finale', () => {
+  const still = drawnAngles(seen(STAND, { x: 0.125 }));
+  let missed = false;
+  playRound(1, (i, g) => { if (g.bodies[0]) assert.deepEqual(g.bodies[0].draw, still, `at ${g.t}`); if (g.dizzy[0] > 0) missed = true; return STAND; });
+  assert.ok(missed);
 });
