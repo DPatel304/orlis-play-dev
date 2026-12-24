@@ -260,4 +260,4 @@ Date: YYYY-MM-DD
 | 0240 | Create offers three titles to pick from, out of a word bank of about 920 words; no name wheel (amends 0060, 0061, 0099) | Accepted |
 | 0241 | No Dodge in Create: three kinds of game (Collect, Keep up, Stack); Dodge games already made still play (amends 0059, 0060) | Accepted |
 | 0242 | Create opens on a game already playing: Place, Things, Game and Speed cards change it live, one Play button, no arms up (amends 0060, 0061, 0102, 0114; not built) | Accepted |
-| 0243 | One family Cubo level opens more of Create as they play and make games; a guided first game; bonus pieces; a weekly challenge only as a boost (amends 0056, 0099, 0106; not built) | Accepted |
+| 0243 | One family Cubo level opens more of Create as they play and make games; a guided first game; bonus pieces; a weekly challenge only as a boost (would amend 0056, 0099, 0106; other ways to level up are with the owner) | Proposed |

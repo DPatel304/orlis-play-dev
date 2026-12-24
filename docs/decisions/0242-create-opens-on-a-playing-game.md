@@ -14,4 +14,5 @@ From mock-ups he picked the live game ("Great direction!") and sent back the "Ar
 5. **More power is more cards, never more steps:** rule cards ("When a star is touched, it splits in two") join the same screen later, as Cubo levels up (0243).
 
 ## Consequences
+- The targets stand in two rows on either side of Cubo, from the head to the hips, each within the first player's arm (0061 kept them between the chest and the head).
 - The step dots, the hints that say arms up, and the separate Rules questions go when this is built.
