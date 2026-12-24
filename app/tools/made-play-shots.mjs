@@ -117,7 +117,7 @@ async function makeOne(kind, o){
   for (let i = 0; i < o.worldKeys; i++){ await press('ArrowRight'); await p.waitForTimeout(800); if (o.where && i === 0) await shot(p, 'where-next', 'Where: after one Right (Night)', 100); }
   await press('Enter'); keysUsed.push('OK (world)');
   await waitStep(p, 'game'); await p.waitForTimeout(1300);
-  if (o.game) await shot(p, 'game-kinds', 'The game kind step: four cards Collect, Dodge, Keep up, Stack', 100);
+  if (o.game) await shot(p, 'game-kinds', 'The game kind step: three cards Collect, Keep up, Stack', 100);
   for (let i = 0; i < o.kindKeys; i++) await press('ArrowRight');
   if (o.game && o.kindKeys) await shot(p, `game-kinds-${kind}`, `Kind step, ${kind} focused`, 700);
   await press('Enter');
@@ -200,10 +200,9 @@ async function makeOne(kind, o){
 const BASE = { home: false, landing: false, where: false, game: false, what: false, rules: false, name: false, start: false, results: false, take: 1, worldKeys: 0, kindKeys: 0, groupKeys: 0, groupName: 'food', speedKeys: 0, manyKeys: 0, lineup: '2m' };
 /* Collect: the whole tour, with stills of every step */
 await makeOne('collect', { ...BASE, start: true, startAll: true, results: true, take: 3, groupName: 'food', speedKeys: 1, manyKeys: 1, lineup: '2m' });
-/* the other three: their own world, group and settings, with stills of the game */
-await makeOne('dodge', { ...BASE, start: true, results: true, worldKeys: 1, kindKeys: 1, groupKeys: 1, groupName: 'animals', take: 2, speedKeys: 0, manyKeys: 0, lineup: '4m' });
-await makeOne('keepup', { ...BASE, start: true, results: true, worldKeys: 2, kindKeys: 2, groupKeys: 3, groupName: 'toys', take: 1, lineup: '2m' });
-await makeOne('stack', { ...BASE, start: true, results: true, worldKeys: 3, kindKeys: 3, groupKeys: 4, groupName: 'nature', take: 2, lineup: '2m' });
+/* the other two: their own world, group and settings, with stills of the game */
+await makeOne('keepup', { ...BASE, start: true, results: true, worldKeys: 2, kindKeys: 1, groupKeys: 3, groupName: 'toys', take: 1, lineup: '2m' });
+await makeOne('stack', { ...BASE, start: true, results: true, worldKeys: 3, kindKeys: 2, groupKeys: 4, groupName: 'nature', take: 2, lineup: '2m' });
 
 await b.close();
 process.exit(0);

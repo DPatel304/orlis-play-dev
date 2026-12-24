@@ -67,7 +67,7 @@ const JOB_MOVE = { collect: ['reach', 'reaching up'], dodge: ['lean', 'leaning a
 /* the rules' stops: speed and how many are 7 (0 to 6, the middle one the usual), size 5 */
 const STOPS = { speed: 7, many: 7, size: 5 };
 export const choices = {
-  jobs: JOBS.map(({ id, label, line, icon }) => ({ id, label, line, icon })),
+  jobs: JOBS.filter(j => j.id !== 'dodge').map(({ id, label, line, icon }) => ({ id, label, line, icon })),      /* (no new Dodge games, 0241; the ones already made still play) */
   maxThings: MAX_THINGS,
   what: WHAT.map(c => ({ id: c.id, label: c.label, pieces: c.pieces.map(p => ({ ...p })) })),
   where: WHERE,
@@ -318,7 +318,7 @@ const COMMANDS = [
   { say: 'race / who wins', keys: ['race', 'versus', 'vs', 'against', 'wins', 'win', 'winner', 'compete', 'who', 'battle'], label: 'Who wins?', when: (t) => !has(t, ...NEG), does: (p) => p.mode === 'versus' ? null : { ...p, mode: 'versus', __label: 'Who wins?' } }
 ];
 /* a job word gives every thing that job; a thing's name adds it (with "Collect", the usual) - only when no command above was said ("more apples" is "more") */
-const JOB_WORDS = { collect: ['catch', 'catching', 'pop', 'popping', 'collect', 'gather', 'collecting'], dodge: ['dodge', 'dodging', 'avoid'], keepup: ['keepup', 'bounce', 'juggle', 'keepy'], stack: ['stack', 'stacking', 'tower', 'build'] };
+const JOB_WORDS = { collect: ['catch', 'catching', 'pop', 'popping', 'collect', 'gather', 'collecting'], keepup: ['keepup', 'bounce', 'juggle', 'keepy'], stack: ['stack', 'stacking', 'tower', 'build'] };
 const thingWords = (pc) => { const one = pc.label.toLowerCase(), pl = pc.plural.toLowerCase(); return [...new Set([one, pl, pc.id, pc.id + 's', stem(pc.id)])]; };
 
 export const VOICE_PHRASES = [
@@ -328,7 +328,7 @@ export const VOICE_PHRASES = [
   { group: 'World', say: ['make it night', 'make it snowy', 'make it a beach', 'make it evening', 'make it autumn', 'make it day'] },
   { group: 'Specials', say: ['add a golden one', 'no golden one', 'add a bomb', 'no bomb'] },
   { group: 'Players', say: ['together', 'race', 'who wins'] },
-  { group: 'The job', say: ['catch', 'dodge', 'keep it up', 'stack'] },
+  { group: 'The job', say: ['catch', 'keep it up', 'stack'] },
   { group: 'Add a thing', say: ['apples', 'bees', 'stars', 'balloons', 'fish', '...and any other picture name'] }
 ];
 

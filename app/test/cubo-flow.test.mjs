@@ -19,12 +19,12 @@ test('the steps run start, where, game, what, rules, name, play, and each one sa
   assert.equal(s.step, 'start'); assert.equal(s.say, "Let's make a game! Raise both arms to start.");
   let r = go(s, 'arms'); assert.equal(r.s.step, 'where'); assert.deepEqual(says(r.fx), [F.LINES.where]);
   r = go(r.s, { t: 'world', ix: 2 }, 'arms'); assert.equal(r.s.step, 'game'); assert.equal(r.s.picks.where, F.WORLDS[2]); assert.deepEqual(says(r.fx), [F.LINES.game]);
-  r = go(r.s, { t: 'job', id: 'dodge' }); assert.equal(r.s.step, 'what'); assert.equal(r.s.job, 'dodge');
-  assert.deepEqual(says(r.fx), ['What shall we dodge? Hold one to open it!']);
-  assert.ok(r.fx.some(f => f.cheer === 'dodge'), 'Cubo reacts to the pick');
+  r = go(r.s, { t: 'job', id: 'keepup' }); assert.equal(r.s.step, 'what'); assert.equal(r.s.job, 'keepup');
+  assert.deepEqual(says(r.fx), ['What shall we keep up? Hold one to open it!']);
+  assert.ok(r.fx.some(f => f.cheer === 'keepup'), 'Cubo reacts to the pick');
   assert.equal(r.s.group, null, 'the group tiles first');
   r = go(r.s, { t: 'group', id: 'animals' }, { t: 'grab', id: 'bee' }, { t: 'grab', id: 'frog' }, 'arms');
-  assert.equal(r.s.step, 'rules'); assert.deepEqual(r.s.picks.things, [{ id: 'bee', job: 'dodge' }, { id: 'frog', job: 'dodge' }], 'every thing has the game’s one job');
+  assert.equal(r.s.step, 'rules'); assert.deepEqual(r.s.picks.things, [{ id: 'bee', job: 'keepup' }, { id: 'frog', job: 'keepup' }], 'every thing has the game’s one job');
   assert.equal(r.s.q, 'speed'); assert.deepEqual(says(r.fx), [F.LINES.speed]);
   r = go(r.s, { t: 'meter', i: 6 }, 'set'); assert.equal(r.s.q, 'many', 'one question at a time'); assert.deepEqual(says(r.fx), [F.LINES.many]);
   r = go(r.s, { t: 'meter', i: 0 }, 'set', 'arms');
@@ -134,7 +134,8 @@ test('Change it: opens at Where on the game’s own picks, keeps its things, job
   let s = F.newFlow({ creation });
   assert.equal(s.step, 'where'); assert.equal(F.WORLDS[s.worldIx], 'beach'); assert.deepEqual(s.tray, ['bee', 'frog']); assert.equal(s.job, 'dodge');
   let r = go(s, { t: 'world', ix: 1 }, 'arms'); assert.equal(r.s.picks.where, F.WORLDS[1]);
-  r = go(r.s, { t: 'job', id: 'dodge' }, 'arms'); assert.equal(r.s.step, 'rules', 'the picks were kept: straight on from What');
+  r = go(r.s, { t: 'job', id: 'dodge' }); assert.equal(r.s.step, 'game', 'Dodge can not be picked again (0241)');
+  r = go(r.s, { t: 'job', id: 'collect' }, 'arms'); assert.equal(r.s.step, 'rules', 'the picks were kept: straight on from What');
   assert.equal(r.s.picks.speed, 5);
   r = go(r.s, 'arms', 'arms'); assert.equal(r.s.names[0], 'Super Bee Dodge Party', 'its own name is the first of the three'); assert.equal(r.s.names.length, 3);
   r = go(r.s, 'ok'); assert.equal(r.fx.find(f => f.play).play.id, 'c9');
@@ -148,7 +149,7 @@ test('the remote: arrows and OK on every step, one lit thing each', () => {
   r = go(r.s, key('right'), key('right')); assert.equal(r.s.worldIx, 2); assert.equal(r.s.picks.where, F.WORLDS[2]);
   r = go(r.s, key('left'), key('left'), key('left')); assert.equal(r.s.worldIx, n - 1, 'it wraps');
   r = go(r.s, 'ok'); assert.equal(r.s.step, 'game');
-  r = go(r.s, key('right'), key('right'), key('right')); assert.equal(r.s.gameIx, 3, 'one row of four: the fourth card');
+  r = go(r.s, key('right'), key('right')); assert.equal(r.s.gameIx, 2, 'one row of three: the third card');
   r = go(r.s, key('right')); assert.equal(r.s.gameIx, 0, 'it wraps');
   r = go(r.s, key('left'), 'ok'); assert.equal(r.s.step, 'what'); assert.equal(r.s.job, 'stack');
   /* the tiles */

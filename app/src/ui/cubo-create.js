@@ -62,9 +62,8 @@ function cardArt(c, W, Hc, job, t, still, live){
   c.clearRect(0, 0, W, Hc);
   const x = W * 0.46, base = Hc * 0.97, hh = Hc * 0.66, top = base - hh * 1.12;
   const bob = T ? Math.sin(T * 3) : 0;
-  cuboFigure(c, x, base, hh, live ? { collect: 'reach', dodge: 'duck', keepup: 'jump', stack: 'stand' }[job] : 'stand', T, null);
+  cuboFigure(c, x, base, hh, live ? { collect: 'reach', keepup: 'jump', stack: 'stand' }[job] : 'stand', T, null);
   if (job === 'collect') assets.draw(c, 'apple', W * 0.8, top + W * (0.2 + 0.03 * bob), W * 0.24);
-  if (job === 'dodge'){ const k = T ? (T * 0.5) % 1 : 0.3; assets.draw(c, 'bee', W * (1.05 - 1.1 * k), top + W * 0.28, W * 0.22, { flip: true }); }
   if (job === 'keepup') assets.draw(c, 'beachball', W * 0.5, top - W * 0.02 + W * 0.05 * Math.abs(bob) * -1, W * 0.22, { rotate: T * 2 });
   if (job === 'stack') for (let i = 0; i < 3; i++) assets.draw(c, 'block', W * (0.46 + 0.012 * bob * (i + 1)), top - W * 0.08 - i * W * 0.13, W * 0.18);
 }
@@ -464,11 +463,11 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     /* Cubo's head is never covered (owner, 2026-12-04): the rows end above it (he is 34 units tall from his feet) */
     const u = b.w / 177.78, headTop = b.y + b.h * 0.975 - 34.2 * u, maxBottom = (headTop - sh * 0.012) / sh;
     if (step === 'where'){
-      /* the worlds as big cards, four at a time like the game's: the window slides along as the chosen one (lit) moves on (six in a row would put the ends out of a child's reach) */
+      /* the worlds as big cards, four at a time: the window slides along as the chosen one (lit) moves on (six in a row would put the ends out of a child's reach) */
       const row = rowOf(z, 4, WORLD_ROW), band = cardsBand(z, 'cards', { maxBottom }), n = ui.worlds.length, start = clamp(st.worldIx - 1, 0, n - 4);
       ui.worlds.forEach((c, i) => { const k = i - start, vis = k >= 0 && k < 4; c.b.classList.toggle('hide', !vis); if (vis) place(c.b, X(row[k].x), Y(band.y), row[k].w * sw, band.h * sh); });
     } else if (step === 'game'){
-      const row = rowOf(z, 4, WORLD_ROW), band = cardsBand(z, 'cards', { maxBottom });
+      const row = rowOf(z, ui.cards.length, WORLD_ROW), band = cardsBand(z, 'cards', { maxBottom });
       ui.cards.forEach((c, i) => place(c.b, X(row[i].x), Y(band.y), row[i].w * sw, band.h * sh));
     } else if (step === 'what'){
       if (!st.group){
@@ -774,9 +773,9 @@ export function cuboCreate({ creation = null, full = false, onPlay = () => {}, o
     const act = cubo.act;
     if (act){
       const k = act.kind;
-      poseName = k === 'dodge' ? 'duck' : k === 'keepup' || k === 'jump' ? 'jump' : k === 'collect' || k === 'demoHold' ? 'reach' : k === 'demoArms' ? 'cheer' : k === 'stack' ? 'stand' : 'flap';
+      poseName = k === 'keepup' || k === 'jump' ? 'jump' : k === 'collect' || k === 'demoHold' ? 'reach' : k === 'demoArms' ? 'cheer' : k === 'stack' ? 'stand' : 'flap';
       if (still) poseName = 'stand';
-      face = k === 'dodge' ? 'wink' : 'joy';
+      face = 'joy';
       extra = k;
     } else if (st.step === 'where' && !cubo.walking && !still) poseName = 'lean';
     else if (st.step === 'game' && !cubo.walking && !still) poseName = 'wave';

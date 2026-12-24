@@ -11,7 +11,8 @@ import { LIMITS } from '../src/games/play/vocabulary.js';
 import { badWords } from '../kit/creator/words.js';
 
 const env0 = playEnv(), DT = 1 / 30, W = 1920, H = 1080;
-const JOBS = choices.jobs.map(j => j.id), WHERES = choices.where.map(w => w.id);
+/* (no new Dodge games since 0241, but the ones already made are still built) */
+const JOBS = ['collect', 'dodge', 'keepup', 'stack'], WHERES = choices.where.map(w => w.id);
 const ALL = choices.what.flatMap(c => c.pieces.map(p => p.id));
 
 /* a small seeded random, so every run is the same */
@@ -35,9 +36,9 @@ function headless(spec, n = 2){
 }
 const run = (round, secs) => { for (let t = 0; t < secs; t += DT) round.step(DT, W, H); };
 
-test('the menus: four jobs, up to five things, pieces that exist in the library, worlds, moves and rules', () => {
-  assert.deepEqual(JOBS, ['collect', 'dodge', 'keepup', 'stack']);
-  assert.deepEqual(choices.jobs.map(j => j.label), ['Collect', 'Dodge', 'Keep up', 'Stack']);
+test('the menus: three jobs, up to five things, pieces that exist in the library, worlds, moves and rules', () => {
+  assert.deepEqual(choices.jobs.map(j => j.id), ['collect', 'keepup', 'stack']);
+  assert.deepEqual(choices.jobs.map(j => j.label), ['Collect', 'Keep up', 'Stack']);
   assert.equal(choices.maxThings, 5); assert.equal(MAX_THINGS, 5);
   assert.equal(choices.how, undefined, 'no "How it plays" any more');
   for (const c of choices.what){ assert.ok(c.pieces.length >= 6 && c.pieces.length <= 10, c.id); for (const p of c.pieces) assert.ok(env0.has(p.id), p.id + ' is in the library'); }
@@ -360,7 +361,7 @@ test('voice: a fixed phrase map changes one setting by one step', () => {
 
 test('voice: the jobs and the things', () => {
   const two = addThing(setAllJobs(defaultPicks(), 'stack'), 'bee');
-  for (const [phrase, job] of [['dodge', 'dodge'], ['keep it up', 'keepup'], ['catch', 'collect'], ['pop', 'collect'], ['collect them', 'collect']]){
+  for (const [phrase, job] of [['keep it up', 'keepup'], ['catch', 'collect'], ['pop', 'collect'], ['collect them', 'collect']]){
     const r = voice(two, phrase);
     assert.ok(!r.unknown, phrase); assert.deepEqual(r.picks.things.map(t => t.job), [job, job], phrase + ': one job for the game');
   }
