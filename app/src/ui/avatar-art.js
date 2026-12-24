@@ -752,3 +752,36 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
   }, false, false);
   c.restore();
 }
+
+/* The whole character running to the right, turned a little towards us so his face shows (the 3D Cubo turned, and made 2D again: 0220, 0250).
+   ph: the run's clock in radians, a step every PI (null: standing); rot: his lean; squash: 0..1 */
+export function sideBody(c, x, base, h, look, ph = null, { rot = 0, squash = 0 } = {}){
+  const a = resolve(look), S = h, wear = wornOf(look), { hw, hh, bw, bh } = SIZE(S), run = ph != null, q = Math.round((ph || 0) / (Math.PI / 8)) * Math.PI / 8;
+  const sw = run ? Math.sin(q) : 0, cw = run ? Math.cos(q) : 0, tw = bw * 0.9, hipY = -S * (BODY.legLen * (run ? 0.97 : 1) + Math.abs(cw) * 0.035), top = hipY - bh;
+  c.save(); c.translate(x, base);
+  paper(c, [-S * 0.75, -S * (hatRoom(wear) ? 1.66 : 1.3), S * 1.5, S * (hatRoom(wear) ? 1.7 : 1.34)], S, (cc) => {
+    cc.scale(1 + squash * 0.7, 1 - squash); cc.rotate(rot);
+    /* (k: how far the leg is folded behind him on its way forward) */
+    const leg = (s, k, dx) => { const t = s * 46; drawLeg(cc, a, S, dx, hipY, t, run ? t - 8 - 34 * Math.max(0, k) : t, 1); };
+    const arm = (s, dx, far) => { const t = s * -42; drawArm(cc, a, S, dx, top + S * BODY.armW / 2, t, run ? t + 48 : t, far); };
+    const at = (dx, y, draw) => { cc.save(); cc.translate(dx, y); draw(); cc.restore(); };
+    if (wear) at(0, top, () => drawBackLayer(cc, wear, S));
+    arm(-sw, tw * 0.49, true); leg(-sw, -cw, S * 0.05); leg(sw, cw, -S * 0.05);
+    at(0, top, () => { drawTorso(cc, a, S, tw, bh); if (wear) drawTorsoFront(cc, wear, S); });
+    arm(sw, -tw * 0.36, false);
+    at(S * 0.012, top + S * 0.015 - hh, () => {
+      drawHead(cc, a, S, true, 0);
+      /* the front of his head, a little darker, and the face on it */
+      const edge = hw * 0.08, soft = hw * 0.05, ey = hh * 0.5, er = S * 0.05;
+      const g = cc.createLinearGradient(edge - soft, 0, edge + soft, 0); g.addColorStop(0, alpha('shade.shadow', 0)); g.addColorStop(1, alpha('shade.shadow', 0.13));
+      cc.save(); rr(cc, -hw / 2, 0, hw, hh, hw * 0.2); cc.clip(); cc.fillStyle = g; cc.fillRect(edge - soft, 0, hw, hh); cc.restore();
+      for (const [ex, rx] of [[hw * 0.2, er * 0.58], [hw * 0.385, er * 0.48]]){
+        cc.fillStyle = INK(); cc.beginPath(); cc.ellipse(ex, ey, rx, er * 0.98, 0, 0, Math.PI * 2); cc.fill();
+        cc.fillStyle = color('earth.snow'); dot(cc, ex - rx * 0.3, ey - er * 0.33, rx * 0.4); cc.fill();
+      }
+      cc.strokeStyle = INK(); cc.lineWidth = S * 0.014; cc.lineCap = 'round'; cc.beginPath(); cc.arc(hw * 0.3, ey + hh * 0.2 - S * 0.022, S * 0.04, Math.PI * 0.2, Math.PI * 0.8); cc.stroke();
+      if (wear){ drawHeadFront(cc, { hat: wear.hat }, S); cc.translate(hw * 0.29, 0); cc.scale(0.55, 1); drawHeadFront(cc, { face: wear.face }, S); }
+    });
+  });
+  c.restore();
+}

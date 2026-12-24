@@ -25,6 +25,8 @@ import { vband, vbandIn, scaledTo, sprite, themeOn, aiOn, pic, drawPic, FRAME } 
    the far ranges, the ringed planet and the clouds of the panorama are its painted pieces, and the woods are its painted mushroom trees, giant ferns and alien plants
    (PLANET_TREES: [slot, how tall, in the tree's own units (a code tree is about 620)]); else the code's own, as before. */
 export const PLANET_TREES = [['mushroom-tree', 640], ['giant-fern', 380], ['alien-plant', 560], ['mushroom-tree', 560]];
+/* giant ones along the path, on the wing and by the ship (0250); the glade keeps its own size, so the plants never hide the sleeping giant */
+export const GIANT = 1.8;
 const planetOn = () => themeOn('outer') && aiOn('planet-day') && PLANET_TREES.every(([id]) => aiOn(id));
 
 /* Little helpers. */
@@ -759,6 +761,9 @@ function trees(c, W, H, z, L){
 }
 /* a tree further back than another starts to fade when this share of the smaller of the two is covered, and is gone at `gone` */
 export const BEHIND = { from: 0.35, gone: 0.5 };
+/* a giant tree sliding off the side fades as less of its width shows: `from` this share, gone at `gone` (0250) */
+export const LEAVING = { from: 0.65, gone: 0.45 };
+const shownOf = (b, W) => (Math.min(b.x1, W) - Math.max(b.x0, 0)) / (b.x1 - b.x0);
 /* how much of the smaller of two boxes the other covers, 0..1 */
 export function overlap(a, b){
   const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
@@ -771,7 +776,7 @@ function treeBox(W, H, lane, rel, n){
   const p = P(lane, rel, W, H), s = H * 0.0011 * p.k * (0.85 + hash(n + 300) * 0.4);
   const [id, tall] = PLANET_TREES[Math.floor(hash(n + 303) * PLANET_TREES.length) % PLANET_TREES.length], im = pic(id);
   if (!im) return null;
-  const h = tall * s * (kindOf(n) === 'bush' ? 0.55 : 1), w = h * im.width / im.height;
+  const h = tall * GIANT * s * (kindOf(n) === 'bush' ? 0.55 : 1), w = h * im.width / im.height;
   return { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - h, y1: p.y };
 }
 
@@ -783,14 +788,17 @@ export function tree(c, W, H, lane, rel, L, n = 0, alpha = 1){
   const p = P(lane, rel, W, H), s = H * 0.0011 * p.k * (0.85 + hash(n + 300) * 0.4), haze = Math.min(0.7 * FOG, Math.max(0, rel) * 0.9 * FOG);
   if (SIGHT.on && rel > 0.25 && p.x > SIGHT.x0 && p.x < SIGHT.x1) return;
   if (p.x < -200 * s * 3 - SKY.wide || p.x > W + 200 * s * 3) return;
-  if (alpha < 1){ c.save(); c.globalAlpha *= alpha; tree(c, W, H, lane, rel, L, n); c.restore(); return; }
+  const b = treeBox(W, H, lane, rel, n), a = alpha * (b ? Math.min(1, Math.max(0, (shownOf(b, W) - LEAVING.gone) / (LEAVING.from - LEAVING.gone))) : 1);
+  if (a <= 0) return;
+  c.save(); c.globalAlpha *= a;
   cast(c, p.x, p.y, 26 * s, 380 * s);
-  treeKind(c, p.x, p.y, s, kindOf(n), L, haze, n);
+  treeKind(c, p.x, p.y, planetOn() ? s * GIANT : s, kindOf(n), L, haze, n);
   if (hash(n + 301) < 0.4){
     const bx = p.x - 130 * s; c.strokeStyle = mix('#7c7289', L.haze, haze); c.lineWidth = 6 * s;
     c.beginPath(); c.moveTo(bx, p.y); c.quadraticCurveTo(bx - 30 * s, p.y - 110 * s, bx - 6 * s, p.y - 200 * s); c.stroke();
     glow(c, bx - 6 * s, p.y - 210 * s, 60 * s + 4, L.bulb, 0.9); c.fillStyle = mix(L.bulb, '#fefdfb', 0.5); circ(c, bx - 6 * s, p.y - 210 * s, 16 * s + 1);
   }
+  c.restore();
 }
 
 /* The kinds of tree, so the woods aren't all one - and it's another

@@ -31,6 +31,7 @@
    Anyone it catches moving it just snorts back along the path a little:
    it never hurts. */
 import { pose, sfx, MoveWatch } from '../../../kit/index.js';
+import { CREW_SIZE } from './game.js';
 import { drawCrystal, PAL } from './art.js';
 import { worldHall, worldSleeper, worldGladeSide } from './places.js';
 import { armored } from './weapons.js';
@@ -73,7 +74,7 @@ export function Q(lane, along, W, H){
 export function QS(lane, along, W, H){
   const u = Math.max(-0.1, Math.min(1.15, along));
   /* (the crew small against her - seen from further back) */
-  return { x: W * (0.1 + 0.8 * u + lane * 0.08), y: H * (0.89 + lane * 0.03), k: 0.55 + lane * 0.04 };
+  return { x: W * (0.1 + 0.8 * u + lane * 0.1), y: H * (0.89 + lane * 0.03), k: 0.55 + lane * 0.04 };
 }
 
 const rand = ([a, b]) => a + Math.random() * (b - a);
@@ -145,7 +146,7 @@ export class Lights {
       rn.zapped = 1; rn.safe = ZAP_SAFE; rn.along = Math.max(0, rn.along - SNORT);
       const p = this.Q(rn.x, rn.along, W, H);
       g._sparkle(p.x / W, (p.y - H * 0.08) / H, 10, 140);
-      g.bits.push({ kind: 'num', x: p.x / W, y: (p.y - H * 0.2) / H, vy: -0.08, age: 0, life: 0.9, text: 'HUFF!', col: '#ffffff' });
+      g.bits.push({ kind: 'num', x: p.x / W, y: (p.y - H * 0.3) / H, vy: -0.08, age: 0, life: 0.9, text: 'HUFF!', col: '#ffffff' });
       sfx.whoosh(); sfx.thud();
       return;
     }
@@ -154,7 +155,7 @@ export class Lights {
     rn.along = Math.max(0, rn.along - KNOCK);
     const p = this.Q(rn.x, rn.along, W, H);
     g._sparkle(p.x / W, (p.y - H * 0.08) / H, 14, 55);
-    g.bits.push({ kind: 'num', x: p.x / W, y: (p.y - H * 0.2) / H, vy: -0.08, age: 0, life: 0.9, text: `-${ZAP}` });
+    g.bits.push({ kind: 'num', x: p.x / W, y: (p.y - H * 0.3) / H, vy: -0.08, age: 0, life: 0.9, text: `-${ZAP}` });
     sfx.zap(); sfx.thud();
   }
 
@@ -236,7 +237,7 @@ export class Lights {
     for (const i of order){
       const rn = g.crew[i], q = this.Q(rn.x, rn.along, W, H);
       /* Walking, a steady bob; running, a quicker, bigger one. */
-      drawCrew(i, q.x, q.y, H * 0.2 * q.k, 0);   /* the stride's drawn by the crew's own run */
+      drawCrew(i, q.x, q.y, H * (this.giant ? 0.24 : CREW_SIZE) * q.k, 0);   /* the stride's drawn by the crew's own run */
     }
     /* In from the door: a quick fade up from black. */
     if (this.fade < 1){ c.fillStyle = `rgba(0,0,0,${1 - this.fade})`; c.fillRect(0, 0, W, H); }

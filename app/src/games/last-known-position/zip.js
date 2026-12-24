@@ -20,6 +20,7 @@ import { pose, L, PLAYER_COLORS, sfx } from '../../../kit/index.js';
 import { P, RUN } from './art.js';
 import { glow } from './world.js';
 import { callout, card, INK } from './ui.js';
+import { CREW_SIZE } from './game.js';
 
 /* Seconds: the count in, how long after it you can still jump for it, how
    long hands have to be up to count, the ride, the landing, and running
@@ -37,14 +38,17 @@ const RUNNING = 0.3;
 export const CABLE = 0.3, GAP = 0.07;
 const cableH = (rel) => 0.8 - 0.2 * Math.max(0, Math.min(1, rel));
 const cableAt = (rel, W, H) => { const p = P(CABLE, rel, W, H); return { x: p.x, y: p.y - cableH(rel) * H * p.k, k: p.k }; };
+/* How tall a rider hanging on the line is (screen heights): smaller than on
+   the ground, so a chain of four fits on the screen. */
+const HANG = 0.19;
 /* Where a crystal hanging along the line floats, on the screen: at a
    rider's middle - or lower, for the chain (low). */
-export const hangY = (th, rel, W, H) => { const c = cableAt(rel, W, H); return c.y + H * 0.19 * c.k * (th.low ? 1.45 : 0.55); };
+export const hangY = (th, rel, W, H) => { const c = cableAt(rel, W, H); return c.y + H * HANG * c.k * (th.low ? 1.45 : 0.55); };
 /* A body, hands to feet, against the crew's height. */
 const BODY = 1.02;
 /* How near (lanes) a swinging body has to come to take a crystal. */
 const REACH = 0.07;
-const CREW = 0.19, HALF = 0.36;
+const HALF = 0.36;
 
 export class Zip {
   constructor(game, th){
@@ -90,14 +94,14 @@ export class Zip {
   /* The cable at depth rel, on the screen. */
   cableAt(rel, W, H){ return cableAt(rel, W, H); }
   /* A body's length, in lanes (the same at any depth). */
-  bodyLanes(W, H){ return BODY * CREW * H / (W * HALF); }
+  bodyLanes(W, H){ return BODY * HANG * H / (W * HALF); }
   /* Where each one holding on hangs: hands (x, y), and their angle - the
      riders from the cable, the chain from the feet above. */
   hangs(W, H){
     const out = new Map(), bl = this.bodyLanes(W, H);
     for (const i of this.cable){
       const rel = this.depth(i), c = this.cableAt(rel, W, H);
-      out.set(i, { x: c.x, y: c.y, a: this.swing[i].a, h: H * CREW * c.k, rel, lane: CABLE });
+      out.set(i, { x: c.x, y: c.y, a: this.swing[i].a, h: H * HANG * c.k, rel, lane: CABLE });
     }
     let up = this.cable[this.cable.length - 1];
     for (const i of this.chain){
@@ -223,7 +227,7 @@ export class Zip {
     const g = this.g, hangs = this.hangs(W, H);
     for (const i of [...this.cable, ...this.chain]){
       const hg = hangs.get(i); if (!hg) continue;
-      const ground = P(g.crew[i].x, RUN, W, H), gh = H * CREW;
+      const ground = P(g.crew[i].x, RUN, W, H), gh = H * CREW_SIZE;
       const into = smooth((this.t - this.joined[i]) / 0.45), out = this.phase === 'land' ? smooth(this.landT / LAND) : 0, k = into * (1 - out);
       const gx = ground.x, gy = ground.y - gh * BODY;
       const x = gx + (hg.x - gx) * k, y = gy + (hg.y - gy) * k;
@@ -254,7 +258,7 @@ export class Zip {
     if (this.phase === 'ready'){
       for (const i of g.here){
         const p = P(g.crew[i].x, RUN, W, H);
-        tick(c, p.x, p.y - H * CREW * 1.45, H * 0.03, this.ready.includes(i), Math.min(1, this.held[i] / HOLD), PLAYER_COLORS[i], this.t + i);
+        tick(c, p.x, p.y - H * CREW_SIZE * 1.45, H * 0.03, this.ready.includes(i), Math.min(1, this.held[i] / HOLD), PLAYER_COLORS[i], this.t + i);
       }
       banner(c, W, H, 'HANDS UP TO GRAB THE LINE!', '#ffd24a', 1 + 0.03 * Math.sin(this.t * 6));
       const n = Math.ceil(this.left);
@@ -273,7 +277,7 @@ export class Zip {
       banner(c, W, H, this.cable.length ? 'JUMP! HANDS UP!' : 'QUICK! HANDS UP!', '#ff9c5b', 1 + 0.05 * Math.sin(this.t * 12));
       for (const i of late){
         const p = P(g.crew[i].x, RUN, W, H);
-        tick(c, p.x, p.y - H * CREW * 1.45, H * 0.03, false, Math.min(1, this.held[i] / HOLD), PLAYER_COLORS[i], this.t * 2 + i);
+        tick(c, p.x, p.y - H * CREW_SIZE * 1.45, H * 0.03, false, Math.min(1, this.held[i] / HOLD), PLAYER_COLORS[i], this.t * 2 + i);
       }
     }
   }

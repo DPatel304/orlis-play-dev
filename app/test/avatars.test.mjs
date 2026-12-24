@@ -107,3 +107,13 @@ test('the older hand games draw the children as their Cubos, under their hand do
     assert.ok(src.indexOf('this.avatars.drawMitts(') > 0, `${g} still draws the hands`);
   }
 });
+
+test('Cubo from the side draws standing, running, ducking and dressed up', async () => {
+  const { sideBody } = await import('../src/ui/avatar-art.js');
+  const { ctx, calls } = fakeCtx();
+  for (const [ph, opts] of [[null], [1.2], [4, { rot: 0.2, squash: 0.3 }]]) for (const wear of [null, { hat: 'party-hat' }]){
+    calls.length = 0; sideBody(ctx, 100, 200, 120, { colour: 'blue', wear }, ph, opts);
+    assert.ok(calls.includes('fill'), 'something is drawn');
+    assert.equal(calls.filter(k => k === 'save').length, calls.filter(k => k === 'restore').length, 'the canvas is handed back as it was');
+  }
+});

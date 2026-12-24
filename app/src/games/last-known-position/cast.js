@@ -8,7 +8,7 @@
      robots   gunmetal, on one wheel, a dark visor with one red eye
      Nova     the Commander, on her comms feed */
 import { glow } from './world.js';
-import { body, blinkAt } from '../../../kit/index.js';
+import { body, sideBody, blinkAt } from '../../../kit/index.js';
 
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
 
@@ -58,7 +58,7 @@ const POSE = {
   star: (t) => { const k = 3 * Math.round(2 * Math.sin(t * 2.2)); return { arms: [[-125 + k], [125 - k]], legs: [[-24, -6], [30, 52]] }; }
 };
 
-/* A crew member: the child's own Cubo (look), h tall, feet at (x, base), seen from behind. t: seconds. st: air (px up), flying (no shadow),
+/* A crew member: the child's own Cubo (look), h tall, feet at (x, base), seen from behind (side: from the side, going right). t: seconds. st: air (px up), flying (no shadow),
    lean -1..1, duck 0..1, run and runPh (the stride), pose (POSE), body (mirrorBody: copying the player), ground (sat on the grass, 0..1),
    sq (squashed and stretched, 1 = as they are), look and nod (where the eyes go), hit, heal, blink, lost, down,
    facing (towards us: only where they look at you). */
@@ -82,7 +82,8 @@ export function drawCrew(c, x, base, h, t, look, st){
   else if (st.blink && Math.floor(t * 12) % 2) c.globalAlpha = 0.5;
   else if (st.down === true) c.globalAlpha = 0.6;
   /* (the stomp has 3 steps a second: the stride's own phase sets its clock) */
-  body(c, 0, 0, h, look, running ? Math.max(0, st.runPh || 0) / Math.PI / 3 : t, pose, { face, back: !st.facing });
+  if (st.side && !st.pose && !b) sideBody(c, 0, 0, h, look, st.flying ? 1.2 : running ? st.runPh || 0 : null, { rot: pose.rot, squash: pose.squash + 0.3 * duck });
+  else body(c, 0, 0, h, look, running ? Math.max(0, st.runPh || 0) / Math.PI / 3 : t, pose, { face, back: !st.facing });
   if (st.lost){ c.setLineDash?.([6, 6]); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.arc(0, -h * 0.68, h * 0.34, 0, 6.2832); c.stroke(); c.setLineDash?.([]); }
   /* hit: a red flash over them; in healing water: a soft blue glow */
   if (st.hit > 0) glow(c, 0, -h * 0.5, h * 0.58, '#ff3b3b', st.hit * 0.8);

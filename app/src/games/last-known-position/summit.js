@@ -24,7 +24,7 @@
    camera a point, a height and a heading, looking level at the horizon. */
 import { pose, L as LM, sfx, vbandIn, pic, lerp } from '../../../kit/index.js';
 import { PAL } from './art.js';
-import { worldOverlook, treeKind } from './world.js';
+import { worldOverlook, treeKind, GIANT } from './world.js';
 import { shipAt } from './places.js';
 import { banner, smooth } from './zip.js';
 import { TITLE } from './title.js';
@@ -192,7 +192,7 @@ export class Summit {
     /* everything standing up: far to near */
     const items = [];
     const sp = S(PLACE.ship.at[0], 0, PLACE.ship.at[1]); if (sp) items.push({ d: sp[3], draw: () => shipAt(c, sp[0], sp[1], sp[2] * PLACE.ship.len / 1530, t) });
-    for (const [x, z, kind, s] of PLACE.trees){ const p = S(x, 0, z); if (p) items.push({ d: p[3], draw: () => treeKind(c, p[0], p[1], p[2] * 0.0075 * s, kind, L, Math.min(0.4, p[3] / 120), Math.round(x * 7 + z)) }); }
+    for (const [x, z, kind, s] of PLACE.trees){ const p = S(x, 0, z); if (p) items.push({ d: p[3], draw: () => treeKind(c, p[0], p[1], p[2] * 0.0075 * GIANT * s, kind, L, Math.min(0.4, p[3] / 120), Math.round(x * 7 + z)) }); }
     for (const r of PLACE.rocks){ const p = S(r.at[0], 0, r.at[1]); if (p) items.push({ d: p[3], draw: () => this._boulder(c, p[0], p[1], r.w * p[2], r.h * p[2], r.n) }); }
     here.forEach((i, k) => {
       const m = this._crew(k, n), p = S(m.x, m.y, m.z); if (!p) return;
