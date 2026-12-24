@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import { music } from '../src/audio/sound.js';
-import sleepyBear, { motionOf, handMotionOf, STILL, WOBBLE, GRACE, ROUND, FINALE, DANCE, DANCE_FINALE } from '../src/games/sleepy-bear/game.js';
+import sleepyBear, { motionOf, handMotionOf, STILL, WOBBLE, GRACE, ROUND, FINALE, PARTY, DANCE, DANCE_FINALE } from '../src/games/sleepy-bear/game.js';
 
 const DT = 1 / 30;
 /* (sound is a silent stand-in in tests: listen for the music being held) */
@@ -82,7 +82,7 @@ test('waving just your arms in a freeze is a wobble', () => {
 });
 
 test('a 90 s short round: a freeze about every 10 s (never more than 9 s of dancing), none cut short by the end, quicker in the last 15 s', () => {
-  assert.equal(ROUND, 90); assert.equal(sleepyBear.secs, 90); assert.equal(FINALE, 15);
+  assert.equal(ROUND, 90); assert.equal(sleepyBear.secs, 90); assert.equal(FINALE - PARTY, 15);
   assert.ok(DANCE[1] <= 9 && DANCE_FINALE[1] <= DANCE[1], 'the dances are short');
   players(1);
   const g = sleepyBear.create(1);
@@ -90,7 +90,8 @@ test('a 90 s short round: a freeze about every 10 s (never more than 9 s of danc
   for (let t = 0; t < ROUND + 0.5; t += DT){ run(g, DT, [0]); if (g.phase !== was){ was = g.phase; if (was === 'freeze') starts.push(g.t); } }
   assert.ok(starts.length >= 6 && starts.length <= 10, 'freezes in a round: ' + starts.length);
   assert.ok(starts[0] <= 9, 'the first freeze comes soon: ' + starts[0].toFixed(1));
-  assert.ok(starts[starts.length - 1] <= ROUND - 4, 'the last freeze has room to finish');
+  assert.ok(starts[starts.length - 1] <= ROUND - PARTY - 3.5, 'the last freeze is done before the last dance (0242)');
+  assert.ok(g.party() && g.bear.out === 1 && g.bear.wake === 1, 'the bear is out of his cave and dancing at the end');
   assert.ok(starts.filter(s => s >= ROUND - FINALE).length >= 1, 'the finale has freezes in it');
 });
 

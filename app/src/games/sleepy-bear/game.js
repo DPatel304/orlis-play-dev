@@ -5,6 +5,8 @@
    Hold still and frost gathers on your hands, and you earn a star. Wobble,
    and the bear grumbles and rolls over to sleep again - funny, never a
    telling-off, and nothing is lost. Then the music's back.
+   For the last PARTY seconds nobody freezes: the bear wakes up, comes out of
+   his cave and dances with everyone (0242).
 
    For the very youngest: no reading (the pictures say it all - notes
    bouncing, notes frozen, the bear's eye), nothing to avoid, no way out.
@@ -22,7 +24,7 @@
    only that hand's star - a little one who wobbles still earns one, and can
    keep up with a grown-up. A wobble of the body loses both.
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
-import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic, moonlit } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic, newCanvas } from '../../../kit/index.js';
 
 /* a 90 s short round (0079): dance first (the main move, taught from the start), then a freeze every 10 s or so, and a quicker finale */
 export const ROUND = 90;
@@ -31,8 +33,10 @@ export const ROUND = 90;
    stops on the exact beat. GRACE is longer than a reaction (a child 0.25-0.6 s, a
    grown-up 0.4-0.8 s, then arms to slow down), so a player who is trying gets the star. */
 export const DANCE = [5, 8], FREEZE = [3.5, 5], GRACE = 1.5;
-/* the finale (the last FINALE seconds of the round): the dances between freezes are shorter, so the freezes come quicker */
-export const FINALE = 15, DANCE_FINALE = [3.5, 5.5];
+/* the last dance: no more freezes, the bear comes out and dances along (0242) */
+export const PARTY = 8;
+/* the finale (the last FINALE seconds of the round, the last dance in it): the dances between freezes are shorter, so the freezes come quicker */
+export const FINALE = 15 + PARTY, DANCE_FINALE = [3.5, 5.5];
 /* "was dancing": moving at least DANCING (screen widths a second) for DANCED seconds in the last few (the count leaks away
    with a time constant of DANCE_MEMORY) before the music stopped */
 export const DANCING = 0.2, DANCED = 0.6, DANCE_MEMORY = 3;
@@ -106,7 +110,7 @@ class SleepyBear {
     this.prev = each(null);
     this.t = 0; this.over = false;
     this.phase = 'dance'; this.left = FIRST_DANCE; this.inPhase = 0;
-    this.bear = { eye: 0, roll: 0, grumble: 0, wake: 0, snore: 2 };
+    this.bear = { eye: 0, roll: 0, grumble: 0, wake: 0, out: 0, snore: 2 };
     this.notes = [];
     this.noteT = 0;
     this.say = { icon: 'musicnote', text: 'Dance!', t: 0 };
@@ -147,10 +151,10 @@ class SleepyBear {
       this.noteT -= dt;
       if (this.noteT <= 0){ this.noteT = 0.45 + Math.random() * 0.3; this.notes.push({ x: 0.24 + Math.random() * 0.3, y: 0.75, vy: -0.09 - Math.random() * 0.04, ph: Math.random() * 6, age: 0 }); }
       this.bear.snore -= dt;
-      if (this.bear.snore <= 0){ this.bear.snore = 3 + Math.random() * 2; sfx.snore?.(); }
+      if (this.bear.snore <= 0 && !this.party()){ this.bear.snore = 3 + Math.random() * 2; sfx.snore?.(); }
       for (let i = 0; i < this.players; i++){ for (let k = 0; k < 2; k++) this.hfrost[i][k] = Math.max(0, this.hfrost[i][k] - dt * 2); this.frost[i] = Math.max(...this.hfrost[i]); }
-      /* (no freeze that the round would cut short) */
-      if (this.left <= 0 && !this.over){ if (ROUND - this.t >= FREEZE[0] + 1) this._freeze(); else this.left = 1; }
+      /* (no freeze that would run into the last dance) */
+      if (this.left <= 0 && !this.over){ if (ROUND - PARTY - this.t >= FREEZE[0]) this._freeze(); else this.left = 1; }
     } else {
       const graced = this.inPhase > GRACE;
       /* the bear's eye opens */
@@ -179,11 +183,15 @@ class SleepyBear {
     if (this.phase === 'dance') b.eye = Math.max(0, b.eye - dt * 2.5);
     b.grumble = Math.max(0, b.grumble - dt);
     b.roll = Math.max(0, b.roll - dt * 0.8);
-    b.wake = this.over ? Math.min(1, b.wake + dt) : 0;
+    b.wake = this.party() ? Math.min(1, b.wake + dt * 2) : 0;
+    if (b.wake >= 1 && !b.out) sfx.hooray?.();
+    b.out = b.wake >= 1 ? Math.min(1, b.out + dt * 1.5) : 0;
 
     this.scene.step(dt, { t: this.t, p: Math.min(1, this.t / ROUND), storm: false, wind: 0.004, joy: this.phase === 'dance' ? 0.6 : 0.2, look: 0.5, rainbow: this.over });
     this.avatars.step(dt, this.players);
   }
+  /* the last dance (and after it): the bear is up */
+  party(){ return this.phase === 'dance' && this.t >= ROUND - PARTY; }
   /* "Finished!": nothing scores now, but the world stays alive */
   holdStep(dt){ this.t += dt; this.j.step(dt); }
 
@@ -265,9 +273,9 @@ class SleepyBear {
     this.j.draw(c, H);
   }
 
-  /* the bear's hill, with the cave and the bear in it, on the right */
+  /* the bear's hill, with the cave and the bear in it, big on the right (0242) */
   _cave(c, W, H){
-    const cx = W * 0.78, base = H * 0.72, s = H / 900;
+    const cx = W * 0.72, base = H * 0.76, s = H / 900;
     if (this._paintedCave(c, W, H, cx, base, s)) return;
     c.fillStyle = color('meadow.grass');
     c.beginPath(); c.ellipse(cx, base, W * 0.26, H * 0.33, 0, Math.PI, 0); c.fill();
@@ -283,7 +291,7 @@ class SleepyBear {
     c.restore();
     c.fillStyle = color('fur.brown'); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(cx - W * 0.01 + d * 120 * s, base - 2 * s, 46 * s, 22 * s, 0, 0, Math.PI * 2); c.fill(); }
     /* asleep: Zzz */
-    if (this.phase === 'dance' && !this.over){
+    if (this.phase === 'dance' && !this.party()){
       c.fillStyle = alpha('earth.snow', 0.8); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       for (let k = 0; k < 3; k++){
         const a = ((this.t * 0.35 + k / 3) % 1);
@@ -295,13 +303,14 @@ class SleepyBear {
     }
   }
 
-  /* the painted cave and bear (the art rollout, 2026-12-11): the cave on its grassy hill, and in its mouth the bear asleep, peeking with one
+  /* the painted cave and bear (the art rollout, 2026-12-11): the cave in its hill, and in its mouth the bear asleep, peeking with one
      eye, or wide awake at the end; it tips as it rolls over and jumps when it wakes with a start, as the drawn one does */
   _paintedCave(c, W, H, cx, base, s){
     if (!['bear-cave', 'bear-sleep', 'bear-sleep-peek', 'bear-awake'].every(id => aiOn(id))) return false;
-    const cave = pic('bear-cave'), cw = W * 0.4, ch = cw * cave.height / cave.width, top = base + H * 0.1 - ch;
-    drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw, as: moonlit(cave) });
-    const b = this.bear, floor = top + ch * 0.8, mouthH = ch * 0.32;
+    const floor = H * 0.8, mouthH = H * 0.31;
+    if (this.den?.W !== W || this.den.H !== H) this.den = { W, H, cv: caveHill(W, H, cx, floor, mouthH) };
+    if (this.den.cv) c.drawImage(this.den.cv, 0, 0, W, H);
+    const b = this.bear;
     /* a warm night light inside, so the bear is easy to see */
     const gy = floor - mouthH * 0.5, glow = c.createRadialGradient(cx, gy, 0, cx, gy, mouthH * 0.85);
     glow.addColorStop(0, alpha('sky.sunGlow', 0.55)); glow.addColorStop(1, alpha('sky.sunGlow', 0));
@@ -310,16 +319,19 @@ class SleepyBear {
     const jump = this.phase === 'freeze' && this.inPhase < 0.45 ? Math.sin(this.inPhase / 0.45 * Math.PI) * BEAR_JUMP : 0;
     const id = b.wake > 0.5 ? 'bear-awake' : b.eye > 0.5 ? 'bear-sleep-peek' : 'bear-sleep';
     const h = mouthH * (id === 'bear-awake' ? 1.15 : 0.92);
-    c.save(); c.translate(cx, floor); c.rotate(tip * 0.5); c.scale(1 + jump, 1 + jump);
-    drawPic(c, id, 0, -h / 2, h);
+    /* out: from the cave's mouth to the grass in front of it, growing as he comes, then swaying and hopping to the music */
+    const u = b.out * b.out * (3 - 2 * b.out), beat = this.t * 5, big = h + (H * 0.62 - h) * u;
+    const x = cx + (W * 0.62 - cx) * u + Math.sin(beat) * W * 0.012 * u, y = floor + (H * 0.94 - floor) * u - Math.abs(Math.sin(beat)) * H * 0.03 * u;
+    c.save(); c.translate(x, y); c.rotate(tip * 0.5 + Math.sin(beat) * 0.08 * u); c.scale(1 + jump, 1 + jump);
+    drawPic(c, id, 0, -big / 2, big);
     c.restore();
-    if (this.phase === 'dance' && !this.over){
+    if (this.phase === 'dance' && !this.party()){
       c.fillStyle = alpha('earth.snow', 0.8); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       for (let k = 0; k < 3; k++){
         const a = ((this.t * 0.35 + k / 3) % 1);
         c.globalAlpha = Math.sin(a * Math.PI) * 0.8;
         c.font = `800 ${Math.round((26 + k * 8) * s)}px Inter, sans-serif`;
-        c.fillText('z', cx + (20 + a * 80 + k * 10) * s, top + (30 - a * 140) * s);
+        c.fillText('z', cx + mouthH * 0.4 + (a * 80 + k * 10) * s, floor - mouthH * 0.8 - a * 100 * s);
       }
       c.globalAlpha = 1;
     }
@@ -363,6 +375,32 @@ class SleepyBear {
     return best.length > 1 ? -1 : best[0];
   }
   value(){ return Math.max(0, ...this.score.slice(0, this.players)); }
+}
+
+/* The bear's cave in a rise of the night hills (the owner, 2026-12-23: the gray mound "looks wildly out of place", 0242): one big hill in the land's own
+   violets, moonlit along its ridge, that melts into the meadow at its foot; of the painted cave only its rock and mouth are used, turned to the same night.
+   A picture the size of the screen, made once a round. floor, mouthH: where the mouth stands and how tall it is. (the cover draws it too) */
+export function caveHill(W, H, cx, floor, mouthH){
+  const [hill, rock] = [0, 1].map(() => newCanvas(W, H)), [g, r] = [hill, rock].map(v => v && v.getContext && v.getContext('2d'));
+  if (!g || !r) return null;
+  const path = () => { g.beginPath(); g.moveTo(-W * 0.1, H * 0.92); g.bezierCurveTo(cx - W * 0.24, H * 0.9, cx - W * 0.28, H * 0.3, cx, H * 0.29); g.bezierCurveTo(cx + W * 0.16, H * 0.29, cx + W * 0.21, H * 0.5, W * 1.08, H * 0.56); };
+  const wash = (x0, y0, x1, y1, stops) => { const w = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([at, col]) => w.addColorStop(at, col)); g.fillStyle = w; g.fillRect(0, 0, W, H); };
+  path(); g.lineTo(W * 1.08, H); g.lineTo(-W * 0.1, H); g.closePath(); g.save(); g.clip();
+  g.fillStyle = color('night.farHills'); g.fillRect(0, 0, W, H);
+  wash(W * 0.35, H * 0.3, W, H * 0.8, [[0, alpha('shade.light', 0.34)], [0.5, alpha('shade.light', 0.12)], [1, alpha('night.sky', 0.3)]]);
+  path(); g.strokeStyle = alpha('shade.light', 0.12); for (const w of [0.08, 0.045, 0.02]){ g.lineWidth = w * H; g.stroke(); }
+  g.strokeStyle = alpha('shade.light', 0.6); g.lineWidth = H * 0.007; g.stroke();
+  /* the rock: the painted cave with its colours turned to the hill's, fading out into it all round */
+  const im = pic('bear-cave'), k = mouthH / (0.325 * im.height), w = im.width * k, h = im.height * k, x = cx - w * 0.5, y = floor - h * 0.815;
+  r.drawImage(im, x, y, w, h);
+  r.globalCompositeOperation = 'color'; r.fillStyle = alpha('night.hills', 0.8); r.fillRect(0, 0, W, H);
+  r.globalCompositeOperation = 'multiply'; for (const m of [color('shade.light'), alpha('night.hills', 0.3)]){ r.fillStyle = m; r.fillRect(0, 0, W, H); }
+  r.globalCompositeOperation = 'destination-in'; r.save(); r.translate(cx, y + h * 0.6); r.scale(w * 0.34, h * 0.33);
+  const f = r.createRadialGradient(0, 0, 0, 0, 0, 1); f.addColorStop(0.8, alpha('shade.ink', 1)); f.addColorStop(1, alpha('shade.ink', 0)); r.fillStyle = f; r.fillRect(-9, -9, 18, 18); r.restore();
+  g.drawImage(rock, 0, 0); g.restore();
+  /* the foot melts into the meadow */
+  g.globalCompositeOperation = 'destination-out'; wash(0, H * 0.78, 0, H * 0.9, [[0, alpha('shade.ink', 0)], [1, alpha('shade.ink', 1)]]);
+  return hill;
 }
 
 /* the bear: asleep (eye 0), one eye peeking (eye 1), grumbling (frown),
