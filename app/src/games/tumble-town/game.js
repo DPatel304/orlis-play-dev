@@ -13,7 +13,7 @@
    Nothing is lost (0013, 0070): a child who does nothing still gets a weak shot, because every stage ends by itself (CRANK_MAX, RUN_MAX, ARMS_MAX), and a weak shot still starts the chain.
 
    NO TIMER (endless: true, like Treasure Trail): each child takes their own shot(s) and the round is over when every child has had their turn and the last chain has settled. 1 child: 3 shots;
-   2 children: 2 shots each; 3 or 4: 1 each (shotsEach). Waiting children are not on the screen (the owner, 2026-12-22, as in Big Swing) and rest; each keeps their own score (versus; the results show colour only, 0088). No score numbers in play when 2 or more
+   2 children: 2 shots each; 3 or 4: 1 each (shotsEach). Everybody winds every throw together (TEAM), and takes turns to steer; each keeps their own score (versus; the results show colour only, 0088). No score numbers in play when 2 or more
    play. No song of its own (the Orlis music plays), no spoken cues. A whole-body game: noHands. */
 import {
   color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP,
@@ -34,6 +34,10 @@ export const TIMES = { look: 2.6, lookAgain: 1.2, walk1: 1.6, walk2: 1.8, walk3:
    quiet (the world's BRISK). And everybody plays the crash: a waiting child's jump rumbles the town too (EVERYBODY JUMP; at most one bench rumble every MANY.benchGap s, so four
    children hopping do not flatten it). The points are still the shooter's. */
 export const MANY = { walk: 0.55, crankMax: 7, runMax: 9, benchGap: 0.8 };
+/* WINDING TOGETHER (the owner, 2026-12-24: the last of four children waited over two minutes to do anything): every child cranks, runs and raises their arms for every throw, each as their own Cubo;
+   the child who is up then steers it and keeps its points. Each child's effort counts for 1 / (TEAM x children), so four winding fill a bar about 1.7 times as fast as one alone; the rope is
+   pulled once half of them have their arms up. */
+export const TEAM = 0.6;
 /* the power: the crank's turns that fill the spin bar, the seconds of all-out running that fill the speed bar, wild waving's share a second, and the weakest a shot can be */
 export const ENERGY = { turns: 5, wave: 0.12, runFill: 4, min: 0.3, armsQuick: 2, armsSlow: 6 };
 /* how many shots each child takes: 1 child 3, 2 children 2 each, 3 or 4 children 1 each (a round never ends after one minute) */
@@ -73,8 +77,8 @@ class TumbleTown {
     this.order = []; this.seenKey = ''; this.turnOrder = null; this.planN = 0; this.total = 0;
     this.t = 0; this.over = false; this.say = null; this.moment = new MomentSlot(); this.j = new Juice();
     this.shot = null; this.shotK = -1; this.cut = true; this.fade = null; this.snap = null; this.lastHit = -9; this.done = []; this.idle = 0;
-    this.benchRumbleAt = -9; this.benchRumbles = 0;
-    this.W = 1920; this.H = 1080; this.cheer = 0; this.dt = 1 / 60; this.tick = 0; this.artTick = -1; this.town = null; this.townK = -1; this.artTown = null; this.artWho = -1; this.artArt = null;
+    this.spins = each(() => 0); this.runs = each(() => 0); this.benchRumbleAt = -9; this.benchRumbles = 0;
+    this.W = 1920; this.H = 1080; this.cheer = 0; this.dt = 1 / 60; this.tick = 0; this.artTick = -1; this.town = null; this.townK = -1; this.artTown = null; this.artWho = ''; this.artArt = null;
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   _seats(){ const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s; }
@@ -125,6 +129,9 @@ class TumbleTown {
     }
     if (!mouse) this.jumped = this.jw.step(dt, pls, n);
   }
+  /* the children winding now, and their effort together (f: one child's) */
+  _winders(){ return this.order.filter(i => this._here(i)); }
+  _together(f){ const w = this._winders(); return w.reduce((a, i) => a + f(i), 0) / Math.max(1, w.length * TEAM); }
   _runOf(i){ const o = this.runOut[i]; return o && o.ok && !o.stopped ? clamp(o.run || 0, 0, 1) : 0; }
 
   /* ---------- the shots ---------- */
@@ -146,7 +153,7 @@ class TumbleTown {
   _newShot(k){
     const who = this._whoFor(k);
     this.shotK = k; this.shots[who]++;
-    this.shot = { k, who, phase: 'look', pt: 0, E1: 0, E2: 0, E3: 0, E: 0, spin: 0, run: 0, up: 0, fullAt: null, armsAt: null, how: null, chain: 0, pts: 0, flight: null, sf: 0, landedAt: null, crashT: 0, cheered: false };
+    this.shot = { k, who, phase: 'look', pt: 0, E1: 0, E2: 0, E3: 0, E: 0, up: 0, fullAt: null, armsAt: null, how: null, chain: 0, pts: 0, flight: null, sf: 0, landedAt: null, crashT: 0, cheered: false };
     this.cut = true; this._say(WORDS.crank); this._town().brisk = this.planN >= 2;
   }
   /* how long the camera shows the town before this shot */
@@ -165,29 +172,30 @@ class TumbleTown {
   _shotStep(dt){
     const s = this.shot; if (!s) return;
     s.pt += dt;
-    const who = s.who, here = this._here(who);
+    for (const i of this.order){      /* (each Cubo moves as its own child does) */
+      const crank = s.phase === 'crank' && this._here(i) && (this.crank[i].rolling || this.waveNow[i] > 0.3) ? 0.5 + s.E1 * 0.5 : 0;
+      this.spins[i] += (crank - this.spins[i]) * Math.min(1, dt * 4);
+      this.runs[i] += ((s.phase === 'run' && this._here(i) ? this._runOf(i) : 0) - this.runs[i]) * Math.min(1, dt * 5);
+    }
     switch (s.phase){
       case 'look': if (s.pt >= this._lookSecs()){ this.cut = true; this._go('walk1'); } break;
       case 'walk1': if (s.pt >= this.tm('walk1')) this._go('crank'); break;
       case 'crank': {
-        const add = here ? (this.turnsNow[who] || 0) / ENERGY.turns + this.waveNow[who] * ENERGY.wave * dt : 0;
-        if (add > 0 && s.E1 < 1 && this.turnsNow[who]) play(() => sfx.clank());
-        s.E1 = Math.min(1, s.E1 + add);
-        const moving = here && (this.crank[who].rolling || this.waveNow[who] > 0.3);
-        s.spin += ((moving ? 0.5 + s.E1 * 0.5 : 0) - s.spin) * Math.min(1, dt * 4);
+        if (s.E1 < 1 && this._winders().some(i => this.turnsNow[i])) play(() => sfx.clank());
+        s.E1 = Math.min(1, s.E1 + this._together(i => (this.turnsNow[i] || 0) / ENERGY.turns + this.waveNow[i] * ENERGY.wave * dt));
         if (s.E1 >= 1 && s.fullAt == null){ s.fullAt = s.pt; play(() => sfx.gold()); }
-        if ((s.fullAt != null && s.pt >= Math.max(TIMES.crankMin, s.fullAt + TIMES.fullBeat)) || s.pt >= this.tm('crankMax')){ s.spin = 0; this._go('walk2'); }
+        if ((s.fullAt != null && s.pt >= Math.max(TIMES.crankMin, s.fullAt + TIMES.fullBeat)) || s.pt >= this.tm('crankMax')) this._go('walk2');
         break; }
       case 'walk2': if (s.pt >= this.tm('walk2')){ s.fullAt = null; this._go('run'); } break;
       case 'run': {
-        const run = here ? this._runOf(who) : 0, was = s.E2;
-        s.E2 = Math.min(1, s.E2 + run * dt / ENERGY.runFill); s.run += (run - s.run) * Math.min(1, dt * 5);
+        const was = s.E2;
+        s.E2 = Math.min(1, s.E2 + this._together(i => this._runOf(i)) * dt / ENERGY.runFill);
         if (was < 1 && s.E2 >= 1){ s.fullAt = s.pt; play(() => sfx.gold()); }
-        if ((s.fullAt != null && s.pt >= Math.max(TIMES.runMin, s.fullAt + TIMES.fullBeat)) || s.pt >= this.tm('runMax')){ s.run = 0; this._go('walk3'); }
+        if ((s.fullAt != null && s.pt >= Math.max(TIMES.runMin, s.fullAt + TIMES.fullBeat)) || s.pt >= this.tm('runMax')) this._go('walk3');
         break; }
       case 'walk3': if (s.pt >= this.tm('walk3')){ s.fullAt = null; this._go('arms'); } break;
       case 'arms': {
-        const up = here && this.armsOut[who] && this.armsOut[who].held;
+        const w = this._winders(), up = w.length > 0 && w.filter(i => this._armsUp(i)).length >= w.length / 2;
         if (up && s.armsAt == null){ s.armsAt = s.pt; play(() => sfx.pop(0.9)); }
         s.up += ((s.armsAt != null ? 1 : 0) - s.up) * Math.min(1, dt * 8);
         if ((s.armsAt != null && s.pt >= s.armsAt + TIMES.armsBeat) || s.pt >= TIMES.armsMax){
@@ -207,6 +215,7 @@ class TumbleTown {
     }
     if (s.phase === 'crank' || s.phase === 'run' || s.phase === 'arms') s.E = Math.max(ENERGY.min, (s.E1 + s.E2 + (s.phase === 'arms' ? 1 : 0)) / (s.phase === 'arms' ? 3 : 2));
   }
+  _armsUp(i){ return !!this.armsOut[i]?.held; }
   _fling(s){
     s.E = Math.max(ENERGY.min, (s.E1 + s.E2 + s.E3) / 3); this._go('fling');
     play(() => { sfx.whoosh(); sfx.thump(0.6); });
@@ -280,13 +289,16 @@ class TumbleTown {
   _view(){
     const s = this.shot, T = this.town;
     if (!s) return { mode: 'walk1', t: this.t, pt: 0, u: 0, cut: true };
-    const ph = s.phase, v = { mode: ph === 'settled' ? 'crash' : MODE(ph), t: this.t, pt: s.pt, sf: s.sf, u: 0, wind: 0, crank: s.spin, run: s.run, up: s.up, lean: this.lean[s.who] || 0, flight: s.flight, town: T, cut: this.cut };
+    const ph = s.phase, v = { mode: ph === 'settled' ? 'crash' : MODE(ph), t: this.t, pt: s.pt, sf: s.sf, u: 0, wind: 0, crank: Math.max(...this.spins), run: this.runs[s.who], up: s.up, lean: this.lean[s.who] || 0, flight: s.flight, town: T, cut: this.cut };
+    v.mates = this._team(s.who).slice(1).map(i => ({ crank: this.spins[i], run: this.runs[i], up: ph === 'arms' || ph === 'fling' ? this._armsUp(i) : false }));
     v.pace = TIMES.walk1 / this.tm('walk1');
     if (ph === 'look') v.u = s.pt / this._lookSecs(); else if (ph === 'walk1') v.u = s.pt / this.tm('walk1'); else if (ph === 'walk2') v.u = s.pt / this.tm('walk2'); else if (ph === 'walk3') v.u = s.pt / this.tm('walk3');
     v.wind = ph === 'crank' ? s.E1 / 3 : ph === 'walk2' ? 0.33 : ph === 'run' ? 0.33 + s.E2 / 3 : ph === 'walk3' ? 0.66 : ph === 'arms' ? 0.8 : 0;
     if (ph === 'crash' || ph === 'settled') v.mode = 'crash';
     return v;
   }
+  /* the Cubos on the grass: the one who is up first, then the others who wind with them */
+  _team(who){ return [who, ...this.order.filter(i => i !== who)]; }
   draw(c, W, H){
     this.W = W; this.H = H;
     const art = artOf();
@@ -295,7 +307,8 @@ class TumbleTown {
       /* the picture follows the game: a new town for each shot, and the one who is up in their own colour (before the first shot: how-to-play and the countdown show the start of the first shot) */
       const T = this._town(), who = this.shot ? this.shot.who : this.turnOrder ? this._whoFor(this.shotK + 1) : 0;
       if (this.artTown !== T || this.artArt !== art){ art.setTown(T); this.artTown = T; }
-      if (this.artWho !== who || this.artArt !== art){ art.setKid(this._look(who), PLAYER_COLORS[who]); this.artWho = who; }
+      const team = this._team(who), key = team.join();
+      if (this.artWho !== key || this.artArt !== art){ art.setKids(team.map(i => this._look(i)), PLAYER_COLORS[who]); this.artWho = key; }
       this.artArt = art;
     }
     const view = this._view();

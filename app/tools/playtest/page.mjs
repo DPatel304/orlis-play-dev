@@ -10,6 +10,20 @@ export function probe(p){ probeTo = p || null; }
 /* Play the bodies with a brain of your own (an object with act(ctx, person, now, dt)), in place of the game's, from the next step (Mirror Cubo's stills). */
 export function setBrain(b, opts = {}){ brain = b; if (world && opts.noLapse) world.noLapse = true; }
 
+/* The bodies play this round. */
+function attach(inst){
+  ctx.inst = inst; ctx.game = window.__game();
+  const orig = inst.step.bind(inst);
+  inst.step = (dt, W, H) => {
+    dt = Math.min(dt, 1 / 20); pose.mouse.active = false;
+    if (!ctx.game.passive){ world.step(dt, brain, ctx); feeder.step(world, dt); }
+    if (!probeTo) return orig(dt, W, H);
+    const t0 = performance.now(), r = orig(dt, W, H);        /* (the game's own step only: not the bodies above, which are the rig's) */
+    probeTo.step.push(performance.now() - t0); if (probeTo.at) probeTo.at.push(t0);
+    return r;
+  };
+}
+
 /* Make the people, take over the tracker, and (re)start the round with room for four. Returns when the game is being played. */
 export async function start({ lineup, seed = 1, id, camera = false, fresh = false }){   /* fresh: this page has been playing other games, so a story (passive) must be started too, not looked for */
   gameId = id; brain = BRAINS[id];
@@ -42,23 +56,11 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
       else if (performance.now() - t0 > 30000){ clearInterval(w); rej(new Error('round never started, mode ' + window.__mode())); }
     }, 50);
   });
-  hook();
-  return { players: ctx.inst.players, mode: window.__mode() };
-}
-/* the bodies play the round on now. The loading screen's window (0230) plays one round and GO starts a fresh one, so the round is looked at again whenever people are fed in (live) */
-function hook(){
-  pose.mouse.active = false;
   const inst = window.__round();
-  ctx.inst = inst; ctx.game = window.__game();
-  const orig = inst.step.bind(inst);
-  inst.step = (dt, W, H) => {
-    dt = Math.min(dt, 1 / 20); pose.mouse.active = false;
-    if (!ctx.game.passive){ world.step(dt, brain, ctx); feeder.step(world, dt); }
-    if (!probeTo) return orig(dt, W, H);
-    const t0 = performance.now(), r = orig(dt, W, H);        /* (the game's own step only: not the bodies above, which are the rig's) */
-    probeTo.step.push(performance.now() - t0); if (probeTo.at) probeTo.at.push(t0);
-    return r;
-  };
+  clearInterval(timer); attach(inst);
+  /* (the window on the game plays a round of its own first (0230): when the real one takes its place, the bodies go with it) */
+  if (!passive) timer = setInterval(() => { const r = window.__round(), g = window.__game(); if (r && r !== ctx.inst && g && g.id === ctx.game.id) attach(r); }, 33);
+  return { players: inst.players, mode: window.__mode() };
 }
 
 /* run the game forward by `secs` seconds without waiting for it (30 fps steps, the bodies playing) */
@@ -144,7 +146,6 @@ const CHEER = { act(ctx, p, now){
   p.L.goal(p.J.lSh.x - 0.02, up ? headTop - R * 0.5 : sh + R * 0.55, now); p.R.goal(p.J.rSh.x + 0.02, up ? sh + R * 0.55 : headTop - R * 0.5, now);
 } };
 export function live(dt, cheer = true){
-  if (ctx.inst && window.__mode() === 'play' && window.__round() !== ctx.inst) hook();
   if (!world) return;
   world.step(dt, cheer ? CHEER : null, ctx); feeder.step(world, dt);
 }
