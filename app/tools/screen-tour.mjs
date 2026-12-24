@@ -288,10 +288,10 @@ tasks.shell = async () => {
     await ev({ t: 'set' }, 2500);
     await shotTo(p, '0609-create-rules-many', 'create-rules-many', 'Create, Rules: how many?');
     await ev({ t: 'arms' }, 3000);
-    await shotTo(p, '0610-create-name', 'create-name', 'Create step 5, Name: the goofy-name wheel (jump to spin, arms up to keep).');
-    await ev({ t: 'spin', by: 1 }, 1500);
-    await shotTo(p, '0611-create-name-spun', 'create-name-spun', 'Create, Name, the wheel turned to another name.');
-    await ev({ t: 'arms' }, 1200);
+    await shotTo(p, '0610-create-name', 'create-name', 'Create step 5, Name: three titles to pick from.');
+    await ev({ t: 'key', key: 'right' }, 1500);
+    await shotTo(p, '0611-create-name-second', 'create-name-second', 'Create, Name, the second title lit.');
+    await ev({ t: 'ok' }, 1200);
     await shotTo(p, '0612-create-saving', 'create-saved-playing', 'Create step 6: kept ("Here we go!") - the game is saved into a slot and starts like any game.');
     console.log('mode after keep', await mode(p));
     await p.waitForTimeout(6000);

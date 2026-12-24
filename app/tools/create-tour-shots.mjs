@@ -143,8 +143,8 @@ async function makeOne(kind, o){
   if (o.rules && o.manyKeys) await shot(p, 'rules-many-set', `Rules: how many raised ${o.manyKeys} stop(s)`, 500);
   await press('Enter'); keysUsed.push('OK x2 (rules)');
   await waitStep(p, 'name'); await p.waitForTimeout(1500);
-  if (o.name) await shot(p, 'name-wheel', 'Name: the wheel of goofy names', 100);
-  if (o.name){ await press('ArrowRight'); await p.waitForTimeout(900); await shot(p, 'name-spun', 'Name: after one spin (Right)', 100); }
+  if (o.name) await shot(p, 'name-titles', 'Name: the three titles', 100);
+  if (o.name){ await press('ArrowRight'); await p.waitForTimeout(900); await shot(p, 'name-second', 'Name: the second title lit (Right)', 100); }
   const picked = await st(p);
   facts.notes.push(`${kind}: name kept ${JSON.stringify(picked && picked.name)}, picks ${JSON.stringify(picked && picked.picks)}`);
   await BODIES(p, o.lineup);

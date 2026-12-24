@@ -1,5 +1,5 @@
 /* The body gestures of Cubo's Create (decisions 0060, 0061), as pure logic with no DOM, so they can be tested with scripted bodies.
-   Two gestures only: reach-and-hold to pick, and both arms up to go on. (No swipe.) A jump spins the names, on the Name step only.
+   Two gestures only: reach-and-hold to pick, and both arms up to go on. (No swipe.)
 
      armsUp(lm)               both wrists above the head (pose landmarks, 0..1, y down)
      ArmsWatch                "both arms up" held ARMS_HOLD seconds: .step(dt, lm) -> true once; arms must come down to count again
@@ -7,8 +7,7 @@
      worldAt(x, n, current)   the world a hip x (0..1) stands in, with hysteresis so standing on a boundary doesn't flicker (stepping sideways still works)
      meterStop(y, top, bottom, n, current)   the stop a raised hand's height (y, 0 top .. 1 bottom) is at on a meter, with a little hysteresis
      Builder                  who builds: the first player the camera admits; others only watch
-     handActive(lm, side)     the forearm is not hanging straight down (a hand at rest at the hip never touches anything; one reaching out does)
-     jumped(list, i)          whether player i is in JumpWatch's list of jumpers this step                                          */
+     handActive(lm, side)     the forearm is not hanging straight down (a hand at rest at the hip never touches anything; one reaching out does) */
 import { L } from '../tracking/pose-shared.js';
 
 export const ARMS_HOLD = 0.6;       /* seconds both wrists stay above the head */
@@ -123,8 +122,6 @@ export class Builder {
     return this.index;
   }
 }
-
-export const jumped = (list, i) => Array.isArray(list) && list.includes(i);
 
 /* Everything Cubo's Create reads from the bodies, for the builder only. step(dt, players) gives
    { index, lm, hands: [{x,y,active}, {x,y,active}] (screen shares, both wrists; active: not hanging at the side), hipX, arms: true on the step both arms have been up long enough, armsProgress } */

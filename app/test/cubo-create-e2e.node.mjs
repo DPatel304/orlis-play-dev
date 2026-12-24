@@ -4,7 +4,7 @@
      remote only   arrows, OK (Enter), Back (Escape)
      mouse only    clicks on the big targets (the camera is not there: the tracker falls back to the mouse)
      body only     a scripted person (a grown-up, and a child) fed through the tracker (pose._assign): reaching and holding a hand on targets, both arms up,
-                   walking, a raised hand's height on the meter, a jump (the page's camera is switched on by the page itself or nobody is seen: harness/cubo-rig.mjs)
+                   walking, a raised hand's height on the meter (the page's camera is switched on by the page itself or nobody is seen: harness/cubo-rig.mjs)
 
    Plus: the slots full, cancelling half-way and coming back, the camera check, a second person (only the first builds), the server out of reach and refusing.
    Every test fails on any page error or console error.
@@ -29,7 +29,7 @@ const LINES = {
   game: 'What kind of game?',
   speed: 'How fast? Raise your hand!',
   many: 'How many? Raise your hand!',
-  name: 'Jump to spin! Arms up to keep it!',
+  name: 'Here are three names! Hold the one you like!',
   play: 'Here we go!'
 };
 const DEMO = { hold: 'Hold your hand on one!', arms: "Arms up when you're done!" };
@@ -49,7 +49,7 @@ async function layoutProblems(s){
     const things = [
       ...pick('.ccbubble', 'bubble'), ...pick('.ccback', 'back'), ...pick('.ccarms', 'arms'), ...pick('.ccsteps', 'steps'), ...pick('.ccwcard', 'world'),
       ...pick('.cccard', 'card'), ...pick('.cctile', 'tile'), ...pick('.cctray', 'tray'), ...pick('.ccfloat', 'float'),
-      ...pick('.ccq', 'question'), ...pick('.ccmpill', 'meter'), ...pick('.ccmend', 'end'), ...pick('.ccwheel', 'wheel'), ...pick('.ccgo', 'go')
+      ...pick('.ccq', 'question'), ...pick('.ccmpill', 'meter'), ...pick('.ccmend', 'end'), ...pick('.cctitlecard', 'title'), ...pick('.ccgo', 'go')
     ];
     const out = [], W = innerWidth, H = innerHeight;
     /* Cubo's head is never covered by the tray (owner, 2026-12-04): he stands at 10.5% of the width, 34 units tall from his feet (u = a 177.78th of the width) */
@@ -229,9 +229,9 @@ for (const [w, h] of SIZES){
     await s.keys('Enter', 'Enter'); await s.stepIs('name');
     assert.equal(await s.bubble(), LINES.name);
     await ready(s); await s.shot('name'); await noOverlaps(s, 'name'); await assertInReach(s, 'name');
-    await focusIs(s, 'keep', 0, 'name');
+    await focusIs(s, 'title', 0, 'name');
     const names = (await st(s)).names;
-    assert.ok(names.length >= 6, 'a wheel of names');
+    assert.equal(names.length, 3, 'three titles');
     await s.keys('ArrowRight', 'ArrowRight'); assert.equal((await st(s)).nameIx, 2);
     await s.keys('ArrowLeft'); assert.equal((await st(s)).nameIx, 1);
     await s.keys('Escape'); await s.stepIs('rules'); await s.keys('Enter', 'Enter'); await s.stepIs('name');
@@ -321,10 +321,8 @@ test('mouse only: clicks on the big targets, start to a saved, playing game, Cha
   await noOverlaps(s, 'rules (mouse)');
   await s.click('.ccarms'); await s.stepIs('name');
   await ready(s);
-  const ix0 = (await st(s)).nameIx;
-  await s.click('.ccwheel'); assert.notEqual((await st(s)).nameIx, ix0, 'a click on the wheel spins it');
-  const chosen = (await st(s)).names[(await st(s)).nameIx];
-  await s.click('.ccarms');
+  const chosen = (await st(s)).names[1]; assert.equal(await s.visible('.ccarms'), false, 'no chip: a title picked plays');
+  await s.click('.cctitlecard', 1);
   await until(async () => (await s.mode()) !== 'create', 25000, 'the game to start');
   assert.equal(posts(s), 1);
   const saved = s.fake.store.creations[0];
@@ -508,21 +506,11 @@ async function bodyFlow(s, { how }){
   await b.armsUp(0, true);
   await s.stepIs('name', 12000); await b.armsDown(0);
   assert.equal((await st(s)).picks.speed, 5, 'the raised speed is what was kept'); assert.equal((await st(s)).picks.many, 6);
-  /* Name: a jump spins; a hand held on the wheel spins; arms up keeps */
+  /* Name: a hand held on one of the three titles keeps it, and plays */
   await ready(s);
-  await assertInReach(s, 'name'); await noOverlaps(s, 'name');
-  const n0 = (await st(s)).nameIx;
-  await b.jump(0);
-  await until(async () => (await st(s)).nameIx !== n0, 8000, 'a jump spinning the names');
-  const n1 = (await st(s)).nameIx;
-  await s.pageWait(1);
-  await holdOn(s, '.ccwheel', async () => (await st(s)).nameIx !== n1, { shot: 'name-hold', label: 'the wheel' });
-  await s.shot('name');
-  await s.pageWait(1);
-  const chosen = (await st(s)).names[(await st(s)).nameIx];
-  await b.armsUp(0, true);
-  await until(async () => (await s.step()) === 'play', 12000, 'arms up to keep the name');
-  await b.armsDown(0);
+  await assertInReach(s, 'name'); await noOverlaps(s, 'name'); await s.shot('name');
+  const chosen = (await st(s)).names[2];
+  await holdOn(s, '.cctitlecard', async () => (await s.step()) === 'play', { shot: 'name-hold', label: 'the third title', nth: 2 });
   await until(() => s.page.evaluate(() => !!document.querySelector('.ccgo') && /^[123]$/.test(document.querySelector('.ccgo').textContent)), 8000, 'the 3-2-1');
   await s.shot('countdown');
   await until(async () => (await s.mode()) === 'play', 25000, 'the countdown then the game');
@@ -537,7 +525,7 @@ async function bodyFlow(s, { how }){
   noErrors(s);
 }
 for (const [w, h] of SIZES){
-  test(`body only (${w}x${h}), a grown-up: reach and hold, arms up, the world cards, the parade, a raised hand on the meter, a jump - to a saved, playing game`, async () => {
+  test(`body only (${w}x${h}), a grown-up: reach and hold, arms up, the world cards, the parade, a raised hand on the meter, a title held - to a saved, playing game`, async () => {
     const s = await rig.open({ w, h, profiles: ONE });
     await bodyFlow(s, { how: 'hold-cubo' });
     await s.ctx.close();

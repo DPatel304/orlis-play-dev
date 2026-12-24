@@ -9,7 +9,7 @@
      clean(picks)            any picks (even half empty, or from before 0059: one thing with a `how`) -> whole, valid picks
      addThing / removeThing / setJob / toggleThing   changing the things (each gives new picks)
      build(picks)            -> a game description for Orlis.play (always passes games/play/validate.js)
-     suggestNames(picks)     -> 3 goofy names of 3 to 5 words, from the things, their jobs and the place
+     suggestNames(picks)     -> 3 titles of 3 to 5 words, from the things, their jobs, the place and the word bank (words.js)
      sentence(picks)         -> the one line under the preview
      voice(picks, phrase)    -> { picks, changed: ['Faster'] } or { picks, changed: [], unknown: true }; a fixed phrase map
      VOICE_PHRASES           what voice() knows, for the screen to show
@@ -20,6 +20,7 @@
 import { LIMITS } from '../games/play/vocabulary.js';
 import { SCENES } from '../games/assets/scenes.js';
 import { badWords } from '../../kit/creator/words.js';
+import { MOODS, TASTY, PLACES, DOING, EVENTS, OPENERS } from './words.js';
 import { clamp } from '../math.js';
 
 const lim = (key, v) => clamp(v, LIMITS[key][0], LIMITS[key][1]);
@@ -55,8 +56,8 @@ const piece = (id) => PIECES.find(p => p.id === id);
 /* the ones that look right floating in from below rather than falling (a Collect thing) */
 const FLOATERS = new Set(['balloon', 'butterfly', 'bee', 'bumblebee', 'bird', 'kite', 'feather', 'ladybug', 'cloud']);
 
-const WORLD_WORDS = {   /* the sentence's name for the place, and an adjective for names */
-  meadow: ['sunny meadow', 'Sunny'], sunset: ['evening sky', 'Evening'], autumn: ['autumn afternoon', 'Autumn'], night: ['starry night', 'Starry'], snow: ['snowy hills', 'Snowy'], beach: ['sunny beach', 'Beachy']
+const WORLD_WORDS = {   /* the sentence's name for the place */
+  meadow: 'sunny meadow', sunset: 'evening sky', autumn: 'autumn afternoon', night: 'starry night', snow: 'snowy hills', beach: 'sunny beach'
 };
 const WHERE = ['meadow', 'night', 'beach', 'snow', 'sunset', 'autumn'].map(id => ({ id, label: SCENES[id].name, palette: !SCENES[id].legacy }));
 
@@ -147,48 +148,46 @@ const title = (s) => s.replace(/\b[a-z]/g, c => c.toUpperCase());
 const wordCount = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
-/* goofy words (all friendly: nothing that could read as mean) */
-const ADJ = ['Wobbly', 'Sneaky', 'Dizzy', 'Giggly', 'Zippy', 'Bouncy', 'Fluffy', 'Wacky', 'Jolly', 'Funky', 'Squishy', 'Zany', 'Silly', 'Sparkly', 'Snazzy', 'Peppy', 'Bubbly', 'Jiggly', 'Goofy', 'Dazzling'];
-/* {A} a goofy word, {T} the first thing, {Tp} its plural, {U} the second thing, {J} its job's word, {P} the place */
+/* {O} an opener, {A} a describing word, {T} the first thing, {Tp} its plural, {U} the second thing, {J} its job's word, {E} an event, {P} the place (words.js) */
 const NAMES = {
-  collect: ['The Great {A} {T} Bonanza', 'Super {A} {T} Catch', 'Mega {T} Grab Party', '{A} {Tp} Roundup Day', 'Catch That {A} {T}', 'The {A} {T} Catching Party'],
-  dodge: ['Super Sneaky {T} Dodge', '{A} {T} Dodge Party', 'Dodge The {A} {Tp}', 'The Great {T} Dodge-Off', 'Mega {T} Dodge Dash', 'Tiptoe Past The {Tp}'],
-  keepup: ['Dizzy {T} Keep-Up Party', '{A} {T} Bounce Bash', 'Keep That {A} {T} Up', 'The Great {T} Bounce-Off', 'Mega {T} Keep-Up Time', 'Super {A} {T} Juggle'],
-  stack: ['Mega {T} Stack Attack', 'The {A} {T} Tower Time', 'Stack That {A} {T}', 'Super {A} {T} Stack-Off', 'The Great {T} Tower Party', '{A} {Tp} Sky Tower']
+  collect: ['{O} {A} {T} {J}', '{A} {T} {J}', 'Catch That {A} {T}', 'The {A} {T} {J}'],
+  dodge: ['{O} {A} {T} {J}', '{A} {T} {J}', 'Dodge The {A} {Tp}', 'Tiptoe Past The {Tp}'],
+  keepup: ['{O} {A} {T} {J}', '{A} {T} {J}', 'Keep That {A} {T} Up', 'The {A} {T} {J}'],
+  stack: ['{O} {A} {T} {J}', '{A} {T} {J}', 'Stack That {A} {T}', 'The {A} {T} {J}']
 };
-const MIX = ['{A} {T} And {U} Party', 'Super {T} {U} Mix-Up', 'Mega {T} And {U} Bash', 'The {A} {T} {U} Show', 'Wacky {T} {U} Mix-Up', 'The Great {T} {U} Mix-Up'];
-const PLACE = ['{P} {T} {J} Party', 'Super {P} {T} {J}', '{P} {Tp} Go Wild', 'Mega {P} {T} {J} Time'];
-const AROUND = ['{A} {Tp} Gone Wild', 'Super {A} {T} Time', 'The Great {A} {T} Show', 'Mega {A} {Tp} Party', '{A} {T} Fun Time'];
+const MIX = ['{A} {T} And {U} {E}', 'The {T} And {U} {E}', '{O} {T} {U} {E}', 'The {A} {T} {U} {E}'];
+const ALONE = ['The {A} {T} {E}', '{O} {A} {T} {E}', '{A} {Tp} On Parade', 'Here Come The {Tp}'];
+const PLACE = ['{P} {T} {J}', '{O} {P} {T} {J}', 'The {P} {T} {E}', '{P} {Tp} At Play'];
 
 /* a name that can be shown: 3 to 5 words, no longer than NAME_MAX, nothing left unfilled, and no word that is not for children (the creator kit's list) */
 export function isGoodName(s){ const w = wordCount(s); return w >= 3 && w <= 5 && s.length <= NAME_MAX && !/[{}]/.test(s) && !badWords(s).length; }
 
-/* three names of 3 to 5 words, the same for the same picks: one by the first thing's job, one mixing the things (or a general one), one by the place */
+/* three names of 3 to 5 words, the same for the same picks: one by the first thing's job, one mixing the things (or a general one), one by the place;
+   each has its describing word from another mood */
 export function suggestNames(picks){
-  const p = clean(picks), first = p.things[0], second = p.things[1] || null, it = piece(first.id), jb = job(first.job), seed = p.things.map(t => t.id + t.job).join(',') + p.where;
-  const fill = (tpl, salt) => tpl
-    .replace('{A}', ADJ[hash(seed + salt) % ADJ.length]).replace('{Tp}', title(it.plural)).replace('{T}', title(it.label)).replace('{U}', second ? title(piece(second.id).label) : '')
-    .replace('{J}', jb.word).replace('{P}', WORLD_WORDS[p.where][1]);
-  const ok = isGoodName;
-  const lists = [NAMES[first.job], second ? MIX : NAMES[first.job], PLACE, NAMES[first.job], AROUND, PLACE, AROUND];
-  const used = new Set();
+  const p = clean({ ...picks, name: undefined }), first = p.things[0], second = p.things[1], it = piece(first.id), jb = job(first.job), seed = JSON.stringify(p);
+  const from = (list, salt) => list[(hash(salt + seed) >>> 9) % list.length];
+  const moods = [...Object.values(MOODS), ...(it.category === 'food' ? [TASTY] : [])], mood0 = hash(seed) % moods.length;
   const out = [];
-  lists.forEach((tpls, k) => {
-    if (out.length >= 3) return;
-    const from = hash(seed + 'at' + k) % tpls.length;
-    for (let i = 0; i < tpls.length; i++){
-      const tpl = tpls[(from + i) % tpls.length], name = fill(tpl, k + ':' + i);
-      if (!used.has(tpl) && ok(name) && !out.includes(name)){ out.push(name); used.add(tpl); break; }
+  [NAMES[first.job], second ? MIX : ALONE, PLACE].forEach((tpls, k) => {
+    for (let i = 0; i < 40; i++){
+      const salt = `${k}:${i}:`, words = {
+        O: from(OPENERS, salt + 'O'), A: from(moods[(mood0 + k) % moods.length], salt + 'A'), J: from(DOING[first.job], salt + 'J'), E: from(EVENTS, salt + 'E'), P: from(PLACES[p.where], salt + 'P'),
+        T: title(it.label), Tp: title(it.plural), U: second ? title(piece(second.id).label) : ''
+      };
+      const name = from(tpls, salt).replace(/{(\w+)}/g, (_, w) => words[w]);
+      if (isGoodName(name) && !out.includes(name)) return void out.push(name);
     }
+    out.push(`${title(it.label)} ${jb.word} ${['Party', 'Show', 'Time'][k]}`);      /* (every try was too long: a plain name) */
   });
-  /* (it can only be short of three if every word was too long: a plain name then) */
-  for (const plain of [`${title(it.label)} ${jb.word} Party`, `Super ${title(it.label)} ${jb.word}`, `The ${title(it.plural)} Show`]) if (out.length < 3 && ok(plain) && !out.includes(plain)) out.push(plain);
-  return out.slice(0, 3);
+  return out;
 }
+/* the three titles a family picks from: a game being changed keeps its own as the first */
+export const titlesFor = (picks, own = null) => [...new Set([...(own && isGoodName(own) ? [own] : []), ...suggestNames(picks)])].slice(0, 3);
 
 const listOf = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 export function sentence(picks){
-  const p = clean(picks), world = WORLD_WORDS[p.where][0], by = JOB_MOVE[p.things[0].job][1];
+  const p = clean(picks), world = WORLD_WORDS[p.where], by = JOB_MOVE[p.things[0].job][1];
   const of = (j) => p.things.filter(t => t.job === j).map(t => piece(t.id));
   const parts = [];
   if (of('collect').length) parts.push(`catch the ${listOf(of('collect').map(x => x.plural.toLowerCase()))}`);

@@ -21,18 +21,16 @@ const txt = (el) => [el._text, ...el.children.map(txt)].join('');
 const px = (el, k) => parseFloat(el.style[k]);
 const tickFor = (cc, secs, dt = 1 / 30) => { for (let t = 0; t < secs - 1e-9; t += dt) cc.tick(dt); };
 
-test('one pattern for the Arms up chip: "Arms up: " and the next step\'s word, "play!" only on the last step', () => {
+test('one pattern for the Arms up chip: "Arms up: " and the next step\'s word; none where a card held goes on by itself', () => {
   const at = (step, more = {}) => F.armsChip({ ...F.newFlow(), step, ...more });
   assert.equal(at('start'), null); assert.equal(at('game'), null, 'picking a kind goes on by itself: no chip');
   assert.equal(at('where'), 'Arms up: Game');
   assert.equal(at('what'), 'Arms up: Rules');
   assert.equal(at('rules', { q: 'speed' }), 'Arms up: How many');
   assert.equal(at('rules', { q: 'many' }), 'Arms up: Name', 'the how-many chip says what comes next, not "play" (review still 13)');
-  assert.equal(at('name'), 'Arms up: play!');
-  for (const step of ['where', 'what', 'rules', 'name']) assert.match(at(step), /^Arms up: \S/);
-  const plays = ['where', 'what', 'rules', 'name'].filter(s => /play/i.test(at(s)));
-  assert.deepEqual(plays, ['name'], 'play is promised only on the last step');
-  for (const step of ['where', 'what', 'rules', 'name']) assert.ok(at(step).length <= 'Arms up: How many'.length, 'few words');
+  assert.equal(at('name'), null, 'picking a title plays it: no chip');
+  for (const step of ['where', 'what', 'rules']) assert.match(at(step), /^Arms up: \S/);
+  for (const step of ['where', 'what', 'rules']) assert.ok(at(step).length <= 'Arms up: How many'.length, 'few words');
 });
 
 test('every step has one big question and one plain line of hint, short and different from Cubo\'s spoken line', () => {
@@ -40,7 +38,7 @@ test('every step has one big question and one plain line of hint, short and diff
   for (const [step, extra, title, hint] of [
     ['where', {}, 'Where shall we play?', 'Hold one to choose it'], ['game', {}, 'What kind of game?', 'Hold one to pick it'],
     ['what', { job: 'collect', group: null }, 'What shall we collect?', 'Hold one to open it'], ['what', { job: 'stack', group: 'food' }, 'What shall we stack?', 'Hold a thing to pick it'],
-    ['rules', { q: 'speed' }, 'How fast?', 'Raise a hand, then hold still'], ['rules', { q: 'many' }, 'How many?', 'Raise a hand, then hold still'], ['name', {}, 'Pick a name!', 'Jump to spin']]){
+    ['rules', { q: 'speed' }, 'How fast?', 'Raise a hand, then hold still'], ['rules', { q: 'many' }, 'How many?', 'Raise a hand, then hold still'], ['name', {}, 'Pick a name!', 'Hold one to play it']]){
     const st = { ...s, step, ...extra };
     assert.equal(F.titleFor(st), title); assert.equal(F.hintFor(st), hint);
     assert.ok(F.lineFor(st).length >= title.length, 'Cubo says more than the screen shows');
@@ -93,7 +91,7 @@ test('the screens use the screen: drawn sizes at 1920 x 1080 (and the hold areas
   assert.ok(stops.every(s => px(s, 'width') >= 50), 'meter stops: at least 50 px');
   assert.ok(px(q(cc, '.ccmpill'), 'width') >= 100, 'the meter is wide');
   cc.event({ t: 'arms' }); cc.event({ t: 'arms' }); tickFor(cc, 1);
-  const wheel = q(cc, '.ccwheel'); assert.ok(px(wheel, 'width') >= 1100 && px(wheel, 'height') >= 380, 'the name wheel is big');
+  const titles = qa(cc, '.cctitlecard'); assert.equal(titles.length, 3); assert.ok(titles.every(t => px(t, 'width') >= 320 && px(t, 'height') >= 360), 'the three title cards are big');
   /* the hold areas follow the drawn size: a target is hit inside its own box, padded by a tenth of its smaller side (touching() reads each target's rect) */
   assert.match(src, /const small = Math\.min\(r\.width, r\.height\), pad = small \* 0\.1;/);
   assert.match(src, /best <= pad && lock <= 0/);
@@ -107,7 +105,7 @@ test('the same look on every step: the chip, Back and the dots are one set of ru
   const cc = cuboCreate({}); cc.start(); cc.event({ t: 'ok' });
   document.body.appendChild(cc);
   const places = {};
-  for (const step of ['where', 'what', 'rules', 'name']){
+  for (const step of ['where', 'what', 'rules']){
     while (cc.step !== step) { if (cc.step === 'game') cc.event({ t: 'job', id: 'collect' }); else if (cc.step === 'what' && !cc.state.tray.length) { cc.event({ t: 'grab', id: 'apple' }); cc.event({ t: 'arms' }); } else cc.event({ t: 'arms' }); }
     if (step === 'what'){ cc.event({ t: 'group', id: 'food' }); cc.event({ t: 'grab', id: 'apple' }); }      /* (the chip waits for a first pick) */
     tickFor(cc, 0.5);
