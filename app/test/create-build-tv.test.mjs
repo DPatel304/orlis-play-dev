@@ -72,7 +72,7 @@ test('the screens use the screen: drawn sizes at 1920 x 1080 (and the hold areas
   cc.event({ t: 'ok' });
   tickFor(cc, 1);
   const cards = qa(cc, '.cccard');
-  assert.equal(cards.length, 4);
+  assert.equal(cards.length, 3);
   assert.ok(cards.every(c => px(c, 'width') >= 268 && px(c, 'height') >= 360), 'game cards: at least 268 x 360 (they were about 190 x 360)');
   assert.ok(cards.every(c => px(c, 'top') + px(c, 'height') <= 1080 * 0.975 - 34.2 * (1920 / 177.78)), 'above Cubo\'s head');
   cc.event({ t: 'ok' }); tickFor(cc, 1);

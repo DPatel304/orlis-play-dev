@@ -24,7 +24,7 @@ export const WORLDS = choices.where.map(w => w.id);
 export const JOBS = choices.jobs.map(j => j.id);
 export const SPEED_STOPS = choices.rules.speed.steps, MANY_STOPS = choices.rules.many.steps;
 
-const VERB = { collect: 'collect', dodge: 'dodge', keepup: 'keep up', stack: 'stack' };
+const VERB = { collect: 'collect', keepup: 'keep up', stack: 'stack' };
 export const LINES = {
   start: "Let's make a game! Raise both arms to start.",       /* (or touch and hold Cubo on the banner) */
   where: 'Where shall we play?',
@@ -254,7 +254,7 @@ function keyed(s, key, fx){
       if (dx) return reduce(s, { t: 'world', ix: wrap(s.worldIx + dx, WORLDS.length) }).state;
       break;
     case 'game':
-      if (dx) s = { ...s, gameIx: wrap(s.gameIx + dx, JOBS.length) };        /* (one row of four) */
+      if (dx) s = { ...s, gameIx: wrap(s.gameIx + dx, JOBS.length) };        /* (one row) */
       break;
     case 'what': {
       if (!s.group){ if (dx) s = { ...s, groupIx: wrap(s.groupIx + dx, GROUPS.length) }; break; }

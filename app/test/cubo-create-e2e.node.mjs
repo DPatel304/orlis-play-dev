@@ -178,10 +178,10 @@ for (const [w, h] of SIZES){
     assert.equal(await s.bubble(), LINES.game);
     await ready(s); await s.shot('game'); await noOverlaps(s, 'game'); await assertInReach(s, 'game');
     await s.keys('Escape'); await s.stepIs('where'); await s.keys('Enter'); await s.stepIs('game');
-    /* the game: one row of four, left and right, OK picks */
+    /* the game: one row of three, left and right, OK picks */
     await s.keys('ArrowRight'); await focusIs(s, 'card', 1, 'game');
-    await s.keys('ArrowRight', 'ArrowRight'); assert.equal((await st(s)).gameIx, 3);
-    await s.keys('ArrowLeft'); assert.equal((await st(s)).gameIx, 2);
+    await s.keys('ArrowRight'); assert.equal((await st(s)).gameIx, 2);
+    await s.keys('ArrowLeft'); assert.equal((await st(s)).gameIx, 1);
     await s.keys('ArrowRight');                                   /* Stack */
     await s.keys('Enter'); await s.stepIs('what');
     assert.equal(await s.bubble(), 'What shall we stack? Hold one to open it!');
@@ -294,10 +294,10 @@ test('mouse only: clicks on the big targets, start to a saved, playing game, Cha
   await s.click('.ccarms'); await s.stepIs('game');
   assert.equal(await s.visible('.ccarms'), false, 'Arms up is not for choosing a game');
   await s.click('.cccard', 2); await s.stepIs('what');
-  assert.equal((await st(s)).job, 'keepup');
+  assert.equal((await st(s)).job, 'stack');
   await s.click('.ccback'); await s.stepIs('game');
-  await s.click('.cccard', 1); await s.stepIs('what');              /* Dodge */
-  assert.equal((await st(s)).job, 'dodge');
+  await s.click('.cccard', 1); await s.stepIs('what');              /* Keep up */
+  assert.equal((await st(s)).job, 'keepup');
   assert.equal(await s.visible('.ccarms'), false, 'Arms up only shows once something is picked');
   await s.click('.cctile', 3); assert.equal((await st(s)).group, 'toys');
   await s.click('.ccback'); assert.equal((await st(s)).group, null); assert.equal(await s.step(), 'what');
@@ -326,7 +326,7 @@ test('mouse only: clicks on the big targets, start to a saved, playing game, Cha
   await until(async () => (await s.mode()) !== 'create', 25000, 'the game to start');
   assert.equal(posts(s), 1);
   const saved = s.fake.store.creations[0];
-  assert.equal(saved.name, chosen); assert.ok(saved.picks.things.every(t => t.job === 'dodge'));
+  assert.equal(saved.name, chosen); assert.ok(saved.picks.things.every(t => t.job === 'keepup'));
   await playThenChange(s, 'mouse', saved);
   await s.page.locator('.screen .btn', { hasText: 'Change it' }).click();
   await s.modeIs('create'); await s.stepIs('where');
@@ -427,11 +427,11 @@ async function bodyFlow(s, { how }){
     return !!pulled;
   }, 8000, 'the ring round the hand');
   assert.ok(pulled && pulled.after <= pulled.before + 1e-9, 'the hand marker is pulled toward the card’s centre (a magnet)');
-  await until(async () => (await s.step()) === 'what', 12000, 'a hand held on the Dodge card');
+  await until(async () => (await s.step()) === 'what', 12000, 'a hand held on the Keep up card');
   await b.release(0);
-  assert.equal((await st(s)).job, 'dodge');
+  assert.equal((await st(s)).job, 'keepup');
   const sf = await s.sfx(); assert.ok(sf.rise.length > rises0 + 1 && sf.rise.at(-1) > sf.rise[rises0], 'the tone rose'); assert.ok(sf.pop > pops0, 'a pop on the pick');
-  assert.equal(count(await said(s), 'Dodge'), 1, 'its name is said once');
+  assert.equal(count(await said(s), 'Keep up'), 1, 'its name is said once');
   /* What: five tiles at shoulder height; hold one; the parade; touch and hold a thing and it flies to the tray */
   await ready(s);
   await assertInReach(s, 'what, tiles'); await noOverlaps(s, 'what, tiles');
@@ -516,7 +516,7 @@ async function bodyFlow(s, { how }){
   await until(async () => (await s.mode()) === 'play', 25000, 'the countdown then the game');
   const saved = s.fake.store.creations[0];
   assert.equal(posts(s), 1); assert.equal(saved.name, chosen); assert.equal(saved.picks.speed, 5);
-  assert.ok(saved.picks.things.every(t => t.job === 'dodge'));
+  assert.ok(saved.picks.things.every(t => t.job === 'keepup'));
   await until(() => s.page.evaluate(() => !!window.__round() && window.__round().t > 0.5), 15000, 'the round to run');
   await s.page.evaluate(() => window.__finish());
   await s.modeIs('results', 20000);
@@ -648,7 +648,7 @@ test('a second person in view: only the first builds', async () => {
   await b.release(1);
   await b.reachNear('.cccard', 1, { i: 0 });
   await until(async () => (await s.step()) === 'what', 14000, 'the builder touching a card');
-  assert.equal((await st(s)).job, 'dodge');
+  assert.equal((await st(s)).job, 'keepup');
   await b.release(0);
   noErrors(s);
   await s.ctx.close();

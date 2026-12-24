@@ -274,7 +274,7 @@ tasks.shell = async () => {
     await ev({ t: 'world', ix: 2 }, 1500);
     await shotTo(p, '0603-create-where-2', 'create-where-another-world', 'Create, Where, a different world slid in.');
     await ev({ t: 'arms' }, 3000);
-    await shotTo(p, '0604-create-game', 'create-game-kind', 'Create step 2, the game: four kinds (Collect, Dodge, Keep up, Stack).');
+    await shotTo(p, '0604-create-game', 'create-game-kind', 'Create step 2, the game: three kinds (Collect, Keep up, Stack).');
     await ev({ t: 'job', id: 'collect' }, 3000);
     await shotTo(p, '0605-create-what', 'create-what-groups', 'Create step 3, What: the picture groups to collect.');
     await ev({ t: 'group', id: 'food' }, 2000);

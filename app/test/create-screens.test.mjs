@@ -266,10 +266,10 @@ test('Cubo’s Create walks the steps on the screen: big things to touch, Cubo�
   cc.event({ t: 'key', key: 'right' });
   cc.event({ t: 'arms' }); assert.equal(cc.step, 'game');
   /* the game: four big cards, each a single touch */
-  assert.equal(qa(cc, '.cccard').length, 4);
-  assert.deepEqual(qa(cc, '.cccard').map(b => b.getAttribute('aria-label')), ['Collect', 'Dodge', 'Keep up', 'Stack']);
-  pickEl(qa(cc, '.cccard')[1]); assert.equal(cc.step, 'what'); assert.equal(cc.state.job, 'dodge');
-  assert.match(txt(q(cc, '.cctext')), /What shall we dodge/); assert.equal(txt(q(cc, '.cctitle')), 'What shall we dodge?'); assert.equal(txt(q(cc, '.cchint')), 'Hold one to open it');
+  assert.equal(qa(cc, '.cccard').length, 3);
+  assert.deepEqual(qa(cc, '.cccard').map(b => b.getAttribute('aria-label')), ['Collect', 'Keep up', 'Stack']);
+  pickEl(qa(cc, '.cccard')[1]); assert.equal(cc.step, 'what'); assert.equal(cc.state.job, 'keepup');
+  assert.match(txt(q(cc, '.cctext')), /What shall we keep up/); assert.equal(txt(q(cc, '.cctitle')), 'What shall we keep up?'); assert.equal(txt(q(cc, '.cchint')), 'Hold one to open it');
   /* what: five group tiles; a group opens its parade; the tray */
   assert.deepEqual(qa(cc, '.cctile').map(b => b.getAttribute('aria-label')), ['Food', 'Animals', 'Sky', 'Toys', 'Nature']);
   assert.equal(qa(cc, '.ccfloat').length, 0, 'no parade until a group is open');
@@ -300,7 +300,7 @@ test('Cubo’s Create walks the steps on the screen: big things to touch, Cubo�
   tickFor(cc, 1); assert.equal(played.length, 0); tickFor(cc, 1.6);
   assert.equal(played.length, 1); assert.equal(played[0].name, keep); assert.equal(played[0].makerId, 'p2');
   assert.equal(creations.items.length, 1); assert.deepEqual(played[0].picks.things.map(t => t.id), ['bee', 'frog']); assert.equal(played[0].picks.speed, 6);
-  assert.deepEqual(played[0].picks.things.map(t => t.job), ['dodge', 'dodge']);
+  assert.deepEqual(played[0].picks.things.map(t => t.job), ['keepup', 'keepup']);
   assert.equal(validate(played[0].desc, env).length, 0, 'it plays on the real engine');
   assert.ok(steps.includes('start') && steps.includes('play'));
   cc.dispose(); signedOut();
@@ -344,7 +344,7 @@ test('Cubo’s Create: Change it opens at Where on the game’s own picks and sa
   const played = [];
   const cc = cuboCreate({ creation: mine, onPlay: (g) => played.push(g) }); cc.start();
   assert.equal(cc.step, 'where'); assert.equal(cc.state.picks.where, 'beach');
-  cc.event({ t: 'arms' }); cc.event({ t: 'job', id: 'dodge' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' });
+  cc.event({ t: 'arms' }); cc.event({ t: 'job', id: 'collect' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' }); cc.event({ t: 'arms' });
   assert.equal(cc.step, 'name'); assert.equal(cc.state.names[0], 'Super Bee Dodge Party');
   cc.event({ t: 'ok' }); await new Promise(r => setTimeout(r, 30)); tickFor(cc, 3.2);
   assert.equal(played[0].id, mine.id); assert.equal(creations.items.length, 1, 'the same slot');
