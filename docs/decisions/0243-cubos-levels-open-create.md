@@ -9,25 +9,26 @@ The owner: "it starts simple and small and the more you play Orlis, the more cre
 The owner picked one set ladder, the same for every family, over three others: picking one of three presents at each level, collecting pieces from each game played, and opening tools by making games.
 
 1. **One Cubo level for the whole family**, not one per child.
-2. **Playing any game and finishing a game you made both count**, win or lose. Nothing depends on skill.
+2. **Real play time is what earns a level**, not a number of games. A minute counts when a round is running and someone in it is moving; menus, results and an empty room count nothing. Games the family made count the same as Orlis's own, and so does a round left early. Nothing depends on winning or skill.
 3. **The first game is a guided tutorial** with very few choices: Collect, two places, three things, one of three titles.
-4. **What opens, in order** (the counts are a first guess, to tune in play):
+4. **What opens, in order** (minutes of play in all, a first guess to tune in play; the usual round is 90 seconds):
 
 | Level | Reached by | Opens |
 |---|---|---|
 | 1 | the start | the guided first game |
 | 2 | finishing it | Keep up, how fast, how many, 15 things |
-| 3 | about 3 more games | Stack, 2 more places |
-| 4 | about 5 more | bombs, sizes, Who wins |
-| 5 | about 8 more | mixing two kinds of game |
-| 6 and up | a few more each | rule cards, then levels and a boss |
+| 3 | 10 minutes | Stack, 2 more places |
+| 4 | 30 minutes | bombs, sizes, Who wins |
+| 5 | 1 hour | mixing two kinds of game |
+| 6 | 2 hours | rule cards |
+| 7 | 3½ hours | levels and a boss |
 
 5. **Some games give a bonus piece** when played (a snowman from Snowman Rescue). Most need not.
-6. **A weekly challenge may only be a boost**, never the one way to a level or a piece. None is built until the owner has seen it.
-7. **Unlocks are a surprise present**: no targets, no progress bars. Nothing is lost, and nothing is sold.
+6. **Finishing the week's Family challenge adds a boost**, 15 minutes of play as a first guess. It is the challenge already on Home, one a week for the family together, and never the one way to a level or a piece.
+7. **Unlocks are a surprise present**: no targets, no progress bars, and the play time is never shown, so nobody stays on longer to fill a clock. Nothing is lost, and nothing is sold.
 8. **A grown-up can open everything at once.** Games a family has already made keep all their pieces.
 
 ## Consequences
 - A set ladder ends: new rungs are added as Create gets new pieces and tools.
-- The family's level comes from rounds the server already counts per family and game (`play_totals`), so no new facts about children are kept.
+- The level is worked out from one number of minutes for the family, against one table of levels, so the measure and the steps are each changed in one place. The server already keeps seconds per family and game (`play_totals`); rounds of made games and rounds left early must be added, and seconds with nobody moving left out. No new facts about children are kept.
 - Levels in a game and a boss, shelved on 2026-11-24, are wanted again, as late unlocks.
