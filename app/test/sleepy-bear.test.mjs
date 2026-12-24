@@ -90,7 +90,7 @@ test('a 90 s short round: a freeze about every 10 s (never more than 9 s of danc
   for (let t = 0; t < ROUND + 0.5; t += DT){ run(g, DT, [0]); if (g.phase !== was){ was = g.phase; if (was === 'freeze') starts.push(g.t); } }
   assert.ok(starts.length >= 6 && starts.length <= 10, 'freezes in a round: ' + starts.length);
   assert.ok(starts[0] <= 9, 'the first freeze comes soon: ' + starts[0].toFixed(1));
-  assert.ok(starts[starts.length - 1] <= ROUND - PARTY - 3.5, 'the last freeze is done before the last dance (0242)');
+  assert.ok(starts[starts.length - 1] <= ROUND - PARTY - 3.5, 'the last freeze is done before the last dance (0244)');
   assert.ok(g.party() && g.bear.out === 1 && g.bear.wake === 1, 'the bear is out of his cave and dancing at the end');
   assert.ok(starts.filter(s => s >= ROUND - FINALE).length >= 1, 'the finale has freezes in it');
 });

@@ -91,7 +91,7 @@ function paintGarden(g, W, H){
 }
 /* the garden on the Strange Planet theme (the owner, 2026-12-12: "Strange planet. Let's put lost alien ship in strange planet too"): the theme's sky, planet and hills, and its painted
    neighbours watching the launch from the edges, clear of the ship in the middle (GARDEN: [slot, x, foot y, height], shares of W and H) */
-export const GARDEN = [['dino-long', 0.17, 0.7, 0.2], ['giant-fern', 0.05, 1.02, 0.4], ['alien-critter-1', 0.27, 0.98, 0.17], ['alien-plant', 0.95, 1.02, 0.46], ['friendly-robot', 0.79, 0.98, 0.2], ['alien-critter-3', 0.68, 1.0, 0.13]];
+export const GARDEN = [['dino-long', 0.17, 0.7, 0.2], ['giant-fern', 0.05, 1.02, 0.4], ['gumdrop-green', 0.27, 0.98, 0.17], ['alien-plant', 0.95, 1.02, 0.46], ['block-bot', 0.79, 0.98, 0.2], ['gumdrop-pink', 0.68, 1.0, 0.13]];
 export function planetGarden(c, W, H, t = 0){
   if (!themeOn('outer') || !drawTheme(c, W, H, 'outer', { t })) return false;
   for (const [id, x, foot, h] of GARDEN) if (aiOn(id)) drawPic(c, id, W * x, H * (foot - h / 2), H * h, { flip: x > 0.5 && id !== 'alien-plant' });

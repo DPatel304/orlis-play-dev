@@ -6,7 +6,7 @@
    and the bear grumbles and rolls over to sleep again - funny, never a
    telling-off, and nothing is lost. Then the music's back.
    For the last PARTY seconds nobody freezes: the bear wakes up, comes out of
-   his cave and dances with everyone (0242).
+   his cave and dances with everyone (0244).
 
    For the very youngest: no reading (the pictures say it all - notes
    bouncing, notes frozen, the bear's eye), nothing to avoid, no way out.
@@ -33,7 +33,7 @@ export const ROUND = 90;
    stops on the exact beat. GRACE is longer than a reaction (a child 0.25-0.6 s, a
    grown-up 0.4-0.8 s, then arms to slow down), so a player who is trying gets the star. */
 export const DANCE = [5, 8], FREEZE = [3.5, 5], GRACE = 1.5;
-/* the last dance: no more freezes, the bear comes out and dances along (0242) */
+/* the last dance: no more freezes, the bear comes out and dances along (0244) */
 export const PARTY = 8;
 /* the finale (the last FINALE seconds of the round, the last dance in it): the dances between freezes are shorter, so the freezes come quicker */
 export const FINALE = 15 + PARTY, DANCE_FINALE = [3.5, 5.5];
@@ -273,7 +273,7 @@ class SleepyBear {
     this.j.draw(c, H);
   }
 
-  /* the bear's hill, with the cave and the bear in it, big on the right (0242) */
+  /* the bear's hill, with the cave and the bear in it, big on the right (0244) */
   _cave(c, W, H){
     const cx = W * 0.72, base = H * 0.76, s = H / 900;
     if (this._paintedCave(c, W, H, cx, base, s)) return;
@@ -377,7 +377,7 @@ class SleepyBear {
   value(){ return Math.max(0, ...this.score.slice(0, this.players)); }
 }
 
-/* The bear's cave in a rise of the night hills (the owner, 2026-12-23: the gray mound "looks wildly out of place", 0242): one big hill in the land's own
+/* The bear's cave in a rise of the night hills (the owner, 2026-12-24: the gray mound "looks wildly out of place", 0244): one big hill in the land's own
    violets, moonlit along its ridge, that melts into the meadow at its foot; of the painted cave only its rock and mouth are used, turned to the same night.
    A picture the size of the screen, made once a round. floor, mouthH: where the mouth stands and how tall it is. (the cover draws it too) */
 export function caveHill(W, H, cx, floor, mouthH){

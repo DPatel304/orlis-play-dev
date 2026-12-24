@@ -49,16 +49,18 @@ export default {
 
 /* the world is drawn 1280 by 720 and scaled to fit */
 export const VW = 1280, VH = 720;
-export const TREE = [560, 450], BASKET = [1010, 616];
+export const TREE = [560, 450], BASKET = [1040, 610];
 /* where the trunk meets the front grass */
 const FOOT = 678;
-const RAVEN = [[1200, 120], [1100, 165], [1000, 125], [900, 185], [820, 150], [760, 205], [690, 235]];     /* 0 .. RAVEN_STEPS: the last is the tree */
+const RAVEN = [[1200, 120], [1100, 165], [1000, 125], [900, 185], [820, 150], [760, 205], [760, 225]];     /* 0 .. RAVEN_STEPS: the last is the tree */
 /* where each kind hangs: apples high, pears in the middle of the crown, strawberries in the grass */
 const SLOTS = {
-  apple: [[-110, -125], [-20, -165], [80, -135], [140, -70]],
-  pear: [[-150, -30], [-60, -70], [40, -45], [120, 10]],
-  berry: [[-190, 215], [-110, 228], [110, 226], [200, 215]]
+  apple: [[-170, -170], [-55, -245], [75, -225], [180, -140]],
+  pear: [[-205, -45], [-80, -110], [50, -80], [175, -10]],
+  berry: [[-250, 205], [-140, 215], [130, 213], [235, 200]]
 };
+/* how big it hangs and flies (the owner, 2026-12-24: much bigger fruit, 0244) */
+const SIZE = { apple: 88, pear: 88, berry: 78 };
 const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -66,7 +68,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export function plantedTree(c){
   c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(TREE[0], FOOT, 150, 15, 0, 0, 7); c.fill();
   c.save(); c.beginPath(); c.rect(0, 0, VW, FOOT - 4); c.ellipse(TREE[0], FOOT - 4, 60, 9, 0, 0, 7); c.clip();
-  drawPic(c, 'tree-green', TREE[0], 503, 700, { w: 500 }); c.restore();
+  drawPic(c, 'tree-green', TREE[0], 425, 860, { w: 700 }); c.restore();
 }
 
 class SaveTheHarvest {
@@ -264,13 +266,13 @@ class SaveTheHarvest {
         if (i < this.taken[k]) return;
         const shake = this.phase === 'move' && this.kind === k ? Math.sin(t * 10 + i) * 3 : 0;
         const bob = k === 'berry' ? 0 : Math.sin(t * 2 + i + k.length) * 3;
-        this._emoji(c, KINDS[k].e, TREE[0] + p[0] + shake, TREE[1] + p[1] + bob, k === 'berry' ? 44 : 50);
+        this._emoji(c, KINDS[k].e, TREE[0] + p[0] + shake, TREE[1] + p[1] + bob, SIZE[k]);
       });
       /* ...and the ones in the air, on their way to the basket */
       for (const f of this.flights){
         if (f.kind !== k || f.age < 0) continue;
         const p = SLOTS[k][f.slot % 4], x0 = TREE[0] + p[0], y0 = TREE[1] + p[1], q = ease(clamp(f.age / f.len));
-        this._emoji(c, KINDS[k].e, x0 + (BASKET[0] - x0) * q, y0 + (BASKET[1] - 30 - y0) * q - Math.sin(q * Math.PI) * 90, 50);
+        this._emoji(c, KINDS[k].e, x0 + (BASKET[0] - x0) * q, y0 + (BASKET[1] - 30 - y0) * q - Math.sin(q * Math.PI) * 90, SIZE[k]);
       }
     }
     /* the basket, with what's in it: the painted wicker basket (Apple Catch's back and front, the fruit between them) when the art is on */
@@ -279,7 +281,7 @@ class SaveTheHarvest {
     if (wicker){ c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(0, 66, 105, 12, 0, 0, 7); c.fill(); drawPic(c, 'basket-back', 0, -28, 60, { w: 232 }); }
     else { c.fillStyle = color('earth.clay'); c.beginPath(); c.moveTo(-90, -20); c.lineTo(-70, 60); c.quadraticCurveTo(0, 80, 70, 60); c.lineTo(90, -20); c.closePath(); c.fill(); }
     let n = 0;
-    for (const k of ['apple', 'pear', 'berry']) for (let i = 0; i < this.picked[k]; i++){ this._emoji(c, KINDS[k].e, -62 + (n % 6) * 25, -38 - Math.floor(n / 6) * 20 - (n % 2) * 6, 38); n++; }
+    for (const k of ['apple', 'pear', 'berry']) for (let i = 0; i < this.picked[k]; i++){ this._emoji(c, KINDS[k].e, -62 + (n % 6) * 25, -42 - Math.floor(n / 6) * 24 - (n % 2) * 6, 52); n++; }
     if (wicker) drawPic(c, 'basket-front', 0, 22, 92, { w: 232 });
     else { c.fillStyle = color('earth.clay'); c.beginPath(); c.roundRect(-100, -34, 200, 24, 12); c.fill(); }
     c.restore();
@@ -295,7 +297,7 @@ class SaveTheHarvest {
     if (this.phase === 'end' && this.win){ const k = ease(clamp(this.pt / 2.6)); x += (BASKET[0] - 30 - x) * k; y += (BASKET[1] - 120 - y) * k; flap = Math.sin(t * 14) * 0.5 + 0.5; }
     if (this.phase === 'snack'){ x = TREE[0] + 90; y = TREE[1] - 150 + Math.sin(t * 8) * 4; flap = Math.sin(t * 12) * 0.5 + 0.5; }
     /* the painted raven (facing left, wings up): his flap squashes him a little */
-    if (aiOn('raven')){ drawPic(c, 'raven', x, y - 6, 112 * (1 - 0.12 * flap), { sx: 1 + 0.04 * flap }); }
+    if (aiOn('raven')){ drawPic(c, 'raven', x, y - 6, 190 * (1 - 0.12 * flap), { sx: 1 + 0.04 * flap }); }
     else {
     c.save(); c.translate(x, y); c.scale(0.9, 0.9); c.lineJoin = 'round'; c.strokeStyle = color('shade.ink'); c.lineWidth = 5; c.fillStyle = color('fur.charcoal');
     c.beginPath(); c.ellipse(0, 0, 44, 30, 0, 0, 7); c.fill(); c.stroke();
@@ -309,7 +311,7 @@ class SaveTheHarvest {
   }
 
   _wheel(c){
-    const R = 130, cx = VW / 2 + 60, cy = 420, k = clamp(this.pt / this.k.spin), a = this.pt < this.k.spin - 0.25 ? 1 : 1 - (this.pt - (this.k.spin - 0.25)) / 0.25;
+    const R = 130, cx = 1010, cy = 405, k = clamp(this.pt / this.k.spin), a = this.pt < this.k.spin - 0.25 ? 1 : 1 - (this.pt - (this.k.spin - 0.25)) / 0.25;
     const rest = -Math.PI / 2 - (this.sector + 0.5) * (Math.PI * 2 / 6), ang = rest - (1 - ease(clamp(this.pt / (this.k.spin * 0.85)))) * Math.PI * 6;
     c.save(); c.globalAlpha = Math.max(0, a); c.translate(cx, cy);
     c.shadowColor = alpha('shade.shadow', 0.4); c.shadowBlur = 24; c.shadowOffsetY = 10; c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, R + 14, 0, 7); c.fill(); c.shadowBlur = 0; c.shadowOffsetY = 0;

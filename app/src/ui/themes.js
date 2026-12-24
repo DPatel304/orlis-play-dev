@@ -63,7 +63,7 @@ export const THEMES = {
      Strange Planet: Lost Alien Ship and Last Known Position (the owner, 2026-12-12: "I want it to still look familiar to earth, but it has a bit of an alien/dino feel to it. Think of it being
      like Dino valley + alien creatures + robots + alien plants"; strange-planet-v2 batch, hills set 1): Spring's hill shapes as a prehistoric valley with gentle volcanoes and mushroom-tree
      ridges, a pale ringed planet in the day sky, a cloud with a tiny pterosaur, and the coral mushroom trees muted along the rise. Its creatures, robot and plants are separate pieces
-     ('alien-critter-1..3', 'friendly-robot', 'dino-long', 'dino-round', 'rock-dino', 'giant-fern', 'alien-plant') a game places itself. */
+     ('gumdrop-green', 'gumdrop-pink', 'gumdrop-yellow', 'gumdrop-purple', 'block-bot', 'dino-long', 'dino-round', 'rock-dino', 'giant-fern', 'alien-plant') a game places itself. */
   outer: {
     light: { tone: ['sky.mid', [0, 0, 0]], edge: 'sky.sunGlow', cool: 'dusk.deep' },
     sky: ['sky.clear', 'sky.horizon'],

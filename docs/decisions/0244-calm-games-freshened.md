@@ -1,4 +1,4 @@
-# 0242: Fresher Sleepy Bear, Save the Harvest and Garden Grow: what the game is about is big
+# 0244: Fresher Sleepy Bear, Save the Harvest and Garden Grow: what the game is about is big
 Status: Accepted (owner, 2026-12-24)
 Date: 2026-12-24
 Follows: [0234](0234-seven-freshen-ups.md) (the first seven freshen-ups)
