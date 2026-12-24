@@ -1,4 +1,4 @@
-/* Robot Rope (LABS, a TEAM game; its brief: docs/robot-rope/README.md): two friendly robots on a faraway planet turn one long rope, and everybody jumps it together where they stand.
+/* Robot Rope (LABS, a TEAM game; its brief: docs/robot-rope/README.md): two Block Bots on a faraway planet turn one long rope, and everybody jumps it together where they stand.
 
    THE ROPE waits over the robots' heads, swings down in front of everyone and passes under their feet on the beat (BEATS). It always takes FALL seconds to come
    down, however long it waited, so the time to jump is the same all round: only the waits get shorter. A jump counts from EARLY seconds before the rope to LATE after
@@ -17,7 +17,7 @@ export const ROUND = 90, FINALE = 75, GOLD = [26, 43, 65, 87];
 export const BEATS = [4, 8, 12, 15.5, 19, 22.5, 26, 30, 33, 36, 39, 43, 47, 49, 53, 55, 59, 61, 65, 69, 71, 73, 76, 78, 80, 82, 84, 87].map(t => ({ t, gold: GOLD.includes(t) }));
 export const FALL = 0.9, RISE = 0.6;                  /* seconds from over the heads to under the feet, and back up behind */
 export const EARLY = 0.85, LATE = 0.4;
-export const FRIENDS_AT = [12, 36], JELLY = [54, 64]; /* a fuzzy friend hops in; a sky jelly drifts over */
+export const FRIENDS_AT = [12, 36], JELLY = [54, 64]; /* a Gumdrop hops in; a sky jelly drifts over */
 const HOP_SECS = 0.6;                                 /* a jump at no rope in particular */
 
 /* where the rope is at time t: PI waiting over the heads, down through PI/2 in front to 0 under the feet, then up behind to -PI */

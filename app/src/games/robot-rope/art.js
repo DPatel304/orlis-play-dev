@@ -1,14 +1,15 @@
-/* Robot Rope's pictures: the faraway planet (the Outer World theme), two friendly robots with the rope between them, and the fuzzy friends who hop in.
+/* Robot Rope's pictures: the faraway planet (the Outer World theme), two Block Bots with the rope between them, and the Gumdrops, little aliens who hop in.
    Painted pieces throughout; only the rope is drawn here. Places are shares of the picture. */
 import { alpha, color, drawPic, startTheme } from '../../../kit/index.js';
 
 export const FOOT = 0.9;                                       /* the ground the children stand on */
-export const HAND = { x: 0.172, y: 0.65 };                     /* the left robot's end of the rope (the right one mirrors it) */
-const DOWN = 0.243, UP = 0.35;                                 /* how far the rope's middle hangs below the hands, and rises above them */
-export const FRIENDS = [['alien-critter-2', 0.232], ['alien-critter-3', 0.768]];
+const ROBOT = { x: 0.096, h: 0.435 }, HAND_Y = 0.656;              /* where the left robot stands and how tall it is (the right one mirrors it), and the height of its rope hand */
+const handX = (W, H) => ROBOT.x * W + ROBOT.h * 0.32 * H;      /* its rope hand is that far out from its middle, whatever the picture's shape */
+const DOWN = 0.237, UP = 0.356;                                 /* how far the rope's middle hangs below the hands, and rises above them */
+export const FRIENDS = [['gumdrop-green', 0.232], ['gumdrop-pink', 0.768]];
 
 /* the height of the rope's middle: angle 0 is under the feet, PI over the heads */
-export const midOf = (angle) => HAND.y + Math.cos(angle) * (Math.cos(angle) > 0 ? DOWN : UP);
+export const midOf = (angle) => HAND_Y + Math.cos(angle) * (Math.cos(angle) > 0 ? DOWN : UP);
 
 const bg = startTheme('outer', 'side');
 export function scene(c, W, H, t){
@@ -25,15 +26,15 @@ export function standing(c, W, H, id, x, h, { lift = 0, foot = FOOT, ...o } = {}
 /* the robots, bobbing with the rope they turn */
 export function robots(c, W, H, angle){
   const bob = Math.sin(angle) * 0.006;
-  for (const flip of [false, true]) standing(c, W, H, 'friendly-robot', flip ? 0.888 : 0.112, 0.435, { foot: FOOT + 0.02, lift: 0.006 + bob, flip });
+  for (const flip of [false, true]) standing(c, W, H, 'block-bot', flip ? 1 - ROBOT.x : ROBOT.x, ROBOT.h, { foot: FOOT + 0.02, lift: 0.006 + bob, flip });
 }
 
 /* the rope, one long curve from hand to hand, thicker as it swings past in front */
 export function rope(c, W, H, angle, { gold = false, a = 1 } = {}){
-  const s = H / 1080, y = HAND.y * H, bend = y + (midOf(angle) - HAND.y) * H * 4 / 3, w = (16 + 6 * Math.max(0, Math.sin(angle))) * s;
+  const s = H / 1080, x = handX(W, H), y = HAND_Y * H, bend = y + (midOf(angle) - HAND_Y) * H * 4 / 3, w = (16 + 6 * Math.max(0, Math.sin(angle))) * s;
   const line = (width, col) => {
     c.lineWidth = width; c.strokeStyle = col;
-    c.beginPath(); c.moveTo(HAND.x * W, y); c.bezierCurveTo(0.29 * W, bend, 0.71 * W, bend, (1 - HAND.x) * W, y); c.stroke();
+    c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(0.29 * W, bend, 0.71 * W, bend, W - x, y); c.stroke();
   };
   c.save(); c.lineCap = 'round'; c.globalAlpha *= a;
   if (a === 1){
