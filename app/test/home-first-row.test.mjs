@@ -21,7 +21,7 @@ test('the first row: Continue playing, then the New games, then the family\'s ow
 test('the box holds the Featured picks; a New game is never put there in their place', () => {
   const pool = games(8);
   const play = playItems({ pool, played: { g5: 3 }, last: 'g5' });
-  const board = { id: 'board', name: 'Board' };   /* (as on Home: the wide spot is Cubo's Board Game, or this week's stats) */
+  const board = { id: 'board', name: 'Board' };   /* (as on Home: the wide spot is Cubo's Board Game, or the week's Family challenge) */
   const box = bentoItems({ play, featured: [pool[1], pool[2]], wide: board, keepCont: false, surprise: true, fresh: ['g6', 'g7'] });
   assert.deepEqual(ids(box).filter(id => id !== 'board'), ['g1', 'g2'], 'the two Featured games');
   /* one Featured game here: the other spot takes a family game, not a New one */

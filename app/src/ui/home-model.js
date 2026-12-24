@@ -104,7 +104,7 @@ export const BENTO_SLOTS = ['big', 'top', 'm1', 'mw', 'f1', 'd1', 'd2', 'd3', 'd
 export const BOX_COLS = 60;
 /* The big tiles are the owner's Featured picks (the owner, 2026-12-17: "The big bento tiles should be reserved for featured games that I select"): the family's other games
    fill a spot only when too few Featured games are on this PC, and a game tagged New (`fresh`: ids) never does: it is in the first row under the box. */
-export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false, stats = null, surprise = false, fresh = [] } = {}){
+export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false, surprise = false, fresh = [] } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
   if (!games.length) return [];
   const out = [], used = new Set();
@@ -119,9 +119,7 @@ export function bentoItems({ play = [], featured = [], wide = null, challenge = 
   const isNew = new Set(fresh), picked = new Set(featured.filter(Boolean).map(g => g.id));
   const next = () => [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games.filter(i => !isNew.has(i.g.id) || picked.has(i.g.id))].find(i => !used.has(i.g.id)) || null;
   const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again && keepCont ? { again: true } : {}) }, cont ? 'm1' : 'big');
-  /* (Family stats in the challenge's place: the owner, 2026-12-16, "put stats where the challenges are") */
-  if (stats) out.push({ kind: 'stats', slot: 'top', st: stats });
-  else if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
+  if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
   else if (wide) take({ kind: 'game', g: wide }, 'top');
   else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
   /* (two: the box is two games, the second wide under the wide spot, and no fourth tile: the owner, 2026-12-16, "two games") */
@@ -398,7 +396,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   if (item.kind === 'slot' && item.full) return { name: 'Slots full', line: 'Remove a game in Create to make a new one.', players: null, cta: { label: 'Open Create', icon: 'pencil' } };
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
   if (item.kind === 'season') return { name: SEASON_TITLES[item.season] || 'Season games', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
-  if (item.kind === 'stats') return { name: 'This week', line: 'Your family’s play this week, on this TV', players: null, cta: null };
+  if (item.kind === 'challenge') return { name: 'Family challenge', line: item.ch.text, players: null, cta: { label: 'Play', icon: 'play' } };
   if (item.kind === 'surprise') return { name: 'Surprise me', line: 'Cubo picks a game', players: null, cta: { label: 'Play', icon: 'play' } };
   if (item.kind === 'giftbox') return { name: item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`, line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'door') return { name: item.title, line: item.make ? 'Make your own game' : (item.n === 1 ? '1 game' : `${item.n} games`), players: null, cta: { label: 'Open', icon: 'play' } };

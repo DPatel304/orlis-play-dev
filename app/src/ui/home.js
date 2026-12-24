@@ -57,9 +57,7 @@ import { hearted, heartedIds, toggleHeart } from './hearts.js';
 import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
-import { daysLeft } from './family-challenge.js';
-import { weekStats, statsWords } from './family-stats.js';
-import { resultWords } from './units.js';
+import { challengeNow, daysLeft } from './family-challenge.js';
 import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color, alpha } from '../games/assets/palette.js';
@@ -213,7 +211,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
     /* (the first row: Continue playing, then the games tagged New, newest first, then the family's own: the owner, 2026-12-17) */
     const newGames = pool.filter(g => g && newTag.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
-    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, stats: weekStats(), surprise: true, fresh: newGames.map(g => g.id) });   /* (the box: two picks, this week's stats, Surprise me: the owner, 2026-12-16) */
+    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, challenge: challengeNow(), surprise: true, fresh: newGames.map(g => g.id) });   /* (the box: two picks, the week's Family challenge, Surprise me: the owner, 2026-12-16 and 2026-12-24) */
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
     const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox, fresh: newGames, max: 10 + newGames.length });
     /* (Favorites, the owner, 2026-12-16: "The favorites button should be at the end of the first row": a tile after that row's games that goes down to a Favorites row, the last row) */
@@ -454,13 +452,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (g){ const cv = h('span', 'chcov'); const e = squareOf(g); if (e && e.cover) cv.style.backgroundImage = `url(${e.cover})`; t.chg = g; t.chcov = cv; el.appendChild(cv); }
       else el.insertAdjacentHTML('beforeend', `<span class="chcov star" aria-hidden="true">${icon('star')}</span>`);
       el.setAttribute('aria-label', `Family challenge: ${c.text}. ${c.n} of ${c.goal}, ${daysLeft(c)}`);
-    } else if (item.kind === 'stats'){
-      /* Family stats (ui/family-stats.js; the owner, 2026-12-16): this week on this TV, in the challenge's colours and place */
-      const w = statsWords(item.st, (id, n) => { const gm = pool.concat(madeGames).find(x => x.id === id); return [n, ...resultWords(gm || { id }, n)].join(' '); });
-      el.classList.add('chal', 'stats');
-      el.querySelector('.hname').textContent = w.big;
-      el.insertAdjacentHTML('beforeend', `<span class="chk">This week</span><span class="chn">${w.line}</span><span class="chcov star" aria-hidden="true">${icon('star')}</span>`);
-      el.setAttribute('aria-label', `This week: ${w.big}. ${w.line}`);
     } else if (item.kind === 'fav'){
       /* Favorites (2026-12-16): not a game, so it does not look like one: a soft pink tile, a big heart, its name; it goes down to the Favorites row */
       el.classList.add('favt'); el.querySelector('.hname').textContent = 'Favorites';
