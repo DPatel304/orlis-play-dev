@@ -86,7 +86,7 @@ test('eight fixed spots and five moves (the four pairs and SIDES): the exact pla
   assert.deepEqual(SPOTS, [
     ['high-left', 0.4325, 0.21, 1], ['high-right', 0.5675, 0.21, 1], ['low-left', 0.4325, 0.86, 2], ['low-right', 0.5675, 0.86, 2],
     ['far-left-up', 0.10, 0.38, 3], ['far-left-down', 0.10, 0.62, 3], ['far-right-up', 0.90, 0.38, 4], ['far-right-down', 0.90, 0.62, 4]]);
-  assert.equal(SPOT_R, 0.1);      /* (half as big again: the owner, 2026-12-24, 0246) */
+  assert.equal(SPOT_R, 0.1);      /* (half as big again: the owner, 2026-12-24, 0247) */
   assert.deepEqual(Object.keys(MOVES), ['high', 'low', 'farL', 'farR', 'sides']);
   assert.deepEqual(MOVES.sides.spots, ['far-left-up', 'far-right-up'], 'SIDES: one hand each side, arms out wide, on existing spots (0.10, 0.38) and (0.90, 0.38)');
   assert.deepEqual(MOVES.high.spots, ['high-left', 'high-right']); assert.deepEqual(MOVES.low.spots, ['low-left', 'low-right']);

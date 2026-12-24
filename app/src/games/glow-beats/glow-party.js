@@ -231,7 +231,7 @@ function paintOuter(g, W, H){
   g.drawImage(dimmed(W, H, (t) => {
     t.beginPath(); t.rect(0, 0, W, H * (ROAD.y0 + 0.012)); t.clip();
     drawLayer(t, W, H, mid[0], mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] });
-    for (const [x, h, flip] of [[0.765, 0.46, true], [0.03, 0.4, true], [0.97, 0.34, false]]     /* (giants, 0246) */){
+    for (const [x, h, flip] of [[0.765, 0.46, true], [0.03, 0.4, true], [0.97, 0.34, false]]     /* (giants, 0247) */){
       const foot = ridgeAt(mid[0], W, H, x * W, mid[1], mid[2], { shift: th.mid[3], wide: th.mid[4] }) + H * 0.012;
       drawPic(t, 'mushroom-tree', x * W, foot - H * h / 2, H * h, { flip });
     }
@@ -553,7 +553,7 @@ export function ratingWord(c, x, y, size, text, col, age, life = 0.8){
    down a straight line to its spot at a CONSTANT speed (e runs e0 -> 1 in a straight line, and the pad's size is e x its full size), and stops dead on its spot exactly on its beat. A pad in flight is the landed pad,
    only smaller: full opacity, no trail, no ghost, no flash, no pulse, no landing pop. A hit is one small, clean, short burst (BURST_S) in the hitter's colour. A hold is a SNAKE: an orange head with a solid orange
    tube behind it running back along the flight line toward the end of the road, whose length is the hold's time; the head lands on its beat and the tail keeps sliding in and is swallowed by it. */
-export const SPOT_R = 0.1;                                        /* a pad's radius, in screen heights (0246: half as big again) */
+export const SPOT_R = 0.1;                                        /* a pad's radius, in screen heights (0247: half as big again) */
 export const FLY = { x: 0.5, y: ROAD.y0, e0: 0.1, eMin: 0.02 };   /* the far end of the road (shares), where a pad starts (its size share e0), the farthest the snake's tail is drawn */
 export const BURST_S = 0.4;                                       /* a hit's burst lasts this long (s) */
 /* e (0..1: the share of the way from the far end to the spot, and the share of the full size) of a thing that started its flight at time t0 and takes `flightS` seconds; constant speed, 1 (landed) and no more after */
