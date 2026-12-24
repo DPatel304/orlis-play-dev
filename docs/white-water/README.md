@@ -83,3 +83,9 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
 ## Croc E is the crocodile (2026-12-08)
 
 The owner picked Croc E from the five new looks (`app/src/games/white-water/croc-ideas.js`) and asked for two fixes: the nostril bump read as a third eye, so it is now a small green ridge with two ink slits; and the eyes are swapped, so the far (smaller) eye sits ahead to the right and the near one sits back. The game and the cover now draw `crocE` (mirrored when it swims left). The old `crocodile()` in `kit2d/raft.js` is no longer used.
+
+## Bigger things on a wilder river (the owner, 2026-12-24, 0234)
+- What the game is about is much bigger, the raft keeps its size (`BIG` in `game.js`): gems and coins twice as big, the bouncy toys 1.7 times, rocks 1.6, the hippo and the crocodile about 1.3.
+- The river runs a third faster (`SPEED`); things reach the raft at the same second as before (`SPEED.ahead`), so the course and its pacing are the same.
+- `riverWorld`'s `wild` option: banks twice as wide with bigger trees, a bear and a squirrel watching from the left bank (the goal's river line covers the right one), and thick white water. River Row does not use it.
+- The raft stays between 0.22 and 0.78 of the picture, and a toy that bounces off never lands on the grass.
