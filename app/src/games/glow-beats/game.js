@@ -45,7 +45,7 @@ export { AUDIO_OUT, SPOT_R, BURST_S, flightE };
 /* ---------- the eight spots and the four moves (owner, 2026-12-09) ----------
    [id, x, y (fractions of the screen), the move's number]. A pad's radius is SPOT_R of the screen's height. */
 /* The HIGH pair and the LOW pair sit PAIR_GAP of the screen's HEIGHT apart, centred (owner, 2026-12-09: as close together as the two pads of each side pair, 0.24 H), so their x is 0.5 +- PAIR_GAP / 2 / aspect:
-   about 0.4325 and 0.5675 on 16:9, and the same 0.24 H apart on any screen. SPOTS holds the 16:9 numbers; spotX(id, aspect) is the x for the screen the game is on (the game uses it). A pad is 2 * SPOT_R = 0.13 H wide,
+   about 0.4325 and 0.5675 on 16:9, and the same 0.24 H apart on any screen. SPOTS holds the 16:9 numbers; spotX(id, aspect) is the x for the screen the game is on (the game uses it). A pad is 2 * SPOT_R = 0.2 H wide,
    so two pads of a pair never touch. */
 export const PAIR_GAP = 0.24;
 const PAIR_IDS = new Set(['high-left', 'high-right', 'low-left', 'low-right']);
@@ -78,7 +78,7 @@ export const POINTS = { perfect: 3, great: 2, good: 1 };
 export const COMBO_AT = [8, 16];
 /* a hand this far down a child's own reach (0 its top, 1 its knees) or higher is up high enough for a HIGH pad (the playtest, 2026-12-16) */
 export const HIGH_REACH = 0.12;
-export const HIT_K = 1.25;                            /* a touch counts this far from the spot's middle, in pad radii: generous for little hands */
+export const HIT_K = 1.15;                            /* a touch counts this far from the spot's middle, in pad radii: generous for little hands, and never on two pads at once */
 export const MISS_FADE = 0.4;
 /* The tracker reports a hand later than it was there: the camera hands over a picture about every 33 ms and a look takes about 25 to 35 ms (docs/tracking-trial.md, docs/ir-pose-test.md), so the hand the
    game reads is about 70 to 80 ms old. A child who puts their hand on the pad exactly on the beat is read that much late, so every touch from a tracked hand is judged TRACK_DELAY earlier. The mouse has none. */

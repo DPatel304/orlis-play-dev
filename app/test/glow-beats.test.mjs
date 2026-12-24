@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import game, { SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats/game.js';
+import game, { SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, HIT_K, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats/game.js';
 import * as GB from '../src/games/glow-beats/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
@@ -86,7 +86,7 @@ test('eight fixed spots and five moves (the four pairs and SIDES): the exact pla
   assert.deepEqual(SPOTS, [
     ['high-left', 0.4325, 0.21, 1], ['high-right', 0.5675, 0.21, 1], ['low-left', 0.4325, 0.86, 2], ['low-right', 0.5675, 0.86, 2],
     ['far-left-up', 0.10, 0.38, 3], ['far-left-down', 0.10, 0.62, 3], ['far-right-up', 0.90, 0.38, 4], ['far-right-down', 0.90, 0.62, 4]]);
-  assert.equal(SPOT_R, 0.065);
+  assert.equal(SPOT_R, 0.1);      /* (half as big again: the owner, 2026-12-24, 0246) */
   assert.deepEqual(Object.keys(MOVES), ['high', 'low', 'farL', 'farR', 'sides']);
   assert.deepEqual(MOVES.sides.spots, ['far-left-up', 'far-right-up'], 'SIDES: one hand each side, arms out wide, on existing spots (0.10, 0.38) and (0.90, 0.38)');
   assert.deepEqual(MOVES.high.spots, ['high-left', 'high-right']); assert.deepEqual(MOVES.low.spots, ['low-left', 'low-right']);
@@ -113,7 +113,7 @@ test('the closer pads (owner, 2026-12-09): the high pair and the low pair are 0.
       const d = Math.hypot(X(r) - X(l), Y(r) - Y(l)); assert.ok(Math.abs(d - 0.24 * h) < 1e-3 * h, `${l}/${r} are 0.24 H apart on ${w}x${h}: ${d / h}`);
     }
     assert.ok(Math.abs((X('high-left') + X('high-right')) / 2 - w / 2) < 1e-3 && Math.abs((X('low-left') + X('low-right')) / 2 - w / 2) < 1e-3, 'centred');
-    const ids = SPOT_IDS; for (const i of ids) for (const j of ids) if (i < j) assert.ok(Math.hypot(X(i) - X(j), Y(i) - Y(j)) > 2 * SPOT_R * h * 1.3, `${i} and ${j} do not overlap`);
+    const ids = SPOT_IDS; for (const i of ids) for (const j of ids) if (i < j) assert.ok(Math.hypot(X(i) - X(j), Y(i) - Y(j)) > 2 * SPOT_R * h * HIT_K, `${i} and ${j} do not overlap, nor do the touches they count`);
   }
   assert.equal(spotX('high-left'), 0.4325); assert.equal(spotX('high-right'), 0.5675); assert.equal(spotX('far-left-up', 1.5), 0.10);
   /* the pads the game makes follow the screen they are on */
