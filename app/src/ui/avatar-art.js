@@ -673,7 +673,7 @@ export function jointed(c, j, col, { bare = false, t = 0 } = {}){
   };
   const ox = (j.hipL.x + j.hipR.x) / 2, oy = (j.hipL.y + j.hipR.y) / 2;
   c.save(); c.translate(ox, oy);
-  paper(c, [-S * 0.85, -S * 1.05, S * 1.7, S * 1.65], S, (cc) => {
+  paper(c, [-S * 0.64, -S * 0.78, S * 1.28, S * 1.03], S, (cc) => {
     for (const s of ['L', 'R']) part(cc, j['hip' + s], j['knee' + s], j['ankle' + s], 0, S * 0.03, S * BODY.legW, a.shade, { col: INK(), len: S * BODY.foot });
     for (const s of ['L', 'R']) part(cc, j['shoulder' + s], j['elbow' + s], j['wrist' + s], S * BODY.hand / 2, S * BODY.armW / 2, S * BODY.armW, s === 'L' ? a.shade : a.c, { col: a.light, len: S * BODY.hand });
     cc.rotate(j.lean); cc.translate(0, -bh); drawTorso(cc, a, S, bw, bh);
