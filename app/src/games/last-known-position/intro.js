@@ -531,7 +531,7 @@ export class Intro {
     for (let j = them.length - 1; j >= 0; j--){
       const i = them[j], h = H * (0.66 - 0.1 * j), x = W * (0.32 + 0.28 * j) + slide, base = H + h * 0.3;
       const pose = j === 0 ? (t >= WAVE ? 'wave' : null) : j === 1 ? (t >= SHRUG ? 'shrug' : null) : 'check';
-      drawCrew(c, x, base, h, this.t + i, crew.lookOf(i), { pose, look: -0.6 + 0.1 * j, air: j === 1 && t >= SHRUG && t < SHRUG + 0.4 ? Math.sin((t - SHRUG) / 0.4 * Math.PI) * h * 0.02 : 0 });
+      drawCrew(c, x, base, h, this.t + i, crew.lookOf(i), { facing: true, pose, look: -0.6 + 0.1 * j, air: j === 1 && t >= SHRUG && t < SHRUG + 0.4 ? Math.sin((t - SHRUG) / 0.4 * Math.PI) * h * 0.02 : 0 });
     }
     c.restore();
   }
