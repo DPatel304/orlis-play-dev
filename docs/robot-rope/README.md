@@ -20,7 +20,7 @@ them. Jumping a turning rope is a playground game, and Mario Party has a minigam
 |---|---|---|---|
 | 0:00 | Slow | A rope every 4 s from 0:04. 0:12 a fuzzy friend joins in | warm |
 | 0:25 | Steady | A rope every 3 to 4 s. 0:26 and 0:43 golden ropes. 0:36 a second friend | build |
-| 0:50 | Doubles | Ropes in pairs, 2 s apart. 0:54 and 1:04 it turns to jelly. 1:05 golden | peak |
+| 0:50 | Doubles | Ropes in pairs, 2 s apart. 0:54 a sky jelly drifts over. 1:05 golden | peak |
 | 1:15 | Fast | A rope every 2 to 3 s, and the golden one at 1:27 | finale |
 
 The pacing check passes with one warning: the surprises at 0:36 and 0:43 are 7 s apart.
