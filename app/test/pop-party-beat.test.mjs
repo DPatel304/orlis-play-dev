@@ -58,7 +58,7 @@ test('the beat balloons and the giant, the rainbow and the bunches come up on be
   }
   assert.deepEqual([...kinds].sort(), ['giant', 'rainbow']);
   /* nothing is left waiting forever */
-  assert.ok(g.waiting.length <= 8);
+  assert.ok(g.waiting.every(b => g.t - b.wanted <= SPB + DT + 1e-6), 'none waits longer than a beat');
 });
 
 test('the sky holds no more balloons than before: balloons that are waiting count as in the sky', () => {
