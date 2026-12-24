@@ -188,14 +188,14 @@ export const ART = {
   'glow-beats': (c, W, H) => {
     gbParty(c, W, H, { t: 0.12, grid: { bpm: 120, firstBeat: 0.026 }, reduced: false, wild: 0.8, calm: 0, moon: 1,
       road: { D: 40.35, s: 1, arches: [{ z: 1.6, kind: 'arch', a: 1, ci: 0 }, { z: 3.5, kind: 'arch', a: 1, ci: 1 }, { z: 6.4, kind: 'arch', a: 1, ci: 2 }, { z: 10.5, kind: 'arch', a: 1, ci: 0 }] } });
-    const R = H * GB_SPOT_R, at = (fx, fy) => [W * fx, H * fy];
-    for (const [fx, fy] of [[0.4325, 0.21], [0.5675, 0.21], [0.4325, 0.86], [0.5675, 0.86], [0.10, 0.38], [0.10, 0.62], [0.90, 0.38], [0.90, 0.62]]) gbSocket(c, ...at(fx, fy), R);
-    gbSnake(c, W, H, 0.5675, 0.21, R, 1, 0.3, [0.45, 0.62, 0.8]);
-    gbPad(c, ...at(0.5675, 0.21), R);
+    const R = H * GB_SPOT_R, at = (fx, fy) => [W * fx, H * fy], l = 0.5 - 0.12 * H / W, r = 1 - l;      /* (a pair is as far apart as in the game, 0.24 H, on any tile) */
+    for (const [fx, fy] of [[l, 0.21], [r, 0.21], [l, 0.86], [r, 0.86], [0.10, 0.38], [0.10, 0.62], [0.90, 0.38], [0.90, 0.62]]) gbSocket(c, ...at(fx, fy), R);
+    gbSnake(c, W, H, r, 0.21, R, 1, 0.3, [0.45, 0.62, 0.8]);
+    gbPad(c, ...at(r, 0.21), R);
     gbPad(c, ...at(0.90, 0.38), R); gbBurst(c, ...at(0.90, 0.38), R, PLAYER_COLORS[1], 0.4);
     gbPad(c, ...at(0.90, 0.62), R); gbBurst(c, ...at(0.90, 0.62), R, PLAYER_COLORS[3], 0.45);
-    const [fx, fy] = gbFly(W, H, 0.4325, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
-    gbPad(c, ...at(0.4325, 0.21), R); gbBurst(c, ...at(0.4325, 0.21), R, PLAYER_COLORS[0], 0.35);
+    const [fx, fy] = gbFly(W, H, l, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
+    gbPad(c, ...at(l, 0.21), R); gbBurst(c, ...at(l, 0.21), R, PLAYER_COLORS[0], 0.35);
   },
   /* Cosmic Cubo: two children flying up through space, arms out like planes, their paint on its way to the Robot King, an alien and a jellyfish (the game's own pieces) */
   'paint-plane': (c, W, H) => ppCover(c, W, H, (i) => ({ ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] })),
