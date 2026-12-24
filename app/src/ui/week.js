@@ -71,7 +71,7 @@ export const week = {
     }
     return got || this.key() !== was;
   },
-  key(){ return JSON.stringify([this.store && this.store.featured, this.store && this.store.featuredSlots && this.store.featuredSlots.map(s => [s.slot, s.id, s.rotating]),this.store && this.store.games && this.store.games.map(g => g.id + g.version), this.gifts && this.gifts.gifts, this.waiting.map(x => x.submission), this.drafts.map(d => d.id + d.version + d.sha256)]); },
+  key(){ return JSON.stringify([this.store && this.store.made && this.store.made.map(g => g.submission), this.store && this.store.featured, this.store && this.store.featuredSlots && this.store.featuredSlots.map(s => [s.slot, s.id, s.rotating]),this.store && this.store.games && this.store.games.map(g => g.id + g.version), this.gifts && this.gifts.gifts, this.waiting.map(x => x.submission), this.drafts.map(d => d.id + d.version + d.sha256)]); },
 
   /* this week's featured Discover games, as entries */
   featured(){

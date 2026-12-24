@@ -24,6 +24,7 @@ import { headsUp } from './heads.js';
 import { folderFiles } from './files.js';
 import { requests } from './requests.js';
 import { creations } from './creations.js';
+import { sharing } from './sharing.js';
 import { provenance } from './provenance.js';
 import { admin } from './admin.js';
 import { assetLibrary } from './assets.js';
@@ -76,10 +77,11 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   const feed = feedOn ? gamesFeed({ shop, status: feedStatus, ...(typeof feedOn === 'object' ? feedOn : {}) }).start() : null;
   const log = history(db);
   const week = weekly(db);
-  const sent = submissions(db, keep, shop, log, prov);
+  const share = sharing(db, shop, log, (title, text) => info.heads(title, text));
+  const sent = submissions(db, keep, shop, log, prov, share);
   const tv = drafts(db, keep, shop, log, prov);
   const pair = pairing(db);
-  const made = creations(db, prov);
+  const made = creations(db, prov, share);
   /* a note for the owner, by the clock (the cube shows it - supervisor.js) */
   const tell = notify || ((title, text) => console.log(`@@say ${String(title).replace(/[|\n]/g, ' ')}|${String(text).replace(/\n/g, ' ')}`));
   const asked = requests(db, keep, shop, sent, log, tell);
@@ -115,6 +117,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
     ...sent.routes(who, owner, (h, ip) => h['x-orlis-manage'] !== undefined ? owner(h, ip) : who(h)),
     ...tv.routes(who),
     ...made.routes(who),
+    ...share.routes(who, owner),
     ...prov.routes(who),
     ...pair.routes(who),
     ...asked.routes(who, owner, (h, ip) => h['x-orlis-manage'] !== undefined ? owner(h, ip) : who(h)),
@@ -125,7 +128,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
       if (!isLocal(ip)) throw new Fail(404, 'not_found', 'Nothing here.');
       return new Page(managePage());
     }],
-    ...shop.routes(who, owner, log, reach, week),
+    ...shop.routes(who, owner, log, reach, week, share.list),
     ...week.routes(who, owner, log, async (id) => { const g = (await shop.games()).find(x => x.id === id); return g ? g.name : null; }, heads,
       /* the Store games this family may see (as /api/store's list is): this week's featured games, which the gifts are tied to, come from them */
       async (a) => (await shop.games()).filter(g => a.role === 'owner' || reach.canSee(a, g.id)).map(({ file, ...g }) => g)),

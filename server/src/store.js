@@ -122,11 +122,11 @@ export async function store(files, starters = [], prov){
   const pub = ({ file, ...g }) => g;
 
   return {
-    dir: files.where(DIR), games, add, offer, drop, fromFeedNow, adopted,
+    dir: files.where(DIR), games, add, bump, offer, drop, fromFeedNow, adopted,
     pulled: (id) => pulled.get(id) || null,
     /* reach: { of(gameId) -> 'everyone' | 'family', canSee(account, gameId) }
        - a family's own games are for that family until the owner shares them */
-    routes: (who, owner, log = { add(){} }, reach = { of: () => 'everyone', canSee: () => true, mine: () => false }, week = null) => [
+    routes: (who, owner, log = { add(){} }, reach = { of: () => 'everyone', canSee: () => true, mine: () => false }, week = null, made = () => []) => [
       ['GET', '/api/store', async ({ headers, ip }) => {
         const a = headers['x-orlis-manage'] !== undefined ? owner(headers, ip) : who(headers);
         const all = a.role === 'owner';
@@ -135,7 +135,7 @@ export async function store(files, starters = [], prov){
         const pins = week ? week.pins() : [];
         const list = seen.map(g => ({ ...pub(g), reach: reach.of(g.id), mine: reach.mine(a, g.id), pinned: pins.includes(g.id) }));
         /* "featured": the Discover ids, for older apps; "featuredSlots": Home's Featured row, slot 1 to 3 (weekly.js, decision 0058) */
-        return { games: list, featured: week ? week.featured(seen.map(g => g.id)) : [], featuredSlots: week ? week.featuredSlots(list) : [] };
+        return { games: list, featured: week ? week.featured(seen.map(g => g.id)) : [], featuredSlots: week ? week.featuredSlots(list) : [], made: made(a) };
       }],
       /* a TV holds this open until the Store changes (or WAIT_MS passes): { n } */
       ['GET', '/api/store/wait', async ({ headers, query }) => {

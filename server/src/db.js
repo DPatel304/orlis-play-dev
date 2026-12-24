@@ -357,6 +357,13 @@ export const STEPS = [
   ALTER TABLE households ADD COLUMN play_secs INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE households ADD COLUMN create_open INTEGER NOT NULL DEFAULT 0;
   UPDATE households SET play_secs = (SELECT COALESCE(SUM(secs), 0) FROM play_totals WHERE household_id = households.id);
+  `,
+  /* 26: made games on Discover (decision 0249, sharing.js) - made: a made game's whole description, frozen as it was sent (null for a creator's file);
+     share_games: a grown-up's yes to sharing the family's made games (null: not asked yet); share_blocked: the owner stopped them */
+  `
+  ALTER TABLE submissions ADD COLUMN made TEXT;
+  ALTER TABLE households ADD COLUMN share_games INTEGER;
+  ALTER TABLE households ADD COLUMN share_blocked INTEGER NOT NULL DEFAULT 0;
   `
 ];
 

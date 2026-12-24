@@ -85,8 +85,8 @@ export function watchLive(opts = {}){
         if (got.n === n) continue;
         const first = n === 0; n = got.n;
         if (first) continue;                                            /* (the first answer only says where the number is now) */
-        await week.refresh({ force: true }).catch(() => {});
-        await takeLive(opts);
+        const moved = await week.refresh({ force: true }).catch(() => false), came = await takeLive(opts);
+        if (moved && !came.length && opts.changed) opts.changed([]);     /* (another family's game came or went: Home is drawn again) */
       } catch {
         await new Promise(r => setTimeout(r, 15000));                   /* (server out of reach: try again shortly) */
       }

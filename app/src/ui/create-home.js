@@ -19,6 +19,9 @@ import { slotsOf, usedOf, MAX_SLOTS, makeCard } from '../create/slots.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* where a game is on its way to every family (0249): the server's word, on its card */
+const SHARED = { waiting: 'Being checked, then every family can play it', live: 'Every family can play it' };
+
 export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, onChange = () => {}, onRemove = async () => {}, say = () => {} } = {}){
   const root = h('div', 'chome');
   let list = items, pop = null;
@@ -71,6 +74,7 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
     const names = h('div', 'cgpnames'); names.append(h('h2', ''), h('p', 'cgpby'));
     names.querySelector('h2').textContent = c.name;
     const by = names.querySelector('.cgpby'); by.append(makerFace(c.makerId, 64)); by.append(`Made by ${makerName(c.makerId) || 'us'}`);
+    names.append(h('p', 'cgpby cgpat', SHARED[c.shared] || 'Only your family plays it'));
     head.append(pic, names);
     const btns = h('div', 'cgpbtns');
     const rm = onPick(button('Remove', 'setbtn danger'), async () => {

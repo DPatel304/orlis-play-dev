@@ -114,7 +114,7 @@ export function api(db, info, extra = () => [], manageKey = null){
   const accountOut = (a) => ({ id: a.id, email: a.email, role: a.role, devkit: a.role === 'owner' || !!a.devkit, waiting: !!a.pending, createdAt: a.created_at });
   /* (wardrobe: the accessories the family has unlocked, shared by every child: weekly gifts, 0106 and 0107) */
   const wardrobeOf = (householdId) => q('SELECT item_id FROM wardrobe WHERE household_id = ? ORDER BY at, rowid').all(householdId).map(r => r.item_id);
-  const householdOf = (a) => { const h = q('SELECT id, name, play_secs AS playSecs, create_open AS createOpen FROM households WHERE id = ?').get(a.household_id); return h ? { ...h, createOpen: !!h.createOpen, wardrobe: wardrobeOf(a.household_id) } : null; };
+  const householdOf = (a) => { const h = q('SELECT id, name, play_secs AS playSecs, create_open AS createOpen, share_games AS shareGames FROM households WHERE id = ?').get(a.household_id); return h ? { ...h, createOpen: !!h.createOpen, shareGames: !!h.shareGames, wardrobe: wardrobeOf(a.household_id) } : null; };
   /* what a child wears: { hat, face, neck, back } (an item id each, or missing), as stored on their profile */
   const wornOf = (t) => { try { const w = t ? JSON.parse(t) : null; return w && typeof w === 'object' ? wearOf(w) : {}; } catch { return {}; } };
   /* the family's profiles: everyone's kids (and grown-ups) in the household */

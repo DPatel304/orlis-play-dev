@@ -114,7 +114,7 @@ export function checkGame(bytes){
 }
 
 /* (the files waiting are kept in the file store - files.js - under "submissions/") */
-export function submissions(db, files, shop, log = { add(){} }, prov){
+export function submissions(db, files, shop, log = { add(){} }, prov, share){
   const q = (sql) => db.prepare(sql);
   const out = (r) => r && ({ id: r.id, gameId: r.game_id, name: r.name, version: r.version, bytes: r.bytes, state: r.status, note: r.note, createdAt: r.created_at, decidedAt: r.decided_at, tried: !!r.tried_at,
     ...(r.email ? { by: r.email, family: r.family, sha256: r.sha256 } : {}) });
@@ -178,7 +178,7 @@ export function submissions(db, files, shop, log = { add(){} }, prov){
              lines for the Store, who it's for - so the owner sees it as it
              would be) */
           const details = async (r) => {
-            if (r.status !== 'waiting') return {};
+            if (r.status !== 'waiting' || r.made) return r.made ? { made: JSON.parse(r.made) } : {};
             try {
               const data = await files.get(fileOf(r.id)); if (!data) return {};
               const m = manifestOf(readOrlis(data));
@@ -187,7 +187,7 @@ export function submissions(db, files, shop, log = { add(){} }, prov){
           };
           return { submissions: await Promise.all(rows.map(async r => ({ ...out(r), ...(await details(r)) }))) };
         }
-        return { submissions: q("SELECT * FROM submissions WHERE account_id = ? AND status != 'withdrawn' ORDER BY created_at DESC LIMIT 50").all(a.id).map(out) };
+        return { submissions: q("SELECT * FROM submissions WHERE account_id = ? AND made IS NULL AND status != 'withdrawn' ORDER BY created_at DESC LIMIT 50").all(a.id).map(out) };
       }],
       /* the file: the owner's, to try it */
       ['GET', '/api/submissions/:id/file', async ({ headers, ip, params }) => {
@@ -210,10 +210,11 @@ export function submissions(db, files, shop, log = { add(){} }, prov){
       ['POST', '/api/submissions/:id/approve', async ({ headers, ip, params, body }) => {
         const me = owner(headers, ip);
         const r = q("SELECT * FROM submissions WHERE id = ? AND status = 'waiting'").get(params.id);
-        const data = r && await files.get(fileOf(r.id));
+        const data = r && (r.made || await files.get(fileOf(r.id)));
         if (!data) throw new Fail(404, 'no_submission', 'That game isn\'t waiting any more.');
         /* not before the owner's played it */
         if (!r.tried_at) throw new Fail(409, 'try_first', `Play ${r.name} first: in Orlis Play, the Store's "Waiting for your OK" row, Try it.`);
+        if (r.made){ share.approve(me, r); return { ok: true, game: { id: r.game_id, name: r.name, version: r.version, reach: 'everyone' } }; }
         /* into the Store, made by the creator's family */
         const { parts, manifest } = checkGame(data);
         const raw = JSON.parse(parts['manifest.json'].toString('utf8'));
@@ -242,12 +243,14 @@ export function submissions(db, files, shop, log = { add(){} }, prov){
       }],
       ['POST', '/api/submissions/:id/decline', async ({ headers, ip, params, body }) => {
         const me = owner(headers, ip);
-        const was = q("SELECT * FROM submissions WHERE id = ? AND status = 'waiting'").get(params.id);
+        /* (a made game on Discover is taken off the same way) */
+        const can = "id = ? AND (status = 'waiting' OR (status = 'approved' AND made IS NOT NULL))", was = q(`SELECT * FROM submissions WHERE ${can}`).get(params.id);
         const note = (typeof body.note === 'string' ? body.note : '').trim().slice(0, 300);
-        const r = q("UPDATE submissions SET status = 'declined', note = ?, decided_at = ? WHERE id = ? AND status = 'waiting'").run(note, now(), params.id);
+        const r = q(`UPDATE submissions SET status = 'declined', note = ?, decided_at = ? WHERE ${can}`).run(note, now(), params.id);
         if (!r.changes) throw new Fail(404, 'no_submission', 'That game isn\'t waiting any more.');
         try { await files.del(fileOf(params.id)); } catch {}
         log.add(me, 'declined', { gameId: was.game_id, name: was.name, version: was.version, note: note || null });
+        if (was.made) shop.bump();
         return { ok: true };
       }],
       /* the creator takes one back, while it's waiting */

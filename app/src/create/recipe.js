@@ -182,6 +182,10 @@ export function suggestNames(picks){
   });
   return out;
 }
+/* every word a title Orlis offers can have; bankTitle(s): is it made only of them (a title typed before there was a word bank is not) */
+const TITLE_WORDS = new Set([MOODS, PLACES, DOING, NAMES].flatMap(o => Object.values(o)).concat(TASTY, EVENTS, OPENERS, MIX, ALONE, PLACE, PIECES.flatMap(p => [title(p.label), title(p.plural)]), JOBS.map(j => j.word), 'Party Show Time')
+  .flat().flatMap(s => s.replace(/{\w+}/g, ' ').split(/\s+/)));
+export const bankTitle = (s) => String(s).split(' ').every(w => w && TITLE_WORDS.has(w));
 /* the three titles a family picks from: a game being changed keeps its own as the first */
 export const titlesFor = (picks, own = null) => [...new Set([...(own && isGoodName(own) ? [own] : []), ...suggestNames(picks)])].slice(0, 3);
 

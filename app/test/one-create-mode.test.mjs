@@ -104,7 +104,7 @@ test('a child can open the picture maker; so can a grown-up; "Can make games" of
   signedOut();
   assert.equal(account.canMake, true);
   /* a child's turned-off switch also takes "Change it" off their results, and closes the way into Create */
-  assert.ok(read('main.js').includes('change: game.made && account.canMake ?'));
+  assert.ok(read('main.js').includes('change: game.made && !game.made.shared && account.canMake ?'));
   assert.ok(read('main.js').includes("if (!account.canMake) return mode === 'menu' ? undefined : toMenu(false);"));
 });
 

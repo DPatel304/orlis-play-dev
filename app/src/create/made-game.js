@@ -2,6 +2,7 @@
    camera, drawing and sounds, and the shell wraps it like any game (move card, clock, scores, results). It is data only: no code of anyone's.
 
      madeGame(creation)    -> a game module { id: 'made:<id>', name, secs, create(n), made: { id, makerId }, ... }
+     sharedGame(entry)     another family's, from Discover: made.shared is what a report names
      isMade(game)          is it one of these
      madeCover(creation)   -> a picture for its tile (a data: URL), drawn from its world and its piece; null where nothing can be drawn
      madeWorld(creation)   -> the wide picture behind Play's hero
@@ -52,6 +53,9 @@ export function healthLine(players, nameOf = (i) => `Player ${i + 1}`){
   const last = Math.max(...players.map(p => p.at || 0)), best = players.filter(p => (p.at || 0) >= last - 1e-6);
   return best.length === 1 ? `${nameOf(best[0].i)} lasted longest!` : best.length === 2 ? `${nameOf(best[0].i)} and ${nameOf(best[1].i)} lasted longest!` : 'You all lasted a long time!';
 }
+
+/* another family's made game, approved for everyone (week.store.made; decision 0249): played the same way, never changed here, and nobody is named */
+export function sharedGame(e){ const g = madeGame(e); return { ...g, made: { ...g.made, shared: e.submission } }; }
 
 export const isMade = (g) => !!(g && g.made);
 

@@ -250,10 +250,11 @@ function openChooseGames({ under = null } = {}){
   s.appendChild(home);
   const card = h('div', 'setcard');
   const head = h('div', 'sethead'); head.append(orlisWord('Choose games', 'h2'));
-  card.append(head, h('div', 'setgroup', 'Hidden games stay on this PC and come back when shown.'));
+  card.append(head, h('div', 'setgroup', 'Hidden games stay on this PC and come back when shown. Report takes another family’s game off every TV until it is checked again.'));
   const seen = new Set(), list = [];
   for (const g of GAMES) if (!HIDDEN.has(g.id) && !seen.has(g.id)){ seen.add(g.id); list.push({ id: g.id, name: g.name }); }
   for (const e of (week.store && week.store.games) || []) if (e && e.id && e.version && !HIDDEN.has(e.id) && !seen.has(e.id)){ seen.add(e.id); list.push({ id: e.id, name: e.name || e.id }); }
+  for (const e of (week.store && week.store.made) || []) list.push({ id: 'made:' + e.id, name: e.name, report: e.submission });
   list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
   for (const g of list){
     const r = h('div', 'setrow'), c = h('div', 'setctl'), seg = h('div', 'seg');
@@ -261,7 +262,18 @@ function openChooseGames({ under = null } = {}){
     const mark = () => OPTS.forEach(([v], i) => seg.children[i].classList.toggle('chosen', isFamilyHidden(g.id) === v));
     for (const [v, label] of OPTS) seg.appendChild(onPick(button(label, 'setbtn hands'), () => { if (isFamilyHidden(g.id) === v) return; sfx.select?.(); setFamilyHidden(g.id, v); changed = true; mark(); }));
     mark();
-    c.appendChild(seg); r.append(h('span', 'setname', g.name), c); card.appendChild(r);
+    c.appendChild(seg);
+    /* another family's game (0249): a report takes it off every TV until the owner has played it again. Asked twice, as Remove is */
+    if (g.report){
+      const rep = onPick(button('Report', 'setbtn danger'), async () => {
+        sfx.select?.();
+        if (!rep.classList.contains('sure')){ rep.classList.add('sure'); rep.querySelector('.lbl').textContent = 'Sure? Report'; return; }
+        try { await account.call('POST', `/api/made/${encodeURIComponent(g.report)}/report`); await week.refresh({ force: true }); changed = true; r.remove(); toast('Thank you. It is off every TV until it has been checked again.'); }
+        catch { toast('Couldn’t reach your Orlis server. Try again.', { bad: true }); }
+      });
+      c.appendChild(rep);
+    }
+    r.append(h('span', 'setname', g.name), c); card.appendChild(r);
   }
   s.append(card);
   return s;
@@ -362,6 +374,18 @@ function settings(onRecalibrate){
     mark();
     hint = 'Playing opens more places, things and kinds of game in Create. Or open everything now.';
     row('Create', seg);
+    /* a grown-up's yes to sharing (0249): every game the family makes then goes to Discover by itself, once it is checked */
+    const share = h('div', 'seg'), shares = () => !!(account.state.household && account.state.household.shareGames);
+    const markShare = () => [false, true].forEach((v, i) => share.children[i].classList.toggle('chosen', shares() === v));
+    for (const [v, name] of [[false, 'Only us'], [true, 'Every family']]) share.appendChild(small(name, async () => {
+      if (shares() === v) return;
+      sfx.select?.();
+      try { const r = await account.call('POST', '/api/sharing', { on: v }); account.set({ household: { ...account.state.household, shareGames: r.shareGames } }); markShare(); creations.refresh(); }
+      catch { toast('Couldn’t reach your Orlis server. Try again.', { bad: true }); }
+    }, 'mode'));
+    markShare();
+    hint = 'Orlis checks and plays each game before other families see it. Your names are never shown.';
+    row('Who plays our games', share);
   }
 
   /* the app: its version and updates */
