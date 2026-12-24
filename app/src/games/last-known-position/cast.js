@@ -2,7 +2,7 @@
    world look (lkp-world.js); the greybox (lkp-art.js) draws them
    otherwise. All lit from the left, like everything else.
 
-     crew     each child's own Cubo, facing us (owner, 2026-12-22)
+     crew     each child's own Cubo, seen from behind: they walk away from us (owner, 2026-12-24)
      beasts   the planet's wildlife: round fluffy puffballs with big amber
               eyes and a glowing flower on top - grumpy, not scary
      robots   gunmetal, on one wheel, a dark visor with one red eye
@@ -58,9 +58,10 @@ const POSE = {
   star: (t) => { const k = 3 * Math.round(2 * Math.sin(t * 2.2)); return { arms: [[-125 + k], [125 - k]], legs: [[-24, -6], [30, 52]] }; }
 };
 
-/* A crew member: the child's own Cubo (look), h tall, feet at (x, base), facing us. t: seconds. st: air (px up), flying (no shadow),
+/* A crew member: the child's own Cubo (look), h tall, feet at (x, base), seen from behind. t: seconds. st: air (px up), flying (no shadow),
    lean -1..1, duck 0..1, run and runPh (the stride), pose (POSE), body (mirrorBody: copying the player), ground (sat on the grass, 0..1),
-   sq (squashed and stretched, 1 = as they are), look and nod (where the eyes go), hit, heal, blink, lost, down. */
+   sq (squashed and stretched, 1 = as they are), look and nod (where the eyes go), hit, heal, blink, lost, down,
+   facing (towards us: only where they look at you). */
 export function drawCrew(c, x, base, h, t, look, st){
   const y = base - (st.air || 0), sat = turnStep(st.ground || 0, 0.1), duck = turnStep(st.duck || 0, 0.25), b = st.body;
   if (!st.flying){ c.fillStyle = 'rgba(58,51,96,.22)'; c.beginPath(); c.ellipse(x, base, h * 0.3, h * 0.05, 0, 0, 6.2832); c.fill(); }
@@ -81,7 +82,7 @@ export function drawCrew(c, x, base, h, t, look, st){
   else if (st.blink && Math.floor(t * 12) % 2) c.globalAlpha = 0.5;
   else if (st.down === true) c.globalAlpha = 0.6;
   /* (the stomp has 3 steps a second: the stride's own phase sets its clock) */
-  body(c, 0, 0, h, look, running ? Math.max(0, st.runPh || 0) / Math.PI / 3 : t, pose, { face });
+  body(c, 0, 0, h, look, running ? Math.max(0, st.runPh || 0) / Math.PI / 3 : t, pose, { face, back: !st.facing });
   if (st.lost){ c.setLineDash?.([6, 6]); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.arc(0, -h * 0.68, h * 0.34, 0, 6.2832); c.stroke(); c.setLineDash?.([]); }
   /* hit: a red flash over them; in healing water: a soft blue glow */
   if (st.hit > 0) glow(c, 0, -h * 0.5, h * 0.58, '#ff3b3b', st.hit * 0.8);
