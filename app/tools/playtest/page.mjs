@@ -42,6 +42,12 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
       else if (performance.now() - t0 > 30000){ clearInterval(w); rej(new Error('round never started, mode ' + window.__mode())); }
     }, 50);
   });
+  hook();
+  return { players: ctx.inst.players, mode: window.__mode() };
+}
+/* the bodies play the round on now. The loading screen's window (0230) plays one round and GO starts a fresh one, so the round is looked at again whenever people are fed in (live) */
+function hook(){
+  pose.mouse.active = false;
   const inst = window.__round();
   ctx.inst = inst; ctx.game = window.__game();
   const orig = inst.step.bind(inst);
@@ -53,7 +59,6 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
     probeTo.step.push(performance.now() - t0); if (probeTo.at) probeTo.at.push(t0);
     return r;
   };
-  return { players: inst.players, mode: window.__mode() };
 }
 
 /* run the game forward by `secs` seconds without waiting for it (30 fps steps, the bodies playing) */
@@ -139,6 +144,7 @@ const CHEER = { act(ctx, p, now){
   p.L.goal(p.J.lSh.x - 0.02, up ? headTop - R * 0.5 : sh + R * 0.55, now); p.R.goal(p.J.rSh.x + 0.02, up ? sh + R * 0.55 : headTop - R * 0.5, now);
 } };
 export function live(dt, cheer = true){
+  if (ctx.inst && window.__mode() === 'play' && window.__round() !== ctx.inst) hook();
   if (!world) return;
   world.step(dt, cheer ? CHEER : null, ctx); feeder.step(world, dt);
 }

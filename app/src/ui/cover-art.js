@@ -11,6 +11,7 @@ import { poster } from './posters.js';
 import { aiOn, pic, drawPic, drawRecoloured, drawTinted } from './art-slots.js';
 import { drawTheme, themeOn } from './themes.js';
 import { drawSun } from '../games/assets/props.js';
+import { winterLand } from './winter-land.js';
 import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, plantedTree as SH_PLANTED } from '../games/save-the-harvest/game.js';
 import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../games/big-swing/ballfield.js';
 import { Scene } from '../games/pop-party-scene.js';
@@ -258,6 +259,21 @@ export const ART = {
     }
     for (const [x, y] of [[-0.22, 0.52], [-0.15, 0.47], [0.24, 0.58], [0.17, 0.51]]){ c.beginPath(); c.arc(W / 2 + x * H, y * H, H * 0.02, 0, Math.PI * 2); c.fillStyle = color('earth.sand'); c.fill(); c.fillStyle = alpha('earth.clay', 0.4); c.fill(); c.strokeStyle = color('summer.door'); c.lineWidth = H * 0.005; c.stroke(); }
   },
+  /* Ice Hop: two Cubos safe on the star's ice, one making a splash, the card above */
+  'ice-hop': (c, W, H) => {
+    const at = (x) => W / 2 + x * H, kid = (i, x, y, s, pose) => charBody(c, at(x), y * H, s * H, GENERIC_LOOK(i), 0.3, pose);
+    const sky = c.createLinearGradient(0, 0, 0, H * 0.52); sky.addColorStop(0, color('sky.clear')); sky.addColorStop(1, color('sky.horizon')); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    c.save(); c.scale(H / 1080, H / 1080); winterLand(c, W * 1080 / H, 1080, 560); c.restore();
+    c.fillStyle = color('sea.far'); c.fillRect(0, H * 0.52, W, H);
+    const strip = pic('sea-strip'); if (strip) c.drawImage(strip, 0, 0, strip.height * W / (H * 0.48), strip.height, 0, H * 0.52, W, H * 0.48);
+    drawPic(c, 'ice-floe-big', at(-0.12), H * 0.84, H * 0.27);
+    kid(0, -0.29, 0.83, 0.36, 'cheer'); kid(3, 0.04, 0.83, 0.36, 'cheer');
+    c.save(); c.beginPath(); c.rect(0, 0, W, H * 0.8); c.clip(); kid(2, 0.38, 0.92, 0.34, 'cheer'); c.restore();
+    c.strokeStyle = color('earth.snow'); c.lineWidth = H * 0.012; for (const r of [0.13, 0.18]){ c.beginPath(); c.ellipse(at(0.38), H * 0.8, H * r, H * r * 0.22, 0, 0, TAU); c.stroke(); }
+    c.fillStyle = color('earth.snow'); for (const [x, y, r] of [[0.24, 0.66, 0.016], [0.21, 0.56, 0.011], [0.53, 0.64, 0.016], [0.56, 0.54, 0.012], [0.29, 0.5, 0.01]]){ c.beginPath(); c.arc(at(x), y * H, r * H, 0, TAU); c.fill(); }
+    c.fillStyle = color('earth.snow'); c.strokeStyle = color('shade.ink'); c.lineWidth = H * 0.014; c.beginPath(); c.roundRect(at(-0.14), H * 0.05, H * 0.28, H * 0.28, H * 0.05); c.fill(); c.stroke();
+    drawPic(c, 'star', at(0), H * 0.19, H * 0.21);
+  },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {
     if (!drawTheme(c, W, H, 'blossom', { t: 0, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
@@ -398,7 +414,7 @@ const CLOSE = {
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
   'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
-  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9]
+  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9], 'ice-hop': [0.04, 0.02, 0.92]
 };
 export const closeOf = (id) => (ART[id] && CLOSE[id]) || null;
 /* a pop-out pose given on the whole cover, moved to where that spot is on the close-up (x, y as fractions of the tile, scale grown with the art) */

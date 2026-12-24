@@ -1518,5 +1518,16 @@ BRAINS['mirror-me'] = {
     p.state = 'on'; makePose(p, P, now);
   }
 };
+/* ------------------------------------------------------------ Ice Hop: a step to the called ice, a moment after its card comes up; a child now and then goes to the wrong one */
+BRAINS['ice-hop'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, m = p.mem; p.cmd.hold = false; p.releaseHands(now);
+    if (m.ihHome == null) m.ihHome = p.sx;
+    if (!g || !g.called){ p.state = 'wait'; return; }
+    if (m.ihTurn !== g.turn){ m.ihTurn = g.turn; m.ihGo = now + (p.isChild ? 0.45 : 0.3) + p.rng() * 0.4; m.ihTo = p.rng() < (p.isChild ? 0.12 : 0.03) ? -g.turn.at : g.turn.at; }
+    if (now < m.ihGo) return;
+    p.state = 'on'; p.walkTo(m.ihHome + m.ihTo * Math.abs(p.J.rSh.x - p.J.lSh.x) * 1.15);
+  }
+};
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
 BRAINS['pterry-sky'] = BRAINS['ptero-flight'];   /* (since 0136 the 3D game is 'ptero-flight' itself; the old id is kept for old commands) */
