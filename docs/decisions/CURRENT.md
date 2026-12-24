@@ -212,6 +212,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))
 - An app or server update downloads only what changed; the whole installer is used when the program itself changed or a small update fails. ([0223](0223-updates-download-only-what-changed.md))
 - The newest version always wins: a game never goes back to an older copy, a game taken off Home leaves the server too, and the server updates itself within the hour once nobody has used it for 2 minutes (a TV left on does not count). What travels which way: ([0231](0231-how-updates-fit-together.md))
+- An app update goes in as Orlis Play starts, or on a TV that is already on, once Home has been left alone for 10 minutes: a quiet restart with no intro. Never in a game, in Create or while signing in. ([0232](0232-a-ui-update-while-the-tv-is-on.md))
 - Updates inside the app are checked with Orlis's own update signing key. They show no warning. ([0068](0068-beta-installer-not-signed.md))
 - Code signing comes back as a decision before any public release. ([0068](0068-beta-installer-not-signed.md))
 - Phase 1 builds go only to invited people, with a short beta note shown once before installing. ([0017](0017-closed-distribution.md))

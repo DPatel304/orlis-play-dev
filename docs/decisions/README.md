@@ -249,3 +249,4 @@ Date: YYYY-MM-DD
 | 0229 | No awards on the end screen (amends 0195 and 0202) | Accepted |
 | 0230 | A window on the game: the picked tile grows into a big window on Home's land, the game plays itself in it with pretend players, and it grows into the game (amends 0117, 0194, 0197, 0200, 0228) | Accepted |
 | 0231 | How updates fit together, and never backwards: what travels which way, and the newest copy always wins (amends 0187) | Accepted |
+| 0232 | A UI update reaches a TV that is already on: a quiet restart once Home has been idle for 10 minutes (amends 0231) | Accepted |

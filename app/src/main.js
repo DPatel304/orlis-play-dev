@@ -47,6 +47,7 @@ import { library } from './ui/library.js';
 import { watchLive, sayArrived } from './ui/live-games.js';
 import { createPage } from './ui/create.js';
 import { boot as bootShow } from './ui/boot.js';
+import { idleUpdates, quietStart } from './ui/idle-updates.js';
 import { calibration, results, resultsStage, pauseOverlay, stillOverlay, quitOverlay,
          clearUI, drawSkeletons } from './ui/screens.js';
 import { planFrom } from './games/results-stage.js';
@@ -183,7 +184,7 @@ function go(next, build){
   /* (a passive game - a story - never turns the camera on: nobody has to do anything) */
   if (CAMERA.has(next)) pose.wake(); else if (HOMEY.has(next)) pose.standby(); else pose.sleep();
   if (game && game.passive && (INTO_GAME.has(next) || next === 'results')) pose.sleep();
-  if (HOMEY.has(next)){ window.orlisApp?.works?.(); updateIfWaiting(); }   /* (works: the app keeps an update that got this far, client web.rs) */
+  if (HOMEY.has(next)){ window.orlisApp?.works?.(); }   /* (works: the app keeps an update that got this far, client web.rs) */
   library.roundEnded();                      /* (a downloaded game waiting to be swapped for its newer version, 0081: it goes in once its round is over) */
   clearUI();
   cursor.reset();
@@ -1216,23 +1217,15 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !wake) holdScreen();
 });
 
-/* ---------- an update found after starting ----------
-   The app checks for a newer version as it starts; when GitHub is slow to
-   answer, or the download is (more than 20 seconds), the game opens and the
-   download carries on behind it. Once it's in, the update happens on the
-   home screen (or Who's playing) - now, if that's where everyone is, or as
-   soon as a round's over - with "Updating - back in a moment" while it
-   installs, a few seconds. */
-let updateWaiting = false;
-function updateIfWaiting(){
-  if (!updateWaiting || !window.orlisApp) return;
-  updateWaiting = false;
-  window.orlisApp.installUpdate().catch(() => {});
+/* ---------- an update while the app is on ----------
+   Once Home (or All games, Discover, Who's playing) has been left alone for a while (ui/idle-updates.js, 0232). Never in Create or while
+   signing in: a restart would lose what was being made or typed. */
+if (window.orlisApp){
+  const updates = idleUpdates({ app: window.orlisApp, free: () => ['menu', 'all', 'store', 'who'].includes(mode) && account.signedIn && inFront() });
+  for (const e of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(e, updates.used, { capture: true, passive: true });
+  addEventListener('orlisupdate', updates.late);
+  setInterval(updates.step, 30000);
 }
-addEventListener('orlisupdate', () => {
-  updateWaiting = true;
-  if (HOMEY.has(mode)) updateIfWaiting();
-});
 
 /* ---------- boot ---------- */
 /* Launching goes the usual way in: the boot show, then the home screen.
@@ -1251,10 +1244,11 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   const straight = START_IN && !params.has('home') ? byId(START_IN) : null;
   audio.resume();
   let show = null;
-  if (straight) show = { done: true };
   /* (signing in comes next: the cube stays, and glides over beside it) */
   const settle = account.needed && !account.signedIn && !straight;
-  if (!straight) go('boot', () => (show = bootShow({ settle })));
+  const quiet = !straight && !settle && quietStart();   /* (back from an update that went in while nobody was there: no intro) */
+  if (straight || quiet) show = { done: true };
+  if (!straight && !quiet) go('boot', () => (show = bootShow({ settle })));
   requestAnimationFrame(tick);
   pose.setVideo(video, { forceMouse: debug });
   window.__pose = pose; window.__cursor = cursor; window.__music = music; window.__song = songPlayer;   /* handles for tests; harmless in play */
