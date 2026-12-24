@@ -938,7 +938,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
   /* straight after power-on: Home arrives under the opening doors (the Season window, ui/intro.js) */
-  if (!discovering) introArrive(s, () => onScreen.every(t => t.el.classList.contains('covered') && pictureReady(t.sq && t.sq.cover)));   /* (it waits, a moment at most, for the cover pictures still loading) */
+  if (!discovering) introArrive(s, () => onScreen.every(t => t.el.classList.contains('covered') && pictureReady(t.sq && t.sq.cover)),
+    () => !season || (s.classList.contains('landed') && pictureReady(seasonLand)));   /* (it waits, a moment at most, for the cover pictures still loading) */
 
   return {
     /* the remote's Back on Home (main.js): Home's own category menu, if open, closes first (true); only then does Back ask "Quit Orlis?" */
