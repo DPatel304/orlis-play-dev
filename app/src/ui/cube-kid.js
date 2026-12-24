@@ -73,7 +73,7 @@ export function matchShape(b, id){
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- a body in a lane */
-/* The figure is Cubo himself (avatar-art.js: his very proportions, 0234), built from angles alone. A child is drawn from their own angles and the
+/* The figure is Cubo himself (avatar-art.js: his very proportions, 0236), built from angles alone. A child is drawn from their own angles and the
    hole from the shape's, through the same function, so a perfect match puts the child exactly in the hole. Everything is in torsos, the unit the games size their lanes by: a figure stands TALL of them. */
 const TALL = 3.12, K = TALL / CUBO.tot, HAND = CUBO.hand / 2 * K, LEG = CUBO.legLen / 2 * K;
 export const BODY = { shoulderHalf: (CUBO.bw / 2 + CUBO.armGap + CUBO.armW / 2) * K, shoulderDrop: CUBO.armW / 2 * K, hipHalf: (CUBO.legGap + CUBO.legW) / 2 * K, trunk: CUBO.bh * K, head: 0.46 * K, headH: 0.42 * K, neck: -0.015 * K,

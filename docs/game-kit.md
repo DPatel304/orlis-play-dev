@@ -105,7 +105,7 @@ A body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the
 `CubeKid` (`app/src/ui/cube-kid.js`), one object so its short names don't clash with the kit's own: the shapes a child
 can make (`STAND`, `POSES`, `POSE_IDS`, `posesFor`, `anglesOf`), matching a body to one (`MATCH`, `bodyAngles`,
 `matchShape`), where the body is drawn (`BODY`, `kidBody`, `REACH`, `drawnAngles`), the cube kid drawn in a pose with its
-stars (`drawKid`, `star`, `dizzy`; he is Home's own Cubo with longer arms and legs, 0234), and `seededRandom` for a planned round. Made for Toy Works; Dance Like Cubo uses it too.
+stars (`drawKid`, `star`, `dizzy`; he is Home's own Cubo, 0236), and `seededRandom` for a planned round. Made for Toy Works; Dance Like Cubo uses it too.
 Use it as `const { kidBody, drawKid } = CubeKid;`.
 
 ## 11. A canvas to paint on
