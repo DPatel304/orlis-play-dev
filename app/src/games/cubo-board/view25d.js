@@ -6,7 +6,7 @@ import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from 
 
 /* an egg sits on every space (the playtest, 2026-12-16: the board was plain, with nothing on the spaces to aim for): landing pops it off (into the child's
    basket) and a new one grows back over EGG_BACK seconds; a big basket of eggs stands where everyone begins. EGG_H: an egg's height (board units). */
-export const EGG_BACK = 3, EGG_H = 0.85;
+export const EGG_BACK = 3, EGG_H = 1.35;
 /* how grown the egg on space i is, 0..1: popped off when a Cubo lands (scene.taken[i]: when), back over EGG_BACK seconds */
 export function eggGrown(scene, i){
   const gone = scene.taken && scene.taken[i] != null ? (scene.now ?? scene.t) - scene.taken[i] : Infinity, g = gone < 0.25 ? 0 : Math.min(1, (gone - 0.25) / (EGG_BACK - 0.25)); return g * g * (3 - 2 * g);
