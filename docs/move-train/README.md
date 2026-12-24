@@ -1,11 +1,11 @@
-# Move Train: ride the train, drive it together
+# Choo Choo Crew: ride the train, drive it together
 
 **Pitch.** A toy train runs along the sea shore with Cubo at the controls, and every child rides in a carriage of their own. Rolling their arms is the engine. Low footbridges come down the
 line and reach one carriage after another, so each child ducks just as it gets to them; later come arches with a bell to ring. One team, one total, and the train never stops.
 
 **Why it changed (owner, 2026-12-23).** "Move train and mirror me still seem too similar to me." Both had one child lead and everyone copy. Of three ways apart (ride the train, a pure memory
-game, or dropping Move Train) he picked **Ride the train**, from a mock-up. The first version (copy a growing chain of moves from cards, 2026-12-08) is in git before this change. No game with a
-leader or with poses to copy: that is Mirror Me's (and Toy Works' shapes).
+game, or dropping Choo Choo Crew) he picked **Ride the train**, from a mock-up. The first version (copy a growing chain of moves from cards, 2026-12-08) is in git before this change. No game with a
+leader or with poses to copy: that is Dance Like Cubo's (and Toy Works' shapes).
 
 ## The Game Brief
 - **Type:** a fixed side view, 2D kit. **Moods:** move, team. **Players:** 1 to 4, a carriage each, the child furthest right in front. On Home.

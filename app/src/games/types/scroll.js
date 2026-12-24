@@ -1,4 +1,4 @@
-/* The Scroll game type (a gentle vertical scroller; decision 0121; first built as Twinkle Sky, now Paint Plane: docs/paint-plane/README.md, decision 0124).
+/* The Scroll game type (a gentle vertical scroller; decision 0121; first built as Twinkle Sky, now Cosmic Cubo: docs/paint-plane/README.md, decision 0124).
 
    The sky slides down; each child's flyer sits along the bottom of the screen, right above where the child stands (free: step or lean and it
    follows, so children spread out by themselves and may cross). It fires stars upward by itself. Waves of things drift down in shapes (a line,
@@ -20,8 +20,8 @@
        fireBack? { from, every: [min, max], vy, aim, max } (the things shoot blobs down at the nearest flyer: owner, 2026-12-09),
        kinds[k].hold? { y, secs, burst } (a mid-boss: it stops at y and sways, each dot scores, a Rainbow Burst takes burst hit points, after secs it cheers up anyway), kinds[k].fire? (it shoots this many times as often), kinds[k].move? (swoop | zig | loop | strafe | dive; a wave may give its own move),
        knockOut? { secs, safe } (a flyer hit by a blob or a drop, or flying into a thing, pops into confetti and flies back in secs later,
-       keeping its score and charge; then safe seconds of blinking when nothing hits it. A Paint Plane exception to "a knock is a soft boing", 0132) }
-   A kind with ground: true sits on the scrolling ground (Paint Plane's houses): it does not bob, and once done it stays where it is and scrolls
+       keeping its score and charge; then safe seconds of blinking when nothing hits it. A Cosmic Cubo exception to "a knock is a soft boing", 0132) }
+   A kind with ground: true sits on the scrolling ground (Cosmic Cubo's houses): it does not bob, and once done it stays where it is and scrolls
    on with the ground (th.done, th.by the seat whose shot finished it, th.doneAt when), so the art can draw it finished.
    The art draws: sky(g, c, W, H), thing(g, c, th, x, y, r), pop(c, x, y, r, u, p) (p.kind, p.seat), drop(c, x, y, r), splash(c, x, y, r, u), shot(c, x, y, r, fill, rot),
    gift(c, x, y, r, kind, t), pod(c, x, y, k, o), buddy(c, x, y, r, t), superStar(c, x, y, r, rot), boss(g, c, x, y, s), front(g, c, W, H) (optional).
@@ -339,7 +339,7 @@ class ScrollGame {
   }
 
   /* points gained show as the shared pop-up (0092), or with scorePops: false as a small burst of the child's colour and gold, bigger for more
-     (Paint Plane, owner 2026-12-09: "The plus 1 and plus 3 are annoying ... Just a small colorful burst?") */
+     (Cosmic Cubo, owner 2026-12-09: "The plus 1 and plus 3 are annoying ... Just a small colorful burst?") */
   _scored(x, y, pts, seat, level){
     if (this.spec.scorePops !== false){ this.j.score(x, y, pts, { color: PLAYER_COLORS[seat], level }); return; }
     this.j.burst(x, y, PLAYER_COLORS[seat], 4 + level * 3, 0.35 + level * 0.12);
@@ -457,7 +457,7 @@ class ScrollGame {
     pd.out = this.knock.secs; pd.knocks++;
     /* lives (spec.lives, owner 2026-12-09, decision 0138): each pop takes one; the last one and that child's pencil is done for the round (it does
        not come back). When every child here is done, the round is over (the shell's own "Finished!" and results). */
-    /* a child playing alone (the only one here when popped) gets spec.soloLives instead, topped up once (Paint Plane, the playtest 2026-12-11: with three a lone child was out at about 84 s of 180) */
+    /* a child playing alone (the only one here when popped) gets spec.soloLives instead, topped up once (Cosmic Cubo, the playtest 2026-12-11: with three a lone child was out at about 84 s of 180) */
     if (this.lives && this.soloLives > this.lives && !pd.solo && this._present().length <= 1){ pd.solo = true; pd.lives += this.soloLives - this.lives; }
     if (this.lives){ pd.lives = Math.max(0, pd.lives - 1); if (!pd.lives){ pd.out = 1e9; /* (out for good: a long finite wait, not Infinity, so the state stays a plain number) */ pd.done = true; pd.charge = 0; if (this._present().every(j => this.pods[j].done)) this.over = true; } } pd.bump = 0; (pd.why || (pd.why = {}))[why] = (pd.why[why] || 0) + 1;
     this.fx.confetti(pd.x * W, this.pod.y * H, 28, 0.9); this.j.burst(pd.x * W, this.pod.y * H, PLAYER_COLORS[i], 14, 0.8);

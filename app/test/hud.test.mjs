@@ -28,12 +28,12 @@ test('every game says what its score counts, for the line on the results', async
   for (const g of GAMES) if (g.id !== 'last-known-position') assert.ok(g.unit, `${g.id} has a unit`);
 });
 
-test('every timed game is a 90 s round, so the games feel the same (0115; endless games such as Tower Defense have no clock; the recorded exception: Paint Plane, a 3:00 level with no clock on screen, 0126)', async () => {
+test('every timed game is a 90 s round, so the games feel the same (0115; endless games such as Tower Defense have no clock; the recorded exception: Cosmic Cubo, a 3:00 level with no clock on screen, 0126)', async () => {
   const { GAMES, LABS } = await import('../src/games/index.js');
   const LONGER = { 'paint-plane': 180 };
   for (const g of [...GAMES, ...LABS]){
     if (g.endless) continue;
     assert.equal(g.secs, LONGER[g.id] || 90, `${g.id} is a ${LONGER[g.id] || 90} s round`);
-    if (g.id === 'paint-plane'){ const inst = g.create(1); assert.equal(inst.hud().hideClock, true, `${g.id} shows no clock`); }   /* (Paint Plane left LABS for Home on 2026-12-16) */
+    if (g.id === 'paint-plane'){ const inst = g.create(1); assert.equal(inst.hud().hideClock, true, `${g.id} shows no clock`); }   /* (Cosmic Cubo left LABS for Home on 2026-12-16) */
   }
 });

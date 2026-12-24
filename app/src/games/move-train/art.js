@@ -1,4 +1,4 @@
-/* Move Train's art (2D kit, palette names only): the toy train the children ride, and what it goes under.
+/* Choo Choo Crew's art (2D kit, palette names only): the toy train the children ride, and what it goes under.
    Everything is drawn in "design units" of a 1920 x 1080 picture, scaled by u = H / 1080; the train and what stands over it by tu = u * the train's own scale (layout()).
    The big still pictures are baked once with sprite() (the meadow, the engine's body, a carriage's body); the moving parts (sleepers, clouds, wheels, steam) are drawn live.
    The carriages are all toy red: the child in each is what tells them apart. Every function leaves the canvas state as it found it. */

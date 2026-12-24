@@ -1,4 +1,4 @@
-/* Under "Finished!" (0087) nothing scores and nothing ends twice, but the game stays alive: no frozen Cubos (Dharmesh, 2026-12-23, of Move Train). Each game's holdStep is asked for two seconds. */
+/* Under "Finished!" (0087) nothing scores and nothing ends twice, but the game stays alive: no frozen Cubos (Dharmesh, 2026-12-23, of Choo Choo Crew). Each game's holdStep is asked for two seconds. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../src/games/index.js';

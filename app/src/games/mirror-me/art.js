@@ -1,4 +1,4 @@
-/* Mirror Me: the drawing. Glow Beats' night planet, seen from the ground (the owner's pick, 2026-12-23: "Wall of lights"): Cubo dances on a round light-up floor in front
+/* Dance Like Cubo: the drawing. Glow Beats' night planet, seen from the ground (the owner's pick, 2026-12-23: "Wall of lights"): Cubo dances on a round light-up floor in front
    of a wall of light bars that jump with the music, at the left when a child plays alone, in the middle for a group. The children stand along the front, each in a
    pool of light in their own colour. When Cubo freezes he gets a white edge, like a card cut-out, and his shape is a white outline (the ghost) round each child that
    turns gold as they match. Figures are the kit's cube kid, unchanged. Palette by name only (0040). Nothing here reads the camera: it is given angles, places and sizes. */

@@ -641,7 +641,7 @@ export function doMove(p, move, now, dt){
     p.cmd.fast = 4; p.cmd.kl = u > 0.03 && u < 0.38 ? 0.7 : 0; p.cmd.kr = u > 0.08 && u < 0.43 ? 0.7 : 0;
     p.L.goal(p.J.lSh.x - 0.03, sh + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, sh + p.armLen * p.k * 0.5, now);
   } else if (move === 'clap'){
-    /* a clap in rhythm (Move Train): the hands out at the sides of the chest, then snapped together, a clap every period */
+    /* a clap in rhythm (Choo Choo Crew): the hands out at the sides of the chest, then snapped together, a clap every period */
     const T = per(0.9, 1.2), u = (cyc % T) / T, gy = sh + p.armLen * p.k * 0.3, cx = (p.J.lSh.x + p.J.rSh.x) / 2, out = Math.abs(p.J.rSh.x - p.J.lSh.x) * 0.9;
     if (u < 0.6){ p.L.goal(cx - out, gy, now); p.R.goal(cx + out, gy, now); } else { p.L.goal(cx - 0.004, gy, now); p.R.goal(cx + 0.004, gy, now); }
   } else if (move === 'crank'){
@@ -1318,7 +1318,7 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Paint Plane (a Scroll game): step under the next thing coming down, step aside from a grey drop
+  /* ------------------------------------------------------------ Cosmic Cubo (a Scroll game): step under the next thing coming down, step aside from a grey drop
      now and then, and reach up with both arms when the Rainbow Burst is ready (a child notices a second or two late). Each body stays near where it stood: a child
      in a living room steps about, it does not run across the room */
   /* (the rig's cmd.lean is the body's own lean; on the mirrored picture that is the other way) */
@@ -1473,7 +1473,7 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Move Train: roll the arms, duck as a low bridge reaches their carriage, both arms up for a bell. A child looks less far ahead, and misses one now and then */
+  /* ------------------------------------------------------------ Choo Choo Crew: roll the arms, duck as a low bridge reaches their carriage, both arms up for a bell. A child looks less far ahead, and misses one now and then */
   'move-train': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, ask = g.asks(seat, p.delay + (p.isChild ? 0.35 : 0.5)); m.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';
@@ -1508,7 +1508,7 @@ function makePose(p, P, now){
   if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
   if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
 }
-/* ------------------------------------------------------------ Mirror Me: the cut-out's shape, a moment after it is held up */
+/* ------------------------------------------------------------ Dance Like Cubo: the cut-out's shape, a moment after it is held up */
 BRAINS['mirror-me'] = {
   act(ctx, p, now){
     const P = ctx.inst && ctx.inst.target, m = p.mem; p.cmd.hold = false;

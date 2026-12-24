@@ -29,7 +29,7 @@ What a game type may add, and only if the game needs it:
 | A second meter | left edge (`left`) | a danger or a level beside the goal | Save the Harvest's raven, Last Known Position's XP |
 | One team count | under the clock (`top.badges`) | games that count one thing together | Sky Painter's pictures, Stack It High's tallest tower, Last Known Position's level |
 | The count is the game | big, top middle | keep-up games | Keep It Up |
-| A child's own things | at that child's feet, small | hearts, steps, eggs | Paint Plane, Toy Works, Cubo's Board Game (whose turn it is) |
+| A child's own things | at that child's feet, small | hearts, steps, eggs | Cosmic Cubo, Toy Works, Cubo's Board Game (whose turn it is) |
 | Turns left | a small card, bottom left | games played in turns | Big Swing |
 | A guide's window | top left, only while the guide talks; the faces step aside for it | story games | Last Known Position's Nova |
 

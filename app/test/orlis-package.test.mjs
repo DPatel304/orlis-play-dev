@@ -43,7 +43,7 @@ test('the addresses the registries build resolve against the sandbox base (a son
   assert.equal(new URL('./cues/orlis-launch-sting.ogg', SANDBOX_BASE).protocol, 'orlis-sandbox:');
 });
 
-/* Every packaged game builds and says ready in the sandbox (Move Train's first build broke on a kit name - headOf - that the
+/* Every packaged game builds and says ready in the sandbox (Choo Choo Crew's first build broke on a kit name - headOf - that the
    camera stand-in did not carry). */
 test('every packaged game bundles with the stand-ins and says ready in the sandbox', async () => {
   const { PACKAGES } = await import('../kit/build-orlis.mjs');

@@ -1,4 +1,4 @@
-/* Paint Plane's shared bits (2D kit, 0074/0076): a splat of paint and the Rainbow Burst. Its flyers, aliens and sky are in space.js (0226).
+/* Cosmic Cubo's shared bits (2D kit, 0074/0076): a splat of paint and the Rainbow Burst. Its flyers, aliens and sky are in space.js (0226).
    Everything is drawn from palette names. Sizes are pixels from H. */
 import { color, alpha } from '../../../kit/index.js';
 

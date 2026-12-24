@@ -48,7 +48,7 @@ const entry = (id) => ({ ...(DATA[id] || { id }) });
 /* In the Windows app, some games aren't built in: they come from the Store,
    as .orlis files, and join this list when downloaded (ui/library.js).
    Opened any other way - the browser, the tests - they're all built in. */
-/* (Move Train, a LABS test game in its own folder, comes from the Store: the try-out of Store games on their own thread, 2026-12-11) */
+/* (Choo Choo Crew, a LABS test game in its own folder, comes from the Store: the try-out of Store games on their own thread, 2026-12-11) */
 export const FROM_STORE = new Set(['move-train']);
 const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__TAURI__.core);
 /* (Rapid Riders (white-water) and Pterry Flight in 3D left LABS for Home on 2026-12-09 (the owner, 0136). The 3D Pterry Flight took the painted one's place and its id,
@@ -68,7 +68,7 @@ export const GAMES = [
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
 /* (Ninja Course, the first Course game, 0103: a test game too: owner-only, never on Home or All games until the owner has played it) */
 /* (Rapid Riders (id white-water, was White Water), a team rafting game (docs/white-water/README.md): the whole team in one raft, a paddle each, lean together to turn; a test game to compare with Rocket Race) */
-/* (Move Train, a team ride (docs/move-train/README.md): a carriage each, arm rolls drive the train, low bridges to duck and bells to ring, one carriage after another; a test game until the owner has played it) */
+/* (Choo Choo Crew, a team ride (docs/move-train/README.md): a carriage each, arm rolls drive the train, low bridges to duck and bells to ring, one carriage after another; a test game until the owner has played it) */
 /* (Glow Beats, a move-to-music rhythm game (docs/glow-beats/README.md): glowing pads in each child's colour, tapped on the beat of its own song; a test game until the owner has played it) */
 /* (Toy Works, was Strike a Pose (id strike-a-pose kept, so saved bests stay): a toy robot on a factory belt, make each tester's shape to get built; a test game until the owner has played it) */
 /* (Big Swing, a baseball batting game (docs/big-swing/README.md): every child bats at once, Lobbo the toy pitching machine lobs a ball to each, swing to hit it; a test game until the owner has played it) */
