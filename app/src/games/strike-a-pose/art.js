@@ -60,10 +60,10 @@ function playroomHall(c, W, H, K, Xw, Xb, cam){
   quad([[-1, zn, Wl.tall * 0.97], [-1, zf, Wl.tall * 0.97], [1, zf, Wl.tall * 0.97], [1, zn, Wl.tall * 0.97]], 'shade.paper');
 }
 function playroomThing(c, it, W, H, K, Xw){
-  const z = it.z, s = 1 / z, y = K.y(z), cx = W / 2, u = H / 1080, x = cx + it.side * (Xw - 260 * u) * s;
+  const z = it.z, s = 1 / z, y = K.y(z), cx = W / 2, u = H / 1080, x = cx + it.side * (Xw - 60 * u) * s;
   if (it.kind === 'shelf'){ const im = pic('shelf-toys'), h = 520 * u * s, w = h * im.width / im.height; if (x + w < 0 || x - w > W) return true; c.drawImage(im, x - w / 2, y - h, w, h); return true; }
-  if (it.kind === 'crates' || it.kind === 'tank'){
-    const id = PLAYROOM.toys[Math.floor(it.d * 1.7 + (it.side > 0 ? 3 : 0)) % PLAYROOM.toys.length], im = pic(id), h = (id === 'toy-rings' ? 420 : 320) * u * s, w = h * im.width / im.height;
+  if (['crates', 'tank', 'press'].includes(it.kind)){      /* a giant toy (the owner, 2026-12-24, 0246) */
+    const id = PLAYROOM.toys[Math.floor(it.d * 1.7 + (it.side > 0 ? 3 : 0)) % PLAYROOM.toys.length], im = pic(id), h = (id === 'toy-rings' ? 1100 : 900) * u * s, w = h * im.width / im.height;
     if (x + w < 0 || x - w > W) return true;
     c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(x, y, w * 0.45, h * 0.07, 0, 0, TAU); c.fill();
     c.drawImage(im, x - w / 2, y - h, w, h); return true;
@@ -196,14 +196,14 @@ function mapThing(c, it, W, H, K, lanes, Xw){
   }
   c.restore();
 }
-/* One conveyor belt in the hall's camera: steel rails with gold rollers, a warm pale belt (so the robots stand out) with ribs; the ribs and rollers are fixed to the belt and pass at the
+/* One conveyor belt in the hall's camera: steel rails with gold rollers, a mint belt (0246; pale, so the robots stand out) with ribs; the ribs and rollers are fixed to the belt and pass at the
    hall's speed. hw1: its half width at the toys. Its far end goes into the haze. */
 function belt(c, x, hw1, cam, H, K){
   const ink = color('shade.ink'), zf = 40, lw = Math.max(1.5, H * 0.0028), zn = K.zNear;
   c.fillStyle = color('toy.steel');
   c.beginPath(); c.moveTo(x - hw1 * 1.18 / zf, K.y(zf)); c.lineTo(x + hw1 * 1.18 / zf, K.y(zf)); c.lineTo(x + hw1 * 1.18 / zn, K.y(zn)); c.lineTo(x - hw1 * 1.18 / zn, K.y(zn)); c.closePath(); c.fill();
   c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
-  c.fillStyle = color('shade.line', 'shade');
+  c.fillStyle = color('zone.rugTeal');
   c.beginPath(); c.moveTo(x - hw1 / zf, K.y(zf)); c.lineTo(x + hw1 / zf, K.y(zf)); c.lineTo(x + hw1 / zn, K.y(zn)); c.lineTo(x - hw1 / zn, K.y(zn)); c.closePath(); c.fill();
   for (let d = Math.ceil(cam / 0.5) * 0.5; d < cam + zf; d += 0.5){
     const z = d - cam; if (z < zn) continue; const y = K.y(z), hw = hw1 / z;

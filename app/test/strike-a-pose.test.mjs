@@ -9,7 +9,7 @@ import strikeAPose, { SIGN_POP } from '../src/games/strike-a-pose/game.js';
 import * as ART from '../src/games/strike-a-pose/art.js';
 const { approachAt, S_FAR, HORIZON, FLOOR, hallCamera, MAP, HALL_SPEED } = ART;
 import * as rig from '../tools/playtest/rig.mjs';
-import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE } from '../src/games/strike-a-pose/poses.js';
+import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE, DANCE } from '../src/games/strike-a-pose/poses.js';
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { BLURB, ICONS } from '../src/ui/menu.js';
@@ -310,4 +310,14 @@ test('a finished toy stays in sight: a fresh toy is a pale tint of the child\'s 
   assert.ok(fills.filter(f => f === col).length >= 3, 'three finished toys in their colour on the shelf');
   fills.length = 0; ART.toyShelf(ctx, 800, 950, T, col, 0, -1);
   assert.equal(fills.length, 0, 'no toys yet: no shelf');
+});
+
+test('the round ends with a dance: no test in the last 8 s, and the finished toys ride down the belt and dance until the results (the owner, 2026-12-24, 0246)', () => {
+  assert.ok(planWalls(seededRandom(3)).every(w => w.t <= ROUND - DANCE - 1), 'the last test is over before the dance');
+  const g = strikeAPose.create(1);
+  while (g.t < ROUND - DANCE - 0.1) g.step(1 / 60, W, H);
+  assert.equal(g.dance, 0);
+  while (!g.over) g.step(1 / 60, W, H);
+  assert.ok(Math.abs(g.dance - DANCE) < 0.1); assert.equal(g._next(), null, 'no shape to make');
+  const was = g.dance; g.holdStep(1); assert.equal(g.dance, was + 1, 'they dance on under "Finished!"');
 });
