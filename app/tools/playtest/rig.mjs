@@ -641,7 +641,7 @@ export function doMove(p, move, now, dt){
     p.cmd.fast = 4; p.cmd.kl = u > 0.03 && u < 0.38 ? 0.7 : 0; p.cmd.kr = u > 0.08 && u < 0.43 ? 0.7 : 0;
     p.L.goal(p.J.lSh.x - 0.03, sh + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, sh + p.armLen * p.k * 0.5, now);
   } else if (move === 'clap'){
-    /* a clap in rhythm (Move Train): the hands out at the sides of the chest, then snapped together, a clap every period */
+    /* a clap in rhythm (Choo Choo Crew): the hands out at the sides of the chest, then snapped together, a clap every period */
     const T = per(0.9, 1.2), u = (cyc % T) / T, gy = sh + p.armLen * p.k * 0.3, cx = (p.J.lSh.x + p.J.rSh.x) / 2, out = Math.abs(p.J.rSh.x - p.J.lSh.x) * 0.9;
     if (u < 0.6){ p.L.goal(cx - out, gy, now); p.R.goal(cx + out, gy, now); } else { p.L.goal(cx - 0.004, gy, now); p.R.goal(cx + 0.004, gy, now); }
   } else if (move === 'crank'){
@@ -851,7 +851,7 @@ export const BRAINS = {
         p.state = 'on';
         const half = Math.min(held.w / 2 + 0.01, maxHalf);
         if (m.heldId !== held.id){ m.heldId = held.id; m.site = null; m.rel = null; m.still = 0; m.since = now; m.alt = false; }
-        /* where to put it: on the tower in the middle, a little off as children do (looked at again each second until it is there) */
+        /* where to put it: on one tower, a little off as children do (looked at again each second until it is there) */
         /* (a place stays chosen while it still works, so the block is not chasing a new one every second) */
         if (m.site && !m.site.any && now > m.site.until && !m.rel){
           const l = g.yard.land(held, m.site.X);
@@ -896,12 +896,12 @@ export const BRAINS = {
       m.skip = m.skip || {};
       let best = null;
       for (const b of g.blocks){
-        if (!g.yard.liftable(b) || (m.skip[b.id] || 0) > now || (g.yard.onPad(b.X) && b.supports.length)) continue;
+        if (!g.yard.liftable(b) || (m.skip[b.id] || 0) > now || b.supports.length) continue;
         const half = Math.min(b.w / 2 + 0.01, maxHalf);
         if (!okAt(b.X, b.Y, half)) continue;
         const walk = Math.max(0, Math.abs(b.X - p.sx * g.A) - p.armLen * p.k * 0.8);
         if (walk > 1.2) continue;
-        const cost = walk * 2 + (b.used ? 3 : 0) + (b.supports.length ? 2 : 0) + p.rng() * 0.1;
+        const cost = walk * 2 + (b.used ? 3 : 0) + p.rng() * 0.1;
         if (!best || cost < best.cost) best = { b, cost, half };
       }
       if (!best){ p.tgt = null; p.state = 'idle'; m.tgtId = null; idleStance(p, now, 0.5); return; }
@@ -1318,7 +1318,7 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Paint Plane (a Scroll game): step under the next thing coming down, step aside from a grey drop
+  /* ------------------------------------------------------------ Cosmic Cubo (a Scroll game): step under the next thing coming down, step aside from a grey drop
      now and then, and reach up with both arms when the Rainbow Burst is ready (a child notices a second or two late). Each body stays near where it stood: a child
      in a living room steps about, it does not run across the room */
   /* (the rig's cmd.lean is the body's own lean; on the mirrored picture that is the other way) */
@@ -1442,8 +1442,6 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Move Train: a child at the controls does the move they want when it is their turn to pick; everyone copies each carriage as its ring closes.
-     They remember the train most of the time (a little less as it grows, children a little less than grown-ups) and are a little early or late (children later, with more spread). */
   /* ------------------------------------------------------------ Tumble Town (3D, no timer): when it is your shot, crank your arms at the winch, run on the spot in the wheel, raise both arms when it asks
      (a child notices a moment late), lean to curve the ball in the flight (a way picked each shot, a little late, then held), and hop now and then in the crash to rumble the town.
      Walking between the stations, and the bench, rest */
@@ -1475,46 +1473,14 @@ export const BRAINS = {
     }
   },
 
+  /* ------------------------------------------------------------ Choo Choo Crew: roll the arms, duck as a low bridge reaches their carriage, both arms up for a bell. A child looks less far ahead, and misses one now and then */
   'move-train': {
     act(ctx, p, now, dt){
-      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx; p.mem.now = now; p.cmd.hold = false;
-      const m = p.mem.mt || (p.mem.mt = { seen: new Set(), q: [], cur: null, pickR: -1 }), ask = g.asks(seat, 1.4), ch = p.isChild;
-      /* the pick: when it is my turn, choose one of the cards a moment after they float up */
-      if (ask.pick && ask.pick.length && m.pickR !== g.ri){
-        m.pickR = g.ri;
-        m.q.push({ move: ask.pick[Math.floor(p.rng() * ask.pick.length)], at: g.t + p.delay + (ch ? 0.3 : 0.2) + p.rng() * (ch ? 0.7 : 0.5), pick: true });
-      }
-      /* the carriages about to light: do the move when its ring closes (if I remember) */
-      for (const s of ask.slots){
-        const key = g.ri + ':' + s.id; if (m.seen.has(key)) continue; m.seen.add(key);
-        const n = g.R.n, pr = Math.max(0.6, (ch ? 0.9 : 0.97) - 0.025 * Math.max(0, n - 3));
-        if (p.rng() < pr) m.q.push({ move: s.move, at: s.at + (ch ? 0.06 : -0.02) + (p.rng() - 0.4) * (ch ? 0.3 : 0.16) });
-      }
-      m.q.sort((a, b) => a.at - b.at);
-      /* the next thing to do starts as soon as the one before is done (a clap is done a moment after the hands meet) */
-      /* (the body does what it is told about p.delay later, as a person who sees the ring coming starts a little early: the clock here is the game's, ahead by that delay) */
-      const gt = g.t + p.delay;
-      if (m.cur && (gt > m.cur.at + 0.6 || (m.q.length && gt > m.cur.at + 0.12 && gt > m.q[0].at - 0.5))) m.cur = null;
-      if (!m.cur && m.q.length && gt >= m.q[0].at - 0.5) m.cur = m.q.shift();
-      const c = m.cur;
-      if (!c){ p.state = 'idle'; p.releaseHands(now); return; }
-      const ph = gt - c.at, sh = p.J.shY, cx = (p.J.lSh.x + p.J.rSh.x) / 2, sw = Math.abs(p.J.rSh.x - p.J.lSh.x);
-      p.state = 'on';
-      if (c.move === 'clap'){
-        const gy = sh + p.armLen * p.k * 0.3;
-        if (ph < -0.45){ p.releaseHands(now); }
-        else if (ph < 0){ p.L.goal(cx - sw * 0.9, gy, now); p.R.goal(cx + sw * 0.9, gy, now); }
-        else if (ph < 0.3){ p.L.goal(cx - 0.004, gy, now); p.R.goal(cx + 0.004, gy, now); }
-        else m.cur = null;
-      } else if (c.move === 'jump'){
-        if (ph >= -0.12 && !c.hopped){ c.hopped = true; p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); }
-        p.L.goal(p.J.lSh.x - 0.03, sh + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, sh + p.armLen * p.k * 0.5, now);
-        if (ph > 0.5) m.cur = null;
-      } else if (c.move === 'reach'){
-        if (ph < -0.45){ p.releaseHands(now); }
-        else if (ph < 0.45){ const gy = p.J.topY - p.armLen * p.k * 0.6; p.L.goal(p.J.lSh.x - 0.015, gy, now); p.R.goal(p.J.rSh.x + 0.015, gy, now); }
-        else m.cur = null;
-      } else m.cur = null;
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, ask = g.asks(seat, p.delay + (p.isChild ? 0.35 : 0.5)); m.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';
+      if (ask !== m.mtAsk){ m.mtAsk = ask; m.mtMiss = p.rng() < (p.isChild ? 0.12 : 0.04); }
+      if (ask === 'duck' && !m.mtMiss){ p.cmd.crouch = 0.9 * p.amp.squat; p.releaseHands(now); }
+      else if (ask === 'reach' && !m.mtMiss) doMove(p, 'armsup', now, dt);
+      else doMove(p, 'crank', now, dt);
     }
   }
 };
@@ -1528,14 +1494,28 @@ BRAINS['strike-a-pose'] = {
     if (m.sapId !== at){ m.sapId = at; m.sapGo = at - (p.isChild ? 1.6 : 1.9) + p.rng() * 0.5; m.sapTry = p.rng() < (p.isChild ? 0.9 : 0.96); }
     if (!m.sapTry || g.t < m.sapGo){ p.state = 'wait'; p.releaseHands(now); return; }
     p.state = 'on';
-    const P = SAP_POSES[id], R = p.armLen * p.k, rad = Math.PI / 180;
-    for (const [side, arm] of [['l', P.armL], ['r', P.armR]]){
-      const S = p.shoulderOf(side), ux = Math.sin(arm[0] * rad) + Math.sin(arm[1] * rad), uy = Math.cos(arm[0] * rad) + Math.cos(arm[1] * rad);
-      (side === 'l' ? p.L : p.R).goal(S.x + ux * R * 0.49 / A, S.y + uy * R * 0.49, now);
-    }
-    p.cmd.lean = P.lean ? Math.tan(P.lean * rad) * 1.5 * p.amp.lean : 0;
-    if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
-    if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
+    makePose(p, SAP_POSES[id], now);
+  }
+};
+/* a body in one of the figures' shapes: the arms point each wrist where the shape's hand is, a lean leans, a leg out is a knee lifted */
+function makePose(p, P, now){
+  const R = p.armLen * p.k, rad = Math.PI / 180;
+  for (const [side, arm] of [['l', P.armL], ['r', P.armR]]){
+    const S = p.shoulderOf(side), ux = Math.sin(arm[0] * rad) + Math.sin(arm[1] * rad), uy = Math.cos(arm[0] * rad) + Math.cos(arm[1] * rad);
+    (side === 'l' ? p.L : p.R).goal(S.x + ux * R * 0.49 / A, S.y + uy * R * 0.49, now);
+  }
+  p.cmd.lean = P.lean ? Math.tan(P.lean * rad) * 1.5 * p.amp.lean : 0;
+  if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
+  if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
+}
+/* ------------------------------------------------------------ Dance Like Cubo: the cut-out's shape, a moment after it is held up */
+BRAINS['mirror-me'] = {
+  act(ctx, p, now){
+    const P = ctx.inst && ctx.inst.target, m = p.mem; p.cmd.hold = false;
+    if (m.mmPose !== P){ m.mmPose = P; m.mmGo = now + (p.isChild ? 0.5 : 0.3) + p.rng() * 0.5; }
+    p.cmd.lean = p.cmd.kl = p.cmd.kr = 0;
+    if (!P || now < m.mmGo){ p.state = 'wait'; p.releaseHands(now); return; }
+    p.state = 'on'; makePose(p, P, now);
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */

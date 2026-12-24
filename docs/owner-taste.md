@@ -12,6 +12,7 @@ the line here points there. Keep this page short: one line each, no stories.
 **Look**
 - A game seen from above, a rock garden, a main character drawn in code: "I really dislike the look of the hedgehog game" (Hedgehog Hollow, 2026-12-17; now the art bible).
 - The animal itself: "I don't like the way the hedgehogs look, can we pick a different animal?" (Hedgehog Hollow, 2026-12-17). Pick the cutest painted animal, not the first that fits.
+- Scenery that floats, warnings and a slow pace: "The random leaf piles are sorta floating in weird places", "I don't want a warning when a bear pops up, they should just pop up", and a bopped bear should "hide much quicker so the game is faster paced" (Bop the Bears, 2026-12-23). Leaves on the ground are fine, "a lot less obviously".
 - The same thing repeated: "Since they all look the same, it starts to look repetitive" (Leaf Pile's big trees, 2026-12-21, 0205). A row of a thing needs a second, slightly different one, in 2D and 3D.
 - Busy ground: "Remove blades of grass on the ground" (Leaf Pile, 2026-12-21). And a wood behind the action: "6 more trees ... slightly further back so they are more background ish but not too background ish".
 - Things that overlap awkwardly, and faces on the back of a head: "too many lily pads and some awkwardly overlap ... make sure all games don't have awkward overlaps", "cubo smiling back looks wrong" (Rapid Riders, 2026-12-21). Seen from behind, a Cubo shows no face (`head`'s `back`).
@@ -35,9 +36,15 @@ the line here points there. Keep this page short: one line each, no stories.
 - "The volcano looks weird though, looks too fake" (Pterry Flight, 2026-12-22): a plain cone with a hard hem and balls of lilac smoke. A mountain flares into the grass, with worn ridges. After it: "volcano look great!"
 - "some of the trees are overlapping, please fix that" (Pterry Flight, 2026-12-22): scattered trees each keep room for their own crown and a little air.
 - "there's a lot of 'hints' and bubbles at the top during the game. I think there are too many" (all games, 2026-12-22): no words in play until he asks for them (0210).
+- Players' figures that move by themselves: "the cubo players shouldn't dance automatically, they should always follow the human player. The one on stage is the only one dancing", "remove the robots" (Mirror Me, 2026-12-24).
+- Mirror Me's stage: from eight he picked the wall of lights that jumps with the music, in the Glow Beats theme (2026-12-23).
+- Cubo up on a tree trunk: "cubo standing on the trunk looks weird" (Mirror Me, 2026-12-23). He stands on the grass, level with the children.
 
 **Play**
+- Signs left over after their words went: "copy the pose doesn't need move cards, its redundant", "what's with the speech bubbles after I copy a pose and the star appearing" (Mirror Me, 2026-12-23). When words leave a game, check that what stays still explains itself.
+- One size too soon: "leaf pile is kinda boring": three times the leaves, "zoom out as the pile gets bigger", a pile that can get "very tall" (Leaf Pile, 2026-12-23). What the children build keeps growing to the end.
 - Nothing to do: "it looks pretty boring and needs things to do in between choices" (Treasure Trail, 2026-12-09). Long turn waits came back from the playtest too (PR 260).
+- Two games with one idea: "move train and mirror me still seem too similar to me" (2026-12-23), after each had its own place and colours. A new look does not set games apart when both are "one leads, everyone copies"; he picked a new way to play (Move Train became a ride).
 - Too easy or scripted: Tumble Town "too scripted and easy" and "almost too easy to cause so much chaos" (2026-12-09).
 - Enemies and power-ups that don't read: "Enemies should die and disappear when shot ... power ups should look more positive and be clear they are power ups" (Paint Plane, 2026-12-09, 0134).
 - A bar or a number that means nothing in that game: "the progress bar doesn't make sense for apple catch, please remove it" (2026-12-11); Glow Beats lost its goal bar, hint words, captions and rating words (2026-12-08) and its move card.
@@ -52,9 +59,11 @@ the line here points there. Keep this page short: one line each, no stories.
 - Extra figures: "Remove the next cubo and the bar/table because it's distracting" (Big Swing, 2026-12-21). When children take turns, only the one playing is on the screen.
 - Decoration with no job: "what are the stars on the fence for? Can we remove them", "in some places the fencing is awkwardly connected" (Big Swing, 2026-12-21). Repeated pieces meet without a step.
 - A held thing sits in both hands: "Cubo holding the bat looks unnatural" (Big Swing, 2026-12-21).
+- Waiting while one child leads: "can mirror me be a dancing game? Cubo on stage doing some dancing and then strikes a pose that everyone needs to copy?" (Mirror Me, 2026-12-23). Two games on one idea "still seem too similar" (Move Train and Mirror Me, the same day).
 
 **Feel**
-- Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`.
+- The picture moving as play begins: "why do we zoom out slightly? I'd rather games just start on the beginning screen" (Apple Catch, 2026-12-23). And a move card in play that repeats How to play: "this game doesn't need any move cards within the game, because the loading screen explains it".
+- Abrupt changes: "The transition from the loading screen feels a little abrupt" (2026-12-08). Everything moves through `ui/transition.js`. No logo screen between screens: he picked straight fades (2026-12-23, 0228). Then the way in: the loading screen looked "too different from the home UI and the actual game", so the tile zooms into a window where the game plays itself, and that zooms into the game: "This transition looks great!" (0230). He took the row of Cubos out of it to make the window larger: when something is not needed, give its room to the game.
 - A game drawn in its own style: "should we redraw paint plane to be more in line with the rest of the games?", "I think cubo should replace the pencils honestly, so its consistent" (Paint Plane, 2026-12-22). The children are their Cubos in every game, on the same painted look.
 - Zooming in to fix an empty picture: "instead of zooming in, I want to eventually fill up the level a bit more and speed up the running speed" (Ninja Course, 2026-12-22, 0213).
 
@@ -62,6 +71,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Stars to collect as the way to build, and flags to count as the way to lose (Sandcastle Guard, 2026-12-22). What you do with your body builds it, and what you built is what gets attacked.
 - Bubbles that are too big, and reach rings that stay on: "I want bullets to be smaller", "Show a ring only when a turret grows" (Sandcastle Guard, 2026-12-22).
 - Enemies that only pass by from the side: "I'm picturing the 'towers' at the bottom of the screen and enemies coming in from the top ... so we can see enemies approaching from afar, then it feels like enemies are approaching towards you" (Sandcastle Guard's look, 2026-12-22). In a defending game, use depth: far and small at the top, near and big at the bottom.
+- A marked place to build, and blocks that vanish: "we don't need a 'center' area, this is more open ended", "blocks should never disappear" (Stack It High, 2026-12-23, 0224). A sound of counting with nothing to see is "weird".
 
 ## He likes
 - Today's painted 2D look with sunlight on it: "Perfect!" (2026-12-22, 0208). A recognizable, versatile look (he named Fortnite, "I don't necessarily want to copy the look") and "I love the look of little big planet" (2026-12-22): handmade, touchable, soft light.
@@ -72,10 +82,11 @@ the line here points there. Keep this page short: one line each, no stories.
 - Plain over clever: when he picks between options, he usually picks the simpler, calmer one.
 - 2D first: "2d should be the baseline, so let's start there please".
 - Testing it himself quickly: arrow keys and Space for the board game, 20-second rounds, F for 30/60 fps. Give him a fast way to try a new game.
-- Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200).
-- End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202).
+- Start screens: "informative, but not too busy". One screen before play, not two; "Work together" was redundant (2026-12-21, 0200). No line about how to win in any game: "stuff like 'most points win'" is redundant (2026-12-23, 0225).
+- End screens: "the play again screen is too busy". Picked one big Play again with Home in the corner, "but keep the awards" (2026-12-21, 0202); then the awards went too: "a little random and out of place" (2026-12-23, 0229).
 - Games on one theme must not look alike: "All the spring games are start to look too similar". Give each its own place (sky, trees, one landmark; PLACES in `app/src/ui/themes.js`) (2026-12-21).
 - Every game in the same look, and the children are always Cubo: "should we redraw paint plane to be more in line with the rest of the games?", "cubo should replace the pencils honestly, so its consistent". No plane wings on Cubo, just arms out (Paint Plane, 2026-12-22, 0214).
+- Glowing shots and creatures on the Glow Beats night sky: "Glow beats looks awesome". New assets wait for his yes: "I want to approve any new assets before you add them" (Paint Plane, 2026-12-23, 0226).
 - Snow should look like snow: rounded mountains with light and shade, real drifts and a real snowball, one kind of snowy pine in a game. A story game is mostly watched, "a story which just has a few moments of interaction", with no caption lines; he picked a little puppet theatre over a pop-up book, a cartoon and a snow globe (Pip's Way Home, 2026-12-22).
 - What the game is about should be big: he said yes to bringing Tumble Town's town closer, keeping the catapult clear of the move card, hazier hills behind, and no waiting "Next" Cubo or corner picture there either (2026-12-22).
 - One HUD for every game: "the HUD looks vastly different than other games. I want the HUD to be pretty consistent throughout all games", "consistent and standard, but allows for some flexibility for different game types". A game never draws its own bars, tracks or camera windows at the top (Snowman Rescue, 2026-12-22).
@@ -92,3 +103,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - Hit crabs floating off in bubbles, and a strip of water in front of the castle ("a little weird"), were sent back. From pictures the owner picked crabs that dig themselves into the sand, and a border of shells (Sandcastle Guard, 2026-12-23).
 - A character needs ground under it: Cubo in front of a tower was "awkward floating" until given a gate to stand in (Sandcastle Guard, 2026-12-23).
 - Something that comes at the children faces them: a side-view seagull walking down the beach would not do, "seagulls should walk from the top to the bottom, so their look will have to change" (Sandcastle Guard, 2026-12-23). A known creature from a new angle is the same creature: "draw it so it looks the same, but just a different angle", made "3d, face it forward, and then make it 2d again", so that "assets remain consistent".
+- Nothing over the picture being uncovered: "Remove the move card and also remove the 'what is it' text" (Sky Painter, 2026-12-23, 0227).

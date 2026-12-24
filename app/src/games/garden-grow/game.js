@@ -379,7 +379,8 @@ class GardenGrow {
     }
   }
 
-  holdStep(dt){ this.j.step(dt); }
+  /* "Finished!": nothing scores now, but the world stays alive */
+  holdStep(dt){ this.t += dt; this.j.step(dt); }
   /* the move card: wave at the start, reach up tall and lean side to side in their windows */
   card(){
     if (this.inWindow('reach')) return 'reach';

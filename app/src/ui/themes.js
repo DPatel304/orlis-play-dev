@@ -96,10 +96,8 @@ const PLACES = {
   hilltop: { ...S, light: { tone: ['meadow.sunny', [0, 0.15, 0.25]], edge: 'earth.peach', glow: 'earth.peach', cool: 'dusk.deep', mist: 'dusk.rose' }, sky: ['dusk.deep', 'dusk.rose'], clouds: [['sun', 0.68, 0.66, 0.24, 0], ['cloud-puffy', 0.16, 0.42, 0.1, 0], ['cloud-long', 0.8, 0.5, 0.045, 2]],
     far: ['layer-far', 0.88, 0.24, 0.1, 1.5, 'dusk.deep', 0.3], mid: ['layer-mid', 0.96, 0.2, 0.55, 1.5, 'dusk.deep', 0.22], near: ['layer-near', 1, 0.42, 0.3, 1.5, 'earth.peach', 0.12],
     trees: [[0.36, 0.12, 0.03, false], [0.405, 0.085, 0.04, true]] },
-  /* Move Train: a grassy shore, a rowing boat out on the sea */
-  seaside: { ...S, light: { tone: ['meadow.sunny', [0, 0, 0.5]], folds: false, glow: 'earth.snow' }, sky: ['sky.clear', 'beach.skyLow'], far: null, mid: ['layer-sea', 0.72, 0.22, 0, 1.2], near: ['layer-near', 0.74, 0.3, 0.3, 1.5], tree: null, props: [['boat', 0.2, 0.57, 0.05]] },
-  /* Mirror Me: an evening show, the first stars out */
-  evening: { ...S, light: { tone: ['meadow.sunny', [0, 0.1, 0.15]], edge: 'dusk.rose', glow: 'dusk.rose', cool: 'night.sky', mist: 'dusk.rose' }, sky: ['night.dusk', 'dusk.rose'], clouds: [], stars: 24, ...tint('dusk.deep', [0.45, 0.45, 0.4]), haze: ['dusk.deep', 0.5] }
+  /* Choo Choo Crew: a grassy shore, a rowing boat out on the sea */
+  seaside: { ...S, light: { tone: ['meadow.sunny', [0, 0, 0.5]], folds: false, glow: 'earth.snow' }, sky: ['sky.clear', 'beach.skyLow'], far: null, mid: ['layer-sea', 0.72, 0.22, 0, 1.2], near: ['layer-near', 0.74, 0.3, 0.3, 1.5], tree: null, props: [['boat', 0.2, 0.57, 0.05]] }
 };
 const themeOf = (name) => THEMES[name] || PLACES[name];
 const needs = (th) => [th.far, th.mid, th.near].filter(Boolean).map(l => l[0]).concat(th.tree ? [th.tree] : [], (th.props || []).map(p => p[0] === 'cottage' ? 'house-front' : p[0]));

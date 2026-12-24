@@ -1,6 +1,6 @@
 /* Renders the stills of the real Sky Painter from tools/sky-painter-shots.html to ../docs/sky-painter/game/:
      node tools/sky-painter-shots.mjs [--out ../docs/sky-painter/game] [--quality 88] [--only scrub,finale] [--port 6196]
-   1-scrub.jpg (about 0:10, two hands), 3-guess.jpg ("What is it?"), 4-reveal.jpg, 5-finale.jpg (the gallery); (2-tough.jpg is from before 0093, when the tough patches went)
+   1-scrub.jpg (about 0:10, two hands), 3-half.jpg (about half uncovered), 4-reveal.jpg, 5-finale.jpg (the gallery); (2-tough.jpg is from before 0093, when the tough patches went)
    and, with --layers, the three layers of 0093 into ../docs/sky-painter/layers/: k1-layer1.jpg, k2-scrubbing-layer1.jpg, k3-layer2.jpg, k4-layer3.jpg, k5-revealed.jpg
    (node tools/sky-painter-shots.mjs --layers [--cover frost --pic castle]);
    1920 x 1080, each under 500 KB (it lowers the quality until it fits). Starts vite on port 6196 itself and stops it afterwards; the browser is draw-common.mjs's. */
@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..');
 const argv = process.argv.slice(2), opt = (n, d) => { const i = argv.indexOf('--' + n); return i < 0 ? d : argv[i + 1]; };
 const LAYERS = argv.includes('--layers');
 const dir = resolve(process.cwd(), opt('out', resolve(app, LAYERS ? '../docs/sky-painter/layers' : '../docs/sky-painter/game'))), q0 = +opt('quality', 88), PORT = +opt('port', 6196), MAX_KB = 500;
-const VIEWS = LAYERS ? ['k1', 'k2', 'k3', 'k4', 'k5'] : ['scrub', 'tough', 'guess', 'reveal', 'finale'], only = opt('only') ? opt('only').split(',') : LAYERS ? VIEWS : VIEWS.filter(v => v !== 'tough');
+const VIEWS = LAYERS ? ['k1', 'k2', 'k3', 'k4', 'k5'] : ['scrub', 'tough', 'half', 'reveal', 'finale'], only = opt('only') ? opt('only').split(',') : LAYERS ? VIEWS : VIEWS.filter(v => v !== 'tough');
 const NAMES = { k1: 'k1-layer1', k2: 'k2-scrubbing-layer1', k3: 'k3-layer2', k4: 'k4-layer3', k5: 'k5-revealed' };
 const extra = opt('extra', '');
 

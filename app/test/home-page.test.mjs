@@ -343,7 +343,7 @@ test('the rows\' places work for any number of rows: the focused tiles at 43.5, 
   }
 });
 
-test('picking a game begins the standard way in (0117): launch.begin() with nothing of the game (0200), and no measuring of the tile', async () => {
+test('picking a game begins the standard way in (0230): launch.begin() with the game and its tile, which grows into the window', async () => {
   const { launch } = await import('../src/ui/launch.js');
   const begin = launch.begin; const seen = [];
   const { page, s } = build();
@@ -353,7 +353,7 @@ test('picking a game begins the standard way in (0117): launch.begin() with noth
     const t = page.items.find(x => x.row === 1 && x.col === f);
     if (t.item.kind === 'game'){
       t.el.dispatchEvent(new CustomEvent('pick'));
-      assert.equal(seen.length, 1); assert.equal(seen[0], undefined, 'nothing of the game: no tile, no picture, no name (0200: the name and players are on How to play)');
+      assert.equal(seen.length, 1); assert.deepEqual(Object.keys(seen[0]), ['g', 'from']); assert.equal(seen[0].g.id, t.item.g.id); assert.equal(seen[0].from, t.el);
       assert.equal(q(s, '.hrows').classList.contains('snap'), false);
     }
   } finally { launch.begin = begin; page.leave(); hooks.forget(); }
@@ -819,9 +819,9 @@ test('the mood rows on the page: each holds the games with that mood, the latest
     const { s, page } = build();
     const by = (id) => ids(page.rows.find(r => r.id === id));
     /* the shown built-in games (the hidden ones are not on Home) */
-    assert.deepEqual(by('move'), ['big-swing', 'hedgehog-hollow', 'cubo-board', 'glow-beats', 'last-known-position', 'leaf-pile', 'lost-alien-ship', 'mirror-me', 'move-train', 'ninja-course', 'paint-plane', 'pop-party', 'ptero-flight', 'white-water', 'sandcastle-guard', 'sleepy-bear', 'snowman-rescue', 'tiny-dash', 'strike-a-pose', 'tumble-town'], 'Get moving: by name');   /* (every LABS game on Home since 2026-12-16) */
-    assert.deepEqual(by('team'), ['apple-catch', 'garden-grow', 'glow-beats', 'keep-it-up', 'last-known-position', 'lost-alien-ship', 'move-train', 'pips-way-home', 'white-water', 'sandcastle-guard', 'save-the-harvest', 'sky-painter', 'snowman-rescue', 'stack-it-high', 'tiny-dash']);
-    assert.deepEqual(by('versus'), ['big-swing', 'hedgehog-hollow', 'cubo-board', 'leaf-pile', 'mirror-me', 'ninja-course', 'paint-plane', 'pop-party', 'sleepy-bear', 'strike-a-pose', 'tumble-town']);
+    assert.deepEqual(by('move'), ['big-swing', 'hedgehog-hollow', 'move-train', 'paint-plane', 'cubo-board', 'mirror-me', 'glow-beats', 'last-known-position', 'leaf-pile', 'lost-alien-ship', 'ninja-course', 'pop-party', 'ptero-flight', 'white-water', 'sandcastle-guard', 'sleepy-bear', 'snowman-rescue', 'tiny-dash', 'strike-a-pose', 'tumble-town'], 'Get moving: by name');   /* (every LABS game on Home since 2026-12-16) */
+    assert.deepEqual(by('team'), ['apple-catch', 'move-train', 'garden-grow', 'glow-beats', 'keep-it-up', 'last-known-position', 'lost-alien-ship', 'pips-way-home', 'white-water', 'sandcastle-guard', 'save-the-harvest', 'sky-painter', 'snowman-rescue', 'stack-it-high', 'tiny-dash']);
+    assert.deepEqual(by('versus'), ['big-swing', 'hedgehog-hollow', 'paint-plane', 'cubo-board', 'mirror-me', 'leaf-pile', 'ninja-course', 'pop-party', 'sleepy-bear', 'strike-a-pose', 'tumble-town']);
     assert.deepEqual(by('calm'), ['ptero-flight', 'sky-painter', 'stack-it-high']);
     assert.ok(page.rows.filter(r => ['move', 'team', 'versus', 'calm'].includes(r.id)).every(r => r.items.every(i => i.kind === 'game')), 'only games, no extra tiles');
     page.leave();

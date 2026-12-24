@@ -208,7 +208,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     remember(g.id, !!g.made);
     homeHooks.pick(g.id);
     /* the standard way into a game (0117): the Orlis backdrop fades in over the page */
-    launch.begin();
+    launch.begin({ g, from: t.el });
   }
 
   /* ---------- the remote and the keyboard ---------- */

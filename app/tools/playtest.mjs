@@ -223,7 +223,7 @@ const PROBES = {
         const g = ctx.inst;
         for (const b of g.blocks){
           if (b.held != null){ const t = (holdT.get(b) || 0) + dt; holdT.set(b, t); if (t > longestHold){ longestHold = t; longKind = b.kind; } if (t > 25 && t - dt <= 25) tooLong++; } else holdT.delete(b);
-          const air = b.held == null && b.state !== 'rest' && !b.fade;
+          const air = b.held == null && b.state !== 'rest';
           if (air){ const t = (airT.get(b) || 0) + dt; airT.set(b, t); if (t > 20 && t - dt <= 20) airLong++; } else airT.delete(b);
         }
         maxHeld = Math.max(maxHeld, g.blocks.filter(b => b.held != null).length);
@@ -231,7 +231,7 @@ const PROBES = {
       finish(){
         const g = ctx.inst, y = g.yard;
         return { blocksPlaced: g.stacked, placedPerPlayer: g.score.slice(0, ctx.world.persons.length).join('/'), tallestBlocks: g.peak, tallestAtEnd: y.tallest(),
-          blocksOnGroundAtEnd: y.blocks.length, neverTaken: y.blocks.filter(b => !b.used && !b.fade).length, carriedAtOnce: maxHeld,
+          blocksOnGroundAtEnd: y.blocks.length, neverTaken: y.blocks.filter(b => !b.used).length, carriedAtOnce: maxHeld,
           longestHoldSecs: r2(longestHold), longestHoldKind: longKind, heldOver25s: tooLong, inAirOver20s: airLong, stuckHeldAtEnd: g.blocks.filter(b => b.held != null).length, summary: g.summary() };
       }
     };
@@ -471,7 +471,7 @@ PROBES['big-swing'] = (ctx) => ({
     return { ballsOffered: hit + miss, hitShare: r2(hit / Math.max(1, hit + miss)), perSlot: per }; }
 });
 
-/* Paint Plane (a Scroll game): each slot's score, how many Rainbow Bursts it fired and when they charged, grey-drop bumps, and whether the Big Balloon woke */
+/* Cosmic Cubo (a Scroll game): each slot's score, how many Rainbow Bursts it fired and when they charged, grey-drop bumps, and whether the Big Balloon woke */
 PROBES['paint-plane'] = (ctx) => {
   const per = {}, was = {};
   return {
@@ -507,15 +507,14 @@ PROBES['tumble-town'] = (ctx) => {
   };
 };
 
-/* Move Train: stars per try (a child present at a carriage's turn is a try), the misses that wobbled a carriage, the picks the driver made against Cubo's, how long the train got, the golden stars, stars per seat */
-PROBES['move-train'] = (ctx) => ({
-  frame(){},
-  finish(){
-    const g = ctx.inst, tries = g.chances || 0;
-    return { rounds: g.R ? g.R.r + 1 : 0, chain: g.chain.length, uncoupled: Math.max(0, (g.picks || []).length - g.chain.length), tries, stars: g.credits, starShare: r2(g.credits / Math.max(1, tries)), wobbles: g.misses, goldStars: g.golds,
-      picksByDriver: (g.picks || []).filter(p => p.byDriver).length, picksByCubo: (g.picks || []).filter(p => !p.byDriver).length, perSeat: g.score.map((x, i) => g.seen[i] ? x : null), team: g.teamTotal(), };
-  }
-});
+/* Choo Choo Crew: the share of bridges and bells each child met that won a star, the stars from rolling, how hard they rolled, stars per seat */
+PROBES['move-train'] = (ctx) => {
+  let power = 0, frames = 0;
+  return {
+    frame(){ power += ctx.inst.power; frames++; },
+    finish(){ const g = ctx.inst; return { tries: g.tries, cleared: g.cleared, clearShare: r2(g.cleared / Math.max(1, g.tries)), rollStars: g.rollStars, power: r2(power / Math.max(1, frames)), perSeat: g.score.map((x, i) => g.seen[i] ? x : null), team: g.teamTotal() }; }
+  };
+};
 
 /* a Dodge game has a health bar each and no score (decision 0064): how many hits each player took, whether and when (seconds into the round) they went out, and where their bar stood at the end */
 const dodgeProbe = (ctx) => {

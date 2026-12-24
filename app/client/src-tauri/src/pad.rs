@@ -8,7 +8,7 @@
 //! The game's window is also told by itself: window.__ORLIS_PAD_HUB__ =
 //! { port, key } is set before the game starts (src/session/host-link.js).
 //! The pad page is the built `dist-pad/` folder, carried in the app as a
-//! resource; a game's pad program comes from its own folder (`pad/`) in
+//! resource (or a small update's, web.rs); a game's pad program comes from its own folder (`pad/`) in
 //! Documents\Orlis Play\Games, or from a `pads` resource folder.
 
 use orlis_pad_hub::{Config, Hub, PadSource};
@@ -20,7 +20,7 @@ use tauri::{AppHandle, Manager};
 pub struct PadHub(Mutex<Option<Hub>>);
 
 /// Start the hub (once). If it cannot, say so in the log and carry on.
-pub fn start(app: &AppHandle) {
+pub async fn start(app: &AppHandle) {
     let resources = app.path().resource_dir().ok();
     let mut game_sources = Vec::new();
     if let Ok(docs) = app.path().document_dir() {
@@ -29,8 +29,8 @@ pub fn start(app: &AppHandle) {
     if let Some(r) = &resources {
         game_sources.push(PadSource { root: r.join("pads"), sub: "" });
     }
-    let cfg = Config { pad_dir: resources.map(|r| r.join("dist-pad")), game_sources, ..Config::default() };
-    match tauri::async_runtime::block_on(Hub::start(cfg)) {
+    let cfg = Config { pad_dir: crate::web::pad_dir(app), game_sources, ..Config::default() };
+    match Hub::start(cfg).await {
         Ok(hub) => {
             eprintln!("pad hub on port {}", hub.port);
             *app.state::<PadHub>().0.lock().unwrap() = Some(hub);

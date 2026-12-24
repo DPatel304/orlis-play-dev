@@ -140,7 +140,7 @@ Date: YYYY-MM-DD
 | 0114 | Made games get a round shape (warm-up, an announced surprise at the half, a busier finale; no songs of their own), face pills and a hint line like the built-in games; Cubo's Create screens are TV-sized and alike, the arms chip names the next step, slots full said once with a Slots full tile on Home (amends 0060, 0057) | Accepted |
 | 0115 | Every game is a 90-second round: built-in, LABS and made in Create, all on 0079's short-round layers; made games have no length to pick and get a surprise at 35 s and 55 s and a busier last 15 s (supersedes the round length of 0070 and 0079, amends 0114) | Accepted |
 | 0116 | The rules for making a new game: original ideas only, no new song unless the owner asks, body tracking only (no finger or hand-shape detection); a game gets a record only when it settles something beyond itself; one guide, the `new-orlis-game` skill | Accepted |
-| 0117 | One standard way into and out of every game: whatever is on screen fades (0.3 s) to the Orlis backdrop (a soft Orlis wash and the logo), How to play and Ready Set GO! happen on it, it fades into the game after GO; leaving fades to it and on to the next screen; no game is previewed, no zoom or shrink (replaces 0095's zoom, cover and shrink) | Accepted; amended by 0193 (not after the song picker) |
+| 0117 | One standard way into and out of every game: whatever is on screen fades (0.3 s) to the Orlis backdrop (a soft Orlis wash and the logo), How to play and Ready Set GO! happen on it, it fades into the game after GO; leaving fades to it and on to the next screen; no game is previewed, no zoom or shrink (replaces 0095's zoom, cover and shrink) | Accepted; amended by 0193 (not after the song picker); amended by 0228 (no logo screen: straight fades) |
 | 0118 | On GO the Orlis backdrop fades into the game over 0.7 s on a gentle curve, instead of the 0.3 s page fade (amends 0117) | Accepted |
 | 0119 | Four test games leave LABS: Peekaboo Garden's 3D test, Look-off and Colour It In are removed; Phone stick stays only as the pad tests' fixture, in no list; the 3D kit stays (amends 0074, 0076) | Accepted |
 | 0120 | Keep It Up has no caption before the giant ball or the ball rain; every game's results count-up is soft rising pentatonic plinks instead of a noise drumroll (amends 0088, 0092) | Accepted |
@@ -211,13 +211,13 @@ Date: YYYY-MM-DD
 | 0191 | A game may offer a song picker before its round (one big song at a time); Glow Beats has five songs, two of them new | Accepted |
 | 0192 | After the song picker, How to play goes over the game's own world (no second Orlis backdrop) | Superseded by 0193 |
 | 0193 | How to play comes before the song picker; after the pick, Ready, Set, GO! over the game's own world | Accepted |
-| 0194 | How to play goes over the game's own world, blurred, with the game's name and how you win | Accepted |
-| 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted |
+| 0194 | How to play goes over the game's own world, blurred, with the game's name and how you win | Accepted; amended by 0230 (the window on the game) |
+| 0195 | A brighter end screen: the unit under each number, an award for every child, a Next game tile, hands up to play again (never automatic) | Accepted; amended by 0202 (no Next) and 0229 (no awards) |
 | 0196 | Cubo says the How to play line, once, as it appears (recorded once, shipped with the app; none on Play again) | Accepted |
 | 0197 | How to play shows a game's rules one at a time (Cubo's move, the line, step dots; 2.6 s each): Snowman Rescue, Cubo's Board Game | Accepted |
 | 0198 | Home's covers are small pictures drawn once by a tool (tools/cover-pictures.mjs); no cover or game code at the app's start | Accepted |
 | 0199 | A game's code loads when the game starts; the app starts with the catalogue only (catalogue.gen.json, tools/build-catalogue.mjs) | Accepted |
-| 0200 | One start screen: the game's name and how many play are on How to play; the backdrop is plain; no "Work together!" | Accepted |
+| 0200 | One start screen: the game's name and how many play are on How to play; the backdrop is plain; no "Work together!" | Accepted; amended by 0230 (the window on the game) |
 | 0201 | The camera stays on in standby on Home (320x180, 5 a second, no tracker); a game takes it back to full size without reopening it (replaces 0049's "no camera on home") | Accepted |
 | 0202 | A calmer Play again screen: one big Play again at the bottom, Home small at the top left; no Next, Love it or line | Accepted |
 | 0203 | Pop Party shows only hands; balloons are orange, teal and scarlet (no cocoa); the one tree is redrawn smooth and round (amends 0111) | Accepted |
@@ -240,3 +240,11 @@ Date: YYYY-MM-DD
 | 0220 | Another side of a piece comes from a 3D model of it that matches the painting, turned and made 2D again, in every game (adds to 0153 and 0158) | Accepted |
 | 0221 | Ninja Course is fuller to run through (treehouses, bells, birds, leaves, a crowd) and a full run is about 40% faster; same zoom (builds 0213, amends 0127) | Accepted |
 | 0222 | Sandcastle Guard leaves LABS for Home | Accepted |
+| 0223 | Updates download only what changed: the app takes the changed files, the server the changed parts of its exe; the whole installer stays as the fallback | Accepted |
+| 0224 | Stack It High: towers anywhere, three blocks at the start, no block ever disappears; an ending with no number has no counting sound or wait, in every game (amends 0206, 0088) | Accepted |
+| 0225 | How to play no longer says how you win, in any game (amends 0194 and 0200) | Accepted |
+| 0226 | Paint Plane is in space at night, the Glow Beats theme: jellyfish, aliens and a Robot King, from pictures we already had (amends 0133 and 0214) | Accepted |
+| 0227 | Sky Painter has no move card in play and no "What is it?" bubble (amends 0109, 0215, 0093) | Accepted |
+| 0228 | Straight fades: no logo screen; a game loads under its own name, Play again and Home fade straight into the next screen (amends 0117, 0200) | Accepted; amended by 0230 (the way into a game) |
+| 0229 | No awards on the end screen (amends 0195 and 0202) | Accepted |
+| 0230 | A window on the game: the picked tile grows into a big window on Home's land, the game plays itself in it with pretend players, and it grows into the game (amends 0117, 0194, 0197, 0200, 0228) | Accepted |

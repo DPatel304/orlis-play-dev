@@ -181,7 +181,6 @@ class Round {
   step(dt, W, H){ this._ask(dt, W, H, 'step'); }
   /* How to play and Ready, Set, GO! (0091): the game is shown but not stepped; a frame still comes back, so the picture and what it shows (its card, its words) are there */
   startStep(dt, W, H){ this._ask(dt, W, H, 'idle'); }
-  get stillAtStart(){ return true; }      /* (an unstepped sealed game is a still picture: the shell sways it a little) */
   howTo(){ const h = this.state && this.state.how; return h && typeof h === 'object' ? { move: typeof h.move === 'string' ? h.move : null, text: typeof h.text === 'string' ? h.text : null, icon: typeof h.icon === 'string' ? h.icon : '' } : undefined; }
   outro(dt, W, H){ this._ask(dt, W, H, 'outro'); return !!(this.state && this.state.outroDone) || !!this.failed; }
   draw(c, W, H){

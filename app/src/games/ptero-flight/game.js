@@ -4,13 +4,16 @@
    The flying is Pterry Flight's own (games/ptero-flight.js): spread your arms like wings, tip them to turn, raise or lower both to climb and dive; everyone whose wings are out steers together;
    the rings, fruit, soft clouds and wonders, the sticker book, the hints and the results are the same. Only the picture is new: the scene is kit3d/pterry-sky.js. With no WebGL the old
    painted picture is drawn instead, so the game still plays. */
-import { color, aiOn, pic, clamp } from '../../../kit/index.js';
+import { color, aiOn, pic, clamp, sfx } from '../../../kit/index.js';
 import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './painted.js';
 import { createSkyArt, volcanoIn, VCELL, U } from './sky-3d.js';
+import { Friends } from './friends.js';
 import { model } from '../../../kit/3d.js';
 
 /* the baby pterosaurs fly along with Pterry for a while, twice a round (seconds: from, to) */
 export const FLOCK = [[18, 32], [58, 72]];
+/* the finale (seconds): the whole flock comes and a rainbow stands over the way, passed under just before the end */
+export const FINALE = ROUND - 18;
 /* how far ahead a new wonder appears (game units; the painted game's is 20 to 26) */
 export const SPAWN = [38, 44];
 /* FORWARD-ONLY FLIGHT (owner, 2026-12-09: "go-ahead"): Pterry always flies on along a route that bends gently by itself. Tipping your arms drifts Pterry
@@ -33,10 +36,15 @@ export default {
 };
 
 export class PterrySky extends PteroFlight {
-  constructor(n){ super(n); this.nextAt = 2; this.lat = 0; this.tick = 0; this.artTick = -1; this.dt = 1 / 60; }
+  constructor(n){ super(n); this.nextAt = 2; this.lat = 0; this.tick = 0; this.artTick = -1; this.dt = 1 / 60; this.friends = new Friends(); this.rainbow = null; }
   /* a wonder appears farther ahead than in the painted game (about 130 m in the scene, well inside the clear air) so it grows into view in the distance instead of popping up close by (owner, 2026-12-09) */
   _spawn(){
-    const lat = (Math.random() * 2 - 1) * LANE * 0.6, p = this._routeAt(SPAWN[0] + Math.random() * (SPAWN[1] - SPAWN[0]), lat);
+    let lat, p;
+    for (let n = 0; n < 8; n++){      /* (not on top of a friend, if it can be helped) */
+      lat = (Math.random() * 2 - 1) * LANE * 0.6; p = this._routeAt(SPAWN[0] + Math.random() * (SPAWN[1] - SPAWN[0]), lat);
+      if (this.friends.free(this, p.x, p.z)) break;
+    }
+    this.friends.clear(p.x, p.z);
     this.wonders.push({ x: p.x, z: p.z, lat, w: WONDERS[this.nth % WONDERS.length], born: this.t });
     this.nth++;
   }
@@ -98,12 +106,23 @@ export class PterrySky extends PteroFlight {
     this.x = this.rx + Math.cos(this.rh) * this.lat; this.z = this.rz - Math.sin(this.rh) * this.lat;
     this.head = this.rh + this.bank * 0.22;          /* Pterry turns his head a little the way he drifts */
   }
-  step(dt, W, H){ super.step(dt, W, H); this.tick++; this.dt = dt; }
+  step(dt, W, H){
+    super.step(dt, W, H); this.tick++; this.dt = dt; this.size = [W, H];
+    this.friends.step(this, dt, !!(ART && ART.ready));      /* (heard only when they are drawn) */
+    if (!this.rainbow && this.t >= FINALE) this.rainbow = { ...this._routeAt((ROUND - 3 - FINALE) * this.k.speed), born: this.t };
+  }
+  /* "Finished!": nothing scores now, but Pterry flies on */
+  holdStep(dt){ this.t += dt; this.tick++; this.dt = dt; this.j.step(dt); this._move(dt); }
+  /* low over a friend: a chime and a few sparkles */
+  hello(){
+    const [W, H] = this.size; sfx.chime?.(0.7);
+    for (const c of ['touch.sunflower', 'touch.bubblegum', 'touch.mint']) this.j.burst(W * (0.42 + Math.random() * 0.16), H * 0.72, color(c), 5, 1);
+  }
   tier(){ return ART && !ART.disposed && ART.renderer ? ART.gov.tier : 0; }
 
   /* how far the flock has come in (0 away, 1 beside us) */
   flock(){
-    let k = 0;
+    let k = clamp((this.t - FINALE) / 2.5, 0, 1);
     for (const [a, b] of FLOCK) k = Math.max(k, Math.min(1, Math.max(0, (this.t - a) / 2.5), Math.max(0, (b - this.t) / 2.5)));
     return k;
   }
@@ -113,6 +132,7 @@ export class PterrySky extends PteroFlight {
     const t = this.t;
     return {
       t, f: Math.min(1, t / ROUND), x: this.x, z: this.z, head: this.head, alt: this.alt, bank: this.bank, pitch: this.pitch, flap: this.flap, wob: this.wob, flock: this.flock(),
+      friends: this.friends.view(t), rainbow: this.rainbow && { ...this.rainbow, age: t - this.rainbow.born },
       wonders: this.wonders.map(w => ({ x: w.x, z: w.z, kind: Math.max(0, WONDERS.indexOf(w.w)), got: !!w.got, age: w.got ? t - (w.goneAt ?? t) : t - w.born })),
       treats: this.treats.map(q => ({ x: q.x, z: q.z, alt: q.alt, kind: q.kind, got: q.got, age: q.got ? t - q.goneAt : 0 })),
       puffs: this.puffs.map(q => ({ x: q.x, z: q.z, alt: q.alt, bumped: q.bumped, age: q.bumped ? t - q.goneAt : 0 }))

@@ -74,7 +74,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 A game written as data plus its art; the type's engine runs the round.
 - Course (0103, Ninja Course): `createCourseGame`, `SX` (where the runners stand), and the course helpers `makeCourse`,
   `SPEED`, `CODE_POSE`, `ghostAt`, `clock`, `CLIMB` (`app/src/games/types/course.js`, `course-route.js`).
-- Scroll (Paint Plane): `createScrollGame` (`app/src/games/types/scroll.js`).
+- Scroll (Cosmic Cubo): `createScrollGame` (`app/src/games/types/scroll.js`).
 - Run (Tiny Dash): `createRunGame`, and the route helpers `makeRoute`, `M`, `speedOf`, `steerRange`, `lanesFor`, `LANE`,
   `WAGON`, `WORLD` (`app/src/games/types/run.js`, `run-route.js`).
 
@@ -97,7 +97,7 @@ Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
 
 ## 9. Body angles
 
-A body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the tracking test): `limbAngles`, `angleDiff`,
+A body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the tracking test): `limbAngles`, `angleDiff`,
 `visOf`, `SEEN` (`app/src/games/labs/mirror-cubo-math.js`).
 
 ## 10. The cube kid
@@ -105,7 +105,7 @@ A body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the track
 `CubeKid` (`app/src/ui/cube-kid.js`), one object so its short names don't clash with the kit's own: the shapes a child
 can make (`STAND`, `POSES`, `POSE_IDS`, `posesFor`, `anglesOf`), matching a body to one (`MATCH`, `bodyAngles`,
 `matchShape`), where the body is drawn (`BODY`, `kidBody`, `REACH`, `drawnAngles`), the cube kid drawn in a pose with its
-stars (`drawKid`, `star`, `dizzy`), and `seededRandom` for a planned round. Made for Toy Works; Mirror Me uses it too.
+stars (`drawKid`, `star`, `dizzy`), and `seededRandom` for a planned round. Made for Toy Works; Dance Like Cubo uses it too.
 Use it as `const { kidBody, drawKid } = CubeKid;`.
 
 ## 11. A canvas to paint on

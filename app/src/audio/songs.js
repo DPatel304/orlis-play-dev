@@ -40,8 +40,9 @@ export const SONGS = {
 
 /* A game may play another game's song (it has no plan or file of its own): Apple Catch plays Leaf Pile's cozy instrumental (the owner,
    2026-12-11: "can we use the same music as leaf pile"; both are 90 s, no sections, no beat sync).
+   Dance Like Cubo (a dancing game since 2026-12-23) dances to Moon Bounce: 90 s at 120 bpm, so its 8 s turns are four bars each.
    Pop Party 2.5D is Pop Party drawn another way, on the same schedule, so it plays its song too. */
-export const BORROWED = { 'apple-catch': 'leaf-pile' };
+export const BORROWED = { 'apple-catch': 'leaf-pile', 'mirror-me': 'glow-moon-bounce' };
 
 /* EACH THEME'S DEFAULT SONG (the owner, 2026-12-12: "each theme should have one default song. Any game that doesn't already have a song should use
    the default, but if a song is already in place we should use what is in place"). A game names its theme in its metadata (theme: 'spring', the same
@@ -53,7 +54,7 @@ const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => 
 export const themeSong = (theme) => theme && Object.hasOwn(THEMED, theme) ? THEMED[theme] : null;
 
 /* The games that had no music (the audit, 2026-12-22): their art picks its own world, so they name no theme with a song; each plays the theme song that suits it. */
-export const PLAYS_THEME = { 'ptero-flight': 'spring', 'paint-plane': 'spring', 'strike-a-pose': 'summer', 'tiny-dash': 'summer', 'tumble-town': 'summer', 'lost-alien-ship': 'outer', 'last-known-position': 'outer' };
+export const PLAYS_THEME = { 'ptero-flight': 'spring', 'paint-plane': 'outer', 'strike-a-pose': 'summer', 'tiny-dash': 'summer', 'tumble-town': 'summer', 'lost-alien-ship': 'outer', 'last-known-position': 'outer' };
 
 /* A game's song: its own, else one it borrows, else its theme's (theme: the game's `theme`, optional). */
 /* A SONG PICKED for a game (the owner, 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs"). A game that lists `songs` in its metadata

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import { readFileSync, existsSync } from 'node:fs';
-import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline, heapAt, TREES } from '../src/games/leaf-pile/game.js';
+import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline, heapAt, TREES, MAX_LEAVES, TALLEST, zoomFor } from '../src/games/leaf-pile/game.js';
 import { COUNTDOWN_CUE, COUNTDOWN_CHOICE, COUNTDOWN_WORDS, CUES, cuesFor } from '../src/audio/cues.js';
 import { createSongPlayer } from '../src/audio/songs.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -52,7 +52,7 @@ test('a slow hand resting on a leaf does not push it', () => {
   assert.equal(g.leaves.find(x => x === L).vx, 0);
 });
 
-/* (the pile is 70 leaves to two thirds of its size, as it always was; it takes about as many leaves as the 90 s round gives) */
+/* (600 leaves to two thirds of its tallest: about what one child sweeps in a 90 s round, now three times the leaves fall) */
 test('the pile grows a little with every leaf, steadily, and keeps growing - and there is no jumping in before the end', () => {
   players(1);
   const g = leafPile.create(1);
@@ -487,7 +487,7 @@ test('stepping out of view never stops the game: the round plays on to its end w
   for (let t = 0; t < ROUND + 1; t += DT) g.step(DT, W, H);
   assert.ok(g.over, 'it ended on time'); assert.deepEqual(g.score.slice(0, 2), [0, 0]);
   assert.ok(g.piles >= 1, 'and the pile burst at the end');
-  assert.ok(g.leaves.length <= 180);
+  assert.ok(g.leaves.length <= MAX_LEAVES);
 });
 
 test('over a whole round nobody\'s count ever goes down, and the sweepers\' counts add up', () => {
@@ -500,4 +500,16 @@ test('over a whole round nobody\'s count ever goes down, and the sweepers\' coun
     for (let i = 0; i < 2; i++){ assert.ok(g.score[i] >= prev[i], 'went down'); prev[i] = g.score[i]; }
   }
   assert.ok(g.score[0] + g.score[1] > 0);
+});
+
+test('the camera pulls back as the pile grows (the owner, 2026-12-23): close up at first, a pile ten times the old tallest (0.6 of the picture) still fits, and a taller one never looks smaller', () => {
+  assert.equal(zoomFor(0.1), 1); assert.ok(TALLEST >= 10 * 0.6 - 1e-9);
+  let z = 1, seen = 0;
+  for (let tall = 0.05; tall <= TALLEST; tall += 0.05){
+    assert.ok(zoomFor(tall) <= z && tall * zoomFor(tall) > seen, 'at ' + tall.toFixed(2)); z = zoomFor(tall); seen = tall * z;
+  }
+  assert.ok(seen < 0.7, 'under the score pills: ' + seen);
+  players(1);
+  const g = leafPile.create(1); g.pile = 1200; g.t = 60; run(g, 3); assert.ok(g.zoom < 0.2, 'far back for a towering pile');
+  g.t = SWEEP_END; run(g, JUMP_WAIT + 3); assert.equal(g.zoom, 1, 'and close up again once it has burst');
 });

@@ -1,4 +1,4 @@
-/* Mockup stills for "how should names look on the results stands" (docs/results-names/): the REAL results stage (decision 0088) and the REAL How to play screen,
+/* Mockup stills for "how should names look on the results stands" (docs/results-names/): the REAL results stage (decision 0088),
    with the crew's names set from outside the app, in the page, by this tool only (no app code changes; the shipped behaviour is untouched).
    The four options: a (no names), b (only the picked profile is named), c (everyone picked, matched by where they stand), d (colour is the name: a guest is unlabelled).
    A blank name is a single space: the stage then draws nothing under the stand.
@@ -17,7 +17,7 @@ const COLOURS = ['sky', 'green', 'yellow'];
 const OPTIONS = {
   a: { file: 'a-colour-only', names: [' ', ' ', ' '] },
   b: { file: 'b-names-where-known', names: ['Maya', ' ', ' '] },
-  c: { file: 'c-pick-everyone', names: ['Maya', 'Leo', 'Ava'], howto: true },
+  c: { file: 'c-pick-everyone', names: ['Maya', 'Leo', 'Ava'] },
   d: { file: 'd-colour-is-the-name', names: ['Maya', 'Leo', ' '] }
 };
 
@@ -80,13 +80,11 @@ async function one(key){
   let done = false; started.then(() => { done = true; });
   for (let i = 0; i < 4000 && !done; i++){ await pump(2); await p.evaluate(() => { const s = window.__start && window.__start(); if (!s || !s.went) window.__ptm.live(1 / 30); }); await p.waitForTimeout(1); }
   await started;
-  /* How to play runs after start() resolves (the mode is "starting" until GO): a name tag over each child's avatar (option c's second still) */
-  let howShot = !o.howto;
+  /* the start runs after start() resolves (the mode is "starting" until GO) */
   for (let i = 0; i < 3000; i++){
     const s = await p.evaluate(() => { const r = window.__start && window.__start(); return r && !r.went ? { t: r.t } : null; });
     if (!s) break;
     await pump(2); await p.evaluate(() => window.__ptm.live(1 / 30));
-    if (!howShot && s.t > 2.6){ howShot = true; await tags(p, o.names); await p.screenshot({ path: join(OUT, `c-how-to-play${SUF}.jpg`), type: 'jpeg', quality: 88 }); console.log('still c-how-to-play', DPR); await p.evaluate(() => document.getElementById('nt-over').remove()); }
   }
   await p.evaluate(() => window.__game && 0);
   const secs = await p.evaluate(() => window.__game().secs);
@@ -98,22 +96,6 @@ async function one(key){
   for (let g2 = 0; g2 < 3000; g2++){ const s = await stageT(); if (s != null && s >= tm.reveal + 1.9) break; await p.evaluate(() => { if (window.__mode() === 'results') window.__ptm.live(1 / 30); }); await pump(2); }
   await p.screenshot({ path: join(OUT, `${o.file}${SUF}.jpg`), type: 'jpeg', quality: 88 }); console.log('still', o.file, DPR);
   await p.close();
-}
-
-/* name tags over the How to play avatars: where the stage draws them (the 1920 x 1080 picture: rowXs, SIZE.base and SIZE.avatar of round-start.js), in the big-lettering look (0102: white, ink outline) */
-async function tags(p, names){
-  await p.evaluate(async (names) => {
-    const m = await import('/src/games/round-start.js'), xs = m.rowXs(3), S = m.SIZE, k = innerWidth / 1920;
-    const root = document.createElement('div'); root.id = 'nt-over'; root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99999';
-    xs.forEach((x, i) => {
-      const t = document.createElement('div'); t.textContent = names[i].trim(); if (!t.textContent) return;
-      const sz = 42 * k, ring = [];
-      for (let a = 0; a < 16; a++) ring.push(`${(Math.cos(a / 16 * 6.283) * sz * 0.09).toFixed(2)}px ${(Math.sin(a / 16 * 6.283) * sz * 0.09).toFixed(2)}px 0 #1d1b2e`);
-      t.style.cssText = `position:absolute;left:${x * k}px;top:${(S.base - S.avatar * 0.875 - 24) * k}px;transform:translate(-50%,-50%);font:800 ${sz}px Outfit,'Arial Rounded MT Bold',system-ui,sans-serif;color:#fff;text-shadow:${ring.join(',')},0 ${sz * 0.06}px ${sz * 0.12}px rgba(0,0,0,.4);white-space:nowrap`;
-      root.appendChild(t);
-    });
-    document.body.appendChild(root);
-  }, names);
 }
 
 for (const k of (CASE ? [CASE] : ONLY)) await one(k);

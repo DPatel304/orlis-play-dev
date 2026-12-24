@@ -4,7 +4,8 @@ import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
 import { countWeek } from './ui/family-stats.js';
 import { playersLine } from './ui/home-model.js';
-import { launch, FADE } from './ui/launch.js';
+import { launch } from './ui/launch.js';
+import { WindowShow } from './ui/game-window.js';
 import { calmerMotion } from './ui/motion.js';
 /* Calmer motion has no switch any more (the owner, 2026-12-16: "Remove it, keep full motion"): one turned on before is turned off */
 try { localStorage.removeItem('orlis_calmer_motion'); } catch {}
@@ -20,8 +21,7 @@ import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun, quietHud } from './games/moments.js';
-import { track, awardsFor } from './ui/awards.js';
-import { StartRun, START, howOf, goalOf, linesOf, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
+import { StartRun, START, howOf, linesOf, stepAt, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale, detectLaptop } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
@@ -101,10 +101,11 @@ detectLaptop().then(l => l && resize());      /* (a laptop draws a smaller pictu
 let scene = null, mode = 'boot';
 let game = null, inst = null, players = 1, roundLeft = 0, played = 0;
 let shortPlan = null;      /* (this round's Short rounds plan, ui/testing.js: null in every family round) */
-let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set(), moves = new Map();      /* (moves: each child's movement this round, for their award: games/awards.js) */
+let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
 /* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
+let show = null, previewOf = null;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/preview.js, loaded with the game) */
 let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
 /* The weekly gifts (0106, 0107): this round's present (at most one, ui/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
    after the results), and the unwrap while it is up (ui/unwrap.js). */
@@ -151,7 +152,7 @@ let pickAfterHow = false;   /* (this round shows How to play, then the song pick
 let fromPicker = false;     /* (this round's way in came through the song picker: How to play goes straight over the game's own world, owner 2026-12-17) */
 function go(next, build){
   /* (looking for everyone again, except in a round, which looks for its players) */
-  if (next !== 'play'){ pose.look(); pose.admit = null; start = null; opening = null; }      /* (a round's start and its doors close with the round, 0091) */
+  if (next !== 'play'){ pose.look(); pose.admit = null; start = show = null; opening = null; }      /* (a round's start and its doors close with the round, 0091) */
   /* (a page with something to tidy away first - the Store's previews) */
   if (scene && scene.leave) scene.leave();
   if (next !== 'results'){ pendingUnwrap = null; if (unwrapUp) unwrapUp.close(); }
@@ -182,7 +183,7 @@ function go(next, build){
   /* (a passive game - a story - never turns the camera on: nobody has to do anything) */
   if (CAMERA.has(next)) pose.wake(); else if (HOMEY.has(next)) pose.standby(); else pose.sleep();
   if (game && game.passive && (INTO_GAME.has(next) || next === 'results')) pose.sleep();
-  if (HOMEY.has(next)) updateIfWaiting();
+  if (HOMEY.has(next)){ window.orlisApp?.works?.(); updateIfWaiting(); }   /* (works: the app keeps an update that got this far, client web.rs) */
   library.roundEnded();                      /* (a downloaded game waiting to be swapped for its newer version, 0081: it goes in once its round is over) */
   clearUI();
   cursor.reset();
@@ -213,12 +214,12 @@ function go(next, build){
 function hidePlayers(){ fxState.hidePlayers = true; try { inst && inst.resultsView && inst.resultsView(true); } catch {} }
 function showPlayers(){ if (!fxState.hidePlayers) return; fxState.hidePlayers = false; try { inst && inst.resultsView && inst.resultsView(false); } catch {} }
 
-/* The way out of a game (0117), the same for every game: the screen fades to the Orlis backdrop, holds a moment, and fades to the next screen (built beneath it). Home's button on the
+/* The way out of a game (0117), the same for every game: the screen fades straight into the next one, built beneath it (0228). Home's button on the
    results stage, the pause card and "Still there?" goes Home; a game made in Create goes back to Create the same way. */
 function leaveGame(to){
   const snap = game && (mode === 'results' || mode === 'play' || mode === 'outro') ? launch.snapshot() : null;
   to();
-  if (snap) launch.leave({ snap });
+  launch.cover(snap); launch.reveal();
 }
 function toHomeFromGame(){ leaveGame(() => toMenu(false)); }
 /* Home, or (a game made in Create) back to Create */
@@ -326,8 +327,8 @@ function toPlaceTwo(){
 }
 testingHooks.placeTwo = toPlaceTwo;
 
-/* Into the game (0117): the Orlis backdrop has faded in (launch.begin, from Home, All games, Create or a preview); it is the loading screen and waits until the camera is ready, then How to play
-   and Ready... Set... GO! happen on it.
+/* Into the game (0228, 0230): the picked tile grows into the window on the game (launch.begin, from Home, All games, Create or a preview); it is the loading screen and waits until the camera is
+   ready, then the game plays itself in it.
    Every game has room for four, and whoever is there plays: another child can step in partway through, and anyone can step out, without anything stopping. */
 function toGame(g){
   /* (the Creator app can't play games) */
@@ -335,17 +336,17 @@ function toGame(g){
   game = g;
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
-  if (playAgain && mode === 'results') launch.begin({ sting: false, hold: FADE.holdAgain });       /* (Play again: the stage fades to the Orlis backdrop, the same way in as any game, 0117) */
+  if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
   playedLately(g.id);
-  const loaded = Promise.all([loadGame(g), loadArt()]);      /* (its code and the painted pictures arrive while the backdrop fades in: only the catalogue and Home's own pictures are loaded at start) */
+  /* (its code and the painted pictures arrive while the tile grows: only the catalogue and Home's own pictures are loaded at start) */
+  const loaded = Promise.all([loadGame(g), loadArt(), playAgain ? null : import('./ui/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
   ambience.stop();
   players = pose.cap;
-  /* The order (decisions 0089 and 0117): the backdrop fades in and lands on the sting; it is painted (launch.landed() says so, two frames after it landed);
-     ONLY THEN does the camera and body tracker start - starting it can block the main thread for seconds on a modest PC, and the backdrop is the one screen that may freeze while it does
-     (it does not move). It stays until the camera is ready (and has been up for its least time), then How to play begins on it. */
+  /* The order (decision 0089): the window grows from the tile and lands on the sting; it is painted (launch.landed() says so, two frames after it landed); ONLY THEN does the camera and body
+     tracker start: starting it can block the main thread for seconds on a modest PC, and the window is the one screen that may freeze while it does (it does not move). */
   const begin = () => {
     songPlayer.prepare(game.id, game.theme);       /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
-    Promise.all([launch.held(), loaded]).then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); }, () => { if (game === g) toMenu(); });
+    loaded.then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); }, () => { if (game === g) toMenu(); });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
   const prepare = () => { if (usesPads(g)) preparePads(g); else stopPads(); };
@@ -395,7 +396,7 @@ function afterFraming(){
   if (skipJoinCard(padsRt, padsAgain, trackedSeats)){ startRound(); return; }
   toJoin();
 }
-/* The song picker: a screen of its own (the backdrop goes, as for the line-up); the pick is the song the player opens and the game is made with, and the way in goes on */
+/* The song picker: a screen of its own (the window goes, as for the line-up); the pick is the song the player opens and the game is made with, and the way in goes on */
 function toSongs(){
   launch.release();
   const g = game;
@@ -479,7 +480,7 @@ function makeReport(){
 }
 function startRound(){
   frameMs.length = 0;
-  joined = new Set(); moves = new Map();
+  joined = new Set();
   if (pose.recorder) pose.recorder.clear();      /* (a recording is one round: saved at its end, or dropped here) */
   stillUp = false; idle.reset();
   hud.quiet = false;
@@ -488,16 +489,18 @@ function startRound(){
   giftRun = null; giftPop = null;
   crew.thawColours();                                  /* (How to play shows who is here now; the colours are frozen at GO, 0092) */
   if (roundPads){ roundPads.dispose(); roundPads = null; }
-  inst = game.create(players, usesPads(game) && padsRt ? { pads: (roundPads = padsRt.forRound()) } : game.opensGames ? { games: gamesForBoard(game) } : undefined);
+  const newRound = () => (inst = game.create(players, roundPads ? { pads: roundPads } : game.opensGames ? { games: gamesForBoard(game) } : undefined));
+  if (usesPads(game) && padsRt) roundPads = padsRt.forRound();
+  newRound();
   /* A game where squatting is a move keeps players who crouch or sit. */
   pose.keepSitters = !!game.keepSitters;
   pose.look(players);
-  /* the Orlis backdrop (0117): every round starts on it. The shell takes the picture over and paints it on the game's canvas; the page's copy goes once that is painted (one picture, no jump).
-     Coming from a screen that is not the backdrop (the line-up, the phones' join card), it fades in over a copy of that screen first. */
-  /* (after the song picker the game is loaded and its world is on screen: no Orlis backdrop in between, How to play and Ready, Set, GO! go over the game's own world, blurred, as Play again's veil; owner 2026-12-17: "The loading screen feels out of place for this particular game") */
+  /* (0230) a fresh round starts in the window on the game: the page has it up (launch.begin, from the tile), and the shell takes it over here. Coming from a screen that is not it (the line-up,
+     the phones' join card), it comes up over a copy of that screen first. */
+  /* (after the song picker the game is loaded and its world is on screen: no window again, Ready, Set, GO! goes over the game's own world, blurred, as Play again's; owner 2026-12-17: "The loading screen feels out of place for this particular game") */
   const viaPicker = fromPicker; fromPicker = false;
-  if (!launch.el && !viaPicker) launch.begin({ under: launch.snapshot(), sting: false, hold: 0 });
-  const cover = viaPicker ? null : launch.takeCover();
+  if (!launch.el && !viaPicker && !playAgain) launch.begin({ g: game, under: launch.snapshot(), sting: false });
+  const art = viaPicker || playAgain ? null : launch.takeCover();
   /* An endless game has no clock: it runs until it says it's over. */
   roundLeft = game.endless ? Infinity : game.secs;
   /* Short rounds (Settings > Testing, the owner's quick playtest): a timed game's clock starts at 20 s; a game with no clock is ended after 20 s of play */
@@ -508,19 +511,17 @@ function startRound(){
   fadeResults = false; roundEnd = makeRoundEnd();
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
-  const hw = howNow();
-  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), cover, steps: hw.steps ? hw.steps.length : 1 });
+  const hw = howOf(inst);
+  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), blurred: playAgain, steps: hw.steps ? hw.steps.length : 1 });
   start.hw = hw;
+  /* the game plays itself in the window first (not one with phones, nor one nobody has taught the pretend players), and then a fresh round takes its place, before the window grows */
+  const demo = art && !roundPads && previewOf ? previewOf(game, inst) : null;
+  show = art ? new WindowShow({ start, art, preview: demo, fresh: () => (demo ? newRound() : inst) }) : null;
   if (start.how) for (const l of linesOf(hw)){ const v = howtoVoice(l.text); if (v) songPlayer.prepareShot(v.id); }     /* (0196: Cubo's lines, opened now so they play on time) */
   go('play', null);
-  hidePlayers();                                       /* (the world is blurred and the children are the avatars at the bottom: no hand orbs until GO) */
+  if (show) fxState.hidePlayers = true; else hidePlayers();      /* (no hand orbs until GO; the window has the game's own players in it, as play will) */
+  launch.reveal();                                     /* (Play again: the end of the last round fades away over it) */
   if (start.went) beginPlay();                         /* (a game with its own countdown and no How to play goes at once) */
-}
-/* what How to play shows: the game's move, words and icon (howOf), and how you win (0194: the game's own goal, else goalOf's for the kind of round) */
-function howNow(){
-  const h = howOf(inst);
-  if (h.goal === undefined) h.goal = goalOf(inst, { kids: players, passive: !!game.passive, lowerWins: !!game.lowerWins });
-  return h;
 }
 /* GO (0091): the game's clock starts (the shell steps it from now), its music and its song begin, and the doors close: a child who comes in later waits for the next round. */
 function beginPlay(){
@@ -543,13 +544,8 @@ function beginPlay(){
   const gift = FLAGS.GIFTS && !game.passive && !game.trial && !game.back ? presentFor(game.id) : null;
   giftRun = gift ? new GiftRun({ gift, onShow: () => { sfx.giftIn && sfx.giftIn(); }, onPop: (info) => { giftPop = { item: info.item, seat: info.seat, n: info.n }; unlock(info.item, game.id); sfx.giftPop && sfx.giftPop(); } }) : null;
 }
-/* who stands along the bottom of How to play: the children seen so far (a child who walks in during How to play gets an avatar), copying them through the camera */
-function startEnv(){
-  const seats = game.passive ? [] : [...joined].filter(i => i < players).sort((x, y) => x - y);
-  seats.forEach((i, k) => start.arrive(i, k));
-  return { name: game.name, players: playersLine(game, { cap: pose.cap }), how: start.hw, calm: calmerMotion(), kids: seats.map(i => { const p = pose.players[i];
-    return { seat: i, name: crew.nameOf(i) || `Player ${i + 1}`, look: crew.lookOf(i), lm: p && p.present ? (p.clm || p.lm || null) : null }; }) };
-}
+/* what the window on the game says: the game's name, how many play, and what to do now (0197: each step in turn) */
+const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), step: start.hw.steps ? start.hw.steps[stepAt(start.t, start.hw.steps.length)] : start.hw });
 
 /* A game can end on a moment of its own before the scores - Pop Party's
    bouquets - and the shell runs it until it says it's done. */
@@ -592,7 +588,7 @@ function gamesForBoard(board){
 function openFromBoard(board, id){
   const g = byId(id); if (!g) return false;
   const child = { ...g, back: () => { try { board.comeBack?.(); } catch {} againNext = true; toGame(board); }, backLabel: 'Back to the board', fromBoard: board };
-  launch.begin({ under: launch.snapshot(), sting: false, hold: FADE.holdAgain });
+  launch.begin({ g: child, under: launch.snapshot(), sting: false });
   go('starting', () => null);                          /* (the board's round is over: nothing steps or ends it again while the game opens) */
   toGame(child);
   return true;
@@ -647,8 +643,8 @@ function showResults(){
     /* a game can give the stage its own big words (Dodge with nobody out: "Everybody made it!"): they take the place of "We did it!", and are not said a second time small */
     let head = null; try { head = inst.headline ? inst.headline(n, (i) => crew.nameOf(i) || `Player ${i + 1}`, isBest) : null; } catch {}
     if (head) plan.words = head;
-    /* (0195) each child's award, and what the number counts ("points", "apples") */
-    plan.awards = awardsFor(moves, seats); if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
+    /* (0195) what the number counts ("points", "apples") */
+    if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
@@ -983,24 +979,24 @@ function frame(now){
     crewTick(dt);
     /* the start (0091): its clock runs while the game's does not; GO starts the game's own */
     if (start && !start.done){ if (start.step(dt)) beginPlay(); }
-    /* a game with a song picker (0193): How to play first; as it fades away, before Ready..., the picker. After a pick the round starts again with the song, Ready, Set, GO! only */
-    if (pickAfterHow && start && start.how && start.t >= start.times.ready - START.howOut){ pickAfterHow = false; toSongs(); }
+    /* a game with a song picker (0193): the window first; when it has grown into the game's world, before Ready..., the picker comes up over it. After a pick the round starts again with the song, Ready, Set, GO! only */
+    if (pickAfterHow && start && start.how && start.t >= start.times.ready - START.winRest / 2){ pickAfterHow = false; toSongs(); }
     if (introLeft > 0){
       introLeft -= dt;
       const n = Math.ceil(Math.max(0, introLeft)); if (n !== introN && n >= 1 && n <= 3){ introN = n; sfx.tick?.(); }
       if (introLeft <= 0){ sfx.select?.(); if (veilIntro){ veilIntro = false; launch.release(); } }
     } else if (start && !start.went){
       /* How to play, Ready, Set: the game is not stepped (its clock `t` stays at 0, nobody can score); what it shows as How to play is kept up to date, and its world may drift a little */
-      start.hw = howNow();
+      if (!(show && show.world && start.t < start.times.ready)) start.hw = howOf(inst);      /* (the window keeps its words until they have gone: the fresh round may have others, as Sky Painter's snow and sand) */
       /* (0196) Cubo says each line as it appears (once; 0197: each step's in turn; the app's volume and mute; nothing for a line with no recording) */
       const ls = linesOf(start.hw), vi = start.voiced | 0;
       if (start.how && vi < ls.length && start.t >= START.lineAt + vi * START.step){ start.voiced = vi + 1; const v = howtoVoice(ls[vi].text); if (v) songPlayer.shot(v.id); }
-      try { inst.startStep && inst.startStep(dt, W, H); } catch (e) { /* (a world that cannot drift just stands) */ }
+      if (show && start.t < start.times.ready) show.step(dt, W, H);
+      else try { inst.startStep && inst.startStep(dt, W, H); } catch (e) { /* (a world that cannot drift just stands) */ }
     } else if (roundEnd && roundEnd.holding){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
     } else {
     inst.step(dt, W, H);
-    for (const i of joined){ const p = pose.players[i]; if (p && p.present) track(moves, i, p.clm || p.lm); }
     if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's "Last round" line in Settings) */
     roundLeft -= dt; played += dt;
     songPlayer.follow(played);
@@ -1028,23 +1024,21 @@ function frame(now){
     }
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
-  if (start && start.done) start = null;
+  if (start && start.done) start = show = null;
   pauseVeil = mode === 'play' && (paused || stillUp) ? Math.min(1, pauseVeil + dt / OVERLAY_S) : Math.max(0, pauseVeil - dt / OVERLAY_S);
-  const startEnvNow = mode === 'play' && inst && start ? startEnv() : null;
+  const starting = mode === 'play' && inst && start;
   if (hold){ /* (the stage is as it was) */ }
-  else if (startEnvNow && (start.veil > 0.002 || start.coverAlpha > 0)){
-    /* the world behind How to play and Ready, Set, GO! (0194): the game's own world, drawn live, blurred under a light wash; the Orlis backdrop (the loading screen) fades into it early,
-       so How to play happens over the game, and on GO only the blur clears: the picture stays the same (0117's "nothing flips" holds: it is the game itself, never its cover) */
-    const bg = start.cover && inst.startOnBackdrop ? null : startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2), start.went ? 0 : 0.1);     /* (redrawn 10 times a second until GO, every frame as it clears; a game whose world is not ready to show before GO keeps the plain backdrop until then: startOnBackdrop) */
-    if (!bg && !start.cover){ c.fillStyle = '#0d0b1a'; c.fillRect(0, 0, W, H); }
-    else if (!bg && start.coverHold < 1) inst.draw(c, W, H);      /* (no world to blur: on GO the plain backdrop fades straight into the live game, as 0117 had it) */
-    drawStartWorld(c, W, H, start, { backdrop: bg, light: true, sway: inst.startStep && !inst.stillAtStart ? 0.3 : 1, kids: startEnvNow.kids });
-    if (launch.el) launch.drop();                      /* (the page's copy of the backdrop goes: this frame has it) */
+  else if (starting && show && !start.went && show.draw(c, W, H, startEnv())){
+    if (launch.el) launch.release(true);               /* (the page's copy goes: this frame has it) */
+  }
+  else if (starting && start.veil > 0.002){
+    /* Play again, and after the song picker: Ready, Set, GO! over the round's own world, blurred under a light wash; on GO only the blur clears (redrawn 10 times a second until then) */
+    drawStartWorld(c, W, H, start.veil, { backdrop: startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2), start.went ? 0 : 0.1), light: true });
   }
   else if (mode === 'play' && inst && pauseVeil > 0.002){
     /* under the pause card and "Still there?" the game is blurred and veiled, as behind How to play and the results (0102); the blur eases in and out with the card (0.2 s, transition.js), never in one frame */
     const bg = startBackdrop(W, H, (cc, w2, h2) => inst.draw(cc, w2, h2));
-    drawStartWorld(c, W, H, { t: 0, veil: pauseVeil, cover: null, how: false, away: 1 }, { backdrop: bg, sway: 0 });
+    drawStartWorld(c, W, H, pauseVeil, { backdrop: bg });
   }
   else if ((mode === 'play' || mode === 'outro' || mode === 'results' && !(scene && scene.stage)) && inst) inst.draw(c, W, H);      /* (under the results stage the game is its blurred backdrop: the stage draws it) */
   if (mode === 'play' && inst && !paused && (!start || start.done)) drawMoveCard(c, W, H, dt);      /* (not under the pause card, nor until GO! has lifted: Ready, Set, GO stand alone, 0096; then the card, 0109) */
@@ -1062,7 +1056,7 @@ function frame(now){
   cursor.update(dt, document.getElementById('ui'));
   remote.sync();
   drawHUD(dt);
-  if (startEnvNow && start && !paused) drawStartOver(c, W, H, start, startEnvNow);      /* (the name, the card, the line, the avatars, Ready, Set, GO! - over the HUD) */
+  if (starting && start && !paused) drawStartOver(c, W, H, start);      /* (Ready, Set, GO!, over the HUD) */
   const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
   ovDirty = cursor.rings.length > 0;
   over.hidden = ovStill;      /* (a blank sheet over the whole screen still costs the graphics chip) */

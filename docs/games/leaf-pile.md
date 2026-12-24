@@ -2,6 +2,8 @@
 
 Status: built (2026-12-02), to this brief: `app/src/games/leaf-pile/game.js` (90 s), the look stills `docs/leaf-pile/mock/` (the mock-up) and `docs/leaf-pile/game/` (the game, with `rig.md`: leaves per player). Cubo's countdown (0085) plays over the song; which recording (Cubo alone or with the kids) is one constant in `app/src/audio/cues.js`.
 
+**Taller (owner, 2026-12-23):** three times the leaves fall, the pile grows to about ten times its old tallest (`TALLEST`, `GROW`), and the camera pulls back as it does (`zoomFor`); at JUMP IN! it rushes back in.
+
 1. **Name and pitch.** Leaf Pile. Sweep the autumn leaves into one big pile, then everyone JUMPS IN.
 2. **Game type.** Sweep and collect, ending on a jump. **Kit:** 2D (0076).
 3. **Players.** 1-4 on camera, one shared pile.

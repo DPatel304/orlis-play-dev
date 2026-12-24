@@ -23,6 +23,8 @@ const builtIn = {
 
 export default {
   server: { host: true, port: 5173 },
+  /* (development: the libraries are found from the app's own page at start. Found later, when a game first loads one, vite reloads every open page) */
+  optimizeDeps: { entries: ['index.html'] },
   build: { target: 'es2020' },
   plugins: [kitLibrary, builtIn]
 };

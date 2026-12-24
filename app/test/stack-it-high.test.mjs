@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import stackItHigh, { ROUND, GRAB_SECS, capFor, drawBlock, CHEERS, VIEW_TOP } from '../src/games/stack-it-high/game.js';
-import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, FADE_SECS, CEILING, PAD, TIP_SECS } from '../src/games/stack-it-high/blocks.js';
+import stackItHigh, { ROUND, GRAB_SECS, STARTERS, drawBlock, CHEERS, VIEW_TOP } from '../src/games/stack-it-high/game.js';
+import { SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, TIP_SECS } from '../src/games/stack-it-high/blocks.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { POSE_NAMES } from '../src/games/figure.js';
+import { CubeKid } from '../kit/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, A = W / H;
 /* n players, standing at x = 0.25 and 0.75 (or in the middle when alone), hands out of the way down at their sides */
@@ -20,8 +21,8 @@ function players(n){
 function hands(i, lX, lY, rX, rY){ const p = pose.players[i]; Object.assign(p.hands.left, { x: lX / A, y: lY }); Object.assign(p.hands.right, { x: rX / A, y: rY }); }
 const away = (i) => hands(i, 0.1, 0.97, A - 0.1, 0.97);
 const run = (g, secs) => { for (let t = 0; t < secs; t += DT) g.step(DT, W, H); };
-/* a quiet game: nothing falls from the sky unless a test asks */
-function start(n = 1){ players(n); const g = stackItHigh.create(n); g.spawnT = 1e9; run(g, 0.2); return g; }
+/* a quiet game on empty grass: nothing falls from the sky unless a test asks */
+function start(n = 1){ players(n); const g = stackItHigh.create(n); g.spawnT = 1e9; g.blocks.length = 0; run(g, 0.2); return g; }
 /* a block already standing where it would come to rest at X */
 function stand(g, kind, X){
   const b = g.yard.add(kind, X, 0), l = g.yard.land(b, X);
@@ -233,31 +234,28 @@ test('a block on the dome balances only near its top and rolls off otherwise', (
   assert.equal(off.state, 'rest'); assert.ok(dome.state === 'rest');
 });
 
-test('blocks that nobody uses fade away when there are too many; ones that hold something up, or are held, never do', () => {
-  const g = start(1), y = g.yard, cap = capFor(1);
-  assert.ok(cap >= 8 && cap <= 16, 'a sensible cap');
-  /* a building of three, and the ground full of loose blocks */
-  const base = stand(g, 'cube', 0.3); const mid = stand(g, 'cube', 0.3); const top = stand(g, 'cube', 0.3);
-  top.used = mid.used = base.used = true;
-  let X = 0.8; const loose = [];
-  while (y.count() < cap){ const k = stand(g, 'pillar', X); k.used = false; loose.push(k); X += 0.15; }
-  assert.equal(y.count(), cap);
-  /* player 1 is carrying one of the loose blocks */
-  const held = loose[0]; grip(g, 0, held); run(g, 0.5);
-  assert.equal(held.held, 0);
-  g.spawnT = 0; g.blocks.forEach(b => { b.age += 100; });
-  run(g, 0.2);
-  const fading = y.blocks.filter(b => b.fade);
-  assert.equal(fading.length, 1, 'one old loose block starts to fade to make room');
-  assert.ok(fading[0] !== held && ![base, mid, top].includes(fading[0]), 'never the one in a hand, or the building');
-  assert.ok(fading[0] === loose[1] || loose.includes(fading[0]), 'an unused loose one');
-  /* it is not a thing to stand on while it fades, and it is gone after FADE_SECS */
-  run(g, FADE_SECS + 0.5);
-  assert.ok(!y.blocks.includes(fading[0]), 'gone');
-  /* over a long time, nothing keeps the count over the cap, and the building stays */
-  for (let t = 0; t < 120; t += DT){ g.step(DT, W, H); assert.ok(y.count() <= cap, `${y.count()} blocks`); }
-  assert.ok(y.blocks.includes(base) && y.blocks.includes(mid) && y.blocks.includes(top), 'the building is still there');
-  assert.ok(y.blocks.includes(held), 'and the held block');
+test('the round starts with three blocks on the grass, each free to lift, and nothing scored', () => {
+  players(1); const g = stackItHigh.create(1);
+  assert.equal(STARTERS.length, 3); assert.equal(g.blocks.length, 3);
+  for (const b of g.blocks){ assert.equal(b.state, 'rest'); assert.ok(Math.abs(b.Y + b.h / 2 - GROUND) < 1e-9); assert.ok(g.yard.liftable(b)); }
+  run(g, 5); assert.equal(g.peak, 0); assert.equal(g.yard.tip, null);
+});
+
+/* (dice of its own, the same every run: how many blocks find room on the grass is luck, four to seven, and about one run in thirty stopped at four) */
+test('no block ever disappears, however long the round and however many there are', () => {
+  const dice = Math.random;
+  try {
+    for (const seed of [1, 2, 3]){
+      Math.random = CubeKid.seededRandom(seed * 7919);
+      const g = start(4), ever = new Set();
+      g.spawnT = 0;
+      for (let t = 0; t < 240; t += DT){
+        g.step(DT, W, H);
+        for (const b of g.blocks){ b.used = true; ever.add(b); }      /* (somebody is playing with them, so more keep coming) */
+      }
+      assert.ok(ever.size >= 5, `blocks came: ${ever.size}`); assert.equal(g.blocks.length, ever.size, 'and all of them are still there');
+    }
+  } finally { Math.random = dice; }
 });
 
 test('new blocks come down slowly from the top, one at a time, never too many, and low enough for a child to reach', () => {
@@ -265,18 +263,16 @@ test('new blocks come down slowly from the top, one at a time, never too many, a
   const lo = pose.players[0]; lo.centre = { x: 0.5, y: 0.8 }; lo.scale = 0.2;         /* a smaller body, low in the picture */
   const g = stackItHigh.create(1);
   run(g, 0.5);
-  let most = 0, seen = new Set(), fell = null, soft = true;
+  const seen = new Set(g.blocks); let soft = true;
   for (let t = 0; t < 120; t += DT){
     g.step(DT, W, H);
-    if (Math.round(t / DT) % 150 === 0) for (const b of g.blocks) b.used = true;      /* (somebody is playing with them) */
-    most = Math.max(most, g.yard.count());
+    if (Math.round(t / DT) % 150 === 0) g.yard.blocks = g.blocks.filter(b => b.state !== 'rest');      /* (somebody takes them up to build with) */
     for (const b of g.blocks){
       if (!seen.has(b)){ seen.add(b); assert.ok(b.Y < 0, 'starts above the picture'); }
       if (b.sky && b.state === 'fall') soft = soft && b.vy <= 0.5 + 1e-9;
     }
   }
-  assert.ok(seen.size >= 5, `blocks arrive: ${seen.size}`);
-  assert.ok(most <= capFor(1), `never over the cap: ${most}`);
+  assert.ok(seen.size >= 10, `blocks arrive: ${seen.size}`);
   assert.ok(soft, 'slow');
   const kinds = new Set([...seen].map(b => b.kind)); assert.ok(kinds.size >= 4, `several shapes: ${[...kinds]}`);
   /* the ones that landed on the ground can be reached: their tops are below the player's reach line */
@@ -302,7 +298,7 @@ test('tilting the hands turns a plain block a quarter turn (a plank stands up); 
   hands(0, 1.1, 0.5, 1.3, 0.3); run(g, 0.7);
   assert.equal(p.q, 0); assert.equal(p.w, w);
   away(0); run(g, 1.5);
-  const r = stand(g, 'roof', 2.5);
+  const r = stand(g, 'roof', 0.4);
   grip(g, 0, r, 0.15); run(g, 0.5); assert.equal(r.held, 0);
   hands(0, r.X - 0.15, r.Y - 0.12, r.X + 0.15, r.Y + 0.12); run(g, 1);
   assert.equal(r.q, 0);
@@ -310,7 +306,7 @@ test('tilting the hands turns a plain block a quarter turn (a plank stands up); 
 
 test('with a mouse, a click picks up the block under it and the next click puts it down', () => {
   players(1); pose.mouse.active = true; pose.mouse.x = 0.1; pose.mouse.y = 0.5;
-  const g = stackItHigh.create(1); g.spawnT = 1e9; run(g, 0.2);
+  const g = stackItHigh.create(1); g.spawnT = 1e9; g.blocks.length = 0; run(g, 0.2);
   const b = stand(g, 'cube', 1.0);
   pose.mouse.x = b.X / A; pose.mouse.y = b.Y;
   run(g, 1);
@@ -382,7 +378,7 @@ test('a block let go while the player is gone from the picture still lands; noth
 
 /* ---------- the ceiling: nothing stands (or is carried) higher than CEILING, so the clock and the words stay clear ---------- */
 const topOf = (b) => b.Y - b.h / 2;
-const standing = (g) => g.yard.blocks.filter(b => b.state === 'rest' && !b.fade);
+const standing = (g) => g.yard.blocks.filter(b => b.state === 'rest');
 
 test('a block carried up high is held at the ceiling, not in the clock; let go there it does not stay up', () => {
   const g = start(1);
@@ -395,15 +391,14 @@ test('a block carried up high is held at the ceiling, not in the clock; let go t
   assert.ok(topOf(b) >= CEILING - 1e-9 && Math.abs(b.Y + b.h / 2 - GROUND) < 1e-6, 'it came back down to the ground');
 });
 
-test('a block let go over a tall building tips off instead of standing above the ceiling', () => {
+test('a block let go over a tall building stands on it, and the view climbs to keep it below the clock', () => {
   const g = start(1), y = g.yard;
   for (let k = 0; k < 4; k++) stand(g, 'cube', 0.4);
   for (const kind of ['plank', 'arch', 'roof']){
     const b = y.add(kind, 0.4, 0.1); b.used = true; y.lift(b, 0);
     g.hold[0] = { id: b.id, tilt: 0, tiltT: 0, armed: true, dropT: 0, pressT: 0, mouse: false, vx: 0, vy: 0 };
     hands(0, 0.4 - b.w / 2, 0.02, 0.4 + b.w / 2, 0.02); run(g, 1);
-    assert.ok(topOf(b) >= CEILING - 1e-9, `${kind} held below the ceiling`);
-    away(0); run(g, 14);
+    away(0); run(g, 8);
     for (const k of standing(g)) assert.ok(topOf(k) + g.yard.up >= CEILING - 1e-6, `${kind}: a resting ${k.kind} has its top at ${topOf(k).toFixed(3)}, above the ceiling ${CEILING}`);
   }
 });
@@ -447,18 +442,40 @@ const CTX = () => new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measure
 /* let a block fall on the tower, dx from its middle */
 const drop = (g, kind, dx = 0, secs = 1.5) => { const b = g.yard.add(kind, A / 2 + dx, g.yard.top() - 0.3); b.used = true; run(g, secs); return b; };
 
-test('3, 5, 7 and 10 blocks tall each get one cheer; only the tower in the middle counts', () => {
+test('3, 5, 7 and 10 blocks tall each get one cheer; a tower counts wherever it stands, and one block alone is no tower', () => {
   assert.deepEqual(CHEERS, [3, 5, 7, 10]);
-  const h = start(1), said = []; h.moment.say = (text) => said.push(text);
-  for (let n = 0; n < 4; n++) stand(h, 'cube', 0.3);
-  assert.equal(h.yard.tallest(), 0, 'a pile at the side is not the tower');
-  for (let n = 0; n < 4; n++) drop(h, 'cube');
-  assert.equal(h.peak, 4); assert.deepEqual(said, ['3 blocks tall!']);
-  drop(h, 'cube'); assert.deepEqual(said, ['3 blocks tall!', '5 blocks tall!']);
-  h.draw(CTX(), W, H);
+  for (const X of [0.3, A / 2, A - 0.3]){
+    const h = start(1), said = []; h.moment.say = (text) => said.push(text);
+    const put = () => { h.yard.add('cube', X, h.yard.top() - 0.3); run(h, 1.5); };
+    put(); assert.equal(h.yard.tallest(), 0); assert.equal(h.peak, 0);
+    for (let n = 0; n < 3; n++) put();
+    assert.equal(h.peak, 4); assert.deepEqual(said, ['3 blocks tall!']);
+    put(); assert.deepEqual(said, ['3 blocks tall!', '5 blocks tall!']);
+    h.draw(CTX(), W, H);
+  }
 });
 
-test('the view climbs with the tower, the blocks stay the same size, and the spare ones ride up at the sides', () => {
+test('two towers at once: the tallest is the number, and a second one begun up on the clouds stays where it was built', () => {
+  const g = start(1);
+  for (let n = 0; n < 5; n++) stand(g, 'cube', 0.4);
+  run(g, 4); assert.ok(g.yard.up > 0.3);
+  const base = stand(g, 'cube', 1.4); assert.ok(Math.abs(base.Y + base.h / 2 - g.yard.floor) < 1e-9, 'on the clouds');
+  stand(g, 'cube', 1.4); const Y = base.Y;
+  stand(g, 'cube', 0.4); stand(g, 'cube', 0.4); run(g, 4);
+  assert.equal(base.Y, Y); assert.equal(g.yard.tallest(), 7);
+  g.draw(CTX(), W, H);
+});
+
+test('a loose block under an overhang drifts out beside the tower as it rides up, not through it', () => {
+  const g = start(1);
+  stand(g, 'cube', 1.0); stand(g, 'plank', 1.0);
+  const b = g.yard.add('cube', 1.19, GROUND - SHAPES.cube.h / 2); Object.assign(b, { state: 'rest', lo: 1.11, hi: 1.27 });
+  for (let n = 0; n < 5; n++) stand(g, 'cube', 1.0);
+  run(g, 6);
+  assert.ok(g.yard._room(b, b.X), 'clear of everything'); assert.ok(Math.abs(b.Y + b.h / 2 - g.yard.floor) < 0.005, 'and on the clouds');
+});
+
+test('the view climbs with the tower, the blocks stay the same size, and the loose ones ride up with it', () => {
   const g = start(1), spare = stand(g, 'cube', 0.3);
   for (let n = 0; n < 6; n++) drop(g, 'cube', 0, 2);
   assert.ok(Math.abs(g._screen(0, g.yard.top())[1] - VIEW_TOP) < 0.03, 'its top stays in reach');
@@ -495,7 +512,13 @@ test('a block on the other side saves a leaning tower', () => {
   run(g, 5); assert.ok(!g.blocks.some(b => b.state === 'tumble')); assert.equal(g.yard.tallest(), 4);
 });
 
-test('new blocks come down at the sides, never on the tower', () => {
+test('new blocks come down on clear ground, never on anything built', () => {
   const g = start(2);
-  for (let i = 0; i < 200; i++){ g.spawnT = 0; g.step(DT, W, H); for (const b of g.blocks) assert.ok(Math.abs(b.X - A / 2) >= PAD, b.kind + ' at ' + b.X); g.yard.blocks.length = 0; }
+  for (let n = 0; n < 3; n++) stand(g, 'plank', A / 2);
+  const built = g.blocks.slice();
+  for (let i = 0; i < 200; i++){
+    g.spawnT = 0; g.step(DT, W, H);
+    for (const b of g.blocks) if (!built.includes(b)) assert.ok(Math.abs(b.X - A / 2) >= (b.w + SHAPES.plank.w) / 2 - 0.02, b.kind + ' at ' + b.X);
+    g.yard.blocks = built.slice();
+  }
 });

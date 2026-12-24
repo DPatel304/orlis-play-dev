@@ -247,6 +247,12 @@ test('the sounds: a whoosh, a drumroll through the count (faster with two left),
   assert.ok(team.includes('cheer') && !team.includes('winnerFanfare') && !team.includes('crownLand'));
   const solo = run(planFrom({ kids: [kid(0, 'A', 12)], total: 12 })).map(l => l[0]);
   assert.ok(solo.includes('cheer') && !solo.includes('winnerFanfare'));
+  /* nothing to count (a team or a child on 0, a story): no counting sound, and no wait for it (the owner, 2026-12-23) */
+  for (const none of [planFrom({ kids: three.map(k => ({ ...k, value: null })), total: 0, team: true }), planFrom({ kids: [kid(0, 'A', 0)] }), planFrom({ kids: three, total: 5, story: true })]){
+    const heard = run(none).map(l => l[0]);
+    assert.ok(!heard.includes('drumHit') && !heard.includes('countDing') && heard.includes('cheer'), heard.join());
+    assert.ok(timesOf(none).lettering < 2.5, 'the words come at once');
+  }
   /* every sound it asks for exists in the synthesiser, with no file and no dependency */
   const snd = read('audio/sound.js');
   for (const f of ['drumHit', 'countDing', 'cymbal', 'crownLand', 'winnerFanfare', 'cheer']) assert.ok(new RegExp(`\\b${f}\\(`).test(snd), f + ' is synthesised in sound.js');
@@ -375,17 +381,17 @@ test('the stage\'s numbers are named constants in one module, readable across a 
   assert.equal(SIZE.nameSize, undefined, 'no name size: the stands carry no names');
 });
 
-test('0195: under each number, what it counts once the number has stopped; every child\'s award on the floor in front of them after the lettering; a light wash, not the old dusk veil', () => {
+test('0195: under each number, what it counts once the number has stopped; no awards (0229); a light wash, not the old dusk veil', () => {
   const plan = planFrom({ kids: three, total: 1055, winner: 1 });
-  plan.unitOf = (v) => v === 1 ? 'point' : 'points'; plan.awards = { [three[0].seat]: 'Super mover', [three[2].seat]: 'Big jumper' };
+  plan.unitOf = (v) => v === 1 ? 'point' : 'points';
   const texts = (t) => { const log = []; const st = new ResultsStage(plan); st.t = t; draw(fakeCanvas(log), 1920, 1080, st, {}); return log.filter(([k]) => k === 'fillText').map(([, a]) => a[0]); };
   const end = texts(timesOf(plan).reveal + 3);
   assert.equal(end.filter(s => s === 'points').length, 3, 'each stand says what its number counts');
-  assert.ok(end.includes('Super mover') && end.includes('Big jumper'), 'the awards'); assert.equal(end.filter(s => /mover|jumper|reach|feet/.test(s)).length, 2, 'only children who have one');
   const early = texts(timesOf(plan).countStart + 0.5);
-  assert.ok(!early.includes('points') && !early.includes('Super mover'), 'not while counting, nor before the reveal');
+  assert.ok(!early.includes('points'), 'not while counting');
   const src = read('games/results-stage.js');
   assert.match(src, /palAlpha\('earth\.snow', 0\.28 \* veil\)/); assert.ok(!/palAlpha\('shade\.ink', 0\.34 \* veil\)/.test(src), 'no dusk veil');
+  assert.ok(!/award/i.test(src), 'no awards');
 });
 
 test('0195: Play again by gesture, never by itself: everyone seen holds both hands above their head for HANDS_UP seconds; the stage has only Play again, Home and (for a made game) Change it (0202)', async () => {

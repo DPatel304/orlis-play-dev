@@ -326,6 +326,8 @@ class KeepItUp {
     this.avatars.targets(this.balls.filter(b => !b.fade).map(b => ({ x: b.x, y: b.y, r: b.r })));
     this.avatars.step(dt, this.players);
   }
+  /* "Finished!": nothing scores now, but the world stays alive */
+  holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
 
   /* how fast a ball goes up from the ground: to where the shortest player here can meet it (never feeble) */
   _bounce(b, apex){

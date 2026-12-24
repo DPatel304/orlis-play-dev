@@ -39,7 +39,7 @@ The brief below is as it was shown with the mock-ups. Where it talks about a 90 
 **Where the idea came from (0116):** escape-room games, where you solve one room to open the next. What makes ours different: no reading, no clues to work out and no getting stuck. Every "puzzle" is a body move the children already know, hints arrive by themselves, and every door always opens on time. The name, Zib, the ship and all the art are new.
 
 ## 2. Game type and kit
-A fixed-stage **2D kit** game (0074, 0076) with shared team progress, built as its own game file like Move Train and Strike a Pose (it is closest to **Catch/Pop**: things to reach and touch). No new game type, no new detector: it uses the existing reach (hand touch), jump and lean detectors and move cards.
+A fixed-stage **2D kit** game (0074, 0076) with shared team progress, built as its own game file like Choo Choo Crew and Strike a Pose (it is closest to **Catch/Pop**: things to reach and touch). No new game type, no new detector: it uses the existing reach (hand touch), jump and lean detectors and move cards.
 
 New art: Zib, the ship (outside), the ship's inside (one room drawn three ways), plugs and wires, pumps and the tank, the antenna and the big screen. Reused: Cubo avatars, hand orbs (since 2026-12-09: the children's own characters with small mitts), lettering, confetti and sparkles, the palette.
 

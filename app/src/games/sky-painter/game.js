@@ -11,16 +11,14 @@
    twice in a row. Each has THREE LAYERS (0093), stacked: the top one opaque, the next noticeably see-through (LAYER_ALPHA), the last the most, so the picture
    shows faintly through them and kids see their progress; a spot has to be worn through all three to show the picture. Each layer looks and sounds different as it goes. When
    a layer is mostly worn away (LAYER_CLEAR of the paper) the rest of it melts away with a soft whoosh and a sparkle burst (no words: a hint-level beat, 0092). THE PICTURES (sky-pictures.js): twenty, in a shuffled order with no
-   repeats in a round; each has its own little coming-alive animation and sound. Nothing says what a picture is (no outline, no hint) until it is uncovered...
-   except "What is it?": when a picture is about half uncovered a big bubble pops up for a few seconds while everyone keeps scrubbing (nothing pauses).
+   repeats in a round; each has its own little coming-alive animation and sound. Nothing says what a picture is (no outline, no hint) until it is uncovered.
 
    ONE TEAM NUMBER (owner, 2026-12-02): pictures uncovered, in the shell's badge. No per-player numbers on screen; what each hand wore away is kept inside
    (`score`, `mine`) for the tests and never shown. Nothing ever takes a point away. First person: the players are their hands, and every hand is a brush.
 
    THE WORK IS FITTED TO THE PEOPLE. How many passes it takes to get through a cover scales with the number of players (a family of two or three uncovers about 2
    pictures in a round, a child alone 1-2: tuned with the playtest rig, docs/sky-painter/game/rig.md), and the PICTURE
-   is fitted to the shortest player's reach (it is placed and scaled to sit where they can reach). The COVER goes edge to edge, every layer, and the move card is drawn
-   on top of it by the shell (no gap for it); only the paper the players can reach is counted (the cover above the shortest player's reach, `out`, is not needed:
+   is fitted to the shortest player's reach (it is placed and scaled to sit where they can reach). The COVER goes edge to edge, every layer; only the paper the players can reach is counted (the cover above the shortest player's reach, `out`, is not needed:
    it thins by itself, see _thin, and clears with the rest when the picture is done).
    A picture that stalls for STALL seconds, after a real start, is helped along - the wearing spreads like watercolour from what's clear.
 
@@ -33,7 +31,7 @@
 import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Avatars, L, createFx, MomentSlot, drawTheme, themeOn } from '../../../kit/index.js';
 import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './covers.js';
 import { PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './pictures.js';
-import { whatIsIt, gallery, galleryMetrics, doubleGlow } from './fx.js';
+import { gallery, galleryMetrics, doubleGlow } from './fx.js';
 
 /* (the menu's cover and the asset library draw the first three from here) */
 export { whale, hotAir, butterfly };
@@ -59,10 +57,8 @@ const AREA0 = 1.6, AREA1 = 1.2;
    scrubbing for this when it moved at least PAIR_MIN (screen heights) this frame (camera noise on a resting hand is not scrubbing). */
 export const AROUND = 0.12, MARGIN = 1.15;
 export const PAIR = 1.5, PAIR_R = 0.15, PAIR_MIN = 0.006;
-/* "What is it?": when this share of the paper is clear (half of DONE, about) the bubble pops up for GUESS_SECS */
 /* how far the unreachable top of the cover thins by itself (the share of its top layer) as the picture is uncovered */
 export const THIN = 0.8;
-export const GUESS = 0.4, GUESS_SECS = 3;
 /* if nobody has worn anything through anywhere new for STALL seconds (a layer worn through, FRESH of them, is what counts), the wearing spreads from
    what's clear by itself, like watercolour, but slowly (SPREAD passes a second) - so a child alone, or one who stays in one spot, still sees the
    picture through, after a real effort */
@@ -100,12 +96,12 @@ export default {
    THE PACING TIMELINE (0070, 0079). Sky Painter has no fixed schedule of pictures (a picture comes in the moment the last is uncovered), so the checker is
    given the NOMINAL round: a team that does ~2 pictures at ~36 s each (0093: three layers a picture). Scrubbing is the main move and is asked all the time; an "ask" every 4 s is
    the next thing to scrub, cued 2 s ahead (the layer in front wears thin). A surprise lands about every 10 s: a layer breaks away (10 and 22 s into each picture: a soft
-   whoosh and a sparkle burst), "What is it?" at about half uncovered (28 s), a reveal as the picture comes alive (36 s); the celebration is the finale from 82 s (the sweep, the
+   whoosh and a sparkle burst), a reveal as the picture comes alive (36 s); the celebration is the finale from 82 s (the sweep, the
    gift, the gallery; nobody has to scrub in it). The zones are three stretches of 25 s and the finale zone (the last 15 s: the last picture's push, then the celebration).
    ---------------------------------------------------------------------------------------------------------------------------------------- */
 export const SCHEDULE = [
-  { at: 10, kind: 'layer-gone' }, { at: 22, kind: 'layer-gone' }, { at: 28, kind: 'what-is-it' }, { at: 36, kind: 'reveal' },
-  { at: 46, kind: 'layer-gone' }, { at: 58, kind: 'layer-gone' }, { at: 64, kind: 'what-is-it' }, { at: 72, kind: 'reveal' }
+  { at: 10, kind: 'layer-gone' }, { at: 22, kind: 'layer-gone' }, { at: 36, kind: 'reveal' },
+  { at: 46, kind: 'layer-gone' }, { at: 58, kind: 'layer-gone' }, { at: 72, kind: 'reveal' }
 ];
 export const ZONES = [
   { id: 'first-pictures', t0: 0, t1: 25, kind: 'zone', energy: 'warm' },
@@ -222,7 +218,6 @@ class SkyPainter {
     this.crossed = 0; this.crunchT = 0.25; this.crossLayer = 0;
     this.gone = [-1, -1, -1];                          /* for each layer: seconds since the rest of it melted away (-1: still on; 0093) */
     this.wcl = [0, 0];                                 /* the paper (by what it counts for) worn through layer 1, and through layer 2 */
-    this.guess = null; this.guessed = false;           /* the "What is it?" bubble: { t } while it is up */
     this.roll = this.pics > 1 ? 0 : ROLL;              /* the cover rolling in (the first one is there already) */
     this.cvFresh = true;                              /* (the canvases make this picture's covers) */
     this.dirty = new Set(); this.frames = 0;
@@ -258,7 +253,6 @@ class SkyPainter {
     const [gx, gy] = GRID, row = Math.round(want * gy), top = row / gy;
     const key = W + 'x' + H, f = this.fit;
     if (f && f.key === key && (this.age > REFIT || Math.abs(row - f.row) < 2 || this.age - f.at < 1)) return;
-    /* (the move card draws on top of the cover and leaves no gap in it) */
     const away = (c) => (((c / gx) | 0) + 0.5) / gy < top;
     let live = 0; for (let c = 0; c < this.out.length; c++) if (!away(c)) live++;
     this._thicken(live / this.out.length);
@@ -316,11 +310,8 @@ class SkyPainter {
       if (this.still > STALL && this.covered >= STARTED) this._spread(dt);
       this._thin();
       this._layers(W, H);
-      /* about half uncovered: "What is it?" */
-      if (!this.guessed && this.covered >= GUESS){ this.guessed = true; this.guess = { t: 0 }; sfx.pop?.(0.6, 0); sfx.rise?.(0.5); }
       if (this.covered >= DONE) this._uncovered(W, H);
     }
-    if (this.guess){ this.guess.t += dt; if (this.guess.t > GUESS_SECS || this.alive) this.guess = null; }
     for (let j = 0; j < 3; j++) if (this.gone[j] >= 0) this.gone[j] += dt;
     for (const b of this.bits) stepBit(b, dt);
     this.bits = this.bits.filter(b => b.age < b.life);
@@ -328,6 +319,8 @@ class SkyPainter {
     this.fx.step(dt);
     this.avatars.step(dt, this.players);
   }
+  /* "Finished!": nothing scores now, but the world stays alive */
+  holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
 
   _pic(){ return PIC_IDS[this.which]; }
   /* the sparkles, confetti and "+1"s are sized from the screen's height: made again if it changes */
@@ -504,7 +497,6 @@ class SkyPainter {
     const f = this.fit || { x: W * 0.5, y: H * 0.5 };
     this.j.score(f.x, f.y - H * 0.06, 1, { level: 2 });      /* (the shared score pop-up: the team's picture, so no player's colour: 0092) */
     this.fx.sparkle(f.x - W * 0.08, f.y - H * 0.05, 'touch.sunflower', 14); this.fx.sparkle(f.x + W * 0.1, f.y, 'earth.snow', 12);
-    this.guess = null;
   }
 
   /* ---------- the finale ---------- */
@@ -513,7 +505,6 @@ class SkyPainter {
     this.fin = { t: 0, gift: half ? this._pic() : null, giftSound: false, confetti: 0, sweepFx: 0, gal: false,
       /* when the gallery comes up: after the gift has had its moment, or (a picture is just coming alive) after that has */
       galleryAt: half ? GIFT : this.alive ? Math.max(GALLERY_NO_GIFT, ALIVE - this.alive + 0.4) : GALLERY_NO_GIFT };
-    this.guess = null;
     if (!this.alive) sfx.whoosh?.();
     this.moment.say('Everything clears!', { warn: !!this.alive });          /* (a big moment, 0092; the sweep's whoosh comes with it unless a picture is coming alive) */
   }
@@ -641,13 +632,6 @@ class SkyPainter {
       this.fx.draw(c);
     }
     c.globalAlpha = 1;
-    /* "What is it?": a big bubble that pops up and settles, with its tail to the picture */
-    if (this.guess && !this.alive){
-      const g = this.guess, pop = Math.min(1, g.t / 0.4), out = Math.min(1, (GUESS_SECS - g.t) / 0.35);
-      c.save(); c.globalAlpha = Math.max(0, out);
-      whatIsIt(c, W * 0.2, H * 0.3, W * 0.3, H * 0.19, fit.x - W * 0.12, fit.y, { pop, t: g.t });
-      c.restore();
-    }
     this.j.draw(c, H);
     this.avatars.drawMitts(c, W, H, this.players);
   }
@@ -699,8 +683,9 @@ class SkyPainter {
     return { icon, text, t: this.t - this.sayAt };
   }
 
-  /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
-  card(){ return this.t < 8 ? 'scrub' : null; }
+  /* no move card in play (0227): Cubo shows the scrubbing on How to play, with the first cover's words */
+  card(){ return null; }
+  howTo(){ return { move: 'scrub' }; }
   /* no goal bar (a picture is a surprise: nothing says how far there is to go); the badge is the team's number: the pictures uncovered so far.
      It sits top right, under the clock: bottom right, it was drawn over the Cubo of a child standing at that side (the playtest of 2026-12-13, four players). */
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'faces', words: this._words(), top: { badges: [{ icon: 'star', value: this.done }] }, moment: this.moment.spec }; }

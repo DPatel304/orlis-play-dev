@@ -37,7 +37,7 @@ test('the starter games are built in everywhere (playable before the owner lets 
   assert.ok(idx.includes('.filter(g => !(inApp && FROM_STORE.has(g.id)))'));
 });
 
-/* In the Windows app a Store game is in no built-in list, LABS included (Move Train was left in LABS on build 456, so the app
+/* In the Windows app a Store game is in no built-in list, LABS included (Choo Choo Crew was left in LABS on build 456, so the app
    never needed the Store's copy). Loaded here as the app would be, with the Tauri bridge present. */
 test('in the Windows app, a Store game is in neither built-in list (Home or LABS), and the library does not count it as built in', async () => {
   const before = globalThis.window;

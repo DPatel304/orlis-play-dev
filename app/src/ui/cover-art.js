@@ -125,7 +125,7 @@ export const ART = {
   },
   /* Toy Works (strike-a-pose): a finished toy robot in the hole of a big tester, its lights green, another tester coming down the belt behind */
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
-  /* Mirror Me: Cubo's cut-out on the podium between two fairground mirrors, a pink and a green kid copying his pose, their outlines glowing gold */
+  /* Dance Like Cubo: Cubo's cut-out on the light-up floor before the wall of lights, a pink and a green kid copying his pose, their outlines glowing gold */
   'mirror-me': (c, W, H) => mirrorMeArt(c, W, H),
   /* Lost Alien Ship: the ship come down crooked in a back garden at dusk, Zib waving, a loose plug glowing (the game's own pieces) */
   'lost-alien-ship': (c, W, H) => lostAlienShipArt(c, W, H),
@@ -196,23 +196,23 @@ export const ART = {
     const [fx, fy] = gbFly(W, H, 0.4325, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
     gbPad(c, ...at(0.4325, 0.21), R); gbBurst(c, ...at(0.4325, 0.21), R, PLAYER_COLORS[0], 0.35);
   },
-  /* Paint Plane: two children flying up through the clouds, arms out like planes, their paint on its way to the Eraser King and two erasers, one already in its colours (the game's own pieces) */
+  /* Cosmic Cubo: two children flying up through space, arms out like planes, their paint on its way to the Robot King, an alien and a jellyfish (the game's own pieces) */
   'paint-plane': (c, W, H) => ppCover(c, W, H, (i) => ({ ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] })),
-  /* Move Train: the toy train in the meadow, Cubo on the cab roof showing a move, carriages with their move cards and a few stars in the players' colours (the title is the cover's) */
-  'move-train': (c, W, H) => { mtCover(c, W, H, PLAYER_COLORS); },
+  /* Choo Choo Crew: the toy train on the shore, three Cubos riding in its carriages with their arms up (the title is the cover's) */
+  'move-train': (c, W, H) => { mtCover(c, W, H); },
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
   /* Bop the Bears (id hedgehog-hollow): the autumn afternoon, a stump on the left with a bear cub leaning out, and the golden bear with its crown
-     rising from the leaf piles beside a dizzy one (the game's own pieces) */
+     behind a stump beside a dizzy one (the game's own pieces; no leaf piles: the owner, 2026-12-23) */
   'hedgehog-hollow': (c, W, H) => {
     if (!drawTheme(c, W, H, 'autumn', { t: 0 })){ c.fillStyle = color('autumn.straw'); c.fillRect(0, 0, W, H); }
-    const s = H * 0.42, cols = ['autumn.rust', 'autumn.amber', 'touch.sunflower'].map(n => color(n));
+    const s = H * 0.42;
     popBear(c, W * 0.2 + s * 0.3, H * 0.12, s * 0.8, { mood: 'giggle' });
     drawPic(c, 'stump', W * 0.04, H * 0.55, H * 0.62);
     goldGlow(c, W * 0.62, H * 0.3, s, 0.3);
     popBear(c, W * 0.36, H * 0.42, s * 0.9, { mood: 'dizzy' });
     popBear(c, W * 0.62, H * 0.3, s, { mood: 'up', gold: true });
-    for (let k = 0; k < 5; k++) drawTinted(c, 'leaf-pile', cols[k % 3], (k + 0.2) / 4.2 * W, H * 0.93, H * 0.36, { sx: 1.1 });
+    for (const [x, y, h] of [[0.36, 0.95, 0.42], [0.64, 0.92, 0.5]]) drawPic(c, 'stump', x * W, y * H, h * H, { flip: x > 0.5 });
     hhDizzy(c, W * 0.36, H * 0.42 + s * 0.9 * 0.95, s * 0.9, 0.6);
   },
   'leaf-pile': (c, W, H) => {
