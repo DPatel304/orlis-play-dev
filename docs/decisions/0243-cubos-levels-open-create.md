@@ -1,12 +1,12 @@
 # 0243: Cubo levels up as the family plays, and each level opens more of Create
-Status: Proposed (the owner agreed to the start of it on 2026-12-24, then asked for other ways to level up before anything is built); would amend 0056 and 0099 (everything in Create open at once) and 0106 (its "no weekly challenges" now allows one as a bonus); not built yet
+Status: Accepted (owner, 2026-12-24); amends 0056 and 0099 (everything in Create open at once) and 0106 (its "no weekly challenges" now allows one as a bonus); not built yet
 Date: 2026-12-24
 
 ## Context
 The owner: "it starts simple and small and the more you play Orlis, the more create options you unlock", with a very limited first game as a tutorial, and Cubo levelling up as you play and create.
 
 ## Decision
-(One of four ways put to the owner: this ladder, picking one of three presents at each level, collecting pieces from each game played, or opening tools by making games.)
+The owner picked one set ladder, the same for every family, over three others: picking one of three presents at each level, collecting pieces from each game played, and opening tools by making games.
 
 1. **One Cubo level for the whole family**, not one per child.
 2. **Playing any game and finishing a game you made both count**, win or lose. Nothing depends on skill.
@@ -28,5 +28,6 @@ The owner: "it starts simple and small and the more you play Orlis, the more cre
 8. **A grown-up can open everything at once.** Games a family has already made keep all their pieces.
 
 ## Consequences
+- A set ladder ends: new rungs are added as Create gets new pieces and tools.
 - The family's level comes from rounds the server already counts per family and game (`play_totals`), so no new facts about children are kept.
 - Levels in a game and a boss, shelved on 2026-11-24, are wanted again, as late unlocks.
