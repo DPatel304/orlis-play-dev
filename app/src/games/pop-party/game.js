@@ -21,9 +21,9 @@ export const FINALE = at(6);
 export const OPENING = 12;
 /* The song's first section (14 s; 0079 says the warm-up is about 15) is just balloons: nothing but reaching. */
 export const WARM = at(1);
-/* The owner, 2026-12-08: half as many balloons again over the whole round, for the pacing - the sky holds 1.5 times as many at every moment,
-   and refills 1.5 times as fast when they are popped. (More players get more: PER_PLAYER.) */
-export const MORE = 1.5;
+/* How many balloons, against the first version: the sky holds this many times as many at every moment, and refills that much faster when they
+   are popped. (1.5 from 2026-12-08, for the pacing; the owner, 2026-12-24: "increase number of balloons by 2x", 0247. More players get more: PER_PLAYER.) */
+export const MORE = 3;
 /* ...and the shared sky holds this much more for each player after the first, and refills that much quicker too. It was a quarter (the
    owner, 2026-12-08); the playtest of 2026-12-16 found four players' eight hands emptied that sky (players waited 9-12 s for a point, against
    about 3 s alone), so it is a half now (the owner's yes, 2026-12-16): four players get 2.5 times a child alone's. */
@@ -87,6 +87,8 @@ export const HOVER = 0.3, AWAY = 12, APPROACH = 10, STEP_X = 0.45;
 /* ...but only in the upper part of the band (0 the top, 1 the knees): lower than that is a stoop, and a short player's stooping
    would be a tall player's hovering - balloons wait where they're a reach, not where they're a bend */
 export const COMFY = 0.6;
+/* ...and never up beside the clock and the faces (screen heights from the top): a balloon that high floats on out */
+const CLOCK_Y = 0.18;
 /* ...and balloons come up to that part at speed, but slow down in good time: this far (screen heights) of ordinary speed before it */
 export const RUNWAY = 0.1;
 /* Where new balloons come up: this share of them next to a player (the rest anywhere), within this far of them (screen widths) */
@@ -94,8 +96,8 @@ export const NEAR = 0.9, NEAR_X = 0.3;
 /* lanes: a new balloon keeps clear (its width and the other's, plus LANE_PAD screen widths) of every balloon still below LANE_Y (screen heights
    from the top: coming up, or hovering in reach), trying LANE_TRIES places */
 const LANE_Y = 0.25, LANE_PAD = 0.03, LANE_TRIES = 8;
-/* two balloons closer than this share of their two sizes (centre to centre) bump apart */
-const BUMP = 0.9;
+/* two balloons closer than this share of their two sizes (centre to centre) bump apart, this briskly (a crowded sky needs quick elbows, 0247) */
+const BUMP = 0.9, PUSH = 14;
 /* ...and how strongly they come up by whoever is behind (0: not at all; 1: a player with none gets twice the share of one on the average) */
 export const FAIR = 6;
 /* ...a balloon for a player who's behind comes up this far (screen widths) away from a leader within LEADER_X of them */
@@ -400,7 +402,7 @@ export class PopParty {
       if (d >= want) continue;
       if (a.parade && b.parade) continue;
       /* (the parade keeps its step: a balloon in its way is the one that moves, all the way) */
-      const share = a.parade || b.parade ? 1 : 0.5, push = (want - d) * Math.min(1, sdt * 6) * share;
+      const share = a.parade || b.parade ? 1 : 0.5, push = (want - d) * Math.min(1, sdt * PUSH) * share;
       const ux = d > 1e-4 ? dx / d : (a.x < 0.5 ? 1 : -1), uy = d > 1e-4 ? dy / d : 0;
       if (!a.parade){ a.wx -= ux * push / aspect; a.by -= uy * push; }
       if (!b.parade){ b.wx += ux * push / aspect; b.by += uy * push; }
@@ -433,7 +435,7 @@ export class PopParty {
     if (!near) return 1;
     /* it waits for the player it's nearest, not for everyone who could get there */
     if (Math.abs(b.x - near.x) < STEP_X){
-      if (b.y >= near.top && b.y <= near.at(COMFY)) return HOVER;
+      if (b.y >= Math.max(near.top, CLOCK_Y) && b.y <= near.at(COMFY)) return HOVER;
       if (b.y > near.at(COMFY) + RUNWAY) return APPROACH;
       if (b.y > near.at(COMFY)) return 1;
     }
@@ -691,7 +693,7 @@ export class PopParty {
 
   _animal(kind){
     const def = ANIMALS[kind], dir = Math.random() < 0.5 ? 1 : -1;
-    this.animal = { kind, dir, x: dir > 0 ? -0.2 : 1.2, age: 0, popT: -1, popped: 0,
+    this.animal = { kind, dir, x: dir > 0 ? -0.25 : 1.25, age: 0, popT: -1, popped: 0,
                     y0: def.y0[0] + Math.random() * (def.y0[1] - def.y0[0]), y: def.y0[0],
                     colour: def.colours[(Math.random() * def.colours.length) | 0] };
     sfx[ANIMAL_SOUNDS[kind]]();
@@ -705,7 +707,7 @@ export class PopParty {
     if (an.popT < 0){
       an.x += an.dir * def.speed * sdt;
       an.y = an.y0 - def.bob(an.age);
-      if (an.dir > 0 ? an.x > 1.25 : an.x < -0.25) this.animal = null;
+      if (an.dir > 0 ? an.x > 1.3 : an.x < -0.3) this.animal = null;
       return;
     }
     /* Popping runs through the parts one after another, face last. */
