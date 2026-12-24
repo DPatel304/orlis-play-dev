@@ -109,11 +109,12 @@ export class StartRun {
   get hudAlpha(){ return this.t < this.times.go ? 0 : easeOut((this.t - this.times.go) / START.clear); }
 }
 
-/* ---------- the first words are not shown again over the opening of play ---------- */
+/* ---------- the first words and move are not shown again over the opening of play ---------- */
 /* How to play showed the game's first words (`how`). In the opening of play the shell does not draw them again while they are still those words; as soon as the game says DIFFERENT words
-   they are free. The first MOVE CARD is NOT held back (0109): the game's first card slides in after GO as any later card does, even though How to play just showed the same move. */
+   they are free. The first MOVE CARD is held back the same way when the window played the game (`previewed`, 0233): it comes back once the game asks for something else, as a new move later in the round does. */
 export class Opening {
-  constructor(how){
+  constructor(how, previewed = false){
+    this.move = previewed && how && how.move || null;
     this.text = how && how.text || null;
     this.textFree = !this.text;
   }
@@ -124,6 +125,12 @@ export class Opening {
     if (t === this.text) return { ...spec, words: null };
     if (t) this.textFree = true;
     return spec;
+  }
+  /* the game's card() answer, without the move the window already showed */
+  card(want){
+    if (want && want === this.move) return null;
+    this.move = null;
+    return want;
   }
 }
 

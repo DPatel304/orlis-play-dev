@@ -410,8 +410,7 @@ class CourseGame {
   }
   card(){
     const c = this._cue();
-    if (c) return { jump: 'jump', duck: 'duck', climb: 'reach', balance: 'flap', swing: 'reach' }[c.handle];
-    return this.seats.some(i => this.R[i].finishT == null) ? 'stomp' : null;
+    return c ? { jump: 'jump', duck: 'duck', climb: 'reach', balance: 'flap', swing: 'reach' }[c.handle] : null;      /* (running itself is on the loading screen, 0233) */
   }
   howTo(){ return { move: 'stomp', text: 'Run on the spot!', icon: 'acrobat' }; }
   hud(){
