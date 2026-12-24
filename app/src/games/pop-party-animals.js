@@ -3,6 +3,7 @@
    far legs first, the face last - and that is also the order the parts pop
    in when one is caught.
 
+   Each is about as tall as half the screen or more, its feet on the grass (the owner, 2026-12-24: giant animals, 0246).
    Units are fractions of the animal's size, facing right, with the origin at
    the middle of its body; `dir` mirrors them for walking left. */
 
@@ -13,7 +14,7 @@ import { color, alpha } from './assets/palette.js';
 
 export const ANIMALS = {
   dog: {
-    size: 0.17, speed: 0.1, y0: [0.58, 0.66], colours: ['thing.orange', 'thing.teal', 'thing.scarlet'],
+    size: 0.32, speed: 0.1, y0: [0.72, 0.76], colours: ['thing.orange', 'thing.teal', 'thing.scarlet'],
     /* Trots with a hop. */
     bob: (a) => Math.abs(Math.sin(a * 4.2)) * 0.06,
     parts(a){
@@ -34,7 +35,7 @@ export const ANIMALS = {
   },
 
   giraffe: {
-    size: 0.15, speed: 0.075, y0: [0.64, 0.68], colours: ['thing.orange'], spots: true,
+    size: 0.285, speed: 0.075, y0: [0.67, 0.69], colours: ['thing.orange'], spots: true,
     /* An unhurried, long-legged walk. */
     bob: (a) => Math.abs(Math.sin(a * 3)) * 0.02,
     parts(a){
@@ -55,7 +56,7 @@ export const ANIMALS = {
   },
 
   elephant: {
-    size: 0.2, speed: 0.065, y0: [0.6, 0.66], colours: ['thing.teal', 'thing.scarlet'],
+    size: 0.38, speed: 0.065, y0: [0.69, 0.72], colours: ['thing.teal', 'thing.scarlet'],
     /* A heavy, rolling plod, trunk swinging. */
     bob: (a) => Math.abs(Math.sin(a * 3.5)) * 0.015,
     parts(a){
