@@ -30,6 +30,7 @@
  "garden-grow": {"id":"garden-grow","moods":["team"],"unit":"flowers","name":"Garden Grow","stars":1,"accent":"#ea53ab","theme":"spring","secs":90,"moves":["wave","reach","lean"]},
  "hedgehog-hollow": {"id":"hedgehog-hollow","moods":["move","versus"],"unit":"bops","name":"Bop the Bears","stars":1,"accent":"#e0893b","secs":90,"theme":"autumn","moves":["reach"]},
  "sandcastle-guard": {"id":"sandcastle-guard","moods":["team","move"],"unit":"crabs","name":"Sandcastle Guard","stars":2,"accent":"#d9482f","secs":300,"endless":true,"theme":"summer","moves":["squat","scrub","wiggle"],"noHands":true,"keepSitters":true,"layoutAllow":[["crab","crab"]]},
+ "ice-hop": {"id":"ice-hop","name":"Ice Hop","moods":["move","team"],"unit":"stars","stars":1,"accent":"#4f9cc0","secs":90,"theme":"winter","moves":["side"],"lab":true,"noHands":true,"layoutAllow":[["bear-awake","ice-floe"]]},
  "robot-rope": {"id":"robot-rope","name":"Robot Rope","moods":["move","team"],"unit":"stars","stars":1,"accent":"#ff8a3d","secs":90,"noHands":true,"theme":"outer","moves":["jump"]},
  "puff-up": {"id":"puff-up","name":"Puff Up","moods":["move","versus"],"unit":"balloons","stars":1,"accent":"#14b8a6","secs":90,"noHands":true,"theme":"autumn","moves":["squat"],"lab":true,"layoutAllow":[["pump-handle","pump"]]},
  "cubo-board": {"id":"cubo-board","name":"Cubo's Board Game","moods":["versus","move"],"unit":"eggs","stars":1,"accent":"#5392ea","lab":true,"theme":"spring","miniGames":false,"endless":true,"secs":720,"noHands":true,"opensGames":true,"moves":["jump","lean"]},
