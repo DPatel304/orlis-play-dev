@@ -52,15 +52,15 @@ export const BIG = { need: 2.2, share: 0.6, points: 3 };
 /* the breeze: a lean past LEAN.side to the other side from the last one is a sway */
 export const LEAN = { side: 0.35 };
 /* the garden: rows of flower spots (front to back): where a flower's foot stands and how tall it is open, as shares of H; spots are SPACE of W apart */
-export const ROWS = [{ y: 0.975, h: 0.2 }, { y: 0.905, h: 0.17 }, { y: 0.845, h: 0.145 }, { y: 0.795, h: 0.12 }];
-export const SPACE = 0.062;
+export const ROWS = [{ y: 0.985, h: 0.34 }, { y: 0.92, h: 0.29 }, { y: 0.86, h: 0.25 }, { y: 0.8, h: 0.2 }];
+export const SPACE = 0.076;
 /* where the clouds ride: under the faces and the clock, whole on the screen and clear of the meter (shares of the screen) */
 const CLOUD = { x0: 0.01, x1: 0.92 };
 /* (they sink a little for the last ten seconds, when the clock grows) */
 const cloudY = (t) => 0.325 + 0.08 * clamp((t - ROUND + 12) / 1.5, 0, 1);
 /* a full garden keeps growing upward (the playtest, 2026-12-16: full by 0:45, then nothing new to see): each bloom again makes a flower
    GROW.step of its height taller, up to GROW.max times, so by the finale the garden stands tall into the sky */
-export const GROW = { step: 0.12, max: 6 };
+export const GROW = { step: 0.07, max: 9 };
 export const tallness = (s) => 1 + Math.min(GROW.max, s.extra || 0) * GROW.step;
 /* no two neighbours the same height: a spot's own height (0.78 to 1.18 of its row's) and how far its foot is from the row's line (share of H) */
 export const spotH = (s) => ROWS[s.row].h * tallness(s) * (0.78 + 0.4 * ((s.n * 0.618) % 1));
@@ -74,7 +74,7 @@ export const goalFor = (n) => GOAL[clamp(n || 1, 1, MAX_PLAYERS) - 1];
 export default {
   id: 'garden-grow', moods: ['team'], unit: 'flowers', name: 'Garden Grow', stars: 1, accent: color('touch.bubblegum'),
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
-  secs: ROUND, moves: ['wave', 'reach', 'lean'],
+  secs: ROUND, moves: ['wave', 'reach', 'lean'], noHands: true,
   create(n){ return new GardenGrow(n); },
   timeline(){ return timeline(); }
 };
@@ -353,7 +353,7 @@ class GardenGrow {
       if (row === 1 && this.big) this._big(c, W, H);
     }
     for (const sp of this.splashes) splash(c, sp.x * W, sp.y * H, H * 0.018 * (0.5 + sp.t * 3), 1 - sp.t / 0.35);
-    for (const d of this.drops) drop(c, d.x * W, d.y * H, H * 0.011, d.gold);
+    for (const d of this.drops) drop(c, d.x * W, d.y * H, H * 0.022, d.gold);
     for (const p of this.petals) petal(c, p.x * W, p.y * H, H * 0.012, p.col, p.rot);
     /* each child's cloud over their part of the garden */
     for (const i of this.clouds()){

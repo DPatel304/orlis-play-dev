@@ -27,7 +27,7 @@
  "pips-way-home": {"id":"pips-way-home","name":"Pip's Way Home","moods":["team"],"unit":"rescues","stars":1,"accent":"#3da9ff","theme":"winter","secs":90,"endless":true,"noHands":true,"moves":["reach","jump","duck","lean"]},
  "tumble-town": {"id":"tumble-town","moods":["move","versus"],"unit":"points","name":"Tumble Town","stars":1,"accent":"#ff8a3d","secs":90,"endless":true,"moves":["scrub","run","reach","lean","jump"],"noHands":true},
  "ptero-flight": {"id":"ptero-flight","moods":["move","calm"],"unit":"wonders","name":"Pterry Flight","stars":1,"accent":"#d9895b","secs":90,"moves":["steer","glide"],"noHands":true},
- "garden-grow": {"id":"garden-grow","moods":["team"],"unit":"flowers","name":"Garden Grow","stars":1,"accent":"#ea53ab","theme":"spring","secs":90,"moves":["wave","reach","lean"]},
+ "garden-grow": {"id":"garden-grow","moods":["team"],"unit":"flowers","name":"Garden Grow","stars":1,"accent":"#ea53ab","theme":"spring","secs":90,"moves":["wave","reach","lean"],"noHands":true},
  "hedgehog-hollow": {"id":"hedgehog-hollow","moods":["move","versus"],"unit":"bops","name":"Bop the Bears","stars":1,"accent":"#e0893b","secs":90,"theme":"autumn","moves":["reach"]},
  "sandcastle-guard": {"id":"sandcastle-guard","moods":["team","move"],"unit":"crabs","name":"Sandcastle Guard","stars":2,"accent":"#d9482f","secs":300,"endless":true,"theme":"summer","moves":["squat","scrub","wiggle"],"noHands":true,"keepSitters":true,"layoutAllow":[["crab","crab"]]},
  "ice-hop": {"id":"ice-hop","name":"Ice Hop","moods":["move","team"],"unit":"stars","stars":1,"accent":"#4f9cc0","secs":90,"theme":"winter","moves":["side"],"lab":true,"noHands":true,"layoutAllow":[["bear-awake","ice-floe"]]},
