@@ -112,7 +112,7 @@ test('the weekly challenges are gone from the server: no endpoint, no trophies t
   /* a server from before: it has the trophies table with a star in it; opening it runs the migration and leaves everything else alone */
   const file = join(mkdtempSync(join(tmpdir(), 'orlis-mig-')), 'orlis.db');
   const db = openDb(file);
-  db.exec("DROP TABLE wardrobe; ALTER TABLE profiles DROP COLUMN wear; UPDATE schema_version SET version = 18; CREATE TABLE trophies (household_id TEXT NOT NULL, week TEXT NOT NULL, challenge_id TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (household_id, week, challenge_id))");
+  db.exec("DROP TABLE wardrobe; ALTER TABLE households DROP COLUMN play_secs; ALTER TABLE households DROP COLUMN create_open; ALTER TABLE profiles DROP COLUMN wear; UPDATE schema_version SET version = 18; CREATE TABLE trophies (household_id TEXT NOT NULL, week TEXT NOT NULL, challenge_id TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (household_id, week, challenge_id))");
   db.exec("INSERT INTO trophies VALUES ('h', '2026-11-30', 'different', '2026-12-01T00:00:00Z'); INSERT INTO plays (household_id, account_id, game_id, at) VALUES ('h', 'a', 'pop-party', '2026-12-01T00:00:00Z')");
   db.close();
   const again = openDb(file);

@@ -281,7 +281,7 @@ for (const [w, h] of SIZES) for (const kid of [false, true]){
 /* ======================================================================================================================================== */
 /* AND ALSO                                                                                                                                 */
 /* ======================================================================================================================================== */
-for (const kid of [false, true]) test(`the family's first game, guided, ${kid ? 'held by a child' : 'with the remote'}: a place, a thing, Play, a name - and the next one has every card`, async () => {
+for (const kid of [false, true]) test(`the family's first game, guided, ${kid ? 'held by a child' : 'with the remote'}: a place, a thing, Play, a name - then a present with what is new, and more of Create`, async () => {
   const s = await rig.open({ profiles: ONE, first: true, kid, person: kid ? null : false }), on = async () => (await s.targets()).map(t => t.name).filter(n => n !== 'back').join();
   const pick = async (id, right, pred) => { if (kid) await holdOn(s, at(id), pred); else { await s.keys(...Array(right).fill('ArrowRight')); await focusIs(s, id); await s.keys('Enter'); } await until(pred, 8000, id); };
   const look = async (name, want) => { await ready(s); assert.equal(await on(), want); await noOverlaps(s, name); if (kid) await assertInReach(s, name); await s.shot(name); };
@@ -292,8 +292,15 @@ for (const kid of [false, true]) test(`the family's first game, guided, ${kid ? 
   await look('first-play', 'play'); await pick('play', 0, async () => (await s.step()) === 'name');
   await look('first-name', 'title-0,title-1,title-2'); await pick('title-1', 1, async () => (await s.step()) !== 'name');
   await until(async () => (await s.mode()) === 'play', 25000, 'the game to play'); assert.equal(posts(s), 1);
+  /* the round over: the present of level 2 (0243) */
+  const unwrap = () => s.page.evaluate(() => document.querySelectorAll('.unwcard').length);
+  await until(() => s.page.evaluate(() => window.__round()?.t > 1), 25000, 'the round to begin');
+  await s.page.evaluate(() => window.__finish()); await until(async () => (await unwrap()) === 3, 25000, 'the present'); await s.page.waitForTimeout(2600); await s.shot('level-2');
+  assert.equal((s.fake.store.playSecs || 0) >= 1, kid, 'only somebody moving in the round counts as play');
+  await until(async () => !(await unwrap()), 12000, 'the present to go');
   await s.page.evaluate(() => window.__go.toCreate()); await s.stepIs('start'); await s.keys('Enter'); await s.stepIs('make'); await ready(s);
-  assert.equal(await on(), 'place,things,game,speed,play', 'the next game: the whole of Create');
+  assert.equal(await on(), 'place,things,game,speed,play');
+  await s.keys('Enter'); await until(async () => (await st(s)).open === 'place'); await ready(s); assert.equal(await on(), 'meadow,beach', 'level 2'); await s.keys('Escape');
   noErrors(s); await s.ctx.close();
 });
 

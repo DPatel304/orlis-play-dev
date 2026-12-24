@@ -2,6 +2,7 @@ import './old-names.js';   /* (first: the old Astra Park settings, moved to thei
 import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
 import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
+import { level } from './ui/family-level.js';
 import { countWeek } from './ui/family-stats.js';
 import { playersLine } from './ui/home-model.js';
 import { launch } from './ui/launch.js';
@@ -111,11 +112,15 @@ let start = null, opening = null, joinLocked = false, playAgain = false, againNe
 /* The weekly gifts (0106, 0107): this round's present (at most one, ui/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
    after the results), and the unwrap while it is up (ui/unwrap.js). */
 let giftRun = null, giftPop = null, pendingUnwrap = null, unwrapUp = null, resultsT = 0;
-account.beforeRefresh = flushPending;      /* (what a child did while the server was out of reach goes up before the family is read again) */
+let askLevel = false;        /* a round is over: a new level of Create (0243) is celebrated the same way, when no gift is being unwrapped */
+account.beforeRefresh = () => Promise.all([flushPending(), level.flush()]);      /* (what a child did while the server was out of reach goes up before the family is read again) */
 const startBackdrop = backdropPainter();
 let quitUp = null;        /* the "Quit Orlis?" card, on Home (below) */
 let stillUp = false;      /* the "Still there?" card is what `lost` holds (it goes when someone moves, not just when someone is seen) */
 const idle = new IdleWatch();
+/* real play (0243): the seconds of this round with somebody moving in it; told to the family's level when the round is over or left (go) */
+const moving = new IdleWatch(), STILL_AFTER = 10;
+let active = 0;
 /* Phones (S1): the session for a game that uses them, this round's handle on it for the game, and the "Waiting for <name>'s phone" pill */
 let padsRt = null, roundPads = null, padWait = null;
 const DEV = !!(import.meta.env && import.meta.env.DEV);
@@ -158,6 +163,7 @@ function go(next, build){
   if (scene && scene.leave) scene.leave();
   if (next !== 'results'){ pendingUnwrap = null; if (unwrapUp) unwrapUp.close(); }
   if (next !== 'play'){ giftRun = null; pauseVeil = 0; }
+  level.add(active); active = 0; moving.reset(); moving.still = STILL_AFTER;      /* (nothing counts until somebody moves) */
   quitUp = null;                             /* (the page goes, and "Quit Orlis?" with it) */
   const was = mode;
   /* (the game is drawn with its players again, unless this is the results stage's own page: 0088) */
@@ -601,6 +607,7 @@ function showResults(){
   roundDone();
   if (giftRun){ giftRun.cancel(); giftRun = null; }      /* (a present still floating is not opened: it may come in another round) */
   if (giftPop){ pendingUnwrap = giftPop; giftPop = null; resultsT = 0; }
+  askLevel = account.canMake && !game.passive && !game.trial;
   music.intensity(0.2);
   /* Bests are still kept - the menu tiles show them - just not announced. */
   const n = Math.max(1, joined.size), before = scores.best(game.id, n);
@@ -618,7 +625,7 @@ function showResults(){
   if (account.isOwner && !game.passive) rememberRound({ game: game.name, ms: frameMs, mode: inst.stage ? (inst.stage.mode === 'gl' ? '3D stage' : 'stage, painted on the canvas') : '', extra: inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '' });
   /* told to the family's server, for the management page's numbers (not a game being tried out - from Create, or waiting for the owner's OK) */
   /* this week's Family challenge (ui/family-challenge.js) counts it too: everyone's total in the challenge's game, or the round itself */
-  if (!game.back && !game.trial && !game.passive && !game.made && !game.fromBoard) countRound({ gameId: game.id, total });
+  if (!game.back && !game.trial && !game.passive && !game.made && !game.fromBoard && countRound({ gameId: game.id, total })?.done) level.boost();
   /* (and this week's Family stats in Home's box, ui/family-stats.js) */
   if (!game.back && !game.trial && !game.passive) countWeek({ gameId: game.id, secs: played, total });
   if (!game.back && !game.trial && !game.passive && !game.made) week.played({ gameId: game.id, value: inst.value(), secs: Math.round(played), players: Math.max(1, joined.size) });
@@ -868,10 +875,12 @@ function stepGift(dt){
 /* After the results (the stage's way on is ready, or a plain card has been up a moment), a popped present is unwrapped: the burst, then the child's Cubo in the item. The buttons wait for it. */
 function startUnwrapWhenReady(dt){
   if (mode === 'results') resultsT += dt; else resultsT = 0;
-  if (!pendingUnwrap || unwrapUp || mode !== 'results' || !scene) return;
+  if ((!pendingUnwrap && !askLevel) || unwrapUp || mode !== 'results' || !scene) return;
   if (!(scene.stage ? scene.run && scene.run.buttonsOn : resultsT > 1.6)) return;
-  const u = pendingUnwrap; pendingUnwrap = null;
-  const slot = slotOf(u.item);
+  const gift = pendingUnwrap, u = gift || { cards: level.present() };
+  if (gift) pendingUnwrap = null; else askLevel = false;
+  if (!gift && !u.cards) return;
+  const slot = gift && slotOf(u.item);
   /* whoever popped it, when it is known; else any child (the one playing, else the family's first) */
   const popper = u.seat >= 0 ? crew.profileOf(u.seat) : null;
   const child = popper || account.current || ((account.state && account.state.profiles) || [])[0] || null;
@@ -882,7 +891,7 @@ function startUnwrapWhenReady(dt){
   if (child && slot && !worn[slot]) saveWear(child.id, { ...worn, [slot]: u.item });
   const held = scene;
   if (held.hold) held.hold(true);
-  unwrapUp = showUnwrap({ item: u.item, look, wrap: (u.n || 1) - 1, still: calmerMotion(), onDone: () => { unwrapUp = null; if (held.hold) held.hold(false); } });
+  unwrapUp = showUnwrap({ item: u.item, cards: u.cards, look, wrap: (u.n || 1) - 1, still: calmerMotion(), onDone: () => { unwrapUp = null; if (held.hold) held.hold(false); } });
 }
 
 /* ---------- loop ---------- */
@@ -1001,6 +1010,8 @@ function frame(now){
     inst.step(dt, W, H);
     if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's "Last round" line in Settings) */
     roundLeft -= dt; played += dt;
+    moving.step(dt, pose.players, players, pose.mouse);
+    if (moving.still < STILL_AFTER && !game.passive && !game.trial) active += dt;
     songPlayer.follow(played);
     /* the owner trying a game that's waiting for their OK: once they've
        played it long enough, the server's told (Approve comes on) */

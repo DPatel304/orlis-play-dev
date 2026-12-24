@@ -26,9 +26,11 @@ export const PROFILES = [
   { id: 'p1', accountId: 'a1', name: 'Mum', look: { colour: 'pink', face: { eyes: 'happy', mouth: 'grin' }, top: 'bob', outfit: 'stripes', outfitColour: 'ui.gold', extra: 'none' } },
   { id: 'p2', accountId: 'a1', name: 'Ada', look: { colour: 'green', face: { eyes: 'wink', mouth: 'o' }, top: 'tuft', outfit: 'dots', outfitColour: 'touch.skyBlue', extra: 'none' } }
 ];
-const accountOf = (profiles) => ({
+/* (all of Create is open, unless they have never made a game: they climb Cubo's levels, 0243) */
+const householdOf = (first, playSecs = 0) => ({ id: 'here', name: 'Home', playSecs, createOpen: !first });
+const accountOf = (profiles, first) => ({
   server: { url: SERVER, id: 's1', name: 'Home' }, token: 't', account: { id: 'a1', email: 'mum@example.com', role: 'owner' },
-  household: { id: 'here', name: 'Home' }, profiles, current: profiles[profiles.length - 1].id
+  household: householdOf(first), profiles, current: profiles[profiles.length - 1].id
 });
 
 /* a child's body: lower in the picture (their head is lower), smaller, a shorter arm */
@@ -181,7 +183,8 @@ function fakeServer(opts){
       return json(route, 200, saved);
     }
     if (u.pathname.startsWith('/api/creations/') && method === 'DELETE'){ store.creations = store.creations.filter(c => c.id !== decodeURIComponent(u.pathname.split('/').pop())); return json(route, 200, {}); }
-    if (u.pathname === '/api/me') return json(route, 200, { account: { id: 'a1', email: 'mum@example.com', role: 'owner' }, household: { id: 'here', name: 'Home' }, profiles: opts.profiles });
+    if (u.pathname === '/api/me') return json(route, 200, { account: { id: 'a1', email: 'mum@example.com', role: 'owner' }, household: householdOf(opts.first, store.playSecs), profiles: opts.profiles });
+    if (u.pathname === '/api/playtime') return json(route, 200, { playSecs: store.playSecs = (store.playSecs || 0) + JSON.parse(req.postData()).secs });
     /* the Store, live (opts.live: ui/live-games.js): store.games is the list, store.files the files by id, store.bump() tells the waiting TV */
     if (opts.live && u.pathname === '/api/store' && method === 'GET') return json(route, 200, { games: store.games, featured: [], featuredSlots: [] });
     if (opts.live && u.pathname === '/api/store/wait'){
@@ -220,13 +223,13 @@ export async function startCuboRig(){
         localStorage.setItem('orlis.account', JSON.stringify(acc)); localStorage.setItem('orlis_framing_shown', '1'); localStorage.setItem('orlis_mode', 'player');
         localStorage.setItem('orlis.creations:here', JSON.stringify(items)); if (!first) localStorage.setItem('orlis.firstGame:here', 'made');
       } catch { /* no storage */ }
-    }, [accountOf(profiles), items, first]);
+    }, [accountOf(profiles, first), items, first]);
     if (opts.laptop) await ctx.addInitScript(() => localStorage.setItem('orlis_laptop', '1'));      /* (budget.js: draw as a laptop does) */
     await ctx.addInitScript((off) => { window.__feedOff = off; }, opts.mouse === true);
     /* opts.app: the page believes it is the Windows app (account.needed: the family's server is used), its native calls answered with nothing */
     if (opts.app) await ctx.addInitScript(() => { window.__TAURI__ = { core: { invoke: async () => null }, event: { listen: async () => () => {} } }; });
     await ctx.addInitScript(bodyScript);
-    const fake = fakeServer({ items, profiles, down, live: !!opts.live });
+    const fake = fakeServer({ items, profiles, down, first, live: !!opts.live });
     await ctx.route(`${SERVER}/**`, fake.handler);
     const page = await ctx.newPage();
     const s = { page, ctx, w, h, kid, fake, errors: [], logs: [], shots: [] };

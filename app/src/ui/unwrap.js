@@ -1,19 +1,24 @@
 /* The unwrap (decisions 0106, 0107): after a round's results, a present that was popped in the round bursts open and the child's Cubo (whoever popped it; any child when it is unclear) comes up out
    of the box wearing the new item, then stands in the middle and poses in it. The look is the approved mock-up's g4 and g5 (docs/gifts-mock/): the dark Home look, rays, ribbons, confetti, the lid
-   flung off, a glint on the item. NO WORDS at all. Any key, OK or a tap after a moment skips to the end; the results' buttons come back when it is over (main.js holds them meanwhile).
+   flung off, a glint on the item. NO WORDS at all (but for the cards below). Any key, OK or a tap after a moment skips to the end; the results' buttons come back when it is over (main.js holds them meanwhile).
 
-     showUnwrap({ item, look, onDone, still })   look: the child's look as the crew draws them (crew.lookOf), with the new item among what they wear; still: the reduced-motion way (the end picture only)
+     A new level of Create (0243) is the same present, with `cards` in place of the item: what is new to make games with, a picture and its word each (create/levels.js).
+
+     showUnwrap({ item, cards, look, onDone, still })   look: the child's look as the crew draws them (crew.lookOf), with the new item among what they wear; still: the reduced-motion way (the end picture only)
        -> { layer, step(dt), draw(), skip(), close(), get t(), get done() }
    The frame is drawn from the time alone, so the same moment is the same picture (the stills in docs/gifts-built/ are made by stepping it). */
-import { screen, h } from './screens.js';
+import { screen, h, orlisWord } from './screens.js';
 import { sfx } from '../audio/sound.js';
+import { voice } from '../audio/voice.js';
+import { iconHTML } from './icons.js';
+import { PICTURES } from '../create/pictures.js';
 import { color } from '../games/assets/palette.js';
 import { body } from './avatar-art.js';
 import { wornOf } from './accessories.js';
 import { present, sparkle, streamer, rays, nightBackdrop, rnd, rr, INK, PAPERS } from './gift-art.js';
 
 const W = 1920, H = 1080;
-export const UNWRAP = { burst: 1.0, settle: 1.9, hold: 5.6, fade: 0.45, skipAfter: 1.1 };
+export const UNWRAP = { burst: 1.0, settle: 1.9, hold: 5.6, cards: 7.5, fade: 0.45, skipAfter: 1.1 };
 const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const CONF = ['thing.cocoa', 'thing.orange', 'thing.teal', 'earth.snow', 'earth.peach', 'ui.gold'];
@@ -85,21 +90,34 @@ export function drawUnwrap(c, t, { look, item, wrap = 0, bg = null, conf = null 
   pops(c, bx0, mouth - 60, 400, 500, 13, Math.min(1, t / 0.7));
   /* a glint on the item, and sparkles round the room, twinkling */
   const wear = wornOf(look), q = (t * 1.7) % 1;
-  if (B > 0.4){ c.save(); c.globalAlpha = smooth((B - 0.4) / 0.6); sparkle(c, W / 2 - 84 + (item && /glasses/.test(item) ? 20 : 0), base - sizeQ * (wear && wear.hat ? 1.02 : 0.54), 54 + 10 * Math.sin(t * 5), 'earth.snow', 0.2); c.restore(); }
+  if (item && B > 0.4){ c.save(); c.globalAlpha = smooth((B - 0.4) / 0.6); sparkle(c, W / 2 - 84 + (/glasses/.test(item) ? 20 : 0), base - sizeQ * (wear && wear.hat ? 1.02 : 0.54), 54 + 10 * Math.sin(t * 5), 'earth.snow', 0.2); c.restore(); }
   [[-400, -620, 46, 0.2], [420, -700, 54, 0], [-620, -330, 36, 0.4], [650, -330, 40, 0.1], [250, -900, 34, 0.3], [-230, -940, 38, 0]].forEach(([dx, dy, r, a], i) => {
     const tw = 0.6 + 0.4 * Math.sin(t * 3 + i * 1.7); c.save(); c.globalAlpha = tw * Math.min(1, t / 0.6); sparkle(c, W / 2 + dx, H * 0.9 + dy * 0.8, r * tw, 'earth.snow', a + q); c.restore();
   });
 }
 
-export function showUnwrap({ item, look, onDone = () => {}, still = false, wrap = 0 } = {}){
+/* what a new level opened: a headline and a row of cards over Cubo's head, popping in as he steps out of the box */
+function levelCards(cards){
+  const box = h('div', 'unwcards'), row = h('div', 'unwrow');
+  for (const { label, piece, pic } of cards){
+    const card = h('div', 'unwcard');
+    card.innerHTML = piece ? iconHTML(piece, 160) : PICTURES[pic];
+    card.appendChild(h('b', '', label)); row.appendChild(card);
+  }
+  box.append(orlisWord('New in Create!'), row);
+  return box;
+}
+
+export function showUnwrap({ item, cards = null, look, onDone = () => {}, still = false, wrap = 0 } = {}){
   const layer = screen('dim unwrap'); layer.style.zIndex = 6;
   const cv = h('canvas', 'unwrapcv'); cv.width = W; cv.height = H; cv.setAttribute('aria-hidden', 'true');
   layer.appendChild(cv);
+  if (cards){ layer.appendChild(levelCards(cards)); layer.classList.toggle('still', still); try { voice.say('Look! New things to make games with!', 'nova'); } catch {} }
   const c = cv.getContext && cv.getContext('2d');
   let bg = null;
   try { if (typeof document !== 'undefined'){ const b = document.createElement('canvas'); b.width = W; b.height = H; const bc = b.getContext && b.getContext('2d'); if (bc){ nightBackdrop(bc, W, H, { glow: { x: W / 2, y: H * 0.5, r: 900 } }); bg = b; } } } catch { bg = null; }
   const conf = makeConfetti(150, 11);
-  const total = still ? 2.6 : UNWRAP.hold;
+  const total = cards ? UNWRAP.cards : still ? 2.6 : UNWRAP.hold;
   let t = still ? UNWRAP.settle + 0.6 : 0, closed = false, fading = 0, last = 0, raf = 0;
   const draw = () => { if (c) drawUnwrap(c, t, { look, item, wrap, bg, conf }); };
   const finish = () => { if (closed) return; closed = true; if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); removeEventListener('keydown', key, true); layer.remove(); onDone(); };

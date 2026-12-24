@@ -114,7 +114,7 @@ export function api(db, info, extra = () => [], manageKey = null){
   const accountOut = (a) => ({ id: a.id, email: a.email, role: a.role, devkit: a.role === 'owner' || !!a.devkit, waiting: !!a.pending, createdAt: a.created_at });
   /* (wardrobe: the accessories the family has unlocked, shared by every child: weekly gifts, 0106 and 0107) */
   const wardrobeOf = (householdId) => q('SELECT item_id FROM wardrobe WHERE household_id = ? ORDER BY at, rowid').all(householdId).map(r => r.item_id);
-  const householdOf = (a) => { const h = q('SELECT id, name FROM households WHERE id = ?').get(a.household_id); return h ? { ...h, wardrobe: wardrobeOf(a.household_id) } : null; };
+  const householdOf = (a) => { const h = q('SELECT id, name, play_secs AS playSecs, create_open AS createOpen FROM households WHERE id = ?').get(a.household_id); return h ? { ...h, createOpen: !!h.createOpen, wardrobe: wardrobeOf(a.household_id) } : null; };
   /* what a child wears: { hat, face, neck, back } (an item id each, or missing), as stored on their profile */
   const wornOf = (t) => { try { const w = t ? JSON.parse(t) : null; return w && typeof w === 'object' ? wearOf(w) : {}; } catch { return {}; } };
   /* the family's profiles: everyone's kids (and grown-ups) in the household */
@@ -223,10 +223,19 @@ export function api(db, info, extra = () => [], manageKey = null){
       const a = who(headers, { waiting: true });   /* (their own family: fine while waiting) */
       return { household: householdOf(a), accounts: q('SELECT id, email, role, created_at AS createdAt FROM accounts WHERE household_id = ? ORDER BY created_at').all(a.household_id).map(r => ({ ...r })) };
     }],
-    /* the family's name, as it's shown ("The Patels") */
+    /* real play on one of the family's TVs, in seconds (someone moving in a round): what Cubo's levels are worked out from (0243) */
+    ['POST', '/api/playtime', ({ headers, body }) => {
+      const a = who(headers, { waiting: true }), secs = Math.round(Number(body.secs));
+      if (!(secs >= 1 && secs <= 86400)) throw new Fail(400, 'bad_secs', 'How long was played?');
+      q('UPDATE households SET play_secs = play_secs + ? WHERE id = ?').run(secs, a.household_id);
+      return { playSecs: householdOf(a).playSecs };
+    }],
+    /* the family's name, as it's shown ("The Patels"), or everything in Create open at once (createOpen, 0243) */
     ['PATCH', '/api/household', ({ headers, body }) => {
       const a = who(headers, { waiting: true });   /* (their own family: fine while waiting) */
+      if (typeof body.createOpen === 'boolean') q('UPDATE households SET create_open = ? WHERE id = ?').run(body.createOpen ? 1 : 0, a.household_id);
       const n = familyName(body.name, '');
+      if (!n && body.name === undefined && typeof body.createOpen === 'boolean') return householdOf(a);
       if (!n) throw new Fail(400, 'bad_name', 'Give the family a name.');
       q('UPDATE households SET name = ? WHERE id = ?').run(n, a.household_id);
       return householdOf(a);

@@ -350,6 +350,13 @@ export const STEPS = [
     at           TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS quits_at ON quits (at, game_id);
+  `,
+  /* 25: Cubo's levels (decision 0243) - play_secs: how long the family has really played, in seconds, which is what opens more of Create (a family
+     from before starts with the rounds already counted); create_open: a grown-up has opened all of it */
+  `
+  ALTER TABLE households ADD COLUMN play_secs INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE households ADD COLUMN create_open INTEGER NOT NULL DEFAULT 0;
+  UPDATE households SET play_secs = (SELECT COALESCE(SUM(secs), 0) FROM play_totals WHERE household_id = households.id);
   `
 ];
 

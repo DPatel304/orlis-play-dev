@@ -322,7 +322,7 @@ test('migration 20 (0108): a colour saved before the five (orange, teal, red) be
   const file = join(tmp(join(tmpdir(), 'orlis-old20-')), 'orlis.db');
   const first = openDb(file); first.close();
   const db = new DatabaseSync(file);
-  db.exec("UPDATE schema_version SET version = 19");
+  db.exec("ALTER TABLE households DROP COLUMN play_secs; ALTER TABLE households DROP COLUMN create_open; UPDATE schema_version SET version = 19");
   const ins = (id, look) => db.prepare("INSERT INTO profiles (id, account_id, name, avatar, look, created_at) VALUES (?, 'a-old', ?, 'cube', ?, '2026-01-01')").run(id, id, look);
   db.exec("INSERT INTO households (id, name, created_at) VALUES ('h-old', 'Old', '2026-01-01'); INSERT INTO accounts (id, email, password_hash, role, created_at, household_id) VALUES ('a-old', 'old@example.com', 'x', 'owner', '2026-01-01', 'h-old')");
   const FACE = { face: { eyes: 'dot', mouth: 'smile' }, top: 'none' };
@@ -368,4 +368,26 @@ test('over Tailscale, joining needs no invite: they become a creator, in a famil
     const joined = history(s.db).list().find(e => e.what === 'joined');
     assert.equal(joined && joined.who, 'bro@example.com');
   } finally { await s.close(); }
+});
+
+test('Cubo\'s levels (0243): real play adds up for the whole family, a grown-up can open all of Create, and an older family starts with what it has played', async () => {
+  const { s, dataDir, call } = await fresh();
+  const me = await call('POST', '/api/signup', grownUp('me@example.com'));
+  try {
+    assert.equal(me.household.playSecs, 0); assert.equal(me.household.createOpen, false);
+    assert.equal((await call('POST', '/api/playtime', { secs: 90 }, me.token)).playSecs, 90);
+    assert.equal((await call('POST', '/api/playtime', { secs: 30.4 }, me.token)).playSecs, 120);
+    for (const secs of [0, -5, 1e9, 'x', null]) assert.equal((await call('POST', '/api/playtime', { secs }, me.token)).error, 'bad_secs');
+    assert.equal((await call('POST', '/api/playtime', { secs: 90 })).status, 401);
+    const open = await call('PATCH', '/api/household', { createOpen: true }, me.token);
+    assert.equal(open.createOpen, true); assert.equal(open.name, me.household.name, 'the name stays'); assert.equal(open.playSecs, 120);
+    assert.equal((await call('PATCH', '/api/household', {}, me.token)).error, 'bad_name');
+    assert.equal((await call('GET', '/api/me', null, me.token)).household.createOpen, true);
+    await call('POST', '/api/plays', { gameId: 'pop-party', secs: 75 }, me.token);
+  } finally { await s.close(); }
+  const { openDb } = await import('../src/db.js');
+  const db = openDb(join(dataDir, 'orlis.db'));
+  db.exec('ALTER TABLE households DROP COLUMN play_secs; ALTER TABLE households DROP COLUMN create_open; UPDATE schema_version SET version = 24'); db.close();
+  const after = openDb(join(dataDir, 'orlis.db'));
+  assert.equal(after.prepare('SELECT play_secs AS n FROM households WHERE id = ?').get(me.household.id).n, 75); after.close();
 });

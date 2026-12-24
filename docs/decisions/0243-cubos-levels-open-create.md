@@ -1,5 +1,5 @@
 # 0243: Cubo levels up as the family plays, and each level opens more of Create
-Status: Accepted (owner, 2026-12-24); amends 0056 and 0099 (everything in Create open at once) and 0106 (its "no weekly challenges" now allows one as a bonus); the guided first game (point 3) is built, the levels not yet
+Status: Accepted (owner, 2026-12-24); amends 0056 and 0099 (everything in Create open at once) and 0106 (its "no weekly challenges" now allows one as a bonus); built as 0245 says
 Date: 2026-12-24
 
 ## Context
