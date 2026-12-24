@@ -255,7 +255,7 @@ Date: YYYY-MM-DD
 | 0235 | Tiny Dash's obstacles are bright toys in a mix of colours, never one colour (amends 0234) | Accepted |
 | 0236 | One Cubo everywhere: the cube kid (Dance Like Cubo, Toy Works) is the same drawing as Home's Cubo, arms and legs too; Ninja Course's has the painted light | Accepted |
 | 0237 | The intro's doors open only once Home's land is painted | Accepted |
-| 0238 | Every made game goes to Discover once automatic checks pass and two moderators approve (at first the owner alone); only Orlis pieces everywhere (amends 0056, 0099; not built, after the beta) | Accepted |
+| 0238 | Every made game goes to Discover once automatic checks pass and two moderators approve (at first the owner alone); only Orlis pieces everywhere (amends 0056, 0099; built in 0249) | Accepted |
 | 0239 | Four limits for made games (no free arranging, no typed words, protected characters, physical safety); spooky games are allowed with a label (amends 0013; not built) | Accepted |
 | 0240 | Create offers three titles to pick from, out of a word bank of about 920 words; no name wheel (amends 0060, 0061, 0099) | Accepted |
 | 0241 | No Dodge in Create: three kinds of game (Collect, Keep up, Stack); Dodge games already made still play (amends 0059, 0060) | Accepted |
@@ -266,3 +266,4 @@ Date: YYYY-MM-DD
 | 0246 | The week's Family challenge is back in Home's wide spot, in place of the week's stats and minutes (amends 0245, 0106) | Accepted |
 | 0247 | Pop Party has twice the balloons and giant animals; Toy Works has a mint belt, giant toys and a toy dance at the end; Glow Beats has bigger pads, giant mushrooms and a bigger planet (follows 0234, 0244) | Accepted |
 | 0248 | Cubo stays where he is from Home to the loading screen, and the preview shows how to play, each move as it is named (amends 0197, 0230) | Accepted |
+| 0249 | Sharing made games with every family, as built: a grown-up's yes, automatic checks, the owner plays each one, one report takes it off (builds 0238, amends 0056, 0057, 0090) | Accepted |

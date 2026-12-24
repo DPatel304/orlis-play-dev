@@ -416,7 +416,9 @@ const SCRIPT = String.raw`
   }
   /* the moods a game is in (decision 0098): the maker's, the owner can change them as they publish. Boxes start empty; fillMoods ticks the maker's once it has them, and Publish sends them only then. */
   var MOODS = [['move', 'Get moving'], ['team', 'Play as a team'], ['versus', 'Head to head'], ['calm', 'Wind down']];
-  function moodBox(id){
+  /* (a game made in Create has its moods from its kind: none to pick) */
+  function moodBox(id, gid){
+    if (/^made:/.test(gid)) return '';
     return '<span class="moods" data-for="' + esc(id) + '" title="Which Home rows it shows in. Starts as the maker chose.">' + MOODS.map(function(m){ return '<label><input type="checkbox" data-mood="' + m[0] + '" disabled> ' + m[1] + '</label>'; }).join(' ') + '</span>';
   }
   function fillMoods(){
@@ -440,8 +442,8 @@ const SCRIPT = String.raw`
     var when = ago(x.at);
     if (x.kind === 'join') return T('<div class="q"><span class="tag wait">join</span><div class="w"><b>{name}</b> · {family}<br><small>{email} · {when} · asked to join</small></div><button class="btn" data-act="join-ok" data-id="{id}">Approve</button><button class="btn no" data-act="join-no" data-id="{id}" data-sure="Decline? Click again">Decline</button></div>', { name: x.name || x.email, family: x.family, email: x.email, when: when, id: x.id });
     if (x.kind === 'beta') return T('<div class="q"><span class="tag wait">beta</span><div class="w"><b>{email}</b><br><small>asked on the beta page · {when} · not approved yet</small></div><button class="btn" data-act="beta-ok" data-email="{email}">Allow</button><button class="btn no" data-act="beta-no" data-email="{email}" data-sure="Decline? Click again">Decline</button></div>', { email: x.email, when: when });
-    return T('<div class="q" data-sub="{id}"><span class="tag new">game</span><div class="w"><b>{name}</b> <span class="id">{gid}@{ver}</span><br><small>by {family} · {when} · {size} · passed checks · {played}</small></div><button class="btn ghost" data-act="game-try">Try</button>{!moods}<button class="btn" data-act="game-publish" data-id="{id}" {!dis}>Publish</button><button class="btn no" data-act="game-reject" data-id="{id}">Reject&hellip;</button></div>',
-      { moods: moodBox(x.id), id: x.id, name: x.name, gid: x.gameId, ver: x.version, family: x.family, when: when, size: size(x.bytes), played: x.tried ? 'played ✓' : 'not played yet', dis: x.tried ? '' : 'disabled title="Play it first in Orlis Play (Try it, ' + TRY + ' seconds)"' });
+    return T('<div class="q" data-sub="{id}"><span class="tag new">game</span><div class="w"><b>{name}</b> <span class="id">{gid}@{ver}</span><br><small>by {family} · {when} · {size} · passed checks · {played}{!note}</small></div><button class="btn ghost" data-act="game-try">Try</button>{!moods}<button class="btn" data-act="game-publish" data-id="{id}" {!dis}>Publish</button><button class="btn no" data-act="game-reject" data-id="{id}">Reject&hellip;</button></div>',
+      { moods: moodBox(x.id, x.gameId), id: x.id, name: x.name, gid: x.gameId, ver: x.version, family: x.family, when: when, size: size(x.bytes), note: x.note ? ' · <b>' + esc(x.note) + '</b>' : '', played: x.tried ? 'played ✓' : 'not played yet', dis: x.tried ? '' : 'disabled title="Play it first in Orlis Play (Try it, ' + TRY + ' seconds)"' });
   }
   function drawHome(o){
     var st = o.stats, wd = new Date().toLocaleDateString([], { weekday: 'short' });
@@ -552,11 +554,11 @@ const SCRIPT = String.raw`
       var waiting = f.accounts.some(function(a){ return a.waiting; });
       openPanel(esc(f.name), T(
         '<dl class="kv"><dt>Id</dt><dd><code>{id}</code></dd><dt>Status</dt><dd>{!st}</dd><dt>Grown-ups</dt><dd>{emails}</dd><dt>Joined</dt><dd>{joined}</dd><dt>Last played</dt><dd>{last}</dd><dt>Plays</dt><dd>{plays} all time · {tried} games</dd><dt>Game slots</dt><dd>{made} of {slots} used</dd></dl>' +
-        '<h3>Profiles</h3><div class="people">{!people}</div><h3>Most played</h3><div class="sub">{!top}</div><h3>Accounts</h3>{!accts}<h3>Actions</h3><div class="acts">{!ok}<button class="btn ghost" data-act="see-log" data-q="{q}">View activity</button></div>',
+        '<h3>Profiles</h3><div class="people">{!people}</div><h3>Most played</h3><div class="sub">{!top}</div><h3>Accounts</h3>{!accts}<h3>Actions</h3><div class="acts">{!ok}<button class="btn ghost" data-act="see-log" data-q="{q}">View activity</button><button class="btn ghost" data-act="fam-share" data-id="{id}" data-blocked="{toblock}">{share}</button></div>',
         { id: f.id, st: tag(f.status), emails: f.emails.join(', '), joined: dateOf(f.joined), last: f.last ? ago(f.last) : 'never', plays: fmt(f.plays), tried: f.tried, made: f.made, slots: f.slots,
           people: f.profiles.map(function(p){ return '<div>' + face(p) + esc(p.name) + '</div>'; }).join('') || '<span class="sub">None</span>',
           top: f.top.length ? f.top.map(function(g){ return esc(g.title) + ' <span class="id">×' + g.plays + '</span>'; }).join(' · ') : 'Nothing played yet.',
-          accts: f.accounts.map(acctRow).join(''), ok: waiting ? '<button class="btn" data-act="fam-ok" data-id="' + esc(f.id) + '">Approve</button>' : '', q: f.emails[0] || f.name }));
+          accts: f.accounts.map(acctRow).join(''), ok: waiting ? '<button class="btn" data-act="fam-ok" data-id="' + esc(f.id) + '">Approve</button>' : '', q: f.emails[0] || f.name, toblock: f.blocked ? '0' : '1', share: f.blocked ? 'Let their games be shared' : 'Stop their games being shared' }));
     }, function(e){ closePanel(); oops(e); });
   }
   function acctOf(id){ var f = (P && P.data) || { accounts: [] }, found = null; f.accounts.forEach(function(a){ if (a.id === id) found = a; }); if (!found) Object.keys(fam.S.sel).forEach(function(k){ fam.S.sel[k].accounts.forEach(function(a){ if (a.id === id) found = a; }); }); return found; }
@@ -607,11 +609,12 @@ const SCRIPT = String.raw`
     var b = [];
     if (g.status === 'review'){
       b.push('<button class="btn ghost" data-act="game-try">Try</button>');
-      b.push(moodBox(g.submission));
+      b.push(moodBox(g.submission, g.id));
       b.push('<button class="btn" data-act="game-publish" data-id="' + esc(g.submission) + '"' + (g.tried ? '' : ' disabled title="Play it first in Orlis Play (Try it, ' + TRY + ' seconds)"') + '>Publish</button>');
       b.push('<button class="btn no" data-act="game-reject" data-id="' + esc(g.submission) + '">Reject&hellip;</button>');
       return b.join('');
     }
+    if (g.made) return '<button class="btn no" data-act="game-reject" data-id="' + esc(g.submission) + '">Take off every TV&hellip;</button>';
     /* (Featured has its own part of the panel: slotPicker) */
     var own = g.version === 'built in';   /* a game built into Orlis Play: not in the Store, so nothing to hide or take out */
     if (own) return '';
@@ -636,9 +639,9 @@ const SCRIPT = String.raw`
     var base = T('<dl class="kv"><dt>Id</dt><dd><code>{!idv}</code></dd><dt>Status</dt><dd>{!st}</dd>{!about}<dt>Category</dt><dd>{cat}</dd><dt>Made by</dt><dd>{maker}</dd><dt>Plays 7d</dt><dd>{plays} by {fams} families</dd><dt>Size</dt><dd>{size}</dd><dt>Featured</dt><dd>{feat}</dd><span id="gmore" style="display:contents"></span></dl>',
       { idv: g.version === 'built in' ? esc(g.id) + ' (built in)' : esc(g.id) + '@' + esc(g.version), st: tag(g.status), cat: g.cat, maker: g.maker, plays: fmt(g.plays), fams: fmt(g.fams), size: g.bytes ? size(g.bytes) : '–', feat: g.slot ? 'slot ' + g.slot : 'no' });
     var c = g.cols && g.cols.length ? g.cols : ['#6d5efc', '#8b5cf6'];
-    openPanel(esc(g.title), '<div class="coverbig" id="gcover" style="background-image:linear-gradient(135deg,' + esc(c[0]) + ',' + esc(c[1] || c[0]) + ')"></div>' + base + (g.status === 'review' ? '' : '<h3>Featured</h3>' + slotPicker(g)) + (gameActs(g) ? '<h3>Actions</h3><div class="acts">' + gameActs(g) + '</div>' : ''));
+    openPanel(esc(g.title), '<div class="coverbig" id="gcover" style="background-image:linear-gradient(135deg,' + esc(c[0]) + ',' + esc(c[1] || c[0]) + ')"></div>' + base + (g.status === 'review' || g.made ? '' : '<h3>Featured</h3>' + slotPicker(g)) + (gameActs(g) ? '<h3>Actions</h3><div class="acts">' + gameActs(g) + '</div>' : ''));
     if (g.status === 'review') fillMoods();
-    if (g.status !== 'review') api('GET', '/api/admin/games/' + enc(g.id)).then(function(d){
+    if (g.status !== 'review' && !g.made) api('GET', '/api/admin/games/' + enc(g.id)).then(function(d){
       if (!P || P.id !== g.key) return;
       var cu = coverUrl(d.cover); if (cu) $('gcover').style.backgroundImage = cu;
       $('gmore').outerHTML = T('<dt>About</dt><dd>{about}</dd><dt>Plays all time</dt><dd>{all} by {fams} families · avg round {mins} min</dd><dt>Hearts</dt><dd>{hearts}</dd><dt>Added</dt><dd>{added}</dd><dt>Approved</dt><dd>{ok}</dd>',
@@ -753,7 +756,7 @@ const SCRIPT = String.raw`
     'join-no': function(b){ return api('POST', '/api/joins/' + enc(b.dataset.id) + '/decline').then(function(){ toast('Declined.'); after(); }); },
     'beta-ok': function(b){ return api('POST', '/api/beta/approve', { email: b.dataset.email }).then(function(r){ toast(r.sent ? 'Allowed, and the download link is sent.' : 'Allowed. ' + (r.why || '') + ' Their link: ' + (r.link || '')); after(); }); },
     'beta-no': function(b){ return api('POST', '/api/beta/decline', { email: b.dataset.email }).then(function(){ toast('Declined.'); after(); }); },
-    'game-try': function(){ toast('Try it in Orlis Play: Discover, Waiting for your OK, Try it. Play ' + TRY + ' seconds, and Publish comes on.'); },
+    'game-try': function(){ toast('Try it in Orlis Play: Home, Waiting for your OK, Try it. Play ' + TRY + ' seconds, and Publish comes on.'); },
     'game-publish': function(b){ b.textContent = 'Publishing…'; var mo = pickedMoods(b.dataset.id); return api('POST', '/api/submissions/' + enc(b.dataset.id) + '/approve', mo ? { moods: mo } : undefined).then(function(){ toast('Published to Discover.'); closePanel(); after(); }, function(e){ b.textContent = 'Publish'; throw e; }); },
     'game-reject': function(b){
       var host = b.closest('.q') || b.closest('.acts');
@@ -768,6 +771,7 @@ const SCRIPT = String.raw`
     'open-game': function(b){ return openById(b.dataset.id); },
     reach: function(b){ return api('POST', '/api/store/' + enc(b.dataset.id) + '/reach', { everyone: b.dataset.everyone === '1' }).then(function(){ toast(b.dataset.everyone === '1' ? 'Shared with everyone.' : 'Kept to its family.'); closePanel(); after(); }); },
     takeout: function(b){ return api('DELETE', '/api/store/' + enc(b.dataset.id)).then(function(){ toast('Taken out of Discover. It stays on any PC that already has it.'); closePanel(); after(); }); },
+    'fam-share': function(b){ var no = b.dataset.blocked === '1'; return api('POST', '/api/admin/families/' + enc(b.dataset.id) + '/sharing', { blocked: no }).then(function(){ toast(no ? 'Their games are off every other TV.' : 'Their games can be shared again.'); closePanel(); after(); }); },
     'fam-ok': function(b){
       var list = ((P && P.data && P.data.accounts) || []).filter(function(a){ return a.waiting; });
       return Promise.all(list.map(function(a){ return api('POST', '/api/joins/' + enc(a.id) + '/approve'); })).then(function(){ toast('Let in.'); closePanel(); after(); });

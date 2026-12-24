@@ -653,14 +653,14 @@ function showResults(){
     if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
     go('results', () => {
       hidePlayers();
-      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
+      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
         poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
     go('results', () => results(game, () => { againNext = true; toGame(game); }, back, backLabel, summary, { total, kids: game.passive ? [] : kids,
       /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
-      change: game.made && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: lovable(game) }));
+      change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: lovable(game) }));
     /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
     if (fadeResults && !NOFX){
       fadeResults = false;

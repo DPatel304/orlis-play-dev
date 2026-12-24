@@ -24,7 +24,7 @@
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
-export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', updates: 'Updates', grownups: 'Grown-ups' };
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
 /* the fixed order of Home's rows (0098) */
 export const ROW_ORDER = ['gifts', 'play', 'ways', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
@@ -384,14 +384,14 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   if (!item) return none;
   if (item.kind === 'try'){
     const g = item.g, by = g.discover && g.discover.by;
-    return { name: g.name, line: `${by ? `Sent by ${by}. ` : ''}Play it for 20 seconds with Try it, then approve it on the management page.`, players: null, cta: { label: 'Try it', icon: 'play' } };
+    return { name: g.name, line: `${by ? `Sent by ${by}. ` : ''}${g.discover && g.discover.note ? `${g.discover.note}. ` : ''}Play it for 20 seconds with Try it, then approve it on the management page.`, players: null, cta: { label: 'Try it', icon: 'play' } };
   }
   if (item.kind === 'gift' && item.any) return { name: 'Any game', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'fav') return { name: 'Favorites', line: 'The games your family plays most', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'game' || item.kind === 'get' || item.kind === 'gift'){
     const g = item.g, lo = Math.min(g.minPlayers || 1, cap), hi = Math.min(g.maxPlayers || 4, cap);
     const players = g.passive ? null : { lo, hi };
-    return { name: g.name, line: blurb || (g.passive ? "A story" : ""), players, cta: item.kind === 'get' || item.get ? { label: item.update ? 'Update' : 'Get', icon: 'get' } : { label: 'Play', icon: 'play' } };
+    return { name: g.name, line: blurb || (g.passive ? "A story" : g.made && g.made.shared ? 'Made by an Orlis family' : ""), players, cta: item.kind === 'get' || item.get ? { label: item.update ? 'Update' : 'Get', icon: 'get' } : { label: 'Play', icon: 'play' } };
   }
   if (item.kind === 'slot' && item.full) return { name: 'Slots full', line: 'Remove a game in Create to make a new one.', players: null, cta: { label: 'Open Create', icon: 'pencil' } };
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };

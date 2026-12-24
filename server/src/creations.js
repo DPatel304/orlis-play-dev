@@ -3,7 +3,8 @@
    so the builder can open it again. Only the picks are taken from the app: the server builds the description itself, and the name is
    one of the three titles Orlis offers for those picks (or the one the game already had), so no words from outside can get into a game (0099).
 
-   Children make games too (0099), unless a grown-up has switched "Can make games" off on their profile (profiles.can_make). Three slots per household. Only that household's own grown-ups (and the profiles under them) can list, save or remove them. */
+   Children make games too (0099), unless a grown-up has switched "Can make games" off on their profile (profiles.can_make). Three slots per household. Only that household's own grown-ups (and the profiles under them) can list, save or remove them.
+   Each saved game goes on toward Discover by itself, if the family shares its games (sharing.js); `shared` says where it is. */
 import { Fail } from './http.js';
 import { now } from './db.js';
 import { newId } from './secure.js';
@@ -12,10 +13,10 @@ import { build, clean, suggestNames } from '../../app/src/create/recipe.js';
 
 export const LIMITS = { slots: 3, name: [1, 40], picks: 2000, things: 5 };
 
-export function creations(db, prov){
+export function creations(db, prov, share){
   const q = (sql) => db.prepare(sql);
   const json = (t) => { try { return JSON.parse(t); } catch { return null; } };
-  const out = (r) => ({ id: r.id, name: r.name, makerId: r.maker_id, picks: json(r.picks) || {}, desc: json(r.description) || {}, createdAt: r.created_at, updatedAt: r.updated_at, stamp: prov.creationStamp(r.household_id, r.id), server: prov.serverId });
+  const out = (r) => ({ id: r.id, name: r.name, makerId: r.maker_id, picks: json(r.picks) || {}, desc: json(r.description) || {}, createdAt: r.created_at, updatedAt: r.updated_at, stamp: prov.creationStamp(r.household_id, r.id), server: prov.serverId, shared: share.stateOf(r.id) });
   const list = (hh) => q('SELECT * FROM creations WHERE household_id = ? ORDER BY created_at, rowid').all(hh).map(out);
 
   return {
@@ -43,12 +44,14 @@ export function creations(db, prov){
         const picks = clean({ ...b.picks, name: kept }), text = JSON.stringify(build(picks)), t = now();
         if (mine){
           q('UPDATE creations SET name = ?, picks = ?, description = ?, maker_id = ?, updated_at = ? WHERE id = ?').run(kept, JSON.stringify(picks), text, maker.id, t, mine.id);
+          share.send(a, q('SELECT * FROM creations WHERE id = ?').get(mine.id));
           return out(q('SELECT * FROM creations WHERE id = ?').get(mine.id));
         }
         if (q('SELECT COUNT(*) AS n FROM creations WHERE household_id = ?').get(a.household_id).n >= LIMITS.slots)
           throw new Fail(409, 'full', `Your slots are full: all ${LIMITS.slots} are used. Remove a game to make another.`);
         const id = newId();
         q('INSERT INTO creations (id, household_id, maker_id, name, picks, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, a.household_id, maker.id, kept, JSON.stringify(picks), text, t, t);
+        share.send(a, q('SELECT * FROM creations WHERE id = ?').get(id));
         return [201, out(q('SELECT * FROM creations WHERE id = ?').get(id))];
       }],
       /* take one out (its slot is free again) */
@@ -56,6 +59,7 @@ export function creations(db, prov){
         const a = who(headers);
         const r = q('DELETE FROM creations WHERE id = ? AND household_id = ?').run(params.id, a.household_id);
         if (!r.changes) throw new Fail(404, 'no_creation', 'That game is already gone.');
+        share.drop(params.id);
         return { ok: true };
       }]
     ]

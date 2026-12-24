@@ -55,7 +55,7 @@ import { calmerMotion } from './motion.js';
 import { SECTION_DOT } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
 import { hearted, heartedIds, toggleHeart } from './hearts.js';
-import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { challengeNow, daysLeft } from './family-challenge.js';
@@ -63,7 +63,7 @@ import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color, alpha } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
-import { madeGame, madeWorld } from '../create/made-game.js';
+import { sharedGame, madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 import { homeTheme } from './home-theme.js';
 import { introArrive } from './intro.js';
@@ -156,6 +156,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const pool = waiting || discovering || appMode.creator() ? here : here.concat(notHereGames({ pool: here, show: (g) => showHidden || onShow(g) }));
   /* Discover's games not on this PC yet: a stand-in each that knows its entry (this week's featured first) */
   const standIn = (e) => ({ id: e.id, name: e.name, accent: (e.icon && e.icon.cols && e.icon.cols[0]) || color('fav.purple'), store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '' }, discover: e });
+  /* a game waiting for the owner's OK: a made one wears its own cover */
+  const waitingTile = (e) => e.made ? { ...sharedGame(e.made), discover: e } : standIn(e);
   const games = waiting ? [] : ((week.store && week.store.games) || []);
   const notHere = (e) => !library.installed.has(e.id) && !isBuiltIn(e.id);   /* (the games feed lists Orlis Play's own games too: one built in is here) */
   /* Play's rows (0097): Play (the game last played first, then the family's games, the latest played first), New for you (two picks, then Discover), and Create (a grown-up's made
@@ -163,6 +165,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const lastId = remembered(), played = playedMap();
   const makers = !discovering && !waiting && !appMode.creator();
   const madeGames = makers ? creations.items.map(madeGame) : [];
+  /* the games other families made, approved for everyone (0249) */
+  const shared = makers ? ((week.store && week.store.made) || []).map(sharedGame).filter(onShow) : [];
   /* may this player make a game (0098): anyone, kids too, unless the current profile's "Can make games" is off (default on) */
   const canMake = makers && !!nav.create && mayCreate({ waiting, creatorApp: appMode.creator(), modeTabs: appMode.tabs(), canMake: !(account.current && account.current.canMake === false) });
   const play = playItems({ pool, played, last: lastId });
@@ -196,7 +200,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const placed = new Set(cats.flatMap(r => r.list.map(e => e.id)));
     const rest = unseen.filter(e => !placed.has(e.id));
     if (rest.length && cats.length) cats.push({ name: 'More games', list: rest });
-    rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(standIn) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
+    rows = discoverRows({ waiting: seesWaiting() ? (week.waiting || []).map(waitingTile) : [], updates: upd, rows: cats.map(r => ({ ...r, list: r.list.map(standIn) })) });
     nothing = !account.signedIn ? 'Sign in to see Discover.' : (week.store ? (games.length ? 'You have every game in Discover. New ones show up here as your family adds them.' : 'Nothing in Discover yet. Games the family adds to the Orlis server show up here.') : 'Loading Discover…');
   /* (the box has no Find new games tile: the owner, 2026-12-14, "there is no concept of a store"; its spot holds a featured game, the first of `featured`) */
   } else if (bentoOn){
@@ -206,21 +210,22 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* one job each (the owner, 2026-12-16): the box is the season's hand-picked games (SEASON_FEATURED, no Favorites tile), the row under it "Jump back in" (Continue playing,
        then the family's recent and favourite games, filled by itself; no title on Home), and the rows below every game once, by mood, then the worlds (no season row; the
        Favorites row is last, reached from the Favorites tile at the end of the first row) */
-    const fav = favouriteGames({ pool: pool.concat(madeGames), plays: playsMap(), played, hearts: heartedIds() });
+    const fav = favouriteGames({ pool: pool.concat(madeGames, shared), plays: playsMap(), played, hearts: heartedIds() });
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
     /* (the first row: Continue playing, then the games tagged New, newest first, then the family's own: the owner, 2026-12-17) */
     const newGames = pool.filter(g => g && newTag.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
     const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, challenge: challengeNow(), surprise: true, fresh: newGames.map(g => g.id) });   /* (the box: two picks, the week's Family challenge, Surprise me: the owner, 2026-12-16 and 2026-12-24) */
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
-    const jump = jumpBackIn({ cont, pool: pool.concat(madeGames), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox, fresh: newGames, max: 10 + newGames.length });
+    const jump = jumpBackIn({ cont, pool: pool.concat(madeGames, shared), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox, fresh: newGames, max: 10 + newGames.length });
     /* (Favorites, the owner, 2026-12-16: "The favorites button should be at the end of the first row": a tile after that row's games that goes down to a Favorites row, the last row) */
     const favRow = fav.length ? [{ key: 'fav', title: 'Favorites', items: fav.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) })) }] : [];
     const jumpItems = fav.length ? [...jump, { kind: 'fav', games: fav.slice(0, 4) }] : jump;
-    const groups = [...(jumpItems.length ? [{ key: 'jump', title: 'Jump back in', items: jumpItems }] : []), ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId }), ...favRow];
+    const groups = [...(jumpItems.length ? [{ key: 'jump', title: 'Jump back in', items: jumpItems }] : []), ...(seesWaiting() && !appMode.creator() ? [{ key: 'waiting', title: TITLES.waiting, items: (week.waiting || []).map(e => ({ kind: 'try', g: waitingTile(e) })) }] : []),
+      { key: 'families', title: TITLES.families, items: shared.map(g => ({ kind: 'game', g, made: true })) }, ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId }), ...favRow];
     rows = homeRows({ bento: box, groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }
-  else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
+  else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames, shared), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const grows = bentoOn && !discovering && rows.some(x => x.group);   /* (Home's section rows: groups of games as titled rows under the box) */
   /* (with the section rows there is no All games page below Home: the owner, 2026-12-16, "the section rows is the only way to see all games") */
   const toAllGames = grows ? null : nav.all;
@@ -412,7 +417,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
         hb.addEventListener('click', (e) => { press(e); if (going || getting) return; toggleHeart(item.g.id); paintHeart(); sfx.select?.(); }, true);
         paintHeart(); el.appendChild(hb);
       }
-      if (item.made){ const by = h('span', 'mkby'); by.setAttribute('aria-label', 'Made by us'); by.appendChild(makerFace(item.g.made.makerId, 96)); el.appendChild(by); }
+      if (item.made && !item.g.made.shared){ const by = h('span', 'mkby'); by.setAttribute('aria-label', 'Made by us'); by.appendChild(makerFace(item.g.made.makerId, 96)); el.appendChild(by); }
       if (needsTablet(item.g)){ const b = h('span', 'tabmark'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Needs an Orlis PlayPad'); b.appendChild(iconEl('tabletgrip', 96, color('shade.ink'))); el.appendChild(b); }
       if (item.again) el.insertAdjacentHTML('beforeend', `<span class="getpill again">${icon('play')}Play again</span>`);
       if (item.cont){ el.classList.add('cont'); el.insertAdjacentHTML('beforeend', `<span class="hcont">${icon('play')}Continue playing</span>`); el.setAttribute('aria-label', `Continue playing ${item.g.name}`); }   /* (the box's bottom left, 2026-12-15) */

@@ -55,6 +55,7 @@ export const CODES = {
   creator: 'owner.role', 'not-creator': 'owner.role', 'devkit-on': 'owner.devkit', 'devkit-off': 'owner.devkit',
   slots: 'owner.slots', 'password-set': 'owner.password',
   tested: 'draft.test', published: 'draft.publish', 'publish-asked': 'draft.ask', 'publish-declined': 'draft.no', 'taken-off': 'draft.off',
+  reported: 'game.report', 'share-blocked': 'owner.block', 'share-allowed': 'owner.block',
   backup: 'backup'
 };
 export const HEADS_UP = new Set(['account.new', 'join.ask', 'play.first']);
@@ -63,7 +64,7 @@ const SAY = { sent: 'sent for your OK', played: 'played', approved: 'published',
   'request-declined': 'request declined', 'devkit-on': 'given the Dev Kit', 'devkit-off': 'Dev Kit taken away', shared: 'shared with everyone', 'family-only': 'kept to its family',
   slots: 'game slots changed', 'asked-to-join': 'asked to join', 'join-approved': 'let in', 'join-declined': 'not let in', 'beta-requested': 'asked for the beta',
   'beta-approved': 'allowed', 'beta-declined': 'beta ask declined', 'password-set': 'new password set', featured: 'featured', unfeatured: 'unfeatured',
-  tested: 'tested', published: 'published for its family', 'publish-asked': 'asked to publish', 'publish-declined': 'publish declined', 'taken-off': 'taken off', 'first-play': 'first play', backup: 'backup ok' };
+  tested: 'tested', published: 'published for its family', 'publish-asked': 'asked to publish', 'publish-declined': 'publish declined', 'taken-off': 'taken off', 'first-play': 'first play', reported: 'reported, and taken off every TV', 'share-blocked': 'sharing blocked', 'share-allowed': 'sharing allowed', backup: 'backup ok' };
 /* the Activity page's chips: which kinds each shows */
 const kindsOf = (test) => Object.keys(CODES).filter(k => test(CODES[k]));
 export const ACTIVITY_TYPES = {
@@ -193,6 +194,12 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
       rows.push({ key: `${id}@built-in`, id, version: 'built in', title: name, cat: 'Built in', maker: 'Orlis', status: 'live', builtIn: true,
         plays: n.plays, fams: n.fams, left: n.left || 0, slot: slot >= 0 ? slot + 1 : null, featured: slot >= 0, cols: [], bytes: 0, added: null, starter: false });
     }
+    /* families' made games on Discover (sharing.js) */
+    for (const s of q(`SELECT s.id AS submission, s.game_id AS id, s.name, s.version, s.bytes, s.decided_at AS added, h.name AS family
+        FROM submissions s JOIN accounts x ON x.id = s.account_id JOIN households h ON h.id = x.household_id WHERE s.status = 'approved' AND s.made IS NOT NULL ORDER BY s.decided_at`).all()){
+      rows.push({ key: `${s.id}@${s.version}`, id: s.id, version: s.version, title: s.name, cat: 'Made in Create', maker: s.family, status: 'live', made: true, plays: 0, fams: 0, left: 0, slot: null, featured: false, cols: [],
+        bytes: s.bytes, added: s.added, submission: s.submission });
+    }
     /* games waiting for the owner's OK (not in the Store yet - or a newer version of one that is) */
     for (const s of q(`SELECT s.id AS submission, s.game_id AS id, s.name, s.version, s.bytes, s.created_at AS added, s.tried_at AS tried, h.name AS family
         FROM submissions s JOIN accounts x ON x.id = s.account_id JOIN households h ON h.id = x.household_id WHERE s.status = 'waiting' ORDER BY s.created_at`).all()){
@@ -221,7 +228,7 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
     const joins = q(`SELECT a.id, a.email, a.created_at AS at, h.name AS family, (SELECT p.name FROM profiles p WHERE p.account_id = a.id ORDER BY p.created_at, p.rowid LIMIT 1) AS name
       FROM accounts a JOIN households h ON h.id = a.household_id WHERE a.pending = 1 ORDER BY a.created_at LIMIT 200`).all().map(r => ({ kind: 'join', ...r }));
     const beta = q("SELECT email, created_at AS at FROM beta WHERE status = 'requested' ORDER BY created_at LIMIT 200").all().map(r => ({ kind: 'beta', ...r }));
-    const games = q(`SELECT s.id, s.game_id AS gameId, s.name, s.version, s.bytes, s.created_at AS at, s.tried_at AS tried, x.email AS by, h.name AS family
+    const games = q(`SELECT s.id, s.game_id AS gameId, s.name, s.version, s.bytes, s.created_at AS at, s.tried_at AS tried, s.note, x.email AS by, h.name AS family
       FROM submissions s JOIN accounts x ON x.id = s.account_id JOIN households h ON h.id = x.household_id WHERE s.status = 'waiting' ORDER BY s.created_at LIMIT 200`).all().map(r => ({ kind: 'game', ...r, tried: !!r.tried }));
     const items = [...joins, ...beta, ...games].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
     return { items, counts: { all: items.length, joins: joins.length + beta.length, games: games.length } };
@@ -354,12 +361,12 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
       ['GET', '/api/admin/families/:id', ({ headers, ip, params }) => {
         owner(headers, ip);
         const one = q(`SELECT h.id, h.name, h.created_at AS joined, (SELECT COALESCE(SUM(n), 0) FROM play_totals WHERE household_id = h.id) AS plays, (SELECT MAX(last) FROM play_totals WHERE household_id = h.id) AS last,
-            (SELECT COUNT(*) FROM accounts WHERE household_id = h.id AND pending = 1) AS waiting, (SELECT COUNT(*) FROM creations WHERE household_id = h.id) AS made FROM households h WHERE h.id = ? AND EXISTS (SELECT 1 FROM accounts a WHERE a.household_id = h.id)`).get(params.id);
+            (SELECT COUNT(*) FROM accounts WHERE household_id = h.id AND pending = 1) AS waiting, (SELECT COUNT(*) FROM creations WHERE household_id = h.id) AS made, h.share_blocked AS blocked FROM households h WHERE h.id = ? AND EXISTS (SELECT 1 FROM accounts a WHERE a.household_id = h.id)`).get(params.id);
         if (!one) throw new Fail(404, 'no_family', 'No such family.');
         one.status = statusOf(one, new Date(t() - 7 * DAY).toISOString(), new Date(t() - 30 * DAY).toISOString());
         const [row] = familyDetail([one]);
         const top = q('SELECT game_id AS id, n AS plays FROM play_totals WHERE household_id = ? ORDER BY n DESC, game_id LIMIT 5').all(one.id).map(r => ({ ...r }));
-        return gameNames().then(names => ({ ...row, top: top.map(g => ({ ...g, title: names.get(g.id) || g.id })), tried: q('SELECT COUNT(*) AS n FROM play_totals WHERE household_id = ?').get(one.id).n }));
+        return gameNames().then(names => ({ ...row, blocked: !!one.blocked, top: top.map(g => ({ ...g, title: names.get(g.id) || g.id })), tried: q('SELECT COUNT(*) AS n FROM play_totals WHERE household_id = ?').get(one.id).n }));
       }],
       ['GET', '/api/admin/games', async ({ headers, ip, query }) => {
         owner(headers, ip);

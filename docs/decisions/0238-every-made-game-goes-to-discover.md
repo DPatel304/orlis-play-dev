@@ -1,5 +1,5 @@
 # 0238: Every made game goes to Discover once it is checked and approved
-Status: Accepted (owner, 2026-12-24); not built, planned for after the beta; amends 0056 and 0099
+Status: Accepted (owner, 2026-12-24); built in 0249; amends 0056 and 0099
 Date: 2026-12-24
 
 ## Context
