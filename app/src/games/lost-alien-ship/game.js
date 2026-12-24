@@ -477,14 +477,14 @@ class LostAlienShip {
     const z = this.zibPose, bob = Math.sin(t * 2.2) * 8 * u;
     if (name === 'wires'){
       shipDoor(c, W / 2, wb, u, s.lamps, this.sets, open, t);
-      panel(c, W * 0.78, H * 0.3, u, s.fixed, t);
+      panel(c, W * 0.875, H * 0.3, u, s.fixed, t);
       petVent(c, W * 0.06 + 70 * u, H * 0.3, u, this.petAt >= 0 && !snap ? ease((this.roomT - this.petAt) / 0.5) * (this.roomT - this.petAt < 4 ? 1 : ease((5 - (this.roomT - this.petAt)) / 1)) : 0, t);
-      zib(c, W * 0.645, H * 0.26 + bob, 130 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: 0.4, t });
+      zib(c, W * 0.692, H * 0.3 + bob, 215 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: 0.4, t });
       if (!snap) this._drawWires(c, W, H, t);
     } else if (name === 'fuel'){
       shipDoor(c, W * 0.88, wb, u, s.lamps, 3, open, t);
       this._drawFuel(c, W, H, t, s, !!snap);
-      zib(c, W * 0.5 - 270 * u, H * 0.3 + bob, 120 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: 0.6, t, tilt: z.cheer > 0 && s.fill >= 1 ? t * 6 : 0 });
+      zib(c, W * 0.695, H * 0.3 + bob, 185 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: -0.6, t, tilt: z.cheer > 0 && s.fill >= 1 ? t * 6 : 0 });
     } else {
       this._drawAntenna(c, W, H, t, s, !!snap);
     }
@@ -538,7 +538,7 @@ class LostAlienShip {
     c.translate(dx, dy); c.scale(k, k); dish(c, 0, 0, u, tilt);
     c.restore();
     const z = this.zibPose, bob = Math.sin(t * 2.2) * 8 * u;
-    zib(c, sx - sw / 2 + 110 * u, sy + sh / 2 - 20 * u + bob, 110 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: Math.sign(target) * 0.8, t, tilt: 0.1 * Math.sign(target) });
+    zib(c, sx - sw / 2 + 125 * u, sy + sh / 2 - 55 * u + bob, 150 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: Math.sign(target) * 0.8, t, tilt: 0.1 * Math.sign(target) });
     /* the hint: the curved arrow, the way to lean, when home has not been found for a while (over the screen's foot, above the children's heads) */
     if (!snap && !done){
       const waited = this.roomT - Math.max(this.lastGain, this.locked + 1);
