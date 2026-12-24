@@ -156,7 +156,7 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
 });
 
 test('an egg sits on every space: the one a Cubo lands on pops off and grows back (the playtest, 2026-12-16)', async () => {
-  const { EGG_BACK } = await import('../src/games/cubo-board/view25d.js');
+  const { EGG_BACK, eggGrown } = await import('../src/games/cubo-board/view25d.js');
   assert.ok(EGG_BACK > 0 && EGG_BACK <= 4, 'it grows back within a few seconds');
   players(2); kept.rules = null; kept.resume = false;
   const g = game.create(2, {});
@@ -164,6 +164,8 @@ test('an egg sits on every space: the one a Cubo lands on pops off and grows bac
   const a = g.mover; g.keyQ.push(' '); g.step(DT, W, H);
   assert.ok(until(g, () => g.phase === 'land' || (g.phase === 'roll' && g.mover !== a), 20));
   assert.ok(g.taken[g.r.at[a]] != null, 'the space the first child landed on had its egg taken');
+  for (let t = 0; t < EGG_BACK + 2; t += DT) g.step(DT, W, H);
+  if (g.mover !== a) assert.equal(eggGrown({ taken: g.taken, now: g.t }, g.r.at[a]), 0, 'and no egg grows over a Cubo standing there');
 });
 
 test('the opening: the whole board, meet the Cubos, then everyone jumps and the highest die goes first (no title or rule cards: no words in play, 0210)', () => {

@@ -135,6 +135,7 @@ export class CuboBoard {
 
   step(dt, W, H){
     dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this.pt += dt; this.j.step(dt);
+    for (const s of this.seats) if (this.taken[this.r.at[s]] != null) this.taken[this.r.at[s]] = this.t;   /* (an egg grows back only once nobody stands there: it is as big as a Cubo) */
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 41, reduced: this.reduced });
     this.fx.step(dt);
     for (const s of this._here()) this.r.join(s);

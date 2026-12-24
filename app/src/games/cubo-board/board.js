@@ -168,7 +168,7 @@ export function sceneryOf(board){
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const out = [], put = (id, X, Z, h, kind = 'stand', extra = {}) => out.push({ id, X, Z, h, kind, ...extra });
   if (!square) put('house-front', HOUSE[0], HOUSE[1], 1.8, 'stand', { noShadow: true });
-  put('pond-top', pond[0], pond[1], square ? 4 : 3.4, 'flat');
+  put('pond-top', pond[0], pond[1], square ? 5.6 : 3.4, 'flat');
   put('lily-pad-flower', pond[0] + 0.4, pond[1] + 0.1, 0.35); put('reeds', pond[0] - 0.9, pond[1] - 1.0, 1.0); put('reeds', pond[0] + 0.8, pond[1] - 1.1, 0.85);
   for (const [X, Z] of STUMPS) put('stump', X, Z, 0.5);
   const PTS = board.lines.flatMap(L => L.filter((_, i) => i % 3 === 0));
