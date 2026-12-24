@@ -23,8 +23,11 @@ const WHITE = new THREE.Color(1, 1, 1);
 /* Candy Town (the owner, 2026-12-12): with the theme's pictures, the hills all round are three painted strips (far, middle, near), the meadow's
    lollipops, canes and gumdrops are painted cut-outs that always face the camera, and the town stands on the same sunny grass (0209). The town's pieces stay 3D. */
 export const CANDY3D = { rings: [['far', 1000, 5, -85, 0.6], ['mid', 760, 6, -60, 0.6], ['near', 520, 10, -8, 0.55]], centre: [0, 0, 220], trees: { lolly: 6.5, cotton: 8, cane: 6, bush: 4.2 } };
-/* the picture from behind the trebuchet: far back through a long lens, so the town stands big behind it, and aimed so the whole trebuchet is clear of the move card on the left (2026-12-22) */
-const BEHIND = { pos: [2, 11, -60], at: [1.6, 5.9, 0], lens: 16.4 };
+/* the picture from behind the trebuchet: very far back through a long lens, so the town stands big behind it (2026-12-24), and aimed so the whole trebuchet is clear of the move card on the left;
+   it slides MATE.see over for each child winding beside it */
+const BEHIND = { pos: [2.6, 13, -190], at: [1.6, 8.7, 0], lens: 6.8 };
+/* the others wind too, in a row beside the winch: one long axle with a handle each, at x (first one) and every `gap` */
+const MATE = { x: -11.5, gap: 3.6, z: -6.1, see: -1.8 };
 export function createTownArt(look = LOOK, pics = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, scene: null, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
@@ -47,7 +50,7 @@ export function createTownArt(look = LOOK, pics = null){
 
   function buildScene(){
     const scene = new THREE.Scene(), skyTop = col('sky.clear').clone().lerp(col('touch.skyBlue'), 0.4), horizon = col('sky.bright').clone().lerp(col('earth.snow'), 0.35);
-    skyFog(scene, horizon, 180, 1150);      /* the polish kit: the fog is the sky's own colour at the horizon (it was sky.horizon against a pink horizon: a seam) */
+    skyFog(scene, horizon, 300, 1270);      /* the polish kit: the fog is the sky's own colour at the horizon (it was sky.horizon against a pink horizon: a seam) */
     S = { scene, lit: litMaterial(look), kinds: new Map(), geos: new Set(), mats: new Set(), texs: new Set(), pieces: [], clouds: [], bears: [] };
     S.fogC = horizon;
     /* sky and light */
@@ -63,7 +66,7 @@ export function createTownArt(look = LOOK, pics = null){
     /* the polish kit's sky light, made of this sky's colours (it turns the flat hemisphere light down to match) */
     A.polish.environment(scene, { top: skyTop, horizon, ground: tint('zone.rugTeal'), sun: col(l.sun), sunDir: new THREE.Vector3(-40, 80, -30), hemi });
     buildSun(); buildLand(); buildTrebuchet(); buildFx();
-    S.cubo = null; S.ball = null; S.ballBand = null;
+    S.cubo = null; S.mates = []; S.ball = null; S.ballBand = null;
     applyTier(true);
   }
 
@@ -190,6 +193,9 @@ gl_Position = projectionMatrix * mvPosition;`); };
     S.sling = mesh((p) => { TO(p, 0.9, 0.1, 'thing.cocoa', { rx: Math.PI / 2 }); }, { parent: pivot });
     S.winch = mesh((p) => { CY(p, 0.6, 0.6, 1.4, 'thing.teal', { rz: Math.PI / 2 }); R(p, 0.2, 1.4, 0.2, 'earth.snow', { x: -0.8, y: 0.7 }); Sp(p, 0.28, 'thing.scarlet', { x: -0.8, y: 1.4 }); }, { parent: TB });
     S.winch.position.set(-5.2, 2.0, -4.6); S.winch.scale.setScalar(1.5);
+    /* a mate's stretch of the axle, with its handle and a post to stand on */
+    S.axles = [0, 1, 2].map(k => { const x = MATE.x + 1.8 - k * MATE.gap, post = mesh((p) => { R(p, 0.35, 2, 0.35, 'thing.orange', { y: 1 }); }), a = mesh((p) => { CY(p, 0.24, 0.24, MATE.gap + (k ? 0 : 3), 'thing.teal', { rz: Math.PI / 2, x: k ? 0 : 1.5 }); R(p, 0.25, 1.6, 0.25, 'earth.snow', { y: 0.8 }); Sp(p, 0.36, 'thing.scarlet', { y: 1.6 }); });
+      a.position.set(x, 2, -4.6); post.position.set(x - MATE.gap / 2, 0, -4.6); return [a, post]; });
     S.wheel = mesh((p) => { TO(p, 2.2, 0.22, 'ui.gold', { ry: Math.PI / 2 }); TO(p, 2.2, 0.22, 'ui.gold', { ry: Math.PI / 2, x: 1.4 }); for (let j = 0; j < 14; j++){ const a = j / 14 * TAU; CY(p, 0.09, 0.09, 1.4, 'earth.snow', { x: 0.7, y: Math.cos(a) * 2.2, z: Math.sin(a) * 2.2, rz: Math.PI / 2 }); } }, { parent: TB });
     S.wheel.position.set(5.0, 3.6, -2.5); S.wheel.scale.setScalar(1.25);
     mesh((p) => { CY(p, 0.2, 0.2, 0.9, 'thing.cocoa', { x: 4.75, y: 3.6, z: -2.5, rz: Math.PI / 2 }); R(p, 0.4, 3.8, 0.4, 'earth.snow', { x: 4.4, y: 1.9, z: -2.5 });      /* (the wheel's post stands behind it: in front it hid Cubo running) */ }, { parent: TB });
@@ -338,11 +344,14 @@ gl_Position = projectionMatrix * mvPosition;`); };
   }
 
   /* ---------- Cubo ---------- */
-  /* the one who is up: their cube's look and their colour (a palette hex from the game: PLAYER_COLORS) on the ball's band */
-  function setKid(lk, band){
+  const cubos = () => S.cubo ? [S.cubo, ...S.mates] : [];
+  const crankArms = (m, a) => { m.armL.rotation.set(-1.4 + Math.sin(a) * 0.5, 0, Math.cos(a) * 0.3); m.armR.rotation.set(-1.4 - Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.3); };
+  /* the one who is up, then the others who wind beside them (their cubes' looks), and the colour of the one who is up (a palette hex from the game: PLAYER_COLORS) on the ball's band */
+  function setKids(looks, band){
     if (!S) return;
-    if (S.cubo){ S.scene.remove(S.cubo.root); disposeCharacter(S.cubo); }
-    S.cubo = buildCharacter(look, lk || { colour: 'sky', top: 'none', face: 'smile' }); S.cubo.root.scale.setScalar(3.0); S.scene.add(S.cubo.root);
+    for (const q of cubos()){ S.scene.remove(q.root); disposeCharacter(q); }
+    [S.cubo, ...S.mates] = looks.map(lk => { const q = buildCharacter(look, lk || { colour: 'sky', top: 'none', face: 'smile' }); q.root.scale.setScalar(3.0); S.scene.add(q.root); return q; });
+    S.axles.forEach((a, k) => a.forEach(m => { m.visible = k < S.mates.length; }));
     state.kidColour = band || null; setBall(band ? new THREE.Color(band) : col('thing.teal'));
   }
 
@@ -382,7 +391,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     else state.armA = Math.PI * 0.84 + clamp(view.wind || 0, 0, 1) * 0.14;
     S.pivot.rotation.x = state.armA;
     state.winchA += dt * 9 * (view.crank || 0); state.wheelA += dt * 7 * (view.run || 0);
-    S.winch.rotation.x = state.winchA; S.wheel.rotation.x = -state.wheelA;
+    S.winch.rotation.x = state.winchA; for (const [a] of S.axles) a.rotation.x = state.winchA; S.wheel.rotation.x = -state.wheelA;
     /* Cubo */
     if (S.cubo){
       const cubo = S.cubo, u = view.u || 0, towards = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
@@ -401,10 +410,17 @@ gl_Position = projectionMatrix * mvPosition;`); };
       else if (mode === 'crash' || mode === 'cheer'){ pos = SPOT.rope; pose = 'cheer'; turn = Math.PI; }
       poseCharacter(cubo, look, { X: pos[0], Z: -pos[2], air: pos[1], t: ph, pose, turn, scale: 3.0 }, dt, lean);
       cubo.m.armL.rotation.x = 0; cubo.m.armR.rotation.x = 0; cubo.m.armL.scale.y = cubo.m.armR.scale.y = 1;
-      if (mode === 'crank'){ const a = state.winchA; cubo.m.armL.rotation.set(-1.4 + Math.sin(a) * 0.5, 0, Math.cos(a) * 0.3); cubo.m.armR.rotation.set(-1.4 - Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.3); }
+      if (mode === 'crank') crankArms(cubo.m, state.winchA);
       if ((mode === 'arms' || mode === 'fling') && pose === 'cheer'){ const k = clamp(view.up || 0, 0, 1); cubo.m.armL.rotation.z = -2.45 * k; cubo.m.armR.rotation.z = 2.45 * k; cubo.m.armL.scale.y = cubo.m.armR.scale.y = 1 + 0.5 * k; }
       if (pose === 'side'){ cubo.m.armL.rotation.z = -1.3; cubo.m.armR.rotation.z = 1.3; }
     }
+    /* the others, each doing what their own child does */
+    S.mates.forEach((q, k) => {
+      const m = (view.mates || [])[k] || {}, pose = m.run > 0.05 ? 'stomp' : m.up ? 'cheer' : 'stand';
+      poseCharacter(q, look, { X: MATE.x - k * MATE.gap, Z: -MATE.z, air: 0, t: t * (m.run > 0.05 ? 1.4 : 1) + k, pose, turn: Math.PI, scale: 3.0 }, dt, 0);
+      q.m.armL.rotation.x = 0; q.m.armR.rotation.x = 0;
+      if (mode === 'crank' && m.crank > 0.05) crankArms(q.m, state.winchA);
+    });
     /* the release rope from Cubo's raised hands to the trigger */
     { const a = new THREE.Vector3(-3.4, 2.7, -5.4), b = new THREE.Vector3(-1.2, 2.4, -3.4); if ((view.up || 0) < 0.5) a.set(-3.0, 1.4, -5.2); const mid = a.clone().add(b).multiplyScalar(0.5);
       S.rope.position.copy(mid); S.rope.scale.y = a.distanceTo(b); S.rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); S.rope.visible = mode === 'walk3' || mode === 'arms' || (mode === 'fling' && view.pt < 0.1); }
@@ -447,8 +463,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     /* the town up close before the shot: a slow glide in over the meadow toward the plaza (the playtest, 2026-12-16) */
     if (mode === 'look'){ const u = clamp(view.u || 0, 0, 1); wantPos = V(-22 + 14 * u, 24 - 6 * u, 222 + 26 * u); wantAt = V(-2 + 2 * u, 5, 330); k = 1; }
-    else if (mode === 'run'){ wantPos = V(18, 6, -9.6); wantAt = V(5.2, 4, -2.5); }        /* (through the wheel's open side, so Cubo running inside is not behind its rungs: the playtest, 2026-12-16) */
-    else if (mode === 'fling'){ wantPos = V(0, 9, -23); wantAt = V(0, 7, 8); }
+    else if (mode === 'run' && !S.mates.length){ wantPos = V(18, 6, -9.6); wantAt = V(5.2, 4, -2.5); }        /* (through the wheel's open side, so Cubo running inside is not behind its rungs: the playtest, 2026-12-16) */
     else if (mode === 'fly' && fl){
       const b = fl.pos, u = fl.u;
       /* close behind, swinging out to the side at the top so the height shows, then high behind looking down at the town as it comes in */
@@ -463,9 +478,9 @@ gl_Position = projectionMatrix * mvPosition;`); };
       if (end){ const u = clamp((s - last.s0 - 3.2) / 3, 0, 1); wantPos = V(Math.sin(a) * (60 + 40 * u), 40 + 30 * u, 400 - Math.cos(a) * (60 + 40 * u)); wantAt = V(0, 0, 395); k = 1 - Math.pow(0.15, dt); }
       else { wantPos = V(F.x + Math.sin(a) * dist, F.y + hgt, F.z - Math.cos(a) * dist); wantAt = V(F.x, F.y + 1.5, F.z); k = 1 - Math.pow(cur && s - cur.s0 < 0.5 && !cur.minor ? 0.004 : 0.05, dt); }
       shake = state.shake;
-    } else { wantPos = V(...BEHIND.pos); wantAt = V(...BEHIND.at); lens = BEHIND.lens; }      /* (winding up, walking, the rope: one steady picture) */
+    } else { const x = MATE.see * S.mates.length; wantPos = V(...BEHIND.pos).add(V(x, 0, 0)); wantAt = V(...BEHIND.at).add(V(x, 0, 0)); lens = BEHIND.lens; }      /* (winding up, walking, the rope, the throw: one steady picture) */
     /* a new shot or a new part of the show with a big jump in the picture: cut, do not swoop across the whole meadow */
-    if (view.cut){ camPos.copy(wantPos); camAt.copy(wantAt); state.lens = lens; if (mode === 'crash' && town) front.set(SET.LAND[0], 2, SET.LAND[1]); }
+    if (view.cut || (mode !== 'crash' && camPos.distanceTo(wantPos) > 100)){ camPos.copy(wantPos); camAt.copy(wantAt); state.lens = lens; if (mode === 'crash' && town) front.set(SET.LAND[0], 2, SET.LAND[1]); }
     camPos.lerp(wantPos, k); camAt.lerp(wantAt, k); state.lens += (lens - state.lens) * k;
     cam.position.copy(camPos).add(V((rnd() - 0.5) * shake, (rnd() - 0.5) * shake, 0)); cam.lookAt(camAt);
     cam.fov = state.lens - 9 * state.punch; cam.updateProjectionMatrix();
@@ -491,7 +506,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
   function dispose(){
     if (A.disposed) return; A.disposed = true;
     if (S){
-      if (S.cubo) disposeCharacter(S.cubo);
+      cubos().forEach(disposeCharacter);
       for (const k of S.kinds.values()) k.mesh.dispose();
       disposeTree(S.scene); for (const g of S.geos) g.dispose(); for (const m of S.mats) m.dispose(); for (const t of S.texs) t.dispose(); S.lit.dispose();
       if (S.sun.shadow.map) S.sun.shadow.map.dispose();
@@ -505,7 +520,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     if (S) S.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; if (o.isInstancedMesh) ins += n * o.count; else st += n; });
     return { static: Math.round(st), instanced: Math.round(ins) };
   }
-  Object.assign(A, { trisIn, init, setTown, setKid, update, render, dispose, applyTier, info: () => ({ ...A.stats, tier: A.gov.tier, gl: !!A.renderer, dead: A.dead, kinds: S ? S.kinds.size : 0, memory: A.renderer ? { ...A.renderer.info.memory } : null }) });
+  Object.assign(A, { trisIn, init, setTown, setKids, update, render, dispose, applyTier, info: () => ({ ...A.stats, tier: A.gov.tier, gl: !!A.renderer, dead: A.dead, kinds: S ? S.kinds.size : 0, memory: A.renderer ? { ...A.renderer.info.memory } : null }) });
   Object.defineProperty(A, 'ready', { get: () => !!S });
   return A;
 }
