@@ -1,5 +1,5 @@
-/* The cube kid: the shapes a child can make (Toy Works' wall holes, Mirror Me's poses), how well a body matches one, where a body is drawn, and the
-   cube kid drawn from it, with the stars it sees. Shared art: made for Toy Works, used by Mirror Me too, and any game may use it through the kit
+/* The cube kid: the shapes a child can make (Toy Works' wall holes, Dance Like Cubo's poses), how well a body matches one, where a body is drawn, and the
+   cube kid drawn from it, with the stars it sees. Shared art: made for Toy Works, used by Dance Like Cubo too, and any game may use it through the kit
    (`CubeKid`), never copied into a game's folder (0140, the owner 2026-12-13: a game's code in its own folder, art shared).
 
    Angles follow mirror-cubo-math.js: degrees, 0 pointing straight down, +90 toward the screen's right, 180 straight up, -90 toward the screen's left; an arm is

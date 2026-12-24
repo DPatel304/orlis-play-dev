@@ -471,7 +471,7 @@ PROBES['big-swing'] = (ctx) => ({
     return { ballsOffered: hit + miss, hitShare: r2(hit / Math.max(1, hit + miss)), perSlot: per }; }
 });
 
-/* Paint Plane (a Scroll game): each slot's score, how many Rainbow Bursts it fired and when they charged, grey-drop bumps, and whether the Big Balloon woke */
+/* Cosmic Cubo (a Scroll game): each slot's score, how many Rainbow Bursts it fired and when they charged, grey-drop bumps, and whether the Big Balloon woke */
 PROBES['paint-plane'] = (ctx) => {
   const per = {}, was = {};
   return {
@@ -507,7 +507,7 @@ PROBES['tumble-town'] = (ctx) => {
   };
 };
 
-/* Move Train: the share of bridges and bells each child met that won a star, the stars from rolling, how hard they rolled, stars per seat */
+/* Choo Choo Crew: the share of bridges and bells each child met that won a star, the stars from rolling, how hard they rolled, stars per seat */
 PROBES['move-train'] = (ctx) => {
   let power = 0, frames = 0;
   return {

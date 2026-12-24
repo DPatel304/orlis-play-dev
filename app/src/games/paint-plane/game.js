@@ -1,4 +1,4 @@
-/* Paint Plane (brief: docs/paint-plane/README.md): a Scroll game (types/scroll.js, decision 0121). Each child's own Cubo flies face down, arms out like a little
+/* Cosmic Cubo (brief: docs/paint-plane/README.md): a Scroll game (types/scroll.js, decision 0121). Each child's own Cubo flies face down, arms out like a little
    plane, up through space at night, the Glow Beats theme (owner, 2026-12-23, 0226); lean to steer (0128). He lets glowing dots of his colour fly by himself.
    Jellyfish, fuzzy aliens and big fuzzy aliens weave about (swoop, zig-zag, strafe, loop, dive), pop and vanish when hit (owner: "enemies should die and disappear"),
    and flick orange sparks back (0132: a child hit by one or bumping an alien pops and is back in 2 s with everything kept). At 1:28 the Giant Alien (the halfway
@@ -60,7 +60,7 @@ export function waveAt(k, t){
   return KING[k % KING.length];
 }
 export const SPEC = {
-  id: 'paint-plane', name: 'Paint Plane', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
+  id: 'paint-plane', name: 'Cosmic Cubo', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
   zones: ZONES,
   beats: { first: 2, every: 4, last: 174, skip: calm },
   busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'mini' })),

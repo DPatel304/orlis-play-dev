@@ -40,7 +40,7 @@ export const SONGS = {
 
 /* A game may play another game's song (it has no plan or file of its own): Apple Catch plays Leaf Pile's cozy instrumental (the owner,
    2026-12-11: "can we use the same music as leaf pile"; both are 90 s, no sections, no beat sync).
-   Mirror Me (a dancing game since 2026-12-23) dances to Moon Bounce: 90 s at 120 bpm, so its 8 s turns are four bars each.
+   Dance Like Cubo (a dancing game since 2026-12-23) dances to Moon Bounce: 90 s at 120 bpm, so its 8 s turns are four bars each.
    Pop Party 2.5D is Pop Party drawn another way, on the same schedule, so it plays its song too. */
 export const BORROWED = { 'apple-catch': 'leaf-pile', 'mirror-me': 'glow-moon-bounce' };
 

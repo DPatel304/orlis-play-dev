@@ -1,4 +1,4 @@
-/* Move Train: a team ride. The plan of bridges and bells is fixed and meets the pacing rules; each thing reaches one carriage after another, about when the plan says; a duck, a bell and three turns
+/* Choo Choo Crew: a team ride. The plan of bridges and bells is fixed and meets the pacing rules; each thing reaches one carriage after another, about when the plan says; a duck, a bell and three turns
    of the arms are a star (the golden bell two); rolling makes the train faster; a bridge nobody ducks for is a bump that costs nothing; a child stepping out never stops the game; the mouse can
    play it; and every part draws with the save stack balanced. */
 import test from 'node:test';

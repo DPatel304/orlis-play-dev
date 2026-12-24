@@ -38,7 +38,7 @@ window.COPY = {
     feats: [['Fly by leaning', 'Steer with your whole body.'], ['Power-ups', 'Catch the green arrow to paint faster.'], ['Big bosses', 'The Giant Alien and the Robot King await.']] },
   'mirror-me': { head: 'Dance, freeze, copy!', about: 'A glowing night party with Cubo on stage and a wall of lights that jumps with the music. Dance along, and when the music stops, copy the pose he strikes. Matching pops a star, missing gets a wobbly honk.',
     feats: [['Dance along', 'Every move is a good move.'], ['Freeze and copy', 'Match the pose when the music stops.'], ['Wobbly misses', 'Misses are funny, never a telling-off.']] },
-  'move-train': { head: 'All aboard the Move Train', about: 'Everyone rides in a carriage of their own. Roll your arms to drive the train, duck as the low bridges reach you, and ring the bells.',
+  'move-train': { head: 'All aboard!', about: 'Everyone rides in a carriage of their own. Roll your arms to drive the train, duck as the low bridges reach you, and ring the bells.',
     feats: [['Roll your arms', 'The faster you roll, the faster it goes.'], ['Duck!', 'Low bridges are coming down the line.'], ['Ring the bells', 'Reach up high as you pass under.']] },
   'lost-alien-ship': { head: 'Fix the ship!', about: "A friendly alien named Zib has crash-landed. Fix the ship room by room with your bodies, then wave Zib off home.",
     feats: [['Room by room', 'Each room is a new puzzle to solve.'], ['More players, more to do', 'Every child gets a job.'], ['No clock', 'Take the time you need.']] },

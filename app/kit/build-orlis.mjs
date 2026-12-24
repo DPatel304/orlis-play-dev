@@ -51,7 +51,7 @@ export const PACKAGES = {
   'move-train': {
     entry: 'src/games/move-train/game.js',
     manifest: {
-      id: 'move-train', name: 'Move Train', version: '2.0', by: 'Orlis Play',
+      id: 'move-train', name: 'Choo Choo Crew', version: '2.1', by: 'Orlis Play',
       blurb: 'Drive the train together, duck the bridges, ring the bells',
       about: 'Everyone rides in a carriage of their own. Roll your arms to drive the train, duck when a low bridge reaches you, and reach up to ring the bells.',
       players: [1, 4], uses: 'body', ages: 4, tags: ['Active', 'Together'],

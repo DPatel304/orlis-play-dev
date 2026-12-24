@@ -1,4 +1,4 @@
-/* Mirror Me's stills (docs/mirror-me/): the game in the real app (the shell's How to play, HUD, clock, moments and results stage), 1920x1080, JPEG.
+/* Dance Like Cubo's stills (docs/mirror-me/): the game in the real app (the shell's How to play, HUD, clock, moments and results stage), 1920x1080, JPEG.
    Made like Strike a Pose's (tools/strike-a-pose-shots.mjs): the page's clock is moved by hand, and once the round starts the children's bodies are written
    straight into the tracker each step. The children dance along,
    and get into Cubo's pose a moment after he freezes, at their own pace; one can be told to get every n-th turn wrong. --film a,b also saves the frames from a to b s.

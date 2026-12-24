@@ -65,7 +65,7 @@ export { PAGE_S } from '../src/ui/transition.js';
 /* ---------- 6. Game types: a game written as data plus its art, the engine runs the round ---------- */
 export { createCourseGame, SX } from '../src/games/types/course.js';                 /* Course (0103): an obstacle course raced against your ghost; SX: where the runners stand */
 export { makeCourse, SPEED, CODE_POSE, ghostAt, clock, CLIMB } from '../src/games/types/course-route.js';
-export { createScrollGame } from '../src/games/types/scroll.js';                     /* Scroll: a side-scrolling flyer (Paint Plane) */
+export { createScrollGame } from '../src/games/types/scroll.js';                     /* Scroll: a side-scrolling flyer (Cosmic Cubo) */
 export { createRunGame } from '../src/games/types/run.js';                         /* Run: a runner game down a route of zones (Tiny Dash) */
 export { makeRoute, M, speedOf, steerRange, lanesFor, LANE, WAGON, WORLD } from '../src/games/types/run-route.js';
 
@@ -79,10 +79,10 @@ export { riverWorld, fishJump, dock, mist, splash, lilyPad, reeds } from '../src
 export { raft, seatsFor, bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../src/kit2d/raft.js';
 export { bird } from '../src/kit2d/rocket.js';
 
-/* ---------- 9. Body angles: a body's limbs as angles, compared with a shape (Toy Works, Mirror Me, the tracking test) ---------- */
+/* ---------- 9. Body angles: a body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the tracking test) ---------- */
 export { limbAngles, angleDiff, visOf, SEEN } from '../src/games/labs/mirror-cubo-math.js';
 
-/* ---------- 10. The cube kid: the shapes a child can make, matching a body to one, and the cube kid drawn in a pose (Toy Works, Mirror Me) ---------- */
+/* ---------- 10. The cube kid: the shapes a child can make, matching a body to one, and the cube kid drawn in a pose (Toy Works, Dance Like Cubo) ---------- */
 export { CubeKid } from '../src/ui/cube-kid.js';
 
 /* ---------- 11. A canvas to paint on (2026-12-17): the page's own, or an OffscreenCanvas in a downloaded game's sealed worker, so a game that bakes

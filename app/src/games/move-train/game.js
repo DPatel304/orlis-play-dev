@@ -1,4 +1,4 @@
-/* Move Train (a TEAM game; its brief: docs/move-train/README.md): a toy train runs along the sea shore with Cubo at the controls, and every child rides in a carriage of their own.
+/* Choo Choo Crew (a TEAM game; its brief: docs/move-train/README.md): a toy train runs along the sea shore with Cubo at the controls, and every child rides in a carriage of their own.
    Rolling their arms is the engine: the more of them roll, the faster it goes. Low footbridges come down the line and reach one carriage after another, so each child ducks just as it gets
    to THEM; later, arches with a bell to ring with both arms up. A star for a duck, for a bell (two for the golden one) and for every ROLL_TURNS turns of the arms.
    A bridge nobody ducks for is a soft bump: nothing is taken away, nobody is out, the train never stops.
@@ -52,7 +52,7 @@ export function timeline(){
 }
 
 export default {
-  id: 'move-train', name: 'Move Train', moods: ['move', 'team'], unit: 'stars', stars: 1, accent: color('toy.red'), secs: ROUND, noHands: true,
+  id: 'move-train', name: 'Choo Choo Crew', moods: ['move', 'team'], unit: 'stars', stars: 1, accent: color('toy.red'), secs: ROUND, noHands: true,
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['scrub', 'duck', 'reach'],
   create(n){ return new MoveTrain(n); },

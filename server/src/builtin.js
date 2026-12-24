@@ -6,7 +6,7 @@ export const BUILT_IN_GAMES = [
   ['stack-it-high', 'Stack It High'], ['sky-painter', 'Sky Painter'], ['keep-it-up', 'Keep It Up'], ['ptero-flight', 'Pterry Flight'],
   ['save-the-harvest', 'Save the Harvest'], ['big-swing', 'Big Swing'], ['apple-catch', 'Apple Catch'], ['strike-a-pose', 'Toy Works'],
   ['last-known-position', 'Last Known Position'], ['tiny-dash', 'Tiny Dash'], ['ninja-course', 'Ninja Course'], ['glow-beats', 'Glow Beats'],
-  ['paint-plane', 'Paint Plane'], ['mirror-me', 'Mirror Me'], ['move-train', 'Move Train'], ['lost-alien-ship', 'Lost Alien Ship'],
+  ['paint-plane', 'Cosmic Cubo'], ['mirror-me', 'Dance Like Cubo'], ['move-train', 'Choo Choo Crew'], ['lost-alien-ship', 'Lost Alien Ship'],
   ['pips-way-home', "Pip's Way Home"], ['tumble-town', 'Tumble Town'], ['snowman-rescue', 'Snowman Rescue'],
   ['hedgehog-hollow', 'Bop the Bears'], ['garden-grow', 'Garden Grow'], ['cubo-board', "Cubo's Board Game"], ['sandcastle-guard', 'Sandcastle Guard']
 ];

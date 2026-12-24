@@ -1,4 +1,4 @@
-/* Paint Plane and the Scroll type (0121, 0124, 0126): the plane follows its child, small paint drops burst the grey gloom into colour for the child
+/* Cosmic Cubo and the Scroll type (0121, 0124, 0126): the plane follows its child, small paint drops burst the grey gloom into colour for the child
    whose drop it was, the ground brightens as the gloom is cleared, a grey blob or a grey thing pops the plane and it comes back (fire back), gifts, the Rainbow Burst charges from landed paint only
    and fires on arms up, the Big Balloon always wakes in time and then floats away, each child keeps their own score, a 3:00 round with no clock and
    few words meets the pacing rules, and every stage draws. */
@@ -230,7 +230,7 @@ test('the aliens fire back from 0:15, aimed at a child, never more than two blob
 });
 
 test('one power-up, three steps: each one a child catches makes their pencil fire faster, then faster still, then three dots at a time; kept after a knock-out', () => {
-  assert.ok(SPEC.gifts.length >= 3 && SPEC.gifts.every(gf => gf.kind === 'power'), 'Paint Plane has the one power-up only');
+  assert.ok(SPEC.gifts.length >= 3 && SPEC.gifts.every(gf => gf.kind === 'power'), 'Cosmic Cubo has the one power-up only');
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 0.5);

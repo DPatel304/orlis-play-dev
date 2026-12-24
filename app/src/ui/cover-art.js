@@ -119,7 +119,7 @@ export const ART = {
   },
   /* Toy Works (strike-a-pose): a finished toy robot in the hole of a big tester, its lights green, another tester coming down the belt behind */
   'strike-a-pose': (c, W, H) => strikeAPoseArt(c, W, H),
-  /* Mirror Me: Cubo's cut-out on the light-up floor before the wall of lights, a pink and a green kid copying his pose, their outlines glowing gold */
+  /* Dance Like Cubo: Cubo's cut-out on the light-up floor before the wall of lights, a pink and a green kid copying his pose, their outlines glowing gold */
   'mirror-me': (c, W, H) => mirrorMeArt(c, W, H),
   /* Lost Alien Ship: the ship come down crooked in a back garden at dusk, Zib waving, a loose plug glowing (the game's own pieces) */
   'lost-alien-ship': (c, W, H) => lostAlienShipArt(c, W, H),
@@ -190,9 +190,9 @@ export const ART = {
     const [fx, fy] = gbFly(W, H, 0.4325, 0.86, 0.45); gbPad(c, fx, fy, R * 0.45);
     gbPad(c, ...at(0.4325, 0.21), R); gbBurst(c, ...at(0.4325, 0.21), R, PLAYER_COLORS[0], 0.35);
   },
-  /* Paint Plane: two children flying up through space, arms out like planes, their paint on its way to the Robot King, an alien and a jellyfish (the game's own pieces) */
+  /* Cosmic Cubo: two children flying up through space, arms out like planes, their paint on its way to the Robot King, an alien and a jellyfish (the game's own pieces) */
   'paint-plane': (c, W, H) => ppCover(c, W, H, (i) => ({ ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] })),
-  /* Move Train: the toy train on the shore, three Cubos riding in its carriages with their arms up (the title is the cover's) */
+  /* Choo Choo Crew: the toy train on the shore, three Cubos riding in its carriages with their arms up (the title is the cover's) */
   'move-train': (c, W, H) => { mtCover(c, W, H); },
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },

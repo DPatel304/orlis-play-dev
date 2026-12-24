@@ -1,4 +1,4 @@
-/* Mirror Me: a dancing game under the lights on Glow Beats' night planet (the owner, 2026-12-23: "Cubo on stage doing some dancing and then strikes a pose that everyone needs to
+/* Dance Like Cubo: a dancing game under the lights on Glow Beats' night planet (the owner, 2026-12-23: "Cubo on stage doing some dancing and then strikes a pose that everyone needs to
    copy"). Cubo dances on his stage and the children dance along; the music stops, he freezes in a pose, and everyone copies it at once where they stand. His outline
    round each child glows gold as they match it, and the bulbs on the string go out as the time runs down. A good copy pops a star and the closest wears the
    crown. A miss is a wobbly funhouse squash with a honk and dizzy stars: funny, never a telling-off, nothing lost. The finale is a new pose every three seconds with
@@ -20,7 +20,7 @@ export const SQUASH = 1.0, DIZZY = 1.1, CROWN = 1.6, LANE_GRACE = 2, GROOVE = 60
 const SONG = songFor('mirror-me'), PARTY = 87, TRICK_POSE = 'superhero';
 
 export default {
-  id: 'mirror-me', moods: ['move', 'versus'], unit: 'stars', name: 'Mirror Me', stars: 1, accent: color('thing.teal'), secs: ROUND,
+  id: 'mirror-me', moods: ['move', 'versus'], unit: 'stars', name: 'Dance Like Cubo', stars: 1, accent: color('thing.teal'), secs: ROUND,
   theme: 'outer', moves: ['reach', 'lean', 'side'], lab: true, noHands: true,
   timeline(){ return timeline(); },
   create(n){ return new MirrorMe(n); }

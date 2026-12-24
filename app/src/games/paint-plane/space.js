@@ -1,4 +1,4 @@
-/* Paint Plane's pieces: each child's own Cubo flies face down, arms spread like a little plane, up through space at night (Glow Beats' theme, Outer World at
+/* Cosmic Cubo's pieces: each child's own Cubo flies face down, arms spread like a little plane, up through space at night (Glow Beats' theme, Outer World at
    night, 0226), and lets glowing dots of its colour fly at jellyfish and fuzzy aliens; the boss is the Robot King. Every creature and sky piece is a painted
    picture the library already had. Sizes are pixels; the edge width follows the picture's height (unit(H), set by the sky each frame). */
 import { color, alpha, aiOn, pic, drawPic, body, moonlit, sprite, bearCrown } from '../../../kit/index.js';

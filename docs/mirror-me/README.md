@@ -1,4 +1,4 @@
-# Mirror Me: dance with Cubo, then copy his pose
+# Dance Like Cubo: dance with Cubo, then copy his pose
 
 **Pitch.** A dancing game for kids and grown-ups together, at a night party on Glow Beats' planet. Cubo dances in front of a wall of lights and everyone dances along. The music stops, Cubo
 freezes in a pose, and everyone copies it at once, where they stand. His outline round each child glows gold as they match it. Every good copy pops a star and the
@@ -10,7 +10,7 @@ stage doing some dancing and then strikes a pose that everyone needs to copy?" S
 The same evening he asked for more stages, and then: "Perhaps this can be in the glow beats theme?" From four of those he picked the wall of lights.
 
 **How it differs.** Toy Works brings a wall with a hole down a belt. Sleepy Bear asks for dancing and then stillness. Here the freeze is a pose to copy. It shares the cube
-kid (`kidBody`, `drawKid`) and the kind angle matching with Toy Works. It shares the night planet with Glow Beats and Paint Plane, but everyone stands on the ground: no
+kid (`kidBody`, `drawKid`) and the kind angle matching with Toy Works. It shares the night planet with Glow Beats and Cosmic Cubo, but everyone stands on the ground: no
 road, no pads, nobody flying.
 
 ## The Game Brief

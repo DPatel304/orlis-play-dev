@@ -1,4 +1,4 @@
-/* Mirror Me: the numbers. The turns of a round (which pose, the surprises), Cubo's dances, how well a body matches a pose, and the pacing checker's timeline made
+/* Dance Like Cubo: the numbers. The turns of a round (which pose, the surprises), Cubo's dances, how well a body matches a pose, and the pacing checker's timeline made
    from the same plan. No drawing and no browser, so every part is tested alone (test/mirror-me.test.mjs).
 
    Angles are the kit's CubeKid's (from mirror-cubo-math.js): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an arm is [upper, fore],
