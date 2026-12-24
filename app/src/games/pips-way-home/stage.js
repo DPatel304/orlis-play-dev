@@ -5,7 +5,7 @@
 import { color, alpha, tone, newCanvas, snowPine, clamp } from '../../../kit/index.js';
 import * as A from './art.js';
 
-const VIEW = 0.8, TOP = 60, SIDE = 0.13;     /* the opening: its scale, its top, and each curtain's share of the width when open */
+const VIEW = 0.9, TOP = 60, SIDE = 0.06;     /* the opening: its scale, its top, and each curtain's share of the width when open */
 export const LIP = 924;                      /* the front edge of the stage, on the screen */
 export const FEET = 900;                     /* where the puppets stand (stage units) */
 export const stageWide = (LW) => LW * (1 - 2 * SIDE) / VIEW;
