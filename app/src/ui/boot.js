@@ -51,9 +51,12 @@ export function boot({ settle = false } = {}){
       if (gone) return; gone = true;
       removeEventListener('keydown', end); removeEventListener('pointerdown', end);
       if (settle || sig.reduced || reducedMotion()){ veil.classList.add('away'); setTimeout(() => veil.remove(), 800); return; }
-      introOpened();
+      /* the doors open once Home's land is painted behind them (ui/intro.js), or after a moment at most (another page came first, or no land) */
+      let opened = false;
+      const open = () => { if (opened) return; opened = true; veil.classList.add('go'); setTimeout(() => veil.remove(), 2000); };
       veil.classList.add('opening');
-      setTimeout(() => veil.remove(), 2000);
+      introOpened({ open });
+      setTimeout(open, 1500);
     }
   };
   return show;
