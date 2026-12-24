@@ -14,7 +14,7 @@
    Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the factory, the testers, the toy). The shapes and the
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
-import { ROUND, APPROACH, CUE, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
+import { ROUND, DANCE, APPROACH, CUE, anglesOf, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
 import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
@@ -27,6 +27,10 @@ export const SIGN_POP = 0.45, GUIDE_EARLY = 0.7;
 /* the toy factory: a fit adds a part (a golden test two); with all PARTS on, the toy is done: the gold stamp and "Toy done!" show for DONE_HOLD seconds, then a
    fresh bare toy comes down the line. ARM: how long the robot arm takes to swing in with the part and back. */
 export const DONE_HOLD = 1.6, ARM = 0.7;
+/* the toys' dance: how long they take to ride down the belt, their steps, and a step's length (s) */
+const RIDE = 1.6, STEPS = ['star', 'kick-left', 'star', 'kick-right'], STEP = 0.6;
+/* where they dance, for one to four children (shares of the width): the gaps between the children, and the edges */
+const DANCE_AT = [[0.1, 0.3, 0.7, 0.9], [0.07, 0.42, 0.58, 0.93], [0.045, 0.34, 0.66, 0.955], [0.03, 0.25, 0.5, 0.75, 0.97]];
 const MOVE_WORDS = { lean: 'Lean!', side: 'Leg out!' };
 
 export default {
@@ -52,7 +56,7 @@ class StrikeAPose {
     this.toys = each(0);           /* toys finished */
     this.doneAt = each(-99); this.armAt = each(-99); this.armPart = each(null);
     this.seenAt = each(-99); this.lastX = Array.from({ length: MAX_PLAYERS }, (_, i) => (i + 0.5) / MAX_PLAYERS);
-    this.lanes = 1;
+    this.lanes = 1; this.dance = 0;      /* (seconds into the toys' dance) */
     this.t = 0; this.over = false; this.run = 0;
     this.walls = planWalls().map((w, k) => ({ ...w, colour: k, state: 'coming', result: null, baked: null, bakedFor: null, cued: false }));
     this.surprises = SURPRISES.filter(s => !WALL_SURPRISES.has(s.kind)).map(s => ({ ...s, done: false }));
@@ -69,6 +73,7 @@ class StrikeAPose {
     this.j.step(dt); this.moment.step(dt); this.say.t += dt;
     this._lanes();
     this._read(dt);
+    if (this.t >= ROUND - DANCE) this.dance += dt;
     const z = zoneAt(this.t);
     if (z.id !== this.zone){ this.zone = z.id; this._enterZone(z); }
     for (const s of this.surprises) if (!s.done && this.t >= s.t){ s.done = true; this._surprise(s); }
@@ -106,7 +111,7 @@ class StrikeAPose {
   /* the How to play and Ready, Set: the garden drifts */
   startStep(dt){ this.j.step(dt); }
   /* "Finished!": nothing scores now, but the children's Cubos go on copying them */
-  holdStep(dt){ this.j.step(dt); this._lanes(); this._read(dt); }
+  holdStep(dt){ this.j.step(dt); this._lanes(); this._read(dt); this.dance += dt; }
 
   _next(){ return this.walls.find(w => w.state === 'coming' && this.t >= w.t - APPROACH) || null; }
 
@@ -170,6 +175,7 @@ class StrikeAPose {
   _surprise(s){
     if (s.kind === 'goldrush'){ this.moment.say('Golden tests!'); sfx.goldenAppears?.(); }
     else if (s.kind === 'lastbit'){ this.moment.say('Last bit!'); }
+    else if (s.kind === 'dance'){ this.moment.say('Dance with your toys!'); sfx.fanfare(); }
   }
 
   /* ------------------------------------------------------------------------------------------------ drawing */
@@ -186,6 +192,7 @@ class StrikeAPose {
     }
     coming.sort((a, b) => a.t - b.t).reverse();
     for (const w of coming) this._drawComing(c, W, H, L, hz, w);
+    if (this.dance > 0) this._drawDance(c, W, L, hz);
     /* the coming wall's shape, early: its outline round each child where they stand (a soft fill behind them, the line over them), from the moment the wall
        sets off; the line comes up to full strength at the cue. (No sign over the belts and no move card, owner 2026-12-09: the middle was busy, and the game
        explains itself.) */
@@ -198,13 +205,23 @@ class StrikeAPose {
       drawGuide(c, nx.baked, laneX(W, lanes, k), L.floor, L.wallW, L.wallH, guideK, who != null ? this.glow[who] : 0);
     }
     for (const w of front) this._drawFront(c, W, H, L, w);
-    if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) this._drawFactory(c, W, H, L, i);
+    if (!fxState.hidePlayers && !this.dance) for (let i = 0; i < this.players; i++) this._drawFactory(c, W, H, L, i);
     if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) if (this.dizzy[i] > 0 && this.laneOf[i] >= 0){
       const x = laneX(W, lanes, this.laneOf[i]);
       dizzy(c, x, L.floor - L.torso * 3.3, L.torso * 0.8, this.t, this.dizzy[i] / DIZZY);
     }
     if (shook) c.restore();
     this.j.draw(c, H);
+  }
+  /* the toys the children made, off their shelves: down the belt together, then hopping from step to step in the gaps beside the children, each in the
+     colour of the child next to it */
+  _drawDance(c, W, L, hz){
+    const n = this.lanes, { s, foot } = approachAt(Math.min(1, this.dance / RIDE), hz, L.floor);
+    DANCE_AT[n - 1].forEach((at, k) => {
+      const who = this._seatInLane(Math.floor(at * n)) ?? 0, T = L.torso * (at < 0.05 || at > 0.95 ? 0.42 : 0.62), beat = this.dance / STEP + k * 0.5, hop = Math.abs(Math.sin(beat * Math.PI));
+      const x = W / 2 + (at - 0.5) * W * s, pose = anglesOf(STEPS[Math.floor(beat) % STEPS.length]);
+      drawToy(c, kidBody(pose, T * s, x, foot - T * s * (FEET + hop * 0.5)), PLAYER_COLORS[who], PARTS.length, true);
+    });
   }
   /* a wall on its way (strike-a-pose-art.js approachAt): from a speck at the horizon down the whole path to full size at the child, seen coming all the way
      and gathering speed at the end */

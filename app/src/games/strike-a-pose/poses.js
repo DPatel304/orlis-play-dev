@@ -18,8 +18,11 @@ export const { seededRandom, STAND, POSES, POSE_IDS, posesFor, anglesOf, MATCH, 
      0:00  Warm-up: reach shapes (Y, T, goal posts, one arm up); lean (banana shapes) joins at 0:21
      0:30  Side: star and kick shapes join (new move at 0:53)
      1:05  Golden walls (a set piece: every wall is gold and worth two)
-     1:15  Last bit! Walls come faster, every shape; the celebration runs to the end
+     1:15  Last bit! Walls come faster, every shape
+     1:22  The toys come out and dance with the children, to the end
    A wall takes APPROACH seconds from the far end of the path to the child; its cue (the hole lights up, a whoosh) is CUE seconds before it arrives. */
+/* the last DANCE seconds have no tests: the finished toys come down the belt and dance with the children (the owner, 2026-12-24, 0247) */
+export const DANCE = 8;
 export const ROUND = 90, APPROACH = 3.4, CUE = 2, EVERY = 4, FAST = 3;
 export const ZONES = [
   { id: 'warm',   t0: 0,  t1: 30, kind: 'zone',     energy: 'warm' ,  moves: ['reach', 'lean'] },
@@ -34,12 +37,12 @@ export const NEW_MOVE_AT = { lean: 21, side: 53 };
 export const BEATS = [];
 for (let t = 5; t < 65; t += EVERY) BEATS.push(t);
 BEATS.push(66, 70);
-for (let t = 75; t <= ROUND - 1.5; t += FAST) BEATS.push(t);
+for (let t = 75; t < ROUND - DANCE; t += FAST) BEATS.push(t);
 /* the surprises, about every 12 s: on a wall (peek: a friendly animal peeks through the hole as it comes; golden: worth two, sparkling; wobble: a jelly
    wall). The new moves and the set piece are surprises too. */
 export const SURPRISES = [
   { t: 9, kind: 'peek' }, { t: 30, kind: 'golden' }, { t: 41, kind: 'wobble' },
-  { t: 65, kind: 'goldrush' }, { t: 75, kind: 'lastbit' }, { t: 83, kind: 'peek' }
+  { t: 65, kind: 'goldrush' }, { t: 75, kind: 'lastbit' }, { t: ROUND - DANCE, kind: 'dance' }
 ];
 export const WALL_SURPRISES = new Set(['peek', 'golden', 'wobble']);
 export const PEEKERS = ['duck', 'bunny', 'frog', 'penguin', 'cat'];
@@ -85,6 +88,7 @@ export function timeline(walls = planWalls(seededRandom(7))){
   const moments = [], cues = [];
   for (const w of walls){ moments.push({ t: w.t, move: w.move, kind: 'action' }); cues.push({ t: w.cue, move: w.move }); if (w.surprise) moments.push({ t: Math.round((w.t - CUE) * 100) / 100, move: w.surprise, kind: 'surprise' }); }
   for (const s of SURPRISES) if (!WALL_SURPRISES.has(s.kind)) moments.push({ t: s.t, move: s.kind, kind: 'surprise' });
+  moments.push({ t: ROUND - DANCE + 2, move: 'reach', kind: 'action' }); cues.push({ t: ROUND - DANCE, move: 'reach' });      /* (the dance with the toys: arms and legs, any way they like) */
   moments.push({ t: ROUND - 2, move: 'celebrate', kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   return { secs: ROUND, short: true, zones: ZONES.map(({ id, t0, t1, kind, energy, main }) => ({ id, t0, t1, kind, energy, ...(main != null ? { main } : {}) })), moments, moves: { main: 'reach', extra: ['lean', 'side'] }, cues };
