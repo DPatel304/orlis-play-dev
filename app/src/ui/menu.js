@@ -21,6 +21,7 @@ import { isFamilyHidden, setFamilyHidden, familyHidden } from './family-hidden.j
 import { GAMES } from '../games/index.js';
 import { week } from './week.js';
 import { creations } from '../create/creations.js';
+import { level } from './family-level.js';
 import { icon as drawAccessoryIcon } from './accessories.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
@@ -347,6 +348,20 @@ function settings(onRecalibrate){
     const n = familyHidden().size;
     hint = 'Hide games from Home and All games. Hidden games stay on this PC.';
     row('Choose games', small(n ? `${n} hidden` : 'All shown', () => { sfx.select?.(); openChooseGames({ under: s }); }, 'hands'));
+  }
+
+  /* Cubo's levels (0243): Create opens up as the family plays; a grown-up can open all of it at once */
+  if (!account.isKid && !appMode.creator() && account.signedIn){
+    const seg = h('div', 'seg');
+    const mark = () => [false, true].forEach((v, i) => seg.children[i].classList.toggle('chosen', level.all === v));
+    for (const [v, name] of [[false, 'As you play'], [true, 'All open']]) seg.appendChild(small(name, async () => {
+      if (level.all === v) return;
+      sfx.select?.();
+      try { await level.setAll(v); mark(); } catch { toast('Couldn’t reach your Orlis server. Try again.', { bad: true }); }
+    }, 'mode'));
+    mark();
+    hint = 'Playing opens more places, things and kinds of game in Create. Or open everything now.';
+    row('Create', seg);
   }
 
   /* the app: its version and updates */

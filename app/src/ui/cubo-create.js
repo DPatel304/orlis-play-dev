@@ -5,7 +5,7 @@
    Cubo are create/comfort.js; the game that plays by itself is create/preview.js. This file reads the first player's body, turns it into events, and draws:
    the live game and Cubo on the main canvas (draw), the big things to hold a hand on as buttons over it. Only the first player builds.
 
-     cuboCreate({ creation, full, first, onPlay(saved), onExit(), onStep(step), onFull(), onStart(), say(text, bad) }) -> the element, with
+     cuboCreate({ creation, full, first, opens, onPlay(saved), onExit(), onStep(step), onFull(), onStart(), say(text, bad) }) -> the element, with
        tick(dt), draw(c, W, H), dispose(), event(ev), state, step, zone, clock
 
    One gesture: a hand held on a target (a ring fills round the hand, a tone climbs, the target grows and glows as the hand nears and says its name, and the
@@ -57,10 +57,10 @@ function jobArt(c, W, H, job, t, piece){
 }
 const sceneArt = (c, W, H, id) => { const w = Math.max(W, H * 16 / 9); c.save(); c.translate((W - w) / 2, 0); assets.scene(c, w, H, id, { t: 0.4, p: 0.3 }); c.restore(); };
 
-export function cuboCreate({ creation = null, full = false, first = false, onPlay = () => {}, onExit = () => {}, onStep = () => {}, onFull = () => {}, onStart = null, say = () => {} } = {}){
+export function cuboCreate({ creation = null, full = false, first = false, opens, onPlay = () => {}, onExit = () => {}, onStep = () => {}, onFull = () => {}, onStart = null, say = () => {} } = {}){
   const root = h('div', 'cc');
   const still = reduced();
-  let st = F.newFlow({ creation, full, first }), clock = 0, gone = false, lock = 0, busy = false;
+  let st = F.newFlow({ creation, full, first, opens }), clock = 0, gone = false, lock = 0, busy = false;
   const reader = new BodyReader(), dwell = new Dwell(HOLD), comfort = new Comfort(), live = livePreview();
   let items = [], layer = null, view = null, go = null, pops = [];      /* items: what can be held now, itemsOf(state) with its button (el) */
   let zone = comfort.z, holding = null, riseAt = 0, count = null, handsNow = [], talkUntil = 0, jumpUntil = 0;

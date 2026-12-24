@@ -12,6 +12,7 @@ export const PICTURES = {
   snail: svg(`<circle cx="34" cy="32" r="14" fill="${CLAY}" ${sw()}/><path d="M8 48h46" ${sw(4)} stroke-linecap="round"/><path d="M14 48c0-6 2-10 6-12M16 36l-4-8M20 36l2-8" ${sw()} fill="none" stroke-linecap="round"/>`),
   rocket: svg(`<path d="M32 6c10 8 12 22 8 34H24C20 28 22 14 32 6z" fill="${RED}" ${sw()} stroke-linejoin="round"/><circle cx="32" cy="22" r="5" fill="${WHITE}" ${sw()}/><path d="M26 40l-2 14 8-6 8 6-2-14" fill="${GOLD}" ${sw()} stroke-linejoin="round"/>`),
   few: svg(`<circle cx="32" cy="32" r="8" fill="${GOLD}" ${sw()}/>`),
+  big: svg(`<circle cx="32" cy="32" r="24" fill="${GOLD}" ${sw()}/>`),
   lots: svg([[16, 16], [40, 14], [28, 32], [50, 36], [14, 46], [36, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${GOLD}" ${sw()}/>`).join('')),
   together: svg(`<circle cx="22" cy="20" r="7" fill="${SKY}" ${sw()}/><circle cx="42" cy="20" r="7" fill="${PINK}" ${sw()}/><path d="M8 54c2-12 8-18 14-18s10 4 12 8c2-4 6-8 10-8 6 0 12 6 14 18z" fill="${VIOLET}" ${sw()} stroke-linejoin="round"/>`),
   versus: svg(`<circle cx="14" cy="24" r="7" fill="${SKY}" ${sw()}/><circle cx="50" cy="24" r="7" fill="${PINK}" ${sw()}/><path d="M26 42l12-16M38 42L26 26" ${sw(4)} stroke-linecap="round"/>`),

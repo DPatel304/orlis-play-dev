@@ -30,6 +30,7 @@ import { framingCheck } from './framing-check.js';
 import { frameOf } from './framing.js';
 import { pose } from '../tracking/pose.js';
 import { creations } from '../create/creations.js';
+import { level } from './family-level.js';
 import { madeGame } from '../create/made-game.js';
 import { assets } from '../games/assets/index.js';
 import { OVERLAY_MS as FADE_MS } from './transition.js';
@@ -128,7 +129,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
   function startSteps(creation, { quiet = false } = {}){
     if (studio){ studio.dispose(); studio = null; }
     studio = cuboCreate({
-      creation, full: creations.full, first: creations.first, say,
+      creation, full: creations.full, first: creations.first, opens: level.open, say,
       onPlay: (saved) => { if (!gone) playMade(saved, onPlay); },
       onExit: () => { if (creation || !home) showHome(); else studio.event({ t: 'back' }); },
       onFull: () => { if (home) home.nope(); },      /* (the landing says it once; Cubo says it aloud) */
