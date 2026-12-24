@@ -233,7 +233,7 @@ const scratch = (w, h) => {
 };
 
 /* the hole's figure: Cubo in the shape's pose, its feet on the wall's foot line, in the wall's own pixels */
-export const FEET = 0.14;          /* (torsos above the floor line the ankles stand: room for the shoes) */
+export const FEET = 0.04;          /* (torsos above the floor line the soles stand) */
 export function holeBody(id, wallW, wallH, torso){ return kidBody(anglesOf(id), torso, wallW / 2, wallH - torso * FEET); }
 
 /* Bake a wall: { cv, rim, guide, lm } (the board with the hole cut and an ink rim; the gold glow ring for a fit; the white outline) or null where there is no
@@ -244,7 +244,7 @@ export function bakeWall(w, wallW, wallH, torso){
   if (!board || !sil) return null;
   const gap = Math.max(3, S * 0.035), edge = Math.max(2, S * 0.014), lm = holeBody(w.id, wallW, wallH, torso);
   /* the figure, once, as a solid shape */
-  sil.g.save(); drawKid(sil.g, lm, color('shade.ink')); sil.g.restore();
+  sil.g.save(); drawKid(sil.g, lm, color('shade.ink'), true); sil.g.restore();
   const grown = (r, col) => {
     const s = scratch(wallW, wallH); if (!s) return null;
     const n = 16;
@@ -409,26 +409,26 @@ export function primer(col){
   return '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - BARE) + 255 * BARE).toString(16).padStart(2, '0')).join('');
 }
 export const PARTS = ['paint', 'antenna', 'buttons', 'ears', 'stickers'];
-export function drawToy(c, j, col, stage){
+export function drawToy(c, j, col, stage, bare = false){
   const T = j.torso, ink = color('shade.ink'), body = stage >= 1 ? col : primer(col);
-  drawKid(c, j, body);
-  const hd = j.head, hs = hd.size, e = Math.max(1.5, T * 0.035);
+  drawKid(c, j, body, bare);
+  const hd = j.head, hs = hd.size, top = -hd.h / 2, e = Math.max(1.5, T * 0.035);
   c.save(); c.translate(hd.x, hd.y); c.rotate(hd.tilt || 0);
   if (stage === 0){
     c.fillStyle = color('shade.mid');
-    for (const [bx, by] of [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]]){ c.beginPath(); c.arc(bx * hs, by * hs, hs * 0.045, 0, TAU); c.fill(); }
+    for (const [bx, by] of [[-0.38, -0.34], [0.38, -0.34], [-0.38, 0.34], [0.38, 0.34]]){ c.beginPath(); c.arc(bx * hs, by * hs, hs * 0.045, 0, TAU); c.fill(); }
     c.setLineDash([hs * 0.07, hs * 0.06]); c.strokeStyle = alpha('shade.ink', 0.45); c.lineWidth = e;
-    c.beginPath(); c.moveTo(0, -hs * 0.5); c.lineTo(0, -hs * 0.95); c.stroke(); c.beginPath(); c.arc(0, -hs * 1.02, hs * 0.1, 0, TAU); c.stroke();
+    c.beginPath(); c.moveTo(0, top); c.lineTo(0, top - hs * 0.27); c.stroke(); c.beginPath(); c.arc(0, top - hs * 0.33, hs * 0.07, 0, TAU); c.stroke();
     c.setLineDash([]);
   }
   if (stage >= 2){
-    c.lineCap = 'round'; c.strokeStyle = ink; c.lineWidth = e * 2.6; c.beginPath(); c.moveTo(0, -hs * 0.5); c.lineTo(0, -hs * 0.95); c.stroke();
+    c.lineCap = 'round'; c.strokeStyle = ink; c.lineWidth = e * 2.6; c.beginPath(); c.moveTo(0, top); c.lineTo(0, top - hs * 0.27); c.stroke();
     c.strokeStyle = color('toy.steel'); c.lineWidth = e * 1.2; c.stroke();
-    c.beginPath(); c.arc(0, -hs * 1.03, hs * 0.12, 0, TAU); c.fillStyle = color('thing.orange'); c.fill(); c.strokeStyle = ink; c.lineWidth = e; c.stroke();
-    c.beginPath(); c.arc(-hs * 0.035, -hs * 1.07, hs * 0.035, 0, TAU); c.fillStyle = alpha('earth.snow', 0.8); c.fill();
+    c.beginPath(); c.arc(0, top - hs * 0.33, hs * 0.08, 0, TAU); c.fillStyle = color('thing.orange'); c.fill(); c.strokeStyle = ink; c.lineWidth = e; c.stroke();
+    c.beginPath(); c.arc(-hs * 0.024, top - hs * 0.355, hs * 0.024, 0, TAU); c.fillStyle = alpha('earth.snow', 0.8); c.fill();
   }
   if (stage >= 4) for (const sx of [-1, 1]){
-    c.beginPath(); c.roundRect(sx > 0 ? hs * 0.5 : -hs * 0.64, -hs * 0.16, hs * 0.14, hs * 0.32, hs * 0.06); c.fillStyle = color('toy.steel'); c.fill(); c.strokeStyle = ink; c.lineWidth = e; c.stroke();
+    c.beginPath(); c.roundRect(sx > 0 ? hs * 0.5 : -hs * 0.59, -hs * 0.1, hs * 0.09, hs * 0.2, hs * 0.04); c.fillStyle = color('toy.steel'); c.fill(); c.strokeStyle = ink; c.lineWidth = e; c.stroke();
   }
   c.restore();
   if (stage >= 3){
@@ -526,7 +526,7 @@ export function toyShelf(c, x, floor, T, col, n, side = -1){
   for (let q = 0; q < k; q++){
     const cx = x0 + t * 0.3 + gap * (q + 0.5);
     const j = kidBody(anglesOf('star'), t, cx, floor - t * 0.28 - t * FEET);
-    drawToy(c, j, col, PARTS.length);
+    drawToy(c, j, col, PARTS.length, true);
   }
   c.restore();
 }

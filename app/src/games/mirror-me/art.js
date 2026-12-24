@@ -123,7 +123,7 @@ export function spotlight(c, x, y, r, u, sway = 0){
   if (!cv) return;
   const top = 250 * u; c.save(); c.transform(1, 0, -sway / (y - top), 1, sway * y / (y - top), 0); c.drawImage(cv, x - r / 0.92, top, r * 2 / 0.92, y - top + r * 0.18); c.restore();
 }
-const shade = (c, x, y, T) => { c.fillStyle = alpha('shade.ink', 0.22); c.beginPath(); c.ellipse(x, y + T * 0.12, T * 0.95, T * 0.14, 0, 0, TAU); c.fill(); };
+const shade = (c, x, y, T) => { c.fillStyle = alpha('shade.ink', 0.22); c.beginPath(); c.ellipse(x, y, T * 0.95, T * 0.14, 0, 0, TAU); c.fill(); };
 
 /* the pool of light a child stands in, in their colour */
 export function pool(c, m, col){
@@ -131,7 +131,7 @@ export function pool(c, m, col){
     g.scale(1, 44 / 256); const s = g.createRadialGradient(128, 128, 0, 128, 128, 128); s.addColorStop(0, alpha('earth.snow', 0.8)); s.addColorStop(0.7, alpha('earth.snow', 0.4)); s.addColorStop(1, alpha('earth.snow', 0));
     g.fillStyle = s; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, 256, 256);
   });
-  if (cv) c.drawImage(cv, m.x - r, m.foot + m.torso * 0.08 - r * 0.17, r * 2, r * 0.34); else shade(c, m.x, m.foot, m.torso);
+  if (cv) c.drawImage(cv, m.x - r, m.foot - r * 0.17, r * 2, r * 0.34); else shade(c, m.x, m.foot, m.torso);
 }
 
 /* a child on the ground at place m, exactly as the camera sees them: nothing in the game ever moves their figure (the owner, 2026-12-24: "they should always follow
@@ -145,7 +145,7 @@ function bakeFigure(pose, torso, col){
   const w = torso * (REACH.across + 1.8), h = torso * (REACH.up + 1.4), s = scratch(w, h);
   if (!s) return null;
   const foot = h - torso * 0.5;
-  drawKid(s.g, kidBody(fullPose(pose), torso, w / 2, foot), col);
+  drawKid(s.g, kidBody(fullPose(pose), torso, w / 2, foot), col, true);
   return { cv: s.cv, w, h, foot };
 }
 function tinted(src, fill){
@@ -220,7 +220,7 @@ export function notes(c, x, y, s, k){
 /* Cubo frozen on his stage, a pink and a green kid copying him, their outlines glowing gold (any shape of tile: wide or square) */
 export function coverArt(c, W, H){
   const P = { armL: [-50, -50], armR: [170, 176] }, near = { armL: [-56, -46], armR: [164, 172] }, wide = W / H > 1.3, u = H / 1080, foot = H * 0.95;
-  const ct = 150 * u, torso = (wide ? 130 : 100) * u, pod = { x: W / 2, y: H * 0.8, w: 760 * u, base: H * 0.9 };
+  const ct = 150 * u, torso = (wide ? 130 : 86) * u, pod = { x: W / 2, y: H * 0.8, w: 760 * u, base: H * 0.9 };
   backdrop(c, W, H, pod); lights(c, H, pod, 34.12); bulbs(c, W, H); spotlight(c, pod.x, pod.y, ct * 1.6, u);
   shade(c, pod.x, pod.y, ct);
   drawCutout(c, bakeCutout(P, ct, PLAYER_COLORS[0]), P, ct, PLAYER_COLORS[0], pod.x, pod.y);      /* (Cubo is the blue one, 0042) */

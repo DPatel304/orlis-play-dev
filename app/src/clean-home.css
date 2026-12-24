@@ -722,15 +722,14 @@ body:not(.remote) .htile:not(.loved):hover .hheart{ color:var(--ink-soft); opaci
 body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
 .hhow.hh-plays .i{ width:1em; height:1em; display:block; flex:none; }
 
-/* ---------- the Season window's arrival (ui/intro.js; the owner, 2026-12-17 and 2026-12-24): Cubo is already standing in the scene, waving, as the doors open (no beat of empty snow),
-   the land settles gently under him, then every tile rises into place together ---------- */
-.home.intro{ --cam:1.6s; --in-for:.55s; }   /* (every tile together, none after another: the owner, 2026-12-17; ui/intro.js adds .rise when the land has settled and the covers are in) */
-.home.intro.quick{ --cam:1s; --in-for:.45s; }
-.home.intro:not(.rise) .hbox .htile{ opacity:0; }
-.home.intro .hbgwrap{ transform-origin:50% 100%; scale:1.15; }
-.home.intro.open .hbgwrap{ animation:introsky var(--cam) cubic-bezier(.45,0,.2,1) backwards; scale:1; }   /* (from the ground up, so Cubo's snow stays under his feet) */
-.home.intro.rise .hbox .htile{ animation:introrise var(--in-for) cubic-bezier(.2,.9,.3,1.2) backwards; }
-@keyframes introsky{ from{ scale:1.15; } to{ scale:1; } }
+/* ---------- the Season window's arrival (ui/intro.js; the owner, 2026-12-17): the camera starts up in the sky and tilts down to the land, then Cubo and every tile rise into place together ---------- */
+.home.intro{ --cam:1.8s; --in-for:.55s; }   /* (Cubo and every tile together, none after another: the owner, 2026-12-17; ui/intro.js adds .open as the doors open, .rise when the camera is down and the covers are in) */
+.home.intro.quick{ --cam:1.1s; --in-for:.45s; }
+.home.intro:not(.rise) .hcubo,.home.intro:not(.rise) .hbox .htile{ opacity:0; }   /* (no Cubo waiting in the snow: the owner, 2026-12-24) */
+.home.intro .hbgwrap{ transform-origin:50% 0; scale:1.5; }
+.home.intro.open .hbgwrap{ animation:introsky var(--cam) cubic-bezier(.45,0,.2,1) backwards; scale:1; }
+.home.intro.rise .hcubo,.home.intro.rise .hbox .htile{ animation:introrise var(--in-for) cubic-bezier(.2,.9,.3,1.2) backwards; }
+@keyframes introsky{ from{ scale:1.5; } to{ scale:1; } }
 @keyframes introrise{ from{ translate:0 calc(var(--u)*45); opacity:0; } 40%{ opacity:1; } to{ translate:0 0; opacity:1; } }
 /* the down arrow (the owner, 2026-12-21): a small frosted disc at the bottom centre with a chevron, bobbing gently (home.js drift, not a CSS animation: see .hbg), while there are rows below the lit one */
 .home .hmore{ display:none; }
