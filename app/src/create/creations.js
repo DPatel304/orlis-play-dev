@@ -5,6 +5,7 @@
    server can't be reached (or with no account: the browser, the tests) waits here marked `pending` and goes up the next time it can.
 
      creations.items        the family's games now (a copy kept here)       creations.refresh()   ask the server (true if the list changed)
+     creations.first        no game made yet: the guided first game (setFirst(true): guide the next one again)
      creations.save(game)   { id?, name, picks, makerId } -> the saved game   creations.remove(id)
    A game: { id, name, makerId, picks, desc, createdAt, updatedAt, stamp, server, pending? }
 
@@ -16,12 +17,14 @@ import { build, clean, NAME_MAX } from './recipe.js';
 import { MAX_SLOTS, FULL_LINE } from './slots.js';
 
 const KEY = 'orlis.creations';
+const FIRST = 'orlis.firstGame';                 /* this TV's word on the guided first game (0243): 'made', or 'again' to have it once more (Settings > Testing) */
 const isLocal = (id) => String(id).startsWith('local-');
-const keyOf = () => KEY + ':' + ((account.state && account.state.household && account.state.household.id) || 'here');
+const keyOf = (key = KEY) => key + ':' + ((account.state && account.state.household && account.state.household.id) || 'here');
 const serverOf = () => (account.state && account.state.server && account.state.server.id) || null;
 /* made in this app and not sent yet, or stamped by the server this family is on */
 export const ours = (c, sid = serverOf()) => !!c && typeof c === 'object' && typeof c.id === 'string'
   && ((c.pending === true && isLocal(c.id)) || (/^[0-9a-f]{40}$/.test(String(c.stamp || '')) && typeof c.server === 'string' && (!sid || c.server === sid)));
+const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const readCache = () => { try { const r = JSON.parse(localStorage.getItem(keyOf())); return Array.isArray(r) ? r.filter(c => ours(c)) : []; } catch { return []; } };
 const writeCache = (list) => { try { localStorage.setItem(keyOf(), JSON.stringify(list)); } catch {} };
 const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -37,6 +40,9 @@ export const creations = {
   /* forget what's held (another family signed in, or the tests) */
   reset(){ this._items = null; },
   byId(id){ return this.items.find(c => c.id === id) || null; },
+  /* the family has never made a game: Create guides its first one */
+  get first(){ const f = read(keyOf(FIRST)); return f === 'again' || (!f && !this.items.length); },
+  setFirst(on){ try { localStorage.setItem(keyOf(FIRST), on ? 'again' : 'made'); } catch {} },
   get full(){ return this.items.length >= MAX_SLOTS; },
 
   /* send what's waiting, then take the server's list. true if what is shown changed. */
@@ -69,6 +75,7 @@ export const creations = {
       picks: { ...whole, name: String(name || whole.name || '').slice(0, NAME_MAX) || undefined }, desc: null, createdAt: mine ? mine.createdAt : now, updatedAt: now };
     if (!game.picks.name) delete game.picks.name;
     game.desc = build(game.picks);
+    if (!mine) this.setFirst(false);
     const put = (g) => this.replace(mine ? this.items.map(x => x.id === g.id ? g : x) : [...this.items, g]);
     if (this.online){
       try {

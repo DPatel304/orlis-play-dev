@@ -30,7 +30,7 @@ let N = 0, ORD = 0;
 async function open(){
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   await ctx.addInitScript((fam) => { try {
-    localStorage.setItem('orlis.account', JSON.stringify(fam)); localStorage.setItem('orlis.lastGame', 'pop-party'); localStorage.setItem('orlis.beta', '1');
+    localStorage.setItem('orlis.account', JSON.stringify(fam)); localStorage.setItem('orlis.lastGame', 'pop-party'); localStorage.setItem('orlis.beta', '1'); localStorage.setItem('orlis.firstGame:h', 'made');
     localStorage.setItem('orlis.played', JSON.stringify({ 'pop-party': 1000, 'rocket-race': 900, 'keep-it-up': 800, 'leaf-pile': 700 }));
   } catch (e) { /* (no storage) */ } }, family);
   const p = await ctx.newPage();

@@ -128,7 +128,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
   function startSteps(creation, { quiet = false } = {}){
     if (studio){ studio.dispose(); studio = null; }
     studio = cuboCreate({
-      creation, full: creations.full, say,
+      creation, full: creations.full, first: creations.first, say,
       onPlay: (saved) => { if (!gone) playMade(saved, onPlay); },
       onExit: () => { if (creation || !home) showHome(); else studio.event({ t: 'back' }); },
       onFull: () => { if (home) home.nope(); },      /* (the landing says it once; Cubo says it aloud) */

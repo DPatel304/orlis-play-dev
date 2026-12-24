@@ -183,6 +183,15 @@ test('creations: with the server out of reach they still play, and go up when it
   await creations.remove(c.id); assert.equal(creations.items.length, 0);
 });
 
+test('the guided first game is for a family that has never made one, once; the owner can have it again', async () => {
+  signedOut(); try { localStorage.removeItem('orlis.firstGame:here'); } catch {} creations.call = () => { throw new Error('no server'); };
+  assert.equal(creations.first, true);
+  const c = await creations.save({ name: 'One', picks: defaultPicks(), makerId: null }); assert.equal(creations.first, false);
+  await creations.remove(c.id); assert.equal(creations.first, false, 'removed again: still not their first');
+  creations.setFirst(true); assert.equal(creations.first, true);
+  localStorage.removeItem('orlis.firstGame:here'); signedOut();
+});
+
 /* ---------- the home ---------- */
 test('the Create home: three slots, Make a game starts the builder, and a full family cannot', () => {
   signedIn();
