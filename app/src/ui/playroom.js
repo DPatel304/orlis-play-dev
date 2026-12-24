@@ -23,7 +23,7 @@
    for the floor; toys are face-on sprites (decision 0039). */
 import { color } from '../games/assets/palette.js';
 import { sprite } from './draw-cache.js';
-import { pic, chosen } from './art-slots.js';
+import { pic, chosen, drawPic } from './art-slots.js';
 import { body } from './avatar-art.js';
 import { LANE, lanesFor } from '../games/types/run-route.js';
 
@@ -241,23 +241,25 @@ def('crayonbox', 8.8, 3.6, 64, (Q) => {
   text(Q, 'CRAYONS', -1.2, -2.3, 0.78, c('zone.rugRoof'));
   for (let i = 0; i < 5; i++){ g.fillStyle = c(['zone.rugSlate', 'zone.curtain', 'zone.cream', 'zone.rugGold', 'zone.rugSlate'][i]); g.beginPath(); g.roundRect(-4.1 + i * 1.15, -1.18, 0.5, 0.55, 0.12); g.fill(); }
 }, 4.4);
-/* the toy train's bridge over the way: two pillars of cubes, a deck on top, the arch's dark between; all the accent (the thing to duck) */
+/* the things to jump and duck are bright toys in a mix of colours, never one: no runner is a mix, so none is taken for one (0234; the owner: no dark gray obstacles) */
+const MIX = ['zone.rugRoof', 'zone.rugGold', 'zone.rugSlate'];
+/* a deck of toy bricks, y0 its top */
+const bricks = (Q, y0) => { for (let i = 0; i < 10; i++) obj(Q, RR(-9.5 + i * 1.9, y0, 1.86, 1.25, 0.12), MIX[i % 3]); };
+/* the toy train's bridge over the way: two pillars of cubes, a deck on top, the arch's dark between; all toy bricks (the thing to duck) */
 def('bridge', 19.0, 6.0, 40, (Q) => {
-  const g = Q.g, A = 'zone.accentRug';
+  const A = MIX[2];
   shadow(Q, 0.3, 0, 9.2, 0.7);
-  for (const s of [-1, 1]) stackOf(Q, s * 8.0, 0, 1.1, [A, A], {}, { v: s > 0 ? 1 : 3 });
+  for (const s of [-1, 1]) stackOf(Q, s * 8.0, 0, 1.1, [MIX[1], MIX[2]], {}, { v: s > 0 ? 1 : 3 });
   face(Q, [[-9.5, -2.15], [9.5, -2.15], [9.5, -1.8], [-9.5, -1.8]], A, 'shade');                                            /* the deck's underside (above the eye: it shows), the way through open under it */
-  obj(Q, RR(-9.5, -3.4, 19.0, 1.25, 0.12), A);                                                                              /* the deck */
-  g.fillStyle = c(A, 'shade'); for (let i = 0; i < 18; i++) g.fillRect(-9.0 + i * 1.05, -2.55, 0.28, 0.12);
+  bricks(Q, -3.4);
 }, 9.5);
 /* the bridge in three cheap pieces (a 19 RH wide picture that is mostly clear costs by the pixel): the deck, and a leg each side (the whole `bridge` above is kept for its footprint, which the lane test reads) */
 def('bridgedeck', 19.0, 1.6, 40, (Q) => {
-  const g = Q.g, A = 'zone.accentRug';
+  const A = MIX[2];
   face(Q, [[-9.5, -0.35], [9.5, -0.35], [9.5, 0], [-9.5, 0]], A, 'shade');
-  obj(Q, RR(-9.5, -1.6, 19.0, 1.25, 0.12), A);
-  g.fillStyle = c(A, 'shade'); for (let i = 0; i < 18; i++) g.fillRect(-9.0 + i * 1.05, -0.75, 0.28, 0.12);
+  bricks(Q, -1.6);
 }, 9.5, null, false, 0.2);
-for (const [nm, v] of [['bridgeleg0', 1], ['bridgeleg1', 3]]) def(nm, 1.7, 3.5, 40, (Q) => { const A = 'zone.accentRug'; stackOf(Q, 0, 0, 1.1, [A, A], {}, { v }); });
+for (const [nm, v] of [['bridgeleg0', 1], ['bridgeleg1', 3]]) def(nm, 1.7, 3.5, 40, (Q) => { stackOf(Q, 0, 0, 1.1, [MIX[1], MIX[2]], {}, { v }); });
 /* the whole bridge at depth Z: a flat shadow, a leg each side, the deck over the way (Z: how far ahead; a: its alpha) */
 export function bridge(c2, P, Z, a = 1){
   const k = P.k(Z); if (!(k > 0) || a < 0.02) return;
@@ -289,8 +291,9 @@ def('fallen', 2.5, 1.5, 120, (Q) => {
 }, 1.25);
 def('crayon', 4.0, 1.0, 120, (Q) => {                                                                                       /* ONE crayon lying across the way (a fallen crayon: jump it) */
   const g = Q.g; shadow(Q, 0.1, 0, 1.9, 0.2, 0.2);
-  obj(Q, UN(RR(-1.9, -0.7, 3.0, 0.7, 0.14), PG([[1.0, -0.7], [1.9, -0.35], [1.0, 0]])), 'zone.accentRug', { d: 0.14 });
-  g.fillStyle = c('zone.cream'); g.fillRect(-1.2, -0.7, 1.6, 0.7); g.fillStyle = c('zone.accentRug', 'shade'); g.fillRect(-1.2, -0.5, 1.6, 0.07); g.fillRect(-1.2, -0.2, 1.6, 0.07);
+  obj(Q, UN(RR(-1.9, -0.7, 3.0, 0.7, 0.14), PG([[1.0, -0.7], [1.9, -0.35], [1.0, 0]])), MIX[0], { d: 0.14 });
+  g.fillStyle = c('zone.cream'); g.fillRect(-1.2, -0.7, 1.6, 0.7); g.fillStyle = c(MIX[2]); g.fillRect(-1.2, -0.5, 1.6, 0.07); g.fillRect(-1.2, -0.2, 1.6, 0.07);
+  g.fillStyle = c(MIX[1]); g.beginPath(); g.moveTo(1.45, -0.525); g.lineTo(1.9, -0.35); g.lineTo(1.45, -0.175); g.fill();
 }, 2.0);
 
 /* -- under the bed: dust bunnies (muted), the sock (the accent, ivory with a lavender cuff) -- */
@@ -333,7 +336,7 @@ def('clock', 3.0, 4.4, 70, (Q) => {
   obj(Q, EL(-0.7, -0.5, 0.4, 0.4), 'zone.rugRoof', { hi: false }); obj(Q, EL(0.7, -0.5, 0.4, 0.4), 'zone.rugRoof', { hi: false });
 });
 /* a star of the hanging mobile: the shelf's accent, a deep flat star on a cord (not a catchable: no ink edge, no touch colour) */
-def('mstar', 1.2, 1.4, 120, (Q) => { obj(Q, STAR(0, -0.55, 0.52, 0.5), 'zone.accentShelf', { hw: 0.1, hh: 0.06 }); }, 0.6, 0.1, false, 0.1);
+def('mstar', 1.2, 1.4, 120, (Q) => { obj(Q, STAR(0, -0.55, 0.52, 0.5), MIX[0], { hw: 0.1, hh: 0.06 }); Q.g.fillStyle = c('zone.cream'); Q.g.fill(STAR(0, -0.55, 0.27, 0.5)[0]); }, 0.6, 0.1, false, 0.1);
 /* the bed seen from the foot of the room (the train ride's far side): a post, the blanket hanging in a wavy hem, the dark under it */
 def('bed', 22.0, 6.6, 30, (Q) => {
   const g = Q.g, W = 20, top = -5.4, hem = -3.2;
@@ -510,11 +513,12 @@ export function track(c2, P, Zt, x0 = -26, x1 = 26){
     c2.fillStyle = rail; c2.fillRect(sxP(P, x0, kb), yTb, sxP(P, x1, kb) - sxP(P, x0, kb), Math.max(1, yTa - yTb) + 0.5);        /* its top */
   }
 }
-/* a rolling ball (a Jump moment): the accent, a cream band turning over it as it rolls at us, a flat shadow. At world (X, Z), radius R, roll angle th */
+/* a rolling ball (a Jump moment): a painted toy ball or kickball turning as it rolls at us (0234; without the pictures, the accent with a cream band), on a flat shadow. At world (X, Z), radius R, roll angle th */
 export function ball(c2, P, X, Z, R, th){
   const k = P.k(Z), x = sxP(P, X, k), r = R * P.rp * k, y = syP(P, R, k), fy = syP(P, 0, k), d = r * 0.14;
   if (!(k > 0) || r < 1) return;
   c2.save(); c2.globalAlpha = 0.24; c2.fillStyle = c('shade.shadow'); c2.beginPath(); c2.ellipse(x + r * 0.28, fy, r * 1.02, r * 0.22, 0, 0, TAU); c2.fill(); c2.restore();
+  if (drawPic(c2, Math.round(X) % 2 ? 'toy-ball' : 'kickball', x, y, r * 2, { rot: th })) return;
   c2.save(); c2.beginPath(); c2.arc(x, y, r, 0, TAU); c2.clip();
   c2.fillStyle = c('zone.accentRug', 'shade'); c2.fillRect(x - r, y - r, 2 * r, 2 * r);
   c2.beginPath(); c2.arc(x - d, y - d * 0.8, r, 0, TAU); c2.clip();                       /* (the lit part: the band stays inside it) */
