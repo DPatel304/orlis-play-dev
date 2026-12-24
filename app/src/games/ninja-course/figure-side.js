@@ -2,7 +2,7 @@
    character as the 2D kit's front-on and from-behind figure (ui/avatar-art.js), heading right but turned about 35 degrees toward the viewer: the head shows its
    narrowed front face (BOTH eyes, the far one narrower, the smile shifted right) and a darker slice of its right side; the near limbs are in front, the far ones
    a little smaller, darker and behind. (The file keeps its name and exports from the first, full-profile version.) For the Course type (Ninja Course).
-   Same cube head (rounded corners, a light top edge, a shaded side), the same short boxy torso with no neck, the same straight block arms (light square hands) and legs (dark feet), the same tall oval eyes with their white shine and the same
+   Same cube head (rounded corners, a shaded side, the kit's painted light), the same short boxy torso with no neck, the same straight block arms (light square hands) and legs (dark feet), the same tall oval eyes with their white shine and the same
    soft smile, the same thin ink edge and the paper cut round it, and what the child wears (0106: the kit's own accessory drawings, ui/accessories.js, so a new
    item shows here with nothing to add). No cheeks (0075). Palette by name only (0040); no network; no deps.
 
@@ -17,7 +17,7 @@
    h (jump height, in S, default 0.62), shadow (false: no ground shadow). Returns the rig it drew.
    Limbs are two blocks that share one outline, so a knee or an elbow bends without a seam (as in avatar-art.js). Angles: 0 is straight down, plus is
    towards the right (the way he faces); an arm at 180 points straight up. */
-import { color, alpha, normalizeLook, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront, lerp } from '../../../kit/index.js';
+import { color, alpha, normalizeLook, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront, paintedLight, cuboLimb, lerp } from '../../../kit/index.js';
 
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const smooth = (k) => k * k * (3 - 2 * k);
@@ -28,7 +28,7 @@ const GHOST = 0.5;
 
 /* the body, in fractions of S (the front-on figure's own numbers where there is one: its head 0.46 x 0.42, torso 0.28 tall, legs 0.19, arms 0.255) */
 const B = { headW: 0.46, headH: 0.42, headR: 0.2, torsoD: 0.37, torsoH: 0.28, torsoR: 0.075, thigh: 0.1, shin: 0.1, legW: 0.15, shoeL: 0.19, shoeH: 0.054,
-  upper: 0.115, fore: 0.145, armW: 0.115, hand: 0.07, blockR: 0.03, line: 0.016, hipX: 0.075, shX: 0.15, farK: 0.95, torsoSide: 0.09 };
+  upper: 0.115, fore: 0.145, armW: 0.115, hand: 0.07, line: 0.016, hipX: 0.075, shX: 0.15, farK: 0.95, torsoSide: 0.09 };
 
 /* ---------- the poses ---------- */
 export const RUN_FRAMES = 8;
@@ -191,26 +191,10 @@ const colours = (look) => {
   return { base, shade, light: color(name, 'light'), far: mix(shade, color('shade.ink'), 0.12), farBase: mix(base, color('shade.ink'), 0.12), side: mix(base, shade, 0.55), eyes: L.face.eyes, mouth: L.face.mouth, wear: wornOf(look) };
 };
 
-/* one block of a limb: from its joint (px, py), turned th degrees, from y0 to y1 along its length, w wide; pass 'ink' = only the outline (drawn double so
-   the two blocks of a bent limb share one outline), 'fill' = only the colour, an `end` { col, len } paints the hand */
-function block(g, S, px, py, th, y0, y1, w, fill, end, pass){
-  const r = Math.min(S * B.blockR, (y1 - y0) / 2, w / 2);
-  g.save(); g.translate(px, py); g.rotate(-th * DEG);
-  if (pass === 'ink'){ g.strokeStyle = INK(); g.lineWidth = S * B.line * 2; g.lineJoin = 'round'; rr(g, -w / 2, y0, w, y1 - y0, r); g.stroke(); }
-  else {
-    rr(g, -w / 2, y0, w, y1 - y0, r); g.fillStyle = fill; g.fill();
-    if (end){ g.save(); rr(g, -w / 2, y0, w, y1 - y0, r); g.clip(); g.fillStyle = end.col; g.fillRect(-w / 2 - 1, y1 - end.len, w + 2, end.len + 1); g.restore(); }
-  }
-  g.restore();
-}
-/* a limb of two blocks that bend at the elbow or knee, both outlines first, then both colours (no seam) */
+/* a limb that bends at the elbow or knee (the kit's own, so it bends and is lit as on every other Cubo); an `end` { col, len } paints the hand. Returns where it ends. */
 function limb(g, S, px, py, a1, a2, l1, l2, w, fill, end){
-  const kx = px + Math.sin(a1 * DEG) * l1, ky = py + Math.cos(a1 * DEG) * l1;
-  for (const pass of ['ink', 'fill']){
-    block(g, S, px, py, a1, -w * 0.5, l1 + S * 0.018, w, fill, null, pass);
-    block(g, S, kx, ky, a2, -S * 0.03, l2, w, fill, pass === 'fill' ? end : null, pass);
-  }
-  return [kx + Math.sin(a2 * DEG) * l2, ky + Math.cos(a2 * DEG) * l2, a2];
+  cuboLimb(g, S, px, py, a1, a2, l1 + l2, l1, w * 0.5, w, fill, end);
+  return [px + Math.sin(a1 * DEG) * l1 + Math.sin(a2 * DEG) * l2, py + Math.cos(a1 * DEG) * l1 + Math.cos(a2 * DEG) * l2, a2];
 }
 /* where the foot's lowest corner is below the hip, for planting the lowest foot on the ground */
 /* the foot keeps mostly level when the shin swings (the ankle flexes): 70% of the shin's turn is taken back out */
@@ -247,10 +231,9 @@ function head(g, S, C, rig, t){
   g.fillStyle = C.base; rr(g, hx, 0, hw, hh, q); g.fill();
   g.save(); rr(g, hx, 0, hw, hh, q); g.clip();
   g.fillStyle = C.side; g.fillRect(hx, 0, sw, hh);
-  g.fillStyle = C.shade; g.fillRect(hx + hw - fw * 0.13, 0, fw * 0.13, hh);
-  g.fillStyle = C.light; g.fillRect(hx, 0, hw, hh * 0.14);
-  g.strokeStyle = alpha('shade.ink', 0.6); g.lineWidth = S * 0.01; g.lineCap = 'butt'; g.beginPath(); g.moveTo(xs, hh * 0.14); g.lineTo(xs, hh); g.stroke();
+  g.strokeStyle = alpha('shade.ink', 0.6); g.lineWidth = S * 0.01; g.lineCap = 'butt'; g.beginPath(); g.moveTo(xs, 0); g.lineTo(xs, hh); g.stroke();
   g.restore();
+  paintedLight(g, () => rr(g, hx, 0, hw, hh, q), hx, 0, hw, hh);
   g.strokeStyle = ink; g.lineWidth = S * B.line; rr(g, hx, 0, hw, hh, q); g.stroke();
   /* the face on the front face; the eyes at the middle of the head's height and the mouth a fifth below, as on the front-on face */
   const ey = hh * 0.5 + rig.gy * S * 0.02, er = S * 0.05, rx = er * 0.64, ry = er * 0.98, gx = rig.gx * S * 0.012;
@@ -324,9 +307,9 @@ function figure(g, S, C, rig, t){
   g.fillStyle = C.base; rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.fill();
   g.save(); rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.clip();
   g.fillStyle = C.side; g.fillRect(-tw / 2, 0, ts, th);
-  g.fillStyle = alpha('shade.shadow', 0.18); g.fillRect(tw * 0.3, 0, tw * 0.2, th);
   g.strokeStyle = INK(); g.lineWidth = S * 0.011; g.beginPath(); g.moveTo(-tw / 2 + ts, th * 0.08); g.lineTo(-tw / 2 + ts, th); g.stroke();
   g.restore();
+  paintedLight(g, () => rr(g, -tw / 2, 0, tw, th, S * B.torsoR), -tw / 2, 0, tw, th);
   g.strokeStyle = INK(); g.lineWidth = S * B.line; g.lineJoin = 'round'; rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.stroke();
   if (C.wear) wornFront(g, S, () => drawTorsoFront(g, C.wear, S));
   g.restore();

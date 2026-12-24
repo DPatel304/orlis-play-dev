@@ -7,7 +7,8 @@
    lengths or where the child stands, so a small child and a grown-up fit the same hole, anywhere in their lane. */
 import { limbAngles, angleDiff, visOf, SEEN } from '../games/labs/mirror-cubo-math.js';
 import { L } from '../tracking/pose-shared.js';
-import { color, tone } from '../games/assets/palette.js';
+import { color } from '../games/assets/palette.js';
+import { BODY as CUBO, jointed } from './avatar-art.js';
 
 const TAU = Math.PI * 2;
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- the shapes */
@@ -72,32 +73,33 @@ export function matchShape(b, id){
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- a body in a lane */
-/* The figure on the path is a chunky cube kid (the kit's character, in proportions that make a shape read from the sofa: long arms, a big head), built from
-   angles alone, in torso lengths. A child is drawn from their own angles and the hole from the shape's, through the same function, so a perfect match puts
-   the child exactly in the hole. */
-export const BODY = { shoulderHalf: 0.5, hipHalf: 0.3, upper: 0.56, fore: 0.52, thigh: 0.55, shin: 0.52, neck: 0.1, head: 0.95, arm: 0.3, leg: 0.36 };
-/* Joints in PIXELS: { shoulderL, elbowL, wristL, ..., hipL, kneeL, ankleL, ..., head: { x, y, size, tilt }, torso, lean (radians) }, the hips over x and the
-   lower ankle on floorY. */
+/* The figure is Cubo himself (avatar-art.js: his head, torso, hands, feet and light), built from angles alone, his arms and legs LONGER than on Home so a shape
+   reads from the sofa. A child is drawn from their own angles and the hole from the shape's, through the same function, so a perfect match puts the child
+   exactly in the hole. Everything is in torsos, the unit the games size their lanes by: a figure stands TALL of them. */
+const LONGER = 1.6, TALL = 3.12, K = TALL / (CUBO.tot + CUBO.legLen * (LONGER - 1));
+export const BODY = { shoulderHalf: (CUBO.bw / 2 + CUBO.armGap + CUBO.armW / 2) * K, shoulderDrop: CUBO.armW / 2 * K, hipHalf: (CUBO.legGap + CUBO.legW) / 2 * K, trunk: CUBO.bh * K, head: 0.46 * K, headH: 0.42 * K, neck: -0.015 * K,
+  upper: (CUBO.armLen * LONGER - CUBO.armW / 2 - CUBO.hand / 2) / 2 * K, fore: (CUBO.armLen * LONGER - CUBO.armW / 2 - CUBO.hand / 2) / 2 * K, thigh: CUBO.legLen * LONGER / 2 * K, shin: CUBO.legLen * LONGER / 2 * K };
+/* Joints in PIXELS: { shoulderL, elbowL, wristL, ..., hipL, kneeL, ankleL (the sole), ..., head: { x, y (its middle), size (its width), h, tilt }, torso, S (Cubo's own size),
+   lean (radians) }, the hips over x and the lower sole on floorY. */
 export function kidBody(ang, torso, x, floorY){
   const B = BODY, lean = (ang.lean || 0) * Math.PI / 180, at = (p, deg, len) => ({ x: p.x + Math.sin(deg * Math.PI / 180) * len * torso, y: p.y + Math.cos(deg * Math.PI / 180) * len * torso });
-  const hip = { x: 0, y: 0 }, up = { x: Math.sin(lean), y: -Math.cos(lean) }, across = { x: Math.cos(lean), y: Math.sin(lean) };
-  const top = { x: up.x * torso, y: up.y * torso };
-  const side = (p, half, s) => ({ x: p.x + across.x * half * torso * s, y: p.y + across.y * half * torso * s });
-  const j = { torso, lean };
-  j.shoulderL = side(top, B.shoulderHalf, -1); j.shoulderR = side(top, B.shoulderHalf, 1);
-  j.hipL = side(hip, B.hipHalf, -1); j.hipR = side(hip, B.hipHalf, 1);
+  /* a point on the body: across and up from the middle of the hips, turned with the lean */
+  const on = (ax, up) => ({ x: (Math.cos(lean) * ax + Math.sin(lean) * up) * torso, y: (Math.sin(lean) * ax - Math.cos(lean) * up) * torso });
+  const j = { torso, lean, S: K * torso }, sh = B.trunk - B.shoulderDrop;
+  j.shoulderL = on(-B.shoulderHalf, sh); j.shoulderR = on(B.shoulderHalf, sh);
+  j.hipL = on(-B.hipHalf, 0); j.hipR = on(B.hipHalf, 0);
   j.elbowL = at(j.shoulderL, ang.armL[0], B.upper); j.wristL = at(j.elbowL, ang.armL[1], B.fore);
   j.elbowR = at(j.shoulderR, ang.armR[0], B.upper); j.wristR = at(j.elbowR, ang.armR[1], B.fore);
   j.kneeL = at(j.hipL, ang.legL[0], B.thigh); j.ankleL = at(j.kneeL, ang.legL[1], B.shin);
   j.kneeR = at(j.hipR, ang.legR[0], B.thigh); j.ankleR = at(j.kneeR, ang.legR[1], B.shin);
-  const hc = B.neck + B.head / 2;
-  j.head = { x: top.x + up.x * hc * torso, y: top.y + up.y * hc * torso, size: B.head * torso, tilt: lean };
+  j.head = { ...on(0, B.trunk + B.neck + B.headH / 2), size: B.head * torso, h: B.headH * torso, tilt: lean };
   const dx = x, dy = floorY - Math.max(j.ankleL.y, j.ankleR.y);
   for (const k of Object.keys(j)) if (j[k] && typeof j[k] === 'object'){ j[k].x += dx; j[k].y += dy; }
   return j;
 }
 /* how tall and wide the figure can get, in torsos (arms straight up; a T or a star), for sizing a lane */
-export const REACH = { up: BODY.thigh + BODY.shin + 1 + BODY.upper + BODY.fore + 0.12, across: BODY.shoulderHalf * 2 + (BODY.upper + BODY.fore) * 2 + 0.3 };
+const HAND = CUBO.hand / 2 * K;
+export const REACH = { up: Math.max(TALL, BODY.thigh + BODY.shin + BODY.trunk - BODY.shoulderDrop + BODY.upper + BODY.fore + HAND) + 0.1, across: (BODY.shoulderHalf + BODY.upper + BODY.fore + HAND) * 2 };
 
 /* The child's angles to draw with: what the camera sees, standing limbs for what it cannot (their figure never flails about on a guess). */
 export function drawnAngles(b){
@@ -109,59 +111,8 @@ export function seededRandom(seed = 1){ let s = seed % 2147483647; if (s <= 0) s
 
 
 /* ------------------------------------------------------------------------------------------------------------------ the cube kid */
-/* j: kidBody's joints (pixels); col: the player's colour (a hex from PLAYER_COLORS, or a palette colour). */
-export function drawKid(c, j, col){
-  const T = j.torso, e = Math.max(1.5, T * 0.035), ink = color('shade.ink'), light = tone(col, 'light'), dark = tone(col, 'shade');
-  const limb = (pts, w, fill) => {
-    c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
-    c.strokeStyle = ink; c.lineWidth = w + e * 2; c.stroke(); c.strokeStyle = fill; c.lineWidth = w; c.stroke();
-  };
-  const unit = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
-  c.save();
-  /* legs, each standing in a flat-soled robot boot: a rounded block a little wider than the leg, toes a touch outward, with a dark sole */
-  for (const s of ['L', 'R']){
-    const h = j['hip' + s], k = j['knee' + s], a = j['ankle' + s], out = s === 'L' ? -1 : 1;
-    const up = unit(a, k);
-    limb([h, k, { x: a.x + up.x * T * 0.1, y: a.y + up.y * T * 0.1 }], T * 0.36, dark);
-    const bw = T * 0.5, bh = T * 0.22, bx = a.x - bw / 2 + out * T * 0.04, by = a.y - bh * 0.4;
-    c.beginPath(); c.roundRect(bx, by, bw, bh, [bh * 0.5, bh * 0.5, bh * 0.18, bh * 0.18]);
-    c.fillStyle = col; c.fill();
-    c.save(); c.clip(); c.fillStyle = dark; c.fillRect(bx, by + bh * 0.72, bw, bh); c.restore();
-    c.strokeStyle = ink; c.lineWidth = e * 1.3; c.stroke();
-  }
-  /* the torso: a rounded block, its right side in shade */
-  const q = [j.shoulderL, j.shoulderR, j.hipR, j.hipL], r = T * 0.12;
-  c.lineJoin = 'round';
-  c.beginPath(); q.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
-  c.strokeStyle = ink; c.lineWidth = r * 2 + e * 2; c.stroke();
-  c.strokeStyle = col; c.lineWidth = r * 2; c.stroke(); c.fillStyle = col; c.fill();
-  c.save(); c.clip();
-  c.fillStyle = dark; c.beginPath(); const m = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  const a1 = m(j.shoulderL, j.shoulderR, 0.68), b1 = m(j.hipL, j.hipR, 0.68);
-  c.moveTo(a1.x, a1.y - T); c.lineTo(a1.x + T * 2, a1.y - T); c.lineTo(b1.x + T * 2, b1.y + T); c.lineTo(b1.x, b1.y + T); c.closePath(); c.fill();
-  c.restore();
-  /* arms, with light cuffs for hands */
-  for (const s of ['L', 'R']){
-    const sh = j['shoulder' + s], el = j['elbow' + s], w = j['wrist' + s];
-    limb([sh, el, w], T * 0.3, col);
-    const d = unit(el, w), hx = w.x + d.x * T * 0.1, hy = w.y + d.y * T * 0.1;
-    limb([{ x: w.x - d.x * T * 0.04, y: w.y - d.y * T * 0.04 }, { x: hx, y: hy }], T * 0.3, light);
-  }
-  /* the head: a cube, light on top, shade on the right, the tall oval eyes with their shine and a soft smile */
-  const hd = j.head, hs = hd.size;
-  c.save(); c.translate(hd.x, hd.y); c.rotate(hd.tilt || 0);
-  c.beginPath(); c.roundRect(-hs / 2, -hs / 2, hs, hs, hs * 0.2); c.fillStyle = col; c.fill();
-  c.save(); c.clip(); c.fillStyle = dark; c.fillRect(hs * 0.3, -hs, hs, hs * 2); c.fillStyle = light; c.fillRect(-hs, -hs / 2, hs * 2, hs * 0.14); c.restore();
-  c.beginPath(); c.roundRect(-hs / 2, -hs / 2, hs, hs, hs * 0.2); c.strokeStyle = ink; c.lineWidth = e * 1.3; c.stroke();
-  for (const sx of [-1, 1]){
-    c.beginPath(); c.ellipse(sx * hs * 0.17 - hs * 0.04, hs * 0.0, hs * 0.07, hs * 0.11, 0, 0, TAU); c.fillStyle = ink; c.fill();
-    c.beginPath(); c.arc(sx * hs * 0.17 - hs * 0.06, -hs * 0.04, hs * 0.025, 0, TAU); c.fillStyle = color('earth.snow'); c.fill();
-  }
-  c.beginPath(); c.arc(-hs * 0.04, hs * 0.13, hs * 0.12, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = ink; c.lineWidth = e; c.lineCap = 'round'; c.stroke();
-  c.restore();
-  c.restore();
-}
+/* j: kidBody's joints (pixels); col: the player's colour (a hex from PLAYER_COLORS, or a palette colour); bare: no paper edge (a shape to cut out). */
+export const drawKid = (c, j, col, bare = false) => jointed(c, j, col, { bare });
 
 /* ------------------------------------------------------------------------------------------------------------------ stars */
 export function star(c, x, y, r, r2 = r * 0.45){

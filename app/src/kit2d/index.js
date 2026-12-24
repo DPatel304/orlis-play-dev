@@ -10,7 +10,7 @@ export { PALETTE, WORLDS, TONES, tone, color, alpha } from '../games/assets/pale
 export { PARTS, FAVS, CUBO, cubo, normalizeLook, storable, isPaletteName, nearestFav, surprise } from '../ui/look.js';
 export { GENERIC, makeCrew, crew } from '../ui/crew.js';
 export { installPaperCut } from '../ui/paper-cut.js';                /* the thin paper edge and soft shadow round characters; call once at start-up */
-export { setPaperCut, head, body, portrait, figure, cuboFigure, poseBounds, stompRig, STOMP_RATE, blinkAt } from '../ui/avatar-art.js';
+export { setPaperCut, head, body, portrait, figure, cuboFigure, poseBounds, paintedLight, limb as cuboLimb, stompRig, STOMP_RATE, blinkAt } from '../ui/avatar-art.js';
 
 /* ---------- 3. Juice: motion and effects (docs/juice.md) ---------- */
 export {
