@@ -100,3 +100,30 @@ test('a TV waiting on the Store hears at once when a game arrives', async () => 
     assert.ok(got.n > n, 'the number moved on'); assert.ok(Date.now() - t0 < 5000, 'at once, not after the wait');
   } finally { await s.close(); }
 });
+
+test('a game no longer on the list (removed, or back in LABS) leaves the Store; an empty list takes nothing out', async () => {
+  const key = keypair();
+  const { s, call, token } = await server(null);
+  try {
+    const { gamesFeed } = await import('../src/games-feed.js');
+    const look = (games) => gamesFeed({ shop: s.store, pub: key.pub, log: () => {}, fetchImpl: release(key, games) }).look();
+    const here = async () => (await call('GET', '/api/store', token)).games.filter(g => g.auto).map(g => g.id).sort();
+    await look([['bop-the-bears', '261217.1850'], ['old-game', '261217.1850']]);
+    await look([]);
+    assert.deepEqual(await here(), ['bop-the-bears', 'old-game']);
+    await look([['bop-the-bears', '261217.1850']]);
+    assert.deepEqual(await here(), ['bop-the-bears']);
+  } finally { await s.close(); }
+});
+
+test('a TV left on, waiting on the Store, does not keep the server from its quiet moment (updates and the daily backup)', async () => {
+  const { activity } = await import('../src/http.js');
+  const { s, call, token } = await server(null);
+  try {
+    activity.last = 0;
+    await call('GET', '/api/store/wait?since=0', token);
+    assert.equal(activity.last, 0);
+    await call('GET', '/api/store', token);
+    assert.ok(activity.last > 0, 'anything else is someone using it');
+  } finally { await s.close(); }
+});

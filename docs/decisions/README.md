@@ -248,3 +248,4 @@ Date: YYYY-MM-DD
 | 0228 | Straight fades: no logo screen; a game loads under its own name, Play again and Home fade straight into the next screen (amends 0117, 0200) | Accepted; amended by 0230 (the way into a game) |
 | 0229 | No awards on the end screen (amends 0195 and 0202) | Accepted |
 | 0230 | A window on the game: the picked tile grows into a big window on Home's land, the game plays itself in it with pretend players, and it grows into the game (amends 0117, 0194, 0197, 0200, 0228) | Accepted |
+| 0231 | How updates fit together, and never backwards: what travels which way, and the newest copy always wins (amends 0187) | Accepted |

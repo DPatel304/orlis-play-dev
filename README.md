@@ -10,5 +10,5 @@ webcam: you move, the game sees you.
 - `.github/workflows/` - builds the app (Beta and Release) and the server
 
 Downloads:
-- Orlis Play Beta: https://github.com/dpatel304/orlis-play/releases/download/beta/Orlis-Play-Beta-Setup.exe
-- Orlis Server: https://github.com/dpatel304/orlis-play/releases/download/server/Orlis-Server.exe
+- Orlis Play Beta: https://github.com/DPatel304/orlis-play-dev/releases/download/beta/Orlis-Play-Beta-Setup.exe
+- Orlis Server: https://github.com/DPatel304/orlis-play-dev/releases/download/server/Orlis-Server.exe

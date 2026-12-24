@@ -1,6 +1,6 @@
 /* Orlis Server keeps itself up to date, like Orlis Play does.
 
-   As it starts, and every few hours after, it asks GitHub whether there's a
+   As it starts, and every hour after, it asks GitHub whether there's a
    newer Orlis Server (server.json, beside the exe in the "server" release).
    If there is, it downloads it (only the parts that changed: most of the exe is
    Node itself, the same every time - parts.mjs) and checks it's genuine: signed with Orlis
@@ -22,8 +22,8 @@ import { brotliDecompressSync } from 'node:zlib';
 
 /* Orlis Play's update key (its public half), as in client/src-tauri/tauri.conf.json */
 export const PUBKEY = 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzRTVCRDAwRkE1Qjg3RjYKUldUMmgxdjZBTDNsNDBLU2pUVlBEQnc1WmU2dlBWU2F4T1JleElvb0xGVElVVjhra2czU3pYT3oK';
-export const FEED = 'https://github.com/dpatel304/orlis-play/releases/download/server/server.json';
-export const EVERY = 6 * 60 * 60 * 1000;     /* how often it looks */
+export const FEED = 'https://github.com/DPatel304/orlis-play-dev/releases/download/server/server.json';
+export const EVERY = 60 * 60 * 1000;         /* how often it looks */
 export const QUIET = 2 * 60 * 1000;          /* how long nobody's asked anything, before it swaps */
 export const AFTER_UPDATE = '--after-update';
 

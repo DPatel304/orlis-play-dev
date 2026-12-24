@@ -4,7 +4,8 @@
    this server update themselves with: only CI has it), or nothing in it is taken. For each game that is new, or newer than the one the feed put
    in before, it downloads the file, checks its hash against the signed list and that it is a whole, valid game, and puts it in the Store
    (store.offer). The Store then tells the TVs (GET /api/store/wait), and each TV downloads it in the background and shows it on Home tagged
-   New (app/src/ui/live-games.js). A game the owner takes out of the Store stays out until a newer version comes.
+   New (app/src/ui/live-games.js). A game the owner takes out of the Store stays out until a newer version comes. A game no longer on the list
+   (removed, or back in LABS) leaves the Store, so its old copy never shows on a TV again.
 
    Going online to ask is all it does on the internet, as with its own updates (update.js); nobody on the internet can reach it. Off with
    ORLIS_NO_GAMES_FEED set, and when run from the code (tests) unless asked for. */
@@ -45,7 +46,8 @@ export function gamesFeed({ shop, log = console.log, fetchImpl = fetch, feed = F
           if (await shop.offer(data)){ took.push(g.id); log(`games feed: ${m.name} ${m.version} is in the Store`); }
         } catch (e){ log(`games feed: ${g.id} ${g.version} skipped: ${e.message}`); }
       }
-      status.state = 'ok'; status.at = new Date().toISOString(); status.games = games.length;
+      if (games.length) for (const id of have.keys()) if (!games.some(g => g.id === id)){ await shop.drop(id); log(`games feed: ${id} is no longer on Home; taken out of the Store`); }
+      status.state = 'ok'; status.error = null; status.at = new Date().toISOString(); status.games = games.length;
     } catch (e){ status.state = 'out of reach'; status.error = String(e.message || e); }
     finally { busy = false; }
     return took;

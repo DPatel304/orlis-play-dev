@@ -45,12 +45,6 @@ export const SOURCES = {
 /* a game's catalogue entry (a copy, so filling it in never changes the data) */
 const entry = (id) => ({ ...(DATA[id] || { id }) });
 
-/* In the Windows app, some games aren't built in: they come from the Store,
-   as .orlis files, and join this list when downloaded (ui/library.js).
-   Opened any other way - the browser, the tests - they're all built in. */
-/* (Choo Choo Crew, a LABS test game in its own folder, comes from the Store: the try-out of Store games on their own thread, 2026-12-11) */
-export const FROM_STORE = new Set(['move-train']);
-const inApp = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__TAURI__.core);
 /* (Rapid Riders (white-water) and Pterry Flight in 3D left LABS for Home on 2026-12-09 (the owner, 0136). The 3D Pterry Flight took the painted one's place and its id,
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
    (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
@@ -62,8 +56,7 @@ export const GAMES = [
   'pop-party', 'white-water', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'big-swing', 'apple-catch',
   'strike-a-pose', 'last-known-position', 'tiny-dash', 'ninja-course', 'glow-beats', 'paint-plane', 'mirror-me', 'move-train', 'lost-alien-ship', 'pips-way-home',
   'tumble-town', 'snowman-rescue', 'hedgehog-hollow', 'garden-grow', 'cubo-board', 'sandcastle-guard'
-].map(entry)
-  .filter(g => !(inApp && FROM_STORE.has(g.id)));
+].map(entry);
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
 /* (Ninja Course, the first Course game, 0103: a test game too: owner-only, never on Home or All games until the owner has played it) */
