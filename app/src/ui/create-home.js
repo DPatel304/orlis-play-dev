@@ -2,8 +2,8 @@
    and under it the family's three slots. A filled slot shows the game's cover (its world and piece) with the maker's face and opens
    Play / Change / Remove (Remove asks "Sure?"); an empty one is dashed. With all three used, "Make a game" says so and starts nothing.
 
-   This is Cubo's Create's start screen (decision 0060): the banner is Cubo waving you in ("Raise both arms to start"; the page reads the
-   arms, and calls arms(progress) so a ring fills round him), and the games row is the three slots.
+   This is Cubo's Create's start screen (decision 0060): the banner is Cubo waving you in ("Touch and hold Cubo to start"; the page reads
+   the hands, and calls hold(progress) so a ring fills round him), and the games row is the three slots.
 
    createHome({ items, onMake(), onPlay(c), onChange(c), onRemove(c), message }) gives the element to put on the page; list changes call
    its update(items), tick(dt) animates Cubo, nope() shakes the banner (slots full). The remote's arrows and OK, and the mouse, work on every button here. */
@@ -32,7 +32,7 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
   const hero = onPick(button('', 'chero'), make);
   hero.classList.add('focus');
   const heroLbl = hero.querySelector('.lbl');
-  /* Cubo, the whole of him, waving you in (his canvas is drawn by tick; the ring round him fills as both arms stay up) */
+  /* Cubo, the whole of him, waving you in (his canvas is drawn by tick; the ring round him fills as a hand is held on him) */
   const cubo = h('span', 'chcubo'), cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; cv.setAttribute('aria-hidden', 'true');
   cubo.append(h('span', 'chring'), cv);
   heroLbl.append(cubo, h('span', 'chtext'));
@@ -90,7 +90,7 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
   function draw(){
     const card = makeCard(list);
     hero.classList.toggle('full', card.full);
-    heroText.innerHTML = `<b>Make a game</b><span>${esc(card.full ? card.line : 'Raise both arms to start')}</span>`;      /* (0102: the landing's own words; the builder's spoken line is the flow's) */
+    heroText.innerHTML = `<b>Make a game</b><span>${esc(card.full ? card.line : 'Touch and hold Cubo to start')}</span>`;      /* (0102: the landing's own words; the builder's spoken line is the flow's) */
     hero.setAttribute('aria-label', card.full ? `Make a game. ${card.line}` : 'Make a game');
     lab.querySelector('small').textContent = `${usedOf(list)} of ${MAX_SLOTS}`;
     slots.innerHTML = '';
@@ -107,12 +107,12 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
     c.clearRect(0, 0, cv.width, cv.height);
     cuboFigure(c, cv.width / 2, cv.height * 0.97, cv.height * 0.92, reduced() ? 'stand' : 'wave', reduced() ? 0 : clock, null, { talk: false });
   }
-  const arms = (k) => { hero.style.setProperty('--arms', `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`); hero.classList.toggle('armsup', k > 0); };
+  const hold = (k) => { hero.style.setProperty('--hold', `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`); hero.classList.toggle('held', k > 0); };
   const nope = () => { sfx.back?.(); hero.classList.add('shake'); setTimeout(() => hero.classList.remove('shake'), 500); };
 
   root.append(hero, lab, slots);
   Object.defineProperty(root, 'open', { get: () => !!pop });
-  /* where Cubo is on the banner (a hand held on him starts it, as both arms up does: decision 0061) */
+  /* where Cubo is on the banner (a hand held on him starts it) */
   const cuboRect = () => (hero.isConnected && !hero.classList.contains('hide') ? cubo.getBoundingClientRect() : null);
-  return Object.assign(root, { update(next){ list = next; draw(); }, closePop, tick, arms, nope, cuboRect });
+  return Object.assign(root, { update(next){ list = next; draw(); }, closePop, tick, hold, nope, cuboRect });
 }

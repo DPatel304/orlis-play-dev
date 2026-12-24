@@ -9,14 +9,14 @@
      DEFAULT_ZONE             the zone with nobody there
      rowOf(zone, n, o)        n targets side by side in the zone's width -> [{ x, w }]
      cardsBand(zone)          the rows' vertical place: tall cards from the head down, group tiles at shoulder height -> { y, h }
-     meterBand(zone)          the stretch of height a raised hand runs along for the meter -> { top, bottom }
+     arch(zone)               the places round Cubo on the main screen (0242): two rows either side of him and over his head -> { x, spots: { L0: { x, y, w, h }, ... } }
      near(d, size)            0..1: how close a hand is to a target (d: its distance from the target's edge, size: the target's smaller side)  */
 import { Reach } from '../games/reach.js';
 import { L } from '../tracking/pose-shared.js';
 import { clamp } from '../math.js';
 
 export const ASPECT = 16 / 9;
-export const DEFAULT_ZONE = { x: 0.5, top: 0.3, bottom: 0.5, floor: 0.55, half: 0.3, arm: 0.3, body: false };      /* (nobody to look at: about where a standing grown-up's hips are) */
+export const DEFAULT_ZONE = { x: 0.5, top: 0.3, bottom: 0.5, floor: 0.72, half: 0.3, arm: 0.3, body: false };      /* (nobody to look at: about where a standing grown-up's hips are) */
 export const TAU_Y = 0.9, TAU_X = 0.5;             /* seconds the zone takes to follow a body, up and down, and sideways */
 export const DEAD = 0.01;                          /* the zone does not move for less than this (picture shares): tracker jitter never moves a target */
 export const TOP_LIMIT = 0.14;                     /* the zone never reaches above this (the step dots and the corner targets are there) */
@@ -92,12 +92,17 @@ export function cardsBand(z, kind = 'cards', { maxBottom = 1 } = {}){
   return { y, h };
 }
 
-/* the height a raised hand runs along on the meter: from the hips (the lowest stop) up to the top of the zone. (Hands go above the head: the top is
-   as high as the wrist gets with the arm up, never lower than the zone's top.) */
-export function meterBand(z){
-  const top = Math.max(0.21, Math.min(z.top, z.floor - 0.3));       /* (below the corner targets) */
-  const bottom = Math.max(top + 0.3, z.floor);
-  return { top, bottom };
+/* the places round Cubo (0242; the names are cubo-flow.js SPOTS): a column either side of him, each as near as leaves him room, in two rows from the head down
+   to the hips; T is over his head, T0 and T1 the two halves of it. So everything is an arm away, a child's too. */
+const COL_W = 0.15, COL_GAP = 0.018, ARCH_TOP = 0.165;
+export function arch(z){
+  const floor = z.floor - LIT_GROWTH, h = clamp((floor - ARCH_TOP - COL_GAP) / 2, 0.15, 0.25), y1 = floor - h, y0 = y1 - h - COL_GAP;
+  const inner = clamp(z.half * 0.55, 0.1, 0.14), out = inner + COL_W, x = clamp(z.x, out + 0.02, 0.98 - out), half = inner - 0.01;
+  const at = (dx, y, w = COL_W, hh = h) => ({ x: x + dx, y, w, h: hh });
+  return { x, spots: {
+    L0: at(-out, y0), L1: at(-out, y1), R0: at(inner, y0), R1: at(inner, y1),
+    T: at(-half, y0, half * 2), T0: at(-half, y0, half - 0.004), T1: at(0.004, y0, half - 0.004)
+  } };
 }
 
 /* how near a hand is to a target: 0 far, 1 on it. d: the distance to the target's edge (0 when inside), size: its smaller side, in the same unit */

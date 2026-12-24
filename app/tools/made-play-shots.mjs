@@ -1,15 +1,9 @@
-/* Stills of the four kinds of made game, from Create to the results, for the made-games package (the round's shape, the faces, the hint line, GO!): the Create tour's
-   script (create-tour-shots.mjs) trimmed to the four kinds, with stills of the warm-up, the middle, the surprise (about 30 s), the finale (45 s) and the end.
+/* Stills of each kind of made game, from Create to the results: How to play, the warm-up, the middle, the surprise (about 30 s), the finale (45 s), the end.
      node tools/made-play-shots.mjs [--port 6463] [--out ../docs/create-review/after]
-   (original header:) A picture tour of Cubo's Create in the REAL app (capture only: changes no app code), for a review of Create.
-     cd app && npx vite --port 6461 --strictPort --host 127.0.0.1 &
-     node tools/create-tour-shots.mjs [--port 6461] [--out ../docs/create-review]
-   The real app at 1920 x 1080, pixel ratio 1, a signed-in family faked in the page's storage (there is no Orlis Server: a made game waits on this TV, marked pending).
-   The builder is driven with the REMOTE's keys (arrows, OK), the same events the hand gestures give (create/cubo-flow.js): a hand-held pick and "arms up"
-   are not scripted, so the ring that fills round a hand and Cubo's gesture demos are not in the pictures. The made game is played by the scripted bodies of
+   The real app at 1920 x 1080, a signed-in family faked in the page's storage (there is no Orlis Server: a made game waits on this TV, marked pending).
+   Create is driven by its own events (create/cubo-flow.js), the ones a held hand gives. The made game is played by the scripted bodies of
    tools/playtest/rig.mjs through the real tracker (the game's own brain: tools/playtest/made.mjs), as the other tour tools do.
-   Writes the numbered stills <out>/NN-name.jpg, tour.jpg (the contact sheet), and tour.json (what each is, and the presses and seconds of the fast path).
-   Needs ffmpeg (for the contact sheet). */
+   Writes the numbered stills <out>/NN-name.jpg, tour.jpg (the contact sheet), and tour.json. Needs ffmpeg (for the contact sheet). */
 import { spawn, execFileSync } from 'node:child_process';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,16 +24,15 @@ process.on('exit', () => { if (vite) try { process.kill(-vite.pid); } catch (e) 
 const b = await launch();
 const profiles = [{ id: 'p1', accountId: 'a', name: 'Mum' }, { id: 'p2', accountId: 'a', name: 'Leo' }];
 const family = { server: { url: 'http://127.0.0.1:8099', id: 's', name: 'Home' }, token: 't', account: { id: 'a', email: 'a@b.c', role: 'owner' }, household: { id: 'h', name: 'Family' }, profiles, current: 'p1' };
-const log = [], facts = { presses: {}, seconds: {}, notes: [] };
+const log = [], facts = { notes: [] };
 let N = 0, ORD = 0;
 
-async function open(seed = null){
+async function open(){
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-  await ctx.addInitScript(({ fam, seed }) => { try {
+  await ctx.addInitScript((fam) => { try {
     localStorage.setItem('orlis.account', JSON.stringify(fam)); localStorage.setItem('orlis.lastGame', 'pop-party'); localStorage.setItem('orlis.beta', '1');
     localStorage.setItem('orlis.played', JSON.stringify({ 'pop-party': 1000, 'rocket-race': 900, 'keep-it-up': 800, 'leaf-pile': 700 }));
-    if (seed) localStorage.setItem('orlis.creations:h', JSON.stringify(seed));
-  } catch (e) { /* (no storage) */ } }, { fam: family, seed });
+  } catch (e) { /* (no storage) */ } }, family);
   const p = await ctx.newPage();
   p.on('pageerror', e => console.log('  pageerror', String(e).slice(0, 200)));
   await p.goto(base + '?debug');
@@ -56,7 +49,6 @@ const shot = async (p, name, label, wait = 350) => {
 const key = (p, k) => p.keyboard.press(k);
 const step = (p) => p.evaluate(() => { const c = document.querySelector('.cc'); return c ? c.getAttribute('data-step') : null; });
 const waitStep = (p, s, ms = 15000) => p.waitForFunction((s) => { const c = document.querySelector('.cc'); return c && c.getAttribute('data-step') === s; }, s, { timeout: ms });
-const st = (p) => p.evaluate(() => { const c = document.querySelector('.cc'); const s = c && c.state; return s ? { step: s.step, q: s.q, group: s.group, tray: s.tray, say: s.say, picks: s.picks && { where: s.picks.where, speed: s.picks.speed, many: s.picks.many }, name: s.names && s.names[s.nameIx] } : null; });
 
 /* bodies (the scripted people) in view, then hooked into the round when it starts */
 const BODIES = async (p, lineup) => {
@@ -81,82 +73,20 @@ const HOOK = (p, brainId) => p.evaluate(async (brainId) => {
 const ff = (p, secs, until = null) => p.evaluate(({ secs }) => { const inst = window.__round(); for (let i = 0; i < Math.round(secs * 30); i++){ inst.step(1 / 30, innerWidth, innerHeight); if (inst.over) break; } return { t: inst.t, over: !!inst.over, score: inst.score && inst.score.slice(0, 2), hp: inst.hp && inst.hp.slice(0, 2), things: inst.things.filter(x => !x.dead).length }; }, { secs });
 const mode = (p) => p.evaluate(() => window.__mode());
 
-/* one whole game, from Home: the keys for each step, and a still at each. opts: the kind, the world (Right presses at Where), the group (Right presses), what to take, and whether to take the stills */
+/* one whole game, from Home. o: its place, its group and things, who plays, and which stills to take */
 async function makeOne(kind, o){
-  const { ctx, p } = await open(o.seed || null);
-  const P = (n) => (name, label, w) => shot(p, `${name}`, label, w);
-  const keysUsed = []; const press = async (k) => { keysUsed.push(k); await key(p, k); };
-  const t0 = Date.now();
-  /* Home to the Create page: the keys that reach the "Make a game" slot (a pick event is the same as OK) */
-  let nav = 0;
-  for (; nav < 30 && !(o.seed && o.full); nav++){
-    const on = await p.evaluate(() => { const f = document.querySelector('.htile.kfocus, .htile.focus'); return f ? f.className : ''; });
-    if (/slot/.test(on)) break;
-    const hasSlot = await p.evaluate(() => !!document.querySelector('.htile.slot'));
-    await key(p, 'ArrowDown');
-    await p.waitForTimeout(60);
-    if (!hasSlot) break;
-  }
-  const slotFocused = await p.evaluate(() => /slot/.test((document.querySelector('.htile.kfocus, .htile.focus') || {}).className || ''));
-  facts.notes.push(`${kind}: ${nav} Down presses on Home, slot focused: ${slotFocused}`);
-  if (o.home) await shot(p, 'home-create-row', 'Home scrolled to the Create row: three Make a game slots (the focus is on the first)', 900);
-  if (o.seed && o.full){ for (let i = 0; i < 4; i++){ await key(p, 'ArrowDown'); await p.waitForTimeout(150); } await shot(p, 'home-made-by-us', 'Home with 3 made games: a Made by us row, no Make a game slot left', 600); await p.evaluate(() => window.__go.toCreate()); }
-  else { await key(p, 'Enter'); keysUsed.push('Home: ' + nav + 'xDown + OK'); }
-  await p.waitForFunction(() => window.__mode && window.__mode() === 'create', null, { timeout: 20000 });
-  await p.waitForTimeout(2200);
-  if (o.landing) await shot(p, 'create-landing', 'Create landing: Make a game banner, Cubo, three family slots', 200);
-  const tLand = Date.now();
-  if (o.seed && o.full){
-    await shot(p, 'create-landing-full', 'Create landing with three games made (a Made-by-us row of three)', 200);
-    await key(p, 'Enter'); await shot(p, 'slots-full', 'Slots full: pressing Make a game with 3 games made', 700);
-    await ctx.close(); return;
-  }
-  await key(p, 'Enter'); keysUsed.push('OK (start)');
-  await waitStep(p, 'where'); await p.waitForTimeout(1300);
-  if (o.where) await shot(p, 'where-meadow', 'Where: the world carousel, first world (Meadow), its neighbours peeking', 100);
-  for (let i = 0; i < o.worldKeys; i++){ await press('ArrowRight'); await p.waitForTimeout(800); if (o.where && i === 0) await shot(p, 'where-next', 'Where: after one Right (Night)', 100); }
-  await press('Enter'); keysUsed.push('OK (world)');
-  await waitStep(p, 'game'); await p.waitForTimeout(1300);
-  if (o.game) await shot(p, 'game-kinds', 'The game kind step: three cards Collect, Keep up, Stack', 100);
-  for (let i = 0; i < o.kindKeys; i++) await press('ArrowRight');
-  if (o.game && o.kindKeys) await shot(p, `game-kinds-${kind}`, `Kind step, ${kind} focused`, 700);
-  await press('Enter');
-  await waitStep(p, 'what'); await p.waitForTimeout(1400);
-  if (o.what) await shot(p, 'what-groups', 'What: the five group tiles', 100);
-  for (let i = 0; i < o.groupKeys; i++) await press('ArrowRight');
-  await press('Enter'); keysUsed.push('OK (group)');
-  await p.waitForTimeout(1500);
-  if (o.what) await shot(p, `what-parade-${o.groupName}`, `What: ${o.groupName} parade`, 200);
-  for (let i = 0; i < o.take; i++){
-    await press('Enter'); await p.waitForTimeout(i === 0 ? 900 : 700);
-    if (o.what && i === 0) await shot(p, 'what-first-pick', 'What: first pick flying to the tray', 0);
-    if (i < o.take - 1) await press('ArrowRight');
-    await p.waitForTimeout(600);
-  }
-  if (o.what) await shot(p, 'what-tray', `What: the tray with ${o.take} things picked`, 600);
-  await press('ArrowDown'); await press('ArrowDown'); if (o.what) await shot(p, 'what-done-focus', 'What: remote focus on the "done" button', 300);
-  await press('Enter'); keysUsed.push('OK (done)');
-  await waitStep(p, 'rules'); await p.waitForTimeout(1300);
-  if (o.rules){ await shot(p, 'rules-speed', 'Rules: how fast (default stop shown)', 100); }
-  for (let i = 0; i < o.speedKeys; i++){ await press('ArrowUp'); await p.waitForTimeout(250); }
-  if (o.rules && o.speedKeys) await shot(p, 'rules-speed-set', `Rules: speed raised ${o.speedKeys} stop(s)`, 500);
-  await press('Enter'); await p.waitForTimeout(1200);
-  if (o.rules) await shot(p, 'rules-many', 'Rules: how many (the background shows the result)', 100);
-  for (let i = 0; i < o.manyKeys; i++){ await press('ArrowUp'); await p.waitForTimeout(250); }
-  if (o.rules && o.manyKeys) await shot(p, 'rules-many-set', `Rules: how many raised ${o.manyKeys} stop(s)`, 500);
-  await press('Enter'); keysUsed.push('OK x2 (rules)');
-  await waitStep(p, 'name'); await p.waitForTimeout(1500);
-  if (o.name) await shot(p, 'name-titles', 'Name: the three titles', 100);
-  if (o.name){ await press('ArrowRight'); await p.waitForTimeout(900); await shot(p, 'name-second', 'Name: the second title lit (Right)', 100); }
-  const picked = await st(p);
-  facts.notes.push(`${kind}: name kept ${JSON.stringify(picked && picked.name)}, picks ${JSON.stringify(picked && picked.picks)}`);
+  const { ctx, p } = await open();
+  await p.evaluate(() => window.__go.toCreate()); await p.waitForTimeout(1500);
+  await key(p, 'Enter'); await waitStep(p, 'make');
+  const ev = (e) => p.evaluate((e) => document.querySelector('.cc').event(e), e);
+  for (const e of [{ t: 'open', id: 'place' }, { t: 'place', id: o.place }, { t: 'open', id: 'game' }, { t: 'job', id: kind }, { t: 'open', id: 'things' }, { t: 'group', id: o.group }, ...o.things.map(id => ({ t: 'thing', id })), { t: 'done' }]) await ev(e);
+  await shot(p, `${kind}-create`, `${kind}: in Create, playing by itself`, 800);
+  await ev({ t: 'go' }); await waitStep(p, 'name');
+  facts.notes.push(`${kind}: ${JSON.stringify(await p.evaluate(() => document.querySelector('.cc').state.names))}`);
   await BODIES(p, o.lineup);
-  await press('Enter'); keysUsed.push('OK (keep name)');
+  await ev({ t: 'title', ix: 0 });
   await waitStep(p, 'play').catch(() => {});
-  if (o.name) await shot(p, 'play-countdown', 'Play: the 3-2-1 with Cubo (saving the game)', 150);
   await p.waitForFunction(() => ['lineup', 'starting', 'play'].includes(window.__mode()), null, { timeout: 40000 });
-  const tPlay = Date.now();
-  facts.presses[kind] = keysUsed; facts.seconds[kind] = { landingToPlayMode: +((tPlay - tLand) / 1000).toFixed(1), homeToPlayMode: +((tPlay - t0) / 1000).toFixed(1) };
   /* the start: How to play, Ready, Set, GO. The game's clock stands still until GO. Stills at fixed moments of the start's own clock. */
   const T0 = await p.evaluate(() => { const s = window.__start && window.__start(); return s ? { ...s.times, how: s.how } : null; });
   facts.notes.push(`${kind}: start times ${JSON.stringify(T0)}`);
@@ -197,12 +127,9 @@ async function makeOne(kind, o){
   await ctx.close();
 }
 
-const BASE = { home: false, landing: false, where: false, game: false, what: false, rules: false, name: false, start: false, results: false, take: 1, worldKeys: 0, kindKeys: 0, groupKeys: 0, groupName: 'food', speedKeys: 0, manyKeys: 0, lineup: '2m' };
-/* Collect: the whole tour, with stills of every step */
-await makeOne('collect', { ...BASE, start: true, startAll: true, results: true, take: 3, groupName: 'food', speedKeys: 1, manyKeys: 1, lineup: '2m' });
-/* the other two: their own world, group and settings, with stills of the game */
-await makeOne('keepup', { ...BASE, start: true, results: true, worldKeys: 2, kindKeys: 1, groupKeys: 3, groupName: 'toys', take: 1, lineup: '2m' });
-await makeOne('stack', { ...BASE, start: true, results: true, worldKeys: 3, kindKeys: 2, groupKeys: 4, groupName: 'nature', take: 2, lineup: '2m' });
+await makeOne('collect', { start: true, startAll: true, results: true, place: 'meadow', group: 'food', things: ['apple', 'pear', 'banana'], lineup: '2m' });
+await makeOne('keepup', { start: true, results: true, place: 'beach', group: 'toys', things: ['beachball'], lineup: '2m' });
+await makeOne('stack', { start: true, results: true, place: 'snow', group: 'nature', things: ['mushroom', 'shell'], lineup: '2m' });
 
 await b.close();
 process.exit(0);

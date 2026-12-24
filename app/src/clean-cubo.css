@@ -1,9 +1,8 @@
-/* ---------- Cubo's Create: the steps (decisions 0060, 0061; the first storyboard is docs/cubo-create-mockup.html) ----------
-   The painted world, the carousel and Cubo are drawn on the main canvas behind; everything here is the big things to hold a hand on, over it. The box is
-   the same 16:9 stage as the start screen (177.78 x 100 --u), so the layout holds at 1920x1080 and 1280x720 alike. Where the targets go is worked out
-   in the page (ui/cubo-create.js place(): in the first player's comfort zone), which gives each its left/top/width/height and --s, its smaller side in px:
+/* ---------- Cubo's Create (decisions 0060, 0242): the family's game plays on the main canvas behind; everything here is the big things to hold a hand on, over it.
+   The box is the same 16:9 stage as the start screen (177.78 x 100 --u), so the layout holds at 1920x1080 and 1280x720 alike. Where the targets go is worked out
+   in the page (ui/cubo-create.js layout(): round Cubo, in the first player's reach), which gives each its left/top/width/height and --s, its smaller side in px:
    sizes inside a target are shares of --s, so they follow the target. A hand near a target grows and glows it (--near, 0..1); the ring round it fills
-   while a hand is held on it (--dw); round "Arms up" while both arms are held (--k). Back and Arms up sit in the same two corners on every step. */
+   while a hand is held on it (--dw). Back sits in the same corner always. */
 .cc{ position:absolute; inset:0; z-index:5; font-family:var(--painted); color:var(--ink); text-align:left; pointer-events:none; }
 .cc.hide{ display:none; }
 .cclayer{ position:absolute; inset:0; animation:ccfade var(--t-overlay, .2s) ease-out both; }
@@ -20,88 +19,37 @@
 .cc [data-t]:not(.orlis-word)::after{ content:''; position:absolute; inset:calc(var(--s, 100px) * -.06); border-radius:inherit; padding:calc(var(--s, 100px) * .05); pointer-events:none;
   background:conic-gradient(var(--violet) var(--dw,0%), transparent 0);
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-/* the remote's focus (the white ring plus the colour ring, as on the Home tiles): exactly one thing wears .sel, and only while the remote is in use */
-/* the lit one, as Home's tiles: it grows about a tenth and wears the white ring (the remote's focus, and the chosen world) */
-body.remote .cc .sel,.cc .btn.ccwcard.on{ z-index:3; box-shadow:0 0 0 calc(var(--u)*.46) #fff, 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); scale:1.1; }
-body.remote .cc .ccmpill.sel{ scale:1; }
+/* the remote's focus: it grows about a tenth and wears the white ring, as Home's tiles; exactly one thing wears .sel, and only while the remote is in use */
+body.remote .cc .btn.sel{ z-index:3; box-shadow:0 0 0 calc(var(--u)*.7) #fff, 0 0 calc(var(--u)*4) calc(var(--u)*1.2) rgba(255,224,110,.95), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); scale:1.08; }
 
-/* Cubo's words: bottom left, beside him */
-/* Cubo's remarks (a gesture he shows, "Grab one first!"): above the step's own big question, beside him */
-.ccbubble{ position:absolute; left:calc(var(--u)*36); bottom:calc(var(--u)*25); display:none; align-items:center; gap:calc(var(--u)*1.4); max-width:calc(var(--u)*118); padding:calc(var(--u)*1.5) calc(var(--u)*1.8) calc(var(--u)*1.5) calc(var(--u)*3); border-radius:calc(var(--u)*3.4); background:rgba(255,255,255,.95); box-shadow:var(--soft); pointer-events:auto; }
-
-/* the one look of every step (0102): the question as a big white word with an ink outline, and one plain line of hint, beside Cubo at the bottom */
-.cchead{ position:absolute; left:calc(var(--u)*38); right:calc(var(--u)*5); bottom:calc(var(--u)*3.4); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*.6); pointer-events:none; text-align:center; }
+/* the one look of every screen (0102): a big white word with an ink outline, and one plain line of hint, at the bottom */
+.cchead{ position:absolute; left:calc(var(--u)*5); right:calc(var(--u)*5); bottom:calc(var(--u)*2.4); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*.4); pointer-events:none; text-align:center; }
 .cchead .orlis-word{ font-size:calc(var(--u)*9); padding:0 calc(var(--u)*2); }
+[data-step=name] .cchead{ left:calc(var(--u)*38); }      /* (Cubo stands at the left there) */
 .cchint{ font:700 calc(var(--u)*4)/1.15 var(--painted); color:#fff; text-shadow:0 0 calc(var(--u)*1) var(--ink), 0 calc(var(--u)*.3) calc(var(--u)*1.6) rgba(29,27,46,.7); }
-.ccbubble.on{ display:flex; }
-.cctext{ font:600 calc(var(--u)*3.9)/1.2 var(--painted); }
-.btn.ccagain{ flex:none; width:calc(var(--u)*6.4); height:calc(var(--u)*6.4); padding:0; border-radius:50%; background:var(--ink); color:#fff; }
-.btn.ccagain .lbl{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
-.btn.ccagain svg.i{ width:calc(var(--u)*3); height:calc(var(--u)*3); }
 
-/* the two corners: Back (a big hold target, top left) and Arms up (top right), the same on every step; the dots between them show the way */
-.cc .btn.ccback,.cc .btn.ccarms{ position:absolute; top:calc(var(--u)*2); height:calc(var(--u)*12); padding:0; border-radius:var(--pill); box-shadow:var(--soft); --s:calc(var(--u)*12); scale:1; }
-.cc .btn.ccback{ left:calc(var(--u)*2.4); width:calc(var(--u)*34); background:rgba(255,255,255,.96); }
+.cc .btn.ccback{ left:calc(var(--u)*2.4); top:calc(var(--u)*2); width:calc(var(--u)*28); height:calc(var(--u)*11); border-radius:var(--pill); background:rgba(255,255,255,.96); --s:calc(var(--u)*11); }
 .cc .btn.ccback .lbl{ display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*1.4); width:100%; height:100%; font:700 calc(var(--u)*4.6)/1 var(--painted); }
 .cc .btn.ccback svg.i{ width:calc(var(--u)*5); height:calc(var(--u)*5); }
-.cc .btn.ccarms{ right:calc(var(--u)*2.4); min-width:calc(var(--u)*48); width:auto; background:var(--ink); color:#fff; overflow:visible; }
-.cc .btn.ccarms::before{ content:''; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(90deg, var(--violet) var(--k,0%), transparent 0); opacity:.95; }
-.cc .btn.ccarms .lbl{ position:relative; display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*1.6); width:100%; height:100%; padding:0 calc(var(--u)*3.6); box-sizing:border-box; font:700 calc(var(--u)*4)/1 var(--painted); white-space:nowrap; }
-.cc .btn.ccarms svg{ width:calc(var(--u)*6); height:calc(var(--u)*6); display:block; flex:none; }
-.btn.ccarms.rising{ scale:1.05; }
-.ccsteps{ position:absolute; left:50%; top:calc(var(--u)*2.2); transform:translateX(-50%); display:flex; gap:calc(var(--u)*3.4); padding:calc(var(--u)*1.3) calc(var(--u)*3.2) calc(var(--u)*1.1); border-radius:var(--pill); background:rgba(255,255,255,.92); box-shadow:var(--soft-sm); }
-.ccsd{ display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*.5); }
-.ccsd i{ display:block; width:calc(var(--u)*3.4); height:calc(var(--u)*3.4); border-radius:50%; background:#cfd2e2; transition:transform var(--t-overlay, .2s); }
-.ccsd b{ font:600 calc(var(--u)*2.8)/1 var(--painted); color:var(--ink-soft); }
-.ccsd.done i{ background:var(--blue); }
-.ccsd.on i{ background:var(--violet); transform:scale(1.45); }
-.ccsd.on b{ color:var(--ink); }
 
-/* Where: a carousel. The worlds are drawn on the canvas; here are the peeks (hold a hand on one to slide it in) and the world's name */
+/* a card: a picture and its word. One that is in the game now (.on) wears a violet ring and a tick */
+.cc .btn.cccard{ border-radius:calc(var(--u)*3.6); background:var(--chip, #fff); }
+.btn .lbl.cccardin{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:calc(var(--s)*.05); width:100%; height:100%; padding:calc(var(--s)*.07); box-sizing:border-box; }
+.ccpic{ flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; }
+.ccpic canvas,.ccpic svg{ width:100%; height:100%; display:block; object-fit:contain; }
+.ccscene canvas{ object-fit:cover; border-radius:calc(var(--u)*2.2); }
+.ccpic .oicon{ flex:0 1 auto; min-width:0; height:100%; aspect-ratio:1; object-fit:contain; } .ccpic .oicon + .oicon{ margin-left:calc(var(--s)*-.22); }
+.ccword{ font:700 min(calc(var(--s)*.18), calc(var(--w)*1.5/var(--len)))/1 var(--painted); }
+.cc .btn.on::before{ content:'✓'; position:absolute; z-index:1; right:calc(var(--u)*-1.4); top:calc(var(--u)*-1.4); width:calc(var(--u)*5); height:calc(var(--u)*5); border-radius:50%; background:var(--violet); color:#fff; font:700 calc(var(--u)*3.4)/calc(var(--u)*5) var(--painted); text-align:center; }
+.cc .btn.on{ outline:calc(var(--u)*.7) solid var(--violet); }
+.cc .btn.cctitlecard .ccword{ font-size:calc(var(--s)*.128); line-height:1.08; text-wrap:balance; padding-bottom:calc(var(--s)*.03); }
 
-/* the game: one row of three tall cards, each with Cubo doing it once a hand is near */
-.cc .btn.cccard,.cc .btn.ccwcard,.cc .btn.cctitlecard{ border-radius:calc(var(--u)*3.6); background:rgba(255,255,255,.95); text-align:center; }
-.btn.cccard .lbl.cccardin,.btn.ccwcard .lbl.cccardin,.btn.cctitlecard .lbl.cccardin{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:100%; height:100%; padding:calc(var(--s)*.06); box-sizing:border-box; }
-.cccardin canvas{ flex:1 1 0; min-height:0; width:100%; object-fit:contain; }
-.cccardtext b{ display:block; font:700 calc(var(--s)*.2)/1 var(--painted); }
+/* Play and Done: one green button, always over Cubo's head; More turns the page beside it */
+.cc .btn.ccround{ border-radius:50%; background:var(--go,#22c55e); color:#fff; border:calc(var(--u)*.9) solid #fff; }
+.cc .btn.ccmore{ background:#fff; color:var(--ink); }
+.cc .btn.ccround .cccardin{ padding:0; }
 
-/* what: the group tiles, then the parade and the tray */
-.cc .btn.cctile{ background:var(--chip); border-radius:calc(var(--u)*4.4); }
-.btn.cctile .lbl.cctilein{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--s)*.08); width:100%; height:100%; box-sizing:border-box; }
-.cctilepic{ display:block; width:62%; aspect-ratio:1; } .cctilepic .oicon{ width:100%; height:100%; display:block; object-fit:contain; }
-.cctileword{ font:700 calc(var(--s)*.2)/1 var(--painted); }
-.btn.cctile.on{ box-shadow:0 0 0 calc(var(--u)*.8) #fff, 0 0 0 calc(var(--u)*1.6) var(--ink), var(--soft); }
-.cc .btn.ccfloat{ left:0; top:0; border-radius:50%; background:#d9e6f7; box-shadow:inset 0 0 0 calc(var(--u)*.4) #fff, var(--soft); } /* a soft sky tint, so white things (a cloud, a snowflake) still show */
-.btn.ccfloat .lbl.ccfloatin{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; } .ccfloatin .oicon{ width:78%; height:78%; object-fit:contain; }
-.ccfly{ position:absolute; z-index:4; pointer-events:none; border-radius:50%; background:#d9e6f7; box-shadow:var(--soft); } .ccfly .oicon{ width:80%; height:80%; margin:10%; object-fit:contain; display:block; }
-.cc .cctray{ position:absolute; padding:0; border-radius:calc(var(--u)*3); background:rgba(255,255,255,.92); box-shadow:var(--soft); display:block; scale:1; }
-.cc .btn.ccgroups{ border-radius:var(--pill); background:var(--ink); color:#fff; }
-.btn.ccgroups .lbl{ display:flex; align-items:center; justify-content:center; gap:calc(var(--s)*.18); width:100%; height:100%; font:700 calc(var(--s)*.36)/1 var(--painted); }
-.btn.ccgroups svg.i{ width:calc(var(--s)*.4); height:calc(var(--s)*.4); }
-.cctray small{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*.4); font:700 calc(var(--u)*2)/1 var(--painted); color:var(--ink-soft); display:none; }
-.cctraygrid{ position:absolute; left:50%; bottom:calc(var(--gap, 8px) * 1.5); transform:translateX(-50%); display:grid; grid-template-columns:repeat(3, var(--cell, 60px)); gap:var(--gap, 8px); }
-.cc .btn.cctrayslot,.cc .cctrayslot.empty{ position:relative; display:block; width:var(--cell, 60px); height:var(--cell, 60px); padding:0; border-radius:calc(var(--cell, 60px) * .22); background:#d9e6f7; box-shadow:var(--soft-sm); scale:calc(1 + .12 * var(--near, 0)); }
-.cc .cctrayslot.empty{ background:rgba(29,27,46,.08); box-shadow:none; border:calc(var(--u)*.4) dashed #b9bccd; box-sizing:border-box; }
-.cctrayin{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; } .cctrayin .oicon{ width:86%; height:86%; object-fit:contain; }
-
-/* the rules: a tall meter beside the player (a hand's height is the stop) */
-/* Rules: the answer so far, big, beside the meter (the question and the hint are the heading) */
-.ccq{ position:absolute; display:flex; align-items:center; justify-content:center; pointer-events:none; text-align:center; }
-.ccq .orlis-word{ font-size:calc(var(--u)*11); }
-.cc .ccmpill{ position:absolute; border-radius:var(--pill); background:rgba(255,255,255,.9); box-shadow:var(--soft); overflow:hidden; scale:1; }
-.cc .ccmpill::after{ content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 calc(var(--u)*.7) rgba(255,255,255,0); background:none; padding:0; -webkit-mask:none; mask:none; }
-.ccmpill i{ position:absolute; left:calc(var(--u)*1.2); right:calc(var(--u)*1.2); bottom:calc(var(--u)*1.2); height:0; border-radius:var(--pill); background:var(--grad); opacity:.55; }
-.cc .btn.ccmstop{ border-radius:50%; background:#fff; border:calc(var(--u)*.5) solid var(--ink); box-shadow:var(--soft-sm); z-index:4; }
-.cc .btn.ccmstop::after{ display:none; }
-.cc .btn.ccmstop.lit{ background:var(--sky, #5392ea); }
-.cc .btn.ccmstop.on{ background:var(--violet); box-shadow:0 0 0 calc(var(--u)*.9) #fff, var(--soft); }
-.ccmend{ position:absolute; pointer-events:none; } .ccmend svg{ width:100%; height:100%; display:block; }
-
-/* the name: three cards, each a title under one of the game's things */
-.cctitlepic{ flex:1 1 0; min-height:0; display:flex; justify-content:center; } .cctitlepic .oicon{ height:100%; aspect-ratio:1; object-fit:contain; }
-.cctitleword{ font:700 calc(var(--s)*.128)/1.08 var(--painted); text-wrap:balance; padding-bottom:calc(var(--s)*.03); }
 .ccgo{ position:absolute; left:0; right:0; top:calc(var(--u)*30); text-align:center; font:700 calc(var(--u)*30)/1 var(--painted); color:#fff; text-shadow:0 0 calc(var(--u)*1.4) var(--ink), 0 calc(var(--u)*.4) calc(var(--u)*3) rgba(29,27,46,.6); }
 
-@media (prefers-reduced-motion: reduce){ .cc [data-t]:not(.orlis-word){ transition:none; } .btn.ccarms.rising{ scale:1; } .ccsd.on i{ transform:none; } }
+@media (prefers-reduced-motion: reduce){ .cc [data-t]:not(.orlis-word){ transition:none; } }
 .ccghost *{ pointer-events:none!important; }
-.cc .btn.ccwcard{ transition:left var(--t-overlay, .2s) ease-out, scale .12s ease-out; }

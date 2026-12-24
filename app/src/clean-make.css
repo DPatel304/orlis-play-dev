@@ -33,8 +33,8 @@
 .btn.chero .lbl{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:0 0 0 calc(var(--u)*1); }
 .chcubo{ position:absolute; right:calc(var(--u)*10); top:calc(var(--u)*-1); width:calc(var(--u)*60); height:calc(var(--u)*60); filter:drop-shadow(0 calc(var(--u)*1.4) calc(var(--u)*2.4) rgba(8,4,28,.5)); }
 .chcubo canvas{ position:relative; width:100%; height:100%; display:block; }
-/* the ring that fills round Cubo while both arms are up */
-.chring{ position:absolute; inset:calc(var(--u)*-1.6); border-radius:50%; background:conic-gradient(#fff var(--arms,0%), rgba(255,255,255,.22) 0); -webkit-mask:radial-gradient(circle, transparent 66%, #000 67%); mask:radial-gradient(circle, transparent 66%, #000 67%); opacity:.55; }
+/* the ring that fills round Cubo while a hand is held on him */
+.chring{ position:absolute; inset:calc(var(--u)*-1.6); border-radius:50%; background:conic-gradient(#fff var(--hold,0%), rgba(255,255,255,.22) 0); -webkit-mask:radial-gradient(circle, transparent 66%, #000 67%); mask:radial-gradient(circle, transparent 66%, #000 67%); opacity:.55; }
 .chtext b{ display:block; font:800 calc(var(--u)*12.5)/1 var(--ui); letter-spacing:-.015em; color:#fff; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2.2) rgba(10,6,30,.5); }
 .chtext span{ display:block; margin-top:calc(var(--u)*2.2); max-width:44ch; font:500 calc(var(--u)*3.6)/1.2 var(--ui); color:#fff; opacity:.95; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(10,6,30,.5); }
 /* The landing banner is no card any more: the remote's focus is Cubo's ring and the lit first tile, not a box, so a focused banner does not grow */

@@ -1,11 +1,11 @@
 /* The Create tab (decisions 0057, 0060): kids and grown-ups alike make games here (no AI, no waiting), with their bodies and Cubo as the guide.
    One page, two views:
 
-     the start  Cubo waves you in ("Raise both arms to start") over the family's three slots (ui/create-home.js)
-     the steps  Cubo's Create: Where, the game, What, Rules, Name, with Cubo guiding each (ui/cubo-create.js; the steps are create/cubo-flow.js)
+     the start  Cubo waves you in ("Touch and hold Cubo to start") over the family's three slots (ui/create-home.js)
+     the steps  Cubo's Create: the game already playing, the cards that change it, its name (ui/cubo-create.js; the steps are create/cubo-flow.js)
 
    The last step saves the game into a slot (create/creations.js: the family's server, with a copy kept on this TV) and plays it full screen like
-   any game. After its results: Play again, Change it (Cubo's Create again at Where, on that game's picks, saving back into the same slot) and Home.
+   any game. After its results: Play again, Change it (Cubo's Create again, with that game playing, saving back into the same slot) and Home.
    Create Pro (grown-up creators, Claude Code) is another page (ui/create.js), hidden behind a flag (flags.js, 0099): this is the one way to make a game.
    Children make games too, unless a grown-up has switched "Can make games" off for them (account.canMake).
 
@@ -118,7 +118,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
     });
     body.appendChild(home);
     bar.el.classList.remove('hide'); sys.classList.remove('hide');
-    /* Cubo's Create waits on the start screen for both arms (or OK on the remote) */
+    /* Cubo's Create waits on the start screen for a hand held on Cubo (or OK on the remote) */
     startSteps(null, { quiet });
     markBanner();
   }
