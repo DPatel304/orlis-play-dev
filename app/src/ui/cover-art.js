@@ -16,7 +16,7 @@ import { VW as SH_W, VH as SH_H, TREE as SH_TREE, BASKET as SH_BASKET, plantedTr
 import { field as bfField, view as bfView, project as bfProject, HOME_CAM, MOUND_Z } from '../games/big-swing/ballfield.js';
 import { Scene } from '../games/pop-party-scene.js';
 import { drawLook, objectColours } from '../games/balloon-look.js';
-import { bearHead } from '../games/sleepy-bear/game.js';
+import { bearHead, caveHill } from '../games/sleepy-bear/game.js';
 import { whale, background, hotAir } from '../games/sky-painter/game.js';
 import { leaf, AUTUMN, AUTUMN_TREES, drawTrees, PILE, drawPile } from '../games/leaf-pile/game.js';
 import { LEAF_COLS } from '../games/leaf-pile/leaf-fx.js';
@@ -310,9 +310,9 @@ export const ART = {
     s.drawBack(c, W, H);
     /* (the owner, 2026-12-12: "The thumbnail for sleepy bear looks out of date": the game's painted cave on its hill, the bear peeking out with one eye, and its notes) */
     if (['bear-cave', 'bear-sleep-peek'].every(id => aiOn(id))){
-      const cave = pic('bear-cave'), ch = H * 0.62, cw = ch * cave.width / cave.height, cx = W * 0.56, top = H * 0.74 - ch;
-      drawPic(c, 'bear-cave', cx, top + ch / 2, ch, { w: cw });
-      const h = ch * 0.294; drawPic(c, 'bear-sleep-peek', cx, top + ch * 0.8 - h / 2, h);
+      const cx = W * 0.6, floor = H * 0.8, h = H * 0.31, hill = caveHill(W, H, cx, floor, h);
+      if (hill) c.drawImage(hill, 0, 0, W, H);
+      drawPic(c, 'bear-sleep-peek', cx, floor - h * 0.46, h * 0.92);
       s.drawFront(c, W, H);
       c.fillStyle = alpha('earth.snow', 0.85);
       for (const [x, y, k] of [[0.08, 0.28, 1], [0.165, 0.17, 0.8], [0.88, 0.28, 0.8]]){
