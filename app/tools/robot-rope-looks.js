@@ -60,7 +60,7 @@ function eye2(x, y){ return ball(x, y, 15, '#8CF7FF', 21, plain) + ball(x - 4, y
 const alien = (draw) => (a) => picture(300, 300, (p) => draw(p, a));
 const PAIR = { mint: ['#B6F7C6', '#43C584', '#2A9A68'], pink: ['#FFC2DD', '#F2709F', '#C94A80'], sun: ['#FFE68C', '#FFB437', '#DD8720'], sky: ['#B5E4FF', '#4FA9F2', '#2B7CC9'], lilac: ['#DCC6FF', '#9A74E8', '#7450C4'], coral: ['#FFC0A6', '#FF7566', '#D64C4C'] };
 export const ALIENS = {
-  1: ['Gumdrops', ['mint', 'pink'], alien((p, [l, m, d]) => { const f = p(l, m, 1);
+  1: ['Gumdrops', ['mint', 'pink', 'sun', 'lilac'], alien((p, [l, m, d]) => { const f = p(l, m, 1);
     return line('M112 82 Q100 44 82 36') + line('M188 82 Q200 44 218 36') + ball(80, 32, 15, '#FFD84D') + ball(220, 32, 15, '#FFD84D')
       + ball(108, 280, 30, d, 15) + ball(192, 280, 30, d, 15) + tube('M56 196 Q24 180 30 150', m, 18) + tube('M244 196 Q276 180 270 150', m, 18)
       + `<path d="M150 66 C216 66 248 140 254 214 C258 262 226 278 150 278 C74 278 42 262 46 214 C52 140 84 66 150 66Z" fill="${f}"/>`

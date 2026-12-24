@@ -1,5 +1,5 @@
 /* Cosmic Cubo's pieces: each child's own Cubo flies face down, arms spread like a little plane, up through space at night (Glow Beats' theme, Outer World at
-   night, 0226), and lets glowing dots of its colour fly at jellyfish and fuzzy aliens; the boss is the Robot King. Every creature and sky piece is a painted
+   night, 0226), and lets glowing dots of its colour fly at jellyfish and Gumdrops (little aliens); the boss is the Robot King, a Block Bot. Every creature and sky piece is a painted
    picture the library already had. Sizes are pixels; the edge width follows the picture's height (unit(H), set by the sky each frame). */
 import { color, alpha, aiOn, pic, drawPic, body, moonlit, sprite, bearCrown } from '../../../kit/index.js';
 
@@ -46,8 +46,8 @@ export const sparkPuff = (c, x, y, r, u) => glow(c, x, y, r * (2 + u * 3), color
 /* ---------- the enemies: painted pictures in their own glow ---------- */
 /* each kind's picture, its height in its own sizes, and the colour of its glow */
 const LOOKS = {
-  mini: ['sky-jelly', 2.6, 'toy.pink'], alien: ['alien-critter-3', 2.6, 'toy.orange'], chunky: ['alien-critter-1', 2.7, 'touch.bubblegum'], gold: ['star', 2.1, 'ui.gold'],
-  big: ['alien-critter-2', 3.6, 'touch.skyBlue'], king: ['friendly-robot', 2, 'touch.skyBlue']
+  mini: ['sky-jelly', 2.6, 'toy.pink'], alien: ['gumdrop-yellow', 2.6, 'toy.orange'], chunky: ['gumdrop-pink', 2.7, 'touch.bubblegum'], gold: ['star', 2.1, 'ui.gold'],
+  big: ['gumdrop-purple', 3.6, 'touch.skyBlue'], king: ['block-bot', 2, 'touch.skyBlue']
 };
 /* flash (0..1, just hit): a squash and a brighter glow */
 export function enemy(c, kind, x, y, r, { rot = 0, flash = 0 } = {}){
