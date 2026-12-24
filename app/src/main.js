@@ -105,7 +105,7 @@ let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
 /* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
-let show = null, previewOf = null;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/preview.js, loaded with the game) */
+let show = null, previewOf = null, previewed = false;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/preview.js, loaded with the game); previewed: it did, for this game (kept for Play again) */
 let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
 /* The weekly gifts (0106, 0107): this round's present (at most one, ui/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
    after the results), and the unwrap while it is up (ui/unwrap.js). */
@@ -466,8 +466,8 @@ let introLeft = 0, introN = 0, veilIntro = false;   /* (the old 3-2-1 over the g
    for every game: it slides in when the move changes and out when there is none. */
 const moveCard = cardTucker();
 function drawMoveCard(c, W, H, dt){
-  let want = !hud.quiet && inst && inst.card ? inst.card() : null;
-  const k = moveCard.step(want, !paused && introLeft <= 0 ? dt : 0);
+  const want = inst && inst.card ? inst.card() : null, card = opening ? opening.card(want) : want;      /* (not the move the window just showed, 0231) */
+  const k = moveCard.step(hud.quiet ? null : card, !paused && introLeft <= 0 ? dt : 0);
   if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
 }
 /* How smoothly a round ran: every frame's time, kept for the owner's Settings line (the real games and the experiments, side by side). */
@@ -516,6 +516,7 @@ function startRound(){
   start.hw = hw;
   /* the game plays itself in the window first (not one with phones, nor one nobody has taught the pretend players), and then a fresh round takes its place, before the window grows */
   const demo = art && !roundPads && previewOf ? previewOf(game, inst) : null;
+  if (art) previewed = !!demo;
   show = art ? new WindowShow({ start, art, preview: demo, fresh: () => (demo ? newRound() : inst) }) : null;
   if (start.how) for (const l of linesOf(hw)){ const v = howtoVoice(l.text); if (v) songPlayer.prepareShot(v.id); }     /* (0196: Cubo's lines, opened now so they play on time) */
   go('play', null);
@@ -531,7 +532,7 @@ function beginPlay(){
   if (joined.size) pose.admit = new Set([...joined]);       /* (with nobody there at GO the door stays open: a round with no players at all would be no round) */
   showPlayers();
   /* what How to play showed is not shown again over the opening of play (the game's own first words would arrive big in the middle: they have arrived) */
-  opening = new Opening(start ? start.hw : null);
+  opening = new Opening(start ? start.hw : null, previewed);
   if (start && start.hw && start.hw.text){ hud.introText = start.hw.text; hud.introDone = true; hud.spoken = true; }
   if (shortPlan) toast(`Short round: ${shortPlan.secs || shortPlan.cutAt} seconds (Settings > Testing)`, { ms: 2500 });
   music.start(game.music);

@@ -295,7 +295,8 @@ test('cues: Cubo calls each move before it arrives (about 1.5 s ahead) with the 
       if (a && a.dtA > 0.4 && a.dtA < 1.2){ assert.equal(card, CUE[a.handle][0], `${a.k} is ${a.dtA.toFixed(2)} s away at ${g.t.toFixed(2)}: the card says ${card}`); checked++; zonesWithCue.add(g.zone.id); }
     }
     assert.ok(checked > 200 * Math.min(n, 2) / 2, 'many frames checked: ' + checked);
-    for (const c of ['stomp', 'jump', 'duck']) assert.ok(seen.has(c), 'the card ' + c + ' is shown at some time');
+    assert.ok(!seen.has('stomp'), 'running is on the loading screen (0231)');
+    for (const c of ['jump', 'duck']) assert.ok(seen.has(c), 'the card ' + c + ' is shown at some time');
     for (const id of ['start', 'rug', 'bridge', 'shelf', 'dash']) assert.ok(zonesWithCue.has(id), 'Cubo calls a move in ' + id);
   }
 });

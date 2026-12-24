@@ -144,14 +144,15 @@ test('the hint is not drawn again over the opening of play, but the first move c
   const next = { score: [], words: { text: 'Giant balloon!', t: 0 } };
   assert.equal(o2.words(next).words.text, 'Giant balloon!', 'new words arrive');
   assert.equal(o2.words(spec).words.text, 'Pop the balloons!', 'and once released the old words are words like any');
-  /* 0109: the move card is never held back: Opening has no card(), and the shell asks the game's card() straight */
-  assert.equal(typeof o2.card, 'undefined', 'Opening no longer suppresses the first move card');
+  /* 0231: the move the window showed gets no card until the game has asked for something else */
+  const o3 = new Opening({ move: 'reach', text: null }, true);
+  assert.deepEqual(['reach', 'reach', 'jump', 'reach', null].map(m => o3.card(m)), [null, null, 'jump', 'reach', null]);
+  const late = new Opening({ move: 'reach', text: null }, true); assert.equal(late.card(null), null); assert.equal(late.card('reach'), 'reach', 'a move first asked for later in the round has its card');
+  assert.equal(new Opening({ move: 'reach', text: null }).card('reach'), 'reach', 'no preview (a cover in the window): the card shows');
   const none = new Opening({ move: null, text: null }); assert.equal(none.words(spec), spec);
-  assert.ok(!/opening\.card\(/.test(main), 'the shell does not pass the card through the opening');
-  assert.match(main, /let want = !hud\.quiet && inst && inst\.card \? inst\.card\(\) : null;/);
+  assert.match(main, /opening \? opening\.card\(want\) : want/);
   assert.match(main, /spec = opening\.words\(spec\)/);
-  assert.match(main, /opening = new Opening\(start \? start\.hw : null\)/);
-  /* every game that shows a move in How to play has that same move as its card() at the start of play: so the card slides in after GO */
+  assert.match(main, /opening = new Opening\(start \? start\.hw : null, previewed\)/);
   pose.players.forEach((p, i) => { p.present = i < 2; });
   const lp = leafPile.create(2); assert.equal(lp.card(), howOf(lp).move, 'Leaf Pile: the sweep card is the first card');
 });

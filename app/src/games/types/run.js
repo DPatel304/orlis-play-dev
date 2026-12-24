@@ -403,10 +403,11 @@ class RunGame {
     }
     return best;
   }
+  howTo(){ return { move: 'stomp' }; }
+  /* the move card: what is coming up (running itself is on the loading screen, 0231) */
   card(){
     const c = this._cue();
-    if (c) return CUE[c.handle][0];
-    return this.zone.run ? 'stomp' : null;
+    return c ? CUE[c.handle][0] : null;
   }
   hud(){
     const c = this._cue();
