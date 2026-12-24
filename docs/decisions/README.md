@@ -254,3 +254,4 @@ Date: YYYY-MM-DD
 | 0234 | Fresher Rapid Riders, Tumble Town and Tiny Dash: bigger things, and nobody waits to wind (amends 0142) | Accepted |
 | 0235 | Tiny Dash's obstacles are bright toys in a mix of colours, never one colour (amends 0234) | Accepted |
 | 0236 | One Cubo everywhere: the cube kid (Dance Like Cubo, Toy Works) is the same drawing as Home's Cubo, arms and legs too; Ninja Course's has the painted light | Accepted |
+| 0238 | Every made game goes to Discover once automatic checks pass and the owner has played it; only Orlis pieces everywhere (amends 0056, 0099; not built, after the beta) | Accepted |
