@@ -73,12 +73,11 @@ export function matchShape(b, id){
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------------------------------- a body in a lane */
-/* The figure is Cubo himself (avatar-art.js: his head, torso, hands, feet and light), built from angles alone, his arms and legs LONGER than on Home so a shape
-   reads from the sofa. A child is drawn from their own angles and the hole from the shape's, through the same function, so a perfect match puts the child
-   exactly in the hole. Everything is in torsos, the unit the games size their lanes by: a figure stands TALL of them. */
-const LONGER = 1.6, TALL = 3.12, K = TALL / (CUBO.tot + CUBO.legLen * (LONGER - 1));
+/* The figure is Cubo himself (avatar-art.js: his very proportions, 0234), built from angles alone. A child is drawn from their own angles and the
+   hole from the shape's, through the same function, so a perfect match puts the child exactly in the hole. Everything is in torsos, the unit the games size their lanes by: a figure stands TALL of them. */
+const TALL = 3.12, K = TALL / CUBO.tot, HAND = CUBO.hand / 2 * K, LEG = CUBO.legLen / 2 * K;
 export const BODY = { shoulderHalf: (CUBO.bw / 2 + CUBO.armGap + CUBO.armW / 2) * K, shoulderDrop: CUBO.armW / 2 * K, hipHalf: (CUBO.legGap + CUBO.legW) / 2 * K, trunk: CUBO.bh * K, head: 0.46 * K, headH: 0.42 * K, neck: -0.015 * K,
-  upper: (CUBO.armLen * LONGER - CUBO.armW / 2 - CUBO.hand / 2) / 2 * K, fore: (CUBO.armLen * LONGER - CUBO.armW / 2 - CUBO.hand / 2) / 2 * K, thigh: CUBO.legLen * LONGER / 2 * K, shin: CUBO.legLen * LONGER / 2 * K };
+  upper: CUBO.elbow * K, fore: (CUBO.armLen - CUBO.armW / 2 - CUBO.elbow) * K - HAND, thigh: LEG, shin: LEG };
 /* Joints in PIXELS: { shoulderL, elbowL, wristL, ..., hipL, kneeL, ankleL (the sole), ..., head: { x, y (its middle), size (its width), h, tilt }, torso, S (Cubo's own size),
    lean (radians) }, the hips over x and the lower sole on floorY. */
 export function kidBody(ang, torso, x, floorY){
@@ -97,9 +96,8 @@ export function kidBody(ang, torso, x, floorY){
   for (const k of Object.keys(j)) if (j[k] && typeof j[k] === 'object'){ j[k].x += dx; j[k].y += dy; }
   return j;
 }
-/* how tall and wide the figure can get, in torsos (arms straight up; a T or a star), for sizing a lane */
-const HAND = CUBO.hand / 2 * K;
-export const REACH = { up: Math.max(TALL, BODY.thigh + BODY.shin + BODY.trunk - BODY.shoulderDrop + BODY.upper + BODY.fore + HAND) + 0.1, across: (BODY.shoulderHalf + BODY.upper + BODY.fore + HAND) * 2 };
+/* how tall and wide the figure can get, in torsos (arms straight up; a T, and a little more for a lean), for sizing a lane */
+export const REACH = { up: Math.max(TALL, BODY.thigh + BODY.shin + BODY.trunk - BODY.shoulderDrop + BODY.upper + BODY.fore + HAND) + 0.1, across: (BODY.shoulderHalf + BODY.upper + BODY.fore + HAND) * 2 + 0.45 };
 
 /* The child's angles to draw with: what the camera sees, standing limbs for what it cannot (their figure never flails about on a guess). */
 export function drawnAngles(b){

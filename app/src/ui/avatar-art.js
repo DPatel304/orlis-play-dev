@@ -158,7 +158,7 @@ const toneT = (a, which) => color(a.t2n, which);
 /* ---------- the body parts, in the character's own proportions ---------- */
 /* the Chibi body (the owner's choice, decision 0042): the cube head is about 1.25 times the body's width, a short boxy torso with no neck, and
    straight block arms and legs (see the limbs below). All numbers are fractions of the head's size S; tot is the whole height. */
-export const BODY = { tot: 0.875, bw: 0.37, bh: 0.28, r: 0.075, legLen: 0.19, legW: 0.17, legGap: 0.03, armLen: 0.255, armW: 0.11, armGap: 0.025, hand: 0.07, foot: 0.05, blockR: 0.03 };
+export const BODY = { tot: 0.875, bw: 0.37, bh: 0.28, r: 0.075, legLen: 0.19, legW: 0.17, legGap: 0.03, armLen: 0.255, armW: 0.11, armGap: 0.025, elbow: 0.0675, hand: 0.07, foot: 0.05, blockR: 0.03 };
 const SIZE = (S) => ({ hw: S * 0.46, hh: S * 0.42, bw: S * BODY.bw, bh: S * BODY.bh });
 
 /* the torso: origin at the middle of its top edge, bw wide, bh tall (it stretches to a player's real body in figure) */
@@ -253,7 +253,7 @@ function drawLeg(x, a, S, hx, hy, a1, a2, s = 1){
 }
 /* an arm, hanging from the shoulder joint (sx, sy) (the middle of its top square); the left one is in shade */
 function drawArm(x, a, S, sx, sy, a1, a2, left, fs = 1, back = false){
-  const w = S * BODY.armW, hand = S * BODY.hand, elbow = (S * BODY.armLen - hand) / 2 + S * 0.03 - w / 2, full = S * BODY.armLen - w / 2, reach = fs === 1 ? full : elbow + (full - elbow) * fs;
+  const w = S * BODY.armW, hand = S * BODY.hand, elbow = S * BODY.elbow, full = S * BODY.armLen - w / 2, reach = fs === 1 ? full : elbow + (full - elbow) * fs;
   const sleeve = a.fit === 'hoodie' ? a.c2 : a.c, col = left ? (a.fit === 'hoodie' ? toneRaw(a, 'shade') : a.shade) : sleeve;
   /* seen from behind (owner, 2026-11-30: "weird that I can see his hands from behind"): the hands are in front of the body, so no pale hand at the arm's end - it ends in its own colour */
   limb(x, S, sx, sy, a1, a2, reach, elbow, w / 2, w, col, back ? null : { col: a.light, len: hand });
@@ -663,7 +663,7 @@ export function portrait(c, x, y, s, look, t = 0, { tile = true, bare = false, f
 }
 
 /* ---------- the character from joints ----------
-   The same character on joints a game has worked out itself (cube-kid.js kidBody: its limbs a little longer, so a copied shape reads from the sofa).
+   The same character on joints a game has worked out itself (cube-kid.js kidBody).
    j: { S, lean, shoulderL, elbowL, wristL, hipL, kneeL, ankleL, ... } in pixels; col: any colour; bare: no paper edge or shadow (a shape to cut out or fill). */
 export function jointed(c, j, col, { bare = false, t = 0 } = {}){
   const S = j.S, { hh, bw, bh } = SIZE(S), a = { ...resolve(null), c: col, shade: tone(col, 'shade'), light: tone(col, 'light') };
