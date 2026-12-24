@@ -1,20 +1,20 @@
 /* Looks for Robot Rope's two robots and its little aliens, to pick from (the owner, 2026-12-24: "I don't like the look for the robot or the alien creature"). Mock-ups only: plain SVG in the Cubos'
    own style (ink outline, soft light, clean shapes). Robots are 440 x 500 with the rope hand at (380, 204); aliens are 300 x 300. Both stand on the bottom edge. */
-const INK = '#2B2550';
+export const INK = '#2B2550';
 let n = 0;
 const wrap = (w, h, defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}"><defs>${defs}</defs><g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="none">${body}</g></svg>`;
 /* a picture made with its own soft colours: paint(light, dark) gives a fill from top to bottom */
-const picture = (w, h, draw) => { let defs = ''; const paint = (a, b, round) => { const id = 'g' + n++; defs += round ? `<radialGradient id="${id}" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`; return `url(#${id})`; }; const body = draw(paint); return wrap(w, h, defs, body); };
-const rect = (x, y, w, h, r, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
-const ball = (x, y, rx, fill, ry = rx, more = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
-const line = (d, more = '') => `<path d="${d}" ${more}/>`;
-const plain = 'stroke="none"', shine = (x, y, rx, ry, turn = -25, a = 0.5) => ball(x, y, rx, '#fff', ry, `${plain} opacity="${a}" transform="rotate(${turn} ${x} ${y})"`);
+export const picture = (w, h, draw) => { let defs = ''; const paint = (a, b, round) => { const id = 'g' + n++; defs += round ? `<radialGradient id="${id}" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`; return `url(#${id})`; }; const body = draw(paint); return wrap(w, h, defs, body); };
+export const rect = (x, y, w, h, r, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
+export const ball = (x, y, rx, fill, ry = rx, more = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
+export const line = (d, more = '') => `<path d="${d}" ${more}/>`;
+export const plain = 'stroke="none"', shine = (x, y, rx, ry, turn = -25, a = 0.5) => ball(x, y, rx, '#fff', ry, `${plain} opacity="${a}" transform="rotate(${turn} ${x} ${y})"`);
 /* an arm: a thick line with an ink edge */
-const tube = (d, col, w = 24) => `<path d="${d}" stroke-width="${w + 11}"/><path d="${d}" stroke="${col}" stroke-width="${w}"/>`;
-const eye = (x, y, r, col = INK) => ball(x, y, r * 0.86, col, r, plain) + ball(x - r * 0.26, y - r * 0.36, r * 0.32, '#fff', undefined, plain) + ball(x + r * 0.26, y + r * 0.36, r * 0.15, '#fff', undefined, plain);
-const cheeks = (x1, x2, y, r, col = '#FF7FA3') => [x1, x2].map(x => ball(x, y, r, col, r * 0.62, `${plain} opacity=".6"`)).join('');
-const grin = (x, y, w) => `<path d="M${x - w} ${y} Q${x} ${y + w * 0.35} ${x + w} ${y} Q${x + w * 0.8} ${y + w * 1.25} ${x} ${y + w * 1.25} Q${x - w * 0.8} ${y + w * 1.25} ${x - w} ${y}Z" fill="#8E2A4E" stroke-width="5"/><path d="M${x - w * 0.5} ${y + w * 1.02} Q${x} ${y + w * 0.5} ${x + w * 0.5} ${y + w * 1.02} Q${x} ${y + w * 1.35} ${x - w * 0.5} ${y + w * 1.02}Z" fill="#FF7F9A" ${plain}/>`;
-const smile = (x, y, w) => line(`M${x - w} ${y} Q${x} ${y + w} ${x + w} ${y}`);
+export const tube = (d, col, w = 24) => `<path d="${d}" stroke-width="${w + 11}"/><path d="${d}" stroke="${col}" stroke-width="${w}"/>`;
+export const eye = (x, y, r, col = INK) => ball(x, y, r * 0.86, col, r, plain) + ball(x - r * 0.26, y - r * 0.36, r * 0.32, '#fff', undefined, plain) + ball(x + r * 0.26, y + r * 0.36, r * 0.15, '#fff', undefined, plain);
+export const cheeks = (x1, x2, y, r, col = '#FF7FA3') => [x1, x2].map(x => ball(x, y, r, col, r * 0.62, `${plain} opacity=".6"`)).join('');
+export const grin = (x, y, w) => `<path d="M${x - w} ${y} Q${x} ${y + w * 0.35} ${x + w} ${y} Q${x + w * 0.8} ${y + w * 1.25} ${x} ${y + w * 1.25} Q${x - w * 0.8} ${y + w * 1.25} ${x - w} ${y}Z" fill="#8E2A4E" stroke-width="5"/><path d="M${x - w * 0.5} ${y + w * 1.02} Q${x} ${y + w * 0.5} ${x + w * 0.5} ${y + w * 1.02} Q${x} ${y + w * 1.35} ${x - w * 0.5} ${y + w * 1.02}Z" fill="#FF7F9A" ${plain}/>`;
+export const smile = (x, y, w) => line(`M${x - w} ${y} Q${x} ${y + w} ${x + w} ${y}`);
 
 /* (40 of room at each side, for the hands) */
 const robot = (draw) => picture(440, 500, (p) => `<g transform="translate(40 0)">${draw(p)}</g>`);
