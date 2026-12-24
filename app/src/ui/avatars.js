@@ -144,8 +144,9 @@ export class Avatars {
      are: their Cubo walks left and right with them, so the hand dots above it read as its hands. A child the camera has no body for
      (the mouse, a still) stands calmly with a bob and a blink. Drawing only, like everything here: nothing is touched by a Cubo.
      floor: their feet's line (share of H); size: the character's size (share of H, as body()'s h); alpha: how strongly they show;
+     spotOf(i): where a game stands them across the picture (share of W), else under where they are; liftOf(i): how far off the ground they are (share of H).
      lookOf(i): a game's own look for a seat (a grin while happy), else the crew's. Drawn by the game under its hand orbs. */
-  drawCubos(c, W, H, players, { floor = 0.985, size = 0.21, alpha = 1, lookOf = null } = {}){
+  drawCubos(c, W, H, players, { floor = 0.985, size = 0.21, alpha = 1, lookOf = null, spotOf = null, liftOf = null } = {}){
     if (fxState.hidePlayers) return;           /* (behind the results stage the children are on the stands, 0088) */
     const S = size * H, kids = [];
     for (let i = 0; i < Math.min(players, MAX_PLAYERS); i++){
@@ -153,7 +154,7 @@ export class Avatars {
       if (!p || !p.present) { this.row.x[i] = null; continue; }
       const lm = p.clm || p.lm;
       /* where they are across the picture: the middle of their hips (the landmarks are mirrored, as the picture is), else their centre */
-      const hx = lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : p.centre ? p.centre.x : (i + 0.5) / Math.max(1, players);
+      const hx = spotOf ? spotOf(i) : lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : p.centre ? p.centre.x : (i + 0.5) / Math.max(1, players);
       kids.push({ i, lm, want: Math.max(0, Math.min(1, hx)) * W });
     }
     if (!kids.length) return;
@@ -171,13 +172,13 @@ export class Avatars {
     if (alpha < 1) c.globalAlpha = alpha;
     for (const k of kids){
       this.row.x[k.i] = k.x;
-      const look = (lookOf && lookOf(k.i)) || crewLook(k.i), t = this.t + k.i * 0.37;
+      const look = (lookOf && lookOf(k.i)) || crewLook(k.i), t = this.t + k.i * 0.37, lift = liftOf ? liftOf(k.i) * H : 0;
       if (k.lm){
         const mapped = standLandmarks(k.lm, W, H, k.x, base, S);
-        if (mapped){ try { figure(c, armsBigger(mapped, undefined, W, H), W, H, look, t, { lift: 0 }); continue; } catch (e){ /* (stand calmly instead) */ } }
+        if (mapped){ try { figure(c, armsBigger(mapped, undefined, W, H), W, H, look, t, { lift }); continue; } catch (e){ /* (stand calmly instead) */ } }
       }
       const bob = Math.abs(Math.sin(t * Math.PI * 1.5)) * S * 0.012;
-      try { body(c, k.x, base - bob, S, look, t, 'stand', { face: { blink: blinkAt(t), look: null, talk: null } }); } catch (e){ /* (nothing to draw) */ }
+      try { body(c, k.x, base - bob - lift, S, look, t, 'stand', { face: { blink: blinkAt(t), look: null, talk: null } }); } catch (e){ /* (nothing to draw) */ }
     }
     c.restore();
   }

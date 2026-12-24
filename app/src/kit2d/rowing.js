@@ -152,7 +152,7 @@ export function ripple(c, x, y, r, a = 0.6, w = 3){
 
 /* ------------------------------------------------------------------------------------------------------------------------------ the river
    scroll: how far the world has moved (screens); the world slides DOWN as the boats go forward. o: { t, rapids 0..1, pads 0..1, dusk 0..1, lanes: the x shares of the lane dividers,
-   zoom: how big the plants are drawn } */
+   zoom: how big the plants are drawn; wild: wide banks with bigger trees and a few animals watching, and thick white water } */
 /* n things scattered down a stretch of river LOOP screens long, none on top of another in the same list or in `off` (hx, hy: half its size, in W and H;
    a spot that touches one already there is drawn again) */
 const LOOP = 1.5, FLOW = 1.4;   /* FLOW: how much faster than the banks the waves run */
@@ -168,9 +168,10 @@ const TREES = (() => { const r = rng(21), a = []; for (let k = 0; k < 9; k++) a.
 const REEDS = [], PADS = [];
 { const r = rng(33); for (let k = 0; k < 24; k++){ const side = k < 12 ? -1 : 1, p = { side, y: (k % 12 + r() * 0.16) / 12 * LOOP, dx: r() };
   if (k % 2) PADS.push({ ...p, y: p.y - 0.03, r: 0.018 + r() * 0.016, rot: r() * TAU, flower: r() < 0.3 }); else REEDS.push(p); } }
-const BANK_X = 0.055;
-const bankEdge = (wy, side) => BANK_X + 0.012 * Math.sin(wy * 9.1 + side) + 0.008 * Math.sin(wy * 21 + 2 * side);
-const shoreX = (wy, side, d) => { const x = bankEdge(wy, side) + d; return side < 0 ? x : 1 - x; };   /* d of the width out from the bank's edge there */
+const BANK_X = 0.055, WILD_X = 0.055;   /* how wide a bank is (of W), and how much wider a wild river's are */
+const FRIENDS = [['bear-awake', 0.55, 0.2], ['squirrel-run', 1.5, 0.13]], FRIEND_ROOM = 0.17;   /* who watches from a wild river's left bank: picture, how far down the TREES' loop, height (of H); no tree nearer than this */
+const bankEdge = (wy, side, wide = 0) => BANK_X + wide + 0.012 * Math.sin(wy * 9.1 + side) + 0.008 * Math.sin(wy * 21 + 2 * side);
+const shoreX = (wy, side, d, wide) => { const x = bankEdge(wy, side, wide) + d; return side < 0 ? x : 1 - x; };   /* d of the width out from the bank's edge there */
 /* Spring seen from above (the painted top-down set): grass and sand tiles laid inside a bank's outline, sliding with the river, and painted tree,
    bush and rock tops. Each falls back to the code drawing when its picture isn't here. */
 const TILE_TOP = 0.42;   /* a ground tile's size, in screen heights */
@@ -183,7 +184,8 @@ function paintedFill(c, W, H, id, scroll){
   return true;
 }
 const TOP_OF = ['tree-top', 'bush-flower-top', 'bush-top'];   /* tree() kinds 0, 1, 2 */
-export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk = 0, lanes = [], zoom = 1 } = {}){
+export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk = 0, lanes = [], zoom = 1, wild = false } = {}){
+  const wide = wild ? WILD_X : 0;
   c.save();
   /* the water: a pale shallow at the edges, deeper blue down the middle of the stream */
   let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color('beach.sea')); g.addColorStop(0.5, color('sea.sunlit')); g.addColorStop(1, color('sea.sunlit'));
@@ -201,44 +203,47 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
   /* the rapids: crests of white standing waves, faster and bigger */
   if (rapids > 0.01) for (const k of CRESTS){
     const y = (mod(k.y + scroll * FLOW, LOOP) - 0.2) * H, x = k.x * W, w = k.w * W * (1 + 0.4 * rapids), bob = Math.sin(t * 5 + k.ph) * H * 0.006;
-    c.strokeStyle = alpha('earth.snow', 0.85 * rapids); c.lineWidth = Math.max(3, H * 0.008);
+    c.strokeStyle = alpha('earth.snow', (wild ? 0.95 : 0.85) * rapids); c.lineWidth = Math.max(3, H * (wild ? 0.02 : 0.008));
     c.beginPath(); c.moveTo(x - w / 2, y + bob + H * 0.012); c.quadraticCurveTo(x, y + bob - H * 0.016, x + w / 2, y + bob + H * 0.012); c.stroke();
     c.strokeStyle = alpha('earth.snow', 0.4 * rapids); c.lineWidth = Math.max(2, H * 0.005);
     c.beginPath(); c.moveTo(x - w * 0.35, y + bob + H * 0.03); c.quadraticCurveTo(x, y + bob + H * 0.006, x + w * 0.35, y + bob + H * 0.03); c.stroke();
   }
   /* lily pads (the calm stretch) */
   if (pads > 0.01) for (const k of PADS){
-    const v = mod(k.y + scroll, LOOP) - 0.2; lilyPad(c, shoreX(v - scroll, k.side, 0.014 + k.r * 0.7) * W, v * H, k.r * H * 1.9 * zoom * (0.6 + 0.4 * pads), k.rot, k.flower, pads);
+    const v = mod(k.y + scroll, LOOP) - 0.2; lilyPad(c, shoreX(v - scroll, k.side, 0.014 + k.r * 0.7, wide) * W, v * H, k.r * H * 1.9 * zoom * (0.6 + 0.4 * pads), k.rot, k.flower, pads);
   }
   /* the lane dividers: a line of little buoys on a rope, between the boats */
   for (const lx of lanes) buoyLine(c, lx * W, H, scroll, t);
   /* reeds in the water by the banks */
   for (const k of REEDS){
-    const v = mod(k.y + scroll, LOOP) - 0.2; reeds(c, shoreX(v - scroll, k.side, 0.026) * W, v * H, H * 0.07 * zoom, t + k.dx * 5, k.side);
+    const v = mod(k.y + scroll, LOOP) - 0.2; reeds(c, shoreX(v - scroll, k.side, 0.026, wide) * W, v * H, H * 0.07 * zoom, t + k.dx * 5, k.side);
   }
   /* the banks */
   for (const side of [-1, 1]){
     c.beginPath();
     const x0 = side < 0 ? 0 : W;
     c.moveTo(x0, -H * 0.05);
-    for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side); c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
+    for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side, wide); c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
     c.lineTo(x0, H * 1.06); c.closePath();
     if (!paintedFill(c, W, H, 'sand-top', scroll)){ c.fillStyle = color('earth.sand'); c.fill(); }
     /* the grass sits a little in from the water's edge */
     c.beginPath(); c.moveTo(x0, -H * 0.05);
-    for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side) - 0.011; c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
+    for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side, wide) - 0.011; c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
     c.lineTo(x0, H * 1.06); c.closePath();
     if (!paintedFill(c, W, H, 'grass-top', scroll)){ c.fillStyle = color('meadow.grass'); c.fill(); }
     /* a foam line along the shore */
     c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = Math.max(2, H * 0.004); c.beginPath();
-    for (let yy = -0.05, f = true; yy <= 1.06; yy += 0.025, f = false){ const wy = yy - scroll, e = bankEdge(wy, side) + 0.002; const px = side < 0 ? e * W : W - e * W; if (f) c.moveTo(px, yy * H); else c.lineTo(px, yy * H); }
+    for (let yy = -0.05, f = true; yy <= 1.06; yy += 0.025, f = false){ const wy = yy - scroll, e = bankEdge(wy, side, wide) + 0.002; const px = side < 0 ? e * W : W - e * W; if (f) c.moveTo(px, yy * H); else c.lineTo(px, yy * H); }
     c.stroke();
   }
   /* the trees and bushes on the banks */
+  const friends = wild ? FRIENDS : [];
   for (const k of TREES){
-    const v = mod(k.y + scroll, 1.9) - 0.25, y = v * H, wy = v - scroll, e = bankEdge(wy, k.side) - 0.03, x = (k.side < 0 ? e - k.dx * 0.012 : 1 - e + k.dx * 0.012) * W;
-    const r = k.r * H * zoom; tree(c, clamp(x, r * 0.4, W - r * 0.4), y, r, k.kind, t, k.dx);
+    if (k.side < 0 && friends.some(([, y]) => Math.abs(mod(k.y - y + 0.95, 1.9) - 0.95) < FRIEND_ROOM)) continue;
+    const v = mod(k.y + scroll, 1.9) - 0.25, y = v * H, wy = v - scroll, e = bankEdge(wy, k.side, wide) - (wild ? 0.045 + k.dx * 0.03 : 0.03), x = (k.side < 0 ? e - k.dx * 0.012 : 1 - e + k.dx * 0.012) * W;
+    const r = k.r * H * zoom * (wild ? 1.7 : 1); tree(c, clamp(x, r * 0.4, W - r * 0.4), y, r, k.kind, t, k.dx);
   }
+  for (const [id, y, h] of friends) if (aiOn(id)) drawPic(c, id, W * 0.055, (mod(y + scroll, 1.9) - 0.25) * H, h * H);
   c.restore();
 }
 function buoyLine(c, x, H, scroll, t){
