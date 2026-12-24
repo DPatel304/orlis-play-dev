@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { buildOrlis, PACKAGES } from '../kit/build-orlis.mjs';
 import { readOrlis, manifestOf } from '../../server/src/orlis-file.js';
 import { KIT } from '../src/kit.js';
-import { FROM_STORE, STARTER_GAMES } from '../src/games/index.js';
+import { GAMES, STARTER_GAMES } from '../src/games/index.js';
 
 /* The Store's side of the app: games packaged as .orlis files, sharing the
    app's parts through the Game Kit. */
@@ -30,25 +30,7 @@ test('the sandbox seals a game off: scripts only, nothing to load or connect to'
   assert.ok(lib.includes('await sandboxed(rec)') && !lib.includes('import(u)'), 'downloaded games only ever run sandboxed');
 });
 
-test('the starter games are built in everywhere (playable before the owner lets you in); Store games can still update them', () => {
-  for (const id of STARTER_GAMES) assert.ok(!FROM_STORE.has(id), `${id} is built in`);
+test('the starter games are built in (playable before the owner lets you in); Store games can still update them', () => {
+  for (const id of STARTER_GAMES) assert.ok(GAMES.some(g => g.id === id), `${id} is built in`);
   assert.ok(PACKAGES['pop-party'], 'Pop Party is still packaged, so the Store can send a newer version');
-  const idx = readFileSync(new URL('../src/games/index.js', import.meta.url), 'utf8');
-  assert.ok(idx.includes('.filter(g => !(inApp && FROM_STORE.has(g.id)))'));
-});
-
-/* In the Windows app a Store game is in no built-in list, LABS included (Choo Choo Crew was left in LABS on build 456, so the app
-   never needed the Store's copy). Loaded here as the app would be, with the Tauri bridge present. */
-test('in the Windows app, a Store game is in neither built-in list (Home or LABS), and the library does not count it as built in', async () => {
-  const before = globalThis.window;
-  globalThis.window = { ...(before || {}), __TAURI__: { core: {} } };
-  try {
-    const idx = await import('../src/games/index.js?as-app');
-    for (const id of FROM_STORE){
-      assert.ok(!idx.GAMES.some(g => g.id === id), `${id} is not in GAMES`);
-      assert.ok(!idx.LABS.some(g => g.id === id), `${id} is not in LABS`);
-    }
-  } finally { if (before === undefined) delete globalThis.window; else globalThis.window = before; }
-  const lib = readFileSync(new URL('../src/ui/library.js', import.meta.url), 'utf8');
-  assert.ok(lib.includes('new Set([...GAMES, ...LABS]'), 'a built-in LABS game counts as built in');
 });

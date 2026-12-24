@@ -8,7 +8,7 @@
    Usage (from app/):
      node kit/build-feed.mjs --out <folder> [--prev <old games.json>] [--version 261217.1845] [--only id,id]
    A game whose code is the same as in --prev keeps its version (and its file is not written again: CI leaves the old one up); a changed or
-   new game gets --version (default: now, as YYMMDD.HHMM in UTC, which only ever goes up). Writes <out>/<id>.orlis for each new or changed
+   new game gets --version (default: when this code was merged, as YYMMDD.HHMM in UTC, which only ever goes up). Writes <out>/<id>.orlis for each new or changed
    game and <out>/games.json:
      { at, games: [{ id, name, version, file, sha256, bytes, code }] }        code: the hash of what the game is, without its version (sourceOf;
                                                                                also in each file's manifest as `source`, beside `lib`, the kit library's hash)
@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { execSync } from 'node:child_process';
 import { bundleShared, bundleFull, bundleLib, KIT } from './build-orlis.mjs';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
@@ -35,6 +36,9 @@ export const stamp = (d = new Date()) => {
   const p = (n) => String(n).padStart(2, '0');
   return `${String(d.getUTCFullYear()).slice(2)}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}.${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
 };
+
+/* when this code was merged. The feed's versions and the app's own note (`at`) both come from it, so a TV can tell which of the two is newer */
+export const mergedAt = () => { try { return stamp(new Date(1000 * execSync('git log -1 --format=%ct', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }))); } catch { return stamp(); } };
 
 /* the games with a folder of their own: game.js and orlis.json */
 export const gameFolders = () => readdirSync(GAMES, { withFileTypes: true })
@@ -68,16 +72,16 @@ export async function packGame(id){
   return { id, manifest, code };
 }
 
-/* For the app's build: { lib, codes: { id: source } } for every game that packs (the built-in games a feed copy may stand in for) */
+/* For the app's build: { at, lib, codes: { id: source } } for every game that packs (the built-in games a feed copy may stand in for) */
 export async function builtInSources(){
   const codes = {};
   for (const id of gameFolders()){
     try { const r = await packGame(id); if (!r.skip) codes[id] = sourceOf(r.manifest, r.code); } catch {}
   }
-  return { lib: await libHash(), codes };
+  return { at: mergedAt(), lib: await libHash(), codes };
 }
 
-export async function buildFeed({ out, prev = null, version = stamp(), only = null, log = console.log }){
+export async function buildFeed({ out, prev = null, version = mergedAt(), only = null, log = console.log }){
   mkdirSync(out, { recursive: true });
   const before = new Map((prev && Array.isArray(prev.games) ? prev.games : []).map(g => [g.id, g]));
   const games = [], skipped = [], written = [];
@@ -111,5 +115,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const arg = (k, d = null) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
   const out = resolve(arg('out', 'dist-feed')), prevFile = arg('prev');
   const prev = prevFile && existsSync(prevFile) ? JSON.parse(readFileSync(prevFile, 'utf8')) : null;
-  await buildFeed({ out, prev, version: arg('version', stamp()), only: arg('only') ? arg('only').split(',') : null });
+  await buildFeed({ out, prev, version: arg('version', mergedAt()), only: arg('only') ? arg('only').split(',') : null });
 }

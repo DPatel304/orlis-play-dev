@@ -16,17 +16,18 @@
 import { account } from './account.js';
 import { week } from './week.js';
 import { library, isBuiltIn } from './library.js';
-import { feedCopyWins } from './built-in-sources.js';
+import { feedCopyWins, otherKit } from './built-in-sources.js';
 import { appMode } from './mode.js';
+import { newer } from './store.js';
 import { toast } from './toast.js';
 
-const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-
 /* What to do with this Store list: the auto games to fetch, the ones to update, the ones to take off. Pure (tested).
-   overHere: the built-in games now playing from a feed copy;  wins(entry): may the feed's copy of this built-in game play (feedCopyWins) */
-export function plan(list, installed, autoHere = new Set(), { overHere = new Set(), wins = feedCopyWins } = {}){
-  const auto = (Array.isArray(list) ? list : []).filter(e => e && e.auto && typeof e.id === 'string' && (!isBuiltIn(e.id) || wins(e)));
-  const listed = new Set(auto.map(e => e.id));
+   overHere: the built-in games now playing from a feed copy;  wins(entry): may the feed's copy of this built-in game play (feedCopyWins);
+   later(entry): the newest copy needs the next app update (otherKit): the copy here plays on until then, never the older built-in game */
+export function plan(list, installed, autoHere = new Set(), { overHere = new Set(), wins = feedCopyWins, later = otherKit } = {}){
+  const all = (Array.isArray(list) ? list : []).filter(e => e && e.auto && typeof e.id === 'string');
+  const auto = all.filter(e => !isBuiltIn(e.id) || wins(e));
+  const listed = new Set([...auto, ...all.filter(e => later(e))].map(e => e.id));
   return {
     fetch: auto.filter(e => !installed.has(e.id)),
     update: auto.filter(e => installed.has(e.id) && newer(e.version, installed.get(e.id))),
