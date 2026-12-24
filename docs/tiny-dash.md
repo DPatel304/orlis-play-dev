@@ -52,11 +52,13 @@ Transitions are continuous, with no full-screen crossfade (the dearest frame the
 
 | Zone | Hues and neutrals | Accent (what wears it) |
 |---|---|---|
-| Floor world: start, rug race, bridge, final dash, toy-box finish (and block city's floor) | sage-teal rug with a cream edge, warm wood, cream wall, dusty blue, peach (the curtains, the bunting's string of teal, peach, mustard, cream) | deep cocoa `accentRug` (the ball, the fallen crayon, the paint puddle, the bridge) |
+| Floor world: start, rug race, bridge, final dash, toy-box finish (and block city's floor) | sage-teal rug with a cream edge, warm wood, cream wall, dusty blue, peach (the curtains, the bunting's string of teal, peach, mustard, cream) | bright toys in a mix of colours (0235): painted balls, a red, white and blue crayon with a gold tip, a bridge of toy bricks; `accentRug` for the paint puddle |
 | Block city | pale sky, slate blue, lilac, wood; the rug underfoot | deep maroon `accentCity` (the leaning stack, the fallen blocks) |
 | Under the bed | blue-violet dark, a warm doorway of daylight, lavender dust | ivory `accentBed` (the blanket's hem and fringe, the low slat, the sock) |
-| Balloon float, shelf-top, slide | sage, dusty blue, sand and rose books, cream, warm wood; the float's party balloons in coral, gold, blue and mint; each runner's own balloon in their `fav` colour | deep indigo `accentShelf` (the gaps between the books, the mobile); nothing to dodge in the float |
+| Balloon float, shelf-top, slide | sage, dusty blue, sand and rose books, cream, warm wood; the float's party balloons in coral, gold, blue and mint; each runner's own balloon in their `fav` colour | the mobile's red and cream stars, a deep blue drop between the books (0235); nothing to dodge in the float |
 | Toy train ride | the floor world's warm room, panning past in flat layers | none (nothing to dodge; the stars are the treats) |
+
+**Giants and pace (the owner, 2026-12-24, 0234).** The toys round the room are half as big again, a little farther out, in their full colours (`giant` in `route.js`), and a good run is 11.25 RH a second (it was 9): every zone's distance grew, its seconds and its moments did not. No hand dots (`noHands`).
 
 Catchables (sweets, stars) are the bright `touch` colours with the thin ink edge, and nothing else is. In the dark under the bed they glow. **The accent rule** (`test/tiny-dash-colours.test.mjs`): every accent is at least 40 delta E (CIE76) from every player colour (the eight `fav` colours) and every touchable, and at least 20 L* from the floor it lies on, so an obstacle is never taken for a runner or a treat, in colour or in greyscale; the player colours are at least 25 delta E from every floor. The old accents (a coral at 14 and a raspberry at 10 from the orange and pink runners) failed this by far.
 
