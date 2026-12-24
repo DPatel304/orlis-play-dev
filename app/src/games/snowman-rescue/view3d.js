@@ -10,12 +10,12 @@ const GAP = 1.9, FRONT = 11, TAU = Math.PI * 2;
 const KINDS = Object.keys(PART_OF);
 /* where space i is (the same order as the 2D board: 0 at the front, then left, back, right) */
 const SPOTS = ringSpots(6, 5).map(([x, y]) => ({ X: (x - 0.5) * 5 * GAP, Z: (y - 0.5) * 4 * GAP })), at = (i) => SPOTS[(i + FRONT) % SPOTS.length];
-const MAN = { X: 0, Z: 0.7, s: 3.6 }, BASKET = { X: -3, Z: -2.1 };
+const MAN = { X: 0, Z: 1.5, s: 4.7 }, BASKET = { X: -3, Z: -2.1 };
 /* the middles of the snowman's three balls, bottom up (units of his size) */
 const BALL_Y = BALLS.map((r, i) => r + BALLS.slice(0, i).reduce((y, b) => y + b * 1.75, 0));
 const NECK = BALL_Y[1] + BALLS[1] * 0.86, HEAD_R = BALLS[2];
 /* the camera close on the snowman, for the endings */
-const CLOSE = { x: 0, z: -0.6, s: 170 };
+const CLOSE = { x: 0, z: -0.2, s: 132 };
 
 const SNOW = strong('earth.snow'), COAL = strong('fur.charcoal');
 const ball = (p, r, x, y, z, c = SNOW) => p.add(shapes.sphere(r, 24, 18), c, { x, y, z });
@@ -73,12 +73,12 @@ export class SnowView3D extends Board3D {
     const lam = (name, o) => new THREE.MeshLambertMaterial({ color: strong(name), ...o }), S = SEASONS.winter;
     this.paint = new THREE.MeshLambertMaterial({ vertexColors: true });
     const add = (geo, mat, X = 0, y = 0, Z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(X, y, Z); m.castShadow = m.receiveShadow = true; world.add(m); return m; };
-    const ground = add(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: new THREE.Color(strong('sky.bright')).lerp(new THREE.Color(strong('shade.light')), 0.5) })); ground.castShadow = false;
+    const ground = add(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: strong('earth.snow'), emissive: strong('sky.high'), emissiveIntensity: 0.16 })); ground.castShadow = false;
     const a = SPOTS[0], b = SPOTS[9]; road3D(world, a.X, a.Z, b.X, b.Z, S); this.dry = SPOTS; spaces3D(world, SPOTS, S);
     /* snowy pines at the sides */
     const pine = built((p) => { p.add(shapes.cyl(0.14, 0.18, 0.6), strong('earth.bark'), { y: 0.3 });
       for (const [y, r, h] of [[1.05, 1.0, 1.3], [1.8, 0.78, 1.15], [2.5, 0.54, 1]]){ p.add(shapes.cone(r, h, 18), strong('meadow.fresh'), { y }); p.add(shapes.cone(r * 0.62, h * 0.62, 18), SNOW, { y: y + h * 0.215 }); } });
-    const stand = [[-7.4, 1.6, 0.95], [-6.7, 4.0, 0.75], [7.2, -4.4, 0.8]], pines = new THREE.InstancedMesh(pine, this.paint, stand.length);
+    const stand = [[-7.2, 1.7, 1.2], [7.3, -2.7, 1.15]], pines = new THREE.InstancedMesh(pine, this.paint, stand.length);
     stand.forEach(([X, Z, k], i) => pines.setMatrixAt(i, new THREE.Matrix4().makeScale(k, k, k).setPosition(X, 0, Z))); pines.castShadow = pines.receiveShadow = true; pines.frustumCulled = false; world.add(pines);
 
     /* the things on the spaces, and a gold ring for each one to aim at */
@@ -133,7 +133,7 @@ export class SnowView3D extends Board3D {
     this.sleigh.visible = !sc.end; this.sleigh.position.set(S.X, BOARD3D.tileTop, S.Z); this.sleigh.rotation.y = -this.way;
     const seats = SEATS[sc.kids.length];
     if (sc.end === 'melt') sc.kids = [];
-    else sc.kids = sc.kids.map((kd, k) => sc.end ? { ...kd, X: [-1.7, 1.7, -2.85, 2.85][k], Z: MAN.Z + (k < 2 ? 1 : 0.6), scale: 1.45, pose: 'cheer' }
+    else sc.kids = sc.kids.map((kd, k) => sc.end ? { ...kd, X: [-2.2, 2.2, -3.5, 3.5][k], Z: MAN.Z + (k < 2 ? 1 : 0.6), scale: 1.8, pose: 'cheer' }
       : k ? { ...kd, X: S.X + seats[k - 1][0], Z: S.Z + seats[k - 1][1], head: seats[k - 1][2], scale: seats[k - 1][3], turn: Math.PI + cx * 0.2, aloft: true }
       : { ...kd, X: X + cx * 0.6, Z: Z + cz * 0.6 + 0.08, scale: 1.35, lean: lean * 2.5, turn: Math.PI + cx * (walks ? 0.7 : 0.3), pose: walks ? 'run' : Math.abs(lean) > 0.1 ? 'lean' : 'stand' });
   }
