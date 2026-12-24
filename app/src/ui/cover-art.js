@@ -79,9 +79,9 @@ export function pterry(c, x, y, span, H, rot = 0){
    Any shape: the hero is 16:9, the Discover banner and the old tiles 16:10, and Home's and All games' tiles are square (0100). Each is drawn from H (and W) so the composition holds in a square.
    `o.vacant` (0100): the cover without the piece that steps out of it on a lit tile (the game's `popout` recipe, below): Rocket Race without its big rocket, Sky Painter without its hot-air balloon,
    Keep It Up without its big ball (its shadow stays), Pterry Flight without Pterry. */
-const BOARD = byId('cubo-board'), ROPE = byId('robot-rope');
-/* wait for this before drawing a cover: the board's and the rope's code come with their games */
-export const ready = Promise.all([BOARD, ROPE].map(loadGame));
+const BOARD = byId('cubo-board'), ROPE = byId('robot-rope'), TOWN = byId('tumble-town');
+/* wait for this before drawing a cover: the board's, the rope's and the candy town's code come with their games */
+export const ready = Promise.all([BOARD, ROPE, TOWN].map(loadGame));
 export const ART = {
   'pop-party': (c, W, H) => {
     poster({ id: 'pop-party' })(c, W, H, 1.2);
@@ -204,7 +204,12 @@ export const ART = {
   /* Robot Rope: the two robots turning the rope on their planet, four Cubos in the air over it */
   'robot-rope': (c, W, H) => ROPE.cover(c, W, H, (i, x, y, h) => charBody(c, x, y, h, { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, 0.2, 'jump')),
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
-  'tumble-town': (c, W, H) => { ttCover(c, W, H, PLAYER_COLORS[1]); },
+  /* Tumble Town: the game's own candy town, with everybody winding the catapult */
+  'tumble-town': (c, W, H) => {
+    const g = TOWN.create(4), s = H / 1080; g.turnOrder = g.order = [0, 1, 2, 3];
+    while (g.phase() !== 'crank' || g.shot.pt < 0.3) g.step(1 / 30, 1920, 1080);
+    c.save(); c.translate((W - 1920 * s) / 2, 0); c.scale(s, s); g.cut = true; g.draw(c, 1920, 1080); c.restore();
+  },
   /* Bop the Bears (id hedgehog-hollow): the autumn afternoon, a stump on the left with a bear cub leaning out, and the golden bear with its crown
      behind a stump beside a dizzy one (the game's own pieces; no leaf piles: the owner, 2026-12-23) */
   'hedgehog-hollow': (c, W, H) => {
@@ -426,7 +431,7 @@ export const ART = {
    the close-up from four mock-ups). [x, y, size]: the square of the square cover that the tile shows, as fractions of its side. The art is drawn bigger and cut, so it
    stays sharp. Only the square tiles use it: the wide hero and banners show the whole scene. A game with none shows its whole cover. */
 const CLOSE = {
-  'pop-party': [0.02, 0.02, 0.7], 'white-water': [0.3, 0.08, 0.68], 'sleepy-bear': [0.2, 0.14, 0.6], 'leaf-pile': [0.04, 0.18, 0.8], 'stack-it-high': [0.28, 0.28, 0.72],
+  'pop-party': [0.02, 0.02, 0.7], 'white-water': [0.3, 0.08, 0.68], 'sleepy-bear': [0.31, 0.41, 0.58], 'leaf-pile': [0.04, 0.18, 0.8], 'stack-it-high': [0.28, 0.28, 0.72],
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
   'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'robot-rope': [0.05, 0.1, 0.9], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
@@ -552,42 +557,5 @@ const POPOUT = {
 const STARS = POPOUT['last-known-position'];
 export const popoutOf = (id) => POPOUT[id] || STARS;
 
-/* the cover of Tumble Town, painted flat (the game itself is 3D: this is only its picture on Home): the candy meadow, a volcano, a row of towers tipping over one into the next, the ball, a gold burst */
-function ttCover(c, W, H, band){
-  const g = c.createLinearGradient(0, 0, 0, H * 0.62); g.addColorStop(0, color('sky.high')); g.addColorStop(1, color('zone.bookRose')); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.fillStyle = color('zone.rugTeal'); c.fillRect(0, H * 0.6, W, H * 0.4);
-  c.fillStyle = color('zone.cream'); c.beginPath(); c.moveTo(W * 0.1, H * 0.62); c.lineTo(W * 0.9, H * 0.62); c.lineTo(W * 1.05, H); c.lineTo(-W * 0.05, H); c.closePath(); c.fill();
-  const u = H / 100, base = H * 0.76;
-  /* hills of gumdrops */
-  [['thing.scarlet', 0.1, 0.1], ['ui.gold', 0.3, 0.07], ['thing.teal', 0.62, 0.09], ['dusk.rose', 0.9, 0.08]].forEach(([n, x, r]) => { c.fillStyle = color(n); c.beginPath(); c.ellipse(W * x, H * 0.6, H * r * 1.4, H * r, 0, Math.PI, 0); c.fill(); });
-  /* the volcano */
-  c.fillStyle = color('thing.cocoa'); c.beginPath(); c.moveTo(W * 0.64, base); c.lineTo(W * 0.69, H * 0.4); c.lineTo(W * 0.79, H * 0.4); c.lineTo(W * 0.84, base); c.closePath(); c.fill();
-  c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(W * 0.74, H * 0.4, W * 0.05, H * 0.012, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = color('earth.snow'); for (const [dx, dy, r] of [[0, -0.12, 0.05], [0.04, -0.2, 0.06], [-0.03, -0.28, 0.05]]){ c.globalAlpha = 0.85; c.beginPath(); c.arc(W * (0.74 + dx), H * (0.4 + dy), H * r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
-  /* the towers, tipping one into the next */
-  const cols = ['earth.clay', 'zone.bookRose', 'thing.teal', 'earth.peach', 'zone.cream'];
-  for (let i = 0; i < 6; i++){
-    const x = W * (0.1 + i * 0.075), w = H * 0.07, h = H * (0.16 + (i % 3) * 0.04), tip = Math.max(0, (i - 1) * 0.16);
-    c.save(); c.translate(x + w, base); c.rotate(tip); c.translate(-w, 0);
-    c.fillStyle = color(cols[i % cols.length]); c.beginPath(); c.roundRect(0, -h, w, h, u * 0.8); c.fill();
-    c.fillStyle = color('earth.snow'); c.fillRect(0, -h, w, u * 1.2);
-    c.fillStyle = color('thing.scarlet'); c.beginPath(); c.arc(w / 2, -h - u * 0.8, u * 1.2, 0, Math.PI * 2); c.fill();
-    c.restore();
-  }
-  /* the ball, with the child's band, and a streak behind it */
-  const bx = W * 0.2, by = H * 0.52, br = H * 0.11;
-  c.fillStyle = color('earth.snow'); c.globalAlpha = 0.35; c.beginPath(); c.ellipse(bx - br * 1.7, by + br * 0.4, br * 1.6, br * 0.5, -0.25, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
-  c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill();
-  c.fillStyle = color('thing.scarlet'); for (let k = 0; k < 4; k++){ c.beginPath(); c.moveTo(bx, by); c.arc(bx, by, br, k * Math.PI / 2, k * Math.PI / 2 + Math.PI / 4); c.closePath(); c.fill(); }
-  c.strokeStyle = band; c.lineWidth = br * 0.28; c.beginPath(); c.arc(bx, by, br * 0.9, Math.PI * 0.1, Math.PI * 0.9); c.stroke();
-  c.fillStyle = color('shade.ink'); for (const dx of [-0.3, 0.3]){ c.beginPath(); c.arc(bx + br * dx, by - br * 0.1, br * 0.09, 0, Math.PI * 2); c.fill(); }
-  c.strokeStyle = color('shade.ink'); c.lineWidth = br * 0.06; c.beginPath(); c.arc(bx, by + br * 0.05, br * 0.28, 0.2, Math.PI - 0.2); c.stroke();
-  /* a gold cupcake bursting at the end, and sprinkles everywhere */
-  const gx = W * 0.5, gy = H * 0.5; c.fillStyle = color('ui.gold'); c.beginPath(); c.arc(gx, gy, H * 0.045, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = color('ui.gold'); c.lineWidth = u * 0.7; c.lineCap = 'round';
-  for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2; c.beginPath(); c.moveTo(gx + Math.cos(a) * H * 0.07, gy + Math.sin(a) * H * 0.07); c.lineTo(gx + Math.cos(a) * H * 0.11, gy + Math.sin(a) * H * 0.11); c.stroke(); }
-  const sp = ['thing.scarlet', 'thing.teal', 'ui.gold', 'earth.snow', 'thing.orange', 'dusk.rose'];
-  for (let k = 0; k < 40; k++){ const a = (k * 2.399) % (Math.PI * 2), d = 0.05 + ((k * 0.37) % 1) * 0.3; c.save(); c.translate(W * (0.5 + Math.cos(a) * d * 0.8), H * (0.4 + Math.sin(a) * d * 0.7)); c.rotate(k); c.fillStyle = color(sp[k % 6]); c.fillRect(-u * 0.9, -u * 0.25, u * 1.8, u * 0.5); c.restore(); }
-}
 /* a built-in game's cover, drawn now (covers.js makeCover with its recipe): { art, cover } or null */
 export const drawCover = (g, o = {}) => (ART[g.id] ? makeCover(g, { ...o, paint: ART[g.id] }) : null);
