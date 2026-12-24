@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Robot Rope: looks to pick from</title>
+<style>
+  @font-face{ font-family:"Outfit"; font-weight:700 900; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  body{ margin:0; }
+</style></head>
+<body><script type="module">
+/* The pictures tools/robot-rope-looks.mjs saves: __sheet('robots' | 'aliens') shows today's look beside the four new ones, __scene(robot, alien) one of each in the game. */
+import { scene, rope, shadow, FOOT, FRIENDS } from '../src/games/robot-rope/art.js';
+import { drawPic, installPaperCut } from '../kit/index.js';
+import { body } from '../src/ui/avatar-art.js';
+import { ROBOTS, ALIENS, colours } from './robot-rope-looks.js';
+installPaperCut();
+const OLD = ['alien-critter-2', 'alien-critter-3'];
+const W = 1920, H = 1080, cv = document.body.appendChild(document.createElement('canvas')), c = cv.getContext('2d');
+const load = async (svg) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg); await i.decode(); return i; };
+const pics = {}; for (const [k, [, draw]] of Object.entries(ROBOTS)) pics[k] = [await load(draw())];
+for (const [k, [, cols, draw]] of Object.entries(ALIENS)) pics[k] = await Promise.all(cols.map(x => load(draw(colours[x]))));
+/* a picture standing on y, h tall, its middle at x */
+const stand = (img, x, y, h, flip) => { const w = h * img.width / img.height; c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.drawImage(img, -w / 2, -h, w, h); c.restore(); };
+const text = (s, x, y, size, col = '#2B2550') => { c.fillStyle = col; c.font = `800 ${size}px Outfit`; c.textAlign = 'center'; c.fillText(s, x, y); };
+window.__sheet = (kind) => {
+  const list = Object.entries(kind === 'robots' ? ROBOTS : ALIENS), cell = 460, h = kind === 'robots' ? 500 : 230; cv.width = cell * 5; cv.height = kind === 'robots' ? 760 : 500; const foot = cv.height - 140; c.fillStyle = '#D9F0E4'; c.fillRect(0, 0, cv.width, cv.height);
+  const label = (k, x, top, name) => { text(top, x, 82, 56); text(name, x, cv.height - 56, 38); };
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, 0, cell, cv.height); label('now', cell / 2, 'Now', '');
+  if (kind === 'robots') drawPic(c, 'friendly-robot', cell / 2, foot - 250, 500); else OLD.forEach((id, i) => drawPic(c, id, cell * (0.3 + 0.4 * i), foot - 115, 230));
+  list.forEach(([k, [name]], i) => { const x = cell * (i + 1.5); label(k, x, k, name); pics[k].forEach((p, j) => { const px = kind === 'robots' ? x : x + (j ? 108 : -108); shadow(c, px, foot, h * 0.3); stand(p, px, foot + 2, h * (kind === 'robots' ? 1 : 0.94)); }); });
+  return cv.toDataURL('image/jpeg', 0.92);
+};
+window.__piece = (look, k) => { const p = pics[look][k]; cv.height = look in ROBOTS ? 992 : 496; cv.width = Math.round(cv.height * p.width / p.height); c.drawImage(p, 0, 0, cv.width, cv.height); return cv.toDataURL('image/webp', 0.9); };
+window.__scene = (robot, alien) => {
+  cv.width = W; cv.height = H; scene(c, W, H, 1); const s = 0.435 * H;
+  for (const flip of [false, true]){ const x = (flip ? 0.904 : 0.096) * W; shadow(c, x, (FOOT + 0.02) * H, s * 0.34); stand(pics[robot][0], x, (FOOT + 0.02) * H, s, flip); }
+  FRIENDS.forEach(([, x], i) => { shadow(c, x * W, FOOT * H, H * 0.05); stand(pics[alien][i], x * W, (FOOT - (i ? 0 : 0.05)) * H, H * 0.165, !!i); });
+  for (let i = 0; i < 4; i++) body(c, (0.32 + i * 0.12) * W, (FOOT - 0.13 - (i % 2) * 0.05) * H, H * 0.225, { ...LOOK, colour: ['sky', 'green', 'yellow', 'pink'][i] }, 0.2, 'jump');
+  rope(c, W, H, 0);
+  return cv.toDataURL('image/jpeg', 0.92);
+};
+const LOOK = (await import('../src/ui/look.js')).normalizeLook(null);
+await document.fonts.load('800 40px Outfit'); scene(c, 10, 10, 1); drawPic(c, 'friendly-robot', 0, 0, 1); for (const id of OLD) drawPic(c, id, 0, 0, 1);
+await new Promise(r => setTimeout(r, 2500)); window.__ready = true;
+</script></body></html>
