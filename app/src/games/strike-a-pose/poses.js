@@ -21,7 +21,7 @@ export const { seededRandom, STAND, POSES, POSE_IDS, posesFor, anglesOf, MATCH, 
      1:15  Last bit! Walls come faster, every shape
      1:22  The toys come out and dance with the children, to the end
    A wall takes APPROACH seconds from the far end of the path to the child; its cue (the hole lights up, a whoosh) is CUE seconds before it arrives. */
-/* the last DANCE seconds have no tests: the finished toys come down the belt and dance with the children (the owner, 2026-12-24, 0246) */
+/* the last DANCE seconds have no tests: the finished toys come down the belt and dance with the children (the owner, 2026-12-24, 0247) */
 export const DANCE = 8;
 export const ROUND = 90, APPROACH = 3.4, CUE = 2, EVERY = 4, FAST = 3;
 export const ZONES = [

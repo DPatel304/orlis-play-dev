@@ -62,7 +62,7 @@ function playroomHall(c, W, H, K, Xw, Xb, cam){
 function playroomThing(c, it, W, H, K, Xw){
   const z = it.z, s = 1 / z, y = K.y(z), cx = W / 2, u = H / 1080, x = cx + it.side * (Xw - 60 * u) * s;
   if (it.kind === 'shelf'){ const im = pic('shelf-toys'), h = 520 * u * s, w = h * im.width / im.height; if (x + w < 0 || x - w > W) return true; c.drawImage(im, x - w / 2, y - h, w, h); return true; }
-  if (['crates', 'tank', 'press'].includes(it.kind)){      /* a giant toy (the owner, 2026-12-24, 0246) */
+  if (['crates', 'tank', 'press'].includes(it.kind)){      /* a giant toy (the owner, 2026-12-24, 0247) */
     const id = PLAYROOM.toys[Math.floor(it.d * 1.7 + (it.side > 0 ? 3 : 0)) % PLAYROOM.toys.length], im = pic(id), h = (id === 'toy-rings' ? 1100 : 900) * u * s, w = h * im.width / im.height;
     if (x + w < 0 || x - w > W) return true;
     c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(x, y, w * 0.45, h * 0.07, 0, 0, TAU); c.fill();
@@ -196,7 +196,7 @@ function mapThing(c, it, W, H, K, lanes, Xw){
   }
   c.restore();
 }
-/* One conveyor belt in the hall's camera: steel rails with gold rollers, a mint belt (0246; pale, so the robots stand out) with ribs; the ribs and rollers are fixed to the belt and pass at the
+/* One conveyor belt in the hall's camera: steel rails with gold rollers, a mint belt (0247; pale, so the robots stand out) with ribs; the ribs and rollers are fixed to the belt and pass at the
    hall's speed. hw1: its half width at the toys. Its far end goes into the haze. */
 function belt(c, x, hw1, cam, H, K){
   const ink = color('shade.ink'), zf = 40, lw = Math.max(1.5, H * 0.0028), zn = K.zNear;

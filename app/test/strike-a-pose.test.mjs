@@ -312,7 +312,7 @@ test('a finished toy stays in sight: a fresh toy is a pale tint of the child\'s 
   assert.equal(fills.length, 0, 'no toys yet: no shelf');
 });
 
-test('the round ends with a dance: no test in the last 8 s, and the finished toys ride down the belt and dance until the results (the owner, 2026-12-24, 0246)', () => {
+test('the round ends with a dance: no test in the last 8 s, and the finished toys ride down the belt and dance until the results (the owner, 2026-12-24, 0247)', () => {
   assert.ok(planWalls(seededRandom(3)).every(w => w.t <= ROUND - DANCE - 1), 'the last test is over before the dance');
   const g = strikeAPose.create(1);
   while (g.t < ROUND - DANCE - 0.1) g.step(1 / 60, W, H);
