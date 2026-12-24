@@ -175,7 +175,7 @@ class StrikeAPose {
   _surprise(s){
     if (s.kind === 'goldrush'){ this.moment.say('Golden tests!'); sfx.goldenAppears?.(); }
     else if (s.kind === 'lastbit'){ this.moment.say('Last bit!'); }
-    else if (s.kind === 'dance'){ this.moment.say('Dance with your toys!'); sfx.tada?.(); }
+    else if (s.kind === 'dance'){ this.moment.say('Dance with your toys!'); sfx.fanfare(); }
   }
 
   /* ------------------------------------------------------------------------------------------------ drawing */
