@@ -199,7 +199,7 @@ class PipsWayHome {
       else if (this.inside[i] === 'snowmen') for (const d of [-1, 1]) S.puppet(c, { who: 'snowman', x: x + d * 70, s: 170, rise, hat: d < 0 ? 'thing.teal' : 'thing.orange', tilt: d * 0.12 * Math.sin(k * 5) * Math.max(0, 1 - k / SURPRISE) }, S.FEET);
       else { /* Pip pops out, and runs to Mum for a hug */
         const go = clamp((k - 1.4) / 2.2, 0, 1), px = u + (0.31 - u) * go, run = go > 0 && go < 1;
-        S.puppet(c, { who: 'pip', x: px * SW, s: 200, rise, pose: 'flap', face: 'happy', dir: -1, y: Math.abs(Math.sin(t * (run ? 9 : 5))) * 16 }, S.FEET + 14);
+        S.puppet(c, { who: 'pip', x: px * SW, s: 270, rise, pose: 'flap', face: 'happy', dir: -1, y: Math.abs(Math.sin(t * (run ? 9 : 5))) * 16 }, S.FEET + 14);
       }
     });
   }
