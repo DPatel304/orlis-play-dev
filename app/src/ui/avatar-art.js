@@ -12,7 +12,7 @@
      figure(c, lm, W, H, look, t, opts)     the character drawn over a player's tracked body (arms where theirs are, head tilting with theirs)
      surprise(rand)                         a random look
    `look` may be any look that was ever stored (look.js carries old ones over) or null (Cubo). */
-import { color, alpha } from '../games/assets/palette.js';
+import { color, alpha, tone } from '../games/assets/palette.js';
 import { PARTS, CUBO, normalizeLook, surprise as randomLook } from './look.js';
 import { POSES, FRAMES, frameAt } from '../games/figure.js';
 import { wornOf, hatRoom, drawBackLayer, drawTorsoFront, drawHeadFront } from './accessories.js';
@@ -63,7 +63,7 @@ function softShade(x, shape, x0, y0, w, h, k = 1, shine = true){
   if (!g || typeof g.addColorStop !== 'function') return;   /* (a test's stand-in canvas) */
   x.save(); shape(); x.clip();
   g.addColorStop(0, alpha('earth.snow', 0.30 * k)); g.addColorStop(0.45, alpha('earth.snow', 0)); g.addColorStop(0.6, alpha('shade.shadow', 0)); g.addColorStop(1, alpha('shade.shadow', 0.28 * k));
-  x.fillStyle = g; x.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+  x.fillStyle = g; x.fillRect(x0 - h - 2, y0 - h - 2, w + h * 2 + 4, h * 3 + 4);      /* (a bent limb goes outside its box) */
   if (shine){ x.fillStyle = alpha('earth.snow', 0.38 * k); x.beginPath(); x.ellipse(x0 + w * 0.26, y0 + h * 0.2, w * 0.16, h * 0.08, -0.35, 0, Math.PI * 2); x.fill(); }
   x.restore();
 }
@@ -158,7 +158,7 @@ const toneT = (a, which) => color(a.t2n, which);
 /* ---------- the body parts, in the character's own proportions ---------- */
 /* the Chibi body (the owner's choice, decision 0042): the cube head is about 1.25 times the body's width, a short boxy torso with no neck, and
    straight block arms and legs (see the limbs below). All numbers are fractions of the head's size S; tot is the whole height. */
-const BODY = { tot: 0.875, bw: 0.37, bh: 0.28, r: 0.075, legLen: 0.19, legW: 0.17, legGap: 0.03, armLen: 0.255, armW: 0.11, armGap: 0.025, hand: 0.07, foot: 0.05, blockR: 0.03 };
+export const BODY = { tot: 0.875, bw: 0.37, bh: 0.28, r: 0.075, legLen: 0.19, legW: 0.17, legGap: 0.03, armLen: 0.255, armW: 0.11, armGap: 0.025, elbow: 0.0675, hand: 0.07, foot: 0.05, blockR: 0.03 };
 const SIZE = (S) => ({ hw: S * 0.46, hh: S * 0.42, bw: S * BODY.bw, bh: S * BODY.bh });
 
 /* the torso: origin at the middle of its top edge, bw wide, bh tall (it stretches to a player's real body in figure) */
@@ -191,32 +191,25 @@ function drawCape(x, a, S, bw, bh){
    bends at its elbow or knee and is drawn as two blocks sharing one outline. Angles are in degrees: 0 is straight
    down, plus is towards the right of the picture (so for the left arm, plus is inwards, over the body). */
 const DEG = Math.PI / 180;
-/* one block: its top (y0) and bottom (y1) along its own length from the joint (px, py), rotated by th; w wide; `end` paints the hand or foot.
-   pass: 'ink' draws only its outline, 'fill' only its colours, both by default - so a bent limb's two blocks share one outline and read as
-   one smooth piece (owner, 2026-11-25: no seam lines across the arms and legs) */
-function block(x, S, px, py, th, y0, y1, w, fill, end, pass = 'both'){
-  const r = Math.min(S * BODY.blockR, (y1 - y0) / 2, w / 2);
-  x.save(); x.translate(px, py); x.rotate(-th * DEG);
-  if (pass !== 'fill'){ x.strokeStyle = INK(); x.lineWidth = S * 0.016 * (pass === 'ink' ? 2 : 1); x.lineJoin = 'round'; rr(x, -w / 2, y0, w, y1 - y0, r); x.stroke(); }
-  if (pass !== 'ink'){
-    rr(x, -w / 2, y0, w, y1 - y0, r); x.fillStyle = fill; x.fill();
-    if (end){ x.save(); rr(x, -w / 2, y0, w, y1 - y0, r); x.clip(); x.fillStyle = end.col; x.fillRect(-w / 2 - 1, y1 - end.len, w + 2, end.len + 1); x.restore(); }
-    softShade(x, () => rr(x, -w / 2, y0, w, y1 - y0, r), -w / 2, y0, w, y1 - y0, 0.7);
-  }
-  if (pass === 'both'){ x.strokeStyle = INK(); x.lineWidth = S * 0.016; x.lineJoin = 'round'; rr(x, -w / 2, y0, w, y1 - y0, r); x.stroke(); }
+/* a limb: one block from its joint at the body (px, py), `top` reaching up behind the body, `reach` its length from the joint, w wide. When the two angles differ it bends
+   at `elbow` (that far from the joint), round on the outside, still one shape with one outline and one light, so there is no line where it bends. `end` paints the
+   hand or foot: { col, len }. */
+export function limb(x, S, px, py, a1, a2, reach, elbow, top, w, fill, end){
+  const bent = Math.abs(a1 - a2) >= 0.5, r = Math.min(S * BODY.blockR, w / 2), h = w / 2, fore = reach - elbow;
+  const turned = (fn) => { x.save(); if (bent){ x.translate(0, elbow); x.rotate((a1 - a2) * DEG); } fn(bent ? fore : reach); x.restore(); };
+  const shape = () => {
+    if (!bent) return rr(x, -h, -top, w, reach + top, Math.min(r, (reach + top) / 2));
+    x.beginPath(); x.roundRect(-h, -top, w, elbow + top, [r, r, 0, 0]);
+    x.moveTo(h, elbow); x.arc(0, elbow, h, 0, Math.PI * 2);
+    turned((y) => x.roundRect(-h, 0, w, y, [0, 0, Math.min(r, y), Math.min(r, y)]));
+  };
+  x.save(); x.translate(px, py); x.rotate(-a1 * DEG); x.strokeStyle = INK(); x.lineJoin = 'round';
+  if (bent){ x.lineWidth = S * 0.032; shape(); x.stroke(); }      /* (under the colour, so only its outer half shows) */
+  shape(); x.fillStyle = fill; x.fill();
+  if (end){ x.save(); x.clip(); turned((y) => { x.fillStyle = end.col; x.fillRect(-h - 1, y - end.len, w + 2, end.len + 1); }); x.restore(); }
+  softShade(x, shape, -h, -top, w, reach + top, 0.7);
+  if (!bent){ x.lineWidth = S * 0.016; shape(); x.stroke(); }
   x.restore();
-}
-/* a limb of two blocks: it is one straight block when both angles are the same, and bends at the elbow or knee when they are not (both
-   outlines first, then both fills, so there is no line where they meet).
-   (px, py) is its joint at the body, `reach` its length from there, `elbow` the bend's distance from the joint, `top` how far the first block
-   reaches up behind the body. */
-function limb(x, S, px, py, a1, a2, reach, elbow, top, w, fill, end){
-  const ex = px + Math.sin(a1 * DEG) * elbow, ey = py + Math.cos(a1 * DEG) * elbow;
-  if (Math.abs(a1 - a2) < 0.5) return block(x, S, px, py, a1, -top, reach, w, fill, end);
-  for (const pass of ['ink', 'fill']){
-    block(x, S, px, py, a1, -top, elbow + S * 0.02, w, fill, null, pass);
-    block(x, S, ex, ey, a2, -S * 0.03, reach - elbow, w, fill, end, pass);
-  }
 }
 /* a bold motion arrow (the ink colour, rounded; the paper edge goes round it with the rest): from (px, py) along th, len long */
 function motionArrow(x, S, px, py, th, len){
@@ -260,7 +253,7 @@ function drawLeg(x, a, S, hx, hy, a1, a2, s = 1){
 }
 /* an arm, hanging from the shoulder joint (sx, sy) (the middle of its top square); the left one is in shade */
 function drawArm(x, a, S, sx, sy, a1, a2, left, fs = 1, back = false){
-  const w = S * BODY.armW, hand = S * BODY.hand, elbow = (S * BODY.armLen - hand) / 2 + S * 0.03 - w / 2, full = S * BODY.armLen - w / 2, reach = fs === 1 ? full : elbow + (full - elbow) * fs;
+  const w = S * BODY.armW, hand = S * BODY.hand, elbow = S * BODY.elbow, full = S * BODY.armLen - w / 2, reach = fs === 1 ? full : elbow + (full - elbow) * fs;
   const sleeve = a.fit === 'hoodie' ? a.c2 : a.c, col = left ? (a.fit === 'hoodie' ? toneRaw(a, 'shade') : a.shade) : sleeve;
   /* seen from behind (owner, 2026-11-30: "weird that I can see his hands from behind"): the hands are in front of the body, so no pale hand at the arm's end - it ends in its own colour */
   limb(x, S, sx, sy, a1, a2, reach, elbow, w / 2, w, col, back ? null : { col: a.light, len: hand });
@@ -666,6 +659,26 @@ export function portrait(c, x, y, s, look, t = 0, { tile = true, bare = false, f
     const F = tile ? s / 2 : s / 2.4, q = F * 1.411;       /* F: half the frame; q: the head's size here (hat and head fill 0.92 of the frame) */
     head(c, x, y + q * 0.287, q * 0.4, look, t, { bare, face });
   } else head(c, x, y, s * 0.4, look, t, { bare, face });
+  c.restore();
+}
+
+/* ---------- the character from joints ----------
+   The same character on joints a game has worked out itself (cube-kid.js kidBody).
+   j: { S, lean, shoulderL, elbowL, wristL, hipL, kneeL, ankleL, ... } in pixels; col: any colour; bare: no paper edge or shadow (a shape to cut out or fill). */
+export function jointed(c, j, col, { bare = false, t = 0 } = {}){
+  const S = j.S, { hh, bw, bh } = SIZE(S), a = { ...resolve(null), c: col, shade: tone(col, 'shade'), light: tone(col, 'light') };
+  const part = (cc, p, q, r, over, top, w, fill, end) => {
+    const d1 = Math.hypot(q.x - p.x, q.y - p.y), d2 = Math.hypot(r.x - q.x, r.y - q.y);
+    limb(cc, S, p.x - ox, p.y - oy, Math.atan2(q.x - p.x, q.y - p.y) / DEG, Math.atan2(r.x - q.x, r.y - q.y) / DEG, d1 + d2 + over, d1, top, w, fill, end);
+  };
+  const ox = (j.hipL.x + j.hipR.x) / 2, oy = (j.hipL.y + j.hipR.y) / 2;
+  c.save(); c.translate(ox, oy);
+  paper(c, [-S * 0.64, -S * 0.78, S * 1.28, S * 1.03], S, (cc) => {
+    for (const s of ['L', 'R']) part(cc, j['hip' + s], j['knee' + s], j['ankle' + s], 0, S * 0.03, S * BODY.legW, a.shade, { col: INK(), len: S * BODY.foot });
+    for (const s of ['L', 'R']) part(cc, j['shoulder' + s], j['elbow' + s], j['wrist' + s], S * BODY.hand / 2, S * BODY.armW / 2, S * BODY.armW, s === 'L' ? a.shade : a.c, { col: a.light, len: S * BODY.hand });
+    cc.rotate(j.lean); cc.translate(0, -bh); drawTorso(cc, a, S, bw, bh);
+    cc.translate(0, S * 0.015 - hh); drawHead(cc, a, S, false, t);
+  }, bare, false);
   c.restore();
 }
 
