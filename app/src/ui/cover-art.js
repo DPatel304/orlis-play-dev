@@ -3,6 +3,8 @@
    app never loads it to start: tools/cover-pictures.mjs draws every recipe once into art/covers/ (run it after changing one), and Home shows those
    pictures. It is loaded only to draw a cover live (the Art picker showing other versions) or for the pop-out. */
 import { makeCover } from './covers.js';
+import { still } from './trailer.js';
+import { byId, loadGame } from '../games/index.js';
 import { assets } from '../games/assets/index.js';
 import { color, alpha } from '../games/assets/palette.js';
 import { poster } from './posters.js';
@@ -76,6 +78,9 @@ export function pterry(c, x, y, span, H, rot = 0){
    Any shape: the hero is 16:9, the Discover banner and the old tiles 16:10, and Home's and All games' tiles are square (0100). Each is drawn from H (and W) so the composition holds in a square.
    `o.vacant` (0100): the cover without the piece that steps out of it on a lit tile (the game's `popout` recipe, below): Rocket Race without its big rocket, Sky Painter without its hot-air balloon,
    Keep It Up without its big ball (its shadow stays), Pterry Flight without Pterry. */
+const BOARD = byId('cubo-board');
+/* wait for this before drawing a cover: the board's code comes with its game */
+export const ready = loadGame(BOARD);
 export const ART = {
   'pop-party': (c, W, H) => {
     poster({ id: 'pop-party' })(c, W, H, 1.2);
@@ -89,6 +94,7 @@ export const ART = {
     c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = H * 0.008; c.lineCap = 'round';
     for (let i = 0; i < 10; i++){ const a = i / 10 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * H * 0.05, y + Math.sin(a) * H * 0.05); c.lineTo(x + Math.cos(a) * H * 0.1, y + Math.sin(a) * H * 0.1); c.stroke(); }
   },
+  'cubo-board': (c, W, H) => c.drawImage(makeCover(BOARD, { still: still(BOARD), w: W, h: H }).art, 0, 0),      /* (a picture of the board itself) */
   'last-known-position': (c, W, H) => poster({ id: 'last-known-position' })(c, W, H, 2),
   'sky-painter': (c, W, H, o = {}) => {
     background(c, W, H, 'whale');

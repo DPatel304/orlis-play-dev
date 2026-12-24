@@ -22,7 +22,7 @@ import { voice } from '../audio/voice.js';
 import { sfx, music, ambience, isQuiet } from '../audio/sound.js';
 import { handsMode } from './handsmode.js';
 import { pictureFiles, picturesNow, slotsNamed } from './art-slots.js';
-import { modelArrays, modelFamilies } from './model-slots.js';
+import { modelFamilies } from './model-files.js';
 
 /* Orlis's own fonts (style.css), handed to every sealed game so its lettering is in the same type as built in (a worker has no page and no
    style sheet; the frame's policy lets it load nothing, so the bytes are given). Fetched once, the first time a game starts. */
@@ -40,7 +40,7 @@ const fontFiles = () => (fontsGot ||= (typeof document === 'undefined' || typeof
 /* A 3D game's models go in before its round (it builds its scene as it starts); a 2D game names none, and its round starts in the same moment
    as before. The fonts never hold a round up: they go in as soon as they are here (fetched once, the first time a game starts). */
 const giftsNow = (code) => !modelFamilies(code).length ? [null] : (Round.gifts.get(code) || null);
-const roundGifts = (code) => (modelArrays(code).catch(() => null)).then(m => { const g = [m]; Round.gifts.set(code, g); return g; });
+const roundGifts = (code) => import('./model-slots.js').then(m => m.modelArrays(code)).catch(() => null).then(m => { const g = [m]; Round.gifts.set(code, g); return g; });
 
 const POLICY = "default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:";
 const BANKS = { sfx, music, ambience };

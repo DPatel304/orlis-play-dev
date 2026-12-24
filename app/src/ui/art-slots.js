@@ -33,7 +33,7 @@ if (hasDom){
     mode = q === 'ai' || q === 'code' ? q : (window.localStorage?.getItem('orlis.art') === 'code' ? 'code' : 'ai');
     picks = JSON.parse(window.localStorage?.getItem('orlis.artpick') || '{}') || {};
   } catch { mode = 'ai'; picks = {}; }
-  window.__setArt = (m) => { mode = m === 'ai' ? 'ai' : 'code'; if (mode === 'ai') load(); return mode; };
+  window.__setArt = (m) => { mode = m === 'ai' ? 'ai' : 'code'; if (mode === 'ai') loadArt(); return mode; };
 }
 
 /* ONE PICTURE, SEVERAL SEASONS (the owner, 2026-12-12: "combine the trees so it's the same asset"): a slot here has no file of its own; it is
@@ -67,24 +67,27 @@ export const artIsDefault = () => mode === 'ai' && Object.keys(picks).every(s =>
 if (hasDom){ const all = (window.__setPicks ||= []); all.push(setPick); window.__setPick = (slot, name) => all.forEach(f => f(slot, name)); }
 
 const pics = {};
-let loading = false;
 /* A downloaded game, in its sealed frame (ui/sandbox.js), has no files to load: the app hands it the pictures' bytes (givePictureFiles) and
    each is opened the first time the game asks for it (lazy), so a game holds only the pictures it draws. */
 let lazy = false;
-const opening = new Map();      /* name -> the promise of it opened */
+const opening = new Map();      /* name -> the promise of it opened (or loaded) */
 const asCanvas = (im) => { const cv = newCanvas(im.width, im.height); if (!cv) return im; cv.getContext('2d').drawImage(im, 0, 0); if (im.close) im.close(); return cv; };
 function loadOne(name){
-  if (name[0] === '='){ const d = DERIVED[name.slice(1)], f = d && chosen(d.from); if (f) loadOne(f); return derive(); }
+  if (name[0] === '='){ const d = DERIVED[name.slice(1)], f = d && chosen(d.from); if (f) opening.set(name, loadOne(f)); derive(); return opening.get(name); }
   if (pics[name] || !FILES[name]) return;
+  if (opening.has(name)) return opening.get(name);
   if (lazy){
-    if (opening.has(name) || typeof createImageBitmap !== 'function') return;
+    if (typeof createImageBitmap !== 'function') return;
     /* (kept as a canvas, not the decoded bitmap itself: a 3D game turns pictures into textures, and WebGL does not flip a bitmap the way
        it flips a canvas or a page picture, so a bitmap texture would come out upside down) */
     opening.set(name, createImageBitmap(FILES[name]).then((im) => { pics[name] = asCanvas(im); derive(); }, () => {}));
     return;
   }
   if (!hasDom) return;
-  const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; derive(); }; im.src = FILES[name];
+  opening.set(name, new Promise((ok) => {
+    const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; derive(); ok(); }; im.onerror = ok; im.src = FILES[name];
+  }));
+  return opening.get(name);
 }
 /* The app's side: every slot's picture as it is drawn on this screen (the owner's picks kept), as bytes to hand a sealed game. Fetched once
    and kept; {} when the code art is on or there is nothing to fetch. */
@@ -141,11 +144,14 @@ function derive(){
     try { pics[key] = d.make(im); madeFrom[key] = f; } catch { /* (no canvas: the code art) */ }
   }
 }
-function load(){
-  if (loading || !hasDom) return; loading = true;
-  for (const slot of new Set([...Object.keys(SLOTS), ...Object.keys(DERIVED)])){ const f = chosen(slot); if (f) loadOne(f); }
+/* Load these slots' pictures (every slot's, with no list); a promise of them all. The app's page (index.html, data-art="later") starts with
+   only the sun, which every scene draws, and its season's (home-season.js), and loads the rest when a game opens (main.js toGame); any other
+   page (the tools) loads them all at once. */
+export function loadArt(slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)]){
+  if (mode !== 'ai' || !hasDom) return Promise.resolve();
+  return Promise.all(slots.map((slot) => { const f = chosen(slot); return f && loadOne(f); }));
 }
-if (mode === 'ai') load();
+loadArt(hasDom && document.documentElement?.dataset?.art === 'later' ? ['sun'] : undefined);
 
 /* is the pilot art on, and (when id is given) is that picture ready to draw? */
 export const aiOn = (id) => mode === 'ai' && (!id || !!pics[chosen(id)] || (lazy && opens(id)));

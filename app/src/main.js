@@ -58,6 +58,7 @@ import { songPicker } from './ui/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId, GAMES, loadGame } from './games/index.js';
+import { loadArt } from './ui/art-slots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './ui/crew.js';
 import { lineUp, whoRow, namePop } from './ui/lineup.js';
@@ -337,7 +338,8 @@ function toGame(g){
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
   if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
   playedLately(g.id);
-  const loaded = Promise.all([loadGame(g), playAgain ? null : import('./ui/preview.js').then(m => { previewOf = m.preview; }, () => {})]);      /* (its code arrives while the tile grows: only the catalogue is loaded at start) */
+  /* (its code and the painted pictures arrive while the tile grows: only the catalogue and Home's own pictures are loaded at start) */
+  const loaded = Promise.all([loadGame(g), loadArt(), playAgain ? null : import('./ui/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
   ambience.stop();
   players = pose.cap;
   /* The order (decision 0089): the window grows from the tile and lands on the sting; it is painted (launch.landed() says so, two frames after it landed); ONLY THEN does the camera and body

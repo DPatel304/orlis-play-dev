@@ -15,10 +15,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { color } from '../games/assets/palette.js';
+import { MODEL_FILES, family, modelFamilies } from './model-files.js';
 
-let FOUND = {};
-try { FOUND = import.meta.glob('../art/models/*.glb', { eager: true, query: '?url', import: 'default' }); } catch { FOUND = {}; }   /* (Node: no glob, no models) */
-export const MODEL_FILES = Object.fromEntries(Object.entries(FOUND).map(([path, url]) => [path.split('/').pop().replace(/\.glb$/, ''), url]));
+export { MODEL_FILES, modelFamilies };
 
 const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined';
 let on = true;
@@ -90,7 +89,6 @@ export function loadModels(slots = Object.keys(MODEL_FILES)){ for (const s of sl
 if (hasDom) window.__modelsReady = () => !on || Object.keys(asked).every(k => geos[k] || failed[k]);
 
 /* the slot's geometry, or null (use the code model) while it loads, or with models off. Shared: a scene that keeps it should clone it, so its dispose() frees its own copy */
-const family = (slot) => slot.split('-')[0] + '-';
 export const model = (slot) => { if (!on) return null; if (!geos[slot] && !asked[slot]) loadModels(Object.keys(MODEL_FILES).filter(k => k.startsWith(family(slot)))); return geos[slot] || null; };
 export const modelsOn = () => on;
 
@@ -99,7 +97,6 @@ export const modelsOn = () => on;
    will ask for as plain geometry: the families its code names ('pterry-', 'spring-'...), loaded here as built-in games load them, then each
    slot's position, normal and colour arrays. The game's model(slot) answers from those, the same geometry the built-in game gets. */
 const MODEL_WAIT = 8000;
-export const modelFamilies = (code) => [...new Set(Object.keys(MODEL_FILES).map(family))].filter(f => String(code || '').includes(`'${f}`) || String(code || '').includes(`"${f}`) || String(code || '').includes('`' + f));
 /* the models a game's code names, as arrays (null: none, models off, or no page); waits for them to load, at most MODEL_WAIT ms */
 export async function modelArrays(code){
   if (!hasDom || !on) return null;
