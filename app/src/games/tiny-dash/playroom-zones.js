@@ -11,8 +11,8 @@
    screen), then shrinks away as the runners grab party balloons and float up (the balloon float: one tall picture slides down, the floor's room, the bookshelf's giant face of books and toys, the shelf-top's
    room); they land on the plank, which ends in a blanket that slides down to the floor of the final dash.
 
-   COLOUR PLANS (the palette's `zone` group; docs/tiny-dash.md): floor world sage-teal rug, cream, warm wood, dusty blue, peach (accent deep cocoa); block city slate blue, lilac, wood (accent maroon); under the bed
-   blue-violet (accent ivory); the books sage, dusty blue, sand, rose (accent deep indigo); the train the warm room, panning.
+   COLOUR PLANS (the palette's `zone` group; docs/tiny-dash.md): floor world sage-teal rug, cream, warm wood, dusty blue, peach (obstacles in a mix of toy colours, 0235); block city slate blue, lilac, wood (accent maroon); under the bed
+   blue-violet (accent ivory); the books sage, dusty blue, sand, rose (the gaps deep blue); the train the warm room, panning.
 
    Cost: every room is an opaque baked picture copied 1:1 (in two pieces, wall and floor, so a wipe is a plain copy of part); toys are sprites; only the moving things are drawn live (stripes, track, slats, stairs, plank, blanket). */
 import { Playroom as A } from '../../../kit/index.js';
@@ -202,8 +202,7 @@ function scenery(st, c2, P, list, z, { alpha = 1, lat = null, pass = false, t = 
     if (rel > 62 || S > maxS) break;
     if (rel < -3) continue;
     const a = alpha * (1 - smooth(rel, 52, 60)); if (a < 0.02) continue;
-    /* (the scenery sits back: its calm version, 0161; the track, obstacles and runners stay as they are) */
-    const opt = { ...(o || {}), alpha: a, calm: true };
+    const opt = { ...(o || {}), alpha: a };
     const Zd = pass ? A.passZ(rel) : rel, Xd = lat ? X + lat(rel) : X;
     const fx = t == null ? null : fxFor(name, t, rel);
     if (fx && !done[fx]){ done[fx] = 1; st.push(rel, () => drawFx(c2, P, fx, name, Xd, Zd, opt, t, rel)); }
@@ -534,9 +533,9 @@ function plank(c2, P, z){
   for (const gp of GAPS){
     const rel = gp - z; if (rel < -3 - SHELF.gapLen || rel > ZF) continue;
     const z0 = rel - SHELF.gapLen / 2, z1 = rel + SHELF.gapLen / 2;
-    c2.fillStyle = c('zone.accentShelf', 'shade'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, z0, z1)); c2.fill();
+    c2.fillStyle = c('zone.bedFrame'); c2.beginPath(); addPoly(c2, floorQuad(P, -hw, hw, z0, z1)); c2.fill();
     const kf = P.k(Math.max(-3, z1)), xa = sxP(P, -hw, kf), xb = sxP(P, hw, kf), ya = syP(P, 0, kf), yb = syP(P, -2.4, kf);
-    c2.fillStyle = c('zone.accentShelf'); c2.fillRect(xa, ya, xb - xa, yb - ya);
+    c2.fillStyle = c('zone.bedSlat'); c2.fillRect(xa, ya, xb - xa, yb - ya);
     c2.fillStyle = c('zone.cream'); c2.fillRect(xa, ya, xb - xa, Math.max(1, (yb - ya) * 0.07));
   }
 }
@@ -562,7 +561,7 @@ function blanket(c2, P, z, f, g2, W, H){
 export function drawMobile(c2, P, rel, t, alpha = 1){
   if (rel < -2.6 || rel > 70) return;
   const Zp = A.passZ(rel), k = P.k(Zp); if (!(k > 0)) return;
-  c2.globalAlpha = alpha; c2.strokeStyle = c('zone.accentShelf'); c2.lineWidth = Math.max(1.5, P.rp * k * 0.035); c2.lineCap = 'round'; c2.beginPath();
+  c2.globalAlpha = alpha; c2.strokeStyle = c('zone.rugRoof'); c2.lineWidth = Math.max(1.5, P.rp * k * 0.035); c2.lineCap = 'round'; c2.beginPath();
   const xs = [-4.8, -3.2, -1.6, 0, 1.6, 3.2, 4.8];
   xs.forEach((X, i) => { const sw = Math.sin(t * 1.7 + i * 0.9) * 0.28, y = 0.95 + 0.25 * ((i * 5) % 3), x = sxP(P, X + sw, k); c2.moveTo(sxP(P, X, k), syP(P, 9, k)); c2.lineTo(x, syP(P, y + 0.6, k)); });
   c2.stroke(); c2.globalAlpha = 1;

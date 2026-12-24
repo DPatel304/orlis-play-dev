@@ -86,8 +86,10 @@ export const BOINKABLE = ['ball', 'ring', 'barrel', 'duck', 'bumper', 'croc', 'h
 const isBoink = (k) => BOINKABLE.includes(k);
 /* how far back we look from: everything on the river is this much smaller and passes this much slower, so more river shows ahead of the raft (the owner, 2026-12-21: "zoom out so we see more up ahead") */
 const ZOOM = 0.7;
+/* ... but what the game is about stays big beside the raft (the owner, 2026-12-24, 0234) */
+const BIG = { gem: 2, coin: 2, ball: 1.7, ring: 1.7, barrel: 1.7, duck: 1.7, bumper: 1.7, rock: 1.6, bigRock: 1.6, hippo: 1.35, croc: 1.3 };
 /* how big each is (a share of the screen's height) */
-const R = Object.fromEntries(Object.entries({ gem: 0.026, coin: 0.026, ball: 0.045, ring: 0.05, barrel: 0.046, duck: 0.058, bumper: 0.047, hippo: 0.1, rock: 0.045, bigRock: 0.056, log: 0.05, gate: 0.03, croc: 0.06 }).map(([k, r]) => [k, r * ZOOM]));
+const R = Object.fromEntries(Object.entries({ gem: 0.026, coin: 0.026, ball: 0.045, ring: 0.05, barrel: 0.046, duck: 0.058, bumper: 0.047, hippo: 0.1, rock: 0.045, bigRock: 0.056, log: 0.05, gate: 0.03, croc: 0.06 }).map(([k, r]) => [k, r * ZOOM * (BIG[k] || 1)]));
 /* the way down the river (drawing only: how far, no numbers): a slim river line up the right edge, the finish flag at its top, one raft marker */
 export const TRACK = { x: 0.955, y0: 0.22, y1: 0.84, w: 0.016, r: 0.09 };
 
@@ -96,10 +98,10 @@ const TAU = Math.PI * 2;
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
-export const SIZE = 0.46 * ZOOM, RAFT_Y = 0.78, X_MIN = 0.2, X_MAX = 0.8, STOP_Y = 0.39;
+export const SIZE = 0.46 * ZOOM, RAFT_Y = 0.78, X_MIN = 0.22, X_MAX = 0.78, STOP_Y = 0.39;
 /* the river's speed (screens of height a second): the current's V0 plus V1 at the team's full push, times the rapids' extra: it is ALL rapids, a little gentler for the first seconds;
-   ahead: things come into view this many seconds before their time in the course, for the longer way down to the raft */
-export const SPEED = { v0: 0.21 * ZOOM, v1: 0.15 * ZOOM, rapids: 0.28, spawnY: -0.14, ahead: 1.2 };
+   a third faster since 2026-12-24 (0234); ahead: things come into view this many seconds before their time in the course, for the way down to the raft */
+export const SPEED = { v0: 0.28 * ZOOM, v1: 0.2 * ZOOM, rapids: 0.28, spawnY: -0.14, ahead: 0.4 };
 /* how rough the water is at a time, 0..1 (the rapids' fast current, the bobbing and the white water): gentler to start, a smoother tongue between the chute and the boulders and after the
    crocodile, never calm */
 export const rapidsAt = (t) => t < 20 ? 0.6 + 0.3 * ease(t / 20) : t < 37.5 ? 1 : t < 41 ? 0.75 : t < STAGES[3] ? 1 : t < STAGES[4] ? 0.82 : 1;
@@ -443,7 +445,7 @@ class WhiteWater {
       o.y += dy;
       if (o.kind === 'lip'){ this.lipY = o.y; if (o.y >= RAFT_Y - 0.02 && !this.lipPassed){ this.lipPassed = true; this.fall = { t: 0, hit: false }; sfx.whoosh?.(); sfx.hooray?.(); } continue; }
       /* a thing that was boinked (or popped out of the crocodile) slides off and slows down */
-      if (o.bvx || o.bvy){ o.x += o.bvx * dt; o.y += o.bvy * dt; const dr = Math.exp(-dt * 1.7); o.bvx *= dr; o.bvy *= dr; if (Math.abs(o.bvx) < 0.003 && Math.abs(o.bvy) < 0.003) o.bvx = o.bvy = 0; }
+      if (o.bvx || o.bvy){ o.x = clamp(o.x + o.bvx * dt, X_MIN - 0.03, X_MAX + 0.03); o.y += o.bvy * dt; const dr = Math.exp(-dt * 1.7); o.bvx *= dr; o.bvy *= dr; if (Math.abs(o.bvx) < 0.003 && Math.abs(o.bvy) < 0.003) o.bvx = o.bvy = 0; }
       if (o.spin) o.rot = (o.rot || 0) + o.spin * dt, o.spin *= Math.exp(-dt * 1.2);
       if (o.jel > 0) o.jel = Math.max(0, o.jel - dt / 0.9);
       if (o.laugh > 0 && o.kind === 'hippo') o.laugh = Math.max(0, o.laugh - dt / 1.6);
@@ -472,7 +474,7 @@ class WhiteWater {
     if (c.kind === 'rock'){ if (c.big) o.r = R.bigRock; o.y = SPEED.spawnY - 0.04; o.tint = c.big ? 1 : 0; }
     else if (c.kind === 'log'){ o.len = c.len; o.thick = R.log; o.ang = (c.x - 0.5) * 0.3; o.y = SPEED.spawnY - 0.04; }
     else if (c.kind === 'gate')o.y = SPEED.spawnY - 0.03;
-    else if (c.kind === 'croc'){ o.len = 0.3 * ZOOM; o.dir = c.dir || 1; o.drift = 0.02 * o.dir; o.y = SPEED.spawnY - 0.1; o.yawn = 0; o.yawned = false; o.laugh = 0; }
+    else if (c.kind === 'croc'){ o.len = 0.3 * ZOOM * BIG.croc; o.dir = c.dir || 1; o.drift = 0.02 * o.dir; o.y = SPEED.spawnY - 0.1; o.yawn = 0; o.yawned = false; o.laugh = 0; }
     else if (isBoink(c.kind)){ o.rot = (c.x * 7) % TAU; o.y = SPEED.spawnY - 0.03; }
     this.items.push(o);
   }
@@ -568,7 +570,7 @@ class WhiteWater {
   /* ---------- drawing ---------- */
   draw(c, W, H){
     const t = this.t;
-    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 1, dusk: 0, lanes: [], zoom: ZOOM });   /* lily pads by the banks (the owner, 2026-12-12: "Banks plus lily pads, reeds") */
+    riverWorld(c, W, H, this.scroll, { t, rapids: this.rapids, pads: 1, dusk: 0, lanes: [], zoom: ZOOM, wild: true });   /* lily pads by the banks (the owner, 2026-12-12: "Banks plus lily pads, reeds") */
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     if (!this.reduced) rushLines(c, W, H, this.surge * (this.fall && this.fall.hit ? 0 : 1), t);
     this._creatures(c, W, H);
@@ -589,7 +591,7 @@ class WhiteWater {
     /* friendly fish jump by the banks in the white water */
     for (let m = 0; m < 2; m++){
       const k = ((t * 0.3 + m * 0.5) % 1);
-      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.145 : 0.855), H * (0.28 + 0.2 * m), H * 0.1 * ZOOM, k * 2, m % 2 ? 1 : -1, 'beach.crab');
+      if (k < 0.5) fishJump(c, W * (m % 2 ? 0.19 : 0.81), H * (0.28 + 0.2 * m), H * 0.1 * ZOOM, k * 2, m % 2 ? 1 : -1, 'beach.crab');
     }
   }
 

@@ -52,7 +52,7 @@ test('the route\'s distances: each world is at its zone base at the zone\'s star
   const st = ZONES[0];
   assert.equal(zoneDist(st, st.go - 0.01), 0, 'nothing moves before the dash starts');
   let prev = 0; for (let u = 0; u <= st.t1; u += 0.05){ const d = zoneDist(st, u); assert.ok(d >= prev - 1e-12, 'never goes back'); prev = d; }
-  assert.ok(speedOf(ZONES[1]) > 8 && speedOf(ZONES[1]) < 10, 'a good run is about 9 RH a second');
+  assert.ok(speedOf(ZONES[1]) > 10.5 && speedOf(ZONES[1]) < 12, 'a good run is about 11 RH a second (0234)');
   /* the set pieces are where the moments are */
   assert.ok(Math.abs(routeZ(BRIDGE.over) - BRIDGE.S) < 1e-6, 'the bridge is over the runners at its moment');
   const fin = ZONES.find(z => z.id === 'finish'), dash = ZONES.find(z => z.id === 'dash');
