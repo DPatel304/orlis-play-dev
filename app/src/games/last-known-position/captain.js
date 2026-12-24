@@ -233,7 +233,7 @@ export class Scene {
        the corner where her window is in play, out of the way of what's
        being shown. */
     const tl = this.corner === 'top-left', who = this.line.who, s = H * (tl ? 0.22 : 0.36);
-    const x = tl ? H * 0.03 : W * 0.06, y = tl ? H * 0.14 : H * 0.38;
+    const x = tl ? H * 0.03 : W * 0.06, y = tl ? H * 0.14 : H * 0.26;
     radio(c, x, y, s, s, this.t, this.talking, Math.max(0, 1 - this.t * 3), who, this.label);
     if (this.line.words){
       c.save();

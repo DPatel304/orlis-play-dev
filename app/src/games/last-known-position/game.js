@@ -211,7 +211,7 @@ export const DOOR_EDGE = 0.08;
 export const ROOM_STUB = 3.5;                   /* stage 1: seconds in a room's doorway */
 /* How tall the crew stand (screen heights), and how far off the doors are
    when the crew stop in front of them. */
-export const CREW_SIZE = 0.19, DOOR_STOP = 0.25;
+export const CREW_SIZE = 0.3, DOOR_STOP = 0.25;
 /* At the doors the run pauses and the view closes in: over ZOOM_IN
    seconds, ZOOM times closer, round a point just over the crew's heads -
    so the doors fill the screen. Once through, it eases back out over
@@ -1427,8 +1427,8 @@ class LastKnownPosition {
     /* A door chosen: all together, over to it and through. */
     /* Red light, green light: straight up their own lane - leaning only tilts them. */
     const want = this.trap ? this._home(i)
-      : this.seg.kind === 'cross' && this.seg.choice != null ? DOORS[this.seg.choice] + this._home(i) * 0.12
-      : this.seg.kind === 'cross' ? clamp(rn.lean + this._home(i) * 0.2, -1, 1)
+      : this.seg.kind === 'cross' && this.seg.choice != null ? DOORS[this.seg.choice] + this._home(i) * 0.25
+      : this.seg.kind === 'cross' ? clamp(rn.lean + this._home(i) * 0.55, -1, 1)
       : this.fight ? clamp(rn.lean + this._home(i) * FIGHT_APART, -1, 1)
       : this.zip && this.zip.holding(i) ? rn.x
       : this.ride && this.ride.on(i) ? this.ride.seat(i)
@@ -1512,7 +1512,7 @@ class LastKnownPosition {
     this.ouch(); sfx.thud();
     const p = P(rn.x, RUN, W, H);
     this.bits.push({ kind: 'num', x: p.x / W, y: (p.y - H * 0.42) / H, vy: -0.08, age: 0, life: 0.9, text: `-${dmg}` });
-    this._sparkle(p.x / W, (p.y - H * 0.2) / H, 10, 10);
+    this._sparkle(p.x / W, (p.y - H * 0.3) / H, 10, 10);
   }
 
   /* ---------- the crossroads ---------- */
@@ -1997,7 +1997,7 @@ class LastKnownPosition {
     const bub = !at && rn.bubble && (!this.zip || this.zip.bubbled(i));
     if (bub) p = { ...p, y: p.y - H * (0.1 + 0.015 * Math.sin(this.t * 2 + i)) - (this.zip ? this.zip.drop * H * 0.38 : 0) };
     drawCrew(c, p.x, p.y, h, this.t + i * 0.37, crew.lookOf(i),
-      { air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || (!at && !!this.ride && this.ride.on(i)) || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean + (rn.wobble || 0), hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (!at && this.ride && this.ride.sitting(i) ? 'sit' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
+      { side: !!this.wing, air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || (!at && !!this.ride && this.ride.on(i)) || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean + (rn.wobble || 0), hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (!at && this.ride && this.ride.sitting(i) ? 'sit' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
     /* The rescue bubble round them, and how many claps it's had. */
     if (bub){
       const cx = p.x, cy = p.y - h * 0.5, r = h * 0.66;

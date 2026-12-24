@@ -30,7 +30,7 @@
    along it, 0 is her and 1 its tip. Its angle is how far it's lifted. */
 import { pose, sfx, MarchWatch } from '../../../kit/index.js';
 import { drawCrystal, PAL } from './art.js';
-import { treeKind, glow, mix } from './world.js';
+import { treeKind, GIANT, glow, mix } from './world.js';
 import { ZUBU, snoreWord, SNORE, garden } from './zubu.js';
 import { banner, smooth } from './zip.js';
 
@@ -52,7 +52,7 @@ export const SLIP = 0.012;
 const EVERY = [1.5, 2.5], SLIDE = 0.11;
 const KINDS = ['gem', 'log', 'rock', 'gem', 'fruit', 'log', 'gem', 'rock', 'fruit'];
 /* The crew, one behind another along the path (along), and how tall. */
-const SPACE = 0.044, CREW_H = 0.16;
+const SPACE = 0.044, CREW_H = 0.22;
 
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -186,7 +186,7 @@ export class Wing {
     }
     return { x: cx, y: cy, z };
   }
-  _screen(cam, W, H, x, y){ return { x: W * 0.42 + (x - cam.x) * cam.z, y: H * 0.6 + (y - cam.y) * cam.z }; }
+  _screen(cam, W, H, x, y){ return { x: W * 0.51 + (x - cam.x) * cam.z, y: H * 0.6 + (y - cam.y) * cam.z }; }
   /* a point on the wing's top (or `up` above it): along it, and its angle */
   _surf(a, up = 0, angle = this.angle){
     const u = a * LW, v = -thick(a) - up, cs = Math.cos(angle), sn = Math.sin(angle);
@@ -340,7 +340,7 @@ export class Wing {
       /* (a gap along the path, where they are) */
       if (k % 3 === 2){ c.fillStyle = '#9d98a6'; c.beginPath(); c.ellipse(x, y - z * 0.02, z * 0.04, z * 0.028, 0, 0, TAU); c.fill(); c.fillStyle = ZUBU.moss[0]; c.beginPath(); c.ellipse(x - z * 0.005, y - z * 0.042, z * 0.028, z * 0.01, 0, 0, TAU); c.fill(); continue; }
       c.save(); c.translate(x, y); c.rotate(Math.sin(this.t * 3 + k) * 0.03 * (this.shake + this.lurch));
-      treeKind(c, 0, 0, z * 0.0003 * (0.8 + 0.5 * hash(k + 11)), ['pine', 'round', 'blossom', 'umbrella'][k % 4], L, 0.15, 200 + k);
+      treeKind(c, 0, 0, z * 0.0003 * GIANT * (0.8 + 0.5 * hash(k + 11)), ['pine', 'round', 'blossom', 'umbrella'][k % 4], L, 0.15, 200 + k);
       c.restore();
     }
     /* what's sliding down it */
