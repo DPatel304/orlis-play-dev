@@ -201,7 +201,7 @@ test('going into a game shows the window on the game at once (0230): one canvas,
   launch.release(true);
   assert.equal(launch.el, null);
   assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
-  assert.match(read('ui/home.js'), /launch\.begin\(\{ g, from: t\.el \}\)/, 'Home begins the standard way in');
+  assert.match(read('ui/home.js'), /launch\.begin\(\{ g, from: t\.el, cubo: /, 'Home begins the standard way in');
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {

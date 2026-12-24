@@ -128,7 +128,7 @@ test('landed() (0089 kept): the camera may start only after the window is in AND
 
 test('the order of a launch in main.js: launch.begin (from Home, All games or Create), then launch.landed(), then the camera (inside start()), then the round; the phones wait too', () => {
   const main = read('main.js');
-  for (const f of ['ui/home.js', 'ui/all-games.js']) assert.match(read(f), /launch\.begin\(\{ g, from: t\.el \}\)/, f + ' begins the standard way in');
+  for (const f of ['ui/home.js', 'ui/all-games.js']) assert.match(read(f), /launch\.begin\(\{ g, from: t\.el\b/, f + ' begins the standard way in');
   assert.match(read('ui/create-page.js'), /launch\.begin\(\{ g \}\)/, 'ui/create-page.js begins the standard way in');
   const toGame = main.slice(main.indexOf('function toGame(g){'), main.indexOf("/* Who's who, once a session"));
   const wakes = [...toGame.matchAll(/pose\.wake\(\)|go\('starting'/g)].map(m => m.index);
@@ -139,16 +139,17 @@ test('the order of a launch in main.js: launch.begin (from Home, All games or Cr
   assert.match(toGame, /loaded\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) lineUpThenPlay\(\); \}/, 'the round only starts once the game\'s code has come');
 });
 
-test('begin (0230): one canvas over whatever is on screen; the tile that was picked lifts off the page (once its picture is there) and is put back when the launch goes; nothing else on Home changes', () => {
+test('begin (0230): one canvas over whatever is on screen; the tile that was picked lifts off the page (once its picture is there), and Cubo (drawn in the same place), and both are put back when the launch goes; nothing else on Home changes', () => {
   const raf = manualFrames(), back = quiet();
   try {
-    const tile = document.createElement('button');
-    launch.begin({ g: { id: 'pop-party', name: 'Pop Party' }, from: tile });
+    const tile = document.createElement('button'), cubo = document.createElement('canvas'); cubo.getBoundingClientRect = () => ({ left: 10, top: 75, width: 367, height: 562 });
+    launch.begin({ g: { id: 'pop-party', name: 'Pop Party' }, from: tile, cubo: { el: cubo, t: 3 } });
+    assert.deepEqual(launch.art.cubo, { x: 193.5, base: 75 + 562 * 0.95, h: 367 * 0.86 }, 'Cubo stays where he stood');
     const el = launch.el;
     assert.ok(el && el.classList.contains('zoomveil') && el.querySelector('.zc-art'));
     assert.ok(!el.querySelector('.lscene, .lcard, .spinner'), 'no logo scene, no card, no spinner');
     assert.ok(!document.body.classList.contains('zoomed'), 'Home does not recede');
-    launch.from = tile; tile.style.visibility = 'hidden'; launch.release(true); assert.equal(tile.style.visibility, '', 'the tile is back on Home');
+    launch.lifted = [tile, cubo]; for (const e of launch.lifted) e.style.visibility = 'hidden'; launch.release(true); assert.equal(tile.style.visibility + cubo.style.visibility, '', 'both are back on Home');
     assert.ok(FADE.secs >= 0.6 && FADE.secs <= 0.9, 'quick, but to be seen');
   } finally { back(); raf.restore(); launch.release(true); }
 });

@@ -247,7 +247,7 @@ Date: YYYY-MM-DD
 | 0227 | Sky Painter has no move card in play and no "What is it?" bubble (amends 0109, 0215, 0093) | Accepted |
 | 0228 | Straight fades: no logo screen; a game loads under its own name, Play again and Home fade straight into the next screen (amends 0117, 0200) | Accepted; amended by 0230 (the way into a game) |
 | 0229 | No awards on the end screen (amends 0195 and 0202) | Accepted |
-| 0230 | A window on the game: the picked tile grows into a big window on Home's land, the game plays itself in it with pretend players, and it grows into the game (amends 0117, 0194, 0197, 0200, 0228) | Accepted |
+| 0230 | A window on the game: the picked tile grows into a big window on Home's land, the game plays itself in it with pretend players, and it grows into the game (amends 0117, 0194, 0197, 0200, 0228) | Accepted; amended by 0248 (Cubo's place, what the preview shows) |
 | 0231 | How updates fit together, and never backwards: what travels which way, and the newest copy always wins (amends 0187) | Accepted |
 | 0232 | A UI update reaches a TV that is already on: a quiet restart once Home has been idle for 10 minutes (amends 0231) | Accepted |
 | 0233 | In play, move cards are only for moves the loading screen has not shown; new moves later in a round keep theirs (amends 0109) | Accepted |
@@ -265,3 +265,4 @@ Date: YYYY-MM-DD
 | 0245 | Cubo's levels as built: five steps in one table, Extras inside Game, the present after a round, the grown-up switch in Settings (follows 0243) | Accepted |
 | 0246 | The week's Family challenge is back in Home's wide spot, in place of the week's stats and minutes (amends 0245, 0106) | Accepted |
 | 0247 | Pop Party has twice the balloons and giant animals; Toy Works has a mint belt, giant toys and a toy dance at the end; Glow Beats has bigger pads, giant mushrooms and a bigger planet (follows 0234, 0244) | Accepted |
+| 0248 | Cubo stays where he is from Home to the loading screen, and the preview shows how to play, each move as it is named (amends 0197, 0230) | Accepted |

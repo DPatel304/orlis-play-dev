@@ -5,7 +5,8 @@
    picture on the game's canvas and carries on from there: the game plays itself in the window, and the window grows into the game.
    Play again and the way out (Home, Back to Create): the screen as it was fades straight into the next one, built beneath it. The Orlis signature (the cubes' hops) is for power-on only (ui/boot.js).
 
-     launch.begin({ g, from, under, sting })  at once. g: the game. from: the picked tile's element (none: the window just comes up). under: a snapshot to come from when the screen is about
+     launch.begin({ g, from, cubo, under, sting })  at once. g: the game. from: the picked tile's element (none: the window just comes up). cubo: { el, t }, Home's own Cubo and his clock: he stays
+                          where he is (none: he comes up in that same place). under: a snapshot to come from when the screen is about
                           to be cleared; sting: play the launch sting
      launch.landed()      a promise: the window is in AND painted (two animation frames after). main.js starts the camera only after it (0089).
      launch.takeCover()   what the shell needs to draw the same picture (null when no launch is up)
@@ -25,7 +26,9 @@ import { PAGE_MS } from './transition.js';
 import { lerp } from '../math.js';
 import { pose } from '../tracking/pose.js';
 import { playersLine } from './home-model.js';
-import { drawWindow, loadPictures } from './game-window.js';
+import { drawWindow, loadPictures, cuboSpot } from './game-window.js';
+import { account } from './account.js';
+import { dressOf } from './gifts.js';
 
 export const STING = 'orlis-launch-sting';
 /* the power-on signature's seconds: from its start to the landing, the cubes' three hops before it (holdAfter only counts frames for Signature.painted) */
@@ -163,24 +166,28 @@ export class ZoomClock {
 const drop = (e) => { try { if (e && typeof e.remove === 'function') e.remove(); } catch { /* (gone already) */ } };
 
 export const launch = {
-  el: null, clock: null, run: null, ready: null, fallback: null, back: null, from: null, lead: FADE.secs, art: null, draw: null,
+  el: null, clock: null, run: null, ready: null, fallback: null, back: null, lifted: [], lead: FADE.secs, art: null, draw: null,
 
   /* The way in, for every game and from every screen (0230): the tile that was picked (from: its element, or none) grows into the window on Home's own land, over whatever is on screen.
      g: the game. under: a snapshot of the screen to come from (launch.snapshot()), for a screen that is about to be cleared (the line-up, the phones' join card).
      sting: the Orlis launch sting strikes as the window lands (a pick from Home, from Create, from a store preview). */
-  begin({ g = null, under = null, sting = true, from = null } = {}){
+  begin({ g = null, under = null, sting = true, from = null, cubo = null } = {}){
     this.release(true);
     const { W, H } = screenSize(), dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     const root = div('zoomveil'), cv = div('zc-art', 'canvas');
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const b = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, rect = b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height, r: b.width * 0.1 } : null;
+    const cb = cubo && cubo.el.getBoundingClientRect(), at = cb && cb.width ? cuboSpot(cb.width, cb.height) : null, spot = at && { x: cb.left + at.x, base: cb.top + at.base, h: at.h }, t0 = at ? cubo.t : 0;
+    /* (the tile, and Cubo, lift off the page as they are drawn here: never two of either) */
+    const lift = (el) => { if (!this.lifted.includes(el)){ el.style.visibility = 'hidden'; this.lifted.push(el); } };
     let c = null; try { c = cv.getContext('2d'); } catch { /* (no canvas in the tests' little DOM) */ }
     const pics = loadPictures(g, rect, () => draw());
-    const art = this.art = { name: g ? g.name : '', players: g ? playersLine(g, { cap: pose.cap }) : '', calm: calmerMotion(), lineA: 0, t: 0, get land(){ return pics.land; }, get cover(){ return pics.cover; }, get tile(){ return rect && { rect, pic: pics.tile }; } };
+    const art = this.art = { name: g ? g.name : '', players: g ? playersLine(g, { cap: pose.cap }) : '', calm: calmerMotion(), lineA: 0, t: 0, cubo: spot, dress: dressOf(account.signedIn && account.current && account.current.id), get land(){ return pics.land; }, get cover(){ return pics.cover; }, get tile(){ return rect && { rect, pic: pics.tile }; } };
     const draw = () => {
       if (!c || !this.clock || this.art !== art) return;
-      art.t = this.clock.elapsed;
-      if (rect && pics.tile && from.style.visibility !== 'hidden'){ from.style.visibility = 'hidden'; this.from = from; }      /* (the tile itself has lifted off the page) */
+      art.t = t0 + this.clock.elapsed;
+      if (rect && pics.tile) lift(from);
+      if (spot) lift(cubo.el);
       try { c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); c.clearRect(0, 0, W, H); drawWindow(c, W, H, { ...art, tile: art.tile, land: pics.land, cover: pics.cover, grow: this.clock.elapsed / this.lead }); } catch { /* (the start goes on) */ }
     };
     if (under){ under.classList.add('zc-under'); root.appendChild(under); }
@@ -224,7 +231,7 @@ export const launch = {
     if (now) this.dropBack(); else this.reveal();
     const el = this.el; if (!el) return;
     this.el = null;
-    if (this.from){ this.from.style.visibility = ''; this.from = null; }
+    for (const e of this.lifted.splice(0)) e.style.visibility = '';
     if (this.fallback){ clearInterval(this.fallback); this.fallback = null; }
     const run = this.run; this.run = null;
     if (now){ if (run) run.on = false; drop(el); return; }
