@@ -54,7 +54,8 @@ export const BLURB = {
   'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',
   'pips-way-home': 'Watch a puppet show about Pip the baby penguin, and join in to bring Pip home',
   'tumble-town': 'Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town',
-  'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!'
+  'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!',
+  'ice-hop': 'Step to the ice with the matching picture before the rest goes splash!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
@@ -85,7 +86,8 @@ export const ICONS = {
   'lost-alien-ship': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'rocket' },
   'pips-way-home': { cols: [color('fav.sky'), color('thing.scarlet')], glyph: 'sprint' },
   'tumble-town': { cols: [color('thing.orange'), color('sea.far')], glyph: 'ball' },
-  'snowman-rescue': { cols: [color('sky.high'), color('thing.scarlet')], glyph: 'tower' }
+  'snowman-rescue': { cols: [color('sky.high'), color('thing.scarlet')], glyph: 'tower' },
+  'ice-hop': { cols: [color('sea.far'), color('sky.bright')], glyph: 'sprint' }
 };
 const GLYPHS = {
   balloon: '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25-33 0-15 10-26 25-26z" fill="#fff"/><path d="M46 73h8l-4 6z" fill="#fff"/><path d="M50 79c-5 6 5 9 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="41" cy="31" rx="5" ry="8" transform="rotate(-25 41 31)" fill="#000" opacity=".12"/>',

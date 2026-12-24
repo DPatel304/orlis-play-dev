@@ -74,10 +74,14 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 .launchveil.bootveil .lscene{ z-index:1; }
 .launchveil.bootveil.opening{ background:transparent; pointer-events:none; --cam:1.8s; --doors:.8s; }
 .launchveil.bootveil.opening::before,.launchveil.bootveil.opening::after{ content:''; position:absolute; top:0; bottom:0; width:50.5%; z-index:0; background:var(--paper);
-  animation:introdoorl var(--doors) cubic-bezier(.6,0,.25,1) forwards; }
-.launchveil.bootveil.opening::before{ left:0; box-shadow:calc(var(--u)*.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }
-.launchveil.bootveil.opening::after{ right:0; animation-name:introdoorr; box-shadow:calc(var(--u)*-.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }
-.launchveil.bootveil.opening .lscene{ animation:introlift var(--cam) cubic-bezier(.45,0,.2,1) forwards; }
+  animation:introdoorl var(--doors) cubic-bezier(.6,0,.25,1) forwards paused; }
+.launchveil.bootveil.opening::before{ left:0; }
+.launchveil.bootveil.opening.go::before{ box-shadow:calc(var(--u)*.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }
+.launchveil.bootveil.opening::after{ right:0; animation-name:introdoorr; }
+.launchveil.bootveil.opening.go::after{ box-shadow:calc(var(--u)*-.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }   /* (no shadow while shut: no seam down the logo) */
+.launchveil.bootveil.opening .lscene{ animation:introlift var(--cam) cubic-bezier(.45,0,.2,1) forwards paused; }
+/* (the doors wait, shut, until Home's land is painted behind them: ui/intro.js adds .go) */
+.launchveil.bootveil.opening.go::before,.launchveil.bootveil.opening.go::after,.launchveil.bootveil.opening.go .lscene{ animation-play-state:running; }
 @keyframes introdoorl{ to{ translate:-102% 0; } }
 @keyframes introdoorr{ to{ translate:102% 0; } }
 @keyframes introlift{ 0%{ translate:0 0; scale:1; opacity:1; } 65%{ opacity:1; } 100%{ translate:0 -62vh; scale:.72; opacity:0; } }

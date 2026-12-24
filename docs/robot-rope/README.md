@@ -13,13 +13,15 @@ them. Jumping a turning rope is a playground game, and Mario Party has a minigam
 - **Score:** a star a rope, three for a golden one. A team total (`teamTotal`, quiet rows), no winner. Every 5 ropes the whole team clears in a row is a cheer, and each clean one floats them higher.
 - **A miss (0013):** a boing, a tumble and dizzy stars for a moment. Nothing is lost and the rope never stops.
 - **One child alone** plays the same round. A child who leaves keeps their place for when they are back.
-- **Pieces:** all painted ones we had (the robot, two fuzzy aliens); only the rope is drawn. Existing sounds.
+- **Pieces:** the robots are Block Bots and the little aliens are Gumdrops, new pictures in the Cubos' own style, picked by the owner from four looks each (2026-12-24: "I don't like the look for the
+  robot or the alien creature"). The looks and how a pick becomes a picture: `app/tools/robot-rope-looks.mjs`. Lost Alien Ship and Cosmic Cubo keep the older robot and aliens. Only the rope is
+  drawn in code. Existing sounds.
 
 ## Timeline (90 s; `BEATS`, `GOLD` and `timeline()` in `game.js`; `node tools/pacing-check.mjs robot-rope`)
 | Time | Zone | What happens | Energy |
 |---|---|---|---|
-| 0:00 | Slow | A rope every 4 s from 0:04. 0:12 a fuzzy friend joins in | warm |
-| 0:25 | Steady | A rope every 3 to 4 s. 0:26 and 0:43 golden ropes. 0:36 a second friend | build |
+| 0:00 | Slow | A rope every 4 s from 0:04. 0:12 a Gumdrop joins in | warm |
+| 0:25 | Steady | A rope every 3 to 4 s. 0:26 and 0:43 golden ropes. 0:36 a second Gumdrop | build |
 | 0:50 | Doubles | Ropes in pairs, 2 s apart. 0:54 a sky jelly drifts over. 1:05 golden | peak |
 | 1:15 | Fast | A rope every 2 to 3 s, and the golden one at 1:27 | finale |
 

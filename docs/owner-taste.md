@@ -106,3 +106,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - Nothing over the picture being uncovered: "Remove the move card and also remove the 'what is it' text" (Sky Painter, 2026-12-23, 0227).
 - Arms with a kink in them look wrong: "why do cubos arms look weird in the video" (Robot Rope, 2026-12-24). At rest they hang nearly straight, and in a jump they go out.
 - "Do all 7": yes to things made much bigger, wider banks with animals, faster running and rivers, bright toys instead of gray obstacles, no floating hand dots, and everybody busy at once instead of waiting for a turn (Rapid Riders, Tumble Town, Tiny Dash, 2026-12-24, 0234).
+- The painted robot and fuzzy aliens: "I don't like the look for the robot or the alien creature". From four looks each he picked Block Bot and the Gumdrops: the Cubos' own style, with an ink outline, clean shapes, big eyes and a smile (Robot Rope, 2026-12-24).
