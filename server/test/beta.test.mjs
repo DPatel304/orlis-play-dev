@@ -83,6 +83,8 @@ test('the closed beta: a page with one box; the owner approves; the email goes; 
     assert.ok(parts.some(p => p.includes('https://example.com/Orlis-Play-Setup.exe') && p.includes('dad@example.com')), 'the download link, and the email to sign up with');
     assert.ok(parts.some(p => p.includes('<a href="https://example.com/Orlis-Play-Setup.exe"')), 'and a button in the HTML one');
 
+    assert.equal(parts.filter(p => p.includes('More info, then Run anyway') && p.includes('reply to this email')).length, 2, 'the Windows warning, and how to tell us, in both');
+
     /* they sign up in the app with that email: straight in, no waiting */
     const sam = await call('POST', '/api/signup', { email: 'sam@example.com', password: 'correct horse', name: 'Sam', adult: true });
     assert.equal(sam.account.waiting, false);

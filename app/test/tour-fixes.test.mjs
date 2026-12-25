@@ -192,3 +192,10 @@ test('Make an account: a short line under "Invite code" and under "Username" say
   assert.match(src, /if \(opts\.help\) l\.appendChild\(h\('small', 'fhelp', opts\.help\)\)/);
   assert.match(read('clean-account.css'), /\.acctform label\.field \.fhelp\{/, 'in the form\'s own style');
 });
+
+test('the beta note: shown before a new account is made, and docs/beta-terms.md holds the same words', async () => {
+  const { BETA_NOTE } = await import('../src/ui/account.js');
+  const doc = readFileSync(new URL('../../docs/beta-terms.md', import.meta.url), 'utf8');
+  for (const [head, text] of BETA_NOTE) assert.ok(doc.includes(`- **${head}** ${text}\n`), head);
+  assert.match(read('ui/account.js'), /r\.exists \? signIn\(sv, email\.trim\(\)\) : note\(sv, email\.trim\(\)\)/);
+});
