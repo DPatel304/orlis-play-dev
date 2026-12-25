@@ -57,6 +57,13 @@ export const SHAPE = {
   waveSecs: 3, waveRate: 2, waveMax: 1.4, breatherSecs: 3, breatherRate: 0.25,
   momentFor: 3          /* a moment is sent to the shell this long */
 };
+/* A game in levels with a boss (0258; a made game's "boss" key), instead of that shape: where level 2 and the boss start (fractions of the round) and how each part goes, the seconds with
+   nothing new while the boss comes in, and how much of what the players managed in their better level makes it tiny (so it is as hard as they are good; a quarter of what came in level 2 at least). Nobody touches the boss: it throws
+   the things down, a lane each, so nobody runs for the same spot */
+export const LEVELS = {
+  two: 1 / 3, boss: 2 / 3, rest: 3, need: 0.75, least: 0.25, big: 0.36, tiny: 0.12, y: 0.27, throwFor: 0.7, party: 4, bonus: 10,
+  flow: { warm: { rate: 0.7, speed: 0.85, max: 0.8 }, two: { rate: 1.3, speed: 1.15, max: 1.3 }, boss: { rate: 1.6, speed: 1.15, max: 1.5 }, gentle: { rate: 1.2, speed: 1, max: 1.2 } }
+};
 const FLAT = { rate: 1, speed: 1, max: 1, rush: false, extra: 0, finale: false, phase: 'middle' };
 /* a colour word (red), a palette name (touch.mint, from the master palette via assets.color) or a #rrggbb */
 const hexOf = (c, env) => COLORS[c] || (typeof c === 'string' && c.includes('.') && env && env.assets && env.assets.color ? env.assets.color(c) : c);
@@ -88,6 +95,8 @@ class PlayRound {
     this.health = spec.health === true;
     const z = () => Array.from({ length: env.max }, () => 0);
     this.hp = Array.from({ length: env.max }, () => 1); this.safe = z(); this.flash = z(); this.out = Array.from({ length: env.max }, () => false); this.outAt = Array.from({ length: env.max }, () => null); this.hits = z(); this.allOut = false;
+    /* the boss (null: not here yet), how many good touches make it tiny, how many there were (in all, and when level 2 and the boss began) */
+    this.boss = null; this.need = 0; this.good = 0; this.goodAt = []; this.came = 0; this.cameAt = 0;
     this.mom = null; this.shown = {}; this.looks = 0;       /* (the big moment now, what has been announced, the balloons made so far: each its own look) */
     this.aspect = 16 / 9; this.zones = []; this._zoneKey = ''; this.t = 0;
     this._refreshZones(1920, 1080);
@@ -259,12 +268,13 @@ class PlayRound {
     const r = this.rnd, from = (d.appears && d.appears.from) || (d.move === 'seek' ? ['left', 'right', 'top'][(r() * 3) | 0] : d.move === 'fall' ? 'top' : d.move === 'rise' ? 'bottom' : d.move === 'drift' ? (r() < 0.5 ? 'left' : 'right') : 'anywhere');
     /* (a bit bigger for a short arm, and never faster than the one who reaches least can follow: only for what falls or floats to be touched) */
     const fair = d.fair, big = fair && this.low ? clamp(ARM_REF / Math.max(0.05, this.low.arm), 1, BIG_MAX) : 1, sz = clamp(d.sz * big, LIMITS.size[0], LIMITS.size[1]), rad = sz / 2;
-    let x = 0.5, y = 0.5, dir = r() < 0.5 ? -1 : 1, pop = false;
+    let x = 0.5, y = 0.5, dir = r() < 0.5 ? -1 : 1, pop = false, thrown = false;
     if (at){ x = at.x; y = at.y; }
     else if (from === 'top'){
       x = this._lane(); y = -0.06;
       /* (a column with the clock, goal bar or score over it: the thing grows in just below them) */
       const roof = this._roof(x, rad, d.sway || 0); if (roof > 0){ y = roof + rad + 0.01; pop = true; }
+      if (this.boss){ y = Math.max(y, this.boss.y); pop = true; thrown = true; }      /* (out of the boss's hands, to somebody's lane) */
     }
     else if (from === 'bottom'){ x = this._lane(); y = 1.06; }
     else if (from === 'left'){ x = -0.06; y = this._bandY(rad, 0.2, 0.7); dir = 1; }
@@ -281,7 +291,8 @@ class PlayRound {
       th.target = this._nextTarget(); const tg = this._seekTarget(th);
       th.ang = tg ? Math.atan2(tg.y - th.y, (tg.x - th.x) * this.aspect) : (from === 'right' ? Math.PI : from === 'top' ? Math.PI / 2 : 0);
     }
-    this.things.push(th);
+    if (thrown){ th.thrown = this.boss.x; th.cool = LEVELS.throwFor; }
+    this.things.push(th); this.came++;
     return th;
   }
 
@@ -300,7 +311,7 @@ class PlayRound {
     this.t += dt; this.hintT += dt; this.cheering = Math.max(0, this.cheering - dt); this.wob = Math.max(0, this.wob - dt);
     const aspect = W / H, secs = this.spec.endless ? 600 : (this.spec.secs ?? 90);
     this._refreshZones(W, H); this._reaches(dt); if (this.health) this._healthStep(dt);
-    this.flow = this._flow(secs); this._announce(dt, secs);
+    if (this.spec.boss) this._bossStep(dt, secs); this.flow = this._flow(secs); this._announce(dt, secs);
     if (this.endIn >= 0){ this.endIn -= dt; if (this.endIn <= 0) this.over = true; }
     else if (!this.spec.endless && this.t >= secs) this.over = true;
     /* more keep coming */
@@ -369,9 +380,46 @@ class PlayRound {
     }
   }
 
+  /* ---------- a game in levels, with a boss ---------- */
+  _bossStep(dt, secs){
+    const L = LEVELS, at = L.boss * secs;
+    if (this.goodAt[0] == null && this.t >= L.two * secs) { this.goodAt[0] = this.good; this.cameAt = this.came; }
+    if (this.t < at - L.rest) return;
+    const b = this.boss ??= { x: 0.5, y: -L.big, size: L.big, hit: 0, down: false };
+    if (this.goodAt[1] == null && this.t >= at){
+      this.goodAt[1] = this.good;
+      this.need ||= Math.max(1, Math.round(L.need * Math.max(this.goodAt[0], this.good - this.goodAt[0])), Math.round(L.least * (this.came - this.cameAt)));
+      this.hint = 'Shrink the boss!'; this.hintIcon = this.spec.boss; this.hintT = 0;
+    }
+    const done = this.goodAt[1] == null ? 0 : clamp((this.good - this.goodAt[1]) / this.need, 0, 1), k = Math.min(1, dt * 4);
+    b.hit = Math.max(0, b.hit - dt * 3); b.x = 0.5 + Math.sin(this.t * 0.7) * 0.1; b.y += (L.y - b.y) * Math.min(1, dt * 1.6);
+    if (done * this.need > (b.got || 0)){ b.got = done * this.need; b.hit = 1; }
+    b.size += (L.big + (L.tiny - L.big) * done - b.size) * k;
+    if (done >= 1 && !b.down){
+      b.down = true; this._points(L.bonus, -1, b.x, b.y + 0.12, COLORS.gold); this._celebrate();
+      this.mom = { text: 'You did it!', t: 0 }; this.endIn = L.party;
+      for (const th of this.things) if (!th.leaving) th.leaving = 1e-6;
+    }
+  }
+  /* straight to the boss (Create's live picture shows what was just picked) */
+  toBoss(){ this.t = (this.spec.secs ?? 90) * LEVELS.boss - LEVELS.rest; this.need = 12; }
+  _levelFlow(secs){
+    const L = LEVELS, sh = this.spec.shape || {}, at = L.boss * secs, two = this.t >= L.two * secs, F = sh.gentle ? { ...L.flow, two: L.flow.gentle, boss: L.flow.gentle } : L.flow;
+    if (this.t < SHAPE.warm * secs) return { ...FLAT, ...F.warm, phase: 'warm' };
+    const extra = two && sh.surprise === 'extra' ? 1 : 0;
+    if (this.boss && (this.t < at || this.boss.down)) return { ...FLAT, rate: 0, extra };
+    return { ...FLAT, ...(this.boss ? F.boss : two ? F.two : {}), extra };
+  }
+  _drawBoss(c, W, H){
+    const A = this.env.assets, b = this.boss, s = b.size * H * (1 + 0.12 * Math.sin(b.hit * Math.PI)), hop = b.down ? Math.abs(Math.sin(this.t * 6)) * 0.04 : Math.sin(this.t * 2) * 0.01, x = b.x * W, y = (b.y - hop) * H;
+    A.draw(c, this.spec.boss, x, y, s, { rotate: Math.sin(this.t * (b.down ? 6 : 1.4)) * 0.08, t: this.t });
+    A.draw(c, 'crown', x, y - s * 0.54, s * 0.36, {});
+  }
+
   /* ---------- the shape of the round ---------- */
   /* how the round is going now (a game with no "shape" is flat: the same all through) */
   _flow(secs){
+    if (this.spec.boss) return this._levelFlow(secs);
     const sh = this.spec.shape, S = SHAPE;
     if (!sh || typeof sh !== 'object') return FLAT;
     const t = this.t, f = t / secs, out = { ...FLAT };
@@ -394,6 +442,11 @@ class PlayRound {
     const sh = this.spec.shape; if (!sh || typeof sh !== 'object') return;
     if (this.mom) this.mom.t += dt;
     const say = (key, text) => { if (this.shown[key] || !text) return; this.shown[key] = true; this.mom = { text, t: 0 }; };
+    if (this.spec.boss){
+      ['Level 1!', 'Level 2!', 'Boss time!'].forEach((text, i) => { if (this.t >= [0.5, LEVELS.two * secs, LEVELS.boss * secs - LEVELS.rest][i]) say('level' + i, text); });
+      if (this.mom && this.mom.t > SHAPE.momentFor) this.mom = null;
+      return;
+    }
     SHAPE.surprises.forEach((x, i) => { if (this.t >= x * secs && (i === 0 || sh.surprise !== 'extra')) say('surprise' + i, sh.say); });
     if (this.t >= SHAPE.finale * secs) say('finale', sh.finale);
     if (this.mom && this.mom.t > SHAPE.momentFor) this.mom = null;
@@ -456,7 +509,7 @@ class PlayRound {
   _fire(th, rule, who, hand){
     /* a rule that scores a point (or stacks a block) is one more for its thing, in the results */
     if (rule.then.some(r => { const k = typeof r === 'string' ? r : Object.keys(r)[0], v = typeof r === 'object' ? r[k] : undefined; return k === 'stack' || (k === 'score' && (v ?? 1) > 0); })){
-      const nm = th.d.name || ''; this.counts[nm] = (this.counts[nm] || 0) + 1;
+      const nm = th.d.name || ''; this.counts[nm] = (this.counts[nm] || 0) + 1; this.good++;
     }
     /* a hand caught, popped, batted or grabbed something good: the orb squashes and a burst plays where it was */
     if (who >= 0 && hand && this._touchable(th) && (rule.when === 'touched' || rule.when === 'swiped') && !rule.then.some(isLoss)){
@@ -555,6 +608,7 @@ class PlayRound {
     if (wob){ c.save(); c.translate(Math.sin(this.t * 55) * H * 0.008 * this.wob * 2, Math.cos(this.t * 47) * H * 0.004 * this.wob * 2); }
     A.scene(c, W, H, this.spec.scene || 'meadow', { t: this.t, p: clamp(this.t / secs, 0, 1) });
     if (this.tower.length || this.fliers.length || this.rockets.length) this._drawTower(c, W, H);
+    if (this.boss) this._drawBoss(c, W, H);
     const orbs = handsMode() === 'orb';
     for (const th of [...this.things].sort((a, b) => a.y - b.y)){
       /* a hand near something it can touch NOW (not one still above the smallest player's reach): it grows up to 8% and glows (only drawn so) */
@@ -566,7 +620,8 @@ class PlayRound {
       if (th.resv > 0 && th.owner != null && this._live(th) && this._here(th.owner)) A.draw(c, 'dot', th.x * W, th.y * H, th.sz * H * 1.7, { color: this.env.colors[th.owner], alpha: 0.5 * Math.min(1, th.resv / 0.3) });
       /* (growing in below the shell's areas, or going as it floats up into them) */
       const born = th.pop ? ease(th.age / POPIN) : 1, gone = th.leaving > 0 ? 1 - th.leaving / LEAVE : 1;
-      A.draw(c, th.piece, th.x * W, th.y * H, th.sz * H * (1 + FEEL.hoverGrow * k) * (0.4 + 0.6 * born), { color: th.color ? hexOf(th.color, this.env) : undefined, ...(th.look ? { look: th.look } : {}), rotate: th.rot, flip: th.flip, t: th.age, shadow: th.d.move === 'bounce', ...(born < 1 || gone < 1 ? { alpha: born * gone } : {}) });
+      const x = th.thrown != null ? th.thrown + (th.x - th.thrown) * ease(th.age / LEVELS.throwFor) : th.x;
+      A.draw(c, th.piece, x * W, th.y * H, th.sz * H * (1 + FEEL.hoverGrow * k) * (0.4 + 0.6 * born), { color: th.color ? hexOf(th.color, this.env) : undefined, ...(th.look ? { look: th.look } : {}), rotate: th.rot, flip: th.flip, t: th.age, shadow: th.d.move === 'bounce', ...(born < 1 || gone < 1 ? { alpha: born * gone } : {}) });
     }
     /* blocks on their way to the tower */
     this.fliers.forEach((f, i) => {

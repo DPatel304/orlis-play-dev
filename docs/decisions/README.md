@@ -272,3 +272,4 @@ Date: YYYY-MM-DD
 | 0252 | A family can be deleted from the management page, with everything the server keeps about it (builds the promise in the beta note; follows 0044) | Accepted |
 | 0253 | Level 6 of Create, at 1.5 hours of play: two kinds of game mixed in one, from a Mix two card inside Game (amends 0060, adds to 0245) | Accepted |
 | 0257 | Level 7 of Create, at 2.5 hours of play: rule cards (a touch turns a thing into another, makes it big or splits it) (adds to 0245, 0253) | Accepted |
+| 0258 | Level 8 of Create, at 3.5 hours of play: a game in two levels, then a giant boss that every catch makes smaller (adds to 0245, 0253, 0257; amends 0115 for these games) | Accepted |
