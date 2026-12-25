@@ -1,19 +1,20 @@
 /* Cubo's Board Game (LABS; the plan and mock-ups: docs/cubo-board/README.md). A Spring party board game for 1-4 children, played between their own Orlis games.
    A TURN: everyone JUMPS to roll their own die (1 to 6), then each Cubo hops round the board in seat order; at a fork, that child LEANS left or right to pick the way.
-   Landing gives an egg (the owner, 2026-12-15: eggs, and no golden space or sunflowers at all).
+   GOLDEN CUBOS (the owner, 2026-12-25; board.js Rules): one waits on a glowing space, and the first Cubo to reach or pass it takes it; it follows them in a
+   train and a new one appears elsewhere. Gold for everyone, just a sparkle (no halo, no crown); no eggs at all.
    GAME TIME after every turn: a wheel picks one of the family's games, it is played as a normal 90-second round (the shell opens it, and brings everyone back here after:
-   game.opensGames, decision 0171), and everyone gets eggs for it (the winner the most). FIVE game times, then one last turn, the finale; the most eggs wins.
+   game.opensGames, decision 0171), and its winner goes first next turn. FIVE game times, then one last turn, the finale; the longest train wins.
    Nothing is lost: nobody is ever sent back, nothing is taken. Nothing can get stuck: the dice roll by themselves after AUTO_AT, a fork picks the main way
    after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
 import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, crew } from '../../../kit/index.js';
 import { makeBoard, Rules, elev } from './board.js';
-import { View25D, springEgg } from './view25d.js';
+import { View25D } from './view25d.js';
 
 /* (AUTO_AT 7 and HELP_AT 6 until the playtest, 2026-12-16: two minutes in, a family was still on "Jump to roll!") */
 export const AUTO_AT = 4, HELP_AT = 4, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
-export const HOP_SECS = 0.36, LAND_SECS = 0.7, SHOW_SECS = 0.9, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
+export const HOP_SECS = 0.36, LAND_SECS = 0.7, SHOW_SECS = 0.9, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, BUDDY_SECS = 1.3, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
 /* the opening: the whole board, each Cubo hops in turn, then everyone jumps at once and the highest die goes first (no words in play, 0210: How to play
    has said it all by now; the title and three rule cards went on 2026-12-22) */
 export const MEET_GAP = 0.6, MEET_SECS = 0.4, FIRST_SHOW = 2.2;
@@ -41,7 +42,7 @@ function load3D(){ if (!loading3D) loading3D = import('./view3d.js').then(m => {
 
 export function boardMeta(over = {}){
   return {
-    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'eggs', stars: 1, accent: color('touch.skyBlue'), lab: true,
+    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'golden cubos', stars: 1, accent: color('touch.skyBlue'), lab: true,
     theme: 'spring',   /* its theme: the Spring song plays */
     /* PLAYTEST for now (the owner, 2026-12-14: "Don't go into a mini game for now, I want to simply play around with the board"): no game times, the turns just go on.
        Set back to true to play the family's games between turns (decision 0171). */
@@ -72,12 +73,11 @@ export class CuboBoard {
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
     this.lookName = KEPT.look; this._makeView();
     CURRENT = this; listenOnce();
-    this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.got = null; this.wheel = null; this.taken = {};
+    this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.wheel = null; this.trail = {}; this.goldenAt = 0;
     if (KEPT.resume && KEPT.rules){
-      /* back from a game time: the eggs it gave, then the next turn */
+      /* back from a game time: its winner goes first, then the next turn */
       this.r = KEPT.rules; KEPT.resume = false;
       const res = KEPT.result; KEPT.result = null;
-      this.before = { ...this.r.eggs };
       this.r.gameDone(res ? res.values : {}, res ? res.winner : null);
       this._phase('back');
     } else {
@@ -112,9 +112,15 @@ export class CuboBoard {
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
     return this.view.look(at[0], at[1], clamp(ZOOM_NEAR - spread * 9, ZOOM_FAR, ZOOM_NEAR));
   }
-  _kidXZ(s){
+  /* where child s is on the road: their space's middle, or on the way to the next one in a hop */
+  _pathXZ(s){
     const sp = this.r.spaces, here = sp[this.r.at[s]];
     if (s === this.mover && this.hopFrom != null && this.phase === 'hop'){ const a = sp[this.hopFrom], u = ease(this.pt / HOP_SECS); return [a.X + (here.X - a.X) * u, a.Z + (here.Z - a.Z) * u]; }
+    return [here.X, here.Z];
+  }
+  _kidXZ(s){
+    const sp = this.r.spaces, here = sp[this.r.at[s]];
+    if (s === this.mover && this.hopFrom != null && this.phase === 'hop') return this._pathXZ(s);
     /* Cubos sharing a tile stand apart on it (the owner, 2026-12-15: "cubos shouldn't overlap when on the same tile"): two side by side, three or four in a little square */
     const same = this.seats.filter(o => this.r.at[o] === this.r.at[s]); const k = same.indexOf(s), n = same.length;
     /* (on the wide START tile, one row; elsewhere a shallow V, the ones behind showing between the ones in front) */
@@ -135,7 +141,6 @@ export class CuboBoard {
 
   step(dt, W, H){
     dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this.pt += dt; this.j.step(dt);
-    for (const s of this.seats) if (this.taken[this.r.at[s]] != null) this.taken[this.r.at[s]] = this.t;   /* (an egg grows back only once nobody stands there: it is as big as a Cubo) */
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 41, reduced: this.reduced });
     this.fx.step(dt);
     for (const s of this._here()) this.r.join(s);
@@ -149,6 +154,7 @@ export class CuboBoard {
       case 'roll': this._roll(jumps); break;
       case 'hop': if (this.pt >= HOP_SECS) this._arrive(); break;
       case 'fork': this._fork(dt); break;
+      case 'buddy': if (this.pt >= BUDDY_SECS){ this.goldenAt = this.t; this._phase(this.free ? 'hop' : 'pause'); this._afterHop(); } break;
       case 'land': if (this.pt >= LAND_SECS) this._nextMover(); break;
       case 'wheel': if (this.pt >= WHEEL_SECS){ this._phase('picked'); sfx.tada?.(); this._kick(3); } break;
       case 'picked': if (this.pt >= PICKED_SECS){ this.next = { id: this.wheel.pick.id, name: this.wheel.pick.name }; this.r.played.push(this.wheel.pick.id); this.over = true; } break;
@@ -192,14 +198,17 @@ export class CuboBoard {
   }
   _go(){
     if (this.free){ this.free = false; this.mover = this.freeBack; this.hopFrom = null; this.left = 0; this._phase('roll'); return; }
-    if (this.left <= 0){ this.r.land(this.mover); this.got = { seat: this.mover, at: this.t }; this.taken[this.r.at[this.mover]] = this.t; sfx.chime?.(); this._phase('land'); return; }
+    if (this.left <= 0){ this._phase('land'); return; }
     const here = this.r.at[this.mover];
     if (this.r.isFork(here)){ this.fill = [0, 0]; this._phase('fork'); this._teach('lean'); return; }
     this._hop(0);
   }
   _hop(w){ this.hopFrom = this.r.at[this.mover]; this.hopped = this.r.hop(this.mover, w); this.left--; this._phase('hop'); sfx.tick?.(); }
+  /* on a space: the Golden Cubo there joins this Cubo's train (a little party), then on */
   _arrive(){
-    this._afterHop();
+    if (!this.hopped?.buddy) return this._afterHop();
+    this._phase('buddy'); sfx.tada?.(); this._kick(3);
+    const [x, y] = this._screenOf(this.mover); if (this.fx) this.fx.confetti(x, y, 30, 1);
   }
   _afterHop(){ this.hopFrom = null; this._go(); }
   _fork(dt){
@@ -263,10 +272,10 @@ export class CuboBoard {
   resultsView(on){ this.hidePlayers = !!on; }
   card(){ return this.t < (this.cardUntil || 0) ? (this.phase === 'fork' ? 'lean' : 'jump') : null; }
   howTo(){ return { move: 'jump', text: 'Jump to roll!' }; }      /* (the square has no forks, so there is no way to choose) */
-  hud(){ return { score: Array.from({ length: MAX_PLAYERS }, (_, s) => this.r.eggs[s] || 0), scoreStyle: 'faces', showLives: false, words: null, hideClock: true }; }
-  tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.eggs[s], color: PLAYER_COLORS[s] })); }
+  hud(){ return { score: Array.from({ length: MAX_PLAYERS }, (_, s) => this.r.buddies[s] || 0), scoreStyle: 'faces', showLives: false, words: null, hideClock: true }; }
+  tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.buddies[s], color: PLAYER_COLORS[s] })); }
   winner(){ if (this.seats.length < 2) return null; const w = this.r.winners(); return w.length === 1 ? w[0] : -1; }
-  value(){ return this.seats.reduce((a, s) => a + this.r.eggs[s], 0); }
+  value(){ return this.seats.reduce((a, s) => a + this.r.buddies[s], 0); }
   /* for the playtest rig and the tests */
   asks(){
     if (this.phase === 'roll') return { phase: 'roll', move: 'jump', active: this.mover, waiting: this.rolled[this.mover] == null ? [this.mover] : [] };
@@ -282,9 +291,10 @@ export class CuboBoard {
     const t = this.t > 0 ? this.t : this.idle;
     const kids = this.seats.map(s => { const [X, Z] = this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / HOP_SECS : 0;
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
-      return { seat: s, X, Z, air: hopU ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'sun' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
+      return { seat: s, X, Z, air: hopU ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    this.view.draw(c, W, H, { kids, t, taken: this.taken, now: this.t });
+    kids.push(...this._golden(kids, t));
+    this.view.draw(c, W, H, { kids, t, glow: this.phase === 'buddy' ? null : this.r.golden });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -296,7 +306,7 @@ export class CuboBoard {
   }
   _drawFront(c, W, H, t){
     const u = H / 1080;
-    this._eggs(c, u);
+    this._sparkles(c, u, t);
     if (this.phase === 'first') this._drawFirst(c, u, t);
     if (this.phase === 'roll'){
       for (const s of [this.mover].filter(x => x >= 0)){ const [x, y] = this._screenOf(s), n = this.rolled[s] != null ? this.rolled[s] : 1 + Math.floor(t * 12 + s * 3) % 6; die(c, x, y - 60 * u, (this.rolled[s] != null ? 104 : 84) * u, n, PLAYER_COLORS[s], this.rolled[s] == null ? Math.sin(t * 9 + s) * 0.3 : -0.1); }
@@ -306,16 +316,33 @@ export class CuboBoard {
       const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
     }
-    if (this.got && t - this.got.at < 1.4){ const [x, y] = this._screenOf(this.got.seat), k = (t - this.got.at) / 1.4;
-      c.save(); c.globalAlpha = 1 - ease(Math.max(0, k * 2 - 1)); springEgg(c, x, y - 80 * u - k * 70 * u, 68 * u, this.r.at[this.got.seat]); c.restore(); }
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
   }
-  /* the eggs of the child whose turn it is, in a row over their die while they wait to roll (no numbers, 0088; a child's own things stay with their Cubo, 0215) */
-  _eggs(c, u){
-    const n = this.phase === 'roll' ? Math.min(12, this.r.eggs[this.mover]) : 0; if (!n) return;
-    const [x, y] = this._screenOf(this.mover), gap = 34 * u, rows = Math.ceil(n / 6), w = Math.min(n, 6) * gap + 22 * u, h = rows * 42 * u + 10 * u, top = y - 126 * u - h;
-    c.fillStyle = alpha('earth.snow', 0.85); c.beginPath(); c.roundRect(x - w / 2, top, w, h, 24 * u); c.fill();
-    for (let k = 0; k < n; k++) springEgg(c, x + (k % 6 - (Math.min(n, 6) - 1) / 2) * gap, top + (26 + Math.floor(k / 6) * 42) * u, 34 * u, k);
+  /* the Golden Cubos, drawn like Cubos (gold: true), smaller: the one waiting on its space (it pops up when it appears), and each child's train.
+     A train follows its Cubo along the road: each Cubo leaves a trail of points down the middle of the road as it moves, and its Golden Cubos stand GAP apart back along it */
+  _golden(kids, t){
+    const out = [], GAP = 0.85, sp = this.r.spaces;
+    if (this.phase !== 'buddy'){ const g = sp[this.r.golden], k = ease((this.t - this.goldenAt) / 0.5);
+      out.push({ seat: 90, X: g.X, Z: g.Z, gold: true, small: 0.72 * Math.max(0.01, k), air: 0.08 + 0.06 * Math.sin(t * 3), pose: 'stand' }); }
+    for (const kd of kids){
+      const n = this.r.buddies[kd.seat], tr = (this.trail[kd.seat] ||= []), last = tr[0], [X0, Z0] = this._pathXZ(kd.seat);
+      if (!last || Math.hypot(last[0] - X0, last[1] - Z0) > 0.08){ tr.unshift([X0, Z0]); tr.length = Math.min(tr.length, 40 + n * 12); }
+      for (let b = 0; b < n; b++){
+        let d = (b + 1) * GAP, i = 0; while (i < tr.length - 1 && d > Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1])){ d -= Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1]); i++; }
+        const [X, Z] = tr[Math.min(i, tr.length - 1)], hop = kd.air ? Math.abs(Math.sin(t * 9 - b)) * 0.25 : 0, joined = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1;
+        out.push({ seat: 91 + kd.seat * 20 + b, X, Z: Z - 0.01, gold: true, small: 0.52, air: joined ? Math.sin(Math.PI * clamp(this.pt / BUDDY_SECS, 0, 1)) * 1.2 : hop, pose: joined ? 'jump' : 'stand' });
+      }
+    }
+    return this.gold = out;
+  }
+  /* just a bit of a sparkle on every Golden Cubo (the owner, 2026-12-25: "no halo or crown"): small four-point twinkles that come and go */
+  _sparkles(c, u, t){
+    c.save(); c.fillStyle = color('earth.snow');
+    for (const g of this.gold || []){ const [x, y] = this.view.P(g.X, g.Z, elev(g.X, g.Z) + 0.7 * g.small / 0.72 + (g.air || 0));
+      for (let k = 0; k < 3; k++){ const ph = t * 1.3 + g.seat * 0.37 + k / 3, f = ph % 1, r = Math.sin(Math.PI * f) * 11 * u * g.small / 0.72, a = (g.seat * 2.4 + k * 2.1 + Math.floor(ph) * 1.7);
+        if (r < 1) continue; const sx = x + Math.cos(a) * 46 * u * g.small, sy = y - 30 * u * g.small + Math.sin(a) * 40 * u * g.small;
+        c.beginPath(); for (let q = 0; q < 8; q++){ const ang = q * Math.PI / 4, rr = q % 2 ? r * 0.28 : r; c.lineTo(sx + Math.cos(ang) * rr, sy + Math.sin(ang) * rr); } c.closePath(); c.fill(); } }
+    c.restore();
   }
   /* who goes first: everyone's die over their Cubo; once all have landed the highest grows and hops */
   _drawFirst(c, u, t){

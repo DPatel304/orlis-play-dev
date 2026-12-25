@@ -4,11 +4,13 @@
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn } from '../../../kit/3d.js';
-import { EGG_COLS, EGG_H, eggGrown } from './view25d.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, litMaterial, LOOK } from '../../../kit/3d.js';
 import { elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
+const GOLD = { colour: 'yellow' }, GOLD_KEY = JSON.stringify(GOLD);
+/* gold, not the yellow player: the yellow Cubo's colours deepened to gold, glossy, lit a little from within */
+const goldLit = () => { const m = litMaterial(LOOK); m.color.set(strong('dino.goldDeep')).lerp(new THREE.Color(1, 1, 1), 0.5); m.roughness = 0.28; m.emissive.set(strong('ui.gold')).multiplyScalar(0.2); return m; };
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
 const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
 
@@ -61,12 +63,8 @@ export class View3D extends Board3D {
     /* the spaces (the shared board look); in the river: a lily pad */
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
     spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
-    /* an egg on every space (popped off and grown back in frame()), each with a white band */
-    { const n = this.dry.length, egg = new THREE.SphereGeometry(0.5, 20, 14).scale(0.76, 1, 0.76), at = egg.attributes.position;
-      for (let i = 0; i < at.count; i++){ const y = at.getY(i), k = y > 0 ? 1 - y * 0.36 : 1; at.setX(i, at.getX(i) * k); at.setZ(i, at.getZ(i) * k); } egg.computeVertexNormals();
-      const band = new THREE.TorusGeometry(0.372, 0.03, 8, 28).rotateX(Math.PI / 2).scale(1, 1.8, 1);
-      this.eggs = [new THREE.InstancedMesh(egg, new THREE.MeshLambertMaterial({ color: 0xffffff }), n), new THREE.InstancedMesh(band, lam('earth.snow'), n)];
-      this.dry.forEach((sp, i) => this.eggs[0].setColorAt(i, strong(EGG_COLS[sp.i % EGG_COLS.length]))); for (const m of this.eggs){ m.castShadow = true; m.frustumCulled = false; world.add(m); } }
+    /* the glow round the Golden Cubo's space, just under its top (moved to it in frame()) */
+    this.glow = add(new THREE.Mesh(new THREE.CircleGeometry(1.08, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: strong('ui.gold'), transparent: true, opacity: 0.75, depthWrite: false })));
     /* the stump steps up the bank */
     { const bark = lam('earth.bark'), top = lam('earth.sand'), g = new THREE.CylinderGeometry(0.3, 0.36, 0.5, 14), g2 = new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14);
       for (const [X, Z] of STUMPS){ const m = new THREE.Mesh(g, bark), t = new THREE.Mesh(g2, top), y = elev(X, Z); m.position.set(X, y + 0.25, Z); t.position.set(X, y + 0.51, Z); m.castShadow = true; add(m); add(t); } }
@@ -87,7 +85,7 @@ export class View3D extends Board3D {
   stand(){
     const A = this.A;
     if (!PIECES.every(aiOn)) return false;
-    const want = new Set([...Object.values(MODELS).map(m => m[0]), 'base-basket']);
+    const want = new Set(Object.values(MODELS).map(m => m[0]));
     if (modelsOn()){ for (const s of want) model(s); const have = [...want].every(s => model(s)); if (!have){ const now = performance.now(); this.waitFrom ||= now; if (now - this.waitFrom < MODEL_WAIT) return false; } }
     const g = new THREE.Group(); A.scene.add(g);
     const inst = new Map(), shadows = [], fly = [];
@@ -115,16 +113,16 @@ export class View3D extends Board3D {
     /* the lily pads of the wet spaces: flat on the water, the painted pad */
     { const im = pic('lily-pad-flower'); if (im){ const t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3 }), w = 1.45;
       for (const sp of this.wetPads){ const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * im.height / im.width), mat); m.rotation.x = -Math.PI / 2; m.position.set(sp.X, elev(sp.X, sp.Z) + 0.07, sp.Z); g.add(m); } } }
-    if (this.board.basket && model('base-basket')){ const geo = model('base-basket'); geo.computeBoundingBox(); const bb = geo.boundingBox, k = 1.25 / (bb.max.x - bb.min.x), m = new THREE.Mesh(geo, painted(new THREE.MeshBasicMaterial({ vertexColors: true }))); m.scale.setScalar(k); m.position.set(this.board.basket[0], -bb.min.y * k, this.board.basket[1]); m.castShadow = true; g.add(m); }
     this.fly = fly; return true;
   }
 
+  dispose(){ super.dispose(); this.goldLit?.dispose(); }
   frame(scene, t){
-    this.dry.forEach((sp, i) => {
-      const k = eggGrown(scene, sp.i); _o.position.set(sp.X, elev(sp.X, sp.Z) + 0.2 + EGG_H * 0.5 * k, sp.Z); _o.rotation.set(0, 0, 0.06 * Math.sin(t * 2 + i)); _o.scale.setScalar(Math.max(0.001, EGG_H * k)); _o.updateMatrix();
-      for (const m of this.eggs) m.setMatrixAt(i, _o.matrix);
-    });
-    _o.rotation.set(0, 0, 0); for (const m of this.eggs) m.instanceMatrix.needsUpdate = true;
+    const g = this.board.spaces[scene.glow]; this.glow.visible = !!g;
+    if (g){ this.glow.position.set(g.X, elev(g.X, g.Z) + 0.06, g.Z); this.glow.scale.setScalar(1 + 0.06 * Math.sin(t * 3)); }
+    /* the Golden Cubos: the kit's Cubo in gold, lit a little from within (the 2D one's glow); made here, so the kit poses them with the Cubos */
+    for (const kd of scene.kids || []) if (kd.gold){ kd.scale = 1.2 * kd.small; kd.look = GOLD;
+      if (!this.kids.has(kd.seat)){ const R = buildCharacter(LOOK, GOLD, { lit: this.goldLit ||= goldLit() }); faceTo(R, 'front'); R.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.A.scene.add(R.root); this.kids.set(kd.seat, { R, key: GOLD_KEY }); } }
       /* the birds and butterflies fly about (board.js flyAt) */
       for (const b of this.fly || []){ const p = flyAt(b.f, t); b.m.position.set(p.X, elev(p.X, p.Z) + p.alt + b.f.h / 2, p.Z); b.m.scale.x = (p.flip ? -1 : 1) * (b.f.id === 'butterfly' ? p.flap : 1);
         const map = b.maps[p.id]; if (map && b.m.material.map !== map){ b.m.material.map = map; b.m.material.needsUpdate = true; } }

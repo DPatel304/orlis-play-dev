@@ -1,6 +1,6 @@
-/* Cubo's Board Game (LABS, 0171): the board is one connected graph with three forks and no dead ends; the rules give eggs and never take any (no golden space or sunflowers, the owner 2026-12-15);
+/* Cubo's Board Game (LABS, 0171): the board is one connected graph with three forks and no dead ends; the rules: Golden Cubos, free to whoever gets there first, never taken away (the owner, 2026-12-25; no eggs);
    a play goes turn, game time, turn ... five game times then a last turn; a game time ends the board's round with the game to open (inst.next) and the board comes back
-   (gameDone, comeBack) with the eggs it gave; nothing gets stuck (nobody moving still plays through); both looks are registered in LABS, never on Home. */
+   (gameDone, comeBack) with its winner going first; nothing gets stuck (nobody moving still plays through); both looks are registered in LABS, never on Home. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
@@ -32,17 +32,22 @@ test('the full board (kept for later): connected, three forks, no dead ends, a f
   assert.ok(sceneryOf(b).length > 30);
 });
 
-test('the rules: eggs only ever grow; the most eggs wins; no golden space or sunflowers anywhere', () => {
+test('the rules: one Golden Cubo waits on a free space; reaching or passing it takes it and a new one appears; the longest train wins; no eggs', () => {
   let seed = 3; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const r = new Rules([0, 1, 2], rng, makeBoard('meadow'));
-  for (let turn = 0; turn < 60; turn++) for (const s of r.seats){ const before = r.eggs[s];
-    for (let k = r.roll(); k > 0; k--) r.hop(s, r.bestWay(r.at[s]));
-    r.land(s); assert.ok(r.eggs[s] > before); }
-  r.gameDone({ 0: 10, 1: 3 }, 0);
-  assert.ok(r.eggs[0] > r.eggs[1] || r.eggs[0] === r.eggs[1]);
-  r.eggs = { 0: 5, 1: 9, 2: 9 }; assert.deepEqual(r.winners(), [1, 2]);
-  assert.equal(r.gold, undefined); assert.equal(r.sunflowers, undefined);
-  const back = Rules.from(r.keep(), rng); assert.deepEqual(back.eggs, r.eggs);
+  for (const kind of ['meadow', 'square']){
+    const r = new Rules([0, 1, 2], rng, makeBoard(kind)), sp = r.spaces; let took = 0;
+    for (let turn = 0; turn < 60; turn++) for (const s of r.seats){
+      const g = r.golden; assert.ok(!sp[g].wet && !sp[g].ground && !r.seats.some(o => r.at[o] === g), 'it waits on a dry space nobody stands on');
+      const before = { ...r.buddies };
+      for (let k = r.roll(); k > 0; k--){ const g = r.golden, h = r.hop(s, r.bestWay(r.at[s])); if (h.buddy){ took++; assert.equal(h.to, g, 'taken where it waited, passing or landing'); assert.notEqual(r.golden, g, 'and a new one appears elsewhere'); } }
+      for (const o of r.seats) assert.ok(r.buddies[o] >= before[o], 'nobody ever loses one');
+    }
+    assert.ok(took > 2, `${kind}: Golden Cubos were taken (${took})`);
+    assert.equal(r.seats.reduce((a, o) => a + r.buddies[o], 0), took);
+    r.buddies = { 0: 1, 1: 4, 2: 4 }; assert.deepEqual(r.winners(), [1, 2]);
+    assert.equal(r.eggs, undefined);
+    const back = Rules.from(r.keep(), rng, r.board); assert.deepEqual(back.buddies, r.buddies); assert.equal(back.golden, r.golden);
+  }
 });
 
 test('with the family\'s games on (miniGames): nobody moving still goes turn, game time, ... five game times, a last turn, the end', () => {
@@ -52,11 +57,10 @@ test('with the family\'s games on (miniGames): nobody moving still goes turn, ga
   for (let n = 0; n < GAMES_PER_PLAY; n++){
     assert.ok(until(g, () => g.over, 300), `game time ${n + 1} came`);
     assert.ok(g.next && GAMESET.some(x => x.id === g.next.id), 'it says which game to open');
-    const eggs = { ...kept.rules.eggs };
-    game.gameDone({ kids: [{ seat: 0, value: 12 }, { seat: 1, value: 4 }], winner: 0 }); game.comeBack();
+    const win = n % 2;
+    game.gameDone({ kids: [{ seat: 0, value: win ? 4 : 12 }, { seat: 1, value: win ? 12 : 4 }], winner: win }); game.comeBack();
     g = full.create(2, { games: GAMESET });
-    assert.ok(g.r.eggs[0] > eggs[0] && g.r.eggs[1] > eggs[1], 'everyone got eggs for the game');
-    assert.ok(g.r.eggs[0] > g.r.eggs[1] - (eggs[1] - eggs[0]) - 1);
+    assert.equal(g.r.order[0], win, 'the game\'s winner goes first next turn');
   }
   assert.ok(until(g, () => g.over, 300), 'the last turn ends the play');
   assert.equal(g.next, null);
@@ -155,17 +159,19 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
   assert.ok(g.r.at[a] !== g.r.board.start, 'the first child moved');
 });
 
-test('an egg sits on every space: the one a Cubo lands on pops off and grows back (the playtest, 2026-12-16)', async () => {
-  const { EGG_BACK, eggGrown } = await import('../src/games/cubo-board/view25d.js');
-  assert.ok(EGG_BACK > 0 && EGG_BACK <= 4, 'it grows back within a few seconds');
+test('a Cubo that gets to the Golden Cubo takes it: a little party, it joins their train, and a new one waits elsewhere (the owner, 2026-12-25)', () => {
   players(2); kept.rules = null; kept.resume = false;
   const g = game.create(2, {});
   assert.ok(until(g, () => g.phase === 'roll'));
-  const a = g.mover; g.keyQ.push(' '); g.step(DT, W, H);
-  assert.ok(until(g, () => g.phase === 'land' || (g.phase === 'roll' && g.mover !== a), 20));
-  assert.ok(g.taken[g.r.at[a]] != null, 'the space the first child landed on had its egg taken');
-  for (let t = 0; t < EGG_BACK + 2; t += DT) g.step(DT, W, H);
-  if (g.mover !== a) assert.equal(eggGrown({ taken: g.taken, now: g.t }, g.r.at[a]), 0, 'and no egg grows over a Cubo standing there');
+  const a = g.mover, next = g.r.spaces[g.r.at[a]].next[0];
+  g.r.golden = next;   /* (one hop ahead: any roll passes it) */
+  g.keyQ.push(' '); g.step(DT, W, H);
+  assert.ok(until(g, () => g.phase === 'buddy', 20), 'a little party');
+  assert.equal(g.r.buddies[a], 1); assert.notEqual(g.r.golden, next);
+  const c = new Proxy(() => c, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : c, set: () => true });
+  g.draw(c, W, H); assert.equal(g.gold.length, 1, 'while it joins, only the train shows (the new one appears after)');
+  assert.ok(until(g, () => g.phase !== 'buddy', 5), 'then the hops go on');
+  g.draw(c, W, H); assert.equal(g.gold.length, 2, 'the train and the new one waiting');
 });
 
 test('the opening: the whole board, meet the Cubos, then everyone jumps and the highest die goes first (no title or rule cards: no words in play, 0210)', () => {
@@ -186,12 +192,10 @@ test('a new play opens in 3D (0216), and a machine without WebGL gets the 2.5D l
   g.draw(c, 1920, 1080); assert.equal(g.lookName, '25d');
 });
 
-test('a catch-up egg: after a game time whoever has the fewest eggs gets one more, never when everyone is level (the playtest, 2026-12-16)', async () => {
-  const { Rules, GAME_EGGS, CATCH_UP } = await import('../src/games/cubo-board/board.js');
-  const r = new Rules([0, 1, 2], () => 0.5);
-  r.gameDone({ 0: 10, 1: 5, 2: 1 });
-  assert.deepEqual([0, 1, 2].map(s => r.eggs[s]), [GAME_EGGS[0], GAME_EGGS[1], GAME_EGGS[2]], 'everyone level going in: no catch-up');
-  r.gameDone({ 0: 10, 1: 5, 2: 1 });
-  assert.equal(r.eggs[2], GAME_EGGS[2] * 2 + CATCH_UP, 'the one behind gets the extra egg');
-  assert.equal(r.eggs[0], GAME_EGGS[0] * 2);
+test('after a game time its winner goes first; with no winner, the turns keep their order', async () => {
+  const { Rules } = await import('../src/games/cubo-board/board.js');
+  const r = new Rules([0, 1, 2], () => 0.5); r.order = [2, 0, 1];
+  r.gameDone({ 0: 10, 1: 5, 2: 1 }); assert.deepEqual(r.order, [0, 2, 1]);
+  r.gameDone({ 0: 1, 1: 5, 2: 1 }, 1); assert.deepEqual(r.order, [1, 0, 2]);
+  r.gameDone({}); assert.deepEqual(r.order, [1, 0, 2]);
 });

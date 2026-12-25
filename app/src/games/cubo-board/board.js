@@ -94,40 +94,46 @@ function squareBoard(){
   const S = [-half - 2.4, -half - 0.05];   /* (well to the left of the corner, so the dice over the waiting Cubos are clear of the faces at the top) */
   spaces.push({ i: L, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, ground: true, next: [0], prev: [] });
   const line = []; for (let i = 0; i <= L; i++){ const a = pts[i % L], b = pts[(i + 1) % L]; for (let t = 0; t < 1; t += 0.1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-  return { kind: 'square', spaces, lines: [line], start: L, basket: [-6.4, 3.7], far: { x: -0.6, z: -2.12, s: 121 } };   /* (far: the camera that shows the whole board, every Cubo and the start, clear of the faces and the move card) */
+  return { kind: 'square', spaces, lines: [line], start: L, far: { x: -0.6, z: -2.12, s: 121 } };   /* (far: the camera that shows the whole board, every Cubo and the start, clear of the faces and the move card) */
 }
 
 /* ---------- the rules ---------- */
 export const GAMES_PER_PLAY = 5;                 /* Short: five game times, about 12 minutes; then one last turn, the finale */
 export const FACES = [1, 2, 3, 4, 5, 6];
-export const HOP_EGGS = 1;                        /* an egg for every space landed on (the owner, 2026-12-14: eggs, not flowers) */
-export const GAME_EGGS = [3, 2, 2, 1];
-export const CATCH_UP = 1;                       /* after a game time, the extra egg for whoever has the fewest (not when everyone is level) */            /* after a game time: the winner(s) the most; everyone who played gets some */
+export const GOLD_AWAY = 3;                       /* a new Golden Cubo waits at least this many hops ahead of every Cubo (when the board has room) */
 
 /* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1)
-   The owner, 2026-12-15: no golden space and no sunflowers; the spaces and the game times give eggs, and the most eggs wins. */
+   GOLDEN CUBOS (the owner, 2026-12-25: "our version of Mario's stars", gold for everyone, free: "you just need to get to it first"; no eggs at all):
+   one Golden Cubo waits on a space; the first Cubo to reach or pass it takes it (it follows them in a train) and a new one appears elsewhere.
+   The longest train wins. A game time's winner(s) go first in the next turn (a head start to the next Golden Cubo). */
 export class Rules {
   constructor(seats, rng = Math.random, board = makeBoard()){
     this.rng = rng; this.board = board;
     this.seats = seats.slice();
-    this.at = {}; this.eggs = {};
-    for (const s of this.seats){ this.at[s] = board.start; this.eggs[s] = 0; }
-    this.games = 0; this.turns = 0; this.played = [];
+    this.at = {}; this.buddies = {};
+    for (const s of this.seats){ this.at[s] = board.start; this.buddies[s] = 0; }
+    this.games = 0; this.turns = 0; this.played = []; this.order = null;
+    this.golden = this._place(-1);
   }
   get spaces(){ return this.board.spaces; }
   /* a child who joins later starts at the start, with nothing (nothing is ever taken from anyone) */
-  join(s){ if (this.at[s] == null){ this.seats.push(s); this.seats.sort((a, b) => a - b); this.at[s] = this.board.start; this.eggs[s] = 0; } }
+  join(s){ if (this.at[s] == null){ this.seats.push(s); this.seats.sort((a, b) => a - b); this.at[s] = this.board.start; this.buddies[s] = 0; } }
   roll(){ return FACES[Math.floor(this.rng() * FACES.length) % FACES.length]; }
   isFork(i){ return this.spaces[i].next.length > 1; }
   /* the way a fork takes by itself when nobody chooses (0: the main way) */
   bestWay(){ return 0; }
-  /* one hop for child s from where they stand, taking way w at a fork: { to } */
+  /* one hop for child s from where they stand, taking way w at a fork: { to, buddy: true when it took the Golden Cubo there } */
   hop(s, w = 0){
     const here = this.spaces[this.at[s]], to = here.next[Math.min(w, here.next.length - 1)];
-    this.at[s] = to;
-    return { to };
+    return this.stepTo(s, to);
   }
-  land(s){ this.eggs[s] += HOP_EGGS; }
+  /* where a new Golden Cubo waits: a dry space nobody stands on, not where the last one was, GOLD_AWAY hops or more ahead of everyone if it can */
+  _place(last){
+    const sp = this.spaces, free = sp.map((q, i) => i).filter(i => !sp[i].wet && !sp[i].ground && !sp[i].start && i !== last && !this.seats.some(s => this.at[s] === i));
+    const ahead = (from, to) => { for (let n = 0, i = from; n < sp.length; n++, i = sp[i].next[0]) if (i === to) return n; return sp.length; };
+    const far = free.filter(i => this.seats.every(s => ahead(this.at[s], i) >= GOLD_AWAY)), from = far.length ? far : free;
+    return from[Math.floor(this.rng() * from.length) % from.length];
+  }
   /* the next space over in a direction on the board (dx, dz: the arrow keys' left/right/up/down), forwards or back along the paths; null if none goes that way */
   toward(s, dx, dz){
     const here = this.spaces[this.at[s]]; let best = null, bs = 0.35;
@@ -135,29 +141,24 @@ export class Rules {
     return best;
   }
   /* child s steps to a neighbouring space (the playtest's arrow keys) */
-  stepTo(s, to){ this.at[s] = to; return { to }; }
+  stepTo(s, to){
+    this.at[s] = to; if (to !== this.golden) return { to };
+    this.buddies[s]++; this.golden = this._place(to); return { to, buddy: true };
+  }
   /* a game time is over: rows are the game's tally (one value a seat, by seat), win the winning seat(s) if the game said */
   gameDone(values = {}, win = null){
     this.games++;
     const here = this.seats.filter(s => values[s] != null);
     const order = here.slice().sort((a, b) => (values[b] || 0) - (values[a] || 0));
     const top = win != null ? [].concat(win).filter(s => here.includes(s)) : order.length ? order.filter(s => values[s] === values[order[0]]) : [];
-    let place = 0;
-    /* a catch-up egg (the playtest, 2026-12-16: the best at the games, usually a grown-up, ran away with it): whoever has the fewest eggs going in gets CATCH_UP more */
-    const low = this.seats.length > 1 ? Math.min(...this.seats.map(x => this.eggs[x])) : null, behind = low == null || this.seats.every(x => this.eggs[x] === low) ? [] : this.seats.filter(x => this.eggs[x] === low);
-    for (const s of behind) this.eggs[s] += CATCH_UP;
-    for (const s of this.seats){
-      if (!here.includes(s)){ this.eggs[s] += GAME_EGGS[GAME_EGGS.length - 1]; continue; }     /* (a child who was not in the game still gets an egg) */
-      place = top.includes(s) ? 0 : 1 + order.filter(o => !top.includes(o)).indexOf(s);
-      this.eggs[s] += GAME_EGGS[Math.min(place, GAME_EGGS.length - 1)];
-    }
+    this.order = [...top, ...(this.order || this.seats).filter(s => !top.includes(s))];
   }
   get lastTurn(){ return this.games >= GAMES_PER_PLAY; }
-  /* the winner(s): the most eggs */
-  winners(){ const best = Math.max(...this.seats.map(s => this.eggs[s])); return this.seats.filter(s => this.eggs[s] === best); }
+  /* the winner(s): the longest train of Golden Cubos */
+  winners(){ const best = Math.max(...this.seats.map(s => this.buddies[s])); return this.seats.filter(s => this.buddies[s] === best); }
   /* the state that waits while a game is played */
-  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, eggs: { ...this.eggs }, games: this.games, turns: this.turns, played: this.played.slice(), order: this.order ? this.order.slice() : null }; }
-  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, eggs: { ...k.eggs }, games: k.games, turns: k.turns, played: k.played.slice(), order: k.order ? k.order.slice() : null }); return r; }
+  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, buddies: { ...this.buddies }, golden: this.golden, games: this.games, turns: this.turns, played: this.played.slice(), order: this.order ? this.order.slice() : null }; }
+  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, buddies: { ...k.buddies }, golden: k.golden, games: k.games, turns: k.turns, played: k.played.slice(), order: k.order ? k.order.slice() : null }); return r; }
 }
 
 /* ---------- the scenery (the same for both looks): the painted Spring pieces by name, where they stand, and how tall (board units) ----------
@@ -172,7 +173,7 @@ export function sceneryOf(board){
   put('lily-pad-flower', pond[0] + 0.4, pond[1] + 0.1, 0.35); put('reeds', pond[0] - 0.9, pond[1] - 1.0, 1.0); put('reeds', pond[0] + 0.8, pond[1] - 1.1, 0.85);
   for (const [X, Z] of STUMPS) put('stump', X, Z, 0.5);
   const PTS = board.lines.flatMap(L => L.filter((_, i) => i % 3 === 0));
-  if (square){ const st = board.spaces.find(sp => sp.start); if (st) PTS.push([st.X - 1, st.Z], [st.X + 1, st.Z]); if (board.basket) PTS.push(board.basket); }   /* (and where everyone begins, and the big basket) */
+  if (square){ const st = board.spaces.find(sp => sp.start); if (st) PTS.push([st.X - 1, st.Z], [st.X + 1, st.Z]); }   /* (and where everyone begins) */
   const PLACED = [];
   const apart = (X, Z, r) => PLACED.every(([x, z, q]) => Math.hypot((x - X) / (r + q), (z - Z) / ((r + q) * 1.7)) > 1) && (PLACED.push([X, Z, r]), true);
   { let B = [pond[0], pond[1] + 3]; for (let a = 0; a < 6.3; a += 0.3){ const X = pond[0] + 3.1 * Math.cos(a), Z = pond[1] + 3.1 * Math.sin(a); if (PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.6)){ B = [X, Z]; break; } }
