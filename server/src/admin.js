@@ -55,16 +55,16 @@ export const CODES = {
   creator: 'owner.role', 'not-creator': 'owner.role', 'devkit-on': 'owner.devkit', 'devkit-off': 'owner.devkit',
   slots: 'owner.slots', 'password-set': 'owner.password',
   tested: 'draft.test', published: 'draft.publish', 'publish-asked': 'draft.ask', 'publish-declined': 'draft.no', 'taken-off': 'draft.off',
-  reported: 'game.report', 'share-blocked': 'owner.block', 'share-allowed': 'owner.block', 'family-deleted': 'owner.forget',
+  reported: 'game.report', 'share-blocked': 'owner.block', 'share-allowed': 'owner.block', 'family-deleted': 'owner.forget', crash: 'app.crash',
   backup: 'backup'
 };
-export const HEADS_UP = new Set(['account.new', 'join.ask', 'play.first']);
+export const HEADS_UP = new Set(['account.new', 'join.ask', 'play.first', 'app.crash']);
 const SAY = { sent: 'sent for your OK', played: 'played', approved: 'published', declined: 'rejected', withdrawn: 'taken back by its maker', removed: 'taken out of Discover',
   creator: 'made a creator', 'not-creator': 'no longer a creator', joined: 'joined', requested: 'asked for a game', making: 'making a requested game', made: 'made a requested game',
   'request-declined': 'request declined', 'devkit-on': 'given the Dev Kit', 'devkit-off': 'Dev Kit taken away', shared: 'shared with everyone', 'family-only': 'kept to its family',
   slots: 'game slots changed', 'asked-to-join': 'asked to join', 'join-approved': 'let in', 'join-declined': 'not let in', 'beta-requested': 'asked for the beta',
   'beta-approved': 'allowed', 'beta-declined': 'beta ask declined', 'password-set': 'new password set', featured: 'featured', unfeatured: 'unfeatured',
-  tested: 'tested', published: 'published for its family', 'publish-asked': 'asked to publish', 'publish-declined': 'publish declined', 'taken-off': 'taken off', 'first-play': 'first play', reported: 'reported, and taken off every TV', 'share-blocked': 'sharing blocked', 'share-allowed': 'sharing allowed', 'family-deleted': 'deleted a family', backup: 'backup ok' };
+  tested: 'tested', published: 'published for its family', 'publish-asked': 'asked to publish', 'publish-declined': 'publish declined', 'taken-off': 'taken off', 'first-play': 'first play', reported: 'reported, and taken off every TV', 'share-blocked': 'sharing blocked', 'share-allowed': 'sharing allowed', 'family-deleted': 'deleted a family', crash: 'had a problem in', backup: 'backup ok' };
 /* the Activity page's chips: which kinds each shows */
 const kindsOf = (test) => Object.keys(CODES).filter(k => test(CODES[k]));
 export const ACTIVITY_TYPES = {
@@ -72,6 +72,7 @@ export const ACTIVITY_TYPES = {
   plays: kindsOf(c => c === 'play.first'),
   games: kindsOf(c => /^(game|draft)\./.test(c) || ['owner.try', 'owner.publish', 'owner.reject', 'owner.remove', 'owner.share', 'owner.hide', 'owner.feature', 'owner.unfeature'].includes(c)),
   owner: kindsOf(c => c.startsWith('owner.')),
+  problems: kindsOf(c => c === 'app.crash'),
   backup: kindsOf(c => c === 'backup')
 };
 
@@ -406,7 +407,7 @@ export function admin({ db, info, dataDir, shop, week, log, mail, mailState = { 
           joining: { mode: info.approveJoins ? 'allowlist + ask' : 'allowlist + invite codes', approveJoins: !!info.approveJoins, awayJoins: info.tailscaleJoin !== false },
           defaultSlots: DEFAULT_SLOTS,
           mail: { ready: !!mail.ready, user: setup ? setup.user : null, host: setup ? setup.host : null, lastSent: mailState.last ? new Date(mailState.last).toISOString() : null, error: mailState.error || null },
-          heads: ['join request', 'joined', 'first play'],
+          heads: ['join request', 'joined', 'first play', 'a problem on a TV'],
           backups: { keep: KEEP }
         };
       }]
