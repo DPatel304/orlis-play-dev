@@ -1,4 +1,4 @@
-/* Problems on a family's TV reach the owner (crashes.js, decision 0254). */
+/* Problems on a family's TV reach the owner (crashes.js, decision 0260). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';

@@ -53,11 +53,11 @@ export const ZAP = 10, KNOCK = 0.08, ZAP_SAFE = 1.2;
 export const SNORT = 0.12;
 /* The pile of crystals at the end, everyone's when the first is over. */
 export const CLEAR_CRYSTALS = 35;
-export const TRAP_MAX = 90;
+export const TRAP_MAX = 90, GLADE_MAX = 45;
 /* In the glade: first, REVEAL seconds of just looking - close in on a great
    mossy shape, breathing, the camera slowly pulling back and up to take
    her in - before anything's asked. */
-export const REVEAL = 9;
+export const REVEAL = 6;
 
 /* The hall, from up high: the near end low on the screen and wide, the
    far end higher up and narrower. lane -1..1 across, along 0 (start) to

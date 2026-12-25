@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0254).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0260).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -119,6 +119,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Pop Party's sky holds twice as many balloons (same size), with giant balloon animals; Toy Works has a mint belt with giant toys beside it, and ends with the finished toys dancing with the children; Glow Beats has bigger pads under giant mushrooms and a big planet ([0247](0247-pop-party-toy-works-glow-beats-freshened.md))
 - Snowman Rescue has white snow, a bigger snowman and pines; Cubo's Board Game has eggs as big as a Cubo (grown back only once nobody stands there) round a bigger pond; Lost Alien Ship has a big Zib and one giant window; Pip's Way Home has a wider stage and a bigger Pip; Last Known Position has bigger Cubos under giant mushrooms, seen from behind, and from the side on the giant's wing ([0250](0250-last-five-games-freshened.md))
 - Nova, on the radio in Last Known Position, is a lilac Cubo with silver hair, a headset and a mint flight suit ([0251](0251-nova-is-a-cubo.md))
+- Last Known Position is one full story of about 8 minutes: children move within 20 seconds, nobody can lose, the robots stay asleep and the giant is Zubu. Nova's recorded voice is for this game only. ([0254](0254-last-known-position-is-one-story.md), amends 0082)
 - Shorter waits between turns: Big Swing with three or four batting has turns of two balls (still three turns), shorter pauses, and only the batter on the screen ([0207](0207-big-swing-only-the-batter.md)); Tumble Town with two or more has quicker walks, a sooner hand-over, and every child's jump rumbles the town in the crash. ([0142](0142-shorter-turn-waits.md), amends [0129](0129-big-swing-turns-of-three-swings-and-no-clock.md))
 
 ## Players, seats and phones
@@ -219,7 +220,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Before any public launch, the owner checks children's-privacy rules (for example COPPA) with a lawyer. ([0044](0044-profiles-stay-on-the-server.md))
 - Creators use only what is in the kit. The word filter and prompt guard stay. Nothing visually questionable. ([0008](0008-publishing.md), [0013](0013-safety-floor.md))
 - The owner can delete a family on the management page: everything the server keeps about it goes, and only older backups still hold it for a while. ([0252](0252-a-family-can-be-deleted.md))
-- A problem on a TV (which game, which build, the error; never names or pictures) is sent once to the server: a line under Problems in Activity and a heads-up to the owner. ([0254](0254-problems-reach-the-owner.md))
+- A problem on a TV (which game, which build, the error; never names or pictures) is sent once to the server: a line under Problems in Activity and a heads-up to the owner. ([0260](0260-problems-reach-the-owner.md))
 
 ## Updates and release
 - The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))

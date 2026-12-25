@@ -1,4 +1,4 @@
-# 0254: A problem on a family's TV reaches the owner
+# 0260: A problem on a family's TV reaches the owner
 Status: Accepted (owner, 2026-12-24: "Yes" to the five beta fixes)
 Date: 2026-12-25
 

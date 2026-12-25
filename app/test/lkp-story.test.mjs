@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story } from '../src/games/last-known-position/game.js';
+import game, { story, ROBOTS } from '../src/games/last-known-position/game.js';
 import { Captain, Scene, script, NAMES } from '../src/games/last-known-position/captain.js';
-import { INTRO_BEATS, CRASH_SHOT, TITLE_CARD, DARK, WAKE, WATCH, NOTICE, OUT_TIME, RING_FIRST, SAID, WIGGLE, PLAY, GO, MOVE_MAX, RING_MAX, RISE_MAX, START } from '../src/games/last-known-position/intro.js';
+import { INTRO_BEATS, DARK, WAKE, WATCH, NOTICE, CALL, OUT_TIME, WIGGLE, PLAY, GO, MOVE_MAX, START } from '../src/games/last-known-position/intro.js';
 import { RUN } from '../src/games/last-known-position/art.js';
 import { REST_MAX, SPEED } from '../src/games/last-known-position/game.js';
-import { lineTime } from '../src/audio/voice.js';
 import { pose } from '../src/tracking/pose.js';
 
 const W = 1920, H = 1080, DT = 1 / 30;
@@ -20,80 +19,39 @@ function crew(n = 1){
 }
 const fake = () => new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}, set: () => true });
 
-const say = (inst, kind) => script(kind, inst).reduce((s, [who, text]) => s + lineTime(text.replace(/^k+s+h+\s*[-\u2014]\s*/i, ''), who) + 0.5, 0);
 const hands = (i, x, y, speed = 0) => { pose.players[i].hands.right = { x, y, vx: 0, vy: 0, speed }; };
 
-test('the opening: eyes open on a hopshell, following it to the ship; answer Nova - her story; out to the crew sat in the grass; on your feet; wiggle, each their own astronaut; and off', () => {
+test('the opening: eyes open on a hopshell, following it to the ship; Nova calls; out to the crew sat in the grass; a wiggle springs each child\'s own Cubo up; and off', () => {
   story.on = true; crew(2);
   const inst = game.create(2), intro = inst.scene;
   assert.equal(intro.kind, 'intro');
-  /* (no title card first: the title comes up over the world, at the summit) */
-  assert.deepEqual(INTRO_BEATS.map(b => b.id), ['dark', 'wake', 'watch', 'notice', 'call', 'answer', 'vitals', 'out', 'rise', 'move', 'go']);
+  assert.deepEqual(INTRO_BEATS.map(b => b.id), ['dark', 'wake', 'watch', 'notice', 'call', 'out', 'move', 'go']);
+  assert.ok(DARK + WAKE + WATCH + NOTICE + CALL + OUT_TIME <= 20, 'children moving within twenty seconds');
   const z = inst.z;
-  assert.equal(intro.stage, 'dark');
-  inst.draw(fake(), W, H);
-  run(inst, DARK + 0.1);
-  /* the eyes coming open by themselves - nothing asked */
-  assert.equal(intro.stage, 'wake');
-  assert.equal(inst.crew[0].hp, inst.crew[0].max * START, 'hurt in the crash');
-  inst.draw(fake(), W, H);
-  run(inst, WAKE + 0.05);
-  /* the hopshells, just in front; then the ship */
-  assert.equal(intro.stage, 'watch');
-  run(inst, WATCH / 2); inst.draw(fake(), W, H);
-  run(inst, WATCH / 2 + 0.05);
-  assert.equal(intro.stage, 'notice');
-  run(inst, NOTICE / 2); inst.draw(fake(), W, H);
-  run(inst, NOTICE / 2 + 0.05);
-  assert.equal(intro.stage, 'call');
-  inst.draw(fake(), W, H);
-  /* it rings a while before an answer counts */
-  hands(0, 0.5, 0.1); run(inst, RING_FIRST - intro.st - 0.4);
-  assert.ok(!intro.answered[0], 'a moment to hear it ring');
-  run(inst, 1); hands(0, 0.5, 0.5);
-  /* everyone answers - one isn't enough */
-  assert.ok(intro.answered[0] && !intro.answered[1]);
-  run(inst, 1.5);
-  assert.equal(intro.stage, 'call');
-  hands(1, 0.5, 0.1); run(inst, 0.6); hands(1, 0.5, 0.5);
-  run(inst, 1);
-  assert.equal(intro.stage, 'answer');
-  assert.ok(intro.radio.busy && intro.radio.visible);
-  inst.draw(fake(), W, H);
-  run(inst, say(inst, 'wakeup') + say(inst, 'vitals') + 0.1);
-  /* how are your vitals? - the bars pop up, fill and stop short; then she says so */
-  assert.equal(intro.stage, 'vitals');
-  run(inst, 1); inst.draw(fake(), W, H);
-  run(inst, 3);
-  assert.ok(intro.radio.busy, 'you took some damage');
-  run(inst, say(inst, 'hurt') + SAID + 0.3);
-  /* out of the helmet to the game's view: the crew sat in the grass */
-  assert.equal(intro.stage, 'out');
-  run(inst, OUT_TIME / 2); inst.draw(fake(), W, H);
-  run(inst, OUT_TIME / 2 + 0.05);
-  assert.equal(intro.stage, 'rise');
-  assert.ok(inst.here.every(i => intro.up[i] < 0.1), 'still sat down as she says it');
-  inst.draw(fake(), W, H);
-  for (let k = 0; k < RISE_MAX / DT && intro.stage === 'rise'; k++) inst.step(DT, W, H);
-  assert.ok(inst.here.every(i => intro.up[i] >= 1), 'all up');
-  /* can you move? - everyone wiggling, the team has to do it */
+  /* nothing asked till they're out of the helmet: each beat by itself, in turn */
+  for (const [stage, secs] of [['dark', DARK], ['wake', WAKE], ['watch', WATCH], ['notice', NOTICE], ['call', CALL], ['out', OUT_TIME]]){
+    assert.equal(intro.stage, stage);
+    run(inst, secs / 2); inst.draw(fake(), W, H);
+    if (stage === 'out') assert.ok(intro.radio.busy && intro.radio.visible, 'Nova: give me a wiggle!');
+    run(inst, secs / 2 + 0.05);
+  }
+  /* a wiggle each: whoever does, up they spring - the others still sat there */
   assert.equal(intro.stage, 'move');
+  assert.ok(inst.here.every(i => intro.upAt[i] == null), 'all sat down');
   run(inst, 1.3);
   for (let k = 0; k < (WIGGLE + 0.5) / DT; k++){ hands(0, 0.5, 0.5, 2); inst.step(DT, W, H); }
-  assert.ok(intro.wiggled > 0.45 && intro.wiggled < 0.55, 'one isn\'t enough');
-  assert.equal(intro.stage, 'move');
+  hands(0, 0.5, 0.5);
+  assert.ok(intro.upAt[0] != null && intro.upAt[1] == null, 'the one who wiggled is up');
   inst.draw(fake(), W, H);
-  hands(0, 0.5, 0.5); const was = intro.wiggled; run(inst, 0.5);
-  assert.ok(intro.wiggled <= was, 'stopping, they droop');
-  for (let k = 0; k < (WIGGLE + 1.5) / DT; k++){ hands(0, 0.5, 0.5, 2); hands(1, 0.5, 0.5, 2); inst.step(DT, W, H); }
-  hands(0, 0.5, 0.5); hands(1, 0.5, 0.5);
-  /* everyone's wiggled - and there's still a while to play with it */
-  assert.ok(intro.wiggled >= 1);
-  assert.equal(intro.stage, 'move', 'a while longer to play');
-  for (let k = 0; k < PLAY / DT && intro.stage === 'move'; k++) inst.step(DT, W, H);
+  run(inst, PLAY);
+  assert.equal(intro.stage, 'move', 'waiting for the other');
+  for (let k = 0; k < (WIGGLE + 0.5) / DT; k++){ hands(1, 0.5, 0.5, 2); inst.step(DT, W, H); }
+  hands(1, 0.5, 0.5);
+  assert.ok(intro.upAt[1] != null);
+  assert.equal(intro.stage, 'move', 'a moment to play');
+  for (let k = 0; k < (PLAY + 1) / DT && intro.stage === 'move'; k++) inst.step(DT, W, H);
   assert.equal(intro.stage, 'go');
-  for (let k = 0; k < 40 && inst.scene; k++){ inst.step(DT, W, H); assert.equal(inst.z, z, 'nothing moves till it\'s done'); if (k % 10 === 0) inst.draw(fake(), W, H); }
-  for (let k = 0; k < 10 / DT && inst.scene; k++) inst.step(DT, W, H);
+  for (let k = 0; k < 10 / DT && inst.scene; k++){ inst.step(DT, W, H); assert.equal(inst.z, z, 'nothing moves till it\'s done'); if (k % 10 === 0) inst.draw(fake(), W, H); }
   assert.equal(inst.scene, null);
   assert.equal(inst.introCrew, null, 'in their places');
   /* and off they go: up the mountain first (lkp-summit.test.mjs) */
@@ -101,16 +59,36 @@ test('the opening: eyes open on a hopshell, following it to the ship; answer Nov
   story.on = false;
 });
 
-test('nobody answering or wiggling never holds it up for ever', () => {
+test('nobody wiggling never holds it up for ever', () => {
   story.on = true; crew(1);
   const inst = game.create(1);
-  const most = CRASH_SHOT + TITLE_CARD + DARK + WAKE + WATCH + NOTICE + RING_MAX + 1 + say(inst, 'wakeup') + say(inst, 'vitals') + 4 + say(inst, 'hurt') + SAID + 1 + OUT_TIME + RISE_MAX + 1 + MOVE_MAX + 2 + say(inst, 'ready') + GO + 2;
-  for (let k = 0; k < most / DT && inst.scene; k++) inst.step(DT, W, H);
+  for (let k = 0; k < (20 + MOVE_MAX + GO + 4) / DT && inst.scene; k++) inst.step(DT, W, H);
   assert.equal(inst.scene, null);
   story.on = false;
 });
 
-test('the first corridor: Nova tells the story between her tips, and the healing pond is a stop that heals everyone', () => {
+test('nobody can lose: a bump is a boing and a moment\'s slowing down - no hurt, no level ups, no health on show', async () => {
+  const { sfx } = await import('../src/audio/sound.js');
+  const was = sfx.boing; let boings = 0; sfx.boing = () => { boings++; };
+  try {
+    assert.equal(ROBOTS.on, false, 'the robots\' chapter is not played yet');
+    crew(1);
+    const inst = game.create(1); inst.things = [];
+    run(inst, 0.2);
+    inst.things.push({ kind: 'beam', d: inst.z + RUN + SPEED * 0.4 });
+    for (let k = 0; k < 1 / DT && !boings; k++) inst.step(DT, W, H);
+    assert.equal(boings, 1);
+    assert.equal(inst.crew[0].hp, inst.crew[0].max);
+    assert.ok(inst.slow > 0 && !inst.redFlash);
+    assert.ok(!inst.bits.some(b => b.kind === 'num'), 'no number');
+    inst.gain(500); run(inst, 2);
+    assert.equal(inst.lvl, 1); assert.equal(inst.crystals, 500);
+    assert.equal(inst.hud().left, undefined);
+    assert.deepEqual(inst.hud().top.badges.map(b => b.value), [500], 'just the crystals');
+  } finally { sfx.boing = was; }
+});
+
+test('the first corridor: calm, and the healing pond is a stop that heals everyone', () => {
   story.on = true; crew(2);
   const inst = game.create(2);
   inst.scene = null;
@@ -123,8 +101,6 @@ test('the first corridor: Nova tells the story between her tips, and the healing
   assert.ok(pond, 'a pond stop');
   for (let k = 0; k < 200 / DT && !inst.rest; k++){ if (inst.levelup) inst.levelup.t = 1e9; inst.step(DT, W, H); }
   assert.ok(inst.rest, 'stopped at the pond');
-  /* (her story's told in the opening now: nothing more of it on the way) */
-  assert.ok(inst.level.lines.walk.every(l => said.includes(l[1])), 'her story, told as they set off');
   assert.ok(inst.captain.stay, 'her window up all through the start');
   assert.equal(inst.mood, -2, 'no music for now, the calm start');
   for (let k = 0; k < 15; k++) inst.step(DT, W, H);
@@ -133,10 +109,11 @@ test('the first corridor: Nova tells the story between her tips, and the healing
   assert.ok(inst.z - z < 0.005, 'standing in it');
   assert.ok(Math.abs(pond.d - inst.z - RUN) < 0.05, 'in the middle of it');
   assert.ok(inst.crew[0].hp > inst.crew[0].max * START, 'healing');
-  for (let k = 0; k < (REST_MAX + 40) / DT && inst.rest; k++){ if (inst.rest.phase === 'far') assert.ok(inst.farStirU >= 0, 'the far ridge, the trees coming down'); inst.step(DT, W, H); }
+  for (let k = 0; k < (REST_MAX + 1) / DT && inst.rest; k++)inst.step(DT, W, H);
   assert.equal(inst.rest, null);
   assert.equal(inst.crew[0].hp, inst.crew[0].max, 'full');
   assert.ok(inst.lookT != null, 'and far off, one deep rumble: they look round');
+  assert.ok(said.includes(inst.level.lines.thump[0][1]), 'What was that?');
   assert.ok(!inst.captain.stay, 'her window down again');
   run(inst, 1);
   assert.ok(inst.z > z + SPEED * 0.5, 'and on they go');
@@ -164,19 +141,14 @@ test('the captain gives each tip once, as it comes', () => {
   const inst = game.create(1);
   const said = [];
   const say = inst.captain.say.bind(inst.captain);
-  inst.captain.say = (text, words, o) => { const ok = say(text, words, o); if (ok) said.push(words); return ok; };
-  for (let k = 0; k < 260 / DT && inst.step_ === 0; k++){ if (inst.levelup) inst.levelup.t = 1e9; inst.step(DT, W, H); }
-  /* (the first run's a calm walk: crystals, and nothing to dodge) */
-  assert.equal(said.filter(s => s === 'CRYSTALS!').length, 1, said.join(', '));
-  assert.ok(!said.includes('LEAN!'), 'nothing to dodge yet');
-  /* off the trail in the next: the fallen trees */
-  for (let k = 0; k < 60 / DT && !said.includes('LEAN!'); k++){ if (inst.levelup) inst.levelup.t = 1e9; inst.step(DT, W, H); }
-  for (const w of ['CRYSTALS!', 'LEAN!']) assert.equal(said.filter(s => s === w).length, 1, `${w}: ${said}`);
-  /* (nothing said about the herd, or the path opening out: they just happen) */
-  assert.ok(!said.includes('MOVE LEFT!') && !said.includes('SPREAD OUT!'));
-  /* crystals first; the herd, then it opens out; only after the pond, off the trail, dodging */
-  const at = (w) => said.indexOf(w);
-  assert.ok(at('CRYSTALS!') < at('LEAN!'), said.join(', '));
+  inst.captain.say = (text, words, o) => { const ok = say(text, words, o); if (ok) said.push(text); return ok; };
+  for (let k = 0; k < 120 / DT && inst.step_ === 0; k++){ if (inst.levelup) inst.levelup.t = 1e9; inst.step(DT, W, H); }
+  const { crystal, ravine } = inst.level.tips, n = (t) => said.filter(s => s === t[0]).length;
+  assert.equal(n(crystal), 1, said.join(', '));
+  /* in the next, up to the gorge */
+  for (let k = 0; k < 90 / DT && !n(ravine); k++) inst.step(DT, W, H);
+  assert.equal(n(crystal), 1); assert.equal(n(ravine), 1, said.join(', '));
+  assert.ok(said.indexOf(crystal[0]) < said.indexOf(ravine[0]));
   /* And then straight on running: no fighting in level 1. */
   assert.equal(inst.phase, 'corridor');
   assert.ok(!inst.fight);
@@ -208,18 +180,5 @@ test('the boss shows itself before its fight, and the ending names the crew', ()
   let k = 0; while (!inst.outro(DT, W, H) && k++ < 2000) if (k % 50 === 0) inst.draw(fake(), W, H);
   assert.ok(k < 2000);
   assert.equal(inst.out.scene.kind, 'won');
-  story.on = false;
-});
-
-/* playtest 2, finding 7: the health bar in the visor appears as it starts to fill - no empty dark bar waiting in the corner first */
-test('the visor health bar is not drawn empty: nothing before it starts to fill, then a filling bar', () => {
-  story.on = true; crew(1);
-  const inst = game.create(1), intro = inst.scene;
-  const calls = [];
-  const rec = new Proxy({}, { get: (_, k) => k === 'fillRect' ? (...a) => calls.push(a) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}, set: () => true });
-  intro._vitals(rec, W, H, 0.3);
-  assert.equal(calls.length, 0, 'before it fills there is nothing to see');
-  intro._vitals(rec, W, H, 1.4);
-  assert.ok(calls.length >= 2, 'a bar, with its fill');
   story.on = false;
 });

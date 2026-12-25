@@ -1,4 +1,4 @@
-/* A problem in Orlis Play on a family's TV, sent by the app (ui/crash.js, decision 0254): a line in the history (Activity) and a heads-up for the owner.
+/* A problem in Orlis Play on a family's TV, sent by the app (ui/crash.js, decision 0260): a line in the history (Activity) and a heads-up for the owner.
    What broke and where, never who was playing. The same problem from the same family counts once a day, and a family sends at most PER_DAY. */
 import { BUILT_IN_GAMES } from './builtin.js';
 
