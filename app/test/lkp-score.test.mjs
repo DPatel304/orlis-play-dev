@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story, SCORE } from '../src/games/last-known-position/game.js';
+import game, { story, SCORE, ROBOTS } from '../src/games/last-known-position/game.js';
+/* (the robots' chapter's rules: health, getting hurt, level ups) */
+ROBOTS.on = true;
 import { scores } from '../src/games/common.js';
 import { pose } from '../src/tracking/pose.js';
 

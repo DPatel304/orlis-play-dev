@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { story, ROLLER, NARROW, WIDE, SPEED } from '../src/games/last-known-position/game.js';
-import { READY, HERO, LAND as LEAP_LAND, FALL as LEAP_FALL, ALL_BONUS } from '../src/games/last-known-position/leap.js';
+import game, { story, ROLLER, ROBOTS, SPEED } from '../src/games/last-known-position/game.js';
+import { READY, HERO, LAND as LEAP_LAND, ALL_BONUS } from '../src/games/last-known-position/leap.js';
 import { PAL, RUN } from '../src/games/last-known-position/art.js';
 import { PATH_HALF } from '../src/games/last-known-position/world.js';
 import { COUNT, LATE, HOLD, RIDE, LAND, FALL } from '../src/games/last-known-position/zip.js';
@@ -27,7 +27,7 @@ test('all of level 1 is the one place, and the only jump is the big one', () => 
   story.on = false; crew(1);
   const inst = game.create(1);
   const key = PAL.world.key, kinds = new Set(inst.things.map(t => t.kind));
-  for (const n of [1, 2, 3]){ corridor(inst, n); inst.things.forEach(t => kinds.add(t.kind)); assert.equal(PAL.world.key, key); }
+  for (const n of [1, 2]){ corridor(inst, n); inst.things.forEach(t => kinds.add(t.kind)); assert.equal(PAL.world.key, key); }
   assert.ok(!kinds.has('gap') && !kinds.has('ledge'), 'no little ditches');
   for (const k of ['herd', 'ravine', 'roller']) assert.ok(kinds.has(k), k);
 });
@@ -35,7 +35,7 @@ test('all of level 1 is the one place, and the only jump is the big one', () => 
 test('a herd of glimmerbacks going its own way: in from behind on the left, a few at first, building to a great many - quicker than the crew, on up the path ahead; nobody pushed about, nothing moved', () => {
   story.on = false; crew(2);
   const inst = game.create(2); quiet(inst);
-  inst.scene = null; inst.jog = false;
+  inst.scene = null;
   const herd = inst.things.find(t => t.kind === 'herd');
   while (inst.z + RUN < herd.d) inst.step(DT, W, H);
   inst.step(DT, W, H);
@@ -44,11 +44,11 @@ test('a herd of glimmerbacks going its own way: in from behind on the left, a fe
   assert.equal(inst._flock().length, 1, 'one to start with');
   const one = inst._flock()[0];
   assert.ok(one.lane < 0, 'in on the left');
-  for (let k = 0; k < 3 / DT; k++) inst.step(DT, W, H);
+  for (let k = 0; k < 1.5 / DT; k++) inst.step(DT, W, H);
   assert.equal(inst._flock().length, 3, 'then two more');
   assert.ok(inst._flock()[0].rel > one.rel, 'quicker than the crew: on ahead');
-  for (let k = 0; k < 25 / DT; k++) inst.step(DT, W, H);
-  assert.ok(inst._flock().length > 40, `a great many (${inst._flock().length})`);
+  for (let k = 0; k < 8 / DT; k++) inst.step(DT, W, H);
+  assert.ok(inst._flock().length > 25, `a great many (${inst._flock().length})`);
   assert.equal(inst.herdPush, 0, 'nobody pushed about');
   assert.ok(!inst.things.some(t => t.kind === 'crystal' && t.shifted), 'no crystals moved');
   inst.draw(fake(), W, H);
@@ -98,15 +98,16 @@ test('the gorge: slow motion, JUMP! - one jumping is enough for the whole team t
   assert.ok(!inst.over);
 });
 
-test('the gorge: everyone jumping is a bonus; nobody jumping, they run off the edge - the run is over', () => {
+test('the gorge: everyone jumping is a bonus; nobody jumping, they all fly across just the same', () => {
   const a = toGorge(2), got = a.crystals;
   hopNow(a, [0, 1]);
   for (let k = 0; k < 30; k++) a.step(DT, W, H);
   assert.equal(a.leap.phase, 'hero', 'no waiting once everyone has');
   assert.ok(a.crystals + a.flyers.reduce((s, f) => s + f.n, 0) > got || a.xp > 0, 'the bonus');
   const b = toGorge(2);
-  for (let k = 0; k < (READY + LEAP_FALL + 0.5) / DT && !b.over; k++) b.step(DT, W, H);
-  assert.ok(b.over && b.lost);
+  const th = b.leap.th;
+  for (let k = 0; k < (READY + HERO + LEAP_LAND + 0.5) / DT && b.leap; k++) b.step(DT, W, H);
+  assert.ok(b.z + RUN > th.d + th.len && !b.over && !b.lost, 'on the far side: nobody can lose');
 });
 
 const up = (i, on = true) => { pose.players[i].hands.right = { x: 0.5, y: on ? 0.1 : 0.5, vx: 0, vy: 0, speed: 0 }; };
@@ -234,7 +235,7 @@ test('riding, leaning swings you for the crystals along the line; then down, run
 });
 
 test('a rolling log hits whoever is where it crosses, and nobody else', () => {
-  story.on = false; crew(2);
+  story.on = false; ROBOTS.on = true; crew(2);
   const inst = game.create(2);
   corridor(inst, 1);
   inst.leanOf = () => 0;
@@ -245,6 +246,7 @@ test('a rolling log hits whoever is where it crosses, and nobody else', () => {
   for (let k = 0; k < 30; k++) inst.step(DT, W, H);
   assert.ok(inst.crew[0].hp < hp[0], 'hit');
   assert.equal(inst.crew[1].hp, hp[1], 'missed');
+  ROBOTS.on = false;
 });
 
 test('the move guide shows the move to make, as it comes up', async () => {

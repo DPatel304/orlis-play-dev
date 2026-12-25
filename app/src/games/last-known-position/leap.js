@@ -1,15 +1,13 @@
 /* Last Known Position - the team jump: a corridor's event. A gorge across
    the path; coming up to its edge, everything drops into slow motion and
-   Nova calls it - JUMP! - with READY seconds to do it. Anyone who really
-   jumps is in the hero shot. If at
-   least one of them jumped, the whole team leaps it: the camera swings
+   Nova calls it - JUMP! - with READY seconds to do it. Then the
+   whole team leaps it, whoever jumped (nobody can lose): the camera swings
    round in front of them, and they float across towards us in slow motion
    (HERO seconds), each in their helmet in their own colour, the face in
    it theirs - from the countdown, just before they jumped: while they
    wait, facing the TV, a good picture (held still, straight on) is tried
    for every SNAP seconds, and the last before their jump kept. Then back behind them as they land on the
-   far side (LAND), running on. If nobody jumped, they run off the edge
-   (FALL): that's the end of the run.
+   far side (LAND), running on.
 
    lkp-game.js holds the corridor for it (speed), skips them over the gorge
    when the shot's done, and draws the shot (view) in place of the run. */
@@ -18,7 +16,7 @@ import { glow, mix, rgba } from './world.js';
 import { drawCrew } from './cast.js';
 import { callout, card, INK } from './ui.js';
 
-export const READY = 3.5, HERO = 3.6, LAND = 0.7, FALL = 1.6;
+export const READY = 3.5, HERO = 3.6, LAND = 0.7;
 /* Waiting to jump: how often a good picture is tried for. */
 const SNAP = 0.2;
 /* Slow motion: how fast the run goes, waiting for the jump. */
@@ -34,7 +32,7 @@ export class TeamJump {
     this.jumped = [];
     sfx.alert?.();
   }
-  speed(run){ return this.phase === 'ready' ? run * CRAWL : this.phase === 'fall' ? run * 0.4 : this.phase === 'land' ? run * 0.7 : 0; }
+  speed(run){ return this.phase === 'ready' ? run * CRAWL : this.phase === 'land' ? run * 0.7 : 0; }
   /* Seconds left to jump. */
   get left(){ return Math.max(0, READY - (this.phase === 'ready' ? this.t : READY)); }
 
@@ -54,23 +52,18 @@ export class TeamJump {
       }
       const all = g.here.length && g.here.every(i => this.jumped.includes(i));
       if (this.t >= READY || (all && this.t > 0.6)){
-        if (this.jumped.length){
-          this.phase = 'hero'; this.t = 0; sfx.whoosh?.();
-          if (all && g.here.length > 1) g.gain(ALL_BONUS, 0.5, 0.3);
-        } else { this.phase = 'fall'; this.t = 0; sfx.whoosh?.(); }
+        this.phase = 'hero'; this.t = 0; sfx.whoosh?.();
+        if (all && g.here.length > 1) g.gain(ALL_BONUS, 0.5, 0.3);
       }
     } else if (this.phase === 'hero'){
       if (this.t >= HERO){ this.phase = 'land'; this.t = 0; this.across = true; }
     } else if (this.phase === 'land'){
       if (this.t >= LAND){ this.done = true; sfx.thud(); g.shake = Math.min(1, g.shake + 0.4); }
-    } else if (this.phase === 'fall'){
-      if (this.t >= FALL && !g.over){ g.lost = true; g.over = true; }
     }
   }
 
   /* How high off the ground (hops) - coming down on the far side. */
   air(){ return this.phase === 'land' ? FLY * (1 - Math.min(1, this.t / LAND)) : 0; }
-  fallY(H){ return this.phase === 'fall' ? H * 1.4 * Math.pow(Math.min(1, this.t / FALL), 2) : 0; }
 
   /* Waiting for the jump: JUMP! and the count, and who's jumped. */
   marks(c, W, H){
