@@ -1,6 +1,6 @@
 # Beta plan: two families, from 1 March 2027
 
-The owner's goal (2026-12-13, decision 0154): the Phase 1 beta (decision 0053) starts on **Sunday 1 March 2027**, the first day of
+The owner's goal (2026-12-13, decision 0154): the Phase 1 beta (decision 0053) starts on **Monday 1 March 2027**, the first day of
 Spring, so Home's real season (0148) is Spring for the testers. Two families install Orlis Play on their own Windows laptops, at
 home, with no help. This plan works back from that date. (It replaces the 1 February plan of 2026-11-24.)
 

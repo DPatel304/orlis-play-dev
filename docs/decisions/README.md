@@ -273,3 +273,4 @@ Date: YYYY-MM-DD
 | 0253 | Level 6 of Create, at 1.5 hours of play: two kinds of game mixed in one, from a Mix two card inside Game (amends 0060, adds to 0245) | Accepted |
 | 0254 | Last Known Position is one full story of about 8 minutes where nobody can lose; the robots stay asleep, the giant is Zubu, and Nova gets a recorded voice in this game only (amends 0082) | Accepted |
 | 0260 | A problem on a family's TV reaches the owner: which game, which build and the error, in Activity and as a heads-up (follows the crash catcher of 2026-12-13) | Accepted |
+| 0261 | The beta note is a screen in the app before a new account, in true words; the invite email has the Windows warning, what you need, and "reply to this email" (amends the note of 0017, builds 0068) | Accepted; the words wait for the owner's yes |

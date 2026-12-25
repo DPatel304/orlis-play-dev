@@ -370,7 +370,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
           throw e;
         });
         sfx.select?.();
-        return r.exists ? signIn(sv, email.trim()) : join(sv, email.trim());
+        return r.exists ? signIn(sv, email.trim()) : note(sv, email.trim());
       });
     f.classList.add('getin');
     show(orlisWord('Sign in', 'h2'), h('p', 'lede', `To ${esc(sv.name || 'your Orlis')}`), f, msg);
@@ -395,6 +395,13 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
       h('p', 'lede', 'Ask whoever runs your Orlis server to give you a new one.'),
       h('p', 'lede small', 'If that’s you: on the server’s laptop, right-click the Orlis icon by the clock, then <b>Manage Orlis Server</b> › Families › <b>New password</b>.'),
       corner(icon('back'), 'back', 'Back to sign in', () => { sfx.back?.(); signIn(sv, email); }));
+  }
+  /* the beta note, once, before a new account is made (decision 0261) */
+  function note(sv, email){
+    const go = onPick(button('I’m in', 'wide'), () => { sfx.select?.(); join(sv, email); });
+    show(orlisWord('Thanks for testing!', 'h2'),
+      h('ul', 'betanote', BETA_NOTE.map(([head, text]) => `<li><b>${head}</b> ${text}</li>`).join('')),
+      go, another(sv, email));
   }
   function join(sv, email){
     const free = sv.invite === false;
@@ -466,6 +473,15 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
   return frontScene({ glide });
 }
 
+/* the beta note's lines (docs/beta-terms.md holds the same words; the server's Activity and forget.js keep its promises) */
+export const BETA_NOTE = [
+  ['It’s a test.', 'Things will break. If a game does, the app tells us which one and what went wrong. For anything else, reply to your invite email.'],
+  ['Keep it in the family.', 'Please don’t share the app or the invite.'],
+  ['The camera only watches movement.', 'Its pictures never leave your PC.'],
+  ['What we keep:', 'your email, your kids’ nicknames and avatars, and the games you make, on our server. Never a photo or an age.'],
+  ['We count plays:', 'which game, how long, how many players, and the games you heart. Never who played.'],
+  ['Stop any time.', 'Ask, and we delete everything we keep about your family (backups follow a little later).']
+];
 /* what the two boxes of "Make an account" are for (one short line under each) */
 export const INVITE_HELP = 'Ask the owner of your family’s Orlis for it.';
 export const USERNAME_HELP = 'The name your family sees for you on “Who’s playing?”.';

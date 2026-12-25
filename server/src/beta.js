@@ -11,6 +11,12 @@ import { history } from './history.js';
 
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[^\s@<>"]{2,}$/;
 export const LIMITS = { perHour: 30, waiting: 500 };
+/* what a family needs to know, in the email that lets them in */
+export const STEPS = [
+  'Windows will say it “protected your PC”, because the beta isn’t signed yet. Click More info, then Run anyway.',
+  'You need a Windows PC with a webcam, best plugged into the TV. Clear some floor and play from a few steps back.',
+  'Something broke, or have an idea? Just reply to this email.'
+];
 const now = () => new Date().toISOString();
 
 export function beta(db, { mail, log = history(db), notify = () => {}, downloadUrl, open = false }){
@@ -21,12 +27,13 @@ export function beta(db, { mail, log = history(db), notify = () => {}, downloadU
   const welcome = (email) => ({
     to: email,
     subject: 'You’re in the Orlis Play beta',
-    text: `You're in!\n\nDownload Orlis Play for Windows:\n${downloadUrl}\n\nInstall it, then make your account with this email (${email}) - you'll be straight in.\n\nHave fun moving!\nOrlis Play`,
+    text: `You're in!\n\nDownload Orlis Play for Windows:\n${downloadUrl}\n\nInstall it, then make your account with this email (${email}) - you'll be straight in.\n\n${STEPS.map(s => `- ${s}`).join('\n')}\n\nHave fun moving!\nOrlis Play`,
     html: `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:auto;padding:24px;color:#2d2a26">
       <h1 style="font-size:24px;margin:0 0 12px">You’re in!</h1>
       <p style="font-size:16px;line-height:1.5">Welcome to the Orlis Play beta - movement games for the whole family.</p>
       <p><a href="${downloadUrl}" style="display:inline-block;background:#6d5efc;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:999px">Download Orlis Play for Windows</a></p>
       <p style="font-size:15px;line-height:1.5">Install it, then make your account with this email (<b>${email.replace(/[<>&]/g, '')}</b>) - you’ll be straight in.</p>
+      <ul style="font-size:15px;line-height:1.5;padding-left:20px">${STEPS.map(s => `<li>${s}</li>`).join('')}</ul>
       <p style="font-size:15px;color:#6b6f80">Have fun moving!</p></div>`
   });
 

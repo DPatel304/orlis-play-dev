@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0260).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0261).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -221,6 +221,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Creators use only what is in the kit. The word filter and prompt guard stay. Nothing visually questionable. ([0008](0008-publishing.md), [0013](0013-safety-floor.md))
 - The owner can delete a family on the management page: everything the server keeps about it goes, and only older backups still hold it for a while. ([0252](0252-a-family-can-be-deleted.md))
 - A problem on a TV (which game, which build, the error; never names or pictures) is sent once to the server: a line under Problems in Activity and a heads-up to the owner. ([0260](0260-problems-reach-the-owner.md))
+- A new family reads the beta note once, on one screen, before making an account; the invite email says how to get past the Windows warning and to reply with anything broken. ([0261](0261-the-beta-note-in-the-app.md))
 
 ## Updates and release
 - The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))
