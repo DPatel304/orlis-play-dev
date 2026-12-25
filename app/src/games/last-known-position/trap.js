@@ -237,7 +237,7 @@ export class Lights {
     for (const i of order){
       const rn = g.crew[i], q = this.Q(rn.x, rn.along, W, H);
       /* Walking, a steady bob; running, a quicker, bigger one. */
-      drawCrew(i, q.x, q.y, H * (this.giant ? 0.24 : CREW_SIZE) * q.k, 0);   /* the stride's drawn by the crew's own run */
+      drawCrew(i, q.x, q.y, H * (this.giant ? 0.32 : CREW_SIZE) * q.k, 0);   /* the stride's drawn by the crew's own run */
     }
     /* In from the door: a quick fade up from black. */
     if (this.fade < 1){ c.fillStyle = `rgba(0,0,0,${1 - this.fade})`; c.fillRect(0, 0, W, H); }

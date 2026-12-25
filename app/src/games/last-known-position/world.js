@@ -30,7 +30,8 @@ export const GIANT = 1.8;
 const planetOn = () => themeOn('outer') && aiOn('planet-day') && PLANET_TREES.every(([id]) => aiOn(id));
 
 /* Little helpers. */
-const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+/* ('#rrggbb', or the 'rgb(r,g,b)' that mix() gives) */
+const hex = (h) => h[0] === '#' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : h.match(/\d+/g).slice(0, 3).map(Number);
 export const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
 export const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
@@ -282,44 +283,46 @@ function hedges(c, W, H, z, L){
   }
 }
 
-/* A ravine right across the way, its near edge rel ahead, len deep:
-   the path breaks off; looking over, the far side's cliff face falls
-   away - lit at the top, darker down it - into mist rising from far
-   below, the tops of trees just showing through. */
+/* A gorge's far wall, from its grassy lip at `top` down to `bot`: slabs of
+   the planet's purple rock, darker down, mushroom woods standing in the mist
+   far below. The slabs stand at at(n) across the screen (n: -SLABS..SLABS). */
+const SLABS = 16;
+export function gorgeWall(c, W, top, bot, at, L, t){
+  const span = Math.max(1, bot - top), wall = (col, end) => { const g = c.createLinearGradient(0, top, 0, bot); g.addColorStop(0, col); g.addColorStop(0.65, mix(col, L.crystal[2], 0.55)); g.addColorStop(1, end); return g; };
+  const mist = mix(L.haze, L.glow, 0.25), shade = wall(mix(L.rock[1], L.crystal[2], 0.35), mist), faces = [wall(L.rock[0], mist), wall(mix(L.rock[0], L.rock[1], 0.5), mist)];
+  c.fillStyle = shade; c.fillRect(0, top, W, span);
+  for (let n = -SLABS; n < SLABS; n++){
+    const x0 = at(n), w = at(n + 1) - x0; if (x0 > W || x0 + w < 0) continue;
+    /* a slab, its foot lost in the mist, with a ledge or two across it */
+    const h = span * (0.55 + 0.45 * hash(n + 920)), x = x0 + w * 0.12 * hash(n + 921);
+    c.fillStyle = faces[n & 1]; c.beginPath(); c.moveTo(x, top); c.lineTo(x + w * 0.86, top); c.lineTo(x + w * 0.76, top + h * 0.9); c.lineTo(x + w * 0.45, top + h); c.lineTo(x + w * 0.1, top + h * 0.85); c.closePath(); c.fill();
+    c.fillStyle = rgba(L.crystal[2], 0.25); c.beginPath(); c.moveTo(x + w * 0.62, top); c.lineTo(x + w * 0.86, top); c.lineTo(x + w * 0.76, top + h * 0.9); c.lineTo(x + w * 0.45, top + h); c.closePath(); c.fill();
+    c.fillStyle = rgba(L.rim, 0.3); c.fillRect(x + w * 0.08, top + h * (0.25 + 0.3 * hash(n + 922)), w * 0.5, Math.max(1, span * 0.02));
+  }
+  /* the woods down there, and the mist drifting through them */
+  for (let n = -SLABS; n < SLABS; n += 0.5){ const x = at(n + 0.3 * hash(n * 2 + 900)), h = span * (0.3 + 0.2 * hash(n * 2 + 901)); if (x > -h && x < W + h) drawPic(c, hash(n * 2 + 902) < 0.7 ? 'mushroom-tree' : 'alien-plant', x, bot - h * 0.32, h); }
+  const g = c.createLinearGradient(0, bot - span * 0.5, 0, bot); g.addColorStop(0, rgba(mist, 0)); g.addColorStop(1, rgba(mist, 0.9)); c.fillStyle = g; c.fillRect(0, bot - span * 0.5, W, span * 0.5);
+  for (let k = 0; k < 8; k++) glow(c, W * (hash(k + 910) * 1.2 - 0.1) + Math.sin(t * 0.2 + k) * W * 0.03, bot - span * (0.05 + hash(k + 911) * 0.15), span * 0.4, L.haze, 0.4);
+  /* the lip: grass hanging over the edge in clumps */
+  for (const [col, r] of [[L.ground[2], 0.62], [L.grass[0], 0.5]]){
+    c.fillStyle = col;
+    for (let n = -SLABS; n < SLABS; n += 0.5){ const x = at(n), w = at(n + 0.5) - x; if (x < W + w && x > -w * 2){ c.beginPath(); c.ellipse(x + w / 2, top, w * 0.62, Math.min(span * 0.16, w * r) * (0.6 + 0.5 * hash(n * 2 + 930)), 0, 0, Math.PI); c.fill(); } }
+  }
+}
+
+/* A ravine right across the way, its near edge rel ahead, len deep: the
+   path breaks off, and over the edge is the far wall, going on down. */
 export function ravine(c, W, H, rel, len, L, t = 0){
   if (rel > 1.05 || rel + len < -0.15) return;
-  const X = 14, near = Math.max(-0.12, rel), far = Math.min(1.02, rel + len);
-  const nl = P(-X, near, W, H), nr = P(X, near, W, H), fl = P(-X, far, W, H), fr = P(X, far, W, H);
-  const top = fl.y, bot = nl.y, span = Math.max(1, bot - top);
-  /* the far cliff face, falling into the mist */
-  const g = c.createLinearGradient(0, top, 0, bot);
-  g.addColorStop(0, mix(L.rock[0], L.rim, 0.3)); g.addColorStop(0.1, mix(L.rock[1], '#413b49', 0.25));
-  g.addColorStop(0.45, mix(L.hillDark, '#302d3b', 0.7)); g.addColorStop(0.78, mix(L.hillDark, L.haze, 0.45)); g.addColorStop(1, mix(L.haze, '#fefdfb', 0.5));
-  c.fillStyle = g; c.beginPath(); c.moveTo(nl.x, nl.y); c.lineTo(nr.x, nr.y); c.lineTo(fr.x, fr.y); c.lineTo(fl.x, fl.y); c.closePath(); c.fill();
-  /* cracks and ledges down the rock */
-  c.strokeStyle = rgba(L.hillDark, 0.5); c.lineWidth = Math.max(1, 3 * fl.k);
-  for (let k = 0; k < 18; k++){
-    const x = W * (hash(k + 920) * 1.2 - 0.1), y0 = top + span * 0.04, y1 = top + span * (0.25 + hash(k + 921) * 0.35);
-    c.beginPath(); c.moveTo(x, y0); c.lineTo(x + (hash(k + 922) - 0.5) * span * 0.2, (y0 + y1) / 2); c.lineTo(x + (hash(k + 923) - 0.5) * span * 0.15, y1); c.stroke();
-  }
-  /* treetops far below, in the mist */
-  for (let k = 0; k < 30; k++){
-    const x = W * (hash(k + 900) * 1.2 - 0.1), y = top + span * (0.62 + hash(k + 901) * 0.25), r = span * (0.05 + hash(k + 902) * 0.05);
-    c.fillStyle = rgba(mix(L.tree[1], L.haze, 0.55), 0.85); c.beginPath(); c.moveTo(x, y - r * 1.6); c.lineTo(x + r, y + r * 0.4); c.lineTo(x - r, y + r * 0.4); c.closePath(); c.fill();
-  }
-  /* mist drifting up from the bottom */
-  for (let k = 0; k < 8; k++) glow(c, W * (hash(k + 910) * 1.2 - 0.1) + Math.sin(t * 0.2 + k) * W * 0.03, top + span * (0.8 + hash(k + 911) * 0.15), span * 0.5, '#fefdfb', 0.35);
-  /* the far edge: grass and the path going on, its rim catching the light */
-  if (far < 1.02){
-    c.strokeStyle = rgba(L.rim, 0.9); c.lineWidth = Math.max(1, 3 * fl.k); c.beginPath(); c.moveTo(fl.x, fl.y); c.lineTo(fr.x, fr.y); c.stroke();
-  }
-  /* the near edge: the ground breaking off, a dark lip; glowing - hop as
-     you reach it */
+  const near = Math.max(-0.12, rel), far = Math.min(1.02, rel + len), bot = P(0, near, W, H).y;
+  gorgeWall(c, W, P(0, far, W, H).y, bot, (n) => P(n * 0.55, far, W, H).x, L, t);
+  /* the near edge: the ground breaking off, tufts along it; the path's own end glowing - hop as you reach it */
   if (rel > -0.12){
-    const lh = H * 0.012 * nl.k;
-    c.fillStyle = mix(L.ground[2], '#3a3541', 0.5); c.fillRect(0, bot - lh * 0.2, W, lh * 1.6);
-    const a = P(-PATH_HALF, rel, W, H), b = P(PATH_HALF, rel, W, H);
-    c.fillStyle = mix(L.path[1], '#3a3541', 0.45); c.fillRect(a.x, bot - lh * 0.2, b.x - a.x, lh * 1.6);
+    const k = P(0, near, W, H).k, lh = H * 0.02 * k, a = P(-PATH_HALF, rel, W, H), b = P(PATH_HALF, rel, W, H);
+    c.fillStyle = mix(L.ground[2], L.crystal[2], 0.35); c.fillRect(0, bot - lh * 0.4, W, lh * 0.8);
+    c.fillStyle = L.grass[1];
+    for (let n = -30; n < 30; n++){ const x = P(n * 0.16 + 0.05 * hash(n + 940), near, W, H).x, h = lh * (1 + hash(n + 941)); if ((x > a.x - h && x < b.x + h) || x < -h || x > W + h) continue; c.beginPath(); c.moveTo(x - h, bot + lh * 0.4); c.lineTo(x - h * 0.7, bot - h); c.lineTo(x - h * 0.15, bot - h * 0.2); c.lineTo(x + h * 0.1, bot - h * 1.5); c.lineTo(x + h * 0.4, bot - h * 0.2); c.lineTo(x + h, bot - h * 0.9); c.lineTo(x + h, bot + lh * 0.4); c.closePath(); c.fill(); }
+    c.fillStyle = mix(L.path[1], L.crystal[2], 0.45); c.fillRect(a.x, bot - lh * 0.2, b.x - a.x, lh);
     c.strokeStyle = `rgba(255,224,102,${0.6 + 0.35 * Math.sin(t * 8)})`; c.lineWidth = Math.max(2, 7 * a.k); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
   }
 }
@@ -407,8 +410,9 @@ export const ROAD = { spans: [], gaps: [], surfaces: [] };
    'boards' (a boardwalk over boggy ground); dirt everywhere else. Each
    blends in and out over SURF_EASE.) */
 const SURF_EASE = 0.08;
+const surfK = (sf, d) => Math.min(ramp((d - sf.d0) / SURF_EASE), ramp((sf.d1 - d) / SURF_EASE));
 export function surfaceAt(d){
-  for (const sf of ROAD.surfaces){ const k = Math.min(ramp((d - sf.d0) / SURF_EASE), ramp((sf.d1 - d) / SURF_EASE)); if (k > 0) return { kind: sf.kind, k }; }
+  for (const sf of ROAD.surfaces){ const k = surfK(sf, d); if (k > 0) return { kind: sf.kind, k }; }
   return { kind: 'dirt', k: 1 };
 }
 const EASE = 0.12;
@@ -486,17 +490,20 @@ function path(c, W, H, z, L){
 function surface(c, W, H, z, L, sf){
   const r0 = Math.max(-0.12, sf.d0 - z), r1 = Math.min(1.02, sf.d1 - z); if (r1 <= r0) return;
   const quad = (a0, a1, b0, b1, col) => { const p = [P(a0, b0, W, H), P(a1, b0, W, H), P(a1, b1, W, H), P(a0, b1, W, H)]; c.fillStyle = col; c.beginPath(); p.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.closePath(); c.fill(); };
-  const fade = (rel) => surfaceAt(z + rel).k * (1 - Math.min(0.7 * FOG, Math.max(0, rel) * 0.8 * FOG));
+  const fade = (rel) => surfK(sf, z + rel) * (1 - Math.min(0.7 * FOG, Math.max(0, rel) * 0.8 * FOG));
   const HW = 1.6;
   if (sf.kind === 'trampled'){
     /* off the trail, where something huge came through: the ground
        flattened bare, pressed-down grass in patches, twigs and leaves
        scattered, and now and then a great round dent in the earth */
+    /* (the bare earth in one wash, coming in and going out softly) */
+    const y0 = P(0, r0, W, H).y, y1 = P(0, r1, W, H).y, g = c.createLinearGradient(0, y0, 0, y1), earth = mix('#80715f', L.path[1], 0.25);
+    for (let j = 0; j <= 60; j++){ const rel = r0 + (r1 - r0) * j / 60; g.addColorStop(Math.max(0, Math.min(1, (P(0, rel, W, H).y - y0) / (y1 - y0 || 1))), rgba(earth, 0.95 * fade(rel))); }
+    c.fillStyle = g; c.fillRect(-SKY.wide, Math.min(y0, y1), W + SKY.wide * 2, Math.abs(y0 - y1));
     const R = 0.05, first = Math.floor((z + r0 - sf.d0) / R);
     for (let k = first; ; k++){
       const d = sf.d0 + k * R, rel = d - z; if (rel > r1) break; if (rel + R < r0) continue;
       const a = fade(rel + R / 2); if (a <= 0.02) continue;
-      quad(-HW, HW, rel, rel + R, rgba(mix('#80715f', L.path[1], 0.15 + 0.2 * hash(k + 5300)), 0.95 * a));
       for (let j = 0; j < 4; j++){
         const h = hash(k * 7 + j + 5310), lane = (h * 2 - 1) * HW * 0.9, q = P(lane, rel + R * hash(k + j + 5320), W, H);
         if (h < 0.3){ c.fillStyle = rgba(mix(L.grass[1], '#767e65', 0.4), 0.7 * a); c.beginPath(); c.ellipse(q.x, q.y, H * 0.05 * q.k, H * 0.012 * q.k, 0, 0, 6.2832); c.fill(); }
@@ -547,8 +554,6 @@ function surface(c, W, H, z, L, sf){
    (pink and amber - the trees here are odd), small puddles with the sky
    in them, cracks, a glowing seed-pod now and then. Flat on the ground,
    low-key: never mistaken for something to dodge or catch. */
-/* (mix() gives "rgb(r,g,b)", which rgba() cannot read: tint() adds the see-through to it, so these bits show) */
-const tint = (rgb, a) => rgb.replace('rgb(', 'rgba(').replace(')', `,${a})`);
 function pathBits(c, W, H, z, L){
   for (let n = 0; n < 60; n++){
     const rel = along(n + 0.6, 1.0, 60, z); if (rel == null || surfaceAt(z + rel).kind !== 'dirt') continue;
@@ -557,18 +562,18 @@ function pathBits(c, W, H, z, L){
     if (kind < 0.4){
       /* a leaf */
       const l = H * 0.0075 * k + 1, a = hash(n + 5303) * 6.28;
-      c.fillStyle = tint(mix(['#c6a780', '#bc9986', '#ad9f77'][n % 3], L.haze, haze), 0.85);
+      c.fillStyle = rgba(mix(['#c6a780', '#bc9986', '#ad9f77'][n % 3], L.haze, haze), 0.85);
       c.save(); c.translate(q.x, q.y); c.scale(1, 0.45); c.rotate(a); c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.55, l, 0); c.quadraticCurveTo(0, l * 0.55, -l, 0); c.fill(); c.restore();
     } else if (kind < 0.6){
       /* a puddle, the sky in it */
       const w = H * (0.03 + hash(n + 5304) * 0.03) * k + 2;
-      c.fillStyle = tint(mix(L.path[1], '#4f4857', 0.25), 0.6); c.beginPath(); c.ellipse(q.x, q.y, w * 1.08, w * 0.3, 0, 0, 6.2832); c.fill();
-      c.fillStyle = tint(mix(mix(L.sky[1], L.path[1], 0.55), L.haze, haze), 0.55); c.beginPath(); c.ellipse(q.x, q.y, w, w * 0.25, 0, 0, 6.2832); c.fill();
+      c.fillStyle = rgba(mix(L.path[1], '#4f4857', 0.25), 0.6); c.beginPath(); c.ellipse(q.x, q.y, w * 1.08, w * 0.3, 0, 0, 6.2832); c.fill();
+      c.fillStyle = rgba(mix(mix(L.sky[1], L.path[1], 0.55), L.haze, haze), 0.55); c.beginPath(); c.ellipse(q.x, q.y, w, w * 0.25, 0, 0, 6.2832); c.fill();
       c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(q.x - w * 0.3, q.y - w * 0.06, w * 0.3, w * 0.035, 0, 0, 6.2832); c.fill();
     } else if (kind < 0.85){
       /* a crack */
       const w = H * 0.03 * k + 2;
-      c.strokeStyle = tint(mix(L.path[1], '#413a49', 0.4), 0.55 * (1 - haze)); c.lineWidth = Math.max(1, H * 0.002 * k);
+      c.strokeStyle = rgba(mix(L.path[1], '#413a49', 0.4), 0.55 * (1 - haze)); c.lineWidth = Math.max(1, H * 0.002 * k);
       c.beginPath(); c.moveTo(q.x - w, q.y); c.lineTo(q.x - w * 0.3, q.y + w * 0.08); c.lineTo(q.x + w * 0.2, q.y - w * 0.05); c.lineTo(q.x + w, q.y + w * 0.06); c.moveTo(q.x - w * 0.3, q.y + w * 0.08); c.lineTo(q.x - w * 0.2, q.y + w * 0.2); c.stroke();
     } else {
       /* a glowing seed-pod */
@@ -579,9 +584,9 @@ function pathBits(c, W, H, z, L){
 }
 
 /* Signs of something huge having come through the woods, beside the path
-   (lane, rel): the ground flattened in a broad swathe, trees snapped -
-   stumps with splintered tops, trunks lying where they fell. */
-export function worldTrail(c, W, H, lane, rel, L){
+   (lane, rel, d along the way): the ground flattened in a broad swathe,
+   mushroom trees snapped and knocked over. */
+export function worldTrail(c, W, H, lane, rel, L, d){
   const p = P(lane, rel, W, H); if (p.x < -W * 0.6 || p.x > W * 1.6) return;
   const haze = Math.min(0.6 * FOG, Math.max(0, rel) * 0.8 * FOG);
   /* the flattened swathe, running away from the path */
@@ -593,28 +598,12 @@ export function worldTrail(c, W, H, lane, rel, L){
   c.globalAlpha = 0.6; c.strokeStyle = mix(L.grass[0], L.haze, haze); c.lineWidth = Math.max(1, H * 0.002 * p.k);
   for (let k = 0; k < 18; k++){ const u = k / 17, x = q0.x + (q1.x - q0.x) * u + Math.sin(k * 7) * W * 0.01 * p.k, y = q0.y + (q1.y - q0.y) * u + Math.cos(k * 5) * H * 0.008 * p.k; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sign(lane) * W * 0.02 * p.k, y - H * 0.003 * p.k); c.stroke(); }
   c.restore();
-  /* stumps, splintered */
-  for (const [dl, dr] of [[0.5, 0.0], [1.6, 0.06], [-0.2, 0.08]]){
-    const q = P(lane + Math.sign(lane) * dl, rel + dr, W, H), w = H * 0.03 * q.k + 1, h = H * 0.06 * q.k;
-    c.fillStyle = mix(L.trunk[0], L.haze, haze); c.beginPath(); c.moveTo(q.x - w, q.y); c.lineTo(q.x - w, q.y - h * 0.7); c.lineTo(q.x - w * 0.5, q.y - h); c.lineTo(q.x - w * 0.1, q.y - h * 0.65); c.lineTo(q.x + w * 0.3, q.y - h * 1.1); c.lineTo(q.x + w, q.y - h * 0.6); c.lineTo(q.x + w, q.y); c.closePath(); c.fill();
-    c.fillStyle = mix('#ded0b8', L.haze, haze); c.beginPath(); c.moveTo(q.x - w * 0.5, q.y - h); c.lineTo(q.x - w * 0.1, q.y - h * 0.65); c.lineTo(q.x + w * 0.3, q.y - h * 1.1); c.lineTo(q.x + w * 0.2, q.y - h * 0.75); c.closePath(); c.fill();
-  }
-  /* trunks, lying where they fell - pushed over, away from the path */
-  for (const [dl, dr, len, a] of [[0.9, 0.02, 0.9, 0.15], [1.9, 0.09, 1.1, -0.1], [0.2, 0.1, 0.8, 0.3]]){
-    const qa = P(lane + Math.sign(lane) * dl, rel + dr, W, H), qb = P(lane + Math.sign(lane) * (dl + len), rel + dr + a * 0.1, W, H), r = H * 0.02 * qa.k + 1;
-    const bark = mix(mix(L.wood || '#bfac91', '#614e43', 0.45), L.haze, haze), barkD = mix('#544439', L.haze, haze);
-    /* its crown, crushed, leaves scattered, at the far end */
-    const dir = Math.sign(qb.x - qa.x) || 1;
-    for (const [dx, dy, rr, col] of [[0.5, -1.4, 2.4, L.tree[1]], [2.2, -0.8, 2.6, L.tree[1]], [1.2, -2.2, 2.2, L.tree[0]], [3.4, -1.6, 2, L.tree[0]], [1.8, -0.4, 1.8, L.grass[0]]]){
-      c.fillStyle = mix(col, L.haze, haze); c.beginPath(); c.ellipse(qb.x + dir * dx * r, qb.y + dy * r, rr * r, rr * r * 0.7, 0, 0, 6.2832); c.fill();
-    }
-    /* the trunk, a few snapped branches */
-    c.strokeStyle = barkD; c.lineWidth = r * 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(qa.x, qa.y - r); c.lineTo(qb.x, qb.y - r * 0.7); c.stroke();
-    c.strokeStyle = bark; c.lineWidth = r * 1.6; c.stroke();
-    c.strokeStyle = barkD; c.lineWidth = Math.max(1, r * 0.5);
-    for (const f of [0.35, 0.6, 0.8]){ const bx = qa.x + (qb.x - qa.x) * f, by = qa.y + (qb.y - qa.y) * f - r; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + dir * r * 0.8, by - r * 1.8); c.stroke(); }
-    /* the splintered end, pale */
-    c.fillStyle = mix('#ded0b8', L.haze, haze); c.beginPath(); c.ellipse(qa.x, qa.y - r, r * 0.55, r * 0.85, 0, 0, 6.2832); c.fill();
+  /* the trees it knocked down, lying away from the path, and a snapped stump (the far ones first) */
+  for (const [id, dl, dr, h] of [['tree-fallen', 1.5, 0.1, 0.36], ['tree-stump', 0.1, 0.08, 0.16], ['tree-fallen', 0.8, 0, 0.34]]){
+    if (inRavine(d + dr, 0.06)) continue;
+    const q = P(lane + Math.sign(lane) * dl, rel + dr, W, H), hh = H * h * q.k;
+    c.fillStyle = 'rgba(20,15,45,.22)'; c.beginPath(); c.ellipse(q.x, q.y - hh * 0.04, hh * (id === 'tree-stump' ? 0.5 : 1), hh * 0.1, 0, 0, 6.2832); c.fill();
+    drawPic(c, id, q.x, q.y - hh / 2, hh, { flip: lane < 0 });
   }
 }
 
@@ -875,28 +864,12 @@ export function worldBlocker(c, W, H, rel, a, b, L, seed = 0){
   c.strokeStyle = rgba(L.rim, 0.75); c.lineWidth = Math.max(1, 3 * l.k); c.beginPath(); c.moveTo(l.x, l.y); c.lineTo(l.x + (r.x - l.x) * 0.12, l.y - h * 0.7); c.lineTo(peak, l.y - h); c.stroke();
 }
 
-/* A tree fallen across part of the path, a to b (lanes): its trunk lying
-   along the ground, roots torn up at one end, its leafy crown sprawled at
-   the other, a few broken branches sticking up. Lean round it. */
-export function worldFallen(c, W, H, rel, a, b, L, seed = 0){
-  const l = P(a, rel, W, H), r = P(b, rel, W, H), k = l.k, th = H * 0.13 * k, flip = hash(seed + 900) < 0.5;
-  const [rx, cx] = flip ? [l.x, r.x] : [r.x, l.x];   /* roots, crown */
-  const y = l.y;
-  c.fillStyle = 'rgba(20,15,45,.3)'; c.beginPath(); c.ellipse((l.x + r.x) / 2, y, Math.abs(r.x - l.x) * 0.6, th * 0.3, 0, 0, 6.2832); c.fill();
-  /* the crown: a sprawl of leaves where the top came down */
-  for (let j = 0; j < 6; j++){ const ox = (cx - rx) * (0.05 + j * 0.03) * (j % 2 ? 1 : 0.6), oy = -th * (0.4 + (j % 3) * 0.35); c.fillStyle = mix(L.tree[j % 2], '#44544c', 0.2); c.beginPath(); c.arc(cx - ox * 0.3 + Math.sin(j * 2.1) * th * 0.6, y + oy, th * (0.9 + 0.2 * (j % 3)), 0, 6.2832); c.fill(); }
-  /* the trunk */
-  c.strokeStyle = L.trunk[0]; c.lineCap = 'round'; c.lineWidth = th * 0.9;
-  c.beginPath(); c.moveTo(rx, y - th * 0.5); c.lineTo(cx, y - th * 0.55); c.stroke();
-  c.strokeStyle = L.trunk[1]; c.lineWidth = th * 0.25; c.beginPath(); c.moveTo(rx, y - th * 0.75); c.lineTo(cx, y - th * 0.78); c.stroke();
-  /* broken branches, sticking up */
-  c.strokeStyle = L.trunk[0]; c.lineWidth = th * 0.22;
-  for (let j = 1; j <= 3; j++){ const x = rx + (cx - rx) * (0.2 + j * 0.18); c.beginPath(); c.moveTo(x, y - th * 0.8); c.lineTo(x + (cx - rx) * 0.05, y - th * (1.6 + 0.3 * (j % 2))); c.stroke(); }
-  /* the root plate, torn up: a disc of earth and roots, on end */
-  c.fillStyle = '#716456'; c.beginPath(); c.ellipse(rx, y - th * 0.7, th * 0.35, th * 1.05, 0, 0, 6.2832); c.fill();
-  c.strokeStyle = '#564c42'; c.lineWidth = Math.max(1, th * 0.08);
-  for (let j = 0; j < 6; j++){ const a2 = j / 6 * 6.2832; c.beginPath(); c.moveTo(rx, y - th * 0.7); c.lineTo(rx + Math.cos(a2) * th * 0.55, y - th * 0.7 + Math.sin(a2) * th * 1.3); c.stroke(); }
-  c.strokeStyle = rgba(L.rim, 0.5); c.lineWidth = Math.max(1, th * 0.08); c.beginPath(); c.moveTo(rx, y - th * 0.95); c.lineTo(cx, y - th * 1.0); c.stroke();
+/* A mushroom tree fallen across part of the path, a to b (lanes), its cap
+   toward the middle. Lean round it. */
+export function worldFallen(c, W, H, rel, a, b){
+  const l = P(a, rel, W, H), r = P(b, rel, W, H), w = (r.x - l.x) * 1.1, im = pic('tree-fallen'), h = im ? w * im.height / im.width : 0, x = (l.x + r.x) / 2;
+  c.fillStyle = 'rgba(20,15,45,.3)'; c.beginPath(); c.ellipse(x, l.y - h * 0.04, w * 0.52, h * 0.12, 0, 0, 6.2832); c.fill();
+  drawPic(c, 'tree-fallen', x, l.y - h / 2, h, { flip: a + b > 0 });
 }
 
 /* A fallen trunk across the whole path at head height, propped on two
@@ -1046,20 +1019,22 @@ export function worldFountain(c, W, H, rel, lane, t, len, L){
    the main path, on ahead past the turning - from the corner (rel) on,
    while the way they're taking bends away (lkp-art.js BEND: the corner's
    bend undone, so this stays straight). */
-export function worldStraightOn(c, W, H, L){
+export function worldStraightOn(c, W, H, L, z){
   if (BEND.corner == null || BEND.corner > 1) return;
   const c0 = BEND.corner, N = 24, Ls = [], Rs = [];
   for (let i = 0; i <= N; i++){
     const rel = c0 + (0.98 - c0) * (i / N), off = -BEND.dir * (rel - c0) * (rel - c0) * 70 * BEND.sharp;
-    Ls.push(P(-PATH_HALF + off, rel, W, H)); Rs.push(P(PATH_HALF + off, rel, W, H));
+    const half = PATH_HALF + (roadHalf(z + c0) - PATH_HALF) * (1 - i / N) ** 3;   /* (as wide as the road at the corner, then its own width) */
+    Ls.push(P(-half + off, rel, W, H)); Rs.push(P(half + off, rel, W, H));
   }
-  const HY = HORIZON * H, pg = c.createLinearGradient(0, HY, 0, H);
-  pg.addColorStop(0, mix(L.path[0], L.haze, 0.4)); pg.addColorStop(1, L.path[1]);
+  /* (coming in softly from the path they're on) */
+  const y0 = Ls[0].y, y1 = Ls[N].y, near = mix(L.path[0], L.path[1], Math.max(0, Math.min(1, (y0 / H - HORIZON) / (1 - HORIZON)))), pg = c.createLinearGradient(0, y0, 0, y1);
+  pg.addColorStop(0, rgba(near, 0)); pg.addColorStop(0.3, near); pg.addColorStop(1, mix(L.path[0], L.haze, 0.4 * FOG));
   c.fillStyle = pg; c.beginPath();
   Ls.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); for (let i = N; i >= 0; i--) c.lineTo(Rs[i].x, Rs[i].y);
   c.closePath(); c.fill();
   /* its edge stones */
-  for (let i = 1; i <= N; i++) for (const q of [Ls[i], Rs[i]]){ c.fillStyle = mix('#9d98a6', L.haze, Math.min(0.7, i / N)); circ(c, q.x, q.y, H * 0.006 * q.k + 0.5); }
+  for (let i = 4; i <= N; i++) for (const q of [Ls[i], Rs[i]]){ c.fillStyle = mix('#9d98a6', L.haze, Math.min(0.7, i / N)); circ(c, q.x, q.y, H * 0.006 * q.k + 0.5); }
 }
 
 /* A footprint of the giant's, pressed deep into the ground at lane, rel:
@@ -1071,8 +1046,8 @@ export function footprint(c, W, H, lane, rel, t, L, wet = false, n = 0){
   if (p.x < -w * 2 || p.x > W + w * 2) return;
   c.save();
   /* the pushed-up rim, then the hollow */
-  c.fillStyle = mix(mix(L.ground[0], '#bdb29b', 0.3), L.haze, haze); c.beginPath(); c.ellipse(p.x, p.y, w * 1.08, h * 1.12, 0, 0, 6.2832); c.fill();
-  c.fillStyle = mix(mix(L.ground[2], '#5c5561', 0.35), L.haze, haze); c.beginPath(); c.ellipse(p.x, p.y + h * 0.05, w, h, 0, 0, 6.2832); c.fill();
+  c.fillStyle = mix(mix(L.path[1], '#bdb29b', 0.3), L.haze, haze); c.beginPath(); c.ellipse(p.x, p.y, w * 1.08, h * 1.12, 0, 0, 6.2832); c.fill();
+  c.fillStyle = mix(L.trunk[0], L.haze, haze); c.beginPath(); c.ellipse(p.x, p.y + h * 0.05, w, h, 0, 0, 6.2832); c.fill();
   for (const d of [-1, 0, 1]){ c.beginPath(); c.ellipse(p.x + d * w * 0.6, p.y - h * 0.95, w * 0.26, h * 0.34, 0, 0, 6.2832); c.fill(); }
   if (wet){
     /* water lying in it, the sky in the water, rings */
