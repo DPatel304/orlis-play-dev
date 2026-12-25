@@ -4,8 +4,8 @@
      name, goal     shown big as the level opens
      palette        its colours (lkp-art.js PAL): sky, floor, trees ...
      plan           the way through it, in order: corridor, cross (the
-                    doors), room (whichever door won), depot (the story
-                    moment that wakes the robots), boss, end
+                    doors), room (whichever door won), depot (the Star
+                    Core), ride, home, waking (the robots), boss, end
      enemies        who's in its fights: `wild` before the robots wake,
                     `awake` after (the art draws each kind)
      boss           its boss (the game's BOSSES: scout, warden ...)
@@ -48,16 +48,10 @@ export const LEVELS = [
         warm: '#ffe0b0', cool: '#3a3360', stars: false
       }
     },
-    /* The way through: the tutorial run (and the healing pond); a first,
-       easy fight, straight in, to learn fighting; a run with the team
-       jump over a gorge; the Star Core (the robots wake); a run with
-       a ride on Mossy, the forest giant; a fork and a room; a run with a bigger gorge; the
-       boss. */
-    /* (Level 1 is all running, no fighting: it ends at the Star Core -
-       the robots wake, and a friendly giant carries the crew away. After
-       its 'end', the rest - the tutorial fight, a fork, a room, the big
-       gorge and the Sweeper - kept for level 2: not played yet.) */
-    plan: ['corridor', 'corridor', 'sneak', 'wing', 'depot', 'ride', 'end', 'tutorial', 'corridor', 'cross', 'room', 'corridor', 'boss', 'end'],
+    /* The way through: the crash site and the healing pond; the giant's trail and the team jump; tiptoe past her; her wing; the Star Core; the
+       ride back on her; mending the ship and home. After its first 'end': the robots' chapter (a tutorial fight, the robots waking, a fork, a
+       room, the big gorge and the Sweeper), kept for later, not played yet. */
+    plan: ['corridor', 'corridor', 'sneak', 'wing', 'depot', 'ride', 'home', 'end', 'tutorial', 'waking', 'corridor', 'cross', 'room', 'corridor', 'boss', 'end'],
     /* What happens in each corridor (lkp-game.js _layout): one event
        apiece - the path squeezing narrow then opening wide, a big jump
        over a ravine, a zip line - and the run of obstacles round it,
@@ -95,13 +89,17 @@ export const LEVELS = [
       /* The hill that wasn't: her wing, lifting with them on it (lkp-wing.js). */
       wingStart: [['nova', 'The hill is moving! Run!', '']],
       wingEnd: [['nova', 'That was her wing! And she\'s still asleep.', '']],
-      /* The gentle giant from the glade, carrying them off (lkp-ride.js). */
-      rideMeet: [['nova', 'Look who it is! The giant from the glade. The robots woke it up too. Run, crew, catch up!', 'CATCH UP!']],
-      rideOn: [['nova', 'Everyone on? Sit down and rest, crew. You\'ve earned it.', 'SIT AND RELAX']],
-      rideOff: [['nova', `What a ride! Say thank you, crew. I think we'll call it... ${GIANT}!`, `BYE, ${GIANT.toUpperCase()}!`]],
-      depot: [
-        ['nova', 'There it is! The Star Core! Everyone, roll your arms to power it up!', 'ROLL YOUR ARMS']
-      ],
+      /* The Star Core, by the old robot depot (depot.js). */
+      depot: [['nova', 'You found it! Lift it together!', '']],
+      giant: [['nova', 'Uh-oh. Look who woke up. I think she wants to help!', '']],
+      /* The ride (ride.js). */
+      rideOn: [['nova', `Sit down and enjoy the ride. Let's call her ${GIANT}!`, '']],
+      /* Mending the ship, and home (home.js). */
+      power: [['nova', 'Roll your arms! Power it up!', '']],
+      liftoff: [['nova', 'Three, two, one, JUMP!', '']],
+      bye: [['nova', `Bye, ${GIANT}!`, '']],
+      home: [['nova', 'Crew, welcome home.', '']],
+      /* The robots' chapter, not played yet: they wake (game.js _next). */
       waking: [
         ['robot', 'Clean. The planet. Of everything.', 'CLEAN THE PLANET.'],
         ['nova', 'That surge woke every robot on the planet. And they think we\'re the mess. Stay sharp, crew!', '']

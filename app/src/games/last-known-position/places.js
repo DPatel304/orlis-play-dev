@@ -198,18 +198,20 @@ export function worldDepot(c, W, H, rel, t, L){
   c.fillStyle = '#514e5d'; c.fillRect(at(100), top - 165 * m, 40 * m, 26 * m);
 }
 
+/* The Star Core itself: a glowing hex crystal, r round, at (x, y). */
+export function starCore(c, x, y, r, t, glowing = 1){
+  glow(c, x, y, r * 3.75 * glowing, '#8bdade', 0.75 + 0.15 * Math.sin(t * 5));
+  for (const [col, k] of [['#a1e1e3', 1], ['#eef8f6', 0.52]]){ c.fillStyle = col; c.beginPath(); for (let j = 0; j < 6; j++){ const a = j * Math.PI / 3 + t * 0.6; c.lineTo(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k); } c.closePath(); c.fill(); }
+}
 /* The Star Core - the ship's power, knocked out in the crash - on the ground at depth rel: a glowing hex crystal in a
    metal cradle, a ring round it filling (charge 0..1) as the crew power
    it up. */
 export function worldPiece(c, W, H, rel, t, charge){
-  const p = P(0, rel, W, H), s = H * 0.09 * p.k, cy = p.y - s * 1.1, pulse = 0.5 + 0.5 * Math.sin(t * 5);
+  const p = P(0, rel, W, H), s = H * 0.09 * p.k, cy = p.y - s * 1.1;
   c.fillStyle = 'rgba(20,15,45,.4)'; c.beginPath(); c.ellipse(p.x, p.y, s * 1.6, s * 0.35, 0, 0, 6.2832); c.fill();
   c.fillStyle = metal(c, p.x - s, p.x + s, '#a9abb5', '#6f717c', '#44454c'); c.beginPath(); c.roundRect(p.x - s * 0.9, p.y - s * 0.6, s * 1.8, s * 0.6, s * 0.12); c.fill();
   c.fillStyle = '#c8ad61'; c.fillRect(p.x - s * 0.9, p.y - s * 0.6, s * 1.8, s * 0.1);
-  glow(c, p.x, cy, s * (3 + charge * 2), '#8bdade', 0.6 + 0.3 * pulse);
-  const hex = (r) => { c.beginPath(); for (let k = 0; k < 6; k++){ const a = k * Math.PI / 3 + t * 0.6; c.lineTo(p.x + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); };
-  c.fillStyle = '#a1e1e3'; hex(s * 0.8); c.fill();
-  c.fillStyle = '#eef8f6'; hex(s * 0.42); c.fill();
+  starCore(c, p.x, cy, s * 0.8, t, 1 + charge * 0.66);
   c.lineCap = 'round';
   c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = s * 0.18; c.beginPath(); c.arc(p.x, cy, s * 1.6, 0, 6.2832); c.stroke();
   if (charge > 0){ c.strokeStyle = '#a1e1e3'; c.beginPath(); c.arc(p.x, cy, s * 1.6, -Math.PI / 2, -Math.PI / 2 + charge * 6.2832); c.stroke(); }
@@ -443,6 +445,8 @@ export function worldSleeper(c, X, Y, s, light, awake, t, lamp){
     c.fillStyle = '#fefdfb'; circ(c, ex - 14 * u, ey - 6 * u, 9 * u);
   } else if (light === 'yellow'){
     if (Math.floor(t * 12) % 2){ glow(c, ex, ey, 110 * u, '#d9b966', 0.6); c.fillStyle = '#d9b966'; c.beginPath(); c.ellipse(ex, ey + 4 * u, 50 * u, 10 * u, 0, 0, 6.2832); c.fill(); }
+  } else if (light === 'peek'){   /* (one sleepy look) */
+    c.fillStyle = lamp; c.beginPath(); c.ellipse(ex, ey + 8 * u, 52 * u, 22 * u, 0, 0, Math.PI); c.fill();
   } else {
     c.strokeStyle = awake ? '#596a77' : '#8b8f97'; c.lineWidth = 7 * u; c.lineCap = 'round';
     c.beginPath(); c.moveTo(ex - 50 * u, ey); c.quadraticCurveTo(ex, ey + 22 * u, ex + 50 * u, ey); c.stroke();
@@ -576,7 +580,7 @@ export function shipAt(c, x, y, u, t){
 }
 /* one soft, pale plume drifting up out of the engines - no fire: it's
    broken, not burning (it'll fly again). From x, y; n: which one */
-function plume(c, x, y, u, t, n = 0){
+export function plume(c, x, y, u, t, n = 0){
   /* (round puffs, small at the engine, big on the way up, gone at the top: a shaded layer, then a light one a little up and left) */
   for (const [col, d] of [['#d3cedd', 0], ['#f4f1f6', 12]]){
     c.fillStyle = col;

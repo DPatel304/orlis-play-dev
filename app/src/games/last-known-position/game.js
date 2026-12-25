@@ -5,6 +5,7 @@ import { Zip, worldZipStart, hangY, ZIP_SPEED, RIDE, LAND, DROP, COUNT, CABLE } 
 import { guideMove, CARDS } from './guide.js';
 import { TeamJump } from './leap.js';
 import { Ride } from './ride.js';
+import { Home } from './home.js';
 import { Wing } from './wing.js';
 import { Summit } from './summit.js';
 import { drawCrew } from './cast.js';
@@ -16,8 +17,6 @@ import { Lights, GLADE_MAX } from './trap.js';
 import { Warden } from './boss.js';
 import { Scout } from './scout.js';
 import { Intro, START } from './intro.js';
-import { RELAX as RIDE_RELAX } from './ride.js';
-import { drawOnZubu } from './zubu.js';
 import { worldShip, worldWreck } from './places.js';
 import { glowfins, glimmerback, skyJelly, DRIFT, herdMass, giantLeg, giantShadow, chimeblooms, jellycrawl, burrowPuff, flutterSwarm, longNeck } from './critters.js';
 import { worldLake, worldLakeSurface, worldLakeAhead, wading, healRipple, LAKE, worldMeadow, pondBeauty, SITE, worldPatch, splash } from './crashsite.js';
@@ -67,7 +66,7 @@ const DEV_URL = typeof location !== 'undefined' && /[?&]dev\b/.test(location.sea
 export const DEV = { skipOpening: DEV_URL && !/[?&]opening\b/.test(location.search), startAt: DEV_URL ? 'summit' : null };
 /* The choosing screens, on or off. Off (for now, while they're
    reworked): a level up is more health for everyone, straight away; and
-   at the depot everyone's handed a knife. */
+   as the robots wake everyone's handed a knife. */
 export const PICKING = { levelUp: false, weapon: false };
 /* The robots' chapter (after level 1's first 'end', not played yet) is
    the only part with health, getting hurt and levelling up. Off, nobody
@@ -238,10 +237,10 @@ class LastKnownPosition {
   constructor(players){
     this.players = players;
     /* The level being played (only the first, for now), in its colours;
-       its robots asleep till its depot wakes them. */
+       its robots asleep till the plan's 'waking'. */
     this.level = LEVELS[0];
     setPalette(this.level.palette); resetView();
-    this.awake = !this.level.plan.includes('depot');
+    this.awake = !this.level.plan.includes('waking');
     this.depot = null;
     this.t = 0; this.over = false; this.lost = false; this.out = null;
     this.z = 0; this.speed = SPEED; this.slow = 0; this.shake = 0;
@@ -292,6 +291,7 @@ class LastKnownPosition {
     /* (any rescue bubbles still up pop at the fork) */
     if (kind !== 'corridor') for (const i of this.here) if (this.crew[i].bubble) this._pop(i);
     this.fight = null; this.trap = null; this.boss = null; this.depot = null; this.treasure = null; this.ride = null; this.wing = null;
+    if (kind !== 'end') this.home = null;   /* (its last picture stays up through the end) */
     /* (the calm start's only the first corridor's: set again there) */
     this.cozy = false; this.captain.stay = false; this.vista = null; this.herd = null;
     if (kind === 'corridor'){
@@ -331,9 +331,8 @@ class LastKnownPosition {
       this.things = [];
       this.wing = PLAYTEST ? new Wing(this, story.on, PLAYTEST) : new Wing(this, story.on);
     } else if (kind === 'depot'){
-      this.depot = new Depot(this);
       this.things = [];
-
+      this.depot = new Depot(this, story.on);
     } else if (kind === 'boss'){
       if (story.on) this.scene = new Scene('boss', this);
       /* While playtesting, a boss you can beat in a playtest's time. */
@@ -342,9 +341,17 @@ class LastKnownPosition {
       this.fight = this.boss.fight;
       this.things = [];
     } else if (kind === 'ride'){
-      /* Mossy, after the boss: catch up, climb on, sit and relax (lkp-ride.js) */
       this.things = [];
       this.ride = new Ride(this, story.on);
+    } else if (kind === 'home'){
+      this.home = new Home(this, story.on);
+    } else if (kind === 'waking'){
+      /* The robots wake and speak - and everyone picks their weapon. (The robots' chapter.) */
+      this.awake = true;
+      if (story.on){ this.scene = new Scene('waking', this); this.scene.noSkip = true; }
+      if (PICKING.weapon){ this.levelup = meleePick(this, PLAYTEST || PICK_TIME); this.levelup.weapon = true; }
+      else for (const rn of this.crew) rn.melee = KNIFE;
+      this._next();
     } else if (kind === 'end'){
       this.over = true;
     }
@@ -668,8 +675,7 @@ class LastKnownPosition {
       /* (the corridor waits for slow going: the walk at the start, too) */
       if (this.zip || this.leap || this.rest || this.summit) seg.len += dt * (1 - this.speed / SPEED);
     }
-    if (seg.kind === 'boss') want = 0;
-    if (seg.kind === 'ride') want = this.ride ? this.ride.speed(SPEED) : SPEED;
+    if (seg.kind === 'boss' || this.ride || this.home) want = 0;
     if (seg.kind === 'wing') want = this.wing ? this.wing.speed(SPEED) : 0;
     if (this.summit) want = 0;
     /* (running on up to the depot, slowing to a stop at it) */
@@ -686,24 +692,14 @@ class LastKnownPosition {
     for (let i = 0; i < this.players; i++) this._move(i, dt, jumped.includes(i), W, H);
     if (seg.kind === 'corridor'){ this._pass(before, W, H); if (seg.t >= seg.len && !this.zip && !this.leap && !this.rest) this._next(); }
     else if (seg.kind === 'cross') this._vote(dt);
-    else if (this.ride){ this.ride.step(dt, W, H); if (this.ride.done) this._next(); }
+    else if (this.ride){ this.ride.step(dt); if (this.ride.done) this._next(); }
+    else if (seg.kind === 'home'){ this.home.step(dt, jumped); if (this.home.done) this._next(); }
     else if (this.wing){ this.wing.step(dt, W, H); if (this.wing.done && this.wing.clearT > AFTER.wing) this._next(); }
     else if (this.boss){ this.boss.step(dt, W, H, jumped); if (this.boss.done && this.boss.clearT > 2.5) this._next(); }
     else if (this.fight){ this.fight.step(dt, W, H, jumped); if (this.fight.done && this.fight.clearT > AFTER.fight) this._next(); }
     else if (this.trap){ this.trap.step(dt, W, H); if (this.trap.done && this.trap.clearT > (this.trap.giant ? AFTER.sneak : AFTER.trap)) this._next(); }
     else if (this.treasure){ this.treasure.step(dt, W, H); if (this.treasure.done && this.treasure.clearT > AFTER.treasure) this._next(); }
-    else if (this.depot){
-      this.depot.step(dt, W, H);
-      /* (once they're there and it's been seen: Nova asks them to power it up) */
-      if (story.on && this.depot.state === 'power' && !this.depot.asked){ this.depot.asked = true; const [, text, words] = this.level.lines.depot[0]; this.captain.say(text, words); }
-      /* Woken: the robots speak - and then, everyone picks their weapon. */
-      if (this.depot.done){
-        this._next();
-        if (story.on){ this.scene = new Scene('waking', this); this.scene.noSkip = true; }
-        if (PICKING.weapon){ this.levelup = meleePick(this, PLAYTEST || PICK_TIME); this.levelup.weapon = true; }
-        else for (const rn of this.crew) rn.melee = KNIFE;
-      }
-    }
+    else if (this.depot){ this.depot.step(dt); if (this.depot.done) this._next(); }
     else if (seg.kind === 'room' && seg.t >= seg.len) this._next();
     this.things = this.things.filter(th => th.d + (th.len || 0) - this.z > -0.15);
     /* (the sky jellies: going their own way, whatever we do) */
@@ -1180,7 +1176,6 @@ class LastKnownPosition {
     /* The running stride: how hard (0..1) and where in it - a footstep at
        each half. Walking in a trap room goes by how much they move. */
     const run = this.summit ? (this.summit.phase === 'walk' || this.summit.phase === 'ship' ? 0.35 : 0) : this.trap ? (this.trap.light !== 'red' && !this.trap.done ? rn.marching || 0 : 0)
-      : this.ride && this.ride.on(i) ? 0
       : this.fight || rn.bubble || (this.zip && this.zip.holding(i)) || (this.boss && !(this.boss.move && this.boss.move.t >= 0.8)) ? 0 : Math.min(1, this.speed / SPEED);
     rn.run = (rn.run || 0) + (run - (rn.run || 0)) * Math.min(1, dt * 6);
     if (rn.run > 0.05 && rn.air <= 0){
@@ -1217,10 +1212,10 @@ class LastKnownPosition {
       : this.seg.kind === 'cross' ? clamp(rn.lean + this._home(i) * 0.55, -1, 1)
       : this.fight ? clamp(rn.lean + this._home(i) * FIGHT_APART, -1, 1)
       : this.zip && this.zip.holding(i) ? rn.x
-      : this.ride && this.ride.on(i) ? this.ride.seat(i)
+      : this.depot && this.depot.charge > 0 ? this._home(i) * 0.6   /* (close together, under the Star Core) */
       : this._lane(this._home(i) + rn.lean * this.reach);
     rn.x += (want - rn.x) * Math.min(1, dt * 6);
-    const holding = !!(this.zip && this.zip.holding(i)) || !!(this.ride && this.ride.on(i));
+    const holding = !!(this.zip && this.zip.holding(i));
     if (this.t - rn.lastDuck < UNDUCK) jumped = false;
     if (this.leap && this.leap.phase !== 'ready'){
       /* over the gorge: coming down on the far side */
@@ -1275,7 +1270,7 @@ class LastKnownPosition {
           this._sparkle(p.x / W, y, 6, 185);
           continue;
         }
-        if (rn.safe > 0 || rn.bubble || (this.ride && this.ride.on(i))) continue;
+        if (rn.safe > 0 || rn.bubble) continue;
         let hit = false;
         if (th.kind === 'beam') hit = rn.duck < DUCKED && this.t - rn.lastDuck > 0.25;
         else if (th.kind === 'gap' || th.kind === 'ledge') hit = rn.x > th.a - BODY * 0.5 && rn.x < th.b + BODY * 0.5 && rn.air < CLEAR;
@@ -1378,6 +1373,15 @@ class LastKnownPosition {
   /* The ending: through the last corridor, cheering - or, with the whole
      crew asleep in a fight, sleeping where they lie, robots and all. */
   outro(dt, W, H){
+    /* (the story's end: home, its last picture staying up, sparkling) */
+    if (this.home){
+      if (!this.out){ this.out = { t: 0 }; sfx.fanfare(); }
+      this.out.t += dt; this.t += dt;
+      this.home.step(dt); this.captain.step(dt);
+      if (Math.random() < dt * 12) this._sparkle(Math.random(), 0.2 + Math.random() * 0.5, 1, (Math.random() * 360) | 0);
+      this._stepBits(dt);
+      return this.out.t > 4;
+    }
     if (!this.out){
       /* The score, and whether it beats the best for this many players
          (the console keeps it once the round's over). */
@@ -1442,16 +1446,6 @@ class LastKnownPosition {
       this._drawHud(c, W, H);
     }
     else this._drawPlay(c, W, H);
-    /* riding her: so vast the view's of her back - the crew sat in its moss, the world far below */
-    const ob = this.ride ? this.ride.onBack : 0;
-    if (ob > 0 && PAL.world){
-      c.save(); c.globalAlpha = ob;
-      drawOnZubu(c, W, H, this.t, this.ride.pt / RIDE_RELAX, PAL.world);
-      const rs = this.ride.riders, n = rs.length;
-      rs.forEach((i, k) => this._drawCrew(c, i, W, H, { x: W / 2 + (k - (n - 1) / 2) * W * 0.06, y: H * 0.8, h: H * CREW_SIZE * 0.6, bob: Math.abs(Math.sin(this.t * 0.5)) * H * 0.004, pose: 'sit', noBar: true }));
-      c.restore();
-      this._drawHud(c, W, H);
-    }
     if (sc){ drawBossRising(c, W, H, sc.t); sc.draw(c, W, H); return; }
     /* (playing itself in the home screen's banner, demo: just the play) */
     if (this.demo) return;
@@ -1471,6 +1465,17 @@ class LastKnownPosition {
       c.save();
       this.summit.draw(c, W, H, (i, x, y, h, st = {}) => this._drawCrew(c, i, W, H, { x, y, h, bob: 0, noBar: true, ...st }));
       c.restore();
+      return;
+    }
+    /* The ride, and home: their own views, side on. */
+    const side = this.ride || this.home;
+    if (side){
+      c.save();
+      if (this.shake > 0) c.translate((Math.random() - 0.5) * this.shake * H * 0.02, 0);
+      side.draw(c, W, H, (i, x, y, h, how = {}) => this._drawCrew(c, i, W, H, { x, y, h, bob: 0, noBar: true, ...how }));
+      this._drawBits(c, W, H);
+      c.restore();
+      this._drawHud(c, W, H);
       return;
     }
     /* The wing: its own view, side on, like the glade. */
@@ -1536,7 +1541,6 @@ class LastKnownPosition {
     if (this.fight) for (const b of this.fight.bots) if (!b.part) items.push({ kind: 'bot', rel: b.d, lane: b.x, b });
     if (this.boss) this.boss.items(items);
     if (this.depot) this.depot.items(items);
-    if (this.ride) this.ride.items(items);
     if (this.herd && this.herd.charge && this.herd.t >= HERD.mass) items.push({ kind: 'herdMass', rel: 0.66 });
     const tb = this.trumblerAt(); if (tb){ items.push({ kind: 'giantShadow', rel: tb.rel + 0.3, lane: tb.lane, tb }); for (const lg of this.giantLegs()) items.push({ kind: 'giantLeg', rel: lg.rel, lane: lg.lane, lg }); }
     for (const f of this._flock()) items.push({ kind: 'herd1', rel: f.rel, lane: f.lane, f });
@@ -1565,9 +1569,7 @@ class LastKnownPosition {
       this._drawCrew(c, i, W, H, { x: 0, y: h * 1.02, h, bob: 0, pose: 'hang', noBar: true });
       c.restore();
     });
-    if (this.ride) this.ride.drawTop(c, W, H);
     if (this.zip) this.zip.marks(c, W, H);
-    if (this.ride) this.ride.marks(c, W, H);
     if (this.leap) this.leap.marks(c, W, H);
     if (this.rest){
       const th = this.rest.th, k = Math.min(1, this.rest.t / 1.5);
@@ -1589,7 +1591,6 @@ class LastKnownPosition {
     drawGloom(c, W, H);
     if (seg.kind === 'room') this._drawRoom(c, W, H);
     this._drawBits(c, W, H);
-    if (this.depot) this.depot.draw(c, W, H);
     c.restore();
     if (!this.inIntro && !this.noHud) this._drawHud(c, W, H);
   }
@@ -1600,7 +1601,7 @@ class LastKnownPosition {
     const seg = this.seg;
     let curve = 0, corner = null, dir = 1, sharp = 1;
     if (!this.boss){
-      const want = seg.kind === 'corridor' || seg.kind === 'ride' ? 0.6 * Math.sin(this.z * 0.35) + 0.35 * Math.sin(this.z * 0.9 + 1) : 0;
+      const want = seg.kind === 'corridor' ? 0.6 * Math.sin(this.z * 0.35) + 0.35 * Math.sin(this.z * 0.9 + 1) : 0;
       this.curveNow = (this.curveNow || 0) + (want - (this.curveNow || 0)) * 0.05;
       curve = this.curveNow;
       const cn = seg.corner;
@@ -1648,7 +1649,6 @@ class LastKnownPosition {
         break;
       }
       case 'zip': worldZipStart(c, W, H, it.rel, PAL.world); break;
-      case 'ride': this.ride && this.ride.draw(c, W, H); break;
       case 'doors': this._drawDoors(c, W, H, it.rel); break;
       case 'bot': this._drawBot(c, it.b, W, H); break;
       case 'team': this._drawTeam(c, W, H); break;
@@ -1738,12 +1738,11 @@ class LastKnownPosition {
     const rn = this.crew[i], here = pose.players[i].present;
     let p = at || P(rn.x, RUN, W, H); const h = at ? at.h : H * CREW_SIZE;
     if (!at && this.zip) p = { ...p, y: p.y + this.zip.fallY(H, i) };
-    if (!at && this.ride && this.ride.riders.includes(i)) p = { ...p, y: p.y - this.ride.lift(i, H) };
     /* in a bubble: floating along - up with the riders while they're on the line */
     const bub = !at && rn.bubble && (!this.zip || this.zip.bubbled(i));
     if (bub) p = { ...p, y: p.y - H * (0.1 + 0.015 * Math.sin(this.t * 2 + i)) - (this.zip ? this.zip.drop * H * 0.38 : 0) };
     drawCrew(c, p.x, p.y, h, this.t + i * 0.37, crew.lookOf(i),
-      { side: !!this.wing, air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || (!at && !!this.ride && this.ride.on(i)) || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean, hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (!at && this.ride && this.ride.sitting(i) ? 'sit' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
+      { side: at && at.side != null ? at.side : !!this.wing, facing: !!(at && at.facing), air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean, hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (this.depot && this.depot.holding(i) ? 'hang' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
     /* The rescue bubble round them, and how many claps it's had. */
     if (bub){
       const cx = p.x, cy = p.y - h * 0.5, r = h * 0.66;
@@ -1885,7 +1884,7 @@ class LastKnownPosition {
      reach for the treasure. */
   pausable(){ return false; }
   /* The opening, the ending and the other scenes, and the demo: people watch there, so a quiet minute is not "gone". */
-  cutscene(){ return !!(this.scene || (this.out && this.out.scene) || this.inIntro || this.demo); }
+  cutscene(){ return !!(this.scene || (this.out && this.out.scene) || this.inIntro || this.demo || this.ride || this.home); }
   /* The children's faces top left, stepping aside while Nova's window is there; the team's level and XP clear of it: the level (and a badge for each level up
      waiting to be picked) top right, the XP filling a meter down the left edge. (Nothing while the intro or a demo plays.) */
   card(){ return CARDS[guideMove(this)] || null; }

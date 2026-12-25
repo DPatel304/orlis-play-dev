@@ -199,7 +199,7 @@ test('the level up draws', () => {
   inst.draw(new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}, set: () => true }), W, H);
 });
 
-test('with the choosing put away, a level up is more health for everyone, straight away - and the depot hands out knives', async () => {
+test('with the choosing put away, a level up is more health for everyone, straight away - and as the robots wake, everyone gets a knife', async () => {
   const { KNIFE } = await import('../src/games/last-known-position/weapons.js');
   const { HP_UP } = await import('../src/games/last-known-position/weapons.js');
   PICKING.levelUp = PICKING.weapon = false;
@@ -215,8 +215,7 @@ test('with the choosing put away, a level up is more health for everyone, straig
     assert.equal(inst.levelup, null, 'no choosing screen');
     assert.deepEqual(inst.here.map(i => inst.crew[i].max), [a + HP_UP * 3, b + HP_UP * 3], 'one, and a gold one twice');
     assert.equal(inst.pending + inst.golds, 0);
-    inst.depot = { step(){}, speed: () => 0, done: true, items(){}, draw(){} }; inst.seg = { kind: 'depot', t: 0 };
-    inst.step(1 / 60, 1920, 1080);
+    inst.step_ = inst.level.plan.indexOf('waking') - 1; inst._next();
     assert.equal(inst.levelup, null, 'no weapon pick');
     assert.ok(inst.here.every(i => inst.crew[i].melee === KNIFE), 'everyone has a knife');
   } finally { PICKING.levelUp = PICKING.weapon = true; }
