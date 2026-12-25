@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0261).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0262).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -224,6 +224,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A new family reads the beta note once, on one screen, before making an account; the invite email says how to get past the Windows warning and to reply with anything broken. ([0261](0261-the-beta-note-in-the-app.md))
 
 ## Updates and release
+- Other families get only what the owner approved: the release app, built from the `stable` tag, and no games from the feed. The server updates by itself until the owner turns that off (Settings > Automatic updates). ([0262](0262-families-get-approved-versions.md))
 - The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))
 - An app or server update downloads only what changed; the whole installer is used when the program itself changed or a small update fails. ([0223](0223-updates-download-only-what-changed.md))
 - The newest version always wins: a game never goes back to an older copy, a game taken off Home leaves the server too, and the server updates itself within the hour once nobody has used it for 2 minutes (a TV left on does not count). What travels which way: ([0231](0231-how-updates-fit-together.md))

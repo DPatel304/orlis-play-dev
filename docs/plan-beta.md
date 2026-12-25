@@ -23,8 +23,7 @@ it. Nothing to win and no clock.
 - **Art still open:** the Summer 3D place, in Blender (0153: a beach, sea and sand, baked light); Big Swing's sky and land past the
   fence in Summer's pieces. Last Known Position's painting is not in the beta's scope.
 - **No new 3D games** for the beta. Pop Party 3D was removed (the owner, 2026-12-15: 3D sandboxes per theme instead); Pterry Flight stays on Home.
-- **Release branch:** before the release candidate, the TV builds only from a `release` branch that main reaches when the owner
-  promotes a build (the `stable` tag stays as the way back).
+- **Releases:** families get the release app, built from the `stable` tag when the owner says a build is good (0262, `docs/branching.md`).
 
 ## Weeks
 | When | What | Done when |
@@ -38,13 +37,15 @@ it. Nothing to win and no clock.
 | 1 Mar | Send both families the link and the short welcome email. | - |
 
 ## Beta readiness (by 5 Feb)
-- **Release pipeline:** the update signing key is in GitHub; a test release from the release branch updates an installed copy by itself.
+- **Release pipeline:** the update signing key is in GitHub; a test release from the `stable` tag updates an installed copy by itself.
 - **The server:** the owner's laptop stays awake and plugged in; Orlis Server starts with Windows; Funnel reachable from a phone on
   mobile data; email set up and a test heads-up received.
 - **A dry run as a tester:** on a Windows laptop that has never had Orlis (borrowed, or a fresh Windows user account): download from
   the email link, get past the Windows warning, sign up with an allowlisted email, add the kids, pass the camera check, play three games.
 - **The Windows warning:** decided 2026-11-29: not signed for the beta (decision 0068); the welcome email tells testers how to get past it.
 - **The welcome email:** three lines (sign up with this email; Windows will warn you - More info, Run anyway; play from a few steps back).
+
+- **Approved versions only:** on the day the first family is invited, turn Settings > Automatic updates off on the server (0262).
 
 ## Risks
 - Nothing has been tried with real children and a real webcam yet: every number so far comes from scripted bodies. The late-January

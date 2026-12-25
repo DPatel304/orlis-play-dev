@@ -27,6 +27,7 @@ import { creations } from './creations.js';
 import { sharing } from './sharing.js';
 import { forget } from './forget.js';
 import { crashes } from './crashes.js';
+import { saveSetting } from './settings.js';
 import { provenance } from './provenance.js';
 import { admin } from './admin.js';
 import { assetLibrary } from './assets.js';
@@ -102,11 +103,15 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
   /* the closed beta: its page, its requests, and the email that says you're in */
   const club = beta(db, { mail: post, log, notify: tell, downloadUrl, open: betaPage });
   info.beta = club;
-  /* who sees which game in the Store (db.js, step 9) */
+  /* who sees which game in the Store (db.js, step 9). A game from the feed is main's newest, so only the owner's family gets it: other families play the
+     copies in the release the owner approved (decision 0262) */
   const reach = {
     of: (id) => db.prepare('SELECT 1 FROM reach WHERE game_id = ?').get(id) ? 'family' : 'everyone',
     mine: (a, id) => { const r = db.prepare('SELECT household_id FROM reach WHERE game_id = ?').get(id); return !!r && r.household_id === a.household_id; },
-    canSee: (a, id) => { const r = db.prepare('SELECT household_id FROM reach WHERE game_id = ?').get(id); return !r || r.household_id === a.household_id; }
+    canSee: (a, g) => {
+      if (g.auto) return !!db.prepare("SELECT 1 FROM accounts WHERE role = 'owner' AND household_id = ?").get(a.household_id);
+      const r = db.prepare('SELECT household_id FROM reach WHERE game_id = ?').get(g.id); return !r || r.household_id === a.household_id;
+    }
   };
   const startedAt = Date.now();
   let door = null;
@@ -135,7 +140,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
     ...shop.routes(who, owner, log, reach, week, share.list),
     ...week.routes(who, owner, log, async (id) => { const g = (await shop.games()).find(x => x.id === id); return g ? g.name : null; }, heads,
       /* the Store games this family may see (as /api/store's list is): this week's featured games, which the gifts are tied to, come from them */
-      async (a) => (await shop.games()).filter(g => a.role === 'owner' || reach.canSee(a, g.id)).map(({ file, ...g }) => g)),
+      async (a) => (await shop.games()).filter(g => a.role === 'owner' || reach.canSee(a, g)).map(({ file, ...g }) => g)),
     ...club.routes(owner),
     /* the server's name, as families see it - the owner's to change (kept in
        settings.json, so it stays after a restart) */
@@ -144,11 +149,15 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
       const n = String((body && body.name) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!n) throw new Fail(400, 'name', 'Give it a name.');
       info.name = n;
-      const file = join(dataDir, 'settings.json');
-      let s = {};
-      try { s = JSON.parse(readFileSync(file, 'utf8')) || {}; } catch {}
-      writeFileSync(file, JSON.stringify({ ...s, name: n }, null, 2));
+      saveSetting(dataDir, { name: n });
       return { name: n };
+    }],
+    /* the server's own updates: { auto } by themselves or when the owner says; { now: true } the one that's ready (update.js) */
+    ['POST', '/api/server/updates', ({ headers, ip, body }) => {
+      owner(headers, ip);
+      if (typeof body.auto === 'boolean'){ saveSetting(dataDir, { autoUpdate: body.auto }); status.autoUpdate = body.auto; }
+      if (body.now === true && status.updateNow) status.updateNow();
+      return { auto: status.autoUpdate !== false, update: status.update };
     }],
     /* the owner shares a family's game with everyone - or keeps it in the family */
     ['POST', '/api/store/:id/reach', async ({ headers, params, body, ip }) => {
@@ -171,7 +180,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
     /* the owner's page in the app: this server, its backups */
     ['GET', '/api/server', ({ headers, ip }) => {
       owner(headers, ip);
-      return { name: info.name, version: VERSION, maker: status.maker || { state: 'off' }, addresses: lan(at), tailscale: tailscaleAt(), awayJoins: info.tailscaleJoin !== false, update: status.update, gamesFeed: feedStatus, backups: safe.list(), restoring: safe.pending(), restored: restored ? restored.id : null, canRestart: !!restart };
+      return { name: info.name, version: VERSION, maker: status.maker || { state: 'off' }, addresses: lan(at), tailscale: tailscaleAt(), awayJoins: info.tailscaleJoin !== false, update: status.update, autoUpdate: status.autoUpdate !== false, gamesFeed: feedStatus, backups: safe.list(), restoring: safe.pending(), restored: restored ? restored.id : null, canRestart: !!restart };
     }],
     ['POST', '/api/backups', ({ headers, ip }) => { owner(headers, ip); const b = safe.make('manual', db); backedUp(b); return [201, b]; }],
     ['POST', '/api/backups/:id/restore', ({ headers, params, ip }) => {
