@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { MAX_HP, FIGHT_APART, PLAYTEST, story } from '../src/games/last-known-position/game.js';
+import game, { MAX_HP, FIGHT_APART, PLAYTEST, story, ROBOTS } from '../src/games/last-known-position/game.js';
+/* (the robots' chapter's rules: health, getting hurt, level ups) */
+ROBOTS.on = true;
 /* The play itself, without the captain's scenes. */
 story.on = false;
 import { BOT_HIT, BOT_EVERY, BOT_HP, FRONT, RANGE, BOT_REACH, SWING, SWING_HIT, TEAM, BUDDY, SHOT_HIT, CRANK_HIT,

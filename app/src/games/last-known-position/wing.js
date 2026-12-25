@@ -37,14 +37,14 @@ import { banner, smooth } from './zip.js';
 /* Seconds: walking on before it moves; the most the climb can take (it
    tops out at its highest after LIFT); waiting at the edge for the jump;
    the leap; the look back. */
-export const IN = 5.5, LIFT = 18, EDGE = 3, LEAP = 2.8, LOOK = 10;
+export const IN = 4.8, LIFT = 14, EDGE = 3, LEAP = 2.8, LOOK = 7.5;
 /* The wing: how long; how far up it tips (radians), resting and at most. */
 export const LW = 3.4, REST = 0, MAX = 0.55;
 /* Along the wing: where they are as it starts to move, and where the tip
    is (where they jump from). */
 export const START = 0.34, TIP = 0.93;
 /* How fast they climb (along a second): walking, and what running all out adds. */
-export const WALK = 0.02, RUN = 0.035;
+export const WALK = 0.024, RUN = 0.02;
 /* Bumped by something sliding down: how far back they slip. */
 export const SLIP = 0.012;
 /* Things sliding down: every so often (seconds), how fast (along a

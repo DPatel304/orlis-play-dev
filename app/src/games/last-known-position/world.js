@@ -578,115 +578,6 @@ function pathBits(c, W, H, z, L){
   }
 }
 
-/* Far off, on the ridge across the land: a long line of woods, and
-   something huge pushing through it, unseen - the treetops near it
-   shaking, some leaning and falling as it passes, birds bursting up, a
-   haze of dust. u: how far along it's got (0..1, left to right); t: time.
-   (Drawn behind the land: the trees' feet in the ground's edge.) */
-export function farStir(c, W, H, hy, t, u, L, path = false){
-  const px = W * (0.42 + 0.62 * u), y0 = hy + H * 0.03;
-  c.save();
-  /* (path: the swathe it's cut behind it, a strip of bare earth through
-     the trees, fallen trunks along it - the way it's gone) */
-  if (path && px > W * 0.3){
-    c.fillStyle = mix('#a59781', L.haze, 0.35);
-    c.beginPath(); c.moveTo(W * 0.28, y0 + H * 0.002);
-    for (let x = W * 0.28; x <= px; x += W * 0.01) c.lineTo(x, y0 - H * (0.004 + 0.002 * Math.sin(x * 0.05)));
-    c.lineTo(px, y0 + H * 0.004); c.lineTo(W * 0.28, y0 + H * 0.005); c.closePath(); c.fill();
-  }
-  /* dust, rising off where it's been */
-  for (let k = 0; k < 7; k++){ const a = (t * 0.25 + k / 7) % 1, x = px - W * (0.01 + a * 0.06) + Math.sin(k * 3) * W * 0.01; glow(c, x, y0 - H * (0.02 + a * 0.06), H * (0.04 + a * 0.05), '#d2cdc0', 0.45 * (1 - a)); }
-  for (let i = 0; i < 46; i++){
-    const tx = W * (0.28 + i * 0.019 + (hash(i + 7700) - 0.5) * 0.01), h = H * (0.06 + hash(i + 7701) * 0.04), d = (tx - px) / W;
-    /* near it: shaking; passed it: some leaning over, fallen */
-    let rot = 0;
-    if (Math.abs(d) < 0.05) rot = Math.sin(t * 15 + i) * 0.28 * (1 - Math.abs(d) / 0.05);
-    if (d < -0.01 && hash(i + 7702) < 0.35) rot = Math.min(1.35, (-d - 0.01) * 40) * (hash(i + 7703) < 0.5 ? 1 : -1);
-    c.save(); c.translate(tx, y0); c.rotate(rot);
-    c.fillStyle = mix(L.tree[0], L.haze, 0.4); c.beginPath(); c.moveTo(0, -h); c.lineTo(-h * 0.28, 0); c.lineTo(h * 0.28, 0); c.closePath(); c.fill();
-    c.fillStyle = mix(L.tree[1], L.haze, 0.45); c.beginPath(); c.moveTo(0, -h); c.lineTo(h * 0.28, 0); c.lineTo(0, 0); c.closePath(); c.fill();
-    c.restore();
-  }
-  /* birds, bursting up out of the trees ahead of it, and flapping away */
-  c.strokeStyle = mix('#504b58', L.haze, 0.3); c.lineWidth = Math.max(1.5, H * 0.003); c.lineCap = 'round';
-  for (let k = 0; k < 9; k++){
-    const a = (t * 0.35 + k / 9) % 1, bx = px + W * (0.01 + (hash(k + 7710) - 0.3) * 0.05) + a * W * (0.03 + hash(k + 7711) * 0.04), by = y0 - H * (0.07 + a * 0.16 * (0.6 + hash(k + 7712))), w = H * 0.011 * (1 - a * 0.3), f = Math.sin(t * 12 + k) * 0.6;
-    c.globalAlpha = Math.min(1, (1 - a) * 2); c.beginPath(); c.moveTo(bx - w, by - w * f); c.quadraticCurveTo(bx - w * 0.4, by - w * 0.2, bx, by); c.quadraticCurveTo(bx + w * 0.4, by - w * 0.2, bx + w, by - w * f); c.stroke();
-  }
-  c.restore();
-}
-
-/* The far ridge, close up - the camera at the pond, looking away off
-   across the valley, as through a long lens: the sky, the mountains
-   behind, the forest along the ridge, and something huge pushing through
-   it, unseen - trees shaking, falling one after another, birds bursting
-   up, dust, the bare path it's cutting through the woods (farStir, big).
-   u: how far along it's got (0..1). */
-export function worldFarRidge(c, W, H, t, u, L){
-  c.save();
-  const sky = c.createLinearGradient(0, 0, 0, H * 0.7);
-  sky.addColorStop(0, L.sky[1]); sky.addColorStop(0.7, L.sky[2]); sky.addColorStop(1, L.sky[3]);
-  c.fillStyle = sky; c.fillRect(0, 0, W, H);
-  /* the sun, low on the left, through the haze */
-  glow(c, W * 0.12, H * 0.22, H * 0.35, L.sun || '#f8efe1', 0.5);
-  /* mountains behind: faceted, lit on their left faces, the far range paler */
-  for (const [base, amp, haze, n, seed] of [[0.4, 0.16, 0.55, 6, 3], [0.5, 0.12, 0.3, 8, 7]]){
-    const pts = []; for (let k = 0; k <= n; k++) pts.push([W * (k / n) + (hash(k + seed * 31) - 0.5) * W * 0.05, H * (base - amp * (0.4 + 0.6 * hash(k + seed * 17)) * (k % 2 ? 1 : 0.55))]);
-    c.fillStyle = mix(L.hillDark, L.haze, haze); c.beginPath(); c.moveTo(0, H); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W, H); c.closePath(); c.fill();
-    c.fillStyle = mix(L.hillLit, L.haze, haze);
-    for (let k = 0; k < n; k += 2){ const [x0, y0] = pts[k], [x1, y1] = pts[k + 1]; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x1 - W * 0.02, H * base + H * 0.04); c.lineTo(x0, H * base + H * 0.04); c.closePath(); c.fill(); }
-  }
-  /* the ridge: the slope's ground, and the woods on it, three rows deep */
-  const ry = H * 0.62;
-  c.fillStyle = mix(L.ground[0], L.haze, 0.35); c.fillRect(0, ry - H * 0.02, W, H);
-  c.fillStyle = mix(L.ground[1], L.haze, 0.25); c.fillRect(0, H * 0.78, W, H);
-  /* where it is: moving left to right along the ridge, behind the front row */
-  const px = W * (0.18 + 0.7 * u), bob = Math.abs(Math.sin(t * 2.2)) * H * 0.006;
-  /* the bare earth it's leaving, a swathe through the woods behind it */
-  if (u > 0.02){ c.fillStyle = mix('#a59781', L.haze, 0.3); c.beginPath(); c.moveTo(W * 0.12, ry + H * 0.01); c.lineTo(px, ry); c.lineTo(px, ry + H * 0.03); c.lineTo(W * 0.12, ry + H * 0.035); c.closePath(); c.fill(); }
-  const row = (y, s, haze, n, seed, near) => {
-    for (let k = 0; k < n; k++){
-      const x = W * ((k + 0.5) / n) + (hash(k + seed) - 0.5) * W / n * 0.8, d = (x - px) / W;
-      /* near it: shaking; passed by it: pushed over, lying flat; well behind it on the swathe: gone */
-      let rot = 0;
-      if (Math.abs(d) < 0.06) rot = Math.sin(t * 16 + k) * 0.22 * (1 - Math.abs(d) / 0.06);
-      if (d < -0.02 && !near){ const f = Math.min(1, (-d - 0.02) * 18); rot = f * 1.45 * (hash(k + seed + 1) < 0.5 ? 1 : -1); }
-      if (d < -0.02 && near && hash(k + seed + 2) < 0.4) rot = Math.min(1.4, (-d - 0.02) * 18) * (hash(k + seed + 1) < 0.5 ? 1 : -1);
-      c.save(); c.translate(x, y); c.rotate(rot);
-      treeKind(c, 0, 0, s * (0.8 + 0.4 * hash(k + seed + 3)), kindOf(k + seed), L, haze, k + seed);
-      c.restore();
-    }
-  };
-  row(ry - H * 0.03, H * 0.00016, 0.55, 26, 9100, false);
-  row(ry - H * 0.012, H * 0.0002, 0.48, 22, 9200, false);
-  /* it: a huge back, glimpsed between the trunks - dark in the haze, never all of it */
-  if (u > 0 && u < 1.05){
-    c.fillStyle = mix('#514c5c', L.haze, 0.45);
-    c.beginPath(); c.ellipse(px, ry - H * 0.06 - bob, H * 0.16, H * 0.085, 0, Math.PI, 0); c.fill();
-    c.fillStyle = mix('#6b677b', L.haze, 0.45);
-    c.beginPath(); c.ellipse(px - H * 0.04, ry - H * 0.1 - bob, H * 0.09, H * 0.035, -0.15, Math.PI, 0); c.fill();
-  }
-  row(ry + H * 0.012, H * 0.00026, 0.38, 18, 9300, true);
-  /* dust, rolling up off where it's going - soft flat puffs */
-  for (let k = 0; k < 9; k++){
-    const a = (t * 0.22 + k / 9) % 1, x = px - W * (0.02 + a * 0.08) + Math.sin(k * 3) * W * 0.015, y = ry - H * (0.02 + a * 0.1), r = H * (0.03 + a * 0.05);
-    c.fillStyle = rgba('#d7d1c6', 0.5 * (1 - a)); circ(c, x, y, r); c.fillStyle = rgba('#ece7de', 0.35 * (1 - a)); circ(c, x - r * 0.3, y - r * 0.3, r * 0.6);
-  }
-  /* birds bursting up out of the trees ahead of it */
-  c.strokeStyle = mix('#504b58', L.haze, 0.3); c.lineWidth = Math.max(1.5, H * 0.003); c.lineCap = 'round';
-  for (let k = 0; k < 12; k++){
-    const a = (t * 0.35 + k / 12) % 1, bx = px + W * (0.02 + (hash(k + 7710) - 0.3) * 0.06) + a * W * (0.04 + hash(k + 7711) * 0.05), by = ry - H * (0.12 + a * 0.22 * (0.6 + hash(k + 7712))), w = H * 0.012 * (1 - a * 0.3), f = Math.sin(t * 12 + k) * 0.6;
-    c.globalAlpha = Math.min(1, (1 - a) * 2); c.beginPath(); c.moveTo(bx - w, by - w * f); c.quadraticCurveTo(bx - w * 0.4, by - w * 0.2, bx, by); c.quadraticCurveTo(bx + w * 0.4, by - w * 0.2, bx + w, by - w * f); c.stroke();
-  }
-  c.globalAlpha = 1;
-  /* nearer, lower down: treetops out of focus, framing it */
-  for (let k = 0; k < 14; k++){ const x = W * (k / 13) + (hash(k + 8900) - 0.5) * W * 0.04, r = H * (0.08 + 0.05 * hash(k + 8901)); c.fillStyle = mix(L.tree[k % 2], L.haze, 0.15); circ(c, x, H * 1.0, r); c.fillStyle = mix(L.tree[(k + 1) % 2], L.haze, 0.1); circ(c, x - r * 0.25, H * 0.99 - r * 0.25, r * 0.6); }
-  /* the edges darkened a little: a lens */
-  const v = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,20,30,.35)');
-  c.fillStyle = v; c.fillRect(0, 0, W, H);
-  c.restore();
-}
-
 /* Signs of something huge having come through the woods, beside the path
    (lane, rel): the ground flattened in a broad swathe, trees snapped -
    stumps with splintered tops, trunks lying where they fell. */
@@ -780,13 +671,8 @@ function treeBox(W, H, lane, rel, n){
   return { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - h, y1: p.y };
 }
 
-/* A stretch of the view kept clear of trees (screen x0..x1): the line of
-   sight to something far off (lkp-game.js: the pond, looking to the far
-   woods). */
-export const SIGHT = { on: false, x0: 0, x1: 0 };
 export function tree(c, W, H, lane, rel, L, n = 0, alpha = 1){
   const p = P(lane, rel, W, H), s = H * 0.0011 * p.k * (0.85 + hash(n + 300) * 0.4), haze = Math.min(0.7 * FOG, Math.max(0, rel) * 0.9 * FOG);
-  if (SIGHT.on && rel > 0.25 && p.x > SIGHT.x0 && p.x < SIGHT.x1) return;
   if (p.x < -200 * s * 3 - SKY.wide || p.x > W + 200 * s * 3) return;
   const b = treeBox(W, H, lane, rel, n), a = alpha * (b ? Math.min(1, Math.max(0, (shownOf(b, W) - LEAVING.gone) / (LEAVING.from - LEAVING.gone))) : 1);
   if (a <= 0) return;
@@ -1174,69 +1060,6 @@ export function worldStraightOn(c, W, H, L){
   c.closePath(); c.fill();
   /* its edge stones */
   for (let i = 1; i <= N; i++) for (const q of [Ls[i], Rs[i]]){ c.fillStyle = mix('#9d98a6', L.haze, Math.min(0.7, i / N)); circ(c, q.x, q.y, H * 0.006 * q.k + 0.5); }
-}
-
-/* Far off at the land's edge (at x, y on the screen - the horizon), what's
-   going on there: deep, thick woods - and something in them so big it's
-   hardly a shape at all: a vast hazy hump above the canopy, going away
-   from us, one slow heavy step at a time (FAR_STEP seconds). What you see
-   is what it does: at each step great trees leaning, slowly, slowly, and
-   going down along its way, flocks of birds bursting up, dust rolling up
-   out of the woods. T: seconds since it started. Tiny from the pond; the
-   camera goes all the way in to it. */
-export const FAR_STEP = 3.4;
-export function worldFarWoods(c, W, H, x, y, t, T, L){
-  c.save();
-  const w = W * 0.3, x0 = x - w * 0.5, ROWS = 6;
-  /* where it is: barely moving - each step a lurch, a little further off */
-  const step = T / FAR_STEP, n = Math.floor(step), ph = step - n, lurch = n + Math.min(1, ph / 0.45) * (1 - Math.pow(1 - Math.min(1, ph / 0.45), 2));
-  const depth = 0.8 + lurch * 0.55, zx = x - w * 0.05 + lurch * w * 0.012;
-  /* the rows, back to front: each further one a little higher up, smaller, hazier */
-  const rowY = (r) => y - H * 0.0045 * r, rowS = (r) => H * (0.000085 - r * 0.000009), rowHaze = (r) => 0.3 + r * 0.07;
-  const trees = (r) => {
-    const N = 44, out = [];
-    for (let k = 0; k < N; k++){
-      const tx = x0 + w * ((k + 0.5) / N) + (hash(k + r * 97 + 9800) - 0.5) * w / N * 0.9;
-      /* along its way, and once it's got as far as this row: going over - slowly, gathering speed */
-      let rot = 0;
-      const near = Math.abs(tx - zx) < w * (0.06 + 0.012 * r);
-      if (near && r >= 1 && r < depth + 0.6){
-        const at = Math.max(0, (r - 0.8) / 0.55) * FAR_STEP + hash(k + r * 31) * 0.8, f = Math.max(0, Math.min(1, (T - at) / 3.2));
-        rot = f * f * 1.5 * (hash(k + r * 7) < 0.5 ? 1 : -1);
-        if (f <= 0 && Math.abs(r - depth) < 1) rot = Math.sin(t * 2 + k) * 0.04;
-      }
-      out.push([tx, rot, k]);
-    }
-    return out;
-  };
-  for (let r = ROWS - 1; r >= 0; r--){
-    /* it: behind the row it's got to - a colossal dome, more haze than shape */
-    if (r === Math.min(ROWS - 1, Math.floor(depth))){
-      /* (five times what she was: a hazy mountain more than a shape) */
-      const sw = W * 0.075 * 5 * (1 - lurch * 0.025), sh = H * 0.05 * 4.5 * (1 - lurch * 0.025), by = rowY(depth) - H * 0.006 - Math.sin(ph * Math.PI) * H * 0.006;
-      c.fillStyle = mix(L.hillDark, L.haze, 0.62); c.globalAlpha = 0.55;
-      c.beginPath(); c.ellipse(zx, by, sw, sh, 0, Math.PI, 0); c.fill(); c.globalAlpha = 1;
-      c.fillStyle = rgba(L.haze, 0.35); c.beginPath(); c.ellipse(zx, by + sh * 0.1, sw * 1.1, sh * 0.45, 0, Math.PI, 0); c.fill();
-    }
-    for (const [tx, rot, k] of trees(r)){
-      c.save(); c.translate(tx, rowY(r)); c.rotate(rot);
-      treeKind(c, 0, 0, rowS(r) * (0.85 + 0.35 * hash(k + r * 13)), hash(k + r * 5) < 0.7 ? 'pine' : 'round', L, rowHaze(r), k + r * 50);
-      c.restore();
-    }
-  }
-  /* dust, rolling up slowly out of the woods after each step */
-  for (let k = 0; k < 10; k++){
-    const a = Math.min(1, (ph * FAR_STEP + k * 0.3) / (FAR_STEP * 1.6)), px = zx + (hash(k + 9850) - 0.5) * w * 0.12, py = rowY(depth) - H * (0.004 + a * 0.03), r = H * (0.006 + a * 0.016);
-    c.fillStyle = rgba('#d7d1c6', 0.4 * (1 - a)); circ(c, px, py, r);
-  }
-  /* birds: a flock bursting up off the canopy at each step, wheeling slowly away */
-  c.strokeStyle = mix('#504b58', L.haze, 0.35); c.lineWidth = Math.max(0.6, H * 0.0008); c.lineCap = 'round';
-  for (let k = 0; k < 22; k++){
-    const a = Math.min(1, ph * FAR_STEP / 5 + hash(k + 9860) * 0.08), side = hash(k + 9861) < 0.5 ? -1 : 1;
-    const bx = zx + side * w * (0.02 + a * (0.1 + 0.15 * hash(k + 9862))), by = rowY(depth) - H * (0.01 + a * (0.04 + 0.05 * hash(k + 9863))), bw = H * 0.0028, f = Math.sin(t * 10 + k) * 0.6;
-    c.globalAlpha = Math.max(0, 1 - a * 1.1); c.beginPath(); c.moveTo(bx - bw, by - bw * f); c.quadraticCurveTo(bx - bw * 0.4, by - bw * 0.2, bx, by); c.quadraticCurveTo(bx + bw * 0.4, by - bw * 0.2, bx + bw, by - bw * f); c.stroke();
-  }
-  c.restore();
 }
 
 /* A footprint of the giant's, pressed deep into the ground at lane, rel:

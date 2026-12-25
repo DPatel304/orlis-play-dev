@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { HOP_RISE, LATE_HOP, UNDUCK, SPEED, MAX_HP, HURT, SAFE, SPRING_SECS, SPRING_HEAL, SPRING_LEN, VOTE, CORRIDOR, MYSTERY, DOOR_KINDS, ZOOM_IN, story } from '../src/games/last-known-position/game.js';
+import game, { HOP_RISE, LATE_HOP, UNDUCK, SPEED, MAX_HP, HURT, SAFE, SPRING_SECS, SPRING_HEAL, SPRING_LEN, VOTE, CORRIDOR, MYSTERY, DOOR_KINDS, ZOOM_IN, story, ROBOTS } from '../src/games/last-known-position/game.js';
+/* (the robots' chapter's rules: health, getting hurt, level ups) */
+ROBOTS.on = true;
 /* The play itself, without the captain's scenes. */
 story.on = false;
 import { RUN, DOORS, PACE } from '../src/games/last-known-position/art.js';
@@ -26,7 +28,7 @@ function hop(inst, i = 0){
   for (let k = 0; k < 4; k++){ p.centre.y += 0.03; inst.step(DT, W, H); }
 }
 /* A quiet corridor: nothing in it unless a test puts it there. */
-function quiet(n = 1){ crew(n); const inst = game.create(n); inst.things = []; inst.jog = false; run(inst, 0.2); return inst; }
+function quiet(n = 1){ crew(n); const inst = game.create(n); inst.things = []; run(inst, 0.2); return inst; }
 function ahead(inst, kind, secs, extra = {}){
   const th = { kind, d: inst.z + RUN + inst.speed * secs, ...extra };
   inst.things.push(th);
@@ -205,7 +207,7 @@ test('the ? door is monsters, traps or treasure - treasure most often', () => {
   assert.ok(['combat', 'traps', 'treasure'].includes(a.rooms[0]));
 });
 
-test('level 1 runs as its plan says - the teaching run, the team jump, sneaking past the giant, a run, the depot, the ride - and ends', () => {
+test('level 1 runs as its plan says - the teaching run, the team jump, sneaking past the giant, her wing, the depot, the ride - and ends', () => {
   const inst = quiet();
   /* Too tough to fall asleep: just going through. */
   for (const rn of inst.crew){ rn.max = rn.hp = 1e6; }
@@ -215,17 +217,17 @@ test('level 1 runs as its plan says - the teaching run, the team jump, sneaking 
     if (inst.phase === 'corridor') inst.seg.t = inst.seg.len;
     run(inst, 0.5);
   }
-  assert.deepEqual(seen, ['corridor', 'sneak', 'wing', 'corridor', 'depot', 'ride'], 'no fights');
+  assert.deepEqual(seen, ['corridor', 'sneak', 'wing', 'depot', 'ride'], 'no fights');
   assert.equal(inst.step_, 1 + inst.level.plan.indexOf('ride'), 'through both runs');
   assert.ok(inst.over);
 });
 
-test('the first corridor is a calm walk: Nova\'s story, a look up at the sky, crystals; the herd; the creatures; the pond - and nothing to dodge', () => {
+test('the first corridor: crystals from the first steps, a look up at the sky; the herd; the creatures; the pond - and nothing to dodge', () => {
   crew(1);
   const inst = game.create(1);
   const first = (k) => inst.things.filter(th => th.kind === k).reduce((a, th) => Math.min(a, th.d), Infinity);
   const pond = first('pond');
-  assert.ok(first('vista') < first('crystal'), 'the sky before the crystals');
+  assert.ok(first('crystal') - inst.z - RUN < SPEED * 3, 'crystals within three seconds');
   assert.ok(inst.things.some(th => th.kind === 'crystal' && th.fall), 'crystals falling from the jellies');
   assert.ok(first('herd') < first('burrow'), 'the herd, then the creatures');
   for (const k of ['burrow', 'creek', 'chimes', 'flutter', 'longneck']) assert.ok(first(k) < pond, `${k} before the pond`);

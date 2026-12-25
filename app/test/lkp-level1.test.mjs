@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { MAX_HP, BOSS_MAX, story, PICKING } from '../src/games/last-known-position/game.js';
+import game, { MAX_HP, BOSS_MAX, story, PICKING, ROBOTS } from '../src/games/last-known-position/game.js';
+/* (the robots' chapter's rules: health, getting hurt, level ups) */
+ROBOTS.on = true;
 /* (the choosing screens, put away for now in the game, are tested here) */
 PICKING.levelUp = PICKING.weapon = true;
 import { MELEE } from '../src/games/last-known-position/weapons.js';
