@@ -14,7 +14,7 @@ The owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... n
 The full board is kept as `makeBoard('meadow')`; set `BOARD_KIND` back to `'meadow'` to bring it back. Pictures: `square-25d.jpg`, `square-3d.jpg`.
 
 The board look is shared with Snowman Rescue (0216, `app/src/ui/board-game.js`). Since the one-by-one review (2026-12-22) the whole board stays on the screen with a
-still camera, the pond is its middle, the big egg basket stands bottom left, birds keep to the sides, and the move card shows only the first time a move is asked for.
+still camera, the pond is its middle, birds keep to the sides, and the move card shows only the first time a move is asked for.
 
 ## Playtest mode (for now)
 The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I press space to jump with the dice. Don't go into a mini game for now."
@@ -28,13 +28,15 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **The opening (about 6 s; no words in play since 2026-12-22, 0210: the title and three rule cards are gone, How to play says it all):** the whole board, each Cubo
   hops once, then everyone jumps at once and the highest die goes first (it grows and hops).
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
-  that child leans left or right and holds it; after 6 s the fork takes the way towards the golden space. Landing gives an egg.
-- **Golden sunflowers:** reaching or passing the golden space plants a golden sunflower in that child's corner, and the golden space moves somewhere else.
-- **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its results give eggs to everyone
-  (the winner the most), then "Back to the board".
-- **Length:** five game times, then one last turn (about 12 minutes with the games). At the very end, whoever has the most eggs gets one bonus golden sunflower (a tie: each of them gets one). Most sunflowers wins; eggs settle a tie.
-  (Eggs, not flowers: the owner, 2026-12-14. The golden sunflowers stay free to whoever reaches the golden space.) The shell's results show who won.
-- **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many sunflowers as they can.
+  that child leans left or right and holds it; after 6 s the fork takes the main way.
+- **Golden Cubos (the owner, 2026-12-25; no eggs at all since then):** one Golden Cubo waits on a glowing space. It is free: the first Cubo to reach or pass it takes it,
+  with a little party (a hop, confetti), and it follows that Cubo in a train down the road; a new one appears elsewhere, at least 3 hops ahead of everyone if there is room.
+  Gold for everyone, smaller than a Cubo, and just a sparkle: no halo, no crown. In 2.5D it is the yellow Cubo turned shiny gold with a soft white glow; in 3D the kit's
+  Cubo in a glossy gold. The corners count Golden Cubos.
+- **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its winner goes first in the
+  next turn (a head start to the next Golden Cubo; my pick, not yet the owner's), then "Back to the board".
+- **Length:** five game times, then one last turn (about 12 minutes with the games). The longest train of Golden Cubos wins. The shell's results show who won.
+- **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many Golden Cubos as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 
 ## The board
