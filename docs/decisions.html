@@ -18,7 +18,7 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
 <main><h1>Orlis decisions</h1>
 <p class="sub">What is in force today, then every live decision in plain words, newest first. Green: decided. Amber: proposed, waiting for you. Blue: open question. Replaced records are folded away at the bottom. Built from <code>docs/decisions/</code> on 2026-12-25.</p>
 <h2>Where we stand</h2>
-<section class="stand"><p class="sub">The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0253).</p>
+<section class="stand"><p class="sub">The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0260).</p>
 <h3>What Orlis is and the business</h3>
 <ul>
 <li>Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. (<a href="#r0004">0004</a>)</li>
@@ -249,6 +249,7 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
 <li>Before any public launch, the owner checks children's-privacy rules (for example COPPA) with a lawyer. (<a href="#r0044">0044</a>)</li>
 <li>Creators use only what is in the kit. The word filter and prompt guard stay. Nothing visually questionable. (<a href="#r0008">0008</a>, <a href="#r0013">0013</a>)</li>
 <li>The owner can delete a family on the management page: everything the server keeps about it goes, and only older backups still hold it for a while. (<a href="#r0252">0252</a>)</li>
+<li>A problem on a TV (which game, which build, the error; never names or pictures) is sent once to the server: a line under Problems in Activity and a heads-up to the owner. (<a href="#r0260">0260</a>)</li>
 </ul>
 <h3>Updates and release</h3>
 <ul>
@@ -289,6 +290,11 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
 <h2>Mockups and demos</h2><div class="links"><a href="https://claude.ai/artifact/T1KgcF8VvUKNnXsTs1xDEs">Master palette</a><a href="https://claude.ai/artifact/SCB6dVNTojBHxCfd4gLVGw">2D and its 2.5D sibling (with the ink edge)</a><a href="https://claude.ai/artifact/PM65z23jr5BDBPrp5kAc1L">UI kit (colours, HUD pieces, home, pause, results, phones)</a><a href="https://claude.ai/artifact/Xf2sV5sProE7sbeP4rigBQ">HUD grid: anchors and docks</a><a href="https://claude.ai/artifact/7AbG9QPYwZtMmdRy2nhSWg">Clock and player pill options</a><a href="https://claude.ai/artifact/7V6TwrefmqXyUmo1JhGa82">Looks compared (paper, toy, toon; C chosen), 2D and 3D</a><a href="https://claude.ai/artifact/RD7ecrRybtCjx24DLzzp6Q">Style rulebook and board (six worlds)</a><a href="https://claude.ai/artifact/WeYMRAhPUyVbPfrFLgP1Tx">Cube-headed avatars (sketches)</a><a href="https://claude.ai/artifact/JpqtM4eGRUL1un8kYN21Mg">Hand mode for the home screen</a><a href="https://claude.ai/artifact/3FkbPkANwpoojigxvTj1t6">Peekaboo Garden design</a><a href="https://claude.ai/artifact/FPM7dmEB8hKR6LaSaDRPrK">UI review (screenshots and findings)</a><a href="https://claude.ai/artifact/UAy4sp9A9AvMeg7Ne3QgFS">Pop Party 3D lab (private)</a><a href="https://claude.ai/artifact/4pk4PJUCMSAZdQT4rT8hmD">Shapes and skins demo (private)</a></div>
 <h2>Decisions in force</h2>
 <div class="filters"><button data-f="all" aria-pressed="true">All</button><button data-f="prop" aria-pressed="false">Waiting for you</button><button data-f="ok" aria-pressed="false">Decided</button></div>
+<details class="rec ok" id="r0260" open><summary><span class="n">0260</span><span class="t">A problem on a family's TV reaches the owner</span><span class="st">Accepted</span></summary>
+  <p class="note">Accepted (owner, 2026-12-24: "Yes" to the five beta fixes)</p>
+  <ul><li>The app sends each problem to the server once, when a grown-up is signed in and the server is in reach; one that can't go waits and is tried again 30 seconds after the next start.</li><li>It says which game, which build, where in the game, the error and its first line of code. Never a child's name, an avatar or a camera picture.</li><li>It is a line in Activity (<b>Problems</b>) and a heads-up to the owner (<code>server/src/crashes.js</code>). The same problem from the same family counts once a day, at most 20 a day per family.</li></ul>
+  
+  <p class="src"><a href="https://github.com/DPatel304/orlis-play-dev/blob/main/docs/decisions/0260-problems-reach-the-owner.md">The full record on GitHub</a></p></details>
 <details class="rec ok" id="r0254" open><summary><span class="n">0254</span><span class="t">Last Known Position is one full story, and nobody can lose</span><span class="st">Accepted</span></summary>
   <p class="note">Accepted (owner, 2026-12-25)</p>
   <ul><li>1. <b>One full story of about 8 minutes</b>: wake up, find the Star Core, meet the giant, fly back on her, fix the ship and fly home. The robots stay asleep.</li><li>2. <b>Children are moving within 20 seconds</b>, and every scene has one clear thing to do. Nova's long explanations are gone.</li><li>3. <b>Nobody can lose.</b> A bump is a boing and a moment's slowing down. There are no health bars, no getting hurt and no level ups; the crystals are simply counted. If nobody jumps at the gorge, the team flies across all the same.</li><li>4. <b>The giant is called Zubu.</b></li><li>5. <b>Nova has a recorded voice</b> (ElevenLabs, "River"), in this game only (amends 0082). Still never the computer's own voice.</li><li>6. The robots' chapter (fights, doors, the Sweeper) is built and tested but not played. It may come back as chapter two.</li></ul>
