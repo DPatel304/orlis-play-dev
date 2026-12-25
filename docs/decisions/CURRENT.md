@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0251).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0252).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -218,6 +218,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Deleting a profile, account or family deletes the rows. ([0044](0044-profiles-stay-on-the-server.md))
 - Before any public launch, the owner checks children's-privacy rules (for example COPPA) with a lawyer. ([0044](0044-profiles-stay-on-the-server.md))
 - Creators use only what is in the kit. The word filter and prompt guard stay. Nothing visually questionable. ([0008](0008-publishing.md), [0013](0013-safety-floor.md))
+- The owner can delete a family on the management page: everything the server keeps about it goes, and only older backups still hold it for a while. ([0252](0252-a-family-can-be-deleted.md))
 
 ## Updates and release
 - The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))

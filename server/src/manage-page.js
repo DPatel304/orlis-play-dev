@@ -554,11 +554,12 @@ const SCRIPT = String.raw`
       var waiting = f.accounts.some(function(a){ return a.waiting; });
       openPanel(esc(f.name), T(
         '<dl class="kv"><dt>Id</dt><dd><code>{id}</code></dd><dt>Status</dt><dd>{!st}</dd><dt>Grown-ups</dt><dd>{emails}</dd><dt>Joined</dt><dd>{joined}</dd><dt>Last played</dt><dd>{last}</dd><dt>Plays</dt><dd>{plays} all time · {tried} games</dd><dt>Game slots</dt><dd>{made} of {slots} used</dd></dl>' +
-        '<h3>Profiles</h3><div class="people">{!people}</div><h3>Most played</h3><div class="sub">{!top}</div><h3>Accounts</h3>{!accts}<h3>Actions</h3><div class="acts">{!ok}<button class="btn ghost" data-act="see-log" data-q="{q}">View activity</button><button class="btn ghost" data-act="fam-share" data-id="{id}" data-blocked="{toblock}">{share}</button></div>',
+        '<h3>Profiles</h3><div class="people">{!people}</div><h3>Most played</h3><div class="sub">{!top}</div><h3>Accounts</h3>{!accts}<h3>Actions</h3><div class="acts">{!ok}<button class="btn ghost" data-act="see-log" data-q="{q}">View activity</button><button class="btn ghost" data-act="fam-share" data-id="{id}" data-blocked="{toblock}">{share}</button>{!del}</div>',
         { id: f.id, st: tag(f.status), emails: f.emails.join(', '), joined: dateOf(f.joined), last: f.last ? ago(f.last) : 'never', plays: fmt(f.plays), tried: f.tried, made: f.made, slots: f.slots,
           people: f.profiles.map(function(p){ return '<div>' + face(p) + esc(p.name) + '</div>'; }).join('') || '<span class="sub">None</span>',
           top: f.top.length ? f.top.map(function(g){ return esc(g.title) + ' <span class="id">×' + g.plays + '</span>'; }).join(' · ') : 'Nothing played yet.',
-          accts: f.accounts.map(acctRow).join(''), ok: waiting ? '<button class="btn" data-act="fam-ok" data-id="' + esc(f.id) + '">Approve</button>' : '', q: f.emails[0] || f.name, toblock: f.blocked ? '0' : '1', share: f.blocked ? 'Let their games be shared' : 'Stop their games being shared' }));
+          accts: f.accounts.map(acctRow).join(''), ok: waiting ? '<button class="btn" data-act="fam-ok" data-id="' + esc(f.id) + '">Approve</button>' : '', q: f.emails[0] || f.name, toblock: f.blocked ? '0' : '1', share: f.blocked ? 'Let their games be shared' : 'Stop their games being shared',
+          del: f.accounts.some(function(a){ return a.role === 'owner'; }) ? '' : '<button class="btn no" data-act="fam-delete" data-id="' + esc(f.id) + '" data-sure="Delete them and all they have? Click again">Delete this family&hellip;</button>' }));
     }, function(e){ closePanel(); oops(e); });
   }
   function acctOf(id){ var f = (P && P.data) || { accounts: [] }, found = null; f.accounts.forEach(function(a){ if (a.id === id) found = a; }); if (!found) Object.keys(fam.S.sel).forEach(function(k){ fam.S.sel[k].accounts.forEach(function(a){ if (a.id === id) found = a; }); }); return found; }
@@ -772,6 +773,7 @@ const SCRIPT = String.raw`
     reach: function(b){ return api('POST', '/api/store/' + enc(b.dataset.id) + '/reach', { everyone: b.dataset.everyone === '1' }).then(function(){ toast(b.dataset.everyone === '1' ? 'Shared with everyone.' : 'Kept to its family.'); closePanel(); after(); }); },
     takeout: function(b){ return api('DELETE', '/api/store/' + enc(b.dataset.id)).then(function(){ toast('Taken out of Discover. It stays on any PC that already has it.'); closePanel(); after(); }); },
     'fam-share': function(b){ var no = b.dataset.blocked === '1'; return api('POST', '/api/admin/families/' + enc(b.dataset.id) + '/sharing', { blocked: no }).then(function(){ toast(no ? 'Their games are off every other TV.' : 'Their games can be shared again.'); closePanel(); after(); }); },
+    'fam-delete': function(b){ return api('DELETE', '/api/admin/families/' + enc(b.dataset.id)).then(function(){ toast('Family deleted. Older backups still have them until newer ones take their place.'); closePanel(); after(); }); },
     'fam-ok': function(b){
       var list = ((P && P.data && P.data.accounts) || []).filter(function(a){ return a.waiting; });
       return Promise.all(list.map(function(a){ return api('POST', '/api/joins/' + enc(a.id) + '/approve'); })).then(function(){ toast('Let in.'); closePanel(); after(); });
