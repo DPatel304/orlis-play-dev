@@ -102,7 +102,7 @@ export async function make(job, dir, run){
   return (await pack(now)).bytes;
 }
 
-export function maker({ base, key, dataDir, status = {}, claude = findClaude(), run = null, fetchImpl = fetch, every = 15000, log = console.log }){
+export function maker({ base, key, dataDir, status = {}, run = null, claude = run ? null : findClaude(), fetchImpl = fetch, every = 15000, log = console.log }){
   const call = (method, path, body, raw) => fetchImpl(base + path, {
     method, headers: { 'X-Orlis-Manage': key, ...(raw ? { 'Content-Type': 'application/octet-stream' } : { 'Content-Type': 'application/json' }) },
     body: raw || (body ? JSON.stringify(body) : undefined)
