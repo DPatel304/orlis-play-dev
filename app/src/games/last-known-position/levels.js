@@ -57,17 +57,15 @@ export const LEVELS = [
        the robots wake, and a friendly giant carries the crew away. After
        its 'end', the rest - the tutorial fight, a fork, a room, the big
        gorge and the Sweeper - kept for level 2: not played yet.) */
-    plan: ['corridor', 'corridor', 'sneak', 'wing', 'corridor', 'depot', 'ride', 'end', 'tutorial', 'corridor', 'cross', 'room', 'corridor', 'boss', 'end'],
+    plan: ['corridor', 'corridor', 'sneak', 'wing', 'depot', 'ride', 'end', 'tutorial', 'corridor', 'cross', 'room', 'corridor', 'boss', 'end'],
     /* What happens in each corridor (lkp-game.js _layout): one event
        apiece - the path squeezing narrow then opening wide, a big jump
        over a ravine, a zip line - and the run of obstacles round it,
        the set pieces it mixes in (pieces). big: a wider ravine. */
     corridors: [
-      /* level 1: the crash site and the teaching run; the team jump; a
-         short run on to the depot */
-      { event: 'squeeze' },
-      { event: 'leap', big: true, pieces: ['logs', 'slalom', 'duckrun', 'arc'] },
-      { pieces: ['duckrun', 'slalom', 'logs', 'arc'] },
+      /* level 1: the crash site and the first run; the trail and the team jump */
+      {},
+      { event: 'leap', big: true },
       /* (level 2, to come) */
       { pieces: ['duckrun', 'slalom', 'logs', 'arc'] },
       { event: 'leap', big: true, pieces: ['slalom', 'logs', 'duckrun', 'arc'] }
@@ -75,56 +73,29 @@ export const LEVELS = [
     enemies: { wild: 'beast', awake: 'rustbot', wildName: 'wild beasts', awakeName: 'robots' },
     boss: 'scout', bossName: 'Sweeper',
     tips: {
-      crystal: ['See those glowing crystals? Collect them to level up! Lean to grab them!', 'CRYSTALS!'],
+      crystal: ['Lean to catch the crystals!', ''],
       blocker: ['Debris! Lean around it.', 'LEAN!'],
-      fallen: ['A fallen tree! Lean round it.', 'LEAN!'],
-      beam: ['Low branch! Duck!', 'DUCK!'],
+      beam: ['Duck!', ''],
       gap: ['A ditch! Hop over it!', 'HOP!'],
-      roller: ['A log, rolling across! Lean out of its way!', 'DODGE IT!'],
       /* (no word for the herd, or the sky jellies: they just happen) */
-      ravine: ['A gorge! Everyone, get ready to JUMP!', 'GET READY TO JUMP!']
+      ravine: ['Everyone, get ready. JUMP!', '']
       /* (no word for the springs: they're seen, healing) */
     },
     lines: {
       /* The opening (lkp-intro.js): answering her call, inside the helmet. */
-      wakeup: [['nova', 'ksssh \u2014 Crew, do you read me?', '']],
-      /* ...and their vitals: each one's health bar popping up - three-quarters full */
-      vitals: [['nova', 'Your ship looks like it\'s in bad shape. How are everyone\'s vitals doing?', '']],
-      hurt: [['nova', 'Hmm... looks like you took some damage when you crashed. Are you able to stand up, at least?', '']],
-      /* ...and once they're up, on the path. */
-      rise: [['nova', 'On your feet, crew!', '']],
-      /* ...and up: can they move? - everyone wiggling, each one their own Cubo */
-      canMove: [['nova', 'Great! Can you move at all? Give your arms and legs a wiggle!', 'WIGGLE!']],
-      ready: [['nova', 'There you all are! Now follow that path.', '']],
-      /* The first corridor: the story, a piece at a time, in the quiet
-         between her tips (lkp-game.js: said as the run reaches them). */
-      walk: [
-        ['nova', 'Your ship came down hard, on a planet nobody\'s ever explored. Trouble is, the crash knocked out your Star Core \u2014 it\'s what powers your ship. Without it, you can\'t fly home.', ''],
-        ['nova', 'I\'m picking up its glow, somewhere out there. We need to find that Star Core!', 'FIND THE STAR CORE']
-      ],
-      /* At the ship, its bay scanned: empty (lkp-summit.js). */
-      shipCore: [['nova', 'Oh no... your Star Core is gone! It must have been thrown clear in the crash. Without it, the ship can\'t fly. Let\'s get up high and look for it.', 'STAR CORE: MISSING']],
-      /* At the summit, looking out over the whole planet (lkp-summit.js). */
-      summit: [['nova', 'Look at it all... The Star Core\'s signal is coming from down the river, crew. Let\'s follow it!', 'FOLLOW THE RIVER']],
-      /* At the lookout, up on the ridge: the whole planet below. */
-      overlook: [['nova', 'Whoa... look at it all, crew. A whole new world \u2014 and it goes on for ever.', '']],
-      /* ...and more of it, in the quiet between the creatures along the way. */
-      lore: [
-        ['nova', 'So much life out here, crew. Nobody\'s ever seen any of it before \u2014 you\'re the first!', ''],
-        ['nova', 'Those crystals are bits of Star Core energy, scattered all over. It\'s like the planet\'s sharing them with you.', ''],
-        ['nova', 'Everything out here is so big and gentle... I wonder what the biggest thing on this planet is.', '']
-      ],
-      /* The run on to the Star Core: its signal getting stronger. */
-      signal: [['nova', 'The Star Core\'s signal is getting stronger, crew. It\'s close now \u2014 look for the glow!', '']],
-      /* The healing pond, a stop along the first corridor. */
-      pondIn: [['nova', 'Stop here! Your vitals are climbing \u2014 the water\'s healing you.', '']],
-      /* (the pond's end: the ground shaking, the far ridge - lkp-game.js _rest) */
-      offTrail: [['nova', 'Whoa... something big is out there. And the signal\'s coming from that way. Follow that path!', 'FOLLOW THE PATH']],
-      pondWait: [['nova', 'Almost there \u2014 hold position.', '']],
-      /* The hill past her that wasn't: her wing, lifting with them on it (lkp-wing.js). */
-      wingStart: [['nova', 'Whoa \u2014 the hill\'s moving! It\'s lifting! Run, crew \u2014 up to the top, and jump off!', 'RUN UP!']],
-      wingEnd: [['nova', 'That hill... was her WING. And she slept right through it. Okay, crew \u2014 tiptoe on.', '']],
-      /* The gentle giant from the glade, carrying them off - named, at last, as they climb down (lkp-ride.js). */
+      wakeup: [['nova', 'Crew! Are you okay? Give me a wiggle!', '']],
+      /* At the ship, its Star Core gone; and at the summit, its glow far off (lkp-summit.js). */
+      shipCore: [['nova', 'Oh no, the Star Core is gone! The ship can\'t fly without it.', '']],
+      summit: [['nova', 'See that blue glow? That\'s it! Let\'s go!', '']],
+      /* The healing pond, a stop at the end of the first run; and leaving it, a deep, faraway thump. */
+      pondIn: [['nova', 'Ahh, healing water. Give yourself a hug!', '']],
+      thump: [['nova', 'What was that?', '']],
+      /* The giant's trail. */
+      offTrail: [['nova', 'Those footprints are huge! Lean around the trees!', '']],
+      /* The hill that wasn't: her wing, lifting with them on it (lkp-wing.js). */
+      wingStart: [['nova', 'The hill is moving! Run!', '']],
+      wingEnd: [['nova', 'That was her wing! And she\'s still asleep.', '']],
+      /* The gentle giant from the glade, carrying them off (lkp-ride.js). */
       rideMeet: [['nova', 'Look who it is! The giant from the glade. The robots woke it up too. Run, crew, catch up!', 'CATCH UP!']],
       rideOn: [['nova', 'Everyone on? Sit down and rest, crew. You\'ve earned it.', 'SIT AND RELAX']],
       rideOff: [['nova', `What a ride! Say thank you, crew. I think we'll call it... ${GIANT}!`, `BYE, ${GIANT.toUpperCase()}!`]],

@@ -56,5 +56,5 @@ test('the wing never hurts: bumped by what slides down, it\'s a BOING; at the ti
   go(inst, LOOK, 0);
   assert.ok(Math.abs(inst.wing.angle - REST) < 0.01, 'it settled back down: a hill again');
   go(inst, AFTER.wing + 1, 0.5);
-  assert.equal(inst.phase, 'corridor');
+  assert.equal(inst.phase, 'depot', 'straight on to the Star Core');
 });

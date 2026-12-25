@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { MAX_HP, PLAYTEST, story, AFTER } from '../src/games/last-known-position/game.js';
+import game, { MAX_HP, PLAYTEST, story, AFTER, ROBOTS } from '../src/games/last-known-position/game.js';
+/* (the robots' chapter's rules: health, getting hurt, level ups) */
+ROBOTS.on = true;
 /* The play itself, without the captain's scenes. */
 story.on = false;
 import { GRACE, CAUGHT, STRIDE, ZAP, READY, YELLOW, TRAP_MAX, CLEAR_CRYSTALS } from '../src/games/last-known-position/trap.js';
