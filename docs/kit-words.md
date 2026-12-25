@@ -38,6 +38,7 @@ probably meant. If you can't say what the grown-up wants with these words, say s
 - `goal` - { "score": 30, "ends": true } fills the goal bar; ends: true finishes the round at the goal
 - `health` - true: a Dodge game with no score - each player has a health bar, full at the start, shown where the score would be. A "hurt" takes a chunk off it. An empty bar puts that player out for the rest of the round (their hands grey and stop counting, and nothing heads for them). The round ends on time, or when everybody playing is out, and the results show each bar as it ended, or Out and how long they lasted
 - `shape` - { "surprise": "rush" | "wave" | "extra", "say": "Golden rush!", "finale": "Last bit!", "gentle": true } gives the round a shape: slow and few things for the first quarter, the normal flow, a surprise halfway (rush: five seconds of more things, and things with a "rush" come that many times as often; wave: a short thick wave, then a breather; extra: one more ball for each player), and the busiest part for the last quarter (gentle: not hurried then). "say" and "finale" are big words shown as the surprise and the busy part begin (a few words)
+- `boss` - a piece: the round is level 1, level 2 and then a giant one that throws the things down. Every catch, bounce or block makes it smaller; tiny, everybody has won, and out of time, it gets away
 - `things` - the things in the game (a list)
 - `title` - a name for the game (optional)
 

@@ -43,7 +43,7 @@ export function playtest(desc){
       random: () => (seed = (seed * 16807) % 2147483647) / 2147483647
     }).create(2);
     let quiet = 0;
-    for (let t = 0; t < ROUND_SECS; t += DT){
+    for (let t = 0; t < ROUND_SECS && !round.over; t += DT){
       const things = round.things.filter(th => !th.dead);
       for (const p of pose.players.slice(0, 2)) for (const h of Object.values(p.hands)){
         const near = things.reduce((best, th) => { const d = Math.hypot(th.x - h.x, th.y - h.y); return !best || d < best.d ? { d, th } : best; }, null);

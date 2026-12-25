@@ -93,9 +93,9 @@ export function madeGame(c){
       /* a mix says what was done, in a line under the count; a Dodge game names the last ones standing (nameOf: the shell's names) */
       round.summary = (_n, nameOf) => round.health
         ? healthLine(Array.from({ length: n }, (_x, i) => i).filter(i => round.seen[i] || round.out[i]).map(i => ({ i, out: round.out[i], at: round.outAt[i] })), nameOf || undefined)
-        : summaryOf(picks, round.counts);
+        : round.boss && !round.boss.down ? 'The boss got away this time!' : summaryOf(picks, round.counts);
       /* the stage's own big words (0088): a Dodge game where nobody went out says it large, where the stage's words are ("Everybody made it!", not the small line under the stands) */
-      round.headline = (_n, nameOf) => { if (!round.health) return null; const line = round.summary(_n, nameOf); return line === 'Everybody made it!' ? line : null; };
+      round.headline = (_n, nameOf) => { if (round.boss && round.boss.down) return 'You beat the boss!'; if (!round.health) return null; const line = round.summary(_n, nameOf); return line === 'Everybody made it!' ? line : null; };
       round.winner = () => {
         if (round.health) return null;
         const there = round.score.slice(0, n).map((_s, i) => i).filter(i => round.score[i] > 0 || (pose.players[i] && pose.players[i].present));

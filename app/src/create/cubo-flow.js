@@ -3,9 +3,9 @@
 
      steps       start -> make -> name -> play     (Back goes the other way; from start, or from make on a game being changed, it leaves)
      make        the game is already playing, with four cards round Cubo and the Play button over him. A card opens its fan (open: 'place' | 'things' | 'game'
-                 | 'speed' | 'extras' | 'mix' | 'rules'); a pick there changes the running game at once. Things opens on its groups, then a group's things, a page at a time;
+                 | 'speed' | 'extras' | 'mix' | 'rules' | 'boss'); a pick there changes the running game at once. Things opens on its groups, then a group's things, a page at a time;
                  Extras and Mix two are cards inside Game; with two kinds mixed, Things asks whose things first (kind).
-                 Rules, inside Game too: a thing of the game (thing; asked only when there are more), then what a touch does to it; Turns into picks a piece (turning).
+                 Rules, inside Game too: a thing of the game (thing; asked only when there are more), then what a touch does to it; Turns into picks a piece (turning). Boss is inside Extras.
      newFlow({ creation, full, first, opens })     a new game (at start), or the game being changed (at make, with its own picks). first: the family's very first, guided (GUIDE)
                  opens: what Cubo's level has opened (levels.js openAt); what a saved game already has stays open for it
      reduce(state, event)            -> { state, fx }      (never changes the state it is given)
@@ -13,10 +13,10 @@
      titleFor, hintFor, lineFor      the big words, the line under them, and what Cubo says on arriving
 
    One gesture does everything: a hand held on a target; the remote's OK is the same on the lit one (state.ix, an index into itemsOf).
-   Events (t): ok | back | key (key: left right up down) | open (id) | done | kind (id) | group (id) | more | place (id) | job (id) | mix (id) | ruled (id) | turning | rule (touch) | thing (id) | nudge (key, by) | flip (key) | go
+   Events (t): ok | back | key (key: left right up down) | open (id) | done | kind (id) | group (id) | more | place (id) | job (id) | mix (id) | ruled (id) | turning | rule (touch) | boss (id) | thing (id) | nudge (key, by) | flip (key) | go
                | title (ix) | full (full) | saved-failed.
    Effects (fx, in order): { say } Cubo says it | { cheer } a pick landed | { full } slots full | { msg } a short line on screen | { play: {...} } save and play | { exit } leave. */
-import { choices, clean, setAllJobs, defaultPicks, titlesFor, gameJob, kindsOf, mixIn, unmix, putThing, setTouch, touchesOf, ruleLine, bombOn, removeThing, pieceInfo } from './recipe.js';
+import { choices, clean, setAllJobs, defaultPicks, titlesFor, gameJob, kindsOf, mixIn, unmix, putThing, setTouch, setBoss, bossOn, touchesOf, ruleLine, bombOn, removeThing, pieceInfo } from './recipe.js';
 import { ALL_OPEN } from './levels.js';
 import { FULL_LINE } from './slots.js';
 import { clamp } from '../math.js';
@@ -34,15 +34,16 @@ const FALLS = { collect: 'What falls down?', dodge: 'What falls down?', keepup: 
 export const LINES = {
   start: "Let's make a game! Touch me and hold.",
   make: 'Your game is already playing! Hold a card to change it.',
-  place: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast? How many?', extras: 'Shall we add some extras?', mix: 'What shall we mix in?', kinds: 'Which ones shall we pick?',
+  place: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast? How many?', extras: 'Shall we add some extras?', mix: 'What shall we mix in?',
   first: "That's your game! Hold the green button to play it!",
   name: 'Here are three names! Hold the one you like!',
   play: 'Here we go!'
 };
-const TITLES = { make: 'Make it yours!', first: 'That’s your game!', place: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast? How many?', extras: 'Add some extras!', mix: 'What shall we mix in?', kinds: 'Which ones?', rules: 'What happens to it?', name: 'Pick a name!' };
+const TITLES = { make: 'Make it yours!', first: 'That’s your game!', place: 'Where shall we play?', game: 'What kind of game?', speed: 'How fast? How many?', extras: 'Add some extras!', mix: 'What shall we mix in?', kinds: 'Which ones?', rules: 'What happens to it?', boss: 'Who is the boss?', name: 'Pick a name!' };
 /* the thing whose rule is being made: the only one there is, or the one picked */
 const ruledOf = (s) => { const all = s.picks.things.filter(t => touchesOf(t).length); return s.open === 'rules' ? (all.length > 1 ? all.find(t => t.id === s.thing) : all[0]) : null; };
-const HINTS = { make: 'Hold a card to change it, or hold Play', first: 'Hold the green button to play it', place: 'Hold one to go there', game: 'Hold one to try it', extras: 'Hold one to change it', mix: 'Two kinds of game at once', kinds: 'Hold one to pick its things', name: 'Hold one to play it' };
+const bossLine = (p) => `Level 1, level 2, then a giant ${pieceInfo(p.boss).label.toLowerCase()}`;
+const HINTS = { make: 'Hold a card to change it, or hold Play', first: 'Hold the green button to play it', place: 'Hold one to go there', game: 'Hold one to try it', extras: 'Hold one to change it', mix: 'Two kinds of game at once', boss: 'Two levels, then a giant one', kinds: 'Hold one to pick its things', name: 'Hold one to play it' };
 /* the kind whose things are being picked; with two in the game, it is asked first */
 const kindOf = (s) => s.kind || gameJob(s.picks);
 const asksKind = (s) => s.open === 'things' && !s.kind && kindsOf(s.picks).length > 1;
@@ -51,12 +52,13 @@ export const titleFor = (s) => s.open === 'rules' && !ruledOf(s) ? 'When I touch
 export const hintFor = (s) => {
   if (s.first && s.open) return 'Hold your hand on one';
   if (s.open === 'rules') return ruledOf(s) ? ruleLine(ruledOf(s)) : 'Hold one to give it a rule';
+  if (s.open === 'boss' && s.picks.boss) return bossLine(s.picks);
   if (at(s) === 'things') return s.group ? 'Hold one to add it, or to take it out' : 'Hold one to look inside';
   if (at(s) === 'extras' && s.picks.size !== defaultPicks().size) return choices.rules.size.labels[s.picks.size];
   if (at(s) === 'speed') return ['speed', 'many'].map(k => choices.rules[k].labels[s.picks[k]]).join(', ');
   return HINTS[at(s)] || '';
 };
-export const lineFor = (s) => at(s) === 'things' || s.open === 'rules' ? titleFor(s) : LINES[at(s)] || '';
+export const lineFor = (s) => ['things', 'rules', 'boss'].includes(s.open) ? titleFor(s) : LINES[at(s)] || '';
 
 const DONE = { id: 'done', label: 'Done', ev: { t: 'done' } };
 const groupOf = (id) => choices.what.find(g => g.id === id);
@@ -67,7 +69,8 @@ const piecesOf = (s) => groupOf(s.group).pieces.filter((x, i) => (i < s.opens.ea
 const extrasOf = (s) => s.opens.extras || s.kept.extras;
 const mixOf = (s) => s.opens.mix || s.kept.mix;
 const rulesOf = (s) => (s.opens.rules || s.kept.rules) && s.picks.things.some(t => touchesOf(t).length);
-const INSIDE = { extras: extrasOf, mix: mixOf, rules: rulesOf };      /* the cards inside Game's fan */
+const bossOf = (s) => (s.opens.boss || s.kept.boss) && bossOn(s.picks);
+const INSIDE = { extras: extrasOf, mix: mixOf, rules: rulesOf, boss: bossOf };      /* the cards inside Game's fan, and Extras' (boss) */
 const pagesOf = (s) => Math.ceil(piecesOf(s).length / PAGE);
 /* the groups, or a page of the one that is open; has: the pieces that are lit, ev: what holding one does */
 const pieceCards = (s, has, ev) => !groupOf(s.group)
@@ -94,7 +97,9 @@ export function itemsOf(s){
     case 'extras': return [
       ...(bombOn(p) ? [{ id: 'bomb', label: 'A bomb', pic: 'bomb', at: 'L0', on: p.bomb, ev: { t: 'flip', key: 'bomb' } }] : []),
       { id: 'versus', label: 'Who wins?', pic: 'versus', at: 'R0', on: p.mode === 'versus', ev: { t: 'flip', key: 'mode' } },
-      ...[[1, 'Bigger', 'big', 'L1'], [-1, 'Smaller', 'few', 'R1']].map(([by, label, pic, spot]) => ({ id: `size${by}`, label, pic, at: spot, again: true, ev: { t: 'nudge', key: 'size', by } })), { ...DONE, at: 'T' }];
+      ...[[1, 'Bigger', 'big', 'L1'], [-1, 'Smaller', 'few', 'R1']].map(([by, label, pic, spot]) => ({ id: `size${by}`, label, pic, at: spot, again: true, ev: { t: 'nudge', key: 'size', by } })),
+      ...(bossOf(s) ? [{ id: 'boss', label: 'Boss', at: 'T0', on: !!p.boss, ...(p.boss ? { piece: p.boss } : { pic: 'boss' }), ev: { t: 'open', id: 'boss' } }] : []), { ...DONE, at: bossOf(s) ? 'T1' : 'T' }];
+    case 'boss': return pieceCards(s, [p.boss], (id) => ({ t: 'boss', id }));
     case 'things': {
       if (asksKind(s)) return kinds.map((id, i) => ({ id, label: choices.jobs.find(j => j.id === id)?.label || 'Dodge', at: SIDES2[i], ev: { t: 'kind', id } })).concat({ ...DONE, at: 'T' });
       return pieceCards(s, has, (id) => ({ t: 'thing', id }));
@@ -119,7 +124,7 @@ const SHUT = { open: null, kind: null, thing: null, turning: false, group: null,
 export function newFlow({ creation = null, full = false, first = false, opens = ALL_OPEN } = {}){
   const step = creation ? 'make' : 'start', c = creation ? clean(creation.picks) : null;
   return {
-    opens, kept: c ? { where: c.where, job: gameJob(c), things: c.things.flatMap(t => [t.id, t.touch]), mix: kindsOf(c).length > 1, rules: c.things.some(t => t.touch), extras: c.bomb || c.mode === 'versus' || c.size !== defaultPicks().size } : { things: [] },
+    opens, kept: c ? { where: c.where, job: gameJob(c), things: c.things.flatMap(t => [t.id, t.touch]).concat(c.boss), mix: kindsOf(c).length > 1, rules: c.things.some(t => t.touch), boss: !!c.boss, extras: !!c.boss || c.bomb || c.mode === 'versus' || c.size !== defaultPicks().size } : { things: [] },
     step, full: !!full && !creation, first: !!first && !creation, picks: c ? clean({ ...c, name: undefined }) : defaultPicks(), editing: creation ? creation.id : null,
     loan: creation ? [] : defaultPicks().things.map(t => t.id),      /* the things the game put in by itself: the first one picked of their kind takes their place */
     ...SHUT, ix: 0, names: [], startName: creation ? (creation.name || creation.picks.name || null) : null,
@@ -150,14 +155,14 @@ export function reduce(state, ev){
       else if (s.turning) s = { ...s, turning: false, ix: 0 };
       else if (s.thing) go({ open: 'rules' }, Math.max(0, itemsOf({ ...s, thing: null }).findIndex(i => i.id === s.thing)));
       else if (s.kind){ s = { ...s, kind: null }; s.ix = Math.max(0, itemsOf(s).findIndex(i => i.id === state.kind)); }
-      else if (INSIDE[s.open]){ s = { ...s, open: 'game' }; s.ix = itemsOf(s).findIndex(i => i.id === state.open); }
+      else if (INSIDE[s.open]){ s = { ...s, open: s.open === 'boss' ? 'extras' : 'game' }; s.ix = itemsOf(s).findIndex(i => i.id === state.open); }
       else if (fan) close();
       else if (s.step === 'name') { go({ step: 'make' }); s = { ...s, ix: itemsOf(s).findIndex(i => i.id === 'play') }; }
       break;
     case 'open': if (making && (CARDS.some(c => c[0] === ev.id) || INSIDE[ev.id]?.(s))){ go({ open: ev.id }); s = { ...s, ix: Math.max(0, itemsOf(s).findIndex(i => i.on)) }; } break;
     case 'done': if (fan) close(); break;
     case 'kind': if (asksKind(s) && kindsOf(s.picks).includes(ev.id)) go({ open: 'things', kind: ev.id }); break;
-    case 'group': if (((s.open === 'things' && !asksKind(s)) || s.turning) && groupOf(ev.id)) s = { ...s, group: ev.id, page: 0, ix: 0 }; break;
+    case 'group': if (((s.open === 'things' && !asksKind(s)) || s.turning || s.open === 'boss') && groupOf(ev.id)) s = { ...s, group: ev.id, page: 0, ix: 0 }; break;
     case 'more': if (s.group){
       s = { ...s, page: (s.page + 1) % pagesOf(s) };
       s = { ...s, ix: itemsOf(s).findIndex(i => i.id === 'more') };      /* (the last page may be a short one: More stays lit) */
@@ -174,6 +179,12 @@ export function reduce(state, ev){
       if (ruledOf(s).touch) fx.push({ say: ruleLine(ruledOf(s)) + '!' });
       break;
     }
+    case 'boss':                               /* the giant at the end; held again, it goes */
+      if (s.open !== 'boss' || !pieceInfo(ev.id)) break;
+      pick(setBoss(s.picks, ev.id));
+      s = { ...s, ...SHUT, open: 'extras' }; s.ix = itemsOf(s).findIndex(i => i.id === 'boss');
+      if (s.picks.boss) fx.push({ say: bossLine(s.picks) + '!' });
+      break;
     case 'mix': {                              /* a second kind in, in place of the second there was, or out again */
       const kinds = kindsOf(s.picks);
       if (!making || !mixOf(s) || ev.id === kinds[0] || !choices.jobs.some(j => j.id === ev.id)) break;
