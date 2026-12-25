@@ -5,7 +5,7 @@
    it and the camera taking its shots (not the run's view yet):
 
      ship   a wide shot: on their feet in the grass, the crew walk over to
-            the ship, crashed in a long furrow (SHIP)
+            the ship, crashed in the meadow (SHIP)
      core   closer, at the ship: they look it over - Nova: the Star Core's
             gone, thrown clear; let's get up high and look (CORE at least)
      walk   behind them as they walk on up the slope, through the trees,
@@ -24,15 +24,13 @@
    camera a point, a height and a heading, looking level at the horizon. */
 import { pose, L as LM, sfx, vbandIn, pic, lerp } from '../../../kit/index.js';
 import { PAL } from './art.js';
-import { worldOverlook, treeKind, GIANT } from './world.js';
+import { worldOverlook, treeKind, GIANT, glow } from './world.js';
 import { shipAt } from './places.js';
 import { banner, smooth } from './zip.js';
-import { TITLE } from './title.js';
-import { plate, SOFT_INK } from './ui.js';
 
-export const SHIP = 7, CORE = 4, WALK = 9, CLIMB = 16, CREST = 4.5, LOOK = 16, SLIDE = 2.4;
-export const PULL = 0.16, CREEP = 0.025, HELP = 0.35;
-const TITLE_AT = 2.5, TITLE_END = 8.5, SAY_AT = 9.5;
+export const SHIP = 4, CORE = 3, WALK = 4.5, CLIMB = 9, CREST = 3, LOOK = 8, SLIDE = 1.4;
+export const PULL = 0.2, CREEP = 0.05, HELP = 0.35;
+const TITLE = 'LAST KNOWN POSITION', TITLE_AT = 0.2, TITLE_END = 4.6, SAY_AT = 4.4;
 
 /* ---- the place ---- */
 export const PLACE = {
@@ -45,8 +43,7 @@ export const PLACE = {
           [-4, 14, 'round', 1], [-7, 22, 'pine', 1.2], [1, 24, 'round', 0.9], [26, 18, 'pine', 1.3], [28, 24, 'round', 1.1], [30, 14, 'pine', 1], [-10, 6, 'pine', 1.1], [24, 9, 'round', 1]],
   meadows: [[-3, 5, 4, 2.2, ['#f3d1e2', '#f3eccf']], [11, 22, 3, 1.6, ['#d7eff1', '#f3eccf']], [22, 12, 3.4, 1.8, ['#f3d1e2', '#ecdcb2']]],
   stream: [[12, 28], [10, 23], [6, 19], [2, 14], [-1, 8], [-5, 2], [-9, -6]],
-  pond: [-6, 8, 2.6, 1.6],
-  furrow: [[-6, 0], [2, 7], [8, 11], [12, 13]]
+  pond: [-6, 8, 2.6, 1.6]
 };
 const CREW_M = 1.8;                                        /* (how tall they stand, metres) */
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -87,7 +84,7 @@ export class Summit {
     if (this.phase === 'ship'){
       if (this.pt >= SHIP){ this.phase = 'core'; this.pt = 0; }
     } else if (this.phase === 'core'){
-      if (this.talk && !this.told && this.pt > 1){ this.told = true; const l = g.level.lines.shipCore; if (l) g.captain.say(l[0][1], l[0][2] || '', { story: true }); }
+      if (this.talk && !this.told && this.pt > 0.4){ this.told = true; const l = g.level.lines.shipCore; if (l) g.captain.say(l[0][1], l[0][2] || '', { story: true }); }
       if ((this.pt >= CORE && (!this.talk || (this.told && !g.captain.busy))) || this.pt > CORE + 14){ this.phase = 'walk'; this.pt = 0; }
     } else if (this.phase === 'walk'){
       if (this.pt >= WALK){ this.phase = 'climb'; this.pt = 0; sfx.pat?.(); }
@@ -162,6 +159,13 @@ export class Summit {
     /* the world beyond the edge: the valley, far below (its own picture), panned with the camera's heading */
     const look = this.phase === 'look' ? this.pt / LOOK : this.phase === 'slide' ? 1 : 0;
     worldOverlook(c, W, H, H, t, L, 1, -yaw * F * 0.35 + lerp(W * 0.1, -W * 0.1, smooth(look)));
+    /* the Star Core's glow, far off over the land */
+    if (this.phase === 'crest' || this.phase === 'look'){
+      const x = W * 0.64, y = HZ, k = 0.8 + 0.2 * Math.sin(t * 3), bg = c.createLinearGradient(0, 0, 0, y);
+      bg.addColorStop(0, 'rgba(150,235,255,0)'); bg.addColorStop(1, 'rgba(170,245,255,.75)');
+      c.fillStyle = bg; c.fillRect(x - H * 0.008 * k, 0, H * 0.016 * k, y);
+      glow(c, x, y, H * 0.14 * k, '#6fe6ff', 0.95);
+    }
     /* the hilltop's ground, up to the cliff edge */
     const reveal = this.phase === 'crest' ? smooth(this.pt / CREST) : this.phase === 'look' || this.phase === 'slide' ? 1 : 0;
     const edge = []; for (let x = -80; x <= 100; x += 4){ const p = S(x, 0, PLACE.edge); if (p){ p[1] = lerp(HZ, p[1], reveal); edge.push(p); } }
@@ -175,11 +179,11 @@ export class Summit {
       }
       c.strokeStyle = 'rgba(255,245,215,.55)'; c.lineWidth = 3; c.beginPath(); edge.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
     }
-    /* on the ground: the furrow the ship ploughed, the meadows, the stream, the pond */
+    /* on the ground: the meadows, the stream, the pond */
     const poly = (pts, fill) => { const q = pts.map(([x, z]) => S(x, 0, z)).filter(Boolean); if (q.length < 3) return; c.fillStyle = fill; c.beginPath(); q.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
     const ellipse = (x, z, rx, rz, fill, m = 24) => poly(Array.from({ length: m }, (_, k) => [x + Math.cos(k / m * 6.2832) * rx, z + Math.sin(k / m * 6.2832) * rz]), fill);
     const ribbon = (line, w, fill) => { const Lf = [], Rt = []; line.forEach(([x, z], k) => { const [a, b] = line[Math.min(line.length - 1, k + 1)], [p0, q0] = line[Math.max(0, k - 1)]; const dx = a - p0, dz = b - q0, d = Math.hypot(dx, dz) || 1; Lf.push([x - dz / d * w, z + dx / d * w]); Rt.push([x + dz / d * w, z - dx / d * w]); }); poly([...Lf, ...Rt.reverse()], fill); };
-    ribbon(PLACE.furrow, 1.6, 'rgba(110,90,80,.55)');
+
     for (const [x, z, rx, rz, cols] of PLACE.meadows){
       ellipse(x, z, rx, rz, '#a2c59e');
       for (let k = 0; k < 40; k++){ const a = hash(k + x) * 6.28, r = Math.sqrt(hash(k + z)), p = S(x + Math.cos(a) * rx * r * 0.9, 0, z + Math.sin(a) * rz * r * 0.9); if (p){ c.fillStyle = cols[k % 2]; c.beginPath(); c.arc(p[0], p[1], Math.max(1, p[2] * 0.06), 0, 6.2832); c.fill(); } }
@@ -198,7 +202,7 @@ export class Summit {
       const m = this._crew(k, n), p = S(m.x, m.y, m.z); if (!p) return;
       const st = { look: m.look || 0 };
       if (m.climbing) st.pose = Math.floor((this.t - this.pulled[i]) * 3) % 2 ? 'reach' : 'hang';
-      else if (this.phase === 'look' && this.pt > SAY_AT + 3) st.pose = 'hang';
+      else if (this.phase === 'look' && this.pt > SAY_AT + 1) st.pose = 'hang';
       this.g.crew[i].run = m.walk ? 0.35 : 0;
       items.push({ d: p[3] - (m.y > 0 ? 1.5 : 0.01), draw: () => drawCrew(i, p[0], p[1], CREW_M * p[2], st) });
     });
@@ -208,10 +212,9 @@ export class Summit {
     /* the climb's words */
     if (this.phase === 'climb' && this.pt < CLIMB - 1){
       banner(c, W, H, 'CLIMB!', '#dec478', 1.15 + 0.04 * Math.sin(t * 8), H * 0.16);
-      plate(c, 'Reach up, hand over hand', W / 2, H * 0.27, H * 0.026, { ink: SOFT_INK });
     }
     /* the title, over the world */
-    if (this.phase === 'look'){ const a = Math.min(1, Math.max(0, (this.pt - TITLE_AT) / 2.5)) * Math.min(1, Math.max(0, (TITLE_END - this.pt) / 1.2)); this._title(c, W, H, a); }
+    if (this.phase === 'look'){ const a = Math.min(1, Math.max(0, (this.pt - TITLE_AT) / 1.2)) * Math.min(1, Math.max(0, (TITLE_END - this.pt) / 1.2)); this._title(c, W, H, a); }
     /* a cut-scene's frame: bars top and bottom, till the climb */
     const bars = this.phase === 'ship' || this.phase === 'core' ? 1 : this.phase === 'walk' ? 1 - smooth(Math.max(0, (this.pt - WALK + 1.2) / 1.2)) : this.phase === 'crest' || this.phase === 'look' ? Math.min(1, this.phase === 'look' ? 1 : this.pt / CREST) : 0;
     if (bars > 0){ c.fillStyle = '#2e2f35'; c.fillRect(0, 0, W, H * 0.09 * bars); c.fillRect(0, H * (1 - 0.09 * bars), W, H * 0.09 * bars); }
@@ -271,7 +274,7 @@ export class Summit {
     c.strokeStyle = '#6d9578'; c.lineWidth = Math.max(1.5, w * 0.01); c.lineCap = 'round';
     for (let q = 0; q < 9; q++){ const gx = x - w * 0.6 + w * 1.2 * hash(n * 7 + q), gl = h * (0.05 + 0.06 * hash(q + n)); c.beginPath(); c.moveTo(gx, y + 1); c.lineTo(gx - gl * 0.3, y - gl); c.moveTo(gx, y + 1); c.lineTo(gx + gl * 0.35, y - gl * 0.9); c.stroke(); }
   }
-  /* the game's title, over the world: spaced capitals, the level under it */
+  /* the game's title, over the world: spaced capitals */
   _title(c, W, H, a){
     if (a <= 0.01) return;
     const y = H * 0.3, size = H * 0.075, gap = H * 0.02;
@@ -280,9 +283,6 @@ export class Summit {
     let x = W / 2 - tw / 2;
     c.shadowColor = 'rgba(30,20,70,.55)'; c.shadowBlur = H * 0.02; c.fillStyle = `rgba(255,255,255,${a})`;
     [...TITLE].forEach((ch, k) => { c.fillText(ch, x, y); x += ws[k]; });
-    c.shadowBlur = 0; c.font = `500 ${H * 0.026}px "Fredoka", sans-serif`; c.textAlign = 'center'; c.fillStyle = `rgba(255,255,255,${a * 0.85})`;
-    const lv = this.g.level; c.fillText(`LEVEL ${(this.g.levelNo ?? 0) + 1}   |   ${(lv && lv.name || '').toUpperCase()}`, W / 2, y + H * 0.08);
-    c.fillStyle = `rgba(255,255,255,${0.6 * a})`; c.fillRect(W * 0.3, y + H * 0.045, W * 0.4, 2);
     c.restore();
   }
 }

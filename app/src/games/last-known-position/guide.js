@@ -6,7 +6,7 @@ import { RUN } from './art.js';
 
 /* Each move, and the shell's move card that shows it. */
 export const CARDS = {
-  clap: 'clap', handsup: 'reach', hop: 'jump', duck: 'duck', lean: 'lean', hug: 'hug', roll: 'scrub', run: 'run', freeze: 'freeze', reach: 'reach', wiggle: 'dance', ear: 'wave', pick: 'lean'
+  clap: 'clap', handsup: 'reach', hop: 'jump', duck: 'duck', lean: 'lean', hug: 'hug', roll: 'scrub', run: 'run', freeze: 'freeze', reach: 'reach', wiggle: 'dance', pick: 'lean'
 };
 
 /* What should the crew be doing, right now? The most urgent first. */
@@ -14,9 +14,7 @@ export function guideMove(g){
   const sc = g.scene;
   if (sc){
     if (sc.kind !== 'intro') return null;
-    const here = g.here;
     if (sc.stage === 'move') return 'wiggle';
-    if (sc.stage === 'call' && here.some(i => !sc.answered[i])) return 'ear';
     return null;
   }
   if (g.over) return null;

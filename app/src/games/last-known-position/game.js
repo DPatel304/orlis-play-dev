@@ -1,7 +1,6 @@
-import { worldOverlook } from './world.js';
 import { layoutDocks, clamp, scores, fxState, pose, L, PLAYER_COLORS, sfx, crew, JumpWatch, ClapWatch, HugWatch } from '../../../kit/index.js';
 import { FaceCam } from './faces.js';
-import { farStir, footprint, creek, SIGHT, FAR_STEP, worldFarWoods, worldStraightOn, worldTrail, worldFallen, worldFarRidge, turn, resetView, tree, worldLog, glow, CLEAR as CLEARINGS, ROAD, roadHalf, PATH_HALF, SKY } from './world.js';
+import { footprint, creek, worldStraightOn, worldTrail, worldFallen, turn, resetView, tree, worldLog, glow, CLEAR as CLEARINGS, ROAD, roadHalf, PATH_HALF, SKY } from './world.js';
 import { Zip, worldZipStart, hangY, ZIP_SPEED, RIDE, LAND, DROP, COUNT, CABLE } from './zip.js';
 import { guideMove, CARDS } from './guide.js';
 import { TeamJump } from './leap.js';
@@ -13,15 +12,15 @@ import { P, RUN, DOORS, setBend, drawCorridor, drawGloom, drawBlocker, drawBeam,
          drawDoors, drawCrown, sign, drawHealth, drawRustbot, drawBeast, drawPulse, drawZzz, setPalette, PAL, HORIZON, FOG, PACE, setElev } from './art.js';
 import { Fight, BUDDY } from './combat.js';
 import { arms, armored, take, KNIFE } from './weapons.js';
-import { Lights } from './trap.js';
+import { Lights, GLADE_MAX } from './trap.js';
 import { Warden } from './boss.js';
 import { Scout } from './scout.js';
 import { Intro, START } from './intro.js';
 import { RELAX as RIDE_RELAX } from './ride.js';
-import { drawZubuFar, drawOnZubu } from './zubu.js';
+import { drawOnZubu } from './zubu.js';
 import { worldShip, worldWreck } from './places.js';
 import { glowfins, glimmerback, skyJelly, DRIFT, herdMass, giantLeg, giantShadow, chimeblooms, jellycrawl, burrowPuff, flutterSwarm, longNeck } from './critters.js';
-import { worldLake, worldLakeSurface, worldLakeAhead, wading, healRipple, LAKE, worldMeadow, shipFire, pondBeauty, SITE, worldPatch, splash } from './crashsite.js';
+import { worldLake, worldLakeSurface, worldLakeAhead, wading, healRipple, LAKE, worldMeadow, pondBeauty, SITE, worldPatch, splash } from './crashsite.js';
 import { Depot } from './depot.js';
 import { Treasure } from './treasure.js';
 import { levelUp, goldPick, meleePick, needFor, PICK_TIME } from './levelup.js';
@@ -70,31 +69,21 @@ export const DEV = { skipOpening: DEV_URL && !/[?&]opening\b/.test(location.sear
    reworked): a level up is more health for everyone, straight away; and
    at the depot everyone's handed a knife. */
 export const PICKING = { levelUp: false, weapon: false };
+/* The robots' chapter (after level 1's first 'end', not played yet) is
+   the only part with health, getting hurt and levelling up. Off, nobody
+   can lose: a bump is a boing and a moment's slowing down. */
+export const ROBOTS = { on: false };
 
 /* While we playtest the mechanics, every part of the run is PLAYTEST
    seconds long - each corridor, and at most each fight - so it's quick
    to try everything. 0 for the full lengths. */
 export const PLAYTEST = 0;
-const FULL = [150, 150, 52, 60, 40];                      /* seconds of each corridor, in full */
-/* The first corridor starts quiet - LEAD seconds of just running, out of
-   the crash site - before anything comes along. */
-export const LEAD = 10;
-/* Up from the crash, they set off walking - WALK_HOLD seconds of an easy
-   walk (WALK_PACE of full speed), while Nova talks them through it - then
-   picking up speed, to a run by WALK_IN seconds. */
-export const WALK_IN = 24, WALK_HOLD = 12, WALK_PACE = 0.32;
-/* The first corridor's start, after the crash: a slow jog (JOG of a run,
-   footsteps soft) - no crystals - up onto a high ridge, to the lookout:
-   at (depths along), stopping stop short of its edge; holding there hold
-   seconds (at least) to take it all in; then off, picking up the pace to
-   a run over ramp seconds, the view sliding away over go. */
-export const JOG = 0.45;
-export const OVERLOOK = { at: 2.6, stop: 0.16, hold: 10, ramp: 5, go: 2.5 };
+const FULL = [57, 56, 60, 40];                      /* seconds of each corridor, in full */
 /* The herd, in the first corridor: glimmerbacks going their own way, up
    the path ahead - in from behind on the left, a little quicker than
    the crew, and on. One, then two, then four, six... (each [seconds in,
    how many]), building gradually to a great many. */
-export const HERD_WALK = [[0, 1], [3, 2], [6.5, 4], [10, 6], [13.5, 8], [17, 10], [20.5, 12], [24, 14]];
+export const HERD_WALK = [[0, 1], [2, 2], [4, 4], [6, 6], [8, 8], [10, 10]];
 /* The crash site at the start of the first corridor [lane, depth, size]. */
 /* (the crash site's layout: lkp-crashsite.js SITE) */
 export const CRASH = SITE;
@@ -115,7 +104,7 @@ export const FLY = 0.2, FLY_FIRST = 0.7, SHOW = 3, FLYING = 6;
 export const SCORE = { kill: 10, boss: 500 };
 /* A breather after each room's done, before the run goes on (seconds):
    time for "Room clear!" and a look round. */
-export const AFTER = { fight: 3.5, trap: 3, treasure: 2.5, wing: 0.5 };
+export const AFTER = { fight: 3.5, trap: 3, treasure: 2.5, wing: 0.5, sneak: 1 };
 /* The tally at the end: each line's turn to count up, and how long. */
 const TALLY_STEP = 0.9, TALLY_COUNT = 0.7;
 /* Whether a spot (lane, rel) is where the trumbler is - the herd keeps out of its way. */
@@ -125,22 +114,16 @@ const line = (l) => [l[1], l[2] || ''];
 /* A rolling boulder: how wide (lanes, either side of its middle), and how
    fast it rolls across - lanes for each bit of depth still to come. */
 export const ROLLER = 0.24, ROLL = 3.2;
-/* The path squeezing: how wide (lanes either side) at its narrowest and
-   its widest. */
-export const NARROW = 0.55, WIDE = 2.1;
 /* In a rescue bubble (missed the zip line): claps from teammates close by
    to pop it, how close (lanes), and the health they're back on. */
 export const BUBBLE_CLAPS = 4, BUBBLE_R = 0.6, BUBBLE_HP = 0.5;
 /* The healing pond stop: its size (lanes), how much health a second it
-   heals (twice that hugging), and the longest it waits. */
-export const REST_POND = 1.3, REST_FILL = 0.05, REST_MAX = 60;
-/* At the pond they stay at least REST_MIN seconds, healed or not: a
-   pause to look round - the camera tilting up to the sky and the land,
-   VIEW_EASE seconds to get there and back. */
-export const REST_MIN = 12, VIEW_EASE = 2.5;
+   heals (twice that hugging), and the shortest and longest it takes - the
+   camera easing down to the water and back, VIEW_EASE seconds. */
+export const REST_POND = 1.3, REST_FILL = 0.025, REST_MIN = 9, REST_MAX = 20, VIEW_EASE = 2;
 /* The look up at the sky, in the first corridor: how far along (from the
    crew at the start) and how long (seconds). */
-export const VISTA_AT = 5.5, VISTA = DRIFT.for;
+export const VISTA_AT = 1.2, VISTA = DRIFT.for;
 /* The sky jellies: how many, and their drift (lanes a second, to the right). */
 export const JELLIES = { n: 9, drift: 0.05 };
 /* The herd of glimmerbacks (seconds from when it starts): first just one,
@@ -154,7 +137,7 @@ export const JELLIES = { n: 9, drift: 0.05 };
    The trumbler charges in from behind (from the bottom of the screen)
    CHARGE seconds before it calls, right behind the herd, and chases
    them off to the right. */
-export const HERD = { mass: 6, full: 1.8, call: 14, scatter: 3.2, end: 28, edge: -0.15, push: 1 };
+export const HERD = { mass: 4.6, full: 1.6, call: 9, scatter: 3, end: 15, edge: -0.15, push: 1 };
 /* The first few, each its own: when it turns up, and where it trots along (lane, depth). */
 export const SCOUTS = [[0, 1.05, 0.04], [2, 1.35, 0.01], [2.3, 0.95, 0.12], [4, 1.2, 0.15], [4.2, 1.6, 0.06], [4.5, 1.0, -0.015]];
 export const CHARGE = 3.6;
@@ -165,25 +148,9 @@ export const BURROW_POP = 0.55;
 export const flutterLane = (d, d0) => 0.6 * Math.sin((d - d0) * 5.5);
 const NECK_STRIDE = 2.2;
 /* The giant's trail out of the pond, seconds of it. */
-export const TRAIL = 38;
+export const TRAIL = 21;
 /* (the giant's slow walk in: how long from the bottom right to where the herd was; a stride, seconds; its legs - lane, depth off its middle, and when in the stride each steps) */
-const TRUMBLE_IN = 9, STRIDE = 2.6, LEGS = [[-0.7, -0.07, 0], [0.7, -0.07, 0.5], [-0.7, 0.13, 0.25], [0.7, 0.13, 0.75]];
-/* (and when the first corridor's squeeze comes, seconds in: after all that) */
-const SQUEEZE_AT = 46;
-/* Something big, far off, while they rest - never seen: the woods on
-   the far ridge stirring as it pushes through them, from ZUBU_FAR[0]
-   seconds in, for ZUBU_FAR[1]; a deep footfall every STEP_EVERY seconds,
-   rippling the water; then its call. */
-export const ZUBU_FAR = [2.5, 9], STEP_EVERY = 1.3;
-/* The pond's end, a scene of its own: big stomps, one at a time (STOMPS,
-   seconds in), the crew startled, looking round - RUMBLE seconds of it;
-   then the camera swinging out (FAR_EASE seconds) all the way to the far
-   woods where the trees are coming down, holding there at least
-   FAR_HOLD seconds; then back. */
-export const RUMBLE = 7, FAR_HOLD = 8, FAR_EASE = 6, STOMPS = [0.5, 3.4, 5.4];
-/* (where it's happening, far off at the land's edge on the left - just in
-   view, tiny - and how close the camera goes in on it) */
-export const FAR_AT = [0.17, 0.392], FAR_ZOOM = 4.2;
+const TRUMBLE_IN = 6, STRIDE = 2.6, LEGS = [[-0.7, -0.07, 0], [0.7, -0.07, 0.5], [-0.7, 0.13, 0.25], [0.7, 0.13, 0.75]];
 /* The team jump: how deep the gorge (depths; a wider one before the
    boss). (The jump itself: lkp-leap.js.) */
 export const RAVINE = 0.42, RAVINE_BIG = 0.56;
@@ -326,7 +293,7 @@ class LastKnownPosition {
     if (kind !== 'corridor') for (const i of this.here) if (this.crew[i].bubble) this._pop(i);
     this.fight = null; this.trap = null; this.boss = null; this.depot = null; this.treasure = null; this.ride = null; this.wing = null;
     /* (the calm start's only the first corridor's: set again there) */
-    this.cozy = false; this.captain.stay = false; this.vista = null; this.herd = null; this.jog = false; this.overlook = null;
+    this.cozy = false; this.captain.stay = false; this.vista = null; this.herd = null;
     if (kind === 'corridor'){
       const n = plan.slice(0, this.step_ + 1).filter(k => k === 'corridor').length - 1;
       this.seg.n = n;
@@ -357,7 +324,7 @@ class LastKnownPosition {
     } else if (kind === 'sneak'){
       /* Sneaking past the giant, fast asleep across the glade: red light,
          green light (lkp-trap.js, outdoors) */
-      this.trap = PLAYTEST ? new Lights(this, PLAYTEST * 2, { giant: true }) : new Lights(this, undefined, { giant: true });
+      this.trap = PLAYTEST ? new Lights(this, PLAYTEST * 2, { giant: true }) : new Lights(this, GLADE_MAX, { giant: true });
       sfx.whoosh();
     } else if (kind === 'wing'){
       /* the hill past her that wasn't: her wing, lifting with them on it (lkp-wing.js) */
@@ -396,8 +363,7 @@ class LastKnownPosition {
   _layout(n){
     /* Laid out for the full length, and squeezed to fit a shorter one. */
     const squeeze = this.seg.len / (FULL[n] || 45);
-    const lead = n === 0 ? LEAD : 0;
-    const at = (secs) => this.z + RUN + SPEED * (secs + lead) * squeeze + 0.9;   /* reaching the crew `secs` in */
+    const at = (secs) => this.z + RUN + SPEED * secs * squeeze + 0.9;   /* reaching the crew `secs` in */
     /* (a distance along, in this corridor's seconds) */
     const secsOf = (dist) => dist / (SPEED * squeeze);
     /* After the first, each corridor turns sharply once, halfway (for the
@@ -439,20 +405,6 @@ class LastKnownPosition {
         CLEARINGS.push({ lane: 0, d: at(s), r: 99, depth: LAKE / 2 + 0.1 });
         return secsOf(LAKE) + 1;
       },
-      /* The path squeezing narrow - everyone pushed together into the
-         middle - then bursting open wide, crystals all over. */
-      /* (in level 1, a herd of glimmerbacks: the path's right side filling up
-         with them, running past - everyone pushed over to the left - then
-         off they zoom, the camera watching them go: _flock) */
-      squeeze: (s) => {
-        add(s - HERD.mass - HERD.full, { kind: 'herd' });
-        add(s - 1, { kind: 'narrow' });
-        crystalLine(s + 0.5, -0.65, 14);
-        add(s + 10, { kind: 'wide' });
-        ROAD.spans.push({ d0: at(s + 11), d1: at(s + 18.5), half: WIDE });
-        for (let k = 0; k < 22; k++) add(s + 11.5 + k * 0.32, { kind: 'crystal', lane: (Math.random() * 2 - 1) * (WIDE - 0.3) });
-        return 20;
-      },
       /* A gorge right across the way: the team jump (lkp-leap.js) - slow
          motion, JUMP!, and if anyone does, they all fly across. */
       leap: (s) => {
@@ -484,7 +436,7 @@ class LastKnownPosition {
          healing pond by the path. They slide by as the crew set off.
          (CRASH; lkp-intro.js walks them from the pond onto the path.) */
       ROAD.spans.length = 0; ROAD.gaps.length = 0; ROAD.surfaces.length = 0;
-      /* the calm start, exploring: cozy music (till the pond's rumble: _rest), Nova's window staying up while she tells them why they're here */
+      /* the calm start, exploring: no music, Nova's window staying up */
       this.cozy = true; this.captain.stay = story.on;
       this.things.push({ d: this.z + CRASH.ship[1], kind: 'ship', lane: CRASH.ship[0], s: CRASH.ship[2] });
       this.things.push({ d: this.z + CRASH.wreck[1], kind: 'wreck', lane: CRASH.wreck[0], s: CRASH.wreck[2], n: 1 });
@@ -495,22 +447,8 @@ class LastKnownPosition {
       /* (the meadow round the ship kept clear of the path's trees: it came
          down in a clearing, not into the woods) */
       CLEARINGS.push({ lane: CRASH.ship[0], d: this.z + CRASH.ship[1], r: 2.4 });
-      /* Nova's story, a piece at a time, in the quiet between her tips -
-         the first two in the quiet start (LEAD), before anything comes */
-      /* Each a good while after the tip before it, so she's never
-         talking over herself - her story in the quiet between the
-         lessons, each lesson in a quiet of its own. */
-      /* (walking at first - WALK_IN - so these are placed by distance:
-         at a walk they come slowly, as she talks; then faster and faster) */
+      /* crystals from the very first steps, placed by distance */
       const atD = (dist) => this.z + RUN + dist * PACE;
-      /* her story first - where they are, what's wrong, what to do - with
-         nothing on the path at all (each waits for the one before) */
-      /* (her story's told in the opening now, on the radio: lkp-intro.js answer) */
-      /* then: look up! - the sky, and what lives up there (_vista) */
-      /* her story, as they set off: why they're here, what they're after */
-      this.level.lines.walk.forEach((_, k) => this.things.push({ d: atD(0.25 + k * 1.6), kind: 'say', line: k }));
-      /* a slow jog to start, away from the crash - up onto the ridge, to the lookout */
-      /* (the lookout's been and gone: the summit, before all this - lkp-summit.js) */
       this.things.push({ d: atD(VISTA_AT), kind: 'vista' });
       /* ...a drift of sky jellies, out there whether anyone comes or not:
          off to the left of the path, high up, going their own slow way -
@@ -520,56 +458,44 @@ class LastKnownPosition {
         this.things.push({ d: atD(VISTA_AT + 0.2 + 1.6 * hs(1)), kind: 'skyjelly', lane: -1.5 - 3.0 * hs(2), alt: 0.45 + 0.3 * hs(3),
           vl: JELLIES.drift * (0.7 + 0.6 * hs(4)), vd: 0.006 + 0.01 * hs(5), size: 0.8 + 0.5 * hs(6), n: k });
       }
-      /* a few of them, low over the path, letting a crystal fall - down it
-         drifts, sparkling, into their hands */
-      [[-0.45, 0.6], [0.4, 1.2], [-0.15, 1.8], [0.55, 2.4]].forEach(([lane, dd], k) => {
-        this.things.push({ d: atD(VISTA_AT + dd), kind: 'skyjelly', lane, alt: 0.34, vl: 0, vd: 0, size: 0.7, n: 30 + k, low: true });
-        this.things.push({ d: atD(VISTA_AT + dd), kind: 'crystal', lane, fall: 0.34 });
-      });
-      /* and only then, crystals to catch, picking up speed */
       const lineD = (dist, lane, k = 5) => { for (let i = 0; i < k; i++) this.things.push({ d: atD(dist + i * 0.09), kind: 'crystal', lane }); };
-      const arcD = (dist, dir) => { for (let k = 0; k < 7; k++) this.things.push({ d: atD(dist + k * 0.1), kind: 'crystal', lane: dir * Math.sin(k / 6 * Math.PI) * 0.7 }); };
-      const c0 = VISTA_AT + 2.8;
-      lineD(c0, 0, 5); lineD(c0 + 0.8, -0.5, 5); lineD(c0 + 1.6, 0.5, 5); arcD(c0 + 2.4, 1);
-      for (let k = 0; k < 5; k++){ const d = c0 + 3.4 + k * 1.15; if (k % 3 === 2) arcD(d, k % 2 ? -1 : 1); else lineD(d, [0, -0.5, 0.5, 0.3, -0.3][k % 5], 6); }
-      /* the path's own stretches (lkp-world.js ROAD.surfaces): old
-         flagstones - a ruin's - through the squeeze; a boardwalk over the
-         marshy ground into the pond; a mossy track out of it */
-      ROAD.surfaces.push({ d0: at(SQUEEZE_AT - 4), d1: at(SQUEEZE_AT + 11), kind: 'flag' });
+      lineD(0.35, 0, 6); lineD(1, -0.5); lineD(1.6, 0.5);
+      /* a few of the jellies, low over the path, letting a crystal fall - down it
+         drifts, sparkling, into their hands */
+      [[-0.45, 0], [0.4, 0.4], [-0.15, 0.8]].forEach(([lane, dd], k) => {
+        const d = atD(VISTA_AT + 1 + dd);
+        this.things.push({ d, kind: 'skyjelly', lane, alt: 0.34, vl: 0, vd: 0, size: 0.7, n: 30 + k, low: true }, { d, kind: 'crystal', lane, fall: 0.34 });
+      });
       /* the herd: glimmerbacks going their own way, up the path ahead -
          one, then a few, then a great many */
-      add(SQUEEZE_AT - 6, { kind: 'herd' });
-      let s = SQUEEZE_AT + 20;
-      /* Then a walk through the life of the place - nothing to dodge, just
-         creatures going about their day, each one the reason there are
-         crystals to gather - and Nova's story in the quiet between them. */
+      add(6, { kind: 'herd' });
+      crystalLine(8, 0.5); crystalLine(11, -0.4); crystalLine(14, 0.3);
+      /* Then the life of the place - nothing to dodge, just creatures going
+         about their day, each one the reason there are crystals to gather. */
       /* burrow puffs: popping up out of their holes by the path as they
          come by, each tossing a crystal out to them, and ducking back in */
-      for (let k = 0; k < 6; k++){
+      for (let k = 0; k < 4; k++){
         const sd = k % 2 ? 1 : -1, lane = sd * (1.25 + 0.1 * (k % 3));
-        add(s + 2 + k * 1.7, { kind: 'burrow', lane, n: k });
-        add(s + 2 + k * 1.7, { kind: 'crystal', lane: sd * 0.6, toss: lane, pop: BURROW_POP });
+        add(17 + k * 1.7, { kind: 'burrow', lane, n: k });
+        add(17 + k * 1.7, { kind: 'crystal', lane: sd * 0.6, toss: lane, pop: BURROW_POP });
       }
-      add(s + 13, { kind: 'say', key: 'lore', n: 0 });
       /* a creek, the glowfins leaping over it - crystals in their spray */
-      add(s + 19, { kind: 'creek', lane: 0 });
-      PIECES.arc(s + 17.6);
+      add(25, { kind: 'creek', lane: 0 });
+      PIECES.arc(24);
       /* a meadow of chimeblooms, ringing as they lean by - a crystal by each */
-      for (let k = 0; k < 8; k++){ const sd = k % 2 ? 1 : -1, t = s + 24 + k * 0.75; add(t, { kind: 'chimes', lane: sd * (1.35 + 0.2 * Math.sin(k * 1.7)), ring: true }); add(t, { kind: 'crystal', lane: sd * 0.7 }); }
-      add(s + 32, { kind: 'say', key: 'lore', n: 1 });
+      for (let k = 0; k < 6; k++){ const sd = k % 2 ? 1 : -1, t = 27.5 + k * 0.75; add(t, { kind: 'chimes', lane: sd * (1.35 + 0.2 * Math.sin(k * 1.7)), ring: true }); add(t, { kind: 'crystal', lane: sd * 0.7 }); }
       /* flutterlights: a swarm fluttering along ahead, leaving a winding
          trail of crystals behind it to follow */
-      const f0 = s + 37, f1 = s + 46;
+      const f0 = 33, f1 = 39;
       this.things.push({ kind: 'flutter', d: at(f0), d0: at(f0), d1: at(f1) });
       for (let t = f0 + 0.4; t < f1; t += 0.42) add(t, { kind: 'crystal', lane: flutterLane(at(t), at(f0)), trail: true });
       /* a long-neck, stepping slowly across the way: they run right between its legs */
-      add(s + 54, { kind: 'longneck' });
-      add(s + 58, { kind: 'say', key: 'lore', n: 2 });
-      s += 62;
+      add(43, { kind: 'longneck' });
+      crystalLine(41, 0, 7);
+      let s = 47;
       ROAD.surfaces.push({ d0: at(s - 8), d1: at(s + 1) - LAKE / 2 + 0.02, kind: 'boards' });
-      /* the healing pond: a stop, to heal up after the crash - calm, and
-         just as they leave it, far off, one deep rumble (the next run
-         goes off after it) */
+      /* the healing pond: a stop, to heal up after the crash; and as they
+         leave it, far off, one deep rumble */
       s += EVENTS.rest(s + 1) + 1;
       ROAD.surfaces.push({ d0: at(s), d1: at(s + 12), kind: 'moss' });
     } else {
@@ -578,7 +504,7 @@ class LastKnownPosition {
       const len = FULL[n] || 45;
       ROAD.surfaces.push({ d0: at(len * 0.12), d1: at(len * 0.3), kind: n % 2 ? 'moss' : 'flag' }, { d0: at(len * 0.62), d1: at(len * 0.8), kind: n % 2 ? 'flag' : 'moss' });
       /* (level 1's own runs lay out their own start) */
-      if (!(this.level.id === 'verdant' && (n === 1 || (n === 2 && !plan.event)))){ crystalLine(3, 0, 5); blocker(6); }
+      if (!(this.level.id === 'verdant' && n === 1)){ crystalLine(3, 0, 5); blocker(6); }
       /* the corridor before the glade: near its end, beside the path, a
          swathe of woods flattened - trees snapped - something huge came
          through here (a sign of the giant, unseen) */
@@ -588,69 +514,40 @@ class LastKnownPosition {
         CLEARINGS.push({ lane: tl + Math.sign(tl) * 1.2, d: td + 0.05, r: 1.8 });
       }
       /* Level 1's second run, to the gorge: each thing to do once, with
-         room round it - and the planet going on round them in between:
-         a creek with fish leaping over it, a meadow of chimeblooms that
-         ring as they lean by, and the land opening out to the gorge, wind
-         coming up it, sky jellies drifting down in it. After the jump, a
-         quiet run on to the glade. */
+         room round it. */
       if (n === 1 && this.level.id === 'verdant'){
         /* First: something big is out there - off the trail, onto the
            swathe of trampled woods it left: fallen trees across it to
            dodge, a log rolling down, its footprints pressed deep in the
            ground, and far off ahead, its footfalls. */
-        add(0.3, { kind: 'say', key: 'offTrail' });
-        let s = 2;
+        add(-3, { kind: 'say', key: 'offTrail' });
+        let s = 0;
         /* (off to the left - towards the stomping - the main path going on straight) */
         this.seg.corner = { d: at(s + 0.6), dir: -1, at: null, straightOn: true, sharp: 0.35 };
         ROAD.surfaces.push({ d0: at(s + 0.7), d1: at(s + TRAIL + 4), kind: 'trampled' });
         /* (the way it's flattened: wider than the path) */
         ROAD.spans.push({ d0: at(s + 0.7), d1: at(s + TRAIL), half: 1.6 });
-        for (const [t, sd] of [[2.5, -1], [6, 1], [10, -1], [15, 1], [19, -1], [24, 1], [29, -1], [34, 1]]) this.things.push({ d: at(s + t), kind: 'trail', lane: sd * 1.9 });
+        for (const [t, sd] of [[1.5, -1], [4, 1], [7, -1], [10, 1], [13, -1], [16, 1], [19, -1]]) this.things.push({ d: at(s + t), kind: 'trail', lane: sd * 1.9 });
         /* its footprints - some with water in - one, right across the way, that they splash straight through */
-        for (let k = 0; k < 9; k++) this.things.push({ d: at(s + 2 + k * 4), kind: 'footprint', lane: k === 4 ? 0 : (k % 2 ? 0.75 : -0.75), wet: k === 4 || k % 3 === 1, n: k });
+        for (let k = 0; k < 7; k++) this.things.push({ d: at(s + k * 3), kind: 'footprint', lane: k === 3 ? 0 : (k % 2 ? 0.75 : -0.75), wet: k === 3 || k % 3 === 1, n: k });
         const fallen = (t, sd, w = 0.85) => { const a = sd < 0 ? -1.05 : 1.05 - w; add(t, { kind: 'blocker', a, b: a + w, seed: Math.floor(Math.random() * 100), fallen: true }); crystalLine(t - 0.6, sd < 0 ? 0.6 : -0.6, 4); };
         const fs = side();
-        fallen(s + 6, fs); fallen(s + 14, -fs); fallen(s + 23, fs, 0.75);
-        roller(s + 31);
+        fallen(s + 3.5, fs); fallen(s + 8, -fs); fallen(s + 12.5, fs, 0.75);
+        roller(s + 17.5);
         this.trailAt = [at(s), at(s + TRAIL)];
         /* then a herd of glimmerbacks, stampeding - the giant feet of a
            trumbler charging in behind them */
-        s += TRAIL + 2;
+        s += TRAIL;
         add(s, { kind: 'herd', charge: true });
         crystalLine(s + HERD.mass + 2, -0.6, 10);
-        /* and on: the planet going on round them - and the gorge */
-        const o = s + HERD.end + 2;
-        crystalLine(o + 3, 0, 5);
-        add(o + 7, { kind: 'creek', lane: 0 });
-        crystalLine(o + 10.5, -0.5, 5);
-        beam(o + 14); beam(o + 15.6);
-        for (let k = 0; k < 8; k++) add(o + 19 + k * 0.7, { kind: 'chimes', lane: (k % 2 ? 1 : -1) * (1.35 + 0.2 * Math.sin(k * 1.7)), ring: true });
-        PIECES.arc(o + 25);
-        roller(o + 30);
+        /* the way it charged off: low branches to duck */
+        const o = s + HERD.end;
+        beam(o); beam(o + 2); PIECES.arc(o + 3);
         /* the gorge: the land opening out, wind, jellies drifting down in it */
-        const gs = o + 38;
+        const gs = o + 8;
         add(gs - 4, { kind: 'windup' });
-        const after = EVENTS.leap(gs);
+        EVENTS.leap(gs);
         for (let k = 0; k < 5; k++) this.things.push({ d: at(gs) + 0.05 + k * 0.08, kind: 'skyjelly', lane: (k % 2 ? 1 : -1) * (0.6 + 0.5 * k / 5), alt: 0.02 + 0.05 * (k % 3), vl: 0.03 * (k % 2 ? -1 : 1), vd: 0.004, size: 0.7 + 0.2 * (k % 2), n: 20 + k, low: true });
-        const s2 = gs + after + 4;
-        PIECES.slalom(s2); crystalLine(s2 + 7, 0, 6);
-        fountain(s2 + 11, side() * 0.5);
-        PIECES.duckrun(s2 + 16);
-        return;
-      }
-      /* Level 1's last run, on to the Star Core: its glow up ahead on the
-         horizon, growing as they come; Nova picking up its signal; and,
-         passing over them, the shadow of something vast in the sky. */
-      if (n === 2 && this.level.id === 'verdant' && !plan.event){
-        this.seg.coreGlow = true;
-        crystalLine(3, 0, 5);
-        PIECES.logs(8);
-        add(12, { kind: 'say', key: 'signal' });
-        crystalLine(15, 0.5, 5);
-        add(20, { kind: 'shadowpass' });
-        PIECES.slalom(27);
-        PIECES.arc(36);
-        beam(41); crystalLine(44, -0.4, 6);
         return;
       }
       let s = 9;
@@ -689,18 +586,15 @@ class LastKnownPosition {
     }
     /* the pond's view: the camera easing up while they rest, back after */
     this.quake = Math.max(0, (this.quake || 0) - dt * 1.6);
-    /* the camera's moves: looking down into the pond, away to the far
-       ridge, up at the sky - each easing in and out */
+    /* the camera's moves: looking down into the pond, up at the sky -
+       each easing in and out */
     const ease = (v, on, secs) => Math.max(0, Math.min(1, (v || 0) + (on ? 1 : -1) * dt / secs));
-    const rp = this.rest && this.rest.phase;
-    this.viewDown = ease(this.viewDown, rp === 'heal' && this.rest.t > 2.5, VIEW_EASE);
-    this.viewFar = ease(this.viewFar, rp === 'far', FAR_EASE);
+    this.viewDown = ease(this.viewDown, !!this.rest && this.rest.t > 1, VIEW_EASE);
     /* (barely a glance their way, as the nearest of the sky jellies drift by) */
     const jl = this.things.find(t => t.kind === 'skyjelly' && t.d - this.z > 0.12 && t.d - this.z < 0.45);
     this.viewUp = ease(this.viewUp, !!jl, 2.5);
     if (jl) this.glanceSide = Math.sign(jl.lane) || -1;
     if (this.vista){ this.vista.t += dt; if (this.vista.t >= VISTA) this.vista = null; }
-    this.viewHerd = 0;
     this.t += dt;
     this.faces.step(dt);
     this.captain.step(dt);
@@ -709,7 +603,7 @@ class LastKnownPosition {
       this.scene.step(dt);
       /* (from the opening's radio straight into her window, already up - and
          staying up, and the music cozy, while she tells them where they are) */
-      if (this.scene.done){ if (this.scene.kind === 'intro'){ this.walkIn = 0; this.captain.show = 1; this._toSummit(); } this.scene = null; }
+      if (this.scene.done){ if (this.scene.kind === 'intro'){ this.captain.show = 1; this._toSummit(); } this.scene = null; }
       this._stepBits(dt);
       return;
     }
@@ -767,19 +661,12 @@ class LastKnownPosition {
        for it.) */
     if (seg.kind === 'corridor'){
       this._events(dt, W, H);
-      /* off from the crash site: walking at first, building up to a run */
-      if (this.jog){
-        const o = this.overlook;
-        if (!o) want *= JOG;
-        else if (o.phase === 'hold') want = 0;
-        else { const u = Math.max(0, Math.min(1, o.gt / OVERLOOK.ramp)); want *= JOG + (1 - JOG) * u * u * (3 - 2 * u); if (u >= 1){ this.jog = false; this.overlook = null; } }
-      }
       this._bubbles(dt, W, H);
       if (this.zip) want = this.zip.speed(SPEED);
       else if (this.leap) want = this.leap.speed(SPEED);
       else if (this.rest) want = 0;
       /* (the corridor waits for slow going: the walk at the start, too) */
-      if (this.zip || this.leap || this.rest || this.jog || this.summit) seg.len += dt * (1 - this.speed / SPEED);
+      if (this.zip || this.leap || this.rest || this.summit) seg.len += dt * (1 - this.speed / SPEED);
     }
     if (seg.kind === 'boss') want = 0;
     if (seg.kind === 'ride') want = this.ride ? this.ride.speed(SPEED) : SPEED;
@@ -803,7 +690,7 @@ class LastKnownPosition {
     else if (this.wing){ this.wing.step(dt, W, H); if (this.wing.done && this.wing.clearT > AFTER.wing) this._next(); }
     else if (this.boss){ this.boss.step(dt, W, H, jumped); if (this.boss.done && this.boss.clearT > 2.5) this._next(); }
     else if (this.fight){ this.fight.step(dt, W, H, jumped); if (this.fight.done && this.fight.clearT > AFTER.fight) this._next(); }
-    else if (this.trap){ this.trap.step(dt, W, H); if (this.trap.done && this.trap.clearT > AFTER.trap) this._next(); }
+    else if (this.trap){ this.trap.step(dt, W, H); if (this.trap.done && this.trap.clearT > (this.trap.giant ? AFTER.sneak : AFTER.trap)) this._next(); }
     else if (this.treasure){ this.treasure.step(dt, W, H); if (this.treasure.done && this.treasure.clearT > AFTER.treasure) this._next(); }
     else if (this.depot){
       this.depot.step(dt, W, H);
@@ -847,7 +734,7 @@ class LastKnownPosition {
     if (!this.rest){
       /* (a little before its middle: braking, they stop in it) */
       const th = this.things.find(t => t.kind === 'pond' && t.rest && !t.taken && t.d - this.z - RUN <= this.speed * 0.15);
-      if (th){ th.taken = true; this.rest = { th, t: 0, ok: 0, waited: false }; if (story.on) this.captain.say(...line(this.level.lines.pondIn[0])); sfx.splash?.(); }
+      if (th){ th.taken = true; this.rest = { th, t: 0 }; if (story.on) this.captain.say(...line(this.level.lines.pondIn[0])); sfx.splash?.(); }
     } else this._rest(dt, W, H);
     /* along the giant's trail: its far-off footfalls, now and then */
     if (this.trailAt && this.z + RUN > this.trailAt[0] && this.z + RUN < this.trailAt[1] && !this.rest){
@@ -856,9 +743,6 @@ class LastKnownPosition {
     }
     /* (the look round at that far rumble, leaving the pond: then on) */
     if (this.lookT != null && this.t - this.lookT > 1.6){ this.lookT = null; for (const i of this.here) this.crew[i].look = 0; }
-    /* something vast passing over, high up: its shadow sweeping across the land */
-    if (!this.overShadow){ const th = this.things.find(t => t.kind === 'shadowpass' && !t.taken && t.d - this.z - RUN <= 0); if (th){ th.taken = true; this.overShadow = { t: 0 }; sfx.wind?.(1); sfx.whoosh?.(); } }
-    else { this.overShadow.t += dt; if (this.overShadow.t > 4.5) this.overShadow = null; }
     /* the chimeblooms ringing as someone leans by them; the wind coming up the gorge; splashing through the creek */
     for (const th of this.things){
       const rel = th.d - this.z - RUN;
@@ -880,21 +764,6 @@ class LastKnownPosition {
     if (this.summit){
       this.summit.step(dt);
       if (this.summit.done) this._fromSummit();
-    }
-    /* The lookout: up on the ridge, stopping at its edge to take in the
-       whole of the planet below; then on, picking up the pace. */
-    if (this.jog && !this.overlook){
-      const th = this.things.find(t => t.kind === 'overlook' && !t.taken && t.d - this.z - RUN <= OVERLOOK.stop);
-      if (th){ th.taken = true; this.overlook = { t: 0, phase: 'hold', th }; sfx.titleSwell?.(); }
-    }
-    if (this.overlook){
-      const o = this.overlook; o.t += dt;
-      if (o.phase === 'hold'){
-        /* (looking all round it, slowly) */
-        for (const i of this.here) this.crew[i].look = 0.45 * Math.sin(o.t * 0.35 + i * 1.3);
-        if (story.on && !o.said && o.t > 2.5 && !this.captain.busy){ o.said = true; const l = this.level.lines.overlook; if (l) this.captain.say(...line(l[0]), { polite: true, story: true }); }
-        if ((o.t >= OVERLOOK.hold && (!story.on || !this.captain.busy)) || o.t > OVERLOOK.hold + 12){ o.phase = 'go'; o.gt = 0; for (const i of this.here) this.crew[i].look = 0; }
-      } else o.gt += dt;
     }
     /* Looking up: the sky, and what's floating in it. */
     if (!this.vista){
@@ -966,98 +835,28 @@ class LastKnownPosition {
     const p = P(rn.x, RUN, W, H); this._sparkle(p.x / W, (p.y - H * 0.25) / H, 16, 190);
     sfx.pop(1.4); sfx.twinkle();
   }
-  /* In the healing pond: everyone heals - hugging, twice as fast - and
-     it's a pause, cozy, a moment to take it in:
-       heal     standing in the water, healing; the camera dipping towards
-                it, the crew looking down at the little glowing fish
-                swimming round their boots, while Nova tells them more
-       rumble   once everyone's full and she's said it all: the ground
-                shaking, deep far-off thuds
-       far      the camera away off to the far ridge: the trees there
-                coming down, one after another, along a fresh-cut path -
-                something huge pushing through, never seen - and Nova:
-                the engine signal's that way too; off the trail they go */
+  /* In the healing pond: everyone heals - hugging, twice as fast - the
+     camera dipping towards the water, the crew looking down at the little
+     glowing fish round their boots. Healed, on they go - and far off, one
+     deep rumble. */
   _rest(dt, W, H){
-    const r = this.rest, cap = this.captain, L = this.level.lines, talk = story.on;
-    r.t += dt; r.phase = r.phase || 'heal';
+    const r = this.rest, cap = this.captain;
+    r.t += dt;
     for (const i of this.here){
       const rn = this.crew[i], hug = this.hugWatch[i].step(pose.players[i], dt);
-      rn.pose = hug ? 'hug' : null; rn.heal = 0.6;
-      /* looking down at the fish; startled by the stomps - flinching, arms
-         up, looking this way and that; then all looking off left, where
-         it's coming from */
-      rn.nod = r.phase === 'heal' ? this.viewDown || 0 : 0;
-      if (r.phase === 'heal') rn.look = Math.sin(r.t * (0.4 + 0.1 * i) + i * 1.7) * 0.35;
-      else if (r.phase === 'rumble'){
-        /* the first stomp: off balance - tottering, arms flailing, ??? -
-           the second: down on their bottoms, splash; then looking round,
-           and off left, where it came from */
-        const s1 = r.rt - STOMPS[0] - i * 0.08, s2 = r.rt - STOMPS[1] - i * 0.06;
-        rn.wobble = s1 > 0 && s2 < 0 ? Math.sin(s1 * 9 + i) * 1.6 * Math.exp(-s1 * 0.5) : 0;
-        if (s1 > 0 && s2 < 0) rn.pose = Math.sin(s1 * 7 + i) > -0.3 ? 'hang' : null;
-        rn.huh = s1 > 0.35 && s2 < 0 ? Math.min(1, (s1 - 0.35) * 4) : 0;
-        rn.ground = s2 > 0 ? Math.min(1, s2 / 0.22) : 0;
-        rn.look = s2 > 0 ? (r.rt > STOMPS[2] ? -0.85 : Math.sin(r.rt * (3 + i) + i * 2) * 0.8) : 0;
-      }
-      else {
-        /* sat in the water, watching off left; up again at the end */
-        rn.wobble = 0; rn.huh = 0; rn.look = -0.85 + 0.1 * Math.sin(r.t * 2 + i);
-        const up = r.phase === 'back' ? (r.bt - FAR_EASE - i * 0.15) / 0.35 : -1;
-        rn.ground = up > 0 ? Math.max(0, 1 - up) : 1;
-        if (up > 0 && up < 1) rn.pose = 'reach';
-      }
+      rn.pose = hug ? 'hug' : null; rn.heal = hug ? 1 : 0.6;
+      rn.nod = this.viewDown || 0; rn.look = Math.sin(r.t * (0.4 + 0.1 * i) + i * 1.7) * 0.35;
       if (rn.hp >= rn.max) continue;
       const was = rn.hp;
       rn.hp = Math.min(rn.max, rn.hp + rn.max * REST_FILL * (hug ? 2 : 1) * dt);
-      if (Math.floor(rn.hp / 5) !== Math.floor(was / 5)){ const p = P(rn.x, RUN, W, H); this.bits.push({ kind: 'num', x: p.x / W, y: (p.y - H * 0.25) / H, vy: -0.06, age: 0, life: 0.8, text: '+5', col: '#7ff3ff' }); }
+      if (Math.floor(rn.hp / 5) !== Math.floor(was / 5)){ const p = P(rn.x, RUN, W, H); this._sparkle(p.x / W, (p.y - H * 0.25) / H, 5, 185); }
       if (rn.hp >= rn.max) sfx.twinkle();
     }
-    const full = this.here.every(i => this.crew[i].hp >= this.crew[i].max);
-    r.ok = full ? r.ok + dt : 0;
-    if (r.phase === 'heal'){
-      /* (the fish, and the quiet: nothing said but a nudge, if it's slow) */
-      if (talk && !r.waited && !full && r.t > 18 && !cap.busy){ r.waited = true; cap.say(...line(L.pondWait[0]), { polite: true }); }
-      const said = !talk || !cap.busy;
-      if ((r.ok > 0.8 && r.t >= REST_MIN && said) || r.t >= REST_MAX){
-        for (const i of this.here){ const rn = this.crew[i]; rn.hp = rn.max; rn.pose = null; rn.look = -0.6; rn.nod = 0; rn.ground = 0; rn.wobble = 0; rn.huh = 0; }
-        /* healed: on they go - and far off, one deep rumble. Hm? */
-        if (this.level.plan.includes('wing')){ sfx.farStep?.(0.8); sfx.hmm?.(); this.quake = 0.4; this.shake = Math.max(this.shake || 0, 0.15); this.lookT = this.t; }
-        this.rest = null; cap.stay = false; this.fishFled = null;
-      }
-      return;
-    }
-    r.rt += dt;
-    /* the stomps: one, and another - big, the ground jumping, the water
-       shaking; then, watching it far off, its steps going on, further away */
-    if (r.phase === 'rumble'){
-      r.stomped = r.stomped || 0;
-      if (r.stomped < STOMPS.length && r.rt >= STOMPS[r.stomped]){
-        r.stomped++; sfx.farStep?.(r.stomped === 3 ? 1.1 : 1.6); sfx.boom?.(); this.quake = 1; this.shake = Math.min(1, (this.shake || 0) + (r.stomped === 3 ? 0.35 : 0.7));
-        if (r.stomped === 1){ this.fishFled = this.t; sfx.hmm?.(); }
-        if (r.stomped === 2){ this.splashT = this.t; sfx.splash?.(); }
-      }
-    } else {
-      r.stepT = (r.stepT ?? 0) - dt;
-      if (r.stepT <= 0){ r.stepT = FAR_STEP; sfx.farStep?.(0.9); sfx.boom?.(); this.quake = 0.7; }
-    }
-    if (r.phase === 'rumble'){
-      if (r.rt >= RUMBLE){ r.phase = 'far'; r.ft = 0; }
-      return;
-    }
-    if (r.phase === 'back'){
-      r.bt += dt;
-      if (!r.sprung && r.bt > FAR_EASE){ r.sprung = true; sfx.spring?.(2); }
-      if (r.bt > FAR_EASE + 0.9){
-        for (const i of this.here){ const rn = this.crew[i]; rn.hp = rn.max; rn.pose = null; rn.look = 0; rn.nod = 0; rn.ground = 0; rn.wobble = 0; rn.huh = 0; }
-        this.rest = null; cap.stay = false; this.cozy = false; this.fishFled = null;
-      }
-      return;
-    }
-    r.ft += dt;
-    if (talk && !r.pointed && r.ft > FAR_EASE + 1.5){ r.pointed = true; cap.say(...line(L.offTrail[0]), { polite: true, story: true }); }
-    /* she's said it: off they go - the story's start over, the music
-       back to the run's own */
-    if ((r.ft > FAR_EASE + FAR_HOLD && (!talk || !cap.busy)) || r.ft > FAR_EASE + FAR_HOLD + 14){ r.phase = 'back'; r.bt = 0; }
+    if (r.t < REST_MAX && (r.t < REST_MIN || this.here.some(i => this.crew[i].hp < this.crew[i].max))) return;
+    for (const i of this.here) Object.assign(this.crew[i], { hp: this.crew[i].max, pose: null, look: -0.6, nod: 0 });
+    sfx.farStep?.(0.8); sfx.hmm?.(); this.quake = 0.4; this.shake = Math.max(this.shake || 0, 0.15); this.lookT = this.t;
+    if (story.on) cap.say(...line(this.level.lines.thump[0]));
+    this.rest = null; cap.stay = false;
   }
   /* The summit: up the mountain, at the very start of level 1 (lkp-summit.js). */
   _toSummit(){
@@ -1067,8 +866,6 @@ class LastKnownPosition {
   /* ...and down the far side onto the trail: the crash site left far behind, the run beginning */
   _fromSummit(){
     this.summit = null; this.captain.stay = story.on;
-    /* (her story's been told, at the ship) */
-    for (const th of this.things) if (th.kind === 'say' && th.line != null) th.said = true;
     const CRASHED = new Set(['ship', 'wreck', 'meadow', 'crawler', 'patch']);
     this.things = this.things.filter(t => !CRASHED.has(t.kind) && !(t.kind === 'tree' && t.n >= 70 && t.n < 100) && !(t.kind === 'chimes' && !t.ring));
     for (const i of this.here){ const rn = this.crew[i]; rn.pose = null; rn.look = 0; rn.played = true; }
@@ -1166,17 +963,6 @@ class LastKnownPosition {
     return { dx: 5 * (1 - inn) + 7 * go * go, scatter: go, a: 1 - e((go - 0.6) / 0.4) };
   }
 
-  /* How far along the far ridge whatever it is has got (0..1), as the
-     camera watches from the pond; or -1. */
-  /* How far along the far woods Zubu's got (0..1), from the first stomp on; or -1. */
-  get farWoodsU(){
-    const r = this.rest; if (!r || r.phase === 'heal') return -1;
-    const T = r.phase === 'rumble' ? r.rt : RUMBLE + (r.ft || 0) + (r.bt || 0);
-    return Math.min(1.1, T / (RUMBLE + FAR_EASE + FAR_HOLD + 2));
-  }
-  /* (seconds since it started, for the far woods' slow steps) */
-  get farWoodsT(){ const r = this.rest; if (!r || r.phase === 'heal') return 0; return r.phase === 'rumble' ? r.rt : RUMBLE + (r.ft || 0) + (r.bt || 0); }
-  get farStirU(){ const r = this.rest; return r && r.phase === 'far' ? Math.max(0, Math.min(1.1, (r.ft - FAR_EASE + 0.5) / 7)) : -1; }
   /* How high off the ground a crystal floats (px at depth scale k): low,
      or high for a hop. */
   _crystalUp(th, H, k){
@@ -1200,6 +986,7 @@ class LastKnownPosition {
   /* The urgency: a heartbeat while anyone's nearly out (quicker the
      lower), and the edges glowing red with it. */
   _urgency(dt){
+    if (!ROBOTS.on) return;
     this.redFlash = Math.max(0, (this.redFlash || 0) - dt * 3);
     const low = this.here.map(i => this.crew[i]).filter(rn => !rn.down && rn.played).reduce((m, rn) => Math.min(m, rn.hp / rn.max), 1);
     this.low = low < LOW ? 1 - low / LOW : 0;
@@ -1212,6 +999,7 @@ class LastKnownPosition {
   /* XP for the team: past the next level's mark, a level up (picked
      when things are calm). */
   addXp(n){
+    if (!ROBOTS.on) return;
     this.xp += n;
     while (this.xp >= needFor(this.lvl)){
       this.xp -= needFor(this.lvl); this.lvl++;
@@ -1230,7 +1018,7 @@ class LastKnownPosition {
     const xp = n * each;
     if (this.flyers.length >= FLYING){ this.addXp(xp); this.xpPulse = 1; return; }
     const first = this.flown < SHOW; this.flown++;
-    if (this.flown === 1) this.captain?.say('Grab the crystals, crew! Fill up the bar to level up.', 'CRYSTALS LEVEL YOU UP', { once: 'crystal', polite: true });
+    if (this.flown === 1 && ROBOTS.on) this.captain?.say('Grab the crystals, crew! Fill up the bar to level up.', 'CRYSTALS LEVEL YOU UP', { once: 'crystal', polite: true });
     this.flyers.push({ x, y, t: 0, dur: first ? FLY_FIRST : FLY, xp, n: Math.min(n, 4), big: first, bend: Math.random() < 0.5 ? -1 : 1 });
   }
   /* Calm enough to stop for level ups - between rooms: a corridor just
@@ -1278,18 +1066,17 @@ class LastKnownPosition {
   /* Nova noticing what's happening, and saying something - each tip
      once a run, the rest when they matter. */
   _cues(){
+    if (this.summit) return;   /* (its own words: lkp-summit.js) */
     const cap = this.captain, seg = this.seg, f = this.fight, bs = this.boss, up = this.here.filter(i => !this.crew[i].down);
     if (seg.kind === 'corridor'){
-      /* her story told: her window can go (it stays up for the start: Captain.stay) */
-      /* (her window stays up all through the start - till the pond's scene is over: _rest) */
-      /* her story, as the run reaches each piece of it - never over a tip */
-      for (const th of this.things) if (th.kind === 'say' && !th.said && th.d - this.z - RUN <= 0){ th.said = true; const l = th.key ? this.level.lines[th.key] && this.level.lines[th.key][th.n || 0] : this.level.lines.walk[th.line]; if (l) cap.say(...line(l), { polite: true, story: true }); }
+      /* what she says as the run reaches a place - never over a tip */
+      for (const th of this.things) if (th.kind === 'say' && !th.said && th.d - this.z - RUN <= 0){ th.said = true; cap.say(...line(this.level.lines[th.key][0]), { polite: true, story: true }); }
       for (const th of this.things){
         const ahead = th.d - this.z - RUN;
         if (th.got || ahead < 0 || ahead > SPEED * 2.4) continue;
         /* (never over her story: the tip waits for her to finish) */
         if (cap.storyTalking) break;
-        const kind = th.kind === 'ledge' ? 'gap' : th.fallen ? 'fallen' : th.kind, tip = this.level.tips[kind];
+        const kind = th.kind === 'ledge' ? 'gap' : th.fallen ? null : th.kind, tip = this.level.tips[kind];
         if (tip && cap.say(tip[0], tip[1], { once: kind })) break;
       }
     }
@@ -1346,15 +1133,14 @@ class LastKnownPosition {
     const tr = this.trap;
     if (tr && !seg.told && !(tr.reveal > 0)){
       seg.told = true;
-      const first = tr.giant ? 'Shh... it\'s fast asleep. Creep past while it snores. When its eyes open, freeze.'
+      const first = tr.giant ? 'Shh. Tiptoe, and freeze if she looks.'
         : this.awake ? 'A sentry robot, recharging! Run on the spot while it\'s green. When its eye opens, freeze!'
         : 'Shh! A sleeping robot. Run on the spot while it sleeps. When its eye opens, freeze!';
-      if (!cap.say(first, tr.giant ? 'SHH! CREEP, THEN FREEZE' : this.awake ? 'RUN, THEN FREEZE' : 'SHH! RUN, THEN FREEZE', { once: 'lights' })) cap.say(this.awake ? 'Another sentry. Careful now.' : 'Another sleeper. Quietly now!', '');
+      if (!cap.say(first, tr.giant ? '' : this.awake ? 'RUN, THEN FREEZE' : 'SHH! RUN, THEN FREEZE', { once: 'lights' })) cap.say(this.awake ? 'Another sentry. Careful now.' : 'Another sleeper. Quietly now!', '');
     }
-    /* (in the glade, the first time her eyes open: freeze - whispered; elsewhere, once someone's caught) */
-    if (tr && tr.giant && tr.reds === 1) cap.say('Freeze!', 'FREEZE!', { once: 'firstRed' });
+    /* (once someone's caught) */
     else if (tr && !tr.giant && this.crew.some(rn => rn.zapped > 0.9)) cap.say('Freeze on red!', 'FREEZE!', { once: 'zapped' });
-    if (tr && tr.done && !seg.cleared){ seg.cleared = true; if (this.here.some(i => this.crew[i].over)) cap.say('Made it! The crystals are yours.', ''); }
+    if (tr && !tr.giant && tr.done && !seg.cleared){ seg.cleared = true; if (this.here.some(i => this.crew[i].over)) cap.say('Made it! The crystals are yours.', ''); }
     if (bs && !bs.done) bs.cues(cap);
   }
 
@@ -1401,7 +1187,7 @@ class LastKnownPosition {
       const was = rn.runPh || 0;
       rn.runPh = was + dt * Math.PI * STEPS * (0.55 + 0.45 * rn.run);
       if (Math.floor(rn.runPh / Math.PI) !== Math.floor(was / Math.PI) && this.t - (this.stepT || 0) > 0.06){
-        this.stepT = this.t; sfx.step(i + (Math.floor(rn.runPh / Math.PI) % 2) * 0.5, this.trap ? 0.2 : this.jog ? 0.12 : 0.35);
+        this.stepT = this.t; sfx.step(i + (Math.floor(rn.runPh / Math.PI) % 2) * 0.5, this.trap ? 0.2 : 0.35);
       }
     }
     /* Over a breach on the ground: a hop now still makes it; too late and
@@ -1501,16 +1287,17 @@ class LastKnownPosition {
     }
   }
 
-  /* Hit: a red flash, a jolt, everyone slows a moment, and a second of
-     safety. In a corridor, never down to nothing. (Fights hurt their own
-     way: see lkp-combat.js.) */
+  /* A bump: boing! - everyone slows a moment, and a second of safety. In
+     the robots' chapter it hurts, too: a red flash and a jolt, though in a
+     corridor never down to nothing. (Fights hurt their own way: see
+     lkp-combat.js.) */
   _hurt(i, dmg, W, H){
-    const rn = this.crew[i];
+    const rn = this.crew[i], p = P(rn.x, RUN, W, H);
+    rn.safe = SAFE; rn.hit = 1; this.slow = SLOW_FOR;
+    if (!ROBOTS.on){ sfx.boing(); this._sparkle(p.x / W, (p.y - H * 0.3) / H, 10, 45); return; }
     rn.hp = Math.max(1, rn.hp - armored(rn, dmg));
-    rn.safe = SAFE; rn.hit = 1;
-    this.slow = SLOW_FOR; this.shake = Math.min(1, this.shake + 0.5);
+    this.shake = Math.min(1, this.shake + 0.5);
     this.ouch(); sfx.thud();
-    const p = P(rn.x, RUN, W, H);
     this.bits.push({ kind: 'num', x: p.x / W, y: (p.y - H * 0.42) / H, vy: -0.08, age: 0, life: 0.9, text: `-${dmg}` });
     this._sparkle(p.x / W, (p.y - H * 0.3) / H, 10, 10);
   }
@@ -1633,12 +1420,11 @@ class LastKnownPosition {
     }
     /* the team jump's hero shot, from in front, in place of the run */
     if (this.leap && this.leap.phase === 'hero') this.leap.view(c, W, H, PAL.world);
-    else if ((this.viewDown || 0) + (this.viewFar || 0) + (this.viewUp || 0) + (this.viewHerd || 0) > 0.001){
+    else if ((this.viewDown || 0) + (this.viewUp || 0) > 0.001){
       /* the camera's own moves (the HUD stays put, out of them):
            up    tilting up at the sky, the floating jellies drifting over
-           down  dipping towards the pond's water round their boots
-           far   away off to the far ridge, the trees coming down there */
-      const sm = (k) => k * k * (3 - 2 * k), up = sm(this.viewUp || 0), dn = sm(this.viewDown || 0), far = sm(this.viewFar || 0), hd = sm(this.viewHerd || 0);
+           down  dipping towards the pond's water round their boots */
+      const sm = (k) => k * k * (3 - 2 * k), up = sm(this.viewUp || 0), dn = sm(this.viewDown || 0);
       c.save(); this.noHud = true;
       if (this.quake > 0) c.translate(Math.sin(this.t * 60) * H * 0.004 * this.quake, Math.cos(this.t * 47) * H * 0.004 * this.quake);
       /* (up: just a little - easing back round their feet, the sky opening
@@ -1651,16 +1437,6 @@ class LastKnownPosition {
       }
       /* (down: their feet brought up the screen, closer - the water round them filling the view; over to the right, clear of the move card) */
       if (dn > 0){ const ay = P(0, RUN, W, H).y, z = 1 + (this.here.length > 3 ? 0.25 : 0.45) * dn, sy = ay + (H * 0.62 - ay) * dn; c.translate(W * (0.5 + 0.095 * dn), sy); c.scale(z, z); c.translate(-W / 2, -ay); }
-      /* herd: the camera swinging over to watch the glimmerbacks zoom away, off the path to the right */
-      if (hd > 0){ c.translate(-W * 0.26 * hd, -H * 0.04 * hd); c.translate(W * 0.75, H * 0.5); c.scale(1 + 0.18 * hd, 1 + 0.18 * hd); c.translate(-W * 0.75, -H * 0.5); SKY.wide = Math.max(SKY.wide, W * 0.45 * hd); }
-      /* far: one camera move, no cuts - away from the crew, across the land and all the way in on what's going on at its far edge */
-      if (far > 0){
-        const tx = FAR_AT[0] * W, ty = FAR_AT[1] * H, z = Math.exp(Math.log(FAR_ZOOM) * far);
-        /* (the eye travelling there a little ahead of the zoom) */
-        const m = Math.min(1, far * 1.35), cx = W / 2 + (tx - W / 2) * m, cy = H / 2 + (ty - H / 2) * m;
-        c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-cx, -cy);
-        SKY.wide = Math.max(SKY.wide, W * 0.4 * far);
-      }
       this._drawPlay(c, W, H);
       SKY.above = 0; SKY.wide = 0; SKY.far = null; this.noHud = false; c.restore();
       this._drawHud(c, W, H);
@@ -1726,29 +1502,18 @@ class LastKnownPosition {
     }
     const seg = this.seg;
     this._bend();
-    /* (at the pond: the line of sight off to the far woods kept clear) */
-    SIGHT.on = !!this.rest; SIGHT.x0 = (FAR_AT[0] - 0.2) * W; SIGHT.x1 = (FAR_AT[0] + 0.2) * W;
     /* On the zip line: the ground dropping away below (everything on it
        drawn lower; the crew, and the crystals hanging in the air, not). */
     const dropY = this.zip ? this.zip.drop * DROP * H : 0;
     if (dropY){ c.save(); c.translate(0, dropY); SKY.above = H; }
     if (this.boss) this.boss.arena(c, W, H, this.t);
     else drawCorridor(c, W, H, this.z, this.t, seg.kind === 'cross' ? 0.4 : this.fight && !this.fight.done ? 0.3 : 0);
-    /* the Star Core, its glow up ahead over the land, growing as they come */
-    if (seg.coreGlow && PAL.world){
-      const k = Math.min(1, seg.t / seg.len), q = P(0, 1, W, H), r = H * (0.12 + 0.35 * k * k);
-      glow(c, q.x, q.y, r, '#9ff8ff', 0.25 + 0.55 * k);
-      const bg = c.createLinearGradient(0, 0, 0, q.y); bg.addColorStop(0, 'rgba(160,248,255,0)'); bg.addColorStop(1, `rgba(200,255,255,${0.15 + 0.35 * k})`);
-      c.fillStyle = bg; c.fillRect(q.x - H * (0.01 + 0.025 * k), 0, H * (0.02 + 0.05 * k), q.y);
-    }
     /* a creek across the way, fish leaping over it */
     for (const th of this.things) if (th.kind === 'creek'){ const rel = th.d - this.z; if (rel < 1.05 && rel > -0.2) creek(c, W, H, rel, this.t, PAL.world); }
     /* the giant's footprints, pressed into the ground */
     for (const th of this.things) if (th.kind === 'footprint'){ const rel = th.d - this.z; if (rel < 1 && rel > -0.15) footprint(c, W, H, th.lane, rel, this.t, PAL.world, th.wet, th.n); }
     /* (splashing through one: round their feet) */
     if (this.splashT != null && !this.rest && this.t - this.splashT < 1.1) for (const i of this.here){ const p = P(this.crew[i].x, RUN, W, H); splash(c, p.x, p.y, H * CREW_SIZE, (this.t - this.splashT) / 1.1, i); }
-    /* far off at the land's edge, while the stomping goes on: Zubu, in the woods */
-    if (PAL.world && this.farWoodsU >= 0) worldFarWoods(c, W, H, FAR_AT[0] * W, FAR_AT[1] * H, this.t, this.farWoodsT, PAL.world);
     /* (where they turn off the main path: the main path carrying on, straight ahead) */
     if (seg.corner && seg.corner.straightOn && PAL.world && seg.corner.at == null) worldStraightOn(c, W, H, PAL.world);
     /* Springs are part of the floor: under everything, there all the way
@@ -1761,21 +1526,12 @@ class LastKnownPosition {
     for (const th of this.things) if (th.kind === 'meadow'){ const rel = th.d - this.z; if (rel > -0.8) worldMeadow(c, W, H, rel, PAL.world); }
     for (const th of this.things) if (th.kind === 'pond'){ const rel = th.d - this.z; if (rel - LAKE / 2 < 1 && rel + LAKE / 2 > -0.15) worldLake(c, W, H, rel, this.t, PAL.world); else if (rel - LAKE / 2 >= 1) worldLakeAhead(c, W, H, rel - LAKE / 2, this.t); }
     /* stood in it: the little glowing fish swimming round their boots */
-    if (this.rest) glowfins(c, W, H, this.t, Math.min(1, this.rest.t / 2), this.fishFled != null ? this.t - this.fishFled : 0);
+    if (this.rest) glowfins(c, W, H, this.t, Math.min(1, this.rest.t / 2), 0);
     for (const th of this.things) if (th.kind === 'pond'){ const rel = th.d - this.z; if (rel - LAKE / 2 < 1 && rel + LAKE / 2 > -0.15) worldLakeSurface(c, W, H, rel, this.t, PAL.world); }
     if (dropY){ c.restore(); SKY.above = 0; }
     if (this.zip) this.zip.drawCable(c, W, H);
-    /* the lookout: the whole planet, over the ridge's edge */
-    const ov = this.things.find(t => t.kind === 'overlook');
-    let beyond = Infinity;
-    if (ov){
-      const r = ov.d - this.z, o = this.overlook;
-      const go = o && o.phase === 'go' ? Math.min(1, o.gt / OVERLOOK.go) : ov.taken && !o ? 1 : 0, e = go * go * (3 - 2 * go);
-      const a = Math.max(0, Math.min(1, (1.25 - r) / 0.4)) * (1 - e);
-      if (a > 0.001){ worldOverlook(c, W, H, Math.max(H * HORIZON, P(0, Math.max(r, -0.1), W, H).y), this.t, PAL.world, a, -W * 0.3 * e * e); if (a > 0.3) beyond = r; }
-    }
     const items = [];
-    for (const th of this.things) if (!th.got && th.kind !== 'fountain' && th.kind !== 'pond' && th.kind !== 'meadow' && th.d - this.z <= beyond) items.push({ ...th, rel: th.d - this.z });
+    for (const th of this.things) if (!th.got && th.kind !== 'fountain' && th.kind !== 'pond' && th.kind !== 'meadow') items.push({ ...th, rel: th.d - this.z });
     if (seg.kind === 'cross') items.push({ kind: 'doors', rel: seg.wall - this.z });
     if (this.fight) for (const b of this.fight.bots) if (!b.part) items.push({ kind: 'bot', rel: b.d, lane: b.x, b });
     if (this.boss) this.boss.items(items);
@@ -1800,15 +1556,6 @@ class LastKnownPosition {
       if (low) c.restore();
     }
 
-    /* the shadow of something vast high overhead, sweeping across from the left */
-    if (this.overShadow){
-      const u = this.overShadow.t / 4.5, x = -W * 0.6 + u * W * 2.2;
-      c.save(); c.fillStyle = `rgba(20,15,45,${0.28 * Math.sin(u * Math.PI)})`;
-      c.beginPath(); c.ellipse(x, H * 0.78, W * 0.55, H * 0.2, -0.08, 0, 6.2832); c.fill();
-      c.beginPath(); c.ellipse(x - W * 0.35, H * 0.72, W * 0.3, H * 0.08, 0.3, 0, 6.2832); c.fill();
-      c.beginPath(); c.ellipse(x + W * 0.35, H * 0.74, W * 0.3, H * 0.08, -0.3, 0, 6.2832); c.fill();
-      c.restore();
-    }
     /* on the zip line: each hanging from the cable, or the feet above */
     if (this.zip) this.zip.drawRiders(c, W, H, (i, x, y, h, a) => {
       c.save(); c.translate(x, y); c.rotate(a);
@@ -1871,7 +1618,7 @@ class LastKnownPosition {
     setBend(curve, corner, dir, sharp);
     /* and its rises and dips: along a corridor, out in the open - not
        where the view's its own (the pond's stop, the gorge, the zip line) */
-    const hills = seg.kind === 'corridor' && !this.boss && !this.rest && !this.leap && !this.zip && !this.jog && !this.summit ? 1 : 0;
+    const hills = seg.kind === 'corridor' && !this.boss && !this.rest && !this.leap && !this.zip && !this.summit ? 1 : 0;
     this.hillsNow = (this.hillsNow || 0) + (hills - (this.hillsNow || 0)) * 0.03;
     setElev(this.z, this.hillsNow);
   }
@@ -1991,13 +1738,12 @@ class LastKnownPosition {
     const rn = this.crew[i], here = pose.players[i].present;
     let p = at || P(rn.x, RUN, W, H); const h = at ? at.h : H * CREW_SIZE;
     if (!at && this.zip) p = { ...p, y: p.y + this.zip.fallY(H, i) };
-    if (!at && this.leap) p = { ...p, y: p.y + this.leap.fallY(H) };
     if (!at && this.ride && this.ride.riders.includes(i)) p = { ...p, y: p.y - this.ride.lift(i, H) };
     /* in a bubble: floating along - up with the riders while they're on the line */
     const bub = !at && rn.bubble && (!this.zip || this.zip.bubbled(i));
     if (bub) p = { ...p, y: p.y - H * (0.1 + 0.015 * Math.sin(this.t * 2 + i)) - (this.zip ? this.zip.drop * H * 0.38 : 0) };
     drawCrew(c, p.x, p.y, h, this.t + i * 0.37, crew.lookOf(i),
-      { side: !!this.wing, air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || (!at && !!this.ride && this.ride.on(i)) || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean + (rn.wobble || 0), hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (!at && this.ride && this.ride.sitting(i) ? 'sit' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
+      { side: !!this.wing, air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || (!at && !!this.ride && this.ride.on(i)) || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean, hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (!at && this.ride && this.ride.sitting(i) ? 'sit' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
     /* The rescue bubble round them, and how many claps it's had. */
     if (bub){
       const cx = p.x, cy = p.y - h * 0.5, r = h * 0.66;
@@ -2021,18 +1767,8 @@ class LastKnownPosition {
     if (rn.down){ drawZzz(c, p.x - h * 0.2, p.y - h * 0.35, h * 0.3, this.t + i); return; }
     /* Their health over their head; the guide's crown at a crossroads. */
     const top = p.y - rn.air * h * 0.55 - (at ? at.bob || 0 : 0) - h * (1 - rn.duck * 0.45) + (at ? (at.ground || 0) * h * 0.34 : 0);
-    /* Hurt (in the crash, or since), and nothing else going on: the bar
-       pulsing orange, and now and then a spark fizzing off the suit - so
-       it's seen, not read. Healed, it stops. */
-    const frac = rn.hp / rn.max, sore = frac < 0.6 && !this.fight && !this.inIntro && !this.over;
-    if (at && at.noBar != null ? !at.noBar : !this.inIntro) drawHealth(c, p.x, top - H * 0.06, h * 0.53, frac, PLAYER_COLORS[i], frac < 0.2);
-    /* (startled: ??? over their head, bobbing) */
-    if (rn.huh > 0){
-      c.save(); c.globalAlpha = rn.huh; c.font = `800 ${Math.round(h * 0.22)}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
-      const by = top - H * 0.05 - Math.abs(Math.sin(this.t * 6 + i)) * h * 0.05;
-      word(c, '???', p.x, by - h * 0.1, h * 0.22);
-      c.restore();
-    }
+    const frac = rn.hp / rn.max;
+    if (ROBOTS.on && !(at && at.noBar) && !this.inIntro) drawHealth(c, p.x, top - H * 0.06, h * 0.53, frac, PLAYER_COLORS[i], frac < 0.2);
     if (this.seg.kind === 'cross' && i === this.guide) drawCrown(c, p.x, top - H * 0.065, H * 0.022, this.t);
   }
 
@@ -2157,10 +1893,10 @@ class LastKnownPosition {
     const show = !this.demo && !this.inIntro && !this.noHud, out = { score: pose.players.map(() => this.crystals), showLives: false, hideScore: true, hideClock: true };
     if (show){
       if (this.captain.show < 0.02) out.scoreStyle = 'faces';
-      const badges = [{ icon: '\u2B50', value: this.lvl }];
+      const badges = ROBOTS.on ? [{ icon: '\u2B50', value: this.lvl }] : [{ icon: '\u{1F48E}', value: this.crystals }];
       if (this.pending > 0) badges.push({ icon: '\u2728', value: this.pending });
       out.top = { badges };
-      out.left = { icon: '\u{1F48E}', fill: Math.min(1, this.xp / needFor(this.lvl)), color: 'gold' };
+      if (ROBOTS.on) out.left = { icon: '\u{1F48E}', fill: Math.min(1, this.xp / needFor(this.lvl)), color: 'gold' };
     }
     return out;
   }
