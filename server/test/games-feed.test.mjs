@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createHash, sign, randomBytes } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start } from '../src/app.js';
@@ -34,7 +34,7 @@ function release(key, games, { signWith = key, bend = null } = {}){
   return async (url) => { const name = decodeURIComponent(url.split('/').pop()); const b = files.get(name); return b ? new Response(b) : new Response('no', { status: 404 }); };
 }
 async function server(feedOpts){
-  const s = await start({ dataDir: mkdtempSync(join(tmpdir(), 'orlis-feed-')), port: 0, discoveryPort: false, gamesFeed: feedOpts ? { every: 1e9, ...feedOpts } : false });
+  const s = await start({ dataDir: mkdtempSync(join(tmpdir(), 'orlis-feed-')), port: 0, discoveryPort: false, tailscaleJoin: () => true, gamesFeed: feedOpts ? { every: 1e9, ...feedOpts } : false });
   const base = `http://127.0.0.1:${s.port}`;
   const call = async (method, path, token) => (await fetch(base + path, { method, headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
   const me = await (await fetch(base + '/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'p@example.com', password: 'correct horse', name: 'Sam', adult: true }) })).json();
@@ -125,5 +125,30 @@ test('a TV left on, waiting on the Store, does not keep the server from its quie
     assert.equal(activity.last, 0);
     await call('GET', '/api/store', token);
     assert.ok(activity.last > 0, 'anything else is someone using it');
+  } finally { await s.close(); }
+});
+
+test('only the owner\'s family gets games from the feed; other families keep to the release the owner approved (0262)', async () => {
+  const key = keypair(), { s, call, token } = await server();
+  try {
+    const { gamesFeed } = await import('../src/games-feed.js');
+    await gamesFeed({ shop: s.store, pub: key.pub, fetchImpl: release(key, [['bop-the-bears', '261217.1850']]), log: () => {} }).look();
+    const mum = await (await fetch(`http://127.0.0.1:${s.port}/api/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'mum@example.com', password: 'correct horse', name: 'Mum', adult: true }) })).json();
+    const auto = async (t) => (await call('GET', '/api/store', t)).games.filter(g => g.auto).map(g => g.id);
+    assert.deepEqual(await auto(token), ['bop-the-bears']); assert.deepEqual(await auto(mum.token), []);
+    assert.equal((await fetch(`http://127.0.0.1:${s.port}/api/store/bop-the-bears/file`, { headers: { Authorization: `Bearer ${mum.token}` } })).status, 404);
+  } finally { await s.close(); }
+});
+
+test('automatic updates: the owner turns them off and on, it stays in settings.json, and Update now asks the updater', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'orlis-auto-')), status = { update: { state: 'held' } }; let asked = 0; status.updateNow = () => { asked++; };
+  const s = await start({ dataDir, port: 0, discoveryPort: false, status });
+  await fetch(`http://127.0.0.1:${s.port}/api/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'p@example.com', password: 'correct horse', name: 'Sam', adult: true }) });
+  const say = async (body, key = s.manageKey) => (await fetch(`http://127.0.0.1:${s.port}/api/server/updates`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Orlis-Manage': key }, body: JSON.stringify(body) }));
+  try {
+    assert.equal((await (await say({ auto: false })).json()).auto, false); assert.equal(status.autoUpdate, false);
+    assert.equal(JSON.parse(readFileSync(join(dataDir, 'settings.json'), 'utf8')).autoUpdate, false); assert.equal(asked, 0);
+    await say({ now: true }); assert.equal(asked, 1);
+    assert.equal((await say({ auto: true }, 'nobody')).ok, false); assert.equal(status.autoUpdate, false);
   } finally { await s.close(); }
 });

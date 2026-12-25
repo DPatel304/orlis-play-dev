@@ -10,6 +10,8 @@
    (backup.js),
    swaps the new exe in for itself, starts it, and closes. It's back within
    seconds, in a new window.
+   With automatic updates off (status.autoUpdate, a switch on the management page: decision 0262) it only says one is ready, and
+   switches when the owner presses Update now.
 
    Only the exe does this (run from the code, it doesn't), only on Windows,
    and never with ORLIS_NO_UPDATE set. Going online to check is the one
@@ -82,9 +84,10 @@ export function updater({ version, exe, dataDir, close, backup = null, supervise
   }
 
   /* A newer one, downloaded and checked - or null. */
-  async function find(){
-    const info = await (await get(feed, 20000)).json();
-    if (!info || !newer(info.version, version)) return null;
+  async function look(){ const info = await (await get(feed, 20000)).json(); return info && newer(info.version, version) ? info : null; }
+  async function find(info){
+    info ||= await look();
+    if (!info) return null;
     const right = (b) => !info.sha256 || sha256(b) === info.sha256;
     let bytes = info.parts && await assemble(info.parts).catch(() => null);
     if (!bytes || !right(bytes)) bytes = await file(info.url);
@@ -108,16 +111,21 @@ export function updater({ version, exe, dataDir, close, backup = null, supervise
     setTimeout(() => exit(0), 300);
   }
 
-  async function run(){
+  /* now: the owner pressed Update now, so it doesn't wait for a quiet moment */
+  async function run(now = false){
+    const held = () => now !== true && status.autoUpdate === false;
     if (busy) return;
     busy = true;
     const said = (state, more = {}) => { status.update = { state, checkedAt: new Date().toISOString(), ...more }; };
     try {
-      const found = await find();
-      if (!found){ said('up to date'); return; }
+      const info = await look();
+      if (!info){ said('up to date'); return; }
+      if (held()){ said('held', { version: info.version }); return; }
+      const found = await find(info);
       said('ready', { version: found.version });
       log(`  A newer Orlis Server (${found.version}) is ready; it'll switch over at a quiet moment.`);
-      while (!idle()) await new Promise(r => setTimeout(r, wait));
+      while (now !== true && !idle()) await new Promise(r => setTimeout(r, wait));
+      if (held()){ said('held', { version: found.version }); return; }
       await apply(found);
     } catch (e){
       said('offline', { problem: e.message });

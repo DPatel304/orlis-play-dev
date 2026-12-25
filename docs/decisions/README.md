@@ -275,3 +275,4 @@ Date: YYYY-MM-DD
 | 0257 | Level 7 of Create, at 2.5 hours of play: rule cards (a touch turns a thing into another, makes it big or splits it) (adds to 0245, 0253) | Accepted |
 | 0260 | A problem on a family's TV reaches the owner: which game, which build and the error, in Activity and as a heads-up (follows the crash catcher of 2026-12-13) | Accepted |
 | 0261 | The beta note is a screen in the app before a new account, in true words; the invite email has the Windows warning, what you need, and "reply to this email" (amends the note of 0017, builds 0068) | Accepted; the words wait for the owner's yes |
+| 0262 | Other families only get versions the owner has approved: the release app from the `stable` tag, no feed games, and a switch for the server's own updates (amends 0187, 0231; settles 0139's release step) | Accepted |

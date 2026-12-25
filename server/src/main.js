@@ -47,7 +47,7 @@ function starters(){
 }
 
 /* what the updater last found, for the owner's page */
-const status = { update: { state: selfUpdates ? 'waiting' : 'off' } };
+const status = { update: { state: selfUpdates ? 'waiting' : 'off' }, autoUpdate: config.autoUpdate };
 
 async function main(){
   /* under the icon: when it goes, this goes too */
@@ -90,9 +90,13 @@ async function main(){
   at a quiet moment, and it's back in a few seconds.` : ''}
 ${line}`);
     if (after) console.log(`  Updated to ${VERSION}.`);
-    if (selfUpdates) updater({ version: VERSION, exe: process.execPath, dataDir, close: s.close, supervised, status,
-      backup: () => s.backups.make('update'),
-      idle: () => Date.now() - activity.last > QUIET }).start();
+    if (selfUpdates){
+      const up = updater({ version: VERSION, exe: process.execPath, dataDir, close: s.close, supervised, status,
+        backup: () => s.backups.make('update'),
+        idle: () => Date.now() - activity.last > QUIET });
+      status.updateNow = () => up.run(true);
+      up.start();
+    }
     if (s.restored) console.log(`  Restored the backup from ${s.restored.at}.`);
   } catch (e){
     console.error(e.code === 'EADDRINUSE'
