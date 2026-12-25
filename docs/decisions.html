@@ -247,6 +247,7 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
 <li>Deleting a profile, account or family deletes the rows. (<a href="#r0044">0044</a>)</li>
 <li>Before any public launch, the owner checks children's-privacy rules (for example COPPA) with a lawyer. (<a href="#r0044">0044</a>)</li>
 <li>Creators use only what is in the kit. The word filter and prompt guard stay. Nothing visually questionable. (<a href="#r0008">0008</a>, <a href="#r0013">0013</a>)</li>
+<li>The owner can delete a family on the management page: everything the server keeps about it goes, and only older backups still hold it for a while. (<a href="#r0252">0252</a>)</li>
 </ul>
 <h3>Updates and release</h3>
 <ul>
@@ -292,6 +293,11 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
   <ul><li>1. <b>Level 6 comes at 1.5 hours of play</b> and opens "Mix two", a card inside Game beside Extras. The next two are planned at 2.5 hours (rule cards) and 3.5 hours (levels and a boss), so the top of the ladder stays where it was first proposed.</li><li>2. <b>One hold mixes.</b> Holding Mix two asks what to mix in; holding a kind puts it in the running game at once, with a thing of its own (a beach ball, a block or a star). Held again, it goes. Two kinds at most.</li><li>3. <b>Things asks whose first.</b> With two kinds in, the Things card shows the two kinds; holding one opens the usual groups for it. The first thing picked takes the place of the one Orlis put in. A kind always keeps at least one thing.</li><li>4. <b>In a round</b> the main kind comes first and the second joins after 15 seconds, so nobody meets two new things at once. The hint names both ("Catch and keep up!"). At least one thing of each kind is about, however few are asked for.</li><li>5. <b>While making,</b> the second kind and a bomb are in the picture at once: a pick is always seen.</li><li>6. A mixed game made earlier can still be changed as one, whatever the family's level.</li></ul>
   
   <p class="src"><a href="https://github.com/DPatel304/orlis-play-dev/blob/main/docs/decisions/0253-mix-two-kinds.md">The full record on GitHub</a></p></details>
+<details class="rec ok" id="r0252" open><summary><span class="n">0252</span><span class="t">A family can be deleted from the management page</span><span class="st">Accepted</span></summary>
+  <p class="note">Accepted (owner, 2026-12-24: "Yes" to the five beta fixes)</p>
+  <ul><li><b>Families &gt; a family &gt; Delete this family</b> (asked twice). Never the owner's own family.</li><li>It deletes the accounts, children's profiles, sign-ins, plays, hearts, wardrobe, made games, drafts and games sent in, the family's lines in the history and its place on the beta list (<code>server/src/forget.js</code>). Its games leave every other family's TV, and its TVs are signed out the next time they ask the server anything.</li><li>The history keeps one line, "deleted a family", with no name.</li></ul>
+  
+  <p class="src"><a href="https://github.com/DPatel304/orlis-play-dev/blob/main/docs/decisions/0252-a-family-can-be-deleted.md">The full record on GitHub</a></p></details>
 <details class="rec ok" id="r0251" open><summary><span class="n">0251</span><span class="t">Nova is a Cubo</span><span class="st">Accepted</span></summary>
   <p class="note">Accepted (owner, 2026-12-25)</p>
   <ul><li>1. <b>Nova is a lilac Cubo</b> with silver hair, a plaster, a headset and a mint flight suit, on the ship's blue bridge. The owner picked look A.</li><li>2. Nova stays on the video call, with the same voice and the same words. The words along the bottom of the call sit on a dark strip, so they can be read.</li><li>3. The old portrait, its spare versions and both older Novas drawn in code are gone.</li></ul>
