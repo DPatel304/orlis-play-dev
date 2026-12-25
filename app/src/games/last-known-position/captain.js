@@ -16,7 +16,6 @@
    Warm and encouraging, a bit of action-film drama, never scary. */
 import { pose, WaveWatch, handsFrom, voice, lineTime, sfx } from '../../../kit/index.js';
 import { PAL } from './art.js';
-import { commanderFace } from './cast.js';
 import { novaFeed } from './nova.js';
 import { plate, card, INK, SOFT_INK } from './ui.js';
 
@@ -147,9 +146,8 @@ export function radio(c, x, y, w, h, t, talking, staticK = 0, who = 'nova', labe
   c.beginPath(); c.roundRect(x, y, w, h, h * 0.07); c.fill();
   c.save(); c.clip();
   if (who === 'robot') robotFace(c, x + w / 2, y + h * 0.5, h * 0.42, t, talking);
-  /* Nova: her video feed, far off, the signal weak (lkp-nova.js) - or, with
-     nowhere to paint it, her drawn face */
-  else if (!novaFeed(c, x, y, w, h, t, talking)){ const bg = c.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, '#2a5a86'); bg.addColorStop(1, '#0f2240'); c.fillStyle = bg; c.fillRect(x, y, w, h); commanderFace(c, x + w / 2, y + h * 0.5, h * 0.3, t, talking); }
+  /* Nova: her video feed, far off, the signal weak (nova.js) - or, till it's there, an empty blue screen */
+  else if (!novaFeed(c, x, y, w, h, t, talking)){ const bg = c.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, '#2a5a86'); bg.addColorStop(1, '#0f2240'); c.fillStyle = bg; c.fillRect(x, y, w, h); }
   /* Scan lines, and a fizz of static. */
   c.fillStyle = 'rgba(0,0,0,.18)';
   for (let k = 0; k < h; k += 4) c.fillRect(x, y + k, w, 1.5);
