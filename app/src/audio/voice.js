@@ -2,16 +2,14 @@
 
    The computer's own text-to-speech (the browser's speech synthesis, Windows' voices) is NEVER used anywhere in Orlis (owner,
    2026-12-01: "completely removed from Orlis entirely"). A line with no recording is simply not spoken: the game still shows its
-   words and times its scenes with lineTime(). The recordings are switched off for now (RECORDED.on), so nothing is spoken.
+   words and times its scenes with lineTime(). Only a speaker with a voice (SPEAKERS: Nova, in Last Known Position; 0254) is heard.
    test/no-speech-synthesis.test.mjs keeps the computer's voice out of the app, the games and the store games' sandbox. */
 import { audio, isQuiet } from './sound.js';
 import { LINES } from './voice-lines.js';
 
-/* How fast each speaker talks: only for timing scenes (lineTime). */
-export const SPEAKERS = { nova: { rate: 1.05 }, robot: { rate: 0.8 } };
-
-/* The recordings, on or off. Off for now: nothing is spoken. */
-export const RECORDED = { on: false };
+/* Each speaker: how fast they talk (only for timing scenes: lineTime), and whether their recordings are played (voice). Nova speaks in Last
+   Known Position only (0254); everyone else, and every other screen and game ('cubo'), is quiet. */
+export const SPEAKERS = { nova: { rate: 1.05, voice: true }, robot: { rate: 0.8 }, cubo: { rate: 1.05 } };
 
 /* The recordings that say text: the line's own, or one for each of its
    sentences - or null, when it isn't all recorded. */
@@ -31,7 +29,7 @@ const GAP = 0.15;
    same whether or not there's a voice to hear - the recording's own
    length when there is one. */
 export function lineTime(text, who = 'nova'){
-  const clips = RECORDED.on ? clipsFor(text) : null;
+  const clips = SPEAKERS[who].voice ? clipsFor(text) : null;
   if (clips) return clips.reduce((n, c) => n + c.secs, 0) + GAP * (clips.length - 1) + 0.2;
   const words = text.trim().split(/\s+/).length;
   /* (and the pauses the voice takes: at a dash or a trailing-off, and between sentences) */
@@ -72,10 +70,10 @@ function stopClips(){
 }
 
 export const voice = {
-  /* Say text, as who: its recording if there is one (and recordings are on); otherwise nothing is said. */
-  say(text, who = 'nova', polite = false){
+  /* Say text, as who: its recording if there is one (and they have a voice); otherwise nothing is said. */
+  say(text, who = 'cubo', polite = false){
     if (audio.muted || isQuiet()) return;
-    const clips = RECORDED.on ? clipsFor(text) : null;
+    const clips = SPEAKERS[who].voice ? clipsFor(text) : null;
     if (!clips || !Player()) return;
     if (polite && now){ later.push(() => play(clips)); return; }
     voice.hush(); play(clips);

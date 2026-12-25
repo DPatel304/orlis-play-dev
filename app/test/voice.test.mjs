@@ -4,11 +4,9 @@ import assert from 'node:assert/strict';
 const V = (name, lang = 'en-US', localService = true) => ({ name, lang, localService });
 
 import { statSync } from 'node:fs';
-import { clipsFor, lineTime, voice as said, RECORDED, clipUrl } from '../src/audio/voice.js';
-/* (the recordings, switched on for these) */
-RECORDED.on = true;
+import { clipsFor, lineTime, voice as said, SPEAKERS, clipUrl } from '../src/audio/voice.js';
 import { LINES } from '../src/audio/voice-lines.js';
-import { lines as script } from '../tools/voice-script.mjs';
+import { lines as script, storyLines } from '../tools/voice-script.mjs';
 import { stub } from '../src/audio/sound.js';
 
 const REC = { 'Low branch! Duck!': { who: 'nova', secs: 1.5, file: 'AAA' }, 'Blue, great dodging!': { who: 'nova', secs: 1, file: 'BBB' }, 'Green, super running!': { who: 'nova', secs: 1.2, file: 'CCC' } };
@@ -33,6 +31,11 @@ test('every recording is of a line still in the game, by who says it, and timed 
   }
 });
 
+test('every line Nova says in the story is recorded, and only Nova has a voice', () => {
+  for (const { text } of storyLines()) assert.ok(clipsFor(text), `"${text}" is not recorded - run tools/record-voice.mjs`);
+  assert.deepEqual(Object.keys(SPEAKERS).filter(k => SPEAKERS[k].voice), ['nova']);
+});
+
 test('the script has the game\'s lines: the level\'s, the ones written in, and each way a template comes out', () => {
   const all = script().map(l => l.text);
   for (const t of ['Duck!', 'Clean. The planet. Of everything.', 'Crew! Are you okay? Give me a wiggle!', 'Shh. Tiptoe, and freeze if she looks.',
@@ -50,7 +53,7 @@ test('a recorded line plays the recording, not the computer voice; a new one cut
   globalThis.speechSynthesis = { getVoices: () => [V('Microsoft Aria Online (Natural)', 'en-US', false)], cancel(){ spoke.push('cancel'); }, speak(u){ spoke.push(u.text); }, addEventListener(){} };
   globalThis.SpeechSynthesisUtterance = function(t){ this.text = t; };
   try {
-    said.say(text);
+    said.say(text, 'nova');
     assert.equal(played.length, 1);
     assert.equal(played[0].src, clipUrl(LINES[text]));
     assert.ok(played[0].src.endsWith(`/audio/voice/${LINES[text].file}.mp3`));
@@ -63,17 +66,17 @@ test('a recorded line plays the recording, not the computer voice; a new one cut
     await new Promise(r => setTimeout(r, 200));
     assert.equal(played.length, 2, 'then plays');
 
-    said.say(text);
+    said.say(text, 'nova');
     assert.ok(played[1].paused, 'a new line cuts in');
     said.hush();
     assert.ok(played[2].paused && !said.playing, 'hush stops it');
 
-    said.say('A line nobody recorded!');
+    said.say('A line nobody recorded!', 'nova'); said.say(text, 'cubo');
     assert.ok(!spoke.length, 'the computer never says anything, not even a line with no recording');
 
     const n = played.length;
-    stub.muted = true; said.say(text); stub.muted = false;
-    stub.quiet = true; said.say(text); stub.quiet = false;
+    stub.muted = true; said.say(text, 'nova'); stub.muted = false;
+    stub.quiet = true; said.say(text, 'nova'); stub.quiet = false;
     assert.equal(played.length, n, 'nothing while muted, or in a trailer');
   } finally {
     said.hush();

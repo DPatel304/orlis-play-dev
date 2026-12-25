@@ -17,11 +17,13 @@ import { zubuAwake } from './zubu.js';
 import { smooth } from './zip.js';
 
 /* Seconds in each part; rolling: with everyone at it POWER fills it, by itself it starts after AUTO; the longest wait for the jump. */
-export const LAND = 5.5, POWER = 6, AUTO = 9, BOARD = 2.6, COUNT = 2.6, WAIT = 3.5, FLY = 9, SPACE = 9;
+export const LAND = 5.5, POWER = 6, AUTO = 9, BOARD = 2.6, COUNT = 3.6, WAIT = 3, FLY = 9, SPACE = 9;
 /* The ship: across, down (where its middle is), how wide, how it's tipped (radians), lying in the grass; and its picture: height by width. */
 const LIES = { x: 0.68, y: 0.68, w: 0.6, tip: 0.12 }, TALL = 0.513;
 /* On the picture (fractions of its width, from its middle): its windows, their size, and the hole the Core belongs in. */
 const WINDOWS = [0, 1, 2, 3].map(k => [-0.18 + 0.1515 * k, 0.026]), PANE = 0.0515, HOLE = [0.05, 0.135];
+/* When Nova says three, two and one (seconds into the count; JUMP! is at COUNT): as in her recording. */
+const BEATS = [0.15, 1.4, 2.4];
 const col = (name) => assets.color(name);
 const lerp = (a, b, u) => a + (b - a) * u;
 
@@ -53,7 +55,7 @@ export class Home {
       if (at(0.2)) sfx.boing(1);
       if (this.pt >= BOARD) this._to('count', 'liftoff');
     } else if (this.phase === 'count'){
-      if (at(0.1) || at(0.9) || at(1.7)) sfx.beep?.(this.pt > 1.6);
+      if (BEATS.some(at)) sfx.beep?.(at(BEATS[2]));
       for (const i of jumped) this.jumped.add(i);
       if (this.pt >= COUNT && (this.pt >= COUNT + WAIT || g.here.every(i => this.jumped.has(i)))){ this._to('fly'); sfx.liftoff?.(); g.shake = 0.8; }
     } else if (this.phase === 'fly'){
@@ -141,7 +143,7 @@ export class Home {
   /* 3, 2, 1: dots over the ship going out one by one (Nova says the numbers). */
   _count(c, W, H){
     for (let k = 0; k < 3; k++){
-      const on = this.pt < 0.1 + 0.8 * k, x = W * (LIES.x + (k - 1) * 0.07), y = H * 0.2, r = H * 0.03;
+      const on = this.pt < BEATS[k], x = W * (LIES.x + (k - 1) * 0.07), y = H * 0.2, r = H * 0.03;
       c.fillStyle = on ? tint(col('shade.paper'), 0.7) : col('ui.gold'); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
     }
   }
