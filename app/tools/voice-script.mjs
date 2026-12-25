@@ -30,6 +30,12 @@ export function quoted(src){
   return out;
 }
 
+/* Nova's lines in the story as it's played (0254): the ones recorded. (The robots' chapter's are left till it is.) */
+export function storyLines(){
+  const { tips, lines: { waking, boss, won, lost, ...story } } = LEVELS[0];
+  return [tips.crystal[0], tips.beam[0], tips.ravine[0], ...Object.values(story).map(l => l[0][1]), 'Shh. Tiptoe, and freeze if she looks.'].map(text => ({ who: 'nova', text }));
+}
+
 export function lines(){
   const all = new Map();
   const add = (who, text) => { text = spoken(text).trim(); if (text) all.set(text, who); };

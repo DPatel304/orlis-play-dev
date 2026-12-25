@@ -112,7 +112,7 @@ export function showUnwrap({ item, cards = null, look, onDone = () => {}, still 
   const layer = screen('dim unwrap'); layer.style.zIndex = 6;
   const cv = h('canvas', 'unwrapcv'); cv.width = W; cv.height = H; cv.setAttribute('aria-hidden', 'true');
   layer.appendChild(cv);
-  if (cards){ layer.appendChild(levelCards(cards)); layer.classList.toggle('still', still); try { voice.say('Look! New things to make games with!', 'nova'); } catch {} }
+  if (cards){ layer.appendChild(levelCards(cards)); layer.classList.toggle('still', still); try { voice.say('Look! New things to make games with!', 'cubo'); } catch {} }
   const c = cv.getContext && cv.getContext('2d');
   let bg = null;
   try { if (typeof document !== 'undefined'){ const b = document.createElement('canvas'); b.width = W; b.height = H; const bc = b.getContext && b.getContext('2d'); if (bc){ nightBackdrop(bc, W, H, { glow: { x: W / 2, y: H * 0.5, r: 900 } }); bg = b; } } } catch { bg = null; }
