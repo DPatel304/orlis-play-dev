@@ -23,7 +23,7 @@ import { magnet } from './magnet.js';
 import { assets } from '../games/assets/index.js';
 import { alpha as al } from '../games/assets/palette.js';
 import { pose } from '../tracking/pose.js';
-import { gameJob } from '../create/recipe.js';
+import { kindsOf } from '../create/recipe.js';
 import { PICTURES } from '../create/pictures.js';
 import { livePreview } from '../create/preview.js';
 import { creations } from '../create/creations.js';
@@ -49,11 +49,18 @@ const GLYPH = { play: glyph('M38 27 L74 50 L38 73 Z', 'style="fill:currentColor"
 /* the little picture on a game card: Cubo doing it (standing, till a hand comes near) */
 function jobArt(c, W, H, job, t, piece){
   const m = H, x = W / 2 - m * 0.06, base = H * 0.99, hh = m * { collect: 0.86, keepup: 0.74, stack: 0.68 }[job], top = base - hh, bob = t ? Math.sin(t * 3) : 0;
-  c.clearRect(0, 0, W, H);
   cuboFigure(c, x, base, hh, t ? { collect: 'reach', keepup: 'jump', stack: 'stand' }[job] : 'stand', t, null);
   if (job === 'collect') assets.draw(c, piece, x + m * 0.36, top + m * (0.12 + 0.03 * bob), m * 0.3);
   if (job === 'keepup') assets.draw(c, piece, x, top - m * (0.11 + 0.04 * Math.abs(bob)), m * 0.22, { rotate: t * 2 });
   if (job === 'stack') for (let i = 0; i < 2; i++) assets.draw(c, piece, x + m * 0.012 * bob * (i + 1), top - m * (0.08 + i * 0.15), m * 0.17);
+}
+/* two kinds mixed: side by side */
+function jobsArt(c, W, H, jobs, t){
+  c.clearRect(0, 0, W, H);
+  jobs.slice(0, 2).forEach((job, i, all) => {
+    c.save(); if (all.length > 1) c.translate(W * (i - 0.5) * 0.46, 0);
+    jobArt(c, W, H, job, t, { keepup: 'beachball', stack: 'block' }[job] || 'apple'); c.restore();
+  });
 }
 const sceneArt = (c, W, H, id) => { const w = Math.max(W, H * 16 / 9); c.save(); c.translate((W - w) / 2, 0); assets.scene(c, w, H, id, { t: 0.4, p: 0.3 }); c.restore(); };
 
@@ -88,7 +95,7 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
     const was = st.step, r = F.reduce(st, ev);
     st = r.state;
     for (const f of r.fx) run(f);
-    if ([st.step, st.open, st.group, st.page].join() !== view) opened(was);
+    if ([st.step, st.open, st.kind, st.group, st.page].join() !== view) opened(was);
     else paint();
   }
   function run(f){
@@ -122,7 +129,7 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
       old.remove();
       if (ghost){ ghost.appendChild(old); old.classList.add('out'); root.parentNode.appendChild(ghost); setTimeout(() => ghost.remove(), FADE * 1000 + 30); }
     }
-    view = [st.step, st.open, st.group, st.page].join();
+    view = [st.step, st.open, st.kind, st.group, st.page].join();
     const step = st.step !== was || was == null;
     dwell.reset(); dwell.block(); holding = null; lock = step ? LOCK.step : LOCK.fan;
     root.setAttribute('data-locked', ''); root.setAttribute('data-step', st.step); root.setAttribute('data-open', st.open || '');
@@ -161,10 +168,10 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
   }
   /* a card's picture: drawn again only when what it shows has changed */
   function picture(o, it){
-    const p = st.picks, ids = p.things.map(t => t.id), job = gameJob(p);
+    const p = st.picks, ids = p.things.map(t => t.id), kinds = kindsOf(p);
     const [kind, what] = it.piece ? ['pieces', [it.piece]] : it.pic ? ['svg', it.pic] : it.ev.t === 'title' ? ['pieces', [ids[it.ev.ix % ids.length]]]
-      : it.ev.t === 'place' ? ['scene', it.id] : it.ev.t === 'job' ? ['job', it.id]
-      : { place: ['scene', p.where], things: ['pieces', ids.slice(0, 3)], game: ['job', job], speed: ['svg', p.speed < 3 ? 'snail' : 'rocket'] }[it.id] || [];
+      : it.ev.t === 'place' ? ['scene', it.id] : ['job', 'mix', 'kind'].includes(it.ev.t) ? ['job', [it.id]]
+      : { place: ['scene', p.where], things: ['pieces', ids.slice(0, 3)], game: ['job', kinds], speed: ['svg', p.speed < 3 ? 'snail' : 'rocket'] }[it.id] || [];
     const key = kind + what + ids[0];
     if (!kind || o.key === key) return;
     o.key = key; o.art = null; o.pic.className = 'ccpic cc' + kind;
@@ -175,7 +182,7 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
       cv.width = 360; cv.height = 210; o.pic.innerHTML = ''; o.pic.appendChild(cv);
       if (!g) return;
       if (kind === 'scene') sceneArt(g, cv.width, cv.height, what);
-      else { o.art = (t) => jobArt(g, cv.width, cv.height, what, t, what === 'keepup' ? 'beachball' : what === 'stack' ? 'block' : 'apple'); o.art(0); }
+      else { o.art = (t) => jobsArt(g, cv.width, cv.height, what, t); o.art(0); }
     }
   }
 

@@ -52,6 +52,8 @@ export function makeHand(){
    come down where he stands and he reaches for them.
      const live = livePreview();  live.set(picks)  live.step(dt, W, H, { x, base, h })  (where he stands and how tall, shares of the picture)  live.draw(c, W, H, t) */
 const NO_ORBS = { ...assets, draw: (c, id, ...rest) => { if (id !== 'hand') assets.draw(c, id, ...rest); } };      /* (he has hands of his own) */
+/* (what a round keeps for later - the second kind of game, a bomb - is there from the start: a pick shows at once) */
+const atOnce = (game) => ({ ...game, things: game.things.map(t => t.name === 'golden' ? t : { ...t, after: 0 }) });
 const WARM = 5;                    /* seconds the game has already run when a pick shows it, so it is never an empty screen */
 export function livePreview(){
   let play = null, key = '', x = 0.5, home = { x: 0.5, base: 0.8, h: 0.36 }, wave = 0, arm = { l: null, r: null };
@@ -90,7 +92,7 @@ export function livePreview(){
     /* (only the place changed: the same round goes on, there) */
     const rest = (q) => JSON.stringify({ ...q, where: '' });
     if (play && key && rest(JSON.parse(key)) === rest(p)){ key = k; play.spec.scene = p.where; return true; }
-    key = k; play = makePlay(build(p), { pose, sfx: SILENT, assets: NO_ORBS, ui: { say(){}, goal(){} }, colors: [assets.color('fav.sky')], max: 4 }).create(1);
+    key = k; play = makePlay(atOnce(build(p)), { pose, sfx: SILENT, assets: NO_ORBS, ui: { say(){}, goal(){} }, colors: [assets.color('fav.sky')], max: 4 }).create(1);
     for (let t = 0; t < WARM; t += 1 / 30) step(1 / 30, 1920, 1080);
     return true;
   }
