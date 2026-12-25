@@ -1115,6 +1115,24 @@ export function creek(c, W, H, rel, t, L){
   c.restore();
 }
 
+/* A meadow seen side on, the whole valley beyond it: where Zubu picks the crew up, and where the ship lies (ride.js, home.js). Its grass
+   starts at MEADOW down the screen; fall: how far it's dropped away below, 0..1 (taking off). */
+export const MEADOW = 0.6;
+export function worldMeadowSide(c, W, H, t, L, fall = 0){
+  const y = H * (MEADOW + fall), top = (x) => y - H * 0.03 * Math.sin(x / W * 3.4 - 0.2);
+  worldOverlook(c, W, H, H, t, L, 1, 0);
+  if (y > H * 1.05) return;
+  const g = c.createLinearGradient(0, y - H * 0.03, 0, y + H * 0.4);
+  L.ground.forEach((col, k) => g.addColorStop(k / 2, col));
+  c.fillStyle = g; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += W / 24) c.lineTo(x, top(x)); c.lineTo(W, H); c.closePath(); c.fill();
+  c.lineCap = 'round';
+  for (let k = 0; k < 130; k++){
+    const v = hash(k + 41), x = W * hash(k + 40), py = top(x) + (H - y) * v * v, l = H * (0.008 + 0.028 * v);
+    if (k % 6 === 0){ c.fillStyle = L.flowers[k % L.flowers.length]; c.beginPath(); c.arc(x, py, l * 0.3, 0, 6.2832); c.fill(); continue; }
+    c.strokeStyle = L.grass[k % 2]; c.lineWidth = Math.max(1, l * 0.12); c.beginPath(); for (const d of [-0.35, 0.35]){ c.moveTo(x, py); c.lineTo(x + d * l, py - l); } c.stroke();
+  }
+}
+
 /* ---------- the lookout ---------- */
 
 /* Up high, at the start: the whole of the planet laid out below. Far

@@ -5,6 +5,9 @@ import { READY, HERO, LAND as LEAP_LAND, ALL_BONUS } from '../src/games/last-kno
 import { PAL, RUN } from '../src/games/last-known-position/art.js';
 import { PATH_HALF } from '../src/games/last-known-position/world.js';
 import { COUNT, LATE, HOLD, RIDE, LAND, FALL } from '../src/games/last-known-position/zip.js';
+import { RELAX } from '../src/games/last-known-position/ride.js';
+import { COUNT as COUNTDOWN } from '../src/games/last-known-position/home.js';
+import { guideMove } from '../src/games/last-known-position/guide.js';
 import { pose } from '../src/tracking/pose.js';
 
 const W = 1920, H = 1080, DT = 1 / 30;
@@ -250,7 +253,6 @@ test('a rolling log hits whoever is where it crosses, and nobody else', () => {
 });
 
 test('the move guide shows the move to make, as it comes up', async () => {
-  const { guideMove } = await import('../src/games/last-known-position/guide.js');
   story.on = false; crew(2);
   const inst = game.create(2); quiet(inst);
   inst.scene = null;
@@ -266,50 +268,53 @@ test('the move guide shows the move to make, as it comes up', async () => {
   assert.equal(z.card(), 'reach', 'on the same move card as every other game');
 });
 
-/* The giant, after the depot: n of them, running (march 0..1). */
-function toRide(n = 3, march = 1){
+/* The ride on the giant, and home after it: n of them. */
+function at(step, n = 3){
   story.on = false; crew(n);
   const inst = game.create(n); quiet(inst);
-  inst.marchOf = () => march;
-  inst.things = []; inst.step_ = inst.level.plan.indexOf('ride') - 1; inst._next();
+  inst.things = []; inst.step_ = inst.level.plan.indexOf(step) - 1; inst._next();
   return inst;
 }
-const until = (inst, phase, max = 4000) => { let t = 0; for (let k = 0; k < max && inst.ride && inst.ride.phase !== phase; k++){ inst.step(DT, W, H); t += DT; } return t; };
+const until = (inst, part, phase, max = 60) => { let t = 0; while (t < max && inst[part] && inst[part].phase !== phase){ inst.step(DT, W, H); t += DT; } return t; };
 
-test('the giant: run to catch up with it - faster running, sooner - and if nobody runs, it waits for them', () => {
-  const fast = toRide(2, 1), slow = toRide(2, 0);
-  assert.equal(fast.phase, 'ride');
-  assert.equal(fast.ride.phase, 'chase');
-  assert.ok(fast.ride.gap > 0.3, 'up ahead');
-  const tf = until(fast, 'board'), ts = until(slow, 'board');
-  assert.equal(fast.ride.phase, 'board'); assert.equal(slow.ride.phase, 'board', 'nobody left behind');
-  assert.ok(tf < ts * 0.6, `running catches it sooner (${tf.toFixed(1)}s, ${ts.toFixed(1)}s)`);
-  fast.draw(fake(), W, H);
-});
-
-test('the giant: up they climb, and sit and relax on its back - no steering, the camera keeping them sitting', () => {
-  const inst = toRide(3);
-  until(inst, 'relax');
-  assert.equal(inst.ride.phase, 'relax');
+test('the ride: up her wing they climb, sit and relax on her back, crystals drifting into their hands - then home', () => {
+  const was = pose.keepSitters, inst = at('ride');
+  inst.draw(fake(), W, H);
+  until(inst, 'ride', 'relax');
   assert.equal(inst.ride.riders.length, 3, 'everyone on');
   assert.ok(pose.keepSitters, 'sitting down is fine');
-  for (let k = 0; k < 2 / DT; k++) inst.step(DT, W, H);
-  assert.ok(inst.here.every(i => inst.ride.sitting(i)), 'all sat on its back');
-  const lane = inst.ride.lane, c0 = inst.crystals;
-  inst.leanOf = () => -1;
+  assert.ok(inst.cutscene(), 'and a quiet minute is not "gone"');
+  const c0 = inst.crystals;
   for (let k = 0; k < 6 / DT; k++) inst.step(DT, W, H);
-  assert.equal(inst.ride.lane, lane, 'leaning does nothing');
   assert.ok(inst.crystals > c0, 'crystals drifting into their hands');
-  assert.ok(inst.speed > SPEED * 0.4, 'carried along');
+  inst.draw(fake(), W, H);
+  for (let k = 0; k < RELAX / DT && inst.ride; k++) inst.step(DT, W, H);
+  assert.equal(inst.phase, 'home');
+  assert.equal(pose.keepSitters, was, 'sitting down counts as stepping out again');
+});
+
+test('home: the ship is mended, everyone aboard, a jump and away - and it all goes by itself with nobody moving', () => {
+  const inst = at('home', 4), seen = [];
+  for (let k = 0; k < 90 / DT && !inst.over; k++){
+    if (inst.home.phase !== seen[seen.length - 1]){ seen.push(inst.home.phase); inst.draw(fake(), W, H); }
+    if (inst.home.phase === 'power') assert.equal(guideMove(inst), 'roll');
+    if (inst.home.phase === 'count') assert.equal(guideMove(inst), 'hop');
+    inst.step(DT, W, H);
+  }
+  assert.deepEqual(seen, ['land', 'power', 'board', 'count', 'fly', 'space']);
+  assert.ok(inst.over);
+  let t = 0; while (!inst.outro(DT, W, H) && t < 20) t += DT;
+  assert.ok(t > 3 && t < 6, 'the last picture stays up a moment');
   inst.draw(fake(), W, H);
 });
 
-test('the end of the ride: down they hop, it wanders off, and the level is over', () => {
-  const was = pose.keepSitters;
-  const inst = toRide(2);
-  for (let k = 0; k < 6000 && inst.phase === 'ride'; k++) inst.step(DT, W, H);
-  assert.ok(inst.over, 'level clear');
-  assert.equal(pose.keepSitters, was, 'sitting down counts as stepping out again');
-  assert.ok(inst.here.every(i => inst.crew[i].air === 0));
-  inst.draw(fake(), W, H);
+test('home: rolling arms powers the ship up sooner, and everyone jumping lifts off at once', () => {
+  const inst = at('home', 2), slow = at('home', 2);
+  until(inst, 'home', 'power'); until(slow, 'home', 'power');
+  inst.home.cranks.forEach(k => { k.step = () => 0; Object.defineProperty(k, 'rolling', { value: true }); });
+  const tq = until(inst, 'home', 'board'), ts = until(slow, 'home', 'board');
+  assert.ok(tq < ts * 0.7, `${tq.toFixed(1)}s, ${ts.toFixed(1)}s`);
+  until(inst, 'home', 'count');
+  inst.jumps.step = () => [0, 1];
+  assert.ok(until(inst, 'home', 'fly') < COUNTDOWN + 0.2);
 });

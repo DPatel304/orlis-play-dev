@@ -8,7 +8,8 @@ PICKING.levelUp = PICKING.weapon = true;
 import { MELEE } from '../src/games/last-known-position/weapons.js';
 import { LEVELS } from '../src/games/last-known-position/levels.js';
 import { PAL } from '../src/games/last-known-position/art.js';
-import { AUTO, POWER, SURGE, APPROACH, ARRIVE, STIR } from '../src/games/last-known-position/depot.js';
+import { ARRIVE, LIFT, AUTO, YAWN, GIANT } from '../src/games/last-known-position/depot.js';
+import { guideMove } from '../src/games/last-known-position/guide.js';
 import { TELL, CHARGE, CHARGE_W, REST, STAGGER, BURN, PHASES, SWEPT, OVERSHOOT, DASH } from '../src/games/last-known-position/scout.js';
 import { FRONT, SWING, SWING_HIT, FURY, FIGHT_MAX } from '../src/games/last-known-position/combat.js';
 import { pose } from '../src/tracking/pose.js';
@@ -35,7 +36,7 @@ function at(kind, n = 1){
   run(inst, 0.1);
   inst.things = [];
   inst.step_ = inst.level.plan.indexOf(kind) - 1; inst._next();
-  assert.equal(inst.phase, kind);
+  if (kind !== 'waking') assert.equal(inst.phase, kind);   /* (over in a moment, and on) */
   return inst;
 }
 
@@ -48,13 +49,12 @@ test('level 1 is the Verdant Crash Site, in its forest colours', () => {
   assert.ok(PAL.trees, 'trees along the way');
 });
 
-test('before the depot the fights are wild beasts; after it, robots', () => {
+test('before the robots wake the fights are wild beasts; after it, robots', () => {
   crew(1);
   const inst = game.create(1);
   inst.rooms.push('combat'); inst.step_ = inst.level.plan.indexOf('room') - 1; inst._next();
   assert.ok(inst.fight.bots.every(b => b.kind === 'beast'));
-  const later = at('depot');
-  for (let k = 0; k < (ARRIVE + AUTO + 4 + STIR + SURGE + 20) / DT && later.phase === 'depot'; k++) later.step(DT, W, H);
+  const later = at('waking');
   assert.equal(later.awake, true);
   later.rooms.push('combat'); later.step_ = later.level.plan.lastIndexOf('room') - 1; later._next();
   assert.ok(later.fight.bots.every(b => b.kind === 'rustbot'));
@@ -79,36 +79,34 @@ test('the depot comes up out of the haze ahead, and the crew run on up to it bef
   assert.ok(inst.speed < 0.05, 'stopped at it');
 });
 
-test('the depot: the run stops at the Star Core, and it powers up by itself after a while', () => {
-  const inst = at('depot');
-  arrive(inst);
-  run(inst, 1);
-  assert.ok(inst.speed < 0.05, 'stopped');
-  assert.equal(inst.awake, false);
-  /* a quiet moment there first; then it powers up by itself; then something stirs, far off */
-  assert.equal(inst.depot.state, 'arrive');
-  for (let k = 0; k < (ARRIVE + AUTO + 4 + STIR) / DT && inst.depot.state !== 'surge'; k++) inst.step(DT, W, H);
-  assert.equal(inst.depot.state, 'surge');
-  run(inst, SURGE + 0.1);
-  assert.equal(inst.awake, true, 'the planet is waking');
-  assert.equal(inst.phase, 'ride', 'and on, after the giant');
-});
-
-test('the depot powers up quicker with everyone rolling their arms', () => {
-  const inst = at('depot');
-  arrive(inst);
-  for (let k = 0; k < (ARRIVE + 1) / DT && inst.depot.state !== 'power'; k++) inst.step(DT, W, H);
-  pose.mouse.active = false;
-  const p = pose.players[0];
+/* At the depot, everyone's hands up (or not), till it's in this state: how long it took. */
+function depotTo(inst, state, up){
   let t = 0;
-  while (inst.depot && inst.depot.state === 'power' && t < 10){
-    const a = t * 2 * Math.PI * 1.2;
-    p.hands.left = { x: 0.5 - Math.cos(a) * 0.05, y: 0.5 - Math.sin(a) * 0.05 }; p.hands.right = { x: 0.5 + Math.cos(a) * 0.05, y: 0.5 + Math.sin(a) * 0.05 };
+  while (inst.depot && inst.depot.state !== state && t < 40){
+    for (const p of pose.players) if (p.present) p.hands.right = { x: 0.5, y: up ? 0.1 : 0.6, vx: 0, vy: 0, speed: 0 };
     inst.step(DT, W, H); t += DT;
   }
-  pose.mouse.active = true;
-  assert.ok(t < AUTO, `${t.toFixed(1)}s`);
-  assert.ok(t > POWER * 0.8);
+  return t;
+}
+
+test('the depot: the crew lift the Star Core together, hands up - and with nobody trying, up it goes by itself', () => {
+  const inst = at('depot', 2), idle = at('depot', 2);
+  for (const i of [inst, idle]){ arrive(i); run(i, 1); assert.ok(i.speed < 0.05, 'stopped'); depotTo(i, 'lift', false); }
+  assert.equal(guideMove(inst), 'handsup');
+  const quick = depotTo(inst, 'yawn', true), slow = depotTo(idle, 'yawn', false);
+  assert.ok(Math.abs(quick - LIFT) < 0.5, `${quick.toFixed(1)}s together`);
+  assert.ok(slow > AUTO && slow < AUTO + 4, `${slow.toFixed(1)}s by itself`);
+  assert.ok(inst.here.every(i => inst.depot.holding(i)), 'arms up, holding it');
+});
+
+test('the depot: one robot stirs and sleeps on, the giant comes to see - and nobody has woken', () => {
+  const inst = at('depot');
+  arrive(inst); depotTo(inst, 'yawn', true);
+  const t = depotTo(inst, 'giant', false);
+  assert.ok(Math.abs(t - YAWN) < 0.2);
+  run(inst, GIANT + 0.2);
+  assert.equal(inst.awake, false, 'the robots stay asleep');
+  assert.equal(inst.phase, 'ride', 'and on, up on her back');
 });
 
 /* ---------- the Scout ---------- */
@@ -221,9 +219,8 @@ test('the Scout draws', () => {
   inst.draw(new Proxy({}, { get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}, set: () => true }), W, H);
 });
 
-test('at the depot, once the robots wake, everyone picks a melee weapon - theirs for good', () => {
-  const inst = at('depot', 2);
-  for (let k = 0; k < (ARRIVE + AUTO + 4 + STIR + SURGE + 20) / DT && inst.phase === 'depot'; k++) inst.step(DT, W, H);
+test('once the robots wake, everyone picks a melee weapon - theirs for good', () => {
+  const inst = at('waking', 2);
   const pick = inst.levelup;
   assert.ok(pick && pick.weapon, 'a weapon to pick');
   assert.equal(pick.cards[0].length, 2);

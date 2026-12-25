@@ -1,119 +1,87 @@
-/* The moment the story turns: the old depot, where the crew find the
-   ship's Star Core - and powering it up wakes every robot on the
-   planet.
+/* Last Known Position - the Star Core: the ship's power, by an old robot depot.
 
-   The depot comes up out of the haze ahead - the crew run on up to it
-   (APPROACH) and stop: a shed at the end of the path and, on the floor in
-   front of it, the Star Core, glowing. "STAR CORE FOUND."
-   Nova asks everyone to roll their arms to power it up: the ring round it
-   fills as they do - all of them for POWER seconds - or, whoever's
-   rolling, by itself after AUTO. Then the SURGE: a shockwave rolling out
-   across everything, the ground shaking, "THE PLANET IS WAKING" - and the
-   robots speak with one voice (a scene: the level's `waking` lines). From
-   here on the fights are robots. */
-import { pose, sfx, CrankWatch } from '../../../kit/index.js';
-import { P, drawDepot, PACE } from './art.js';
-import { callout } from './ui.js';
+   approach  the depot comes up out of the haze, the crew run on up to it
+   arrive    they stop: a shed full of robots, fast asleep, and in front of it the Star Core, glowing
+   lift      everyone puts both hands up and up it goes, over their heads (by itself after AUTO: nobody can get stuck)
+   yawn      one robot opens an eye, yawns, and goes back to sleep
+   giant     the ground trembles: the light has woken Zubu, who looks over the shed to see what it is */
+import { assets, sfx } from '../../../kit/index.js';
+import { P, RUN, drawDepot, drawZzz, PACE } from './art.js';
+import { worldSleeper } from './places.js';
+import { zubuAwake } from './zubu.js';
+import { handsUp, smooth } from './zip.js';
 
-/* Powering up: everyone rolling their arms this long fills it; it fills
-   by itself AUTO seconds in. Then the surge, SURGE seconds. */
-export const POWER = 5, AUTO = 10, SURGE = 3;
-/* A quiet moment on arriving, before anything's asked (ARRIVE); and once
-   it's powered up, STIR seconds of something stirring - far off, lights
-   blinking on one by one across the land, a rumble building - before the
-   surge. */
-export const ARRIVE = 3, STIR = 3.6;
-/* Where the piece sits on the floor ahead. */
-export const PIECE = 0.22;
-/* Where the shed stands once they're there; and how much further off it
-   first shows, far up the path in the haze, as they run on up to it. */
-export const SHED = 0.75, APPROACH = 1.5 * PACE;
-/* (fading in out of the haze, its first FADE of the way) */
+/* Seconds: looking at it first; lifting it, with everyone's hands up; how long before it lifts by itself; the robot; the giant. */
+export const ARRIVE = 2.5, LIFT = 3, AUTO = 9, YAWN = 5, GIANT = 6;
+/* Where the Core sits on the ground ahead; where the shed stands once they're there, and how much further off it first shows (fading in out
+   of the haze, its first FADE of the way). */
+export const PIECE = 0.22, SHED = 0.75, APPROACH = 1.5 * PACE;
 const FADE = 0.25;
+/* The shed's size (small enough that she can look over it). */
+const SIZE = 0.6;
+/* How high it's lifted: over their heads (screen heights). */
+const OVER = 0.28;
 
 export class Depot {
-  constructor(game){
-    this.g = game; this.t = 0; this.state = 'approach'; this.st = 0; this.charge = 0; this.done = false;
-    this.cranks = pose.players.map(() => new CrankWatch());
-    this.banner = '';
+  constructor(game, talk = false){
+    this.g = game; this.talk = talk; this.t = 0; this.state = 'approach'; this.st = 0; this.charge = 0; this.done = false;
     /* where the shed is along the way: up ahead, still to run to */
     this.d = game.z + SHED + APPROACH;
   }
   /* How far off the shed is, as things go (SHED once they're there). */
   get rel(){ return this.d - this.g.z; }
   /* How fast to run, coming up to it: full speed, slowing to a stop. */
-  speed(full){
-    if (this.state !== 'approach') return 0;
-    return full * Math.max(0.12, Math.min(1, (this.rel - SHED) / 0.25));
-  }
+  speed(full){ return this.state !== 'approach' ? 0 : full * Math.max(0.12, Math.min(1, (this.rel - SHED) / 0.25)); }
+  /* Are their arms up, holding it? */
+  holding(i){ return this.state === 'lift' ? handsUp(i) : this.charge >= 1; }
 
-  step(dt, W, H){
-    const g = this.g;
+  _to(state, line){
+    this.state = state; this.st = 0;
+    if (line && this.talk) this.g.captain.say(this.g.level.lines[line][0][1]);
+  }
+  step(dt){
+    const g = this.g, was = this.st;
     this.t += dt; this.st += dt;
+    const at = (s) => was < s && this.st >= s;
     if (this.state === 'approach'){
-      if (this.rel <= SHED + 0.002){ this.state = 'arrive'; this.st = 0; }
+      if (this.rel <= SHED + 0.002){ this._to('arrive'); sfx.learnt(); }
     } else if (this.state === 'arrive'){
-      if (!this.found && this.st > 1.2){ this.found = true; this.banner = 'STAR CORE FOUND'; sfx.learnt(); }
-      if (this.st >= ARRIVE){ this.state = 'power'; this.st = 0; }
-    } else if (this.state === 'power'){
-      const here = g.here, rolling = here.filter(i => { this.cranks[i].step(pose.players[i], dt); return this.cranks[i].rolling; }).length;
-      this.charge = Math.min(1, this.charge + dt / POWER * (here.length ? rolling / here.length : 0));
-      if (this.st >= AUTO) this.charge = Math.min(1, this.charge + dt * 0.5);
-      /* (a rising note at each tenth of the way: building) */
-      const notch = Math.floor(this.charge * 10);
-      if (notch > (this.notch || 0)){ this.notch = notch; sfx.bloom?.(notch); }
-      if (this.charge >= 1){ this.state = 'stir'; this.st = 0; this.banner = ''; sfx.crashRumble?.(); }
-    } else if (this.state === 'stir'){
-      /* far off, lights blinking on, one after another; the rumble building */
-      const lit = Math.floor(this.st / STIR * 12);
-      if (lit > (this.lit || 0)){ this.lit = lit; sfx.beep?.(); }
-      g.shake = Math.max(g.shake, 0.15 * this.st / STIR);
-      if (this.st >= STIR){ this.state = 'surge'; this.st = 0; this.banner = '⚠ THE PLANET IS WAKING'; g.shake = 1; sfx.boom(); sfx.siren(true); }
-    } else if (this.state === 'surge'){
-      g.shake = Math.max(g.shake, 0.5 * (1 - this.st / SURGE));
-      if (this.st >= SURGE){ this.done = true; g.awake = true; }
+      if (this.st >= ARRIVE) this._to('lift', 'depot');
+    } else if (this.state === 'lift'){
+      const up = g.here.filter(handsUp).length, notch = Math.floor(this.charge * 10);
+      this.charge = Math.min(1, this.charge + dt * (this.st > AUTO ? 0.5 : up / Math.max(1, g.here.length) / LIFT));
+      if (Math.floor(this.charge * 10) > notch) sfx.bloom?.(notch);
+      if (this.charge >= 1){ this._to('yawn'); sfx.gold(); }
+    } else if (this.state === 'yawn'){
+      if (at(1)) sfx.beep?.();
+      if (at(2.4)) sfx.yawn?.();
+      if (this.st >= YAWN) this._to('giant', 'giant');
+    } else if (this.state === 'giant'){
+      if (at(0.1) || at(1) || at(1.9)){ g.shake = 0.6; sfx.thud(); }
+      if (this.st >= GIANT && !(this.talk && g.captain.busy)) this.done = true;
     }
   }
 
-  /* The shed and the piece (among the game's things, at their depths). */
+  /* The giant, the shed, its sleepy robot and the Core (among the game's things, at their depths). */
   items(list){
-    const off = Math.max(0, this.rel - SHED), a = Math.min(1, (APPROACH - off) / (APPROACH * FADE));
-    const fade = (f) => (c, W, H, t) => { c.save(); c.globalAlpha = Math.max(0, a); f(c, W, H, t); c.restore(); };
-    list.push({ kind: 'boss', rel: SHED + off, draw: fade((c, W, H, t) => drawDepot(c, W, H, SHED + off, t, 'shed')) });
-    if (this.state === 'power' || this.state === 'approach' || this.state === 'arrive' || this.state === 'stir') list.push({ kind: 'boss', rel: PIECE + off, draw: fade((c, W, H, t) => drawDepot(c, W, H, PIECE + off, t, 'piece', this.charge)) });
-  }
-
-  /* Over everything: the banner, and the surge rolling out. */
-  draw(c, W, H){
-    /* powering up: a column of light climbing out of the core */
-    if (this.state === 'power' || this.state === 'stir'){
-      const p = P(0, PIECE, W, H), hgt = H * (0.1 + 0.9 * this.charge), w = H * (0.02 + 0.05 * this.charge) * (this.state === 'stir' ? 1 - 0.6 * this.st / STIR : 1);
-      const g = c.createLinearGradient(0, p.y - hgt, 0, p.y); g.addColorStop(0, 'rgba(160,248,255,0)'); g.addColorStop(1, `rgba(200,255,255,${0.35 + 0.4 * this.charge})`);
-      c.save(); c.fillStyle = g; c.fillRect(p.x - w, p.y - hgt, w * 2, hgt); c.restore();
-    }
-    /* stirring: the light dimming; far off on the land's edge, red lights blinking on one by one */
-    if (this.state === 'stir' || this.state === 'surge'){
-      const k = this.state === 'stir' ? this.st / STIR : 1;
-      c.save(); c.fillStyle = `rgba(20,10,40,${0.3 * k})`; c.fillRect(0, 0, W, H);
-      const n = this.state === 'stir' ? Math.floor(this.st / STIR * 12) : 12, y = P(0, 1, W, H).y;
-      for (let j = 0; j < n; j++){
-        const x = W * (0.06 + 0.88 * ((j * 7) % 12) / 11), r = H * 0.006, on = Math.sin(this.t * 6 + j) > -0.6;
-        if (!on) continue;
-        c.fillStyle = 'rgba(255,60,60,.35)'; c.beginPath(); c.arc(x, y - H * 0.01, r * 3, 0, 6.2832); c.fill();
-        c.fillStyle = '#e18784'; c.beginPath(); c.arc(x, y - H * 0.01, r, 0, 6.2832); c.fill();
-      }
+    const off = Math.max(0, this.rel - SHED), a = Math.max(0, Math.min(1, (APPROACH - off) / (APPROACH * FADE)));
+    const put = (rel, f) => list.push({ kind: 'boss', rel, draw: (c, W, H, t) => { c.save(); c.globalAlpha = a; f(c, W, H, t); c.restore(); } });
+    if (this.state === 'giant') put(SHED + 0.02, (c, W, H, t) => {
+      const p = P(0, SHED, W, H), up = smooth(this.st / 2.2), w = W * 0.66;
+      c.beginPath(); c.rect(0, 0, W, p.y); c.clip();
+      zubuAwake(c, 'front', W / 2, p.y + H * (0.32 - 0.48 * up + 0.006 * Math.sin(t * 2)), w, t);
+    });
+    put(SHED + off, (c, W, H, t) => {
+      const p = P(0, SHED + off, W, H), s = H * 0.17 * p.k / P(0, SHED, W, H).k, peek = this.state === 'yawn' && this.st > 1 && this.st < 3.6;
+      const yawn = peek ? Math.sin(smooth((this.st - 1.8) / 1.6) * Math.PI) : 0;
+      c.translate(p.x, p.y); c.scale(SIZE, SIZE);
+      c.save(); c.translate(-p.x, -p.y); drawDepot(c, W, H, SHED + off, t, 'shed'); c.restore();
+      c.save(); c.scale(1 - 0.06 * yawn, 1 + 0.16 * yawn);
+      worldSleeper(c, 0, 0, s, peek ? 'peek' : 'green', false, t, assets.color('meadow.fresh'));
       c.restore();
-    }
-    if (!this.banner) return;
-    if (this.state === 'surge'){
-      const p = P(0, PIECE, W, H), r = (this.st / SURGE) * W * 1.2;
-      c.save();
-      c.globalAlpha = Math.max(0, 1 - this.st / SURGE);
-      c.strokeStyle = '#a2dfe3'; c.lineWidth = H * 0.03; c.shadowColor = '#a2dfe3'; c.shadowBlur = 30;
-      c.beginPath(); c.ellipse(p.x, p.y, r, r * 0.35, 0, 0, 6.2832); c.stroke();
-      c.fillStyle = `rgba(127,243,255,${0.3 * Math.max(0, 1 - this.st)})`; c.fillRect(0, 0, W, H);
-      c.restore();
-    }
-    callout(c, W, H, this.banner, this.state === 'surge' ? '#e18784' : '#7fb8c9', 1, H * 0.22);
+      if (!peek && !off) drawZzz(c, s * 0.7, -s * 1.3, s * 0.5, t);
+    });
+    const k = smooth(this.charge);
+    put(PIECE + off + (RUN - PIECE) * k + 0.001, (c, W, H, t) => { c.translate(0, -H * (OVER * k + 0.008 * k * Math.sin(t * 3))); drawDepot(c, W, H, PIECE + off + (RUN - PIECE) * k, t, 'piece', this.charge); });
   }
 }
