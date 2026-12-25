@@ -4,13 +4,13 @@
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, litMaterial, LOOK } from '../../../kit/3d.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK } from '../../../kit/3d.js';
 import { elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
 const GOLD = { colour: 'yellow' }, GOLD_KEY = JSON.stringify(GOLD);
-/* gold, not the yellow player: the yellow Cubo's colours deepened to gold, glossy, lit a little from within */
-const goldLit = () => { const m = litMaterial(LOOK); m.color.set(strong('dino.goldDeep')).lerp(new THREE.Color(1, 1, 1), 0.5); m.roughness = 0.28; m.emissive.set(strong('ui.gold')).multiplyScalar(0.2); return m; };
+/* shiny silver, never a player's colour (the owner, 2026-12-25: gold "looks similar to yellow ... another color that won't ever clash with an existing cubo") */
+const prizeMat = () => { const m = new THREE.MeshPhysicalMaterial({ color: strong('space.dust'), metalness: 0.8, roughness: 0.2, clearcoat: 1 }); m.emissive.set(strong('earth.snow')).multiplyScalar(0.25); return m; };
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
 const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
 
@@ -64,7 +64,7 @@ export class View3D extends Board3D {
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
     spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
     /* the glow round the Golden Cubo's space, just under its top (moved to it in frame()) */
-    this.glow = add(new THREE.Mesh(new THREE.CircleGeometry(1.08, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: strong('ui.gold'), transparent: true, opacity: 0.75, depthWrite: false })));
+    this.glow = add(new THREE.Mesh(new THREE.CircleGeometry(1.08, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: strong('earth.snow'), transparent: true, opacity: 0.7, depthWrite: false })));
     /* the stump steps up the bank */
     { const bark = lam('earth.bark'), top = lam('earth.sand'), g = new THREE.CylinderGeometry(0.3, 0.36, 0.5, 14), g2 = new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14);
       for (const [X, Z] of STUMPS){ const m = new THREE.Mesh(g, bark), t = new THREE.Mesh(g2, top), y = elev(X, Z); m.position.set(X, y + 0.25, Z); t.position.set(X, y + 0.51, Z); m.castShadow = true; add(m); add(t); } }
@@ -116,13 +116,14 @@ export class View3D extends Board3D {
     this.fly = fly; return true;
   }
 
-  dispose(){ super.dispose(); this.goldLit?.dispose(); }
+  dispose(){ super.dispose(); this.prize?.dispose(); }
   frame(scene, t){
     const g = this.board.spaces[scene.glow]; this.glow.visible = !!g;
     if (g){ this.glow.position.set(g.X, elev(g.X, g.Z) + 0.06, g.Z); this.glow.scale.setScalar(1 + 0.06 * Math.sin(t * 3)); }
-    /* the Golden Cubos: the kit's Cubo in gold, lit a little from within (the 2D one's glow); made here, so the kit poses them with the Cubos */
+    /* the prize Cubos: the kit's Cubo in shiny silver; made here, so the kit poses them with the Cubos */
     for (const kd of scene.kids || []) if (kd.gold){ kd.scale = 1.2 * kd.small; kd.look = GOLD;
-      if (!this.kids.has(kd.seat)){ const R = buildCharacter(LOOK, GOLD, { lit: this.goldLit ||= goldLit() }); faceTo(R, 'front'); R.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.A.scene.add(R.root); this.kids.set(kd.seat, { R, key: GOLD_KEY }); } }
+      if (!this.kids.has(kd.seat)){ const R = buildCharacter(LOOK, GOLD); faceTo(R, 'front'); this.A.scene.add(R.root); this.kids.set(kd.seat, { R, key: GOLD_KEY });
+        R.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; if (o !== R.m.face && o !== R.m.faceWow) o.material = this.prize ||= prizeMat(); }); } }   /* (the face keeps its own ink) */
       /* the birds and butterflies fly about (board.js flyAt) */
       for (const b of this.fly || []){ const p = flyAt(b.f, t); b.m.position.set(p.X, elev(p.X, p.Z) + p.alt + b.f.h / 2, p.Z); b.m.scale.x = (p.flip ? -1 : 1) * (b.f.id === 'butterfly' ? p.flap : 1);
         const map = b.maps[p.id]; if (map && b.m.material.map !== map){ b.m.material.map = map; b.m.material.needsUpdate = true; } }

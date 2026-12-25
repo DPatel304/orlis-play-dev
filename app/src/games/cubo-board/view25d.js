@@ -7,7 +7,7 @@ import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from 
 /* a Golden Cubo in 2D (the owner, 2026-12-25: gold for everyone, just a sparkle): the yellow Cubo turned to shiny gold, a ramp of golds by how light each part is and a
    bright streak across it (the lines and face stay ink), with a soft white glow round it, so it never reads as the yellow player (game.js adds the twinkles).
    Made once for each pose at GOLD_H pixels and kept */
-const GOLD = {}, GOLD_H = 220, GOLD_RAMP = [['dino.goldDeep', 'shade'], ['dino.goldDeep'], ['ui.gold'], ['sky.sun']];
+const GOLD = {}, GOLD_H = 220, GOLD_RAMP = [['space.shade'], ['space.rock'], ['space.dust'], ['earth.snow']];   /* silver (the owner, 2026-12-25: gold looked like the yellow player) */
 function goldPic(pose){
   if (GOLD[pose] !== undefined) return GOLD[pose];
   const o = GOLD[pose] = newCanvas(Math.ceil(GOLD_H * 1.6), Math.ceil(GOLD_H * 1.5)); if (!o) return null;
@@ -117,7 +117,7 @@ export class View25D {
     list.sort((a, b) => a.z - b.z);
     for (const it of list){
       if (it.glow){ const g = it.glow, [x, y] = this.P(g.X, g.Z, elev(g.X, g.Z)), r = TILE * s * (1.25 + 0.06 * Math.sin(scene.t * 3));   /* the Golden Cubo's space glows */
-        const k = c.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, alpha('sky.sun', 0.9)); k.addColorStop(0.6, alpha('ui.gold', 0.45)); k.addColorStop(1, alpha('ui.gold', 0));
+        const k = c.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, alpha('earth.snow', 0.9)); k.addColorStop(0.6, alpha('sky.bright', 0.5)); k.addColorStop(1, alpha('sky.bright', 0));
         c.save(); c.fillStyle = k; c.beginPath(); c.ellipse(x, y, r, r * K, 0, 0, 7); c.fill(); c.restore(); continue; }
       if (it.f){ const f0 = it.f, fl = f0.kind === 'fly' ? flyAt(f0, scene.t) : null, f = fl ? { ...f0, X: fl.X, Z: fl.Z, flip: fl.flip, id: fl.id } : f0, alt = fl ? fl.alt : 0;
         const [gx, gy] = this.P(f.X, f.Z, elev(f.X, f.Z)), [x, y] = this.P(f.X, f.Z, elev(f.X, f.Z) + alt);
