@@ -41,7 +41,7 @@ test('versions compare as numbers', () => {
   assert.ok(newer('0.1.12', '0.1.9')); assert.ok(!newer('0.1.9', '0.1.9')); assert.ok(newer('0.2.0', '0.1.99'));
 });
 
-function setup({ version = '0.1.20', bytes = Buffer.from('NEW EXE'), signWith, idle = () => true, supervised = false } = {}){
+function setup({ version = '0.1.20', bytes = Buffer.from('NEW EXE'), signWith, idle = () => true, supervised = false, status } = {}){
   const dir = mkdtempSync(join(tmpdir(), 'orlis-update-'));
   const exe = join(dir, 'Orlis Server.exe'), dataDir = join(dir, 'Orlis Server data');
   writeFileSync(exe, 'OLD EXE');
@@ -59,7 +59,7 @@ function setup({ version = '0.1.20', bytes = Buffer.from('NEW EXE'), signWith, i
     spawn: (cmd, args) => { seen.spawned = [cmd, args]; return { unref(){} }; },
     exit: (c) => { seen.exited = c; },
     log: (m) => seen.logs.push(m),
-    idle
+    idle, ...(status ? { status } : {})
   });
   return { u, dir, exe, dataDir, seen };
 }
@@ -105,6 +105,14 @@ test('it waits for a quiet moment before swapping', async () => {
   assert.ok(asked > 3, 'it kept checking until nobody was using it');
   assert.equal(readFileSync(exe, 'utf8'), 'NEW EXE');
   assert.equal(seen.closed, 1);
+});
+
+test('with automatic updates off, it says one is ready and downloads nothing until Update now (0262)', async () => {
+  const status = { update: {}, autoUpdate: false }, { u, exe, seen } = setup({ status, idle: () => false });
+  await u.run();
+  assert.equal(status.update.state, 'held'); assert.equal(status.update.version, '0.1.20'); assert.equal(readFileSync(exe, 'utf8'), 'OLD EXE');
+  await u.run(true);
+  assert.equal(readFileSync(exe, 'utf8'), 'NEW EXE'); assert.equal(seen.closed, 1);
 });
 
 test('offline: it says so, and changes nothing', async () => {

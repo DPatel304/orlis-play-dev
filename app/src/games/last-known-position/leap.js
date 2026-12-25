@@ -11,8 +11,8 @@
 
    lkp-game.js holds the corridor for it (speed), skips them over the gorge
    when the shot's done, and draws the shot (view) in place of the run. */
-import { PLAYER_COLORS, sfx, crew } from '../../../kit/index.js';
-import { glow, mix, rgba } from './world.js';
+import { PLAYER_COLORS, sfx, crew, drawPic } from '../../../kit/index.js';
+import { drawWorld, gorgeWall } from './world.js';
 import { drawCrew } from './cast.js';
 import { callout, card, INK } from './ui.js';
 
@@ -98,20 +98,11 @@ export class TeamJump {
      each of them their own Cubo. */
   view(c, W, H, Lw){
     const g = this.g, t = this.t, u = Math.min(1, t / HERO);
-    /* the sky, and the far side of the gorge behind them, falling away */
-    const sky = c.createLinearGradient(0, 0, 0, H);
-    Lw.sky.forEach((col, k) => sky.addColorStop(k / (Lw.sky.length - 1), col));
-    c.fillStyle = sky; c.fillRect(0, 0, W, H);
-    for (const [y0, col, amp, seed] of [[0.6, mix(Lw.hillLit, Lw.haze, 0.4), 0.06, 1], [0.7, mix(Lw.tree[1], Lw.haze, 0.35), 0.05, 2]]){
-      c.fillStyle = col; c.beginPath(); c.moveTo(0, H);
-      for (let x = 0; x <= W; x += W / 24) c.lineTo(x, H * (y0 + amp * Math.sin(x / W * 9 + seed) + (u * 0.05)));
-      c.lineTo(W, H); c.closePath(); c.fill();
-    }
-    /* the gorge: dark, mist rising */
-    const gg = c.createLinearGradient(0, H * 0.72, 0, H);
-    gg.addColorStop(0, rgba(Lw.hillDark, 0.9)); gg.addColorStop(1, '#100c22');
-    c.fillStyle = gg; c.fillRect(0, H * (0.78 + u * 0.05), W, H);
-    for (let k = 0; k < 8; k++) glow(c, W * (k + 0.5) / 8 + Math.sin(t * 0.4 + k) * W * 0.02, H * (0.86 + 0.05 * Math.sin(k * 2)), H * 0.22, '#ffffff', 0.3);
+    /* the side they jumped from, behind them, its trees on the edge, and the gorge under them, all falling back */
+    const top = H * (0.5 + 0.06 * u), s = 1.15 - 0.15 * u;
+    drawWorld(c, W, H, g.z, this.g.t, 0, Lw, true);
+    for (const [x, h] of [[-0.46, 0.42], [-0.3, 0.3], [0.24, 0.34], [0.42, 0.46]]) drawPic(c, 'mushroom-tree', W * (0.5 + x * s), top - H * h * s / 2 + H * 0.01, H * h * s);
+    gorgeWall(c, W, top, H, (n) => W * (0.5 + n / 14 * s), Lw, t);
     /* slow-motion streaks, rushing past */
     c.save(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineCap = 'round';
     for (let k = 0; k < 26; k++){

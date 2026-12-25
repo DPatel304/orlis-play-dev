@@ -64,8 +64,13 @@ there, and leaves a `played-YYYY-MM-DD` tag beside it.
 mess, puts main's files back to `stable`: `git checkout stable -- . && git commit`). It goes through the Checks like any
 other change.
 
-## Later, before launch
-A separate release branch, so the TV only gets builds the owner promotes (item 4 of the plan; not set up yet).
+## Releasing to other families (0262)
+The owner's TV runs Orlis Play Beta (every merge). Families run **Orlis Play**, which changes only when a build is released:
+1. The owner plays a build and says it is good: **Mark stable** with its number.
+2. GitHub > Actions > **Orlis Play for Windows** > Run workflow > "Use workflow from": **Tags: stable**, channel **release** > Run.
+3. Installed copies update on their next start, and the invite email's link (`releases/latest`) gives the new one.
+Only the owner's word starts a release. If a family needs a fix main cannot give yet, branch `release` from `stable`, fix it there, and run step 2 from that branch.
+The server is one for everyone: with families on it, **Settings > Automatic updates** is off and the owner presses Update now.
 
 ## The GitHub settings behind this
 Settings > General: "Allow auto-merge" and "Automatically delete head branches" on.

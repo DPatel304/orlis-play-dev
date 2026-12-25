@@ -698,7 +698,7 @@ const SCRIPT = String.raw`
 
   /* ---------- settings ---------- */
   var KINDS = { daily: 'Daily', update: 'Before an update', manual: 'Made by you', 'before-restore': 'Before a restore' };
-  var UPDATE = { 'up to date': 'up to date', ready: 'a newer version is ready - it switches at a quiet moment', offline: 'couldn’t check just now', waiting: 'checking soon', off: 'this copy doesn’t update itself (the Windows app does)' };
+  var UPDATE = { 'up to date': 'up to date', ready: 'a newer version is ready - it switches at a quiet moment', held: 'a newer version is ready - press Update now', offline: 'couldn’t check just now', waiting: 'checking soon', off: 'this copy doesn’t update itself (the Windows app does)' };
   function set(k, v, right, extra){ return T('<div class="set"><span class="k">{!k}</span><span>{!v}</span><span class="r">{!r}</span>{!x}</div>', { k: k, v: v, r: right || '', x: extra || '' }); }
   var code = function(s){ return '<code>' + esc(s) + '</code>'; };
   function drawSets(s, srv, o){
@@ -716,6 +716,8 @@ const SCRIPT = String.raw`
       '<div class="card"><h2>Server</h2>' +
         '<div class="set" id="namerow"><span class="k">Name</span><span>' + code(s.name) + '</span><span class="r"><button class="btn ghost" data-act="rename">Rename</button></span></div>' +
         set('Version', code(s.version + ' · up ' + up(s.uptimeSecs)) + '<br><small class="sub">Updates: ' + esc(UPDATE[(srv.update || {}).state] || (srv.update || {}).state || '') + '</small>') +
+        set('Automatic updates', srv.autoUpdate ? 'New versions of this server go on by themselves.' : 'Off: a new version waits until you press Update now.',
+          ((srv.update || {}).state === 'held' ? '<button class="btn" data-act="update-now" data-sure="Update? It’s away for a few seconds">Update now</button>' : '') + '<button class="btn ghost" data-act="updates" data-on="' + (srv.autoUpdate ? '' : 1) + '">' + (srv.autoUpdate ? 'Turn off' : 'Turn on') + '</button>') +
         set('Games feed', code(feed.at ? feed.games + ' games · last looked ' + stamp(feed.at) : 'not looked yet') + (feed.error || feed.state === 'not signed' ? '<br><small class="sub">Problem: ' + esc(feed.error || feed.state) + '</small>' : '')) +
         set(hint('Home network', 'LAN: the addresses other devices at home use to reach this server.'), s.lan.length ? s.lan.map(code).join(' ') : '<span class="sub">no home network found</span>') +
         set(hint('Public link', TIP.link), net.door === null ? '<span class="sub">Off: this server can only be reached at home.</span>' : code((net.publicUrl || 'no public address set') + ' → :' + net.door), net.door === null ? '<span class="tag off">off</span>' : '<span class="tag act">on</span>') +
@@ -813,6 +815,8 @@ const SCRIPT = String.raw`
     },
     'mail-test': function(b){ b.textContent = 'Sending…'; return api('POST', '/api/mail/test').then(function(r){ b.textContent = 'Send a test'; toast('Sent a test to ' + r.to + '.'); loadSets(); loadHome(); }, function(e){ b.textContent = 'Send a test'; throw e; }); },
     'mail-off': function(){ return api('POST', '/api/mail', { user: '', pass: '' }).then(function(){ toast('Email is off.'); loadSets(); loadHome(); }); },
+    updates: function(b){ return api('POST', '/api/server/updates', { auto: !!b.dataset.on }).then(function(r){ toast(r.auto ? 'Updates go on by themselves.' : 'Updates wait for you now.'); loadSets(); }); },
+    'update-now': function(){ return api('POST', '/api/server/updates', { now: true }).then(function(){ toast('Updating. It is back in a moment.'); }); },
     'backup-now': function(b){ b.textContent = 'Backing up…'; return api('POST', '/api/backups').then(function(){ toast('Backed up.'); loadSets(); loadHome(); }, function(e){ b.textContent = 'Back up now'; throw e; }); },
     restore: function(b){
       return api('POST', '/api/backups/' + enc(b.dataset.id) + '/restore').then(function(r){

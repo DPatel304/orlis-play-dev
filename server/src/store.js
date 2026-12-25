@@ -125,13 +125,13 @@ export async function store(files, starters = [], prov){
   return {
     dir: files.where(DIR), games, add, bump, offer, drop, fromFeedNow, adopted,
     pulled: (id) => pulled.get(id) || null,
-    /* reach: { of(gameId) -> 'everyone' | 'family', canSee(account, gameId) }
+    /* reach: { of(gameId) -> 'everyone' | 'family', canSee(account, game) }
        - a family's own games are for that family until the owner shares them */
     routes: (who, owner, log = { add(){} }, reach = { of: () => 'everyone', canSee: () => true, mine: () => false }, week = null, made = () => []) => [
       ['GET', '/api/store', async ({ headers, ip }) => {
         const a = headers['x-orlis-manage'] !== undefined ? owner(headers, ip) : who(headers);
         const all = a.role === 'owner';
-        const seen = (await games()).filter(g => all || reach.canSee(a, g.id));
+        const seen = (await games()).filter(g => all || reach.canSee(a, g));
         /* (this week's featured, for the Play page: the owner's pins, then turns) */
         const pins = week ? week.pins() : [];
         const list = seen.map(g => ({ ...pub(g), reach: reach.of(g.id), mine: reach.mine(a, g.id), pinned: pins.includes(g.id) }));
@@ -148,7 +148,7 @@ export async function store(files, starters = [], prov){
       }],
       ['GET', '/api/store/:id/file', async ({ headers, params }) => {
         const a = who(headers);
-        const g = (await games()).find(x => x.id === params.id && (a.role === 'owner' || reach.canSee(a, x.id)));
+        const g = (await games()).find(x => x.id === params.id && (a.role === 'owner' || reach.canSee(a, x)));
         const data = g && await files.get(g.file);
         if (!data) throw new Fail(404, 'no_game', 'That game isn\'t in the Store.');
         return new Raw(data, `${g.id}-${g.version}.orlis`);

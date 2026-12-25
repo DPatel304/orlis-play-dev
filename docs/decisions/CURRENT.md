@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0261).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0262).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -69,7 +69,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A second free outfit pack, Dress-up pack 2, adds eight outfits made from library pieces: party star, garden fairy, viking, snow day, deep-sea diver, magician, DJ and inventor. The closet lists all 16 outfits. The mirror's row shows one pack at a time, with arrows at its ends to turn between packs. ([0189](0189-second-outfit-pack.md))
 
 ## Music
-- The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak; for now nothing is spoken. ([0082](0082-no-computer-voice.md))
+- The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak: so far Cubo's How to play line and Nova in Last Known Position. ([0082](0082-no-computer-voice.md))
 - Stepping out of the camera's view never stops a game: the round plays on and that player's face goes grey. ([0083](0083-pop-party-score-and-off-camera.md))
 - No per-player score numbers in play when two or more children play: the corner pills are faces only (a child alone keeps their number; a game's own count, rockets' places and pop-ups stay). The numbers come at the end. ([0088](0088-the-results-stage.md), supersedes 0083's numbered score)
 - A game may have its own sound; the Orlis sound stays the default. Rocket Race's is a fast arcade breakbeat with a high, cheerful male voice. ([0084](0084-rocket-race-own-sound.md))
@@ -226,6 +226,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A new family reads the beta note once, on one screen, before making an account; the invite email says how to get past the Windows warning and to reply with anything broken. ([0261](0261-the-beta-note-in-the-app.md))
 
 ## Updates and release
+- Other families get only what the owner approved: the release app, built from the `stable` tag, and no games from the feed. The server updates by itself until the owner turns that off (Settings > Automatic updates). ([0262](0262-families-get-approved-versions.md))
 - The beta installer is not code-signed. Windows shows a warning; the welcome email tells testers to click More info, then Run anyway. ([0068](0068-beta-installer-not-signed.md))
 - An app or server update downloads only what changed; the whole installer is used when the program itself changed or a small update fails. ([0223](0223-updates-download-only-what-changed.md))
 - The newest version always wins: a game never goes back to an older copy, a game taken off Home leaves the server too, and the server updates itself within the hour once nobody has used it for 2 minutes (a TV left on does not count). What travels which way: ([0231](0231-how-updates-fit-together.md))

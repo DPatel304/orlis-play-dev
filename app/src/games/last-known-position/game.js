@@ -536,7 +536,7 @@ class LastKnownPosition {
         ROAD.spans.push({ d0: at(s + 0.7), d1: at(s + TRAIL), half: 1.6 });
         for (const [t, sd] of [[1.5, -1], [4, 1], [7, -1], [10, 1], [13, -1], [16, 1], [19, -1]]) this.things.push({ d: at(s + t), kind: 'trail', lane: sd * 1.9 });
         /* its footprints - some with water in - one, right across the way, that they splash straight through */
-        for (let k = 0; k < 7; k++) this.things.push({ d: at(s + k * 3), kind: 'footprint', lane: k === 3 ? 0 : (k % 2 ? 0.75 : -0.75), wet: k === 3 || k % 3 === 1, n: k });
+        for (let k = 1; k < 7; k++) this.things.push({ d: at(s + k * 3), kind: 'footprint', lane: k === 3 ? 0 : (k % 2 ? 0.75 : -0.75), wet: k === 3 || k % 3 === 1, n: k });
         const fallen = (t, sd, w = 0.85) => { const a = sd < 0 ? -1.05 : 1.05 - w; add(t, { kind: 'blocker', a, b: a + w, seed: Math.floor(Math.random() * 100), fallen: true }); crystalLine(t - 0.6, sd < 0 ? 0.6 : -0.6, 4); };
         const fs = side();
         fallen(s + 3.5, fs); fallen(s + 8, -fs); fallen(s + 12.5, fs, 0.75);
@@ -1520,7 +1520,7 @@ class LastKnownPosition {
     /* (splashing through one: round their feet) */
     if (this.splashT != null && !this.rest && this.t - this.splashT < 1.1) for (const i of this.here){ const p = P(this.crew[i].x, RUN, W, H); splash(c, p.x, p.y, H * CREW_SIZE, (this.t - this.splashT) / 1.1, i); }
     /* (where they turn off the main path: the main path carrying on, straight ahead) */
-    if (seg.corner && seg.corner.straightOn && PAL.world && seg.corner.at == null) worldStraightOn(c, W, H, PAL.world);
+    if (seg.corner && seg.corner.straightOn && PAL.world && seg.corner.at == null) worldStraightOn(c, W, H, PAL.world, this.z);
     /* Springs are part of the floor: under everything, there all the way
        along until the last of them has gone by. */
     for (const th of this.things) if (th.kind === 'fountain'){
@@ -1627,7 +1627,7 @@ class LastKnownPosition {
   _drawItem(c, it, W, H){
     const p = P(it.lane || 0, it.rel, W, H);
     switch (it.kind){
-      case 'blocker': if (it.fallen && PAL.world) worldFallen(c, W, H, it.rel, it.a, it.b, PAL.world, it.seed); else drawBlocker(c, W, H, it.rel, it.a, it.b, this.t, it.seed); break;
+      case 'blocker': if (it.fallen && PAL.world) worldFallen(c, W, H, it.rel, it.a, it.b); else drawBlocker(c, W, H, it.rel, it.a, it.b, this.t, it.seed); break;
       case 'beam': if (it.rel > RUN) drawBeam(c, W, H, it.rel, this.t); break;
       case 'gap': case 'ledge': drawGap(c, W, H, it.rel, it.a, it.b, this.t); break;
       case 'crystal': {
@@ -1659,7 +1659,7 @@ class LastKnownPosition {
       case 'wreck': worldWreck(c, W, H, it.rel, it.lane, this.t, it.s, it.n); break;
       case 'roller': worldLog(c, W, H, rollerLane(it, it.rel), it.rel, PAL.world, (it.rel - RUN) * 30 * it.dir); break;
       case 'tree': tree(c, W, H, it.lane, it.rel, PAL.world, it.n); break;
-      case 'trail': worldTrail(c, W, H, it.lane, it.rel, PAL.world); break;
+      case 'trail': worldTrail(c, W, H, it.lane, it.rel, PAL.world, it.d); break;
       case 'chimes': chimeblooms(c, W, H, it.lane, it.rel, this.t); break;
       case 'patch': worldPatch(c, W, H, it.lane, it.rel, this.t, PAL.world); break;
       case 'crawler': if (!it.gone){ const q = P(it.lane, it.rel, W, H); jellycrawl(c, q.x, q.y, H * 0.32 * q.k, this.t, it.walk, it.fly); } break;

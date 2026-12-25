@@ -82,7 +82,7 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
   root.append(heading, back.el);
 
   function speak(line){
-    try { voice.say(line, 'nova'); } catch {}
+    try { voice.say(line, 'cubo'); } catch {}
     talkUntil = clock + 2.4 + line.length * 0.05;
   }
 
@@ -259,7 +259,7 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
       }
       const k = lock > 0 ? 0 : nearK(best, small);
       if (Math.abs((t.near || 0) - k) > 0.02){ t.near = k; t.el.style.setProperty('--near', k.toFixed(2)); }
-      if (k > 0.8 && !t.named && t.label){ t.named = true; try { voice.say(t.label, 'nova'); } catch {} }
+      if (k > 0.8 && !t.named && t.label){ t.named = true; try { voice.say(t.label, 'cubo'); } catch {} }
       if (best <= pad && lock <= 0){
         const cd = Math.hypot(bestHand.x - (r.left + r.right) / 2, bestHand.y - (r.top + r.bottom) / 2);
         if (cd < hitD){ hit = t; hitD = cd; hitHand = bestHand; }
