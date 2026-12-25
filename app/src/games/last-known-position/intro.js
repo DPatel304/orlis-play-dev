@@ -35,7 +35,7 @@ import { pose, L, PLAYER_COLORS, crew, sfx, MoveWatch } from '../../../kit/index
 import { SKY } from './world.js';
 import { Radio, script, novaBox } from './captain.js';
 import { novaFeed } from './nova.js';
-import { commanderFace, mirrorBody, drawCrew } from './cast.js';
+import { mirrorBody, drawCrew } from './cast.js';
 import { cockpit, cockpitSound } from './cockpit.js';
 import { P } from './art.js';
 import { CREW_SIZE } from './game.js';
@@ -410,7 +410,7 @@ export class Intro {
     c.save();
     c.fillStyle = '#30353f'; c.beginPath(); c.roundRect(x, y, b.w, b.h, b.h * 0.08); c.fill();
     c.save(); c.clip();
-    if (!novaFeed(c, x, y, b.w, b.h, this.t, false)) commanderFace(c, x + b.w / 2, y + b.h * 0.5, b.h * 0.3, this.t, false);
+    novaFeed(c, x, y, b.w, b.h, this.t, false);
     /* INCOMING CALL, across it */
     c.fillStyle = 'rgba(5,12,30,.72)'; c.fillRect(x, y + b.h * 0.36, b.w, b.h * 0.28);
     c.textAlign = 'center'; c.textBaseline = 'middle';

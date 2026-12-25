@@ -1,4 +1,4 @@
-/* Deleting a family (the beta note's "ask and we'll delete your account", decision 0251): its accounts, children's profiles, sign-ins, plays, hearts and
+/* Deleting a family (the beta note's "ask and we'll delete your account", decision 0252): its accounts, children's profiles, sign-ins, plays, hearts and
    games, its lines in the history, and its games on other families' TVs. Not the owner's own family. Copies stay only in the server's backups,
    until newer backups push them out (0044). Every TV it was signed in on is signed out the next time it asks the server anything. */
 import { Fail } from './http.js';

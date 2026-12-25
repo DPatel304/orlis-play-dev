@@ -1,4 +1,4 @@
-# 0251: A family can be deleted from the management page
+# 0252: A family can be deleted from the management page
 Status: Accepted (owner, 2026-12-24: "Yes" to the five beta fixes)
 Date: 2026-12-24
 

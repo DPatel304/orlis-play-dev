@@ -1,4 +1,4 @@
-/* Deleting a family (forget.js, decision 0251): nothing about it is left in the server's data, and nobody else loses anything. */
+/* Deleting a family (forget.js, decision 0252): nothing about it is left in the server's data, and nobody else loses anything. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync } from 'node:fs';
