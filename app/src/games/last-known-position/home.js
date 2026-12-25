@@ -71,7 +71,7 @@ export class Home {
   _ship(c, x, y, w, tip, drawCrew, { flame = 0, core = true, aboard = 1 } = {}){
     if (!pic('crash-ship')){ shipAt(c, x, y + w * 0.12, w / 1530, this.t); return; }
     c.save(); c.translate(x, y); c.rotate(tip);
-    if (flame) for (const [k, name] of [[1, 'fav.orange'], [0.6, 'fav.yellow'], [0.3, 'sky.sunGlow']]){
+    if (flame) for (const [k, name] of [[1, 'fav.orange'], [0.6, 'sky.sunFace'], [0.3, 'sky.sun']]){
       const l = w * 0.34 * k * flame * (0.9 + 0.1 * Math.sin(this.t * 40 + k * 9));
       c.fillStyle = col(name); c.beginPath(); c.moveTo(w * 0.47, -w * 0.045 * (0.5 + k / 2)); c.quadraticCurveTo(w * 0.5 + l * 0.6, -w * 0.05 * k, w * 0.48 + l, 0.02 * w); c.quadraticCurveTo(w * 0.5 + l * 0.6, w * 0.09 * k, w * 0.47, w * 0.075 * (0.5 + k / 2)); c.fill();
     }
