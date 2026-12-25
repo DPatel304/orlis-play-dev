@@ -15,6 +15,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startCuboRig, until, SHOTS, PROFILES } from './harness/cubo-rig.mjs';
+import * as F from '../src/create/cubo-flow.js';
 import { T } from './harness/slowness.mjs';
 
 let rig;
@@ -54,6 +55,16 @@ async function focusIs(s, id, shot = null){
   await until(async () => (await look()).lit.join() === id, 4000, `${id} to be lit`).catch(() => {});
   assert.deepEqual(await look(), { remote: true, lit: [id], ring: true });
   if (shot) await s.focusShot(shot);
+}
+/* the remote's arrows to a thing of the view, the shortest way */
+async function walkTo(s, id){
+  const state = await st(s); state.opens.each ??= Infinity;      /* (no Infinity in what the page hands over) */
+  const items = F.itemsOf(state), ways = [[state.ix, []]], seen = new Set([state.ix]);
+  for (const [i, keys] of ways){
+    if (items[i].id === id) return void (keys.length && await s.keys(...keys));
+    for (const k of ['Left', 'Right', 'Up', 'Down']){ const j = F.nextIx(items, i, k.toLowerCase()); if (!seen.has(j)){ seen.add(j); ways.push([j, [...keys, 'Arrow' + k]]); } }
+  }
+  assert.fail(`no way to ${id}`);
 }
 const noErrors = (s) => assert.deepEqual(s.errors, [], 'no page or console errors');
 const posts = (s) => s.fake.store.calls.filter(c => c === 'POST /api/creations').length;
@@ -301,6 +312,27 @@ for (const kid of [false, true]) test(`the family's first game, guided, ${kid ? 
   await s.page.evaluate(() => window.__go.toCreate()); await s.stepIs('start'); await s.keys('Enter'); await s.stepIs('make'); await ready(s);
   assert.equal(await on(), 'place,things,game,speed,play');
   await s.keys('Enter'); await until(async () => (await st(s)).open === 'place'); await ready(s); assert.equal(await on(), 'meadow,beach', 'level 2'); await s.keys('Escape');
+  noErrors(s); await s.ctx.close();
+});
+
+for (const kid of [false, true]) test(`mix two (0251), ${kid ? 'held by a child' : 'with the remote'}: a ball joins the falling things, its own things are picked, and the mixed game plays`, async () => {
+  const s = await rig.open({ profiles: ONE, kid, person: kid ? null : false }), on = async () => (await s.targets()).map(t => t.name).filter(n => n !== 'back').join();
+  const is = (k, v) => async () => (await st(s))[k] === v, pick = async (id, pred) => { await ready(s); if (kid) await holdOn(s, at(id), pred); else { await walkTo(s, id); await focusIs(s, id); await s.keys('Enter'); } await until(pred, 8000, id); };
+  const look = async (name, want) => { await ready(s); assert.equal(await on(), want); await noOverlaps(s, name); if (kid) await assertInReach(s, name); await s.shot(name + (kid ? '-kid' : '')); };
+  const jobs = async () => (await st(s)).picks.things.map(t => `${t.job}-${t.id}`).join();
+  await s.stepIs('start'); if (kid) await holdOn(s, '.chcubo', async () => (await s.step()) === 'make'); else await s.keys('Enter'); await s.stepIs('make');
+  await pick('game', is('open', 'game')); await look('mix-game', 'collect,keepup,stack,mix,extras');
+  await pick('mix', is('open', 'mix')); await look('mix-pick', 'keepup,stack,done');
+  await pick('keepup', is('open', null)); assert.equal(await jobs(), 'collect-apple,keepup-beachball');
+  await until(async () => { const n = (await live(s)).names.join(); return /collect/.test(n) && /keepup/.test(n); }, 8000, 'both kinds in the running game'); await look('mix-make', 'place,things,game,speed,play');
+  await pick('things', is('open', 'things')); await look('mix-kinds', 'collect,keepup,done');
+  await pick('keepup', is('kind', 'keepup')); await pick('toys', is('group', 'toys'));
+  await pick('balloon', async () => (await jobs()) === 'collect-apple,keepup-balloon'); await s.pageWait(0.4);
+  await pick('done', is('open', null));
+  await pick('play', async () => (await s.step()) === 'name'); await pick('title-0', async () => (await s.step()) !== 'name');
+  await until(() => s.page.evaluate(() => window.__round()?.t > 1), 25000, 'the round to begin');
+  assert.deepEqual(s.fake.store.creations[0].picks.things, [{ id: 'apple', job: 'collect' }, { id: 'balloon', job: 'keepup' }]);
+  await until(() => s.page.evaluate(() => window.__round()?.t > 17), 60000, 'both kinds in play'); await s.shot('mix-play' + (kid ? '-kid' : ''));
   noErrors(s); await s.ctx.close();
 });
 

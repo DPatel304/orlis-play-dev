@@ -11,7 +11,8 @@ const says = (fx) => fx.filter(f => f.say).map(f => f.say);
 const key = (k) => ({ t: 'key', key: k }), open = (id) => ({ t: 'open', id }), thing = (id) => ({ t: 'thing', id }), nudge = (key, by) => ({ t: 'nudge', key, by });
 const make = () => go(F.newFlow(), 'ok').s;
 const ids = (s) => s.picks.things.map(t => t.id), items = (s) => F.itemsOf(s).map(i => i.id), lit = (s) => F.focusOf(s).id;
-const { openAt } = await import('../src/create/levels.js');
+const mixed = () => go(make(), { t: 'mix', id: 'keepup' }).s;
+const { openAt, TOP } = await import('../src/create/levels.js');
 const GAME = { id: 'c9', name: 'Super Bee Party', picks: { things: [{ id: 'bee', job: 'collect' }, { id: 'frog', job: 'collect' }], where: 'beach', speed: 5, many: 4 } };
 
 test('one touch from the start to a whole game: nothing has to be answered, Play and a name play it', () => {
@@ -32,7 +33,7 @@ test('one touch from the start to a whole game: nothing has to be answered, Play
 test('a place or a kind of game changes the game and closes its fan; the card it came from is lit', () => {
   let r = go(make(), open('place')); assert.deepEqual(items(r.s), choices.where.map(w => w.id)); assert.equal(lit(r.s), r.s.picks.where, 'the one it has is lit');
   r = go(r.s, { t: 'place', id: 'beach' }); assert.equal(r.s.picks.where, 'beach'); assert.equal(r.s.open, null); assert.equal(lit(r.s), 'place'); assert.ok(r.fx.some(f => f.cheer));
-  r = go(r.s, open('game')); assert.deepEqual(items(r.s), ['collect', 'keepup', 'stack', 'extras']);
+  r = go(r.s, open('game')); assert.deepEqual(items(r.s), ['collect', 'keepup', 'stack', 'mix', 'extras']);
   assert.equal(go(r.s, { t: 'job', id: 'dodge' }).s.open, 'game', 'Dodge can not be picked (0241)');
   r = go(r.s, { t: 'job', id: 'stack' }); assert.equal(gameJob(r.s.picks), 'stack'); assert.equal(r.s.open, null); assert.equal(lit(r.s), 'game');
   assert.equal(F.titleFor(go(r.s, open('things')).s), 'What do we stack?', 'the question follows the kind of game');
@@ -86,12 +87,31 @@ test('extras, inside Game: a bomb in and out, bigger and smaller, who wins; the 
   assert.ok(!items(go(make(), { t: 'job', id: 'keepup' }, open('extras')).s).includes('bomb'), 'no bomb in a Keep up game: there is nothing to avoid it with');
 });
 
+test('Mix two, inside Game (0251): a second kind joins with a thing of its own, Things asks whose first, and held again it goes', () => {
+  const kinds = (s) => s.picks.things.map(t => `${t.job}-${t.id}`), pickIn = (s, kind, group, ...list) => go(s, open('things'), { t: 'kind', id: kind }, { t: 'group', id: group }, ...list.map(thing)).s;
+  let s = go(make(), open('game'), open('mix')).s; assert.deepEqual(items(s), ['keepup', 'stack', 'done']); assert.equal(lit(go(s, 'back').s), 'mix');
+  let r = go(s, { t: 'mix', id: 'keepup' }); s = r.s; assert.deepEqual(kinds(s), ['collect-apple', 'keepup-beachball']); assert.equal(s.open, null); assert.equal(lit(s), 'game'); assert.ok(r.fx.some(f => f.cheer));
+  assert.deepEqual(F.itemsOf(go(s, open('game')).s).filter(i => i.on).map(i => i.id), ['collect', 'keepup', 'mix']);
+  r = go(s, open('things')); assert.deepEqual(items(r.s), ['collect', 'keepup', 'done']); assert.equal(go(r.s, { t: 'group', id: 'food' }).s.group, null);
+  r = go(r.s, { t: 'kind', id: 'keepup' }); assert.equal(F.titleFor(r.s), 'What stays up?'); assert.equal(items(r.s)[0], 'food'); assert.equal(lit(go(r.s, 'back').s), 'keepup');
+  s = pickIn(s, 'keepup', 'toys', 'balloon'); assert.deepEqual(kinds(s), ['collect-apple', 'keepup-balloon'], 'the first one picked of a kind takes the place of the one the game put in');
+  s = pickIn(s, 'collect', 'animals', 'bee', 'frog', 'duck', 'bird'); assert.deepEqual(kinds(s), ['collect-bee', 'collect-frog', 'collect-duck', 'collect-bird', 'keepup-balloon']);
+  assert.deepEqual(kinds(pickIn(s, 'collect', 'food', 'pear')), ['collect-frog', 'collect-duck', 'collect-bird', 'collect-pear', 'keepup-balloon'], 'five in: room is made, but never by the last of a kind');
+  r = go(pickIn(s, 'collect', 'toys'), thing('balloon')); assert.deepEqual(kinds(r.s), kinds(s)); assert.ok(r.fx.some(f => f.msg), 'the last ball stays a ball');
+  s = go(s, { t: 'mix', id: 'stack' }).s; assert.deepEqual(kinds(s).slice(-1), ['stack-block'], 'another second kind takes its place'); assert.equal(s.picks.things.length, 5);
+  assert.deepEqual(kinds(go(s, { t: 'mix', id: 'stack' }).s), kinds(s).slice(0, 4), 'held again, it goes');
+  assert.ok(go(s, { t: 'job', id: 'keepup' }).s.picks.things.every(t => t.job === 'keepup'), 'one kind picked: one kind again');
+  /* changed later, below the level: it is still mixed */
+  s = F.newFlow({ opens: openAt(2), creation: { ...GAME, picks: s.picks } }); assert.ok(items(go(s, open('game')).s).includes('mix')); assert.equal(items(go(s, open('things')).s).length, 3);
+});
+
 test('Cubo’s level opens more (0243): the cards, places, kinds and things of each level, and nothing closed can be picked', () => {
   const at = (level, creation = null) => { const s = F.newFlow({ opens: openAt(level), creation }); return creation ? s : go(s, 'ok').s; };
   const count = (s, id) => items(go(s, open(id)).s).length;
   assert.deepEqual([2, 3, 4, 5].map(n => count(at(n), 'place')), [2, 4, 4, 6]);
   assert.deepEqual(items(go(at(2), open('game')).s), ['collect', 'keepup']);
-  assert.deepEqual([2, 3, 4, 5].map(n => items(go(at(n), open('game')).s).includes('extras')), [false, false, true, true]);
+  for (const [id, from] of [['extras', 4], ['mix', 6]]) for (let n = 2; n <= TOP; n++) assert.equal(items(go(at(n), open('game')).s).includes(id), n >= from, `${id} at ${n}`);
+  assert.equal(go(at(5), { t: 'mix', id: 'keepup' }).s.picks.things.length, 1);
   assert.deepEqual(items(go(at(2), open('things'), { t: 'group', id: 'food' }).s), ['apple', 'pear', 'strawberry', 'done'], 'one page: no More');
   assert.equal(go(at(2), { t: 'place', id: 'snow' }).s.picks.where, 'meadow'); assert.equal(go(at(2), open('extras')).s.open, null); assert.equal(gameJob(go(at(2), { t: 'job', id: 'stack' }).s.picks), 'collect');
   /* a game already made keeps all its pieces */
@@ -132,7 +152,7 @@ test('the remote: arrows go to the nearest thing that way, and reach every one f
   const walk = (s, ...ks) => go(s, ...ks.map(key)).s;
   assert.equal(lit(walk(s, 'down')), 'things'); assert.equal(lit(walk(s, 'right')), 'play'); assert.equal(lit(walk(s, 'right', 'right')), 'game'); assert.equal(lit(walk(s, 'right', 'right', 'down')), 'speed');
   assert.equal(lit(walk(s, 'left')), 'place', 'nothing that way: it stays');
-  const steps = [s, ...F.CARDS.map(c => go(s, open(c[0])).s), go(s, open('extras')).s, go(s, open('things'), { t: 'group', id: 'food' }).s, go(s, 'go').s];
+  const steps = [s, ...F.CARDS.map(c => go(s, open(c[0])).s), go(s, open('extras')).s, go(s, open('mix')).s, go(mixed(), open('things')).s, go(s, open('things'), { t: 'group', id: 'food' }).s, go(s, 'go').s];
   for (const st of steps){
     const list = F.itemsOf(st); assert.equal(new Set(list.map(i => i.at)).size, list.length, 'a place each'); assert.ok(list.every(i => F.SPOTS[i.at]));
     for (let from = 0; from < list.length; from++){
@@ -147,7 +167,7 @@ test('the remote: arrows go to the nearest thing that way, and reach every one f
 
 test('every view has one big question and one short line of hint', () => {
   const s = make();
-  for (const st of [s, ...F.CARDS.map(c => go(s, open(c[0])).s), go(s, open('extras')).s, go(s, 'go').s]){
+  for (const st of [s, ...F.CARDS.map(c => go(s, open(c[0])).s), go(s, open('extras')).s, go(s, open('mix')).s, go(mixed(), open('things')).s, go(s, 'go').s]){
     assert.ok(F.titleFor(st) && F.lineFor(st)); assert.ok(F.titleFor(st).length <= 24); assert.ok(F.hintFor(st).split(' ').length <= 10, F.hintFor(st));
   }
   assert.equal(F.titleFor(F.newFlow()), '');
