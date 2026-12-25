@@ -916,6 +916,8 @@ const drawEvery = () => Math.max(1, Math.floor(1000 / vsync / 60 + 0.1));
 /* The crash catcher (the safeguards, 2026-12-13; ui/crash.js): a problem in a frame never stops the loop. In a game, the app writes it down and goes
    back to Home with a short note, instead of freezing on the TV; anywhere else it is written down and the next frame carries on. */
 const crashes = window.__crashes = crashLog();
+const sendCrashes = () => { if (account.needed && account.signedIn) crashes.send(e => account.call('POST', '/api/crashes', { ...e, build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev' })); };
+setTimeout(sendCrashes, 30000);            /* (what couldn't go last time) */
 const IN_A_GAME = new Set([...INTO_GAME, 'outro', 'results']);
 let crashing = false;
 function onCrash(e, where = 'frame'){
@@ -924,7 +926,7 @@ function onCrash(e, where = 'frame'){
   try {
     const g = game && IN_A_GAME.has(mode) ? game : null;
     const entry = crashes.record(e, { game: g ? g.id : null, mode });
-    if (entry.count === 1) console.error(`[orlis] ${g ? g.name : 'The app'} had a problem (${where}, ${mode}):`, e);
+    if (entry.count === 1){ console.error(`[orlis] ${g ? g.name : 'The app'} had a problem (${where}, ${mode}):`, e); sendCrashes(); }
     if (g){
       try { toHomeFromGame(); } catch (e2){ try { toMenu(false); } catch (e3){ /* Home itself is broken: the next frame tries again */ } }
       toast(`${g.name} had a problem, so we came back Home.`, { bad: true });
@@ -932,7 +934,7 @@ function onCrash(e, where = 'frame'){
   } finally { crashing = false; }
 }
 addEventListener('error', (ev) => { if (ev && ev.error) onCrash(ev.error, 'event'); });
-addEventListener('unhandledrejection', (ev) => { const g = game && IN_A_GAME.has(mode) ? game : null; crashes.record(ev && ev.reason, { game: g ? g.id : null, mode }); });
+addEventListener('unhandledrejection', (ev) => { const g = game && IN_A_GAME.has(mode) ? game : null; crashes.record(ev && ev.reason, { game: g ? g.id : null, mode }); sendCrashes(); });
 function tick(now){
   try { frame(now); }
   catch (e){ onCrash(e); requestAnimationFrame(tick); }

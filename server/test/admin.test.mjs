@@ -303,7 +303,7 @@ test('activity: newest first, a short code for each kind, heads-ups marked, keys
     const { WHAT } = await import('../src/history.js');
     for (const w of WHAT) assert.ok(CODES[w], `${w} has a code`);
     for (const list of Object.values(ACTIVITY_TYPES)) for (const k of list) assert.ok(CODES[k]);
-    assert.deepEqual([...HEADS_UP].sort(), ['account.new', 'join.ask', 'play.first']);
+    assert.deepEqual([...HEADS_UP].sort(), ['account.new', 'app.crash', 'join.ask', 'play.first']);
   } finally { await s.close(); }
 });
 
@@ -429,7 +429,7 @@ test('settings: what the page shows that nothing else tells it', async () => {
     assert.equal(r.status, 200);
     assert.equal(r.name, 'Orlis'); assert.equal(r.version, '0.1.0');
     assert.deepEqual(r.internet, { door: s.internetPort, publicUrl: 'https://orlis.example.ts.net', lastSeen: null });
-    assert.deepEqual(r.heads, ['join request', 'joined', 'first play']);
+    assert.deepEqual(r.heads, ['join request', 'joined', 'first play', 'a problem on a TV']);
     assert.equal(r.defaultSlots, 3);
     assert.equal(r.joining.mode, 'allowlist + ask');
     assert.equal(r.mail.ready, true); assert.equal(r.mail.user, 'owner@example.com');
