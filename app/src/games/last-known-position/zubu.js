@@ -8,9 +8,10 @@
      the left of the glade, so big that only its head shows - eyes shut,
      a smile, snoring ZZZUUUU... BBBUUUU...; stirring on yellow, one eye
      peeking; both eyes open on red.
-   drawZubu(c, x, y, s, t, o) - the ride (lkp-ride.js): flying, seen from
-     behind, hovering over the path at (x, y), size s; riders sit in its
-     garden at y - s * 0.93. */
+   zubuAwake(c, pose, x, y, w, t) - awake: her 3D model's pictures.
+   drawOnZubu(c, W, H, t, u, L) - the ride (lkp-ride.js): up on her back. */
+
+import { pic, drawPic } from '../../../kit/index.js';
 
 export const ZUBU = { body: '#deb7a4', fin: '#d6a597', deep: '#c69387', belly: '#f9f1e6', line: '#614747', moss: ['#93b587', '#799c73', '#abc89c'], bloom: '#e5bac6', bloomD: '#bd8c9a', trunk: '#7a6352' };
 const TAU = Math.PI * 2;
@@ -223,39 +224,15 @@ function mixHaze(col, k){
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * kk)).join(',')})`;
 }
 
-/* ---------- flying, for the ride ---------- */
+/* ---------- awake: her 3D model's pictures (tools/blender/zubu.py) ---------- */
 
-/* From behind: its wings out wide, rowing slowly; its great round back;
-   the garden on top; its long tail trailing down. o: { step, walk,
-   crouch, bob } as the ride has them. */
-export function drawZubu(c, x, y, s, t, o = {}){
-  const flap = Math.sin((o.step || t * 2) * 0.5) * (0.4 + 0.6 * (o.walk ?? 0.5)), crouch = o.crouch || 0;
-  const cy = y - s * (0.62 - crouch * 0.06) + (o.bob || 0), L = ZUBU.line;
-  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  /* its shadow on the path, below */
-  const sg = c.createRadialGradient(x, y, 0, x, y, s * 1.3);
-  sg.addColorStop(0, 'rgba(20,30,30,.35)'); sg.addColorStop(1, 'rgba(20,30,30,0)');
-  c.fillStyle = sg; c.beginPath(); c.ellipse(x, y, s * 1.3, s * 0.12, 0, 0, TAU); c.fill();
-  /* its tail, trailing down and back towards us */
-  const tail = (w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x, cy + s * 0.25); c.bezierCurveTo(x + s * 0.1, cy + s * 0.45, x - s * 0.2 + Math.sin(t * 1.3) * s * 0.06, cy + s * 0.5, x + s * 0.08 + Math.sin(t * 1.3 + 1) * s * 0.1, y - s * 0.02); c.stroke(); };
-  tail(s * 0.055, L); tail(s * 0.04, ZUBU.deep);
-  /* its wings, rowing the air */
-  for (const f of [-1, 1]){
-    const up = flap * 0.3;
-    const wing = U(x, cy, s, [[0.3, -0.1], [0.85, -0.2 - up * 0.6], [1.45, -0.32 - up], [1.55, -0.24 - up], [1.15, 0.04 - up * 0.3], [0.4, 0.2]], f);
-    form(c, wing, ZUBU.fin, s, 0.4);
-    c.save(); path(c, wing); c.clip(); path(c, U(x, cy, s, [[0.3, 0.06], [0.85, -0.04 - up * 0.4], [1.4, -0.22 - up], [1.6, 0.4], [0.3, 0.4]], f)); c.fillStyle = 'rgba(255,242,226,.45)'; c.fill(); c.restore();
-    path(c, wing); c.strokeStyle = L; c.lineWidth = Math.max(1.5, s * 0.01); c.stroke();
-    freckles(c, U(x, cy, s, [[0.7, -0.14 - up * 0.4], [1.0, -0.2 - up * 0.6], [1.25, -0.24 - up * 0.8], [0.85, -0.02 - up * 0.3]], f), s * 0.012);
-  }
-  /* its back: a great soft dome */
-  const back = U(x, cy, s, [[-0.5, 0.05], [-0.46, -0.22], [-0.28, -0.34], [0, -0.37], [0.28, -0.34], [0.46, -0.22], [0.5, 0.05], [0.38, 0.26], [0, 0.32], [-0.38, 0.26]]);
-  form(c, back, ZUBU.body, s, 0.5);
-  freckles(c, U(x, cy, s, [[-0.25, -0.12], [0.2, -0.18], [0.32, 0.02], [-0.35, 0.08], [0.02, 0.1], [-0.1, -0.25]]), s * 0.012);
-  /* the garden on its head, up top, where they sit */
-  garden(c, x, y - s * (0.93 - crouch * 0.06) + (o.bob || 0) + s * 0.02, s * 0.44, s * 0.09, s, t, 0.62);
-  c.restore();
+/* pose: 'front' (facing us), 'rest' (down on the grass, a wing out as a ramp), 'rest-wave' (its far wing up) or 'fly', beating her wings; facing
+   right, or left (flip). (x, y): the middle of the picture's foot; w: its width. Without the picture: the far-off drawing of her. */
+export function zubuAwake(c, pose, x, y, w, t, flip = false){
+  const id = 'zubu-' + (pose === 'fly' ? FLAP[Math.floor(t * 5) % FLAP.length] : pose), im = pic(id), h = im ? w * im.height / im.width : 0;
+  if (!drawPic(c, id, x, y - h / 2, h, { w, flip })) drawZubuFar(c, x, y - w * 0.2, w * 0.45, t, 0);
 }
+const FLAP = ['fly-up', 'fly-mid', 'fly-down', 'fly-mid'];
 
 /* Riding on her, she's so vast the view's of her back, not of her: the
    crew sat in the moss on its great curve, her wing-fins rising and
@@ -294,7 +271,7 @@ export function drawOnZubu(c, W, H, t, u, L){
   const flap = Math.sin(t * 0.45), ry = ridge;
   for (const f of [-1, 1]){
     const root = [W / 2 + f * W * 0.3, ry + H * 0.16], tip = [W / 2 + f * W * 1.1, ry - H * (0.05 + 0.18 * flap)], trail = [W / 2 + f * W * 0.95, ry + H * (0.2 - 0.12 * flap)];
-    c.fillStyle = 'rgba(232,144,122,.85)'; c.beginPath(); c.moveTo(root[0], root[1] - H * 0.05);
+    c.fillStyle = ZUBU.fin; c.beginPath(); c.moveTo(root[0], root[1] - H * 0.05);
     c.quadraticCurveTo((root[0] + tip[0]) / 2, tip[1] - H * 0.04, tip[0], tip[1]); c.quadraticCurveTo(tip[0] - f * W * 0.05, (tip[1] + trail[1]) / 2, trail[0], trail[1]); c.quadraticCurveTo((root[0] + trail[0]) / 2, root[1] + H * 0.06, root[0], root[1] + H * 0.05); c.closePath(); c.fill();
     /* its ribs, catching the light */
     c.strokeStyle = 'rgba(255,242,226,.35)'; c.lineWidth = Math.max(1, H * 0.003);
@@ -321,8 +298,10 @@ const mixH = (a, b, k) => { const h = (x) => [1, 3, 5].map(i => parseInt(x.slice
    the bottom, each sliding down and growing as she walks on, new ones
    coming up out of the haze at the horizon. */
 const hashZ = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/* (which row of hills each place is on: they fly over six) */
+const SIGHTS = { 1: 'gorge', 3: 'pond', 5: 'herd' };
 function landBelow(c, W, H, t, u, L, hz){
-  const N = 8, D = H * 0.26, p = t * 0.06, f = p - Math.floor(p), base = Math.floor(p);
+  const N = 8, D = H * 0.26, p = u * 6, f = p - Math.floor(p), base = Math.floor(p);
   /* the far mountains, two hazy ranges */
   for (const [k, hgt, hzk] of [[0, 0.07, 0.6], [1, 0.045, 0.45]]){
     c.fillStyle = mixH(k ? L.hillLit : L.hillDark, L.haze, hzk); c.beginPath(); c.moveTo(0, hz + 2);
@@ -345,17 +324,20 @@ function landBelow(c, W, H, t, u, L, hz){
     const a2 = Math.max(0, a - 1 / (N + 1)), x1 = creekX(id), x2 = creekX(id - 1), w1 = W * 0.012 * sc, w2 = W * 0.012 * rowS(a2);
     const y1 = crest(id, a, x1) + H * 0.004 * sc, y2 = rowY(a2) + H * 0.01;
     c.fillStyle = mixH(L.water, L.haze, fog * 0.8); c.beginPath(); c.moveTo(x1 - w1, y1); c.bezierCurveTo(x1 - w1, (y1 + y2) / 2, x2 - w2, (y1 + y2) / 2, x2 - w2, y2); c.lineTo(x2 + w2, y2); c.bezierCurveTo(x2 + w2, (y1 + y2) / 2, x1 + w1, (y1 + y2) / 2, x1 + w1, y1); c.closePath(); c.fill();
-    const kind = hashZ(id * 3.1);
-    /* now and then a pond, shining - or a meadow, with the herd grazing on it */
-    if (kind < 0.18){
+    const sight = SIGHTS[id];
+    /* the places they came by, going past below, one after another: the gorge, the pond, the herd on its meadow */
+    if (sight === 'gorge'){
+      const gy = rowY(a) + H * 0.022 * sc, h = H * 0.02 * sc;
+      for (const [col, k] of [[L.path[1], 1], [L.cool, 0.62]]){ c.fillStyle = mixH(col, L.haze, fog * 0.7); c.beginPath(); for (let x = 0; x <= 20; x++) c.lineTo(W * x / 20, gy - h * k * (0.7 + 0.5 * hashZ(x + 3))); for (let x = 20; x >= 0; x--) c.lineTo(W * x / 20, gy + h * k * (0.7 + 0.5 * hashZ(x + 40))); c.fill(); }
+    } else if (sight === 'pond'){
       const px = W * (0.15 + 0.7 * hashZ(id + 9)), py = rowY(a) + H * 0.025 * sc;
-      c.fillStyle = mixH(L.water, L.haze, fog * 0.7); c.beginPath(); c.ellipse(px, py, W * 0.05 * sc, H * 0.012 * sc, 0, 0, TAU); c.fill();
+      c.fillStyle = mixH(L.water, L.haze, fog * 0.7); c.beginPath(); c.ellipse(px, py, W * 0.11 * sc, H * 0.02 * sc, 0, 0, TAU); c.fill();
       c.fillStyle = `rgba(255,255,255,${0.5 * (1 - fog)})`; c.beginPath(); c.ellipse(px - W * 0.012 * sc, py - H * 0.003 * sc, W * 0.018 * sc, H * 0.003 * sc, 0, 0, TAU); c.fill();
-    } else if (kind > 0.82){
+    } else if (sight === 'herd'){
       const mx = W * (0.15 + 0.7 * hashZ(id + 5)), my = rowY(a) + H * 0.02 * sc;
       for (let k = 0; k < 28; k++){
-        const dx = (hashZ(id * 7 + k) - 0.5) * W * 0.07 * sc, dy = (hashZ(id * 11 + k) - 0.5) * H * 0.012 * sc, bob = Math.sin(t * 2 + k) * H * 0.001 * sc;
-        c.fillStyle = mixH(k % 3 ? '#8780b6' : '#a69fce', L.haze, fog * 0.8); c.beginPath(); c.ellipse(mx + dx, my + dy + bob, H * 0.005 * sc, H * 0.0035 * sc, 0, 0, TAU); c.fill();
+        const dx = (hashZ(id * 7 + k) - 0.5) * W * 0.12 * sc, dy = (hashZ(id * 11 + k) - 0.5) * H * 0.02 * sc, bob = Math.sin(t * 2 + k) * H * 0.001 * sc;
+        c.fillStyle = mixH(k % 3 ? '#8780b6' : '#a69fce', L.haze, fog * 0.8); c.beginPath(); c.ellipse(mx + dx, my + dy + bob, H * 0.009 * sc, H * 0.0062 * sc, 0, 0, TAU); c.fill();
       }
     }
     /* woods: groves packed along the crest - a dark mass, lit round tops - and a few lone trees between */
@@ -366,9 +348,9 @@ function landBelow(c, W, H, t, u, L, hz){
       c.fillStyle = mixH(L.tree[1], L.haze, fog); for (const [x, y, r] of tops){ c.beginPath(); c.arc(x, y - r * 0.8, r, 0, TAU); c.fill(); }
       c.fillStyle = mixH(L.tree[0], L.haze, fog); for (const [x, y, r] of tops){ c.beginPath(); c.arc(x - r * 0.25, y - r * 1.05, r * 0.62, 0, TAU); c.fill(); }
     };
-    const nG = 1 + Math.floor(hashZ(id + 2) * 3);
+    const open = SIGHTS[id] || SIGHTS[id + 1], nG = open ? 0 : 1 + Math.floor(hashZ(id + 2) * 3);   /* (no woods on or in front of a place) */
     for (let k = 0; k < nG; k++){ const gw = W * (0.12 + 0.25 * hashZ(id * 5 + k)), gx0 = W * (-0.1 + 1.1 * hashZ(id * 7 + k * 3)); if (!(x1 > gx0 && x1 < gx0 + gw)) grove(gx0, gw, id * 31 + k * 7); }
-    for (let k = 0; k < 6; k++){
+    for (let k = 0; k < (open ? 2 : 6); k++){
       const x = W * hashZ(id * 13 + k), y = crest(id, a, x) + H * 0.008 * sc, r = H * 0.014 * sc;
       if (Math.abs(x - x1) < W * 0.03 * sc) continue;
       c.fillStyle = mixH(L.tree[1], L.haze, fog); c.beginPath(); c.moveTo(x - r * 0.8, y); c.lineTo(x, y - r * 2.8); c.lineTo(x + r * 0.8, y); c.closePath(); c.fill();

@@ -31,11 +31,9 @@ export function guideMove(g){
     if (zip.riding) return 'lean';
     return null;
   }
-  const ride = g.ride;
-  if (ride){
-    if (ride.phase === 'chase') return 'run';
-    return null;
-  }
+  if (g.ride) return null;
+  if (g.depot) return g.depot.state === 'lift' ? 'handsup' : null;
+  if (g.home) return { power: 'roll', count: 'hop' }[g.home.phase] || null;
   if (g.summit) return g.summit.phase === 'climb' ? 'reach' : null;
   if (g.wing) return g.wing.phase === 'climb' ? 'run' : g.wing.phase === 'edge' ? 'hop' : null;
   if (g.rest) return g.rest.phase === 'heal' ? 'hug' : null;
