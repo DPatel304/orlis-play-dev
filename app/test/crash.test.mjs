@@ -27,6 +27,15 @@ test('the same problem again only counts up; the log keeps the newest few; it ca
   assert.equal(crashLog(null).record(undefined).message, 'unknown problem');
 });
 
+test('each problem is sent once, oldest first; one that cannot go waits', async () => {
+  const log = crashLog(mem(), (() => { let n = 0; return () => 'T' + n++; })()), got = [];
+  log.record(new Error('one'), { game: 'g' }); log.record(new Error('two'));
+  await log.send(async (e) => { if (e.message === 'two') throw new Error('out of reach'); got.push(e.message); });
+  assert.deepEqual(got, ['one']);
+  await log.send(async (e) => { got.push(e.message); }); await log.send(async (e) => { got.push(e.message); });
+  assert.deepEqual(got, ['one', 'two']);
+});
+
 test('on the real page, a game that throws goes back to Home with a note, and the problem is in the log (headless Chromium)', async () => {
   const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
   const child = spawn(process.execPath, ['--test', new URL('./crash-e2e.node.mjs', import.meta.url).pathname], { stdio: ['ignore', 'pipe', 'pipe'], env, cwd: new URL('..', import.meta.url).pathname });

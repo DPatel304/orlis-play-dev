@@ -676,7 +676,7 @@ const SCRIPT = String.raw`
   });
 
   /* ---------- activity ---------- */
-  var LCH = [['all', 'All'], ['joins', 'Joins'], ['plays', 'First plays'], ['games', 'Games'], ['owner', 'Owner actions'], ['backup', 'Backups']];
+  var LCH = [['all', 'All'], ['joins', 'Joins'], ['plays', 'First plays'], ['games', 'Games'], ['problems', 'Problems'], ['owner', 'Owner actions'], ['backup', 'Backups']];
   var L = { type: 'all', q: '', before: '', stack: [], n: 0, next: null };
   function loadLog(){
     var mine = ++L.n;

@@ -1,7 +1,7 @@
 /* The crash catcher (the safeguards, 2026-12-13): when a game throws on the TV, the app goes back to Home instead of freezing, and the
    problem is written down. The log keeps the last 20 problems in localStorage ('orlis_crashes'), newest last: when, which game (or none),
    which screen, the message and the first lines of the stack. The same problem again only counts up, so a fault that repeats every
-   frame fills nothing. Read it in the browser console with window.__crashes.list(), or clear it with window.__crashes.clear(). */
+   frame fills nothing. In the Windows app each problem is sent once to the family's server (main.js, server/src/crashes.js), when it's in reach. Read it in the browser console with window.__crashes.list(), or clear it with window.__crashes.clear(). */
 export const CRASH_KEY = 'orlis_crashes';
 export const CRASH_KEEP = 20;
 
@@ -21,6 +21,13 @@ export function crashLog(storage = (typeof localStorage !== 'undefined' ? localS
       list.push(entry); write(list); return entry;
     },
     list: read,
+    /* send each problem not sent yet, oldest first; one that can't go now waits for the next time */
+    async send(post){
+      for (const e of read().filter(x => !x.sent)){
+        try { await post(e); } catch { return; }
+        write(read().map(x => x.at === e.at && x.message === e.message ? { ...x, sent: true } : x));
+      }
+    },
     clear(){ try { storage?.removeItem(CRASH_KEY); } catch { /* */ } }
   };
 }
