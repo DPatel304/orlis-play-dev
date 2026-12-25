@@ -1,4 +1,4 @@
-/* Cubo's Board Game (LABS, 0171): the board is one connected graph with three forks and no dead ends; the rules: Golden Cubos, free to whoever gets there first, never taken away (the owner, 2026-12-25; no eggs);
+/* Cubo's Board Game (LABS, 0171): the board is one connected graph with three forks and no dead ends; the rules: Silver Cubos, free to whoever gets there first, never taken away (the owner, 2026-12-25; no eggs);
    a play goes turn, game time, turn ... five game times then a last turn; a game time ends the board's round with the game to open (inst.next) and the board comes back
    (gameDone, comeBack) with its winner going first; nothing gets stuck (nobody moving still plays through); both looks are registered in LABS, never on Home. */
 import test from 'node:test';
@@ -32,7 +32,7 @@ test('the full board (kept for later): connected, three forks, no dead ends, a f
   assert.ok(sceneryOf(b).length > 30);
 });
 
-test('the rules: one Golden Cubo waits on a free space; reaching or passing it takes it and a new one appears; the longest train wins; no eggs', () => {
+test('the rules: one Silver Cubo waits on a free space; reaching or passing it takes it and a new one appears; the longest train wins; no eggs', () => {
   let seed = 3; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (const kind of ['meadow', 'square']){
     const r = new Rules([0, 1, 2], rng, makeBoard(kind)), sp = r.spaces; let took = 0;
@@ -42,7 +42,7 @@ test('the rules: one Golden Cubo waits on a free space; reaching or passing it t
       for (let k = r.roll(); k > 0; k--){ const g = r.golden, h = r.hop(s, r.bestWay(r.at[s])); if (h.buddy){ took++; assert.equal(h.to, g, 'taken where it waited, passing or landing'); assert.notEqual(r.golden, g, 'and a new one appears elsewhere'); } }
       for (const o of r.seats) assert.ok(r.buddies[o] >= before[o], 'nobody ever loses one');
     }
-    assert.ok(took > 2, `${kind}: Golden Cubos were taken (${took})`);
+    assert.ok(took > 2, `${kind}: Silver Cubos were taken (${took})`);
     assert.equal(r.seats.reduce((a, o) => a + r.buddies[o], 0), took);
     r.buddies = { 0: 1, 1: 4, 2: 4 }; assert.deepEqual(r.winners(), [1, 2]);
     assert.equal(r.eggs, undefined);
@@ -159,7 +159,7 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
   assert.ok(g.r.at[a] !== g.r.board.start, 'the first child moved');
 });
 
-test('a Cubo that gets to the Golden Cubo takes it: a little party, it joins their train, and a new one waits elsewhere (the owner, 2026-12-25)', () => {
+test('a Cubo that gets to the Silver Cubo takes it: a little party, it joins their train, and a new one waits elsewhere (the owner, 2026-12-25)', () => {
   players(2); kept.rules = null; kept.resume = false;
   const g = game.create(2, {});
   assert.ok(until(g, () => g.phase === 'roll'));

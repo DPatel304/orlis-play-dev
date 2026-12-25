@@ -1,7 +1,7 @@
 /* Cubo's Board Game (LABS; the plan and mock-ups: docs/cubo-board/README.md). A Spring party board game for 1-4 children, played between their own Orlis games.
    A TURN: everyone JUMPS to roll their own die (1 to 6), then each Cubo hops round the board in seat order; at a fork, that child LEANS left or right to pick the way.
    GOLDEN CUBOS (the owner, 2026-12-25; board.js Rules): one waits on a glowing space, and the first Cubo to reach or pass it takes it; it follows them in a
-   train and a new one appears elsewhere. Gold for everyone, just a sparkle (no halo, no crown); no eggs at all.
+   train and a new one appears elsewhere. Silver for everyone (gold looked like the yellow player), just a sparkle (no halo, no crown); no eggs at all.
    GAME TIME after every turn: a wheel picks one of the family's games, it is played as a normal 90-second round (the shell opens it, and brings everyone back here after:
    game.opensGames, decision 0171), and its winner goes first next turn. FIVE game times, then one last turn, the finale; the longest train wins.
    Nothing is lost: nobody is ever sent back, nothing is taken. Nothing can get stuck: the dice roll by themselves after AUTO_AT, a fork picks the main way
@@ -42,7 +42,7 @@ function load3D(){ if (!loading3D) loading3D = import('./view3d.js').then(m => {
 
 export function boardMeta(over = {}){
   return {
-    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'golden cubos', stars: 1, accent: color('touch.skyBlue'), lab: true,
+    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'silver cubos', stars: 1, accent: color('touch.skyBlue'), lab: true,
     theme: 'spring',   /* its theme: the Spring song plays */
     /* PLAYTEST for now (the owner, 2026-12-14: "Don't go into a mini game for now, I want to simply play around with the board"): no game times, the turns just go on.
        Set back to true to play the family's games between turns (decision 0171). */
@@ -204,7 +204,7 @@ export class CuboBoard {
     this._hop(0);
   }
   _hop(w){ this.hopFrom = this.r.at[this.mover]; this.hopped = this.r.hop(this.mover, w); this.left--; this._phase('hop'); sfx.tick?.(); }
-  /* on a space: the Golden Cubo there joins this Cubo's train (a little party), then on */
+  /* on a space: the Silver Cubo there joins this Cubo's train (a little party), then on */
   _arrive(){
     if (!this.hopped?.buddy) return this._afterHop();
     this._phase('buddy'); sfx.tada?.(); this._kick(3);
@@ -318,8 +318,8 @@ export class CuboBoard {
     }
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
   }
-  /* the Golden Cubos, drawn like Cubos (gold: true), smaller: the one waiting on its space (it pops up when it appears), and each child's train.
-     A train follows its Cubo along the road: each Cubo leaves a trail of points down the middle of the road as it moves, and its Golden Cubos stand GAP apart back along it */
+  /* the Silver Cubos, drawn like Cubos (gold: true), smaller: the one waiting on its space (it pops up when it appears), and each child's train.
+     A train follows its Cubo along the road: each Cubo leaves a trail of points down the middle of the road as it moves, and its Silver Cubos stand GAP apart back along it */
   _golden(kids, t){
     const out = [], GAP = 0.85, sp = this.r.spaces;
     if (this.phase !== 'buddy'){ const g = sp[this.r.golden], k = ease((this.t - this.goldenAt) / 0.5);
@@ -335,7 +335,7 @@ export class CuboBoard {
     }
     return this.gold = out;
   }
-  /* just a bit of a sparkle on every Golden Cubo (the owner, 2026-12-25: "no halo or crown"): small four-point twinkles that come and go */
+  /* just a bit of a sparkle on every Silver Cubo (the owner, 2026-12-25: "no halo or crown"): small four-point twinkles that come and go */
   _sparkles(c, u, t){
     c.save(); c.fillStyle = color('earth.snow');
     for (const g of this.gold || []){ const [x, y] = this.view.P(g.X, g.Z, elev(g.X, g.Z) + 0.7 * g.small / 0.72 + (g.air || 0));

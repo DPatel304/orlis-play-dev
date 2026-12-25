@@ -29,14 +29,14 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
   hops once, then everyone jumps at once and the highest die goes first (it grows and hops).
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
   that child leans left or right and holds it; after 6 s the fork takes the main way.
-- **Golden Cubos (the owner, 2026-12-25; no eggs at all since then):** one Golden Cubo waits on a glowing space. It is free: the first Cubo to reach or pass it takes it,
+- **Silver Cubos (the owner, 2026-12-25; no eggs at all since then):** one Silver Cubo waits on a glowing space. It is free: the first Cubo to reach or pass it takes it,
   with a little party (a hop, confetti), and it follows that Cubo in a train down the road; a new one appears elsewhere, at least 3 hops ahead of everyone if there is room.
-  Gold for everyone, smaller than a Cubo, and just a sparkle: no halo, no crown. In 2.5D it is the yellow Cubo turned shiny gold with a soft white glow; in 3D the kit's
-  Cubo in a glossy gold. The corners count Golden Cubos.
+  Silver for everyone, smaller than a Cubo, and just a sparkle: no halo, no crown. They were gold first, but gold "looks similar to yellow"; the owner picked silver,
+  a colour no player Cubo can ever be (2026-12-25). In 2.5D it is the yellow Cubo turned shiny silver with a soft white glow; in 3D the kit's Cubo in glossy metal silver. The corners count Silver Cubos.
 - **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its winner goes first in the
-  next turn (a head start to the next Golden Cubo; my pick, not yet the owner's), then "Back to the board".
-- **Length:** five game times, then one last turn (about 12 minutes with the games). The longest train of Golden Cubos wins. The shell's results show who won.
-- **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many Golden Cubos as they can.
+  next turn (a head start to the next Silver Cubo; my pick, not yet the owner's), then "Back to the board".
+- **Length:** five game times, then one last turn (about 12 minutes with the games). The longest train of Silver Cubos wins. The shell's results show who won.
+- **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many Silver Cubos as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 
 ## The board

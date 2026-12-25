@@ -117,3 +117,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - A story game is one full story with a real ending, not a level that stops: they picked "One full story, about 8 minutes", and the calm voice of four for Nova (Last Known Position, 2026-12-25, 0254).
 - A prize to race for, Cubo's own: stars "are very Mario", so "what is our version"; he loved Cubo Buddies, "the same color for everyone. Maybe gold?". Not bought: "golden cubos are free, you just need to get to it first". "No halo or crown, just a bit of a sparkle", and "get rid of eggs" (Cubo's Board Game, 2026-12-25).
 - Cubo's Board Game "is supposed to be 3d": show it in 3D first (2026-12-25).
+- Gold "looks similar to yellow": a prize Cubo needs "another color that won't ever clash with an existing cubo". Of gold, metal gold, silver, pearl and white he picked silver (Cubo's Board Game, 2026-12-25).
