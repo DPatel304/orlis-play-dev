@@ -1,5 +1,5 @@
 # 0245: Cubo's levels, as built: five steps, Extras inside Game
-Status: Accepted (Claude, under 0243, 2026-12-24); follows 0243 and 0242; more steps added by 0253
+Status: Accepted (Claude, under 0243, 2026-12-24); follows 0243 and 0242; more steps added by 0253 and 0257
 Date: 2026-12-24
 
 ## Context

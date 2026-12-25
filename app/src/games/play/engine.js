@@ -14,6 +14,7 @@ const HAND_REACH = 0.045, SWIPE = 0.45, FLOOR = 0.9, CEIL = 0.2;
 /* a thing that comes out from under the shell's areas (the clock, goal bar and score corner) grows in below them over POPIN seconds, and one
    floating up into them goes (fades) over LEAVE: nothing is ever touched, or looked for, under them (playtest 2, finding 1) */
 const POPIN = 0.4, LEAVE = 0.35;
+const SPAWN_GAP = 0.1, SPAWN_REST = 0.6;      /* things one rule brings: how far apart (screen widths), and the seconds before a hand can touch them */
 /* Fair for the smallest player (playtest 2, finding 4; games/reach.js says where each player's hands can get to): things that fall or float are
    only there to touch once they are within the reach of the player who reaches least (a grown-up cannot take what a child cannot get to yet);
    they come down the lanes where people stand, a turn each; they go no faster than that player's reach is crossed in BAND_SECS seconds; and they
@@ -92,7 +93,7 @@ class PlayRound {
     this._refreshZones(1920, 1080);
     this.flow = FLAT; this.over = false; this.hint = spec.hint || null; this.hintIcon = spec.hintIcon || ''; this.hintT = 0; this.goalDone = false; this.endIn = -1; this.cheering = 0;
     /* what's there from the start */
-    this.defs.forEach((d, k) => { if (!d.appears){ const c = d.count ?? 1; for (let i = 0; i < c; i++) this._make(d, d.at ? { ...d.at } : c === 1 ? { x: 0.5, y: d.move === 'bounce' ? 0.4 : 0.5 } : { x: 0.15 + this.rnd() * 0.7, y: 0.3 + this.rnd() * 0.3 }); } });
+    this.defs.forEach((d, k) => { if (!d.appears && !d.spawned){ const c = d.count ?? 1; for (let i = 0; i < c; i++) this._make(d, d.at ? { ...d.at } : c === 1 ? { x: 0.5, y: d.move === 'bounce' ? 0.4 : 0.5 } : { x: 0.15 + this.rnd() * 0.7, y: 0.3 + this.rnd() * 0.3 }); } });
   }
 
   /* ---------- who is here, and what the one who reaches least can get to ---------- */
@@ -477,7 +478,12 @@ class PlayRound {
         case 'become': th.piece = v; break;
         case 'sound': this.env.sfx[v] && this.env.sfx[v](); break;
         case 'say': if (v && typeof v === 'object'){ this.hint = v.text; this.hintIcon = v.icon || ''; } else { this.hint = v; this.hintIcon = ''; } this.hintT = 0; break;
-        case 'spawn': { const d = this.defs.find(x => x.name === v); if (d) this._make(d, { x: th.x, y: th.y }); break; }
+        case 'spawn': {
+          /* (two or more from one rule come side by side; the hand that brought it has a moment before it touches it) */
+          const d = this.defs.find(x => x.name === v), all = rule.then.filter(r => keyOf(r) === 'spawn'), side = (all.indexOf(res) - (all.length - 1) / 2) * SPAWN_GAP;
+          const it = d && this._make(d, { x: clamp(th.x + side, 0.05, 0.95), y: th.y }); if (it && d.spawned){ it.cool = SPAWN_REST; it.pop = true; }
+          break;
+        }
         case 'kickUp':
           if (th.d.each && this.reach[th.owner].ready){
             /* up to the top of its own player's reach (and no faster than RALLY, so a tall player's ball hangs about as long as a short one's), a little the way the hand was going */

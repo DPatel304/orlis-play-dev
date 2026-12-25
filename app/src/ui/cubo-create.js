@@ -95,7 +95,7 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
     const was = st.step, r = F.reduce(st, ev);
     st = r.state;
     for (const f of r.fx) run(f);
-    if ([st.step, st.open, st.kind, st.group, st.page].join() !== view) opened(was);
+    if ([st.step, st.open, st.kind, st.thing, st.turning, st.group, st.page].join() !== view) opened(was);
     else paint();
   }
   function run(f){
@@ -129,7 +129,7 @@ export function cuboCreate({ creation = null, full = false, first = false, opens
       old.remove();
       if (ghost){ ghost.appendChild(old); old.classList.add('out'); root.parentNode.appendChild(ghost); setTimeout(() => ghost.remove(), FADE * 1000 + 30); }
     }
-    view = [st.step, st.open, st.kind, st.group, st.page].join();
+    view = [st.step, st.open, st.kind, st.thing, st.turning, st.group, st.page].join();
     const step = st.step !== was || was == null;
     dwell.reset(); dwell.block(); holding = null; lock = step ? LOCK.step : LOCK.fan;
     root.setAttribute('data-locked', ''); root.setAttribute('data-step', st.step); root.setAttribute('data-open', st.open || '');

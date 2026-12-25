@@ -38,6 +38,20 @@ test('two kinds mixed play well together: both score all through, at any speed a
   }
 });
 
+/* (0257) */
+test('rule cards: the first touch brings the next thing, which scores the kind’s own way; every rule passes the checks and plays', () => {
+  for (const [id, job] of [['star', 'collect'], ['balloon', 'collect'], ['block', 'stack']]) for (const touch of ['grow', 'split', 'bunny']){
+    const p = clean({ ...defaultPicks(), golden: false, things: [{ id, job, touch }] }), spec = build(p), { round } = playItself(p, 89, 3), name = `${job}-${id}`, a = round.counts[name] || 0, b = round.counts[name + '-next'] || 0;
+    assert.equal(p.things[0].touch, touch); assert.deepEqual(validate(spec, env0), []); assert.equal(spec.things[1].piece, touch === 'bunny' ? 'bunny' : id);
+    assert.ok(a >= 10 && b >= a * 0.5 && b <= a * (touch === 'split' ? 2 : 1), `${name} ${touch}: ${a} then ${b}`);
+    assert.equal(!!round.towers || round.tower.length > 0, job === 'stack', 'only a Stack game has a tower');
+  }
+  for (const touch of ['grow', 'bunny']){ const { round } = playItself({ things: [{ id: 'beachball', job: 'keepup', touch }] }, 20, 3), ball = round.things[0]; assert.ok(touch === 'grow' ? ball.sz > ball.d.sz : ball.piece === 'bunny'); }
+  assert.equal(clean({ things: [{ id: 'beachball', job: 'keepup', touch: 'split' }] }).things[0].touch, undefined); assert.equal(clean({ things: [{ id: 'bee', job: 'collect', touch: 'bee' }] }).things[0].touch, undefined);
+  assert.match(sentence({ things: [{ id: 'star', job: 'collect', touch: 'apple' }] }), /When you touch the star, it turns into an apple\./);
+  const full = build({ ...defaultPicks(), bomb: true, things: ['star', 'apple', 'pear', 'bee', 'frog'].map(id => ({ id, job: 'collect', touch: 'split' })) }); assert.deepEqual(validate(full, env0), [], 'the most there can be');
+});
+
 function headless(spec, n = 2){
   const random = rng(7);
   const pose = { players: Array.from({ length: 4 }, (_, i) => ({ present: i < n, hands: { left: { x: 0.1, y: 1.6, vx: 0, vy: 0, speed: 0 }, right: { x: 0.9, y: 1.6, vx: 0, vy: 0, speed: 0 } } })), mouse: { active: false } };

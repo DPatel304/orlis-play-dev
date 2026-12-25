@@ -14,8 +14,9 @@
      voice(picks, phrase)    -> { picks, changed: ['Faster'] } or { picks, changed: [], unknown: true }; a fixed phrase map
      VOICE_PHRASES           what voice() knows, for the screen to show
 
-   picks = { things: [{ id: 'apple', job: 'collect' }, ...1 to 5], where, speed 0..6, many 0..6, size 0..4, minutes (kept from before 0115, no longer used), mode, golden, bomb, name? }
+   picks = { things: [{ id: 'apple', job: 'collect', touch? }, ...1 to 5], where, speed 0..6, many 0..6, size 0..4, minutes (kept from before 0115, no longer used), mode, golden, bomb, name? }
    Before 0059 a game was { how, what, ... }: clean() turns that into one thing with the matching job (and its 5-stop speed and how many onto the 7 stops), so old creations still open and play.
+   touch (0257): what a touch does to a thing, besides scoring: 'grow', 'split', or the piece it turns into ('bunny'). None: the job's own way.
    There is no move to pick: how you play is the job's (moveOf). */
 import { LIMITS } from '../games/play/vocabulary.js';
 import { SCENES } from '../games/assets/scenes.js';
@@ -93,6 +94,10 @@ const fromOld = (v) => Number.isFinite(Number(v)) ? Math.round(clamp(Number(v), 
 /* the things of any picks: from a list, or from before 0059 (one `what` with a `how`); never empty, never more than five, each piece once */
 /* pieces taken out of the picker, and what an old saved game's pick becomes (owner, 2026-11-25: Bumblebee drawn the same as Bee) */
 const RETIRED = { bumblebee: 'bee' };
+/* what a touch can do to a thing: a ball is kept up, so it does not split; a thing to dodge has no rule */
+const TOUCH = { collect: ['grow', 'split'], stack: ['grow', 'split'], keepup: ['grow'] };
+export const touchesOf = (t) => TOUCH[t.job] || [];
+const canTouch = (t, touch) => touchesOf(t).includes(touch) || (!!TOUCH[t.job] && typeof touch === 'string' && !!piece(touch) && touch !== t.id);
 function thingsOf(p){
   let list = [];
   if (Array.isArray(p.things)) list = p.things;
@@ -101,7 +106,8 @@ function thingsOf(p){
   for (const t of list){
     const raw = t && typeof t === 'object' ? t.id : t, id = RETIRED[raw] || raw;
     if (!piece(id) || out.some(o => o.id === id) || out.length >= MAX_THINGS) continue;
-    out.push({ id, job: t && job(t.job) ? t.job : 'collect' });
+    const own = { id, job: t && job(t.job) ? t.job : 'collect' };
+    out.push(canTouch(own, t && t.touch) ? { ...own, touch: t.touch } : own);
   }
   return out.length ? out : defaultPicks().things;
 }
@@ -149,6 +155,14 @@ export function putThing(picks, id, jobId, instead = []){
   const things = [...rest, { id, job: jobId }];
   return clean({ ...p, things: [...things.filter(t => t.job === main), ...things.filter(t => t.job !== main)] });
 }
+/* a thing's rule: put in, or taken out again if it is the one it has */
+export function setTouch(picks, id, touch){
+  const p = clean(picks);
+  return clean({ ...p, things: p.things.map(t => t.id === id ? { ...t, touch: t.touch === touch ? undefined : touch } : t) });
+}
+/* a thing's rule in words: "When I touch the star, it turns into a bunny" (it ends in "it…" with no rule yet) */
+const an = (w) => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+export const ruleLine = (t, I = 'I') => `When ${I} touch the ${piece(t.id).label.toLowerCase()}, it${!t.touch ? '…' : { grow: ' gets big', split: ' splits in two' }[t.touch] || ` turns into ${an(piece(t.touch).label.toLowerCase())}`}`;
 /* the move card the game shows (the job's), and how to say it */
 export const moveOf = (picks) => JOB_MOVE[gameJob(picks)][0];
 export const setJob = (picks, id, jobId) => { const p = clean(picks); return job(jobId) ? clean({ ...p, things: p.things.map(t => t.id === id ? { ...t, job: jobId } : t) }) : p; };
@@ -217,7 +231,8 @@ export function sentence(picks){
   const lead = listOf(parts).replace(/^./, c => c.toUpperCase());
   const g = p.golden && goldenOn(p), b = p.bomb && bombOn(p);
   const extra = g && b ? ', with a golden one worth 5, and a bomb to avoid' : g ? ', with a golden one worth 5' : b ? ', with a bomb to avoid' : '';
-  return `${lead} in the ${world} by ${by}${extra}. ${p.mode === 'together' ? 'Play together.' : 'Who gets the most?'}`;
+  const ruled = p.things.find(t => t.touch);
+  return `${lead} in the ${world} by ${by}${extra}. ${ruled ? ruleLine(ruled, 'you') + '. ' : ''}${p.mode === 'together' ? 'Play together.' : 'Who gets the most?'}`;
 }
 
 /* ---------- build: picks -> an Orlis.play description ---------- */
@@ -248,6 +263,7 @@ export function hintOf(picks){
 }
 /* the shape of a round (0079, 0115; engine.js SHAPE): the surprise (at 35 s and again at 55 s) and what it says, by the game's job */
 const SURPRISE = { collect: ['rush', 'Golden rush!'], stack: ['rush', 'Here they come!'], dodge: ['wave', 'Watch out!'], keepup: ['extra', 'Another one!'] };
+const NEXT_SIZE = { grow: 2, split: 0.7 };      /* a rule card's next thing, against the first one's size */
 const FROM = { fall: 'top', rise: 'bottom', drift: undefined };
 const MOVE_OF = (t) => t.job === 'dodge' ? 'seek' : t.job === 'keepup' ? 'bounce' : t.job === 'stack' ? 'fall' : FLOATERS.has(t.id) ? 'rise' : 'fall';
 
@@ -281,7 +297,7 @@ export function build(picks){
       const balls = keepers > 1 ? 1 : BALLS[p.many], s = lim('size', round3(size * BALL_SIZE[p.speed]));
       game.things.push({
         name, piece: t.id, size: s, moves: 'bounce', spins: true, each: true, ...late(t), appears: { every: 1, everyEnd: 1, max: balls, from: 'anywhere', wait: FLOAT_BACK },
-        rules: [{ when: 'touched', then: ['kickUp', 'score', { sound: 'pop' }] }, { when: 'lands', then: ['pop', { sound: 'plop' }, 'vanish'] }]
+        rules: [{ when: 'touched', then: ['kickUp', 'score', { sound: 'pop' }, ...(t.touch === 'grow' ? [{ grow: 1.15 }] : t.touch ? [{ become: t.touch }] : [])] }, { when: 'lands', then: ['pop', { sound: 'plop' }, 'vanish'] }]
       });
       continue;
     }
@@ -293,7 +309,10 @@ export function build(picks){
       dodge: [{ when: 'touched', then: health ? ['pop', { hurt: 1 }, 'vanish'] : ['pop', { score: -1 }, { sound: 'ouch' }, 'wobble', 'vanish'] }],
       stack: [{ when: 'touched', then: [{ stack: TOWER }, 'score', { sound: 'whoosh' }, 'vanish'] }]
     }[t.job];
-    game.things.push(moving(move, { name, piece: t.id, ...late(t), appears: appears(e, m, FROM[move]), rules }));
+    /* a rule card (0257): the first touch brings the bigger one, the two small ones or the other piece, which is then touched the job's own way */
+    const next = `${name}-next`, first2 = [{ when: 'touched', then: ['sparkle', 'pop', 'score', { sound: 'spring' }, ...Array(t.touch === 'split' ? 2 : 1).fill(0).map(() => ({ spawn: next })), 'vanish'] }];
+    game.things.push(moving(move, { name, piece: t.id, ...late(t), appears: appears(e, m, FROM[move]), rules: t.touch ? first2 : rules }));
+    if (t.touch) game.things.push(moving(move, { name: next, piece: touchesOf(t).includes(t.touch) ? t.id : t.touch, spawned: true, size: size * (NEXT_SIZE[t.touch] || 1.1), rules }));
   }
 
   /* specials: a golden one (a Collect thing worth 5), a bomb to avoid */
