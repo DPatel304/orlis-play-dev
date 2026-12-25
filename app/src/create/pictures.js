@@ -16,6 +16,7 @@ export const PICTURES = {
   lots: svg([[16, 16], [40, 14], [28, 32], [50, 36], [14, 46], [36, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${GOLD}" ${sw()}/>`).join('')),
   together: svg(`<circle cx="22" cy="20" r="7" fill="${SKY}" ${sw()}/><circle cx="42" cy="20" r="7" fill="${PINK}" ${sw()}/><path d="M8 54c2-12 8-18 14-18s10 4 12 8c2-4 6-8 10-8 6 0 12 6 14 18z" fill="${VIOLET}" ${sw()} stroke-linejoin="round"/>`),
   versus: svg(`<circle cx="14" cy="24" r="7" fill="${SKY}" ${sw()}/><circle cx="50" cy="24" r="7" fill="${PINK}" ${sw()}/><path d="M26 42l12-16M38 42L26 26" ${sw(4)} stroke-linecap="round"/>`),
+  mix: svg(`<circle cx="20" cy="22" r="13" fill="${RED}" ${sw()}/><rect x="33" y="32" width="24" height="24" rx="5" fill="${SKY}" ${sw()}/><path d="M46 8v14M39 15h14" ${sw(5)} stroke-linecap="round"/>`),
   golden: svg(`<circle cx="32" cy="32" r="18" fill="${GOLD}" ${sw()}/><path d="M32 22l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="${WHITE}"/>`),
   bomb: svg(`<circle cx="30" cy="38" r="18" fill="${COAL}" ${sw()}/><path d="M42 24l8-8" ${sw(4)} stroke-linecap="round"/><path d="M52 10l4-4M56 16h4" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/><ellipse cx="23" cy="31" rx="4" ry="6" fill="${WHITE}" opacity=".35"/>`)
 };
