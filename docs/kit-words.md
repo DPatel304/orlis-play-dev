@@ -54,6 +54,7 @@ probably meant. If you can't say what the grown-up wants with these words, say s
 - `at` - { "x": 0.5, "y": 0.8 } where it starts
 - `appears` - { "every": 1.2, "from": "top", "max": 8, "everyEnd": 0.6, "wait": 1 } more keep coming (wait: the least seconds before one takes the place of a thing that has gone)
 - `each` - true, for a ball (moves "bounce"): one for every player, floating in their own part of the screen - only that player can bat it, and it goes up only as high as that player can reach ("appears.max" is how many each, up to 3; "wait" how long before a dropped one floats back)
+- `spawned` - true: it only comes when a rule brings it ("spawn")
 - `after` - seconds before it first comes (so a game can start with its main thing alone)
 - `rush` - during a rush (see "shape") it comes this many times as often (1 to 6)
 - `moves` - one of the movements

@@ -315,13 +315,18 @@ for (const kid of [false, true]) test(`the family's first game, guided, ${kid ? 
   noErrors(s); await s.ctx.close();
 });
 
-for (const kid of [false, true]) test(`mix two (0253), ${kid ? 'held by a child' : 'with the remote'}: a ball joins the falling things, its own things are picked, and the mixed game plays`, async () => {
+/* somebody in Create who picks one thing after another, held by a child or with the remote */
+async function builder(kid){
   const s = await rig.open({ profiles: ONE, kid, person: kid ? null : false }), on = async () => (await s.targets()).map(t => t.name).filter(n => n !== 'back').join();
   const is = (k, v) => async () => (await st(s))[k] === v, pick = async (id, pred) => { await ready(s); if (kid) await holdOn(s, at(id), pred); else { await walkTo(s, id); await focusIs(s, id); await s.keys('Enter'); } await until(pred, 8000, id); };
   const look = async (name, want) => { await ready(s); assert.equal(await on(), want); await noOverlaps(s, name); if (kid) await assertInReach(s, name); await s.shot(name + (kid ? '-kid' : '')); };
   const jobs = async () => (await st(s)).picks.things.map(t => `${t.job}-${t.id}`).join();
   await s.stepIs('start'); if (kid) await holdOn(s, '.chcubo', async () => (await s.step()) === 'make'); else await s.keys('Enter'); await s.stepIs('make');
-  await pick('game', is('open', 'game')); await look('mix-game', 'collect,keepup,stack,mix,extras');
+  return { s, is, pick, look, jobs };
+}
+for (const kid of [false, true]) test(`mix two (0253), ${kid ? 'held by a child' : 'with the remote'}: a ball joins the falling things, its own things are picked, and the mixed game plays`, async () => {
+  const { s, is, pick, look, jobs } = await builder(kid);
+  await pick('game', is('open', 'game')); await look('mix-game', 'collect,keepup,stack,mix,rules,extras');
   await pick('mix', is('open', 'mix')); await look('mix-pick', 'keepup,stack,done');
   await pick('keepup', is('open', null)); assert.equal(await jobs(), 'collect-apple,keepup-beachball');
   await until(async () => { const n = (await live(s)).names.join(); return /collect/.test(n) && /keepup/.test(n); }, 8000, 'both kinds in the running game'); await look('mix-make', 'place,things,game,speed,play');
@@ -333,6 +338,19 @@ for (const kid of [false, true]) test(`mix two (0253), ${kid ? 'held by a child'
   await until(() => s.page.evaluate(() => window.__round()?.t > 1), 25000, 'the round to begin');
   assert.deepEqual(s.fake.store.creations[0].picks.things, [{ id: 'apple', job: 'collect' }, { id: 'balloon', job: 'keepup' }]);
   await until(() => s.page.evaluate(() => window.__round()?.t > 17), 60000, 'both kinds in play'); await s.shot('mix-play' + (kid ? '-kid' : ''));
+  noErrors(s); await s.ctx.close();
+});
+
+for (const kid of [false, true]) test(`a rule card (0257), ${kid ? 'held by a child' : 'with the remote'}: when I touch the apple, it turns into a bunny - in the running game, and in the one that is saved`, async () => {
+  const { s, is, pick, look } = await builder(kid);
+  await pick('game', is('open', 'game')); await look('rule-game', 'collect,keepup,stack,mix,rules,extras');
+  await pick('rules', is('open', 'rules')); await look('rule-card', 'turn,grow,split,done');
+  await pick('turn', is('turning', true)); await look('rule-turn', 'food,animals,sky,toys,nature,done');
+  await pick('animals', is('group', 'animals')); await pick('more', is('page', 1)); await pick('bunny', is('turning', false)); await look('rule-made', 'turn,grow,split,done');
+  assert.deepEqual((await st(s)).picks.things, [{ id: 'apple', job: 'collect', touch: 'bunny' }]); assert.ok((await said(s)).includes('When I touch the apple, it turns into a bunny!'));
+  await until(async () => (await live(s)).names.includes('collect-apple-next'), 20000, 'Cubo to turn one into a bunny'); await s.shot('rule-bunny' + (kid ? '-kid' : ''));
+  await pick('done', is('open', null)); await pick('play', async () => (await s.step()) === 'name'); await pick('title-0', async () => (await s.step()) !== 'name');
+  await until(() => s.page.evaluate(() => window.__round()?.t > 1), 25000, 'the round to begin'); assert.equal(s.fake.store.creations[0].picks.things[0].touch, 'bunny');
   noErrors(s); await s.ctx.close();
 });
 

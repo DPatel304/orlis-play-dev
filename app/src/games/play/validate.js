@@ -79,7 +79,8 @@ export function validate(spec, env){
           if (a.from !== undefined && !FROM.includes(a.from)) unknown('place for things to appear from', a.from, FROM, where + ': appears');
         }
       }
-      if (t.appears === undefined && t.at === undefined && t.count === undefined && moves !== 'bounce') bad(`${where}: it needs "appears" (more keep coming) or "count"/"at" (it's there from the start).`);
+      if (t.spawned !== undefined && typeof t.spawned !== 'boolean') bad(where + ': "spawned" is true or false.');
+      if (!t.spawned && t.appears === undefined && t.at === undefined && t.count === undefined && moves !== 'bounce') bad(`${where}: it needs "appears" (more keep coming), "count"/"at" (it's there from the start) or "spawned" (a rule brings it).`);
       if (t.rules !== undefined && !Array.isArray(t.rules)) bad(where + ': "rules" is a list.');
       (t.rules || []).forEach((r, j) => {
         const rw = `${where}, rule ${j + 1}`;

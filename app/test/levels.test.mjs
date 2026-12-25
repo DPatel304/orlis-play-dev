@@ -17,15 +17,15 @@ test('the ladder: each level needs more play, opens more and closes nothing, and
     const a = openAt(n - 1), b = openAt(n);
     assert.ok(LEVELS[n - 1].mins > LEVELS[n - 2].mins);
     for (const k of ['jobs', 'places']) assert.ok(a[k].every(x => b[k].includes(x)));
-    assert.ok(b.each >= a.each && b.extras >= a.extras && b.mix >= a.mix);
+    assert.ok(b.each >= a.each && b.extras >= a.extras && b.mix >= a.mix && b.rules >= a.rules);
     assert.ok(LEVELS[n - 1].cards.length, 'a present is never empty');
   }
   for (const c of LEVELS.flatMap(l => l.cards)) assert.ok(c.piece ? pieceInfo(c.piece) : PICTURES[c.pic], c.label);
   const top = openAt(TOP);
-  assert.deepEqual([...top.places].sort(), choices.where.map(w => w.id).sort()); assert.deepEqual(top.jobs, choices.jobs.map(j => j.id)); assert.ok(top.extras && top.mix);
-  assert.deepEqual([0, 9.9, 10, 30, 59, 60, 90, 9999].map(m => levelOf(m)), [2, 2, 3, 4, 4, 5, 6, 6]);
+  assert.deepEqual([...top.places].sort(), choices.where.map(w => w.id).sort()); assert.deepEqual(top.jobs, choices.jobs.map(j => j.id)); assert.ok(top.extras && top.mix && top.rules);
+  assert.deepEqual([0, 9.9, 10, 30, 59, 60, 90, 150, 9999].map(m => levelOf(m)), [2, 2, 3, 4, 4, 5, 6, 7, 7]);
   assert.equal(levelOf(500, false), 1, 'the first game comes first');
-  assert.equal(newCards(1, TOP).length, 4); assert.ok(newCards(1, TOP).some(c => c.label === 'Every thing'), 'a jump shows the newest');
+  assert.equal(newCards(1, TOP).length, 4); assert.ok(newCards(1, TOP).some(c => c.label === 'It splits in two'), 'a jump shows the newest');
 });
 
 test('play with no server counts on this TV; each new level is celebrated once', () => {

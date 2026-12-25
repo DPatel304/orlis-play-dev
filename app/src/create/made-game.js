@@ -25,6 +25,7 @@ const DONE = { collect: 'caught', dodge: 'dodged', stack: 'stacked' };
 export function resultsOf(picks){
   const p = clean(picks || {}), first = pieceInfo(p.things[0].id), jobs = [...new Set(p.things.map(t => t.job))];
   if (jobs.length > 1) return { unit: 'points', prop: [first.id], done: ['points', ''], mix: true };
+  if (p.things.some(t => t.touch) && jobs[0] !== 'keepup') return { unit: 'points', prop: [first.id], done: ['points', ''] };      /* (a rule makes one thing worth more than one touch) */
   const j = jobs[0], one = p.things.length === 1;
   if (j === 'keepup') return { unit: 'bounces', prop: [first.id], done: ['bounces', ''] };
   if (j === 'stack') return { unit: one ? first.plural : 'blocks', prop: [first.id], done: [one ? first.plural : 'blocks', DONE.stack] };
