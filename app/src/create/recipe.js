@@ -14,9 +14,10 @@
      voice(picks, phrase)    -> { picks, changed: ['Faster'] } or { picks, changed: [], unknown: true }; a fixed phrase map
      VOICE_PHRASES           what voice() knows, for the screen to show
 
-   picks = { things: [{ id: 'apple', job: 'collect', touch? }, ...1 to 5], where, speed 0..6, many 0..6, size 0..4, minutes (kept from before 0115, no longer used), mode, golden, bomb, name? }
+   picks = { things: [{ id: 'apple', job: 'collect', touch? }, ...1 to 5], where, speed 0..6, many 0..6, size 0..4, minutes (kept from before 0115, no longer used), mode, golden, bomb, boss?, name? }
    Before 0059 a game was { how, what, ... }: clean() turns that into one thing with the matching job (and its 5-stop speed and how many onto the 7 stops), so old creations still open and play.
    touch (0257): what a touch does to a thing, besides scoring: 'grow', 'split', or the piece it turns into ('bunny'). None: the job's own way.
+   boss (0258): the piece whose giant comes at the end, after level 1 and level 2. None: the usual round.
    There is no move to pick: how you play is the job's (moveOf). */
 import { LIMITS } from '../games/play/vocabulary.js';
 import { SCENES } from '../games/assets/scenes.js';
@@ -119,6 +120,7 @@ export function clean(p = {}){
     things: thingsOf(p), where: WHERE.some(w => w.id === p.where) ? p.where : d.where,
     speed: step(old ? fromOld(p.speed) : p.speed, d.speed, 'speed'), many: step(old ? fromOld(p.many) : p.many, d.many, 'many'), size: step(p.size, d.size, 'size'),
     minutes: [1, 2, 3].includes(p.minutes) ? p.minutes : d.minutes, mode: p.mode === 'versus' ? 'versus' : 'together', golden: p.golden === undefined ? d.golden : !!p.golden, bomb: p.bomb === undefined ? d.bomb : !!p.bomb,
+    ...(typeof p.boss === 'string' && piece(p.boss) ? { boss: p.boss } : {}),
     ...(typeof p.name === 'string' && p.name.trim() ? { name: p.name.trim().replace(/\s+/g, ' ').slice(0, NAME_MAX) } : {})
   };
 }
@@ -160,6 +162,9 @@ export function setTouch(picks, id, touch){
   const p = clean(picks);
   return clean({ ...p, things: p.things.map(t => t.id === id ? { ...t, touch: t.touch === touch ? undefined : touch } : t) });
 }
+/* the boss: picked, or taken out again if it is the one there is. (A game of only things to dodge has no points, so no boss) */
+export const setBoss = (picks, id) => clean({ ...picks, boss: clean(picks).boss === id ? undefined : id });
+export const bossOn = (picks) => jobsOf(clean(picks)).some(j => j !== 'dodge');
 /* a thing's rule in words: "When I touch the star, it turns into a bunny" (it ends in "it…" with no rule yet) */
 const an = (w) => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 export const ruleLine = (t, I = 'I') => `When ${I} touch the ${piece(t.id).label.toLowerCase()}, it${!t.touch ? '…' : { grow: ' gets big', split: ' splits in two' }[t.touch] || ` turns into ${an(piece(t.touch).label.toLowerCase())}`}`;
@@ -232,7 +237,7 @@ export function sentence(picks){
   const g = p.golden && goldenOn(p), b = p.bomb && bombOn(p);
   const extra = g && b ? ', with a golden one worth 5, and a bomb to avoid' : g ? ', with a golden one worth 5' : b ? ', with a bomb to avoid' : '';
   const ruled = p.things.find(t => t.touch);
-  return `${lead} in the ${world} by ${by}${extra}. ${ruled ? ruleLine(ruled, 'you') + '. ' : ''}${p.mode === 'together' ? 'Play together.' : 'Who gets the most?'}`;
+  return `${lead} in the ${world} by ${by}${extra}. ${ruled ? ruleLine(ruled, 'you') + '. ' : ''}${p.boss && bossOn(p) ? `Two levels, then a giant ${piece(p.boss).label.toLowerCase()}. ` : ''}${p.mode === 'together' ? 'Play together.' : 'Who gets the most?'}`;
 }
 
 /* ---------- build: picks -> an Orlis.play description ---------- */
@@ -277,7 +282,7 @@ export function build(picks){
   const game = {
     title: p.name || names[0], secs: ROUND_SECS, scene: p.where, ...(health ? { health: true } : {}),
     hint: hintOf(p), hintIcon: first.id, hintFor: 6, card: moveOf(p), cardFor: 8,
-    ...(p.mode === 'together' ? { team: true } : {}), things: []
+    ...(p.boss && bossOn(p) ? { boss: p.boss } : {}), ...(p.mode === 'together' ? { team: true } : {}), things: []
   };
   /* the round has a shape (engine.js SHAPE): the same rate all through the middle (the engine speeds it up at the end), a surprise twice in the middle, and only the main thing in the warm-up */
   const [surprise, say] = SURPRISE[first.job], gold = p.golden && goldenOn(p), warm = WARM_SECS;

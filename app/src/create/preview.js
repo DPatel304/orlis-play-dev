@@ -93,6 +93,7 @@ export function livePreview(){
     const rest = (q) => JSON.stringify({ ...q, where: '' });
     if (play && key && rest(JSON.parse(key)) === rest(p)){ key = k; play.spec.scene = p.where; return true; }
     key = k; play = makePlay(atOnce(build(p)), { pose, sfx: SILENT, assets: NO_ORBS, ui: { say(){}, goal(){} }, colors: [assets.color('fav.sky')], max: 4 }).create(1);
+    if (play.spec.boss) play.toBoss();
     for (let t = 0; t < WARM; t += 1 / 30) step(1 / 30, 1920, 1080);
     return true;
   }

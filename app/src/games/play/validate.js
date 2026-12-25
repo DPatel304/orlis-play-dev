@@ -40,6 +40,10 @@ export function validate(spec, env){
       for (const k of ['say', 'finale']) if (sh[k] !== undefined && (typeof sh[k] !== 'string' || !sh[k].trim() || words(sh[k]) > 4)) bad(`the game: shape "${k}" is up to four words, like "Last bit!".`);
     }
   }
+  if (spec.boss !== undefined){
+    if (typeof spec.boss !== 'string' || !env.has(spec.boss)) unknown('piece in the library', spec.boss, env.pieceNames || [], 'the game: "boss"');
+    if (spec.endless || spec.health || (spec.secs ?? 90) < 60) bad('the game: a "boss" needs a round of at least 60 seconds, with a score.');
+  }
   if (spec.health !== undefined && spec.health !== true && spec.health !== false) bad('the game: "health" is true or false.');
   if (spec.card !== undefined && !env.poses.includes(spec.card)) unknown('move', spec.card, env.poses, 'the game: "card"');
   if (spec.cardFor !== undefined) num(spec.cardFor, 'cardFor', 'the game');

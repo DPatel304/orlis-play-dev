@@ -52,6 +52,22 @@ test('rule cards: the first touch brings the next thing, which scores the kindâ€
   const full = build({ ...defaultPicks(), bomb: true, things: ['star', 'apple', 'pear', 'bee', 'frog'].map(id => ({ id, job: 'collect', touch: 'split' })) }); assert.deepEqual(validate(full, env0), [], 'the most there can be');
 });
 
+/* (0258) */
+test('a boss: level 1, level 2, then a giant that throws things down; a good player shrinks it, someone who stops does not', () => {
+  for (const [job, id] of [['collect', 'star'], ['collect', 'balloon'], ['keepup', 'beachball'], ['stack', 'block']]) for (const [speed, many] of [[3, 3], [0, 0], [6, 6]]){
+    const p = clean({ things: [{ id, job }], speed, many, boss: 'duck' }), spec = build(p), { round } = playItself(p, 89.5, 3); assert.deepEqual(validate(spec, env0), []);
+    assert.ok(round.boss.down, `${id} at ${speed}, ${many}: ${round.good - round.goodAt[1]} of ${round.need}`); assert.ok(round.boss.size < 0.2); assert.ok(round.over || round.endIn > 0, 'and the round ends');
+    const early = playItself(p, 50, 3).round; assert.equal(early.boss, null);
+  }
+  /* what is said, in order; the boss is there before it throws; nobody plays: it gets away */
+  const said = [], pose = { players: [{ present: true, hands: { left: null, right: { x: 0.02, y: 0.98, vx: 0, vy: 0, speed: 0 } } }], mouse: { active: true } };
+  const r = makePlay(build(clean({ things: [{ id: 'star', job: 'collect' }], boss: 'duck' })), { pose, sfx: {}, assets: { color: () => '#fff' }, ui: {}, colors: ['#1'], max: 4, random: rng(7) }).create(1);
+  for (let t = 0; t < 91; t += DT){ r.step(DT, W, H); if (r.mom && said.at(-1) !== r.mom.text) said.push(r.mom.text); if (r.boss && !r.goodAt[1] && r.t < 59) assert.equal(r.flow.rate, 0, 'a rest as it comes in'); }
+  assert.deepEqual(said, ['Level 1!', 'Level 2!', 'Boss time!']); assert.ok(r.over && !r.boss.down);
+  assert.match(sentence({ ...defaultPicks(), boss: 'duck' }), /Two levels, then a giant duck\./);
+  assert.equal(build(clean({ things: [{ id: 'bee', job: 'dodge' }], boss: 'duck' })).boss, undefined); assert.match(validate({ ...build(defaultPicks()), boss: 'nobody' }, env0).join(), /boss/);
+});
+
 function headless(spec, n = 2){
   const random = rng(7);
   const pose = { players: Array.from({ length: 4 }, (_, i) => ({ present: i < n, hands: { left: { x: 0.1, y: 1.6, vx: 0, vy: 0, speed: 0 }, right: { x: 0.9, y: 1.6, vx: 0, vy: 0, speed: 0 } } })), mouse: { active: false } };

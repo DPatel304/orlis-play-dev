@@ -20,6 +20,8 @@ export const PICTURES = {
   turn: svg(`<circle cx="16" cy="32" r="11" fill="${RED}" ${sw()}/><path d="M31 32h9M36 26l6 6-6 6" fill="none" ${sw(4)} stroke-linecap="round" stroke-linejoin="round"/><rect x="45" y="23" width="17" height="18" rx="4" fill="${SKY}" ${sw()}/>`),
   grow: svg(`<circle cx="13" cy="44" r="7" fill="${RED}" ${sw()}/><circle cx="42" cy="32" r="19" fill="${RED}" ${sw()}/>`),
   split: svg(`<circle cx="32" cy="16" r="11" fill="${RED}" ${sw()}/><path d="M26 32l-7 7M38 32l7 7" ${sw(4)} stroke-linecap="round"/><circle cx="14" cy="50" r="8" fill="${RED}" ${sw()}/><circle cx="50" cy="50" r="8" fill="${RED}" ${sw()}/>`),
+  levels: svg(`<path d="M6 56V42h17V28h17V14h18v42z" fill="${GOLD}" ${sw()} stroke-linejoin="round"/>`),
+  boss: svg(`<circle cx="32" cy="39" r="21" fill="${RED}" ${sw()}/><path d="M18 22L15 6l10 7 7-10 7 10 10-7-3 16z" fill="${GOLD}" ${sw()} stroke-linejoin="round"/><circle cx="25" cy="36" r="3" fill="${INK}"/><circle cx="39" cy="36" r="3" fill="${INK}"/><path d="M24 46q8 7 16 0" fill="none" ${sw()} stroke-linecap="round"/>`),
   golden: svg(`<circle cx="32" cy="32" r="18" fill="${GOLD}" ${sw()}/><path d="M32 22l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="${WHITE}"/>`),
   bomb: svg(`<circle cx="30" cy="38" r="18" fill="${COAL}" ${sw()}/><path d="M42 24l8-8" ${sw(4)} stroke-linecap="round"/><path d="M52 10l4-4M56 16h4" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/><ellipse cx="23" cy="31" rx="4" ry="6" fill="${WHITE}" opacity=".35"/>`)
 };

@@ -354,6 +354,20 @@ for (const kid of [false, true]) test(`a rule card (0257), ${kid ? 'held by a ch
   noErrors(s); await s.ctx.close();
 });
 
+for (const kid of [false, true]) test(`a boss (0258), ${kid ? 'held by a child' : 'with the remote'}: a giant duck at the end, there at once in the running game, and in the one that is saved`, async () => {
+  const { s, is, pick, look } = await builder(kid);
+  await pick('game', is('open', 'game')); await pick('extras', is('open', 'extras')); await look('boss-extras', 'bomb,versus,size1,size-1,boss,done');
+  await pick('boss', is('open', 'boss')); await look('boss-who', 'food,animals,sky,toys,nature,done');
+  await pick('animals', is('group', 'animals')); await pick('more', is('page', 1)); await pick('duck', is('open', 'extras'));
+  assert.equal((await st(s)).picks.boss, 'duck'); assert.equal(await s.page.evaluate(() => document.querySelector('.cc').live.spec.boss), 'duck'); await look('boss-made', 'bomb,versus,size1,size-1,boss,done');
+  await pick('done', is('open', null)); await pick('play', async () => (await s.step()) === 'name'); await pick('title-0', async () => (await s.step()) !== 'name');
+  await until(() => s.page.evaluate(() => window.__round()?.t > 1), 25000, 'the round to begin'); await s.shot('boss-level-1' + (kid ? '-kid' : ''));
+  await s.page.evaluate(() => window.__round().toBoss()); await until(() => s.page.evaluate(() => window.__round()?.t > 64), 25000, 'the boss'); await s.shot('boss-play' + (kid ? '-kid' : ''));
+  await s.page.evaluate(() => { const r = window.__round(); r.good += r.need; }); await until(() => s.page.evaluate(() => window.__round()?.boss?.down), 8000, 'the boss to be tiny'); await until(() => s.page.evaluate(() => window.__round()?.boss.size < 0.16), 8000, 'it to shrink'); await s.shot('boss-down' + (kid ? '-kid' : ''));
+  await s.modeIs('results', 25000); await s.page.waitForTimeout(2500); await s.shot('boss-results' + (kid ? '-kid' : ''));
+  noErrors(s); await s.ctx.close();
+});
+
 test('slots full: Make a game says so and starts nothing; remove one and it starts', async () => {
   const items = [1, 2, 3].map(i => ({ id: 'srv-' + i, name: 'Game ' + i, makerId: 'p1', picks: { things: [{ id: 'apple', job: 'collect' }], where: 'meadow' }, desc: 'x', createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z' }));
   for (const [w, h] of SIZES){

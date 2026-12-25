@@ -273,5 +273,9 @@ Date: YYYY-MM-DD
 | 0253 | Level 6 of Create, at 1.5 hours of play: two kinds of game mixed in one, from a Mix two card inside Game (amends 0060, adds to 0245) | Accepted |
 | 0254 | Last Known Position is one full story of about 8 minutes where nobody can lose; the robots stay asleep, the giant is Zubu, and Nova gets a recorded voice in this game only (amends 0082) | Accepted |
 | 0257 | Level 7 of Create, at 2.5 hours of play: rule cards (a touch turns a thing into another, makes it big or splits it) (adds to 0245, 0253) | Accepted |
+| 0258 | Level 8 of Create, at 3.5 hours of play: a game in two levels, then a giant boss that every catch makes smaller (adds to 0245, 0253, 0257; amends 0115 for these games) | Accepted |
 | 0260 | A problem on a family's TV reaches the owner: which game, which build and the error, in Activity and as a heads-up (follows the crash catcher of 2026-12-13) | Accepted |
 | 0261 | The beta note is a screen in the app before a new account, in true words; the invite email has the Windows warning, what you need, and "reply to this email" (amends the note of 0017, builds 0068) | Accepted; the words wait for the owner's yes |
+=======
+>>>>>>> claude/create-rule-cards
+>>>>>>> theirs
