@@ -268,4 +268,5 @@ Date: YYYY-MM-DD
 | 0248 | Cubo stays where he is from Home to the loading screen, and the preview shows how to play, each move as it is named (amends 0197, 0230) | Accepted |
 | 0249 | Sharing made games with every family, as built: a grown-up's yes, automatic checks, the owner plays each one, one report takes it off (builds 0238, amends 0056, 0057, 0090) | Accepted |
 | 0250 | The last five games freshened: white snow and a bigger snowman; bigger eggs and pond; a bigger alien and one giant window; a wider stage and bigger Pip; bigger Cubos, giant mushrooms and a side view of Cubo on the wing (follows 0234, 0244, 0247) | Accepted |
-| 0251 | Level 6 of Create, at 1.5 hours of play: two kinds of game mixed in one, from a Mix two card inside Game (amends 0060, adds to 0245) | Accepted |
+| 0251 | Nova, on the radio in Last Known Position, is a lilac Cubo with silver hair, a headset and a flight suit | Accepted |
+| 0252 | Level 6 of Create, at 1.5 hours of play: two kinds of game mixed in one, from a Mix two card inside Game (amends 0060, adds to 0245) | Accepted |

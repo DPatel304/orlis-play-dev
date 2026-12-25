@@ -87,7 +87,7 @@ test('extras, inside Game: a bomb in and out, bigger and smaller, who wins; the 
   assert.ok(!items(go(make(), { t: 'job', id: 'keepup' }, open('extras')).s).includes('bomb'), 'no bomb in a Keep up game: there is nothing to avoid it with');
 });
 
-test('Mix two, inside Game (0251): a second kind joins with a thing of its own, Things asks whose first, and held again it goes', () => {
+test('Mix two, inside Game (0252): a second kind joins with a thing of its own, Things asks whose first, and held again it goes', () => {
   const kinds = (s) => s.picks.things.map(t => `${t.job}-${t.id}`), pickIn = (s, kind, group, ...list) => go(s, open('things'), { t: 'kind', id: kind }, { t: 'group', id: group }, ...list.map(thing)).s;
   let s = go(make(), open('game'), open('mix')).s; assert.deepEqual(items(s), ['keepup', 'stack', 'done']); assert.equal(lit(go(s, 'back').s), 'mix');
   let r = go(s, { t: 'mix', id: 'keepup' }); s = r.s; assert.deepEqual(kinds(s), ['collect-apple', 'keepup-beachball']); assert.equal(s.open, null); assert.equal(lit(s), 'game'); assert.ok(r.fx.some(f => f.cheer));

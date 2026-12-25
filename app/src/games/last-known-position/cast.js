@@ -5,8 +5,7 @@
      crew     each child's own Cubo, seen from behind: they walk away from us (owner, 2026-12-24)
      beasts   the planet's wildlife: round fluffy puffballs with big amber
               eyes and a glowing flower on top - grumpy, not scary
-     robots   gunmetal, on one wheel, a dark visor with one red eye
-     Nova     the Commander, on her comms feed */
+     robots   gunmetal, on one wheel, a dark visor with one red eye */
 import { glow } from './world.js';
 import { body, sideBody, blinkAt } from '../../../kit/index.js';
 
@@ -177,47 +176,4 @@ function hpBar(c, x, y, w, frac){
   const h = Math.max(3, w * 0.09);
   c.fillStyle = 'rgba(10,8,30,.6)'; c.beginPath(); c.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, h); c.fill();
   c.fillStyle = '#ff6b8a'; c.beginPath(); c.roundRect(x - w / 2, y, Math.max(h, w * frac), h, h / 2); c.fill();
-}
-
-/* ---------- Commander Nova ---------- */
-
-/* Nova, the ship's Commander, on her comms feed: confident and kind -
-   swept hair tied back, a scar through one brow, a half-smile, a dark
-   uniform with rank bars, a headset with a boom mic. Her mouth moves as
-   she talks; she blinks. r is her head's size. */
-export function commanderFace(c, x, y, r, t, talking){
-  const k = r / 50;
-  c.save();
-  /* uniform: a high collar, an epaulette, rank bars */
-  const ug = c.createLinearGradient(x - 90 * k, 0, x + 90 * k, 0); ug.addColorStop(0, '#2f4a7a'); ug.addColorStop(1, '#18284a');
-  c.fillStyle = '#d9a989'; c.fillRect(x - 15 * k, y + 28 * k, 30 * k, 30 * k);
-  c.fillStyle = ug; c.beginPath(); c.ellipse(x, y + 106 * k, 92 * k, 54 * k, 0, Math.PI, 6.2832); c.fill();
-  c.fillStyle = '#22355e'; c.beginPath(); c.moveTo(x - 30 * k, y + 50 * k); c.lineTo(x - 22 * k, y + 74 * k); c.lineTo(x, y + 64 * k); c.lineTo(x + 22 * k, y + 74 * k); c.lineTo(x + 30 * k, y + 50 * k); c.fill();
-  c.fillStyle = '#e8b830'; c.beginPath(); c.roundRect(x - 86 * k, y + 60 * k, 40 * k, 12 * k, 3 * k); c.fill();
-  for (let i = 0; i < 3; i++) c.fillRect(x + 38 * k + i * 10 * k, y + 74 * k, 6 * k, 14 * k);
-  /* face, lit from the left */
-  const fg = c.createRadialGradient(x - 18 * k, y - 12 * k, 4 * k, x, y, 54 * k); fg.addColorStop(0, '#fbe1cd'); fg.addColorStop(1, '#d9a78a');
-  c.fillStyle = fg; c.beginPath(); c.moveTo(x - 40 * k, y - 20 * k); c.quadraticCurveTo(x - 42 * k, y + 30 * k, x - 10 * k, y + 46 * k); c.lineTo(x + 10 * k, y + 46 * k); c.quadraticCurveTo(x + 42 * k, y + 30 * k, x + 40 * k, y - 20 * k); c.quadraticCurveTo(x, y - 62 * k, x - 40 * k, y - 20 * k); c.fill();
-  /* hair: a shaved side, a swept top, tied back */
-  c.fillStyle = '#1f1530'; c.beginPath(); c.moveTo(x - 44 * k, y - 4 * k); c.quadraticCurveTo(x - 50 * k, y - 60 * k, x + 4 * k, y - 66 * k); c.quadraticCurveTo(x + 52 * k, y - 62 * k, x + 46 * k, y - 10 * k); c.quadraticCurveTo(x + 30 * k, y - 46 * k, x - 6 * k, y - 40 * k); c.quadraticCurveTo(x - 30 * k, y - 36 * k, x - 44 * k, y - 4 * k); c.fill();
-  c.fillStyle = 'rgba(31,21,48,.45)'; c.beginPath(); c.ellipse(x + 41 * k, y - 4 * k, 6 * k, 22 * k, 0, 0, 6.2832); c.fill();
-  c.fillStyle = '#1f1530'; c.beginPath(); c.ellipse(x + 52 * k, y - 40 * k, 12 * k, 20 * k, 0.6, 0, 6.2832); c.fill();
-  /* eyes, one brow raised; the scar */
-  const blink = (t % 4.1) < 0.12;
-  for (const d of [-1, 1]){
-    if (!blink){ c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(x + d * 15 * k, y + 2 * k, 8 * k, 5 * k, 0, 0, 6.2832); c.fill(); c.fillStyle = '#2a1810'; circ(c, x + d * 15 * k, y + 2.5 * k, 4.2 * k); c.fillStyle = '#fff'; circ(c, x + d * 15 * k - 1.5 * k, y + k, 1.3 * k); }
-    else { c.strokeStyle = '#2a1810'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(x + d * 15 * k - 7 * k, y + 2 * k); c.lineTo(x + d * 15 * k + 7 * k, y + 2 * k); c.stroke(); }
-    c.strokeStyle = '#1f1530'; c.lineWidth = 3.5 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + d * 6 * k, y - 8 * k); c.lineTo(x + d * 25 * k, y + (d < 0 ? -14 : -9) * k); c.stroke();
-  }
-  c.strokeStyle = 'rgba(190,120,110,.8)'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(x + 20 * k, y - 16 * k); c.lineTo(x + 14 * k, y - 4 * k); c.stroke();
-  /* the mouth: a half-smile, opening as she talks */
-  const open = talking ? Math.abs(Math.sin(t * 14)) : 0;
-  if (open > 0.15){ c.fillStyle = '#7a3530'; c.beginPath(); c.ellipse(x + 2 * k, y + 24 * k, 10 * k, 3 * k + open * 5 * k, 0, 0, 6.2832); c.fill(); }
-  else { c.strokeStyle = '#a0504a'; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(x - 10 * k, y + 24 * k); c.quadraticCurveTo(x + 4 * k, y + 28 * k, x + 13 * k, y + 20 * k); c.stroke(); }
-  /* headset and boom mic */
-  c.strokeStyle = '#d6e4f0'; c.lineWidth = 6 * k; c.beginPath(); c.arc(x, y - 8 * k, 54 * k, Math.PI * 1.06, Math.PI * 1.55); c.stroke();
-  c.fillStyle = '#d6e4f0'; c.beginPath(); c.roundRect(x - 58 * k, y - 14 * k, 14 * k, 28 * k, 5 * k); c.fill();
-  c.lineWidth = 3 * k; c.beginPath(); c.moveTo(x - 50 * k, y + 12 * k); c.lineTo(x - 18 * k, y + 32 * k); c.stroke();
-  c.fillStyle = '#ff5b6b'; circ(c, x - 16 * k, y + 32 * k, 3 * k);
-  c.restore();
 }

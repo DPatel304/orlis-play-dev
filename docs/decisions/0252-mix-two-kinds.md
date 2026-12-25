@@ -1,4 +1,4 @@
-# 0251: Level 6 of Create: two kinds of game mixed in one
+# 0252: Level 6 of Create: two kinds of game mixed in one
 Status: Accepted (the owner's yes to building the next levels, 2026-12-25; the details are Claude's); amends 0060 (one kind per game) and adds to the ladder of 0245
 Date: 2026-12-25
 
