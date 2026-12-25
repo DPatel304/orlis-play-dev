@@ -113,7 +113,8 @@ export class Home {
   _ground(c, W, H, drawCrew){
     const g = this.g, L = PAL.world, landing = this.phase === 'land', down = landing ? smooth(this.pt / 1.6) : 1, buzz = this.phase === 'count' ? Math.sin(this.t * 50) * H * 0.0015 * (this.pt / COUNT) : 0;
     worldMeadowSide(c, W, H, this.t, L);
-    zubuAwake(c, down < 1 ? 'fly' : 'rest', W * lerp(-0.2, 0.17, down), H * lerp(0.5, 0.82, down), W * 0.46, this.t);
+    const wave = (this.phase === 'board' || this.phase === 'count') && this.t % 1.2 < 0.6;   /* (goodbye) */
+    zubuAwake(c, down < 1 ? 'fly' : wave ? 'rest-wave' : 'rest', W * lerp(-0.2, 0.17, down), H * lerp(0.5, 0.82, down), W * 0.46, this.t);
     const x = W * LIES.x, y = H * LIES.y + buzz, w = W * LIES.w, inside = this.phase === 'count' ? 1 : this.phase === 'board' ? smooth((this.pt - 1.2) / 0.8) : 0;
     const slid = landing ? smooth((this.pt - LAND + 1.4) / 0.9) : 1;
     this._ship(c, x, y, w, LIES.tip, drawCrew, { core: slid >= 1, aboard: inside });
