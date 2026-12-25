@@ -1,7 +1,7 @@
 /* The picture-built games (decisions 0056, 0059): Create's Phase 1 menus as data, and the pure logic that turns a kid's picks into a game
    in the Orlis.play vocabulary - no AI, no free text, no DOM.
 
-   A game is up to five THINGS (one kind of game, or two mixed: 0252), each with a JOB (Collect, Dodge, Keep up, Stack), in a place (a world), and a few
+   A game is up to five THINGS (one kind of game, or two mixed: 0253), each with a JOB (Collect, Dodge, Keep up, Stack), in a place (a world), and a few
    rules (speed, how many, size, together or who wins, a golden one, a bomb). Every made game is a 90 s round (ROUND_SECS, decision 0115).
 
      choices                 the menus the screens show (jobs, what, where, rules)

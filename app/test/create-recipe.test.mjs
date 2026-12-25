@@ -27,7 +27,7 @@ function randomPicks(r){
 }
 const picksOf = (...things) => ({ ...defaultPicks(), things: things.map(([id, job]) => ({ id, job })) });
 
-/* (0252) */
+/* (0253) */
 test('two kinds mixed play well together: both score all through, at any speed and how many, and the hint says both', () => {
   const PIECE = { collect: 'star', keepup: 'beachball', stack: 'block' }, KINDS = Object.keys(PIECE);
   for (const a of KINDS) for (const b of KINDS.filter(k => k !== a)) for (const [speed, many] of [[3, 3], [0, 0], [6, 6]]){

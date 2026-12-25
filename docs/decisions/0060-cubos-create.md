@@ -1,5 +1,5 @@
 # 0060: Create is "Cubo's Create": made with your body, guided by Cubo
-Status: Accepted (2026-11-24); its "one kind per game" is amended by 0252
+Status: Accepted (2026-11-24); its "one kind per game" is amended by 0253
 Date: 2026-11-24
 
 ## Context

@@ -315,7 +315,7 @@ for (const kid of [false, true]) test(`the family's first game, guided, ${kid ? 
   noErrors(s); await s.ctx.close();
 });
 
-for (const kid of [false, true]) test(`mix two (0252), ${kid ? 'held by a child' : 'with the remote'}: a ball joins the falling things, its own things are picked, and the mixed game plays`, async () => {
+for (const kid of [false, true]) test(`mix two (0253), ${kid ? 'held by a child' : 'with the remote'}: a ball joins the falling things, its own things are picked, and the mixed game plays`, async () => {
   const s = await rig.open({ profiles: ONE, kid, person: kid ? null : false }), on = async () => (await s.targets()).map(t => t.name).filter(n => n !== 'back').join();
   const is = (k, v) => async () => (await st(s))[k] === v, pick = async (id, pred) => { await ready(s); if (kid) await holdOn(s, at(id), pred); else { await walkTo(s, id); await focusIs(s, id); await s.keys('Enter'); } await until(pred, 8000, id); };
   const look = async (name, want) => { await ready(s); assert.equal(await on(), want); await noOverlaps(s, name); if (kid) await assertInReach(s, name); await s.shot(name + (kid ? '-kid' : '')); };
