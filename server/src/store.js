@@ -24,7 +24,8 @@ export const newer = (a, b) => {
 
 /* store(files, starters): the Store, kept in the file store (files.js)
    under "games/". (Async to make: the starter games go in first.) */
-const DIR = 'games/', DONE = 'games/.starters', PULLED = 'games/.pulled';
+export const DIR = 'games/';
+const DONE = 'games/.starters', PULLED = 'games/.pulled';
 /* a game from the games feed (games-feed.js) is kept as games/+<id>.orlis: a "+" is never in a game's id, so no other way in makes one */
 export const FEED_PREFIX = DIR + '+';
 const fromFeed = (key) => key.startsWith(FEED_PREFIX);
@@ -111,8 +112,8 @@ export async function store(files, starters = [], prov){
     bump();
     return true;
   }
-  /* a game the feed no longer lists: its feed copy goes */
-  async function drop(id){ if (await files.del(`${FEED_PREFIX}${id}.orlis`)) bump(); }
+  /* a game the feed no longer lists: its feed copy goes (or, from DIR, a deleted family's game: forget.js) */
+  async function drop(id, from = FEED_PREFIX){ if (await files.del(`${from}${id}.orlis`)) bump(); }
   /* what the feed put in, id -> version (to know what to ask for) */
   async function fromFeedNow(){
     const out = new Map();

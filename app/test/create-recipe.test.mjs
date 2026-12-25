@@ -2,9 +2,10 @@
    goofy names of 3 to 5 words, the one-line sentence, picks from before 0059, and the voice phrases. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { choices, defaultPicks, clean, build, suggestNames, sentence, voice, VOICE_PHRASES, addThing, removeThing, toggleThing, setJob, setAllJobs, gameJob, moveOf, hasThing, goldenOn, bombOn, isGoodName, MAX_THINGS, NAME_MAX, SPEED_X, ON_SCREEN } from '../src/create/recipe.js';
+import { choices, hintOf, kindsOf, defaultPicks, clean, build, suggestNames, sentence, voice, VOICE_PHRASES, addThing, removeThing, toggleThing, setJob, setAllJobs, gameJob, moveOf, hasThing, goldenOn, bombOn, isGoodName, MAX_THINGS, NAME_MAX, SPEED_X, ON_SCREEN } from '../src/create/recipe.js';
 import { MOODS, TASTY, PLACES, DOING, EVENTS, OPENERS } from '../src/create/words.js';
 import { validate } from '../src/games/play/validate.js';
+import { headless as playItself } from '../src/create/preview.js';
 import { playEnv } from '../src/games/play/env.js';
 import { makePlay } from '../src/games/play/engine.js';
 import { LIMITS } from '../src/games/play/vocabulary.js';
@@ -25,6 +26,17 @@ function randomPicks(r){
   return { ...p, where: oneOf(r, WHERES), mode: oneOf(r, ['together', 'versus']), golden: r() < 0.5, bomb: r() < 0.5, speed: Math.floor(r() * 7), many: Math.floor(r() * 7), size: Math.floor(r() * 5), minutes: oneOf(r, [1, 2, 3]) };
 }
 const picksOf = (...things) => ({ ...defaultPicks(), things: things.map(([id, job]) => ({ id, job })) });
+
+/* (0253) */
+test('two kinds mixed play well together: both score all through, at any speed and how many, and the hint says both', () => {
+  const PIECE = { collect: 'star', keepup: 'beachball', stack: 'block' }, KINDS = Object.keys(PIECE);
+  for (const a of KINDS) for (const b of KINDS.filter(k => k !== a)) for (const [speed, many] of [[3, 3], [0, 0], [6, 6]]){
+    const p = { ...picksOf([PIECE[a], a], [PIECE[b], b]), speed, many }, { round } = playItself(p, 89, 3), n = (k) => round.counts[`${k}-${PIECE[k]}`] || 0;
+    assert.deepEqual(kindsOf(p), [a, b]); assert.ok(n(a) >= 2 && n(b) >= 2, `${a} ${n(a)}, ${b} ${n(b)} at ${speed}, ${many}`);
+    if (speed === 3) assert.ok(n(a) >= 20 && n(b) >= 20, `${a} ${n(a)}, ${b} ${n(b)}`);
+    assert.match(hintOf(p), /^\w+( up)? and \w+( up)?!$/); assert.ok(hintOf(p).split(' ').length <= 4);
+  }
+});
 
 function headless(spec, n = 2){
   const random = rng(7);

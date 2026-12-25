@@ -269,4 +269,6 @@ Date: YYYY-MM-DD
 | 0249 | Sharing made games with every family, as built: a grown-up's yes, automatic checks, the owner plays each one, one report takes it off (builds 0238, amends 0056, 0057, 0090) | Accepted |
 | 0250 | The last five games freshened: white snow and a bigger snowman; bigger eggs and pond; a bigger alien and one giant window; a wider stage and bigger Pip; bigger Cubos, giant mushrooms and a side view of Cubo on the wing (follows 0234, 0244, 0247) | Accepted |
 | 0251 | Nova, on the radio in Last Known Position, is a lilac Cubo with silver hair, a headset and a flight suit | Accepted |
-| 0252 | Last Known Position is one full story of about 8 minutes where nobody can lose; the robots stay asleep, the giant is Zubu, and Nova gets a recorded voice in this game only (amends 0082) | Accepted |
+| 0252 | A family can be deleted from the management page, with everything the server keeps about it (builds the promise in the beta note; follows 0044) | Accepted |
+| 0253 | Level 6 of Create, at 1.5 hours of play: two kinds of game mixed in one, from a Mix two card inside Game (amends 0060, adds to 0245) | Accepted |
+| 0254 | Last Known Position is one full story of about 8 minutes where nobody can lose; the robots stay asleep, the giant is Zubu, and Nova gets a recorded voice in this game only (amends 0082) | Accepted |

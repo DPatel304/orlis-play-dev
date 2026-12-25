@@ -55,7 +55,7 @@ export const CODES = {
   creator: 'owner.role', 'not-creator': 'owner.role', 'devkit-on': 'owner.devkit', 'devkit-off': 'owner.devkit',
   slots: 'owner.slots', 'password-set': 'owner.password',
   tested: 'draft.test', published: 'draft.publish', 'publish-asked': 'draft.ask', 'publish-declined': 'draft.no', 'taken-off': 'draft.off',
-  reported: 'game.report', 'share-blocked': 'owner.block', 'share-allowed': 'owner.block',
+  reported: 'game.report', 'share-blocked': 'owner.block', 'share-allowed': 'owner.block', 'family-deleted': 'owner.forget',
   backup: 'backup'
 };
 export const HEADS_UP = new Set(['account.new', 'join.ask', 'play.first']);
@@ -64,7 +64,7 @@ const SAY = { sent: 'sent for your OK', played: 'played', approved: 'published',
   'request-declined': 'request declined', 'devkit-on': 'given the Dev Kit', 'devkit-off': 'Dev Kit taken away', shared: 'shared with everyone', 'family-only': 'kept to its family',
   slots: 'game slots changed', 'asked-to-join': 'asked to join', 'join-approved': 'let in', 'join-declined': 'not let in', 'beta-requested': 'asked for the beta',
   'beta-approved': 'allowed', 'beta-declined': 'beta ask declined', 'password-set': 'new password set', featured: 'featured', unfeatured: 'unfeatured',
-  tested: 'tested', published: 'published for its family', 'publish-asked': 'asked to publish', 'publish-declined': 'publish declined', 'taken-off': 'taken off', 'first-play': 'first play', reported: 'reported, and taken off every TV', 'share-blocked': 'sharing blocked', 'share-allowed': 'sharing allowed', backup: 'backup ok' };
+  tested: 'tested', published: 'published for its family', 'publish-asked': 'asked to publish', 'publish-declined': 'publish declined', 'taken-off': 'taken off', 'first-play': 'first play', reported: 'reported, and taken off every TV', 'share-blocked': 'sharing blocked', 'share-allowed': 'sharing allowed', 'family-deleted': 'deleted a family', backup: 'backup ok' };
 /* the Activity page's chips: which kinds each shows */
 const kindsOf = (test) => Object.keys(CODES).filter(k => test(CODES[k]));
 export const ACTIVITY_TYPES = {

@@ -25,6 +25,7 @@ import { folderFiles } from './files.js';
 import { requests } from './requests.js';
 import { creations } from './creations.js';
 import { sharing } from './sharing.js';
+import { forget } from './forget.js';
 import { provenance } from './provenance.js';
 import { admin } from './admin.js';
 import { assetLibrary } from './assets.js';
@@ -118,6 +119,7 @@ export async function start({ dataDir, port = PORT, discoveryPort = DISCOVERY_PO
     ...tv.routes(who),
     ...made.routes(who),
     ...share.routes(who, owner),
+    ...forget(db, keep, shop, log)(owner),
     ...prov.routes(who),
     ...pair.routes(who),
     ...asked.routes(who, owner, (h, ip) => h['x-orlis-manage'] !== undefined ? owner(h, ip) : who(h)),

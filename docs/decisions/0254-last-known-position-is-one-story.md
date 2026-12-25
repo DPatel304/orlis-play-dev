@@ -1,4 +1,4 @@
-# 0252: Last Known Position is one full story, and nobody can lose
+# 0254: Last Known Position is one full story, and nobody can lose
 Status: Accepted (owner, 2026-12-25)
 Date: 2026-12-25
 

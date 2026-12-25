@@ -1,7 +1,7 @@
 /* The picture-built games (decisions 0056, 0059): Create's Phase 1 menus as data, and the pure logic that turns a kid's picks into a game
    in the Orlis.play vocabulary - no AI, no free text, no DOM.
 
-   A game is up to five THINGS (the builder gives them all one job; the model can hold a job for each), each with a JOB (Collect, Dodge, Keep up, Stack), in a place (a world), and a few
+   A game is up to five THINGS (one kind of game, or two mixed: 0253), each with a JOB (Collect, Dodge, Keep up, Stack), in a place (a world), and a few
    rules (speed, how many, size, together or who wins, a golden one, a bomb). Every made game is a 90 s round (ROUND_SECS, decision 0115).
 
      choices                 the menus the screens show (jobs, what, where, rules)
@@ -133,6 +133,22 @@ export const toggleThing = (picks, id) => hasThing(picks, id) ? removeThing(pick
 /* the job of the game (the first thing's), and one job for every thing: what the builder asks for */
 export const gameJob = (picks) => clean(picks).things[0].job;
 export const setAllJobs = (picks, jobId) => { const p = clean(picks); return job(jobId) ? clean({ ...p, things: p.things.map(t => ({ ...t, job: jobId })) }) : p; };
+/* the kinds of game in it, the main one first; mixIn: a second kind joins, with a thing of its own (its thing's id comes back too), or takes the place of the second one there was */
+export const kindsOf = (picks) => [...new Set(clean(picks).things.map(t => t.job))];
+const STARTERS = { collect: ['star', 'apple'], keepup: ['beachball', 'balloon'], stack: ['block', 'gift'] };
+export function mixIn(picks, jobId){
+  const p = unmix(picks), id = STARTERS[jobId].find(x => !hasThing(p, x));
+  return { id, picks: putThing(p, id, jobId) };
+}
+/* only the main kind is left */
+export const unmix = (picks) => { const p = clean(picks); return clean({ ...p, things: p.things.filter(t => t.job === p.things[0].job) }); };
+/* a thing put in with a job (taking the place of the ones in `instead`). With five in, the oldest that is not the last of its kind makes room; the main kind stays first */
+export function putThing(picks, id, jobId, instead = []){
+  const p = clean(picks), main = p.things[0].job, rest = p.things.filter(t => t.id !== id && !instead.includes(t.id));
+  if (rest.length >= MAX_THINGS) rest.splice(rest.findIndex(t => rest.filter(o => o.job === t.job).length > 1), 1);
+  const things = [...rest, { id, job: jobId }];
+  return clean({ ...p, things: [...things.filter(t => t.job === main), ...things.filter(t => t.job !== main)] });
+}
 /* the move card the game shows (the job's), and how to say it */
 export const moveOf = (picks) => JOB_MOVE[gameJob(picks)][0];
 export const setJob = (picks, id, jobId) => { const p = clean(picks); return job(jobId) ? clean({ ...p, things: p.things.map(t => t.id === id ? { ...t, job: jobId } : t) }) : p; };
@@ -221,6 +237,8 @@ export const TOWER = 6;                    /* stack: blocks in a full tower */
 /* the one plain line of what to do, said the same on How to play and at the start of play (up to four words: 0070): from the first thing's job and how many things share it */
 export function hintOf(picks){
   const p = clean(picks), job0 = p.things[0].job, same = p.things.filter(t => t.job === job0), plural = (t) => piece(t.id).plural.toLowerCase(), n = same.length;
+  const kinds = kindsOf(p).map(j => ({ collect: 'catch', keepup: 'keep up', stack: 'stack' }[j]));
+  if (kinds.length === 2 && kinds.every(Boolean)) return kinds.sort((a, b) => (a === 'keep up') - (b === 'keep up')).join(' and ').replace(/^./, c => c.toUpperCase()) + '!';
   if (job0 === 'keepup') return 'Keep it up!';
   if (job0 === 'dodge') return n === 1 ? `Dodge the ${plural(same[0])}!` : 'Dodge them all!';
   if (job0 === 'stack') return n === 1 ? `Stack the ${plural(same[0])}!` : 'Stack them up!';
@@ -236,8 +254,8 @@ const MOVE_OF = (t) => t.job === 'dodge' ? 'seek' : t.job === 'keepup' ? 'bounce
 export function build(picks){
   const p = clean(picks), size = SIZE[p.size], n = p.things.length, first = p.things[0], firstPiece = piece(first.id);
   const names = suggestNames(p);
-  /* the things share the screen: each comes as often as keeps its share about, and no more than its share at once */
-  const share = ON_SCREEN[p.many] / n, most = Math.max(1, Math.ceil(share)), rate = (move) => lim('every', round3(CROSS / (BASE[move] * SPEED_X[p.speed]) / share));
+  /* the things share the screen: each comes as often as keeps its share about (one of each kind of game at least), and no more than its share at once */
+  const share = Math.max(ON_SCREEN[p.many], kindsOf(p).length) / n, most = Math.max(1, Math.ceil(share)), rate = (move) => lim('every', round3(CROSS / (BASE[move] * SPEED_X[p.speed]) / share));
   /* a game of Dodge things only has no score: each player has a health bar (decisions 0063 and 0064: an empty bar puts that player out); with other jobs mixed in, a Dodge thing costs a point */
   const health = p.things.every(t => t.job === 'dodge');
   const game = {
