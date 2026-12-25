@@ -16,7 +16,7 @@ A story game on a far planet: the ship has crashed, Nova talks the crew through 
   opening), and the pond's view is moved over so the move card covers nobody.
 - The Cubos are big (`CREW_SIZE`, 0.3 of the screen's height), under giant mushrooms and plants (`PLANET_TREES`). Hanging on the zip line they are
   smaller, so a chain of four fits; past the sleeping giant they stay small against her (0250).
-- Nova is still herself, on her video screen.
+- Nova, on the video screen, is a lilac Cubo with silver hair, a headset and a mint flight suit (0251). The picture is `nova-portrait`, drawn by `app/tools/nova-looks.js`.
 
 ## Not checked yet
 

@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-24 (0102-0250).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-25 (0102-0251).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -118,6 +118,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Sleepy Bear's cave sits in one big hill in the night land's own colours, and in the last 8 seconds the bear wakes, comes out and dances with the children; Save the Harvest's tree nearly fills the screen, with big fruit and a big raven; Garden Grow has big flowers from the start, big rain drops and no hand dots ([0244](0244-calm-games-freshened.md))
 - Pop Party's sky holds twice as many balloons (same size), with giant balloon animals; Toy Works has a mint belt with giant toys beside it, and ends with the finished toys dancing with the children; Glow Beats has bigger pads under giant mushrooms and a big planet ([0247](0247-pop-party-toy-works-glow-beats-freshened.md))
 - Snowman Rescue has white snow, a bigger snowman and pines; Cubo's Board Game has eggs as big as a Cubo (grown back only once nobody stands there) round a bigger pond; Lost Alien Ship has a big Zib and one giant window; Pip's Way Home has a wider stage and a bigger Pip; Last Known Position has bigger Cubos under giant mushrooms, seen from behind, and from the side on the giant's wing ([0250](0250-last-five-games-freshened.md))
+- Nova, on the radio in Last Known Position, is a lilac Cubo with silver hair, a headset and a mint flight suit ([0251](0251-nova-is-a-cubo.md))
 - Shorter waits between turns: Big Swing with three or four batting has turns of two balls (still three turns), shorter pauses, and only the batter on the screen ([0207](0207-big-swing-only-the-batter.md)); Tumble Town with two or more has quicker walks, a sooner hand-over, and every child's jump rumbles the town in the crash. ([0142](0142-shorter-turn-waits.md), amends [0129](0129-big-swing-turns-of-three-swings-and-no-clock.md))
 
 ## Players, seats and phones
