@@ -243,6 +243,7 @@ export class HandFeel {
     this.bursts = new Bursts(rand, reduced);
     this.t = 0; this.aspect = 16 / 9; this.whooshAt = 0;
     this._targets = null; this._hands = [];
+    this.trail = drawTrail;         /* how a quick hand's trail is drawn; a game may give its own (Pop Party's blade) */
   }
   /* the targets for the next step (once a frame; {x, y, r}) */
   targets(list){ this._targets = Array.isArray(list) ? list : null; }
@@ -314,7 +315,7 @@ export class HandFeel {
   draw(c, W, H, look = null){
     this.aspect = W / H;
     const list = [...this.orbs.values()];
-    for (const e of list) drawTrail(c, W, H, this._shown(e), e.col);
+    for (const e of list) this.trail(c, W, H, this._shown(e), e.col);
     this.bursts.draw(c, W, H);
     list.forEach((e, i) => drawOrb(c, W, H, this._shown(e), e.col, { ...(look ? look(e.who) : null), phase: i * 1.7 }));
   }

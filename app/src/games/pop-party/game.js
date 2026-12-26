@@ -1,7 +1,7 @@
 import {
   color, alpha, Juice, fxState, clamp, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, pulseOf, SOFT,
   createFx, Scene, lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, reaches, Avatars,
-  BURST_SECS, ANIMALS, animalParts, animalCol, touches, drawAnimal
+  BURST_SECS, createHitStop, ANIMALS, animalParts, animalCol, touches, drawAnimal
 } from '../../../kit/index.js';
 
 /* Pop Party plays its own song (0080) and the game follows it: the round is as long as the song, and every stage and surprise lands on
@@ -103,6 +103,15 @@ export const FAIR = 6;
 /* ...a balloon for a player who's behind comes up this far (screen widths) away from a leader within LEADER_X of them */
 export const AWAY_X = 0.1, LEADER_X = 0.25;
 
+/* Slicing (the owner, 2026-12-26: Fruit Ninja has "a lot more oomph"). A hand touches everything on its way between two frames, so a quick swipe never
+   skips a balloon; faster than SLICE (screen heights a second) it cuts the balloon in two along the swipe, and a slower touch pops it as ever, for the
+   same points. A jump of more than LEAP (screen heights) in one frame is the camera finding the hand again, not a swipe. */
+export const SLICE = 1.1, LEAP = 0.4;
+/* SWEEP or more balloons in one swipe (each within SWEEP_GAP seconds of the one before) earn a point more for each. */
+export const SWEEP = 3, SWEEP_GAP = 0.2;
+/* a pop shoves the balloons within SHOVE_R (screen heights), at up to SHOVE screen heights a second */
+const SHOVE_R = 0.24, SHOVE = 0.4;
+
 const tri = (x) => { const f = x - Math.floor(x); return f < 0.5 ? f * 4 - 1 : 3 - f * 4; };
 
 /* How a balloon wanders on its way up, as a sideways and vertical offset at a
@@ -174,6 +183,9 @@ export class PopParty {
     this.bt = { on: false, n: 0, pulse: 0, accent: 0 };
     this.waiting = []; this.lastBeat = beatAt(0, SONG).beat; this.jfx = null; this.endDone = false;
     this.avatars = new Avatars();
+    this.avatars.feel.trail = blade;
+    this.hands = new Map();                /* each hand's place last frame and the swipe it is in: { x, y, n, t, bx, by } */
+    this.hs = createHitStop({ enabled: this.beatOn });
     this.fin = null;
   }
 
@@ -192,7 +204,7 @@ export class PopParty {
       if (!this.slowT) sfx.speedup();
     }
     this.scale += ((this.slowT > 0 ? SLOW : 1) - this.scale) * Math.min(1, dt * 4);
-    const sdt = dt * this.scale;
+    const sdt = this.hs.step(dt) * this.scale;
     this.j.step(sdt);
 
     for (const e of this.events){
@@ -267,6 +279,7 @@ export class PopParty {
       else { const want = this._rise(b); b.sp += (want - b.sp) * Math.min(1, dt * (want < b.sp ? 10 : 4)); }
       b.by -= b.rise * lift * sdt * b.sp * this.k.rise;
       b.wx += this.wind * sdt;
+      if (b.kx || b.ky){ const k = Math.pow(0.004, sdt); b.wx += b.kx * sdt * H / W; b.by += b.ky * sdt; b.kx *= k; b.ky *= k; }
       const [ox, oy] = MOTIONS[b.motion].at(b, b.age);
       const nx = clamp(b.x0 + ox + b.wx, 0.04, 0.96);
       const vx = b.x == null ? 0 : (nx - b.x) / Math.max(sdt, 1e-3);
@@ -290,16 +303,21 @@ export class PopParty {
          touch on the giant a double slap. */
       const hands = pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right];
       for (const hand of hands){
+        const key = hand === p.hands.left ? i * 2 : i * 2 + 1;
+        const sw = this._swipe(key, i, hand, dt, W, H);
         for (const b of this.balloons){
           if (b.dead) continue;
-          const d = Math.hypot((hand.x - b.x) * (W / H), hand.y - b.y);
+          const d = pathDist(b, sw, hand, W / H);
           if (b.giant){
-            const key = hand === p.hands.left ? i * 2 : i * 2 + 1;
             if (d < b.r * 0.85){
               if (!b.inside.has(key)){ b.inside.add(key); this._slap(b, i, W, H); }
             } else b.inside.delete(key);
-          } else if (d < Math.max(b.r * 1.15, MIN_REACH)) this._hit(b, i, W, H);
+          } else if (d < Math.max(b.r * 1.15, MIN_REACH)){
+            if (sw.cut != null){ if (!sw.n++) sfx.slash(); sw.t = SWEEP_GAP; sw.bx = b.x; sw.by = b.y; if (sw.n === SWEEP) this.hs.trigger(60); }
+            this._hit(b, i, W, H, sw.cut);
+          }
         }
+        sw.x = hand.x; sw.y = hand.y;
         const an = this.animal;
         if (an && an.popT < 0 && touches(an, hand.x, hand.y, W, H)) this._hitAnimal(i, W, H);
       }
@@ -554,7 +572,51 @@ export class PopParty {
       p.px += nx - p.x; p.py += ny - p.y; p.x = nx; p.y = ny;
     }
   }
-  _hit(b, who, W, H){
+  /* This hand's swipe, up to date for this frame: where the hand came from (px, py) and the angle it is cutting at (null: too slow to cut).
+     A swipe that has met nothing for SWEEP_GAP is over, and pays its bonus. */
+  _swipe(key, who, hand, dt, W, H){
+    let s = this.hands.get(key);
+    if (!s) this.hands.set(key, s = { x: hand.x, y: hand.y, n: 0, t: 0 });
+    const dx = (hand.x - s.x) * W / H, dy = hand.y - s.y, d = Math.hypot(dx, dy), leap = d > LEAP;
+    s.px = leap ? hand.x : s.x; s.py = leap ? hand.y : s.y;
+    s.cut = !leap && d > SLICE * dt ? Math.atan2(dy, dx) : null;
+    if (s.n && (s.t -= dt) <= 0){
+      if (s.n >= SWEEP){
+        this.score[who] += s.n;
+        this.j.score(s.bx * W, s.by * H, s.n, { color: PLAYER_COLORS[who], level: s.n >= SWEEP * 2 ? 3 : 2 });
+        sfx.sweep(s.n); this.j.kick(10);
+      }
+      s.n = 0;
+    }
+    return s;
+  }
+  /* The picture of a pop, the same in play and at the finish: a flash and a ring, drops and a splash of its colour that fades off the sky, and the balloon
+     itself - in shreds, or in two halves flying apart when a hand cut it at the angle `cut`. The balloons around it are shoved and wobble. */
+  _popFx(b, cols, W, H, cut = null, shards = 7){
+    const x = b.x * W, y = b.y * H, r = b.r * H, u = H / 1080, fly = (k, n, from, speed, more) => {
+      for (let i = 0; i < n; i++){
+        const a = (i / n) * 6.2832 + Math.random() * 0.5, s = (speed + Math.random() * speed * 1.5) * u;
+        this.fx.push({ k, x:x + Math.cos(a) * r * from, y:y + Math.sin(a) * r * from, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 120 * u, rot:a, vr:(Math.random() - 0.5) * 18,
+          col:cols[i % cols.length], age:0, life:0.5 + Math.random() * 0.3, ...more() });
+      }
+    };
+    this.fx.push({ k:'ring', x, y, r, age:0, life:0.35 });
+    if (this.beatOn && !b.giant) this.fx.push({ k:'splash', x, y, r:r * 1.15, rot:Math.random() * 6.28, col:cols[0], age:0, life:0.9 });
+    fly('drop', 7, 0.6, 330, () => ({ s:r * (0.06 + Math.random() * 0.1) }));
+    if (cut == null || b.giant) fly('shard', shards, 0.5, 180, () => ({ s:r * (0.16 + Math.random() * 0.17) }));
+    else {
+      this.fx.push({ k:'slash', x, y, r, rot:cut, age:0, life:0.2 });
+      const vx = Math.cos(cut) * 260 * u, vy = Math.sin(cut) * 260 * u;       /* (both halves carry on the way the hand went, and part either side of the cut) */
+      for (const side of [-1, 1]) this.fx.push({ k:'half', b, side, cut, x, y, r, rot:0, vr:side * (2 + Math.random() * 3),
+        vx:vx - Math.sin(cut) * side * 380 * u, vy:vy + Math.cos(cut) * side * 380 * u - 200 * u, age:0, life:0.75 });
+    }
+    for (const o of this.balloons){
+      if (o === b || o.dead || o.giant || o.parade || o.x == null) continue;
+      const dx = o.x * W - x, dy = o.y * H - y, d = Math.hypot(dx, dy) || 1, k = 1 - d / (SHOVE_R * H);
+      if (k > 0){ o.kx = dx / d * k * SHOVE; o.ky = dy / d * k * SHOVE; o.wob = Math.max(o.wob || 0, k); }
+    }
+  }
+  _hit(b, who, W, H, cut = null){
     b.dead = true;
     this.avatars.hit(b.x, b.y, who);
     const px = b.x * W, py = b.y * H, r = b.r * H;
@@ -571,19 +633,11 @@ export class PopParty {
     /* Bigger balloons pop lower and heavier; the combo walks the pop up the
        scale the music is in, so a streak plays a tune. */
     const size = clamp((b.r - 0.04) / 0.058, 0, 1);
-    sfx.pop(size, c - 1);
+    sfx.burst(size, c - 1);
     if (b.kind === 'rainbow'){ sfx.rainbow(); this.j.kick(12); }
     else if (size > 0.7) this.j.kick(5);
 
-    this.fx.push({ k:'ring', x:px, y:py, r, age:0, life:0.35 });
-    const shards = 7 + Math.round(size * 6);
-    for (let i = 0; i < shards; i++){
-      const a = (i / shards) * 6.2832 + Math.random() * 0.5, s = (180 + Math.random() * 280) * (H / 1080);
-      this.fx.push({ k:'shard', x:px + Math.cos(a) * r * 0.5, y:py + Math.sin(a) * r * 0.5,
-        vx:Math.cos(a) * s, vy:Math.sin(a) * s - 120, rot:a, vr:(Math.random() - 0.5) * 18,
-        s:r * (0.13 + Math.random() * 0.14), col: cols[i % cols.length],
-        age:0, life:0.5 + Math.random() * 0.3 });
-    }
+    this._popFx(b, cols, W, H, cut, 7 + Math.round(size * 6));
     this.scene.pop(b.x, cols[(Math.random() * cols.length) | 0]);
     if (b.kind === 'rainbow') this._confetti(px, py, H, cols);
     if (b.giant){
@@ -651,14 +705,8 @@ export class PopParty {
   _burst(b, k, W, H){
     b.dead = true;
     const px = b.x * W, py = b.y * H, r = b.r * H, cols = b.kind === 'rainbow' ? objectColours() : [bitCol(b.look)];
-    if (k < 8) sfx.pop(clamp((b.r - 0.04) / 0.058, 0, 1), k);
-    this.fx.push({ k:'ring', x:px, y:py, r, age:0, life:0.35 });
-    const shards = 7;
-    for (let i = 0; i < shards; i++){
-      const a = (i / shards) * 6.2832 + Math.random() * 0.5, sp = (180 + Math.random() * 280) * (H / 1080);
-      this.fx.push({ k:'shard', x:px + Math.cos(a) * r * 0.5, y:py + Math.sin(a) * r * 0.5, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 120, rot:a, vr:(Math.random() - 0.5) * 18,
-        s:r * (0.13 + Math.random() * 0.14), col: cols[i % cols.length], age:0, life:0.5 + Math.random() * 0.3 });
-    }
+    if (k < 8) sfx.burst(clamp((b.r - 0.04) / 0.058, 0, 1), k);
+    this._popFx(b, cols, W, H);
     this.scene.pop(b.x, cols[(Math.random() * cols.length) | 0]);
     if (b.str && b.str.length) this.fx.push({ k:'string', pts:b.str.map(p => ({ ...p })), age:0, life:0.9 });
     if (k % 3 === 0 || b.giant) this._confetti(px, py, H, cols);
@@ -723,7 +771,7 @@ export class PopParty {
           rot:a, vr:(Math.random() - 0.5) * 18, s:p.w * 0.35, col:animalCol(an, p.far),
           age:0, life:0.6 });
       }
-      sfx.pop(0.2, an.popped);
+      sfx.burst(0.2, an.popped);
       an.popped++;
     }
     if (an.popped >= parts.length && an.popT > parts.length * 0.08 + 0.3) this.animal = null;
@@ -743,7 +791,7 @@ export class PopParty {
     const g = 1400 * (H / 1080);
     for (const f of this.fx){
       f.age += dt;
-      if (f.k === 'shard'){ f.vy += g * dt; f.vx *= 0.985; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt; }
+      if (f.k === 'shard' || f.k === 'drop' || f.k === 'half'){ f.vy += g * dt; f.vx *= 0.985; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt; }
       else if (f.k === 'conf'){
         /* Confetti flutters: heavy drag, light gravity, a sideways wobble. */
         f.vx *= Math.pow(0.08, dt); f.vy = f.vy * Math.pow(0.08, dt) + g * 0.18 * dt;
@@ -767,9 +815,12 @@ export class PopParty {
     c.lineWidth = Math.max(1.5, H * 0.0022);
     for (const b of this.balloons) this._shadow(c, b, W, H);
     for (const b of this.balloons) rope(c, b.str);
-    for (const b of this.balloons) this._balloon(c, b, W, H, b.giant ? 0 : this.avatars.near(b.x, b.y, b.r));
+    /* (the splashes go over the giant and under everything else) */
+    for (const b of this.balloons) if (b.giant) this._balloon(c, b, W, H);
+    this._drawFx(c, H, SPLASH);
+    for (const b of this.balloons) if (!b.giant) this._balloon(c, b, W, H, this.avatars.near(b.x, b.y, b.r));
     if (this.animal) drawAnimal(c, this.animal, W, H);
-    this._drawFx(c, H);
+    this._drawFx(c, H, (f) => !SPLASH(f));
     this.j.draw(c, H);
     if (shook) c.restore();
     if (this.jfx) this.jfx.draw(c);
@@ -811,8 +862,7 @@ export class PopParty {
 
     /* (the knot, the body, its shading and shine, and its pattern: balloon-look.js; the rainbow one moves, so it is painted fresh, the others are stamped from a sprite. b.col: only the asset library
        sets it, to a palette name of an object colour) */
-    if (b.kind === 'rainbow') paintRainbow(c, r, this.t);
-    else drawLook(c, r, b.col ? lookOfColour(b.col) : b.look, H);
+    this._skin(c, b, r, H);
     c.restore();
 
     if (b.r < SIZES[1].r[0]){
@@ -823,8 +873,13 @@ export class PopParty {
     }
   }
 
-  _drawFx(c, H){
-    for (const f of fxState.hidden ? [] : this.fx){
+  _skin(c, b, r, H){
+    if (b.kind === 'rainbow') paintRainbow(c, r, this.t);
+    else drawLook(c, r, b.col ? lookOfColour(b.col) : b.look, H);
+  }
+
+  _drawFx(c, H, which){
+    for (const f of fxState.hidden ? [] : this.fx.filter(which)){
       const k = f.age / f.life;
       if (f.k === 'ring'){
         c.globalAlpha = 1 - k;
@@ -838,6 +893,23 @@ export class PopParty {
         c.fillStyle = f.col;
         c.beginPath(); c.moveTo(-f.s, -f.s * 0.3); c.quadraticCurveTo(0, -f.s * 0.9, f.s, -f.s * 0.2);
         c.lineTo(f.s * 0.4, f.s * 0.5); c.closePath(); c.fill();
+        c.restore();
+      } else if (f.k === 'drop'){
+        c.globalAlpha = Math.min(1, (1 - k) * 2);
+        c.fillStyle = f.col; c.beginPath(); c.arc(f.x, f.y, f.s * (1 - k * 0.5), 0, 6.2832); c.fill();
+      } else if (f.k === 'splash'){
+        c.globalAlpha = 0.8 * Math.min(1, (1 - k) * 1.3);
+        c.save(); c.translate(f.x, f.y + k * k * f.r * 0.5); c.rotate(f.rot); c.fillStyle = f.col; splash(c, f.r * Math.min(1, 0.5 + f.age * 7)); c.restore();
+      } else if (f.k === 'slash'){
+        c.globalAlpha = 1 - k;
+        c.save(); c.translate(f.x, f.y); c.rotate(f.rot); c.fillStyle = color('earth.snow');
+        c.beginPath(); c.ellipse(f.r * (k - 0.3), 0, f.r * (1.6 + k * 1.4), f.r * 0.13 * (1 - k), 0, 0, 6.2832); c.fill();
+        c.restore();
+      } else if (f.k === 'half'){
+        c.globalAlpha = Math.min(1, (1 - k) * 2.5);
+        c.save(); c.translate(f.x, f.y); c.rotate(f.rot + f.cut);
+        c.beginPath(); c.rect(-f.r * 1.4, f.side < 0 ? -f.r * 1.4 : 0, f.r * 2.8, f.r * 1.4); c.clip();
+        c.rotate(f.b.tilt - f.cut); this._skin(c, f.b, f.r, H);
         c.restore();
       } else if (f.k === 'conf'){
         c.globalAlpha = Math.min(1, (1 - k) * 3);
@@ -967,6 +1039,42 @@ export function timeline(){
   for (const s of SCHEDULE) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   return { secs: ROUND, short: true, zones: ZONES.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: [] }, cues };
+}
+
+/* how near a hand came to a balloon on its way from (s.px, s.py) to where it is now, in screen heights */
+function pathDist(b, s, hand, aspect){
+  const ax = (s.px - b.x) * aspect, ay = s.py - b.y, dx = (hand.x - s.px) * aspect, dy = hand.y - s.py, l = dx * dx + dy * dy;
+  const u = l ? clamp(-(ax * dx + ay * dy) / l, 0, 1) : 1;
+  return Math.hypot(ax + dx * u, ay + dy * u);
+}
+
+/* a splash of paint, `r` its body: a blob with uneven arms and a few loose drops (the splashes go down behind the balloons) */
+const SPLASH = (f) => f.k === 'splash';
+const ARMS = [1.2, 0.85, 1.45, 0.95, 1.3, 0.8, 1.5, 1];
+function splash(c, r){
+  c.beginPath(); c.arc(0, 0, r * 0.75, 0, 6.2832);
+  ARMS.forEach((d, i) => {
+    const a = i * Math.PI / 4, x = Math.cos(a) * r, y = Math.sin(a) * r, s = r * (0.32 - d * 0.09);
+    c.moveTo(x * d * 0.7 + s * 1.5, y * d * 0.7); c.arc(x * d * 0.7, y * d * 0.7, s * 1.5, 0, 6.2832);
+    c.moveTo(x * d + s * 0.6, y * d); c.arc(x * d, y * d, s * 0.6, 0, 6.2832);
+  });
+  c.fill();
+}
+
+/* A quick hand's trail here is a blade: a ribbon in the player's colour with a white-hot middle, a point at the tail and widest at the hand. */
+function blade(c, W, H, o, col){
+  const k = clamp((o.speed - 0.5) / 0.8, 0, 1), n = o.trail.length;
+  if (k < 0.02 || n < 3) return;
+  const pts = o.trail.map(p => [p.x * W, p.y * H]);
+  for (const [w, fill] of [[0.026, col], [0.012, color('earth.snow')]]){
+    const edge = (side) => pts.map(([x, y], i) => {
+      const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(n - 1, i + 1)], l = Math.hypot(bx - ax, by - ay) || 1, h = side * w * H * k * i / (n - 1);
+      return [x - (by - ay) / l * h, y + (bx - ax) / l * h];
+    });
+    c.fillStyle = fill; c.beginPath();
+    for (const [x, y] of [...edge(1), ...edge(-1).reverse()]) c.lineTo(x, y);
+    c.closePath(); c.fill();
+  }
 }
 
 function rope(c, pts){

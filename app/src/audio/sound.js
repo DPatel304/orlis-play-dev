@@ -74,7 +74,7 @@ function ctx(){
   return AC;
 }
 
-let noiseBuf = null, fireBedNodes = null, crashNodes = null;
+let lastBurst = -1, noiseBuf = null, fireBedNodes = null, crashNodes = null;
 function noiseBuffer(){
   const c = ctx();
   if (!noiseBuf){
@@ -88,7 +88,7 @@ function noise(){
   const s = ctx().createBufferSource(); s.buffer = noiseBuffer(); return s;
 }
 
-function blip({ freq = 440, to = null, dur = 0.16, type = 'sine', gain = 0.3, delay = 0, bend = 0 }){
+function blip({ freq = 440, to = null, dur = 0.16, type = 'sine', gain = 0.3, delay = 0, bend = 0, attack = 0.012 }){
   const c = ctx(), t = c.currentTime + delay;
   const o = c.createOscillator(), g = c.createGain();
   o.type = type;
@@ -96,7 +96,7 @@ function blip({ freq = 440, to = null, dur = 0.16, type = 'sine', gain = 0.3, de
   if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
   else if (bend) o.frequency.linearRampToValueAtTime(Math.max(20, freq + bend), t + dur);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(master);
   o.start(t); o.stop(t + dur + 0.02);
@@ -471,6 +471,28 @@ export const sfx = {
     blip({ freq: f, to: f * 0.38, dur: 0.1 + size * 0.06, type: 'sine', gain: 0.2 });      /* (0092: -4 dB, so the pop sits with the other action sounds) */
     hiss({ dur: 0.012, gain: 0.05, hp: 3200, type: 'bandpass', q: 1.2 });
     verbHit(0.08);
+  },
+  /* Pop Party's pop: a hard snap, a round body that drops (lower and heavier for a big balloon, higher along a streak), a thump under it and a
+     few wet drops after, each a little different so a run of them never sounds like one machine. One right on top of another is quieter (k). */
+  burst(size = 0.5, combo = 0){
+    const v = 0.92 + Math.random() * 0.16, f = (980 - size * 560) * lift(combo * 2) * v, now = ctx().currentTime, k = now - lastBurst < 0.07 ? 0.4 : 1;
+    lastBurst = now;
+    hiss({ dur: 0.035, gain: 0.5 * k, hp: 2200 * v });
+    blip({ freq: f, to: f * 0.3, dur: 0.08 + size * 0.04, type: 'triangle', gain: 0.23 * k, attack: 0.002 });
+    blip({ freq: 190 - size * 70, to: 48, dur: 0.09 + size * 0.07, gain: 0.14 * k, attack: 0.003 });
+    for (let i = 0; i < 3; i++) hiss({ dur: 0.045, gain: (0.13 - i * 0.03) * k, hp: 900 + Math.random() * 1500, sweep: -500, type: 'bandpass', q: 3, delay: 0.03 + i * 0.03 + Math.random() * 0.015 });
+  },
+  /* A hand slicing through a balloon: a quick, bright cut of air. */
+  slash(){
+    const v = 0.9 + Math.random() * 0.25;
+    hiss({ dur: 0.13, gain: 1, hp: 1300 * v, sweep: 5200, type: 'bandpass', q: 1.6 });
+    hiss({ dur: 0.09, gain: 0.12, hp: 6000 });
+  },
+  /* Several balloons in one swipe: a thump and a run of bells, one for each balloon (up to eight), so a bigger sweep climbs higher. */
+  sweep(n = 3){
+    const t = ctx().currentTime + 0.01;
+    blip({ freq: 170, to: 45, dur: 0.2, gain: 0.24, attack: 0.003 });
+    for (let i = 0; i < Math.min(n, 8); i++) bell(76 + PENT[i % 5] + 12 * Math.floor(i / 5), t + i * 0.045, 0.075, 0.4, master);
   },
   /* ---- Firefly Night ---- */
   /* A firefly caught: a tiny high bell, climbing with each one held. */

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY, GIANT_SWELL,
   SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, RETIRED_ANIMALS, timeline,
-  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER, ALONE } from '../src/games/pop-party/game.js';
+  ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER, ALONE, LEAP, SWEEP, SWEEP_GAP } from '../src/games/pop-party/game.js';
 import { pose } from '../src/tracking/pose.js';
 import { layoutDocks } from '../src/games/hud.js';
 import { ANIMALS } from '../src/games/pop-party-animals.js';
@@ -689,4 +689,38 @@ test('an ordinary pop floats no number; a rainbow, a teeny one and the giant do'
   assert.equal(pops(), 2, 'the teeny one shows its points');
   inst._hit(inst._giant(), 0, 1920, 1080);
   assert.equal(pops(), 3, 'the giant shows its points');
+});
+
+/* a round with these balloons only, and player one's left hand moved to each place in turn, a frame apart */
+function swipe(places, balloons){
+  onePlayer(places[0]);
+  const inst = popParty.create(1);
+  inst.spawn = 99; inst.events = []; inst.beats = [];
+  inst.balloons.push(...balloons.map(([x, y]) => parked(inst, x, y, 0.04)));
+  for (const at of places){ Object.assign(pose.players[0].hands.left, at); inst.step(1 / 30, 1920, 1080); }
+  return inst;
+}
+
+test('a quick hand slices what is on its way, even between two frames; a slow one pops it whole, for the same points', () => {
+  const fast = swipe([{ x:0.42, y:0.5 }, { x:0.58, y:0.5 }], [[0.5, 0.5]]);
+  assert.equal(fast.balloons.length, 0, 'the hand went past it between two frames');
+  assert.equal(fast.fx.filter(f => f.k === 'half').length, 2, 'cut in two');
+  const slow = swipe([{ x:0.44, y:0.5 }, { x:0.45, y:0.5 }, { x:0.46, y:0.5 }, { x:0.47, y:0.5 }, { x:0.48, y:0.5 }], [[0.5, 0.5]]);
+  assert.equal(slow.balloons.length, 0);
+  assert.equal(slow.fx.filter(f => f.k === 'half').length, 0, 'popped, not cut');
+  assert.equal(fast.score[0], slow.score[0]);
+});
+
+test('a hand the camera finds again far away has not swiped across the sky', () => {
+  const x = 0.2 + (LEAP + 0.1) * 9 / 16 * 2;
+  assert.equal(swipe([{ x:0.2, y:0.5 }, { x, y:0.5 }], [[(0.2 + x) / 2, 0.5]]).balloons.length, 1);
+});
+
+test('three balloons in one swipe earn a point more each, once; two earn nothing more', () => {
+  const run = (n) => {
+    const still = Array.from({ length: Math.ceil(SWEEP_GAP * 30) + 3 }, () => ({ x:0.62, y:0.5 }));
+    return swipe([{ x:0.3, y:0.5 }, { x:0.46, y:0.5 }, { x:0.62, y:0.5 }, ...still], [0.36, 0.45, 0.54].slice(0, n).map(x => [x, 0.5])).score[0];
+  };
+  assert.equal(run(SWEEP), SWEEP * 2);
+  assert.equal(run(2), 2);
 });
