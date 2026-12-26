@@ -199,3 +199,18 @@ test('after a game time its winner goes first; with no winner, the turns keep th
   r.gameDone({ 0: 1, 1: 5, 2: 1 }, 1); assert.deepEqual(r.order, [1, 0, 2]);
   r.gameDone({}); assert.deepEqual(r.order, [1, 0, 2]);
 });
+
+test('the roll is a moment: the die spins, slowing, and lands on the number rolled; on a child\'s go the camera is in close on them (the owner, 2026-12-26)', async () => {
+  const { SPIN_SECS } = await import('../src/games/cubo-board/game.js');
+  players(2); kept.rules = null; kept.resume = false;
+  const g = game.create(2, {});
+  assert.ok(until(g, () => g.phase === 'roll'));
+  const far = g._camFor('far'); for (let i = 0; i < 60; i++) g.step(DT, W, H);
+  assert.ok(g.cam.s > far.s * 1.5, 'zoomed in on whose go it is');
+  g.keyQ.push(' '); g.step(DT, W, H); const n = g.rolled[g.mover], faces = new Set();
+  for (let t = 0; t < SPIN_SECS - DT; t += DT){ g.step(DT, W, H); faces.add(g.face); }
+  assert.equal(g.phase, 'roll', 'still spinning, no hop yet'); assert.ok(faces.size > 2, 'the faces change as it spins');
+  assert.ok(until(g, () => g.landed, 1)); assert.equal(g.face, n, 'it lands on the number rolled');
+  assert.ok(until(g, () => g.phase === 'land', 20)); for (let i = 0; i < 20; i++) g.step(DT, W, H);
+  assert.ok(g.cam.s < far.s * 1.4, 'and out again once they land');
+});

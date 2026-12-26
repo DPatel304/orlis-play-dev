@@ -3,13 +3,23 @@
    bushes are all made once from board.js; each frame the camera pans and zooms (it never turns: a fixed angle from the front), the Cubos are posed with the kit's 3D character, and the
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
-import { pic, aiOn, SEASONS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK } from '../../../kit/3d.js';
-import { elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
+import { pic, aiOn, SEASONS, PLAYER_COLORS } from '../../../kit/index.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK, BOARD3D, LP, litMaterial } from '../../../kit/3d.js';
+import { PIPS, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
 const GOLD = { colour: 'yellow' }, GOLD_KEY = JSON.stringify(GOLD);
 /* shiny silver, never a player's colour (the owner, 2026-12-25: gold "looks similar to yellow ... another color that won't ever clash with an existing cubo") */
+/* the dice (the owner, 2026-12-26: "the die should be 3d"): a white rounded die with pips in the child's colour, its number turned to the camera; while it spins it tumbles.
+   FACES: each number's face, as its outward normal and the two directions across it (the pips: board.js PIPS) */
+const FACES = { 1: [[0, 0, 1], [1, 0, 0], [0, -1, 0]], 6: [[0, 0, -1], [-1, 0, 0], [0, -1, 0]], 2: [[0, 1, 0], [1, 0, 0], [0, 0, 1]], 5: [[0, -1, 0], [1, 0, 0], [0, 0, -1]], 3: [[1, 0, 0], [0, 0, -1], [0, -1, 0]], 4: [[-1, 0, 0], [0, 0, 1], [0, -1, 0]] };
+function dieGeo(colour){
+  const p = new LP(LOOK); p.rb(1, 1, 1, 'earth.snow', null, 0.22);
+  for (const [n, [nm, a, b]] of Object.entries(FACES)) for (const [i, j] of PIPS[n]){ const [x, y, z] = [0, 1, 2].map(k => nm[k] * 0.5 + (a[k] * i + b[k] * j) * 0.25);
+    p.sp(0.095, colour, { x, y, z, sx: nm[0] ? 0.35 : 1, sy: nm[1] ? 0.35 : 1, sz: nm[2] ? 0.35 : 1 }); }
+  return p.build();
+}
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const prizeMat = () => { const m = new THREE.MeshPhysicalMaterial({ color: strong('space.dust'), metalness: 0.8, roughness: 0.2, clearcoat: 1 }); m.emissive.set(strong('earth.snow')).multiplyScalar(0.25); return m; };
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
 const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
@@ -63,6 +73,8 @@ export class View3D extends Board3D {
     /* the spaces (the shared board look); in the river: a lily pad */
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
     spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
+    /* the ring round the feet of the Cubo whose go it is (coloured and moved in frame()) */
+    this.ring = add(new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false })));
     /* the glow round the Silver Cubo's space, just under its top (moved to it in frame()) */
     this.glow = add(new THREE.Mesh(new THREE.CircleGeometry(1.08, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: strong('earth.snow'), transparent: true, opacity: 0.7, depthWrite: false })));
     /* the stump steps up the bank */
@@ -116,8 +128,25 @@ export class View3D extends Board3D {
     this.fly = fly; return true;
   }
 
-  dispose(){ super.dispose(); this.prize?.dispose(); }
+  get dice3D(){ return true; }
+  dispose(){ super.dispose(); this.prize?.dispose(); for (const m of Object.values(this.dieMeshes || {})){ m.geometry.dispose(); m.material.dispose(); } }
+  /* the dice of this frame (game.js _dice), one mesh for each child, made the first time */
+  _dice(list, t){
+    const have = (this.dieMeshes ||= {});
+    for (const m of Object.values(have)) m.visible = false;
+    for (const d of list){
+      let m = have[d.s]; if (!m){ m = have[d.s] = new THREE.Mesh(dieGeo(new THREE.Color(PLAYER_COLORS[d.s])), litMaterial(LOOK)); m.castShadow = true; this.A.scene.add(m); }
+      m.visible = true; m.scale.setScalar(0.48 * d.size / 84);
+      m.position.set(d.X, d.h + 0.45 + (d.lift - 60) * 0.012, d.Z);
+      _q.setFromUnitVectors(_f.fromArray(FACES[d.n][0]), _v.copy(this.camera.position).sub(m.position).normalize());   /* its number faces the camera */
+      if (d.tumble > 0){ _q2.setFromEuler(_e.set(t * 11 + d.s, t * 7, t * 5)); _q.slerp(_q2, d.tumble * 0.85); }
+      m.quaternion.copy(_q);
+    }
+  }
   frame(scene, t){
+    this._dice(scene.dice || [], t);
+    const r = scene.ring; this.ring.visible = !!r;
+    if (r){ this.ring.position.set(r.X, elev(r.X, r.Z) + (this.dry.some(sp => Math.hypot(sp.X - r.X, sp.Z - r.Z) < 0.64) ? BOARD3D.tileTop : 0) + 0.02, r.Z);   /* (on a space's top, or on the grass between) */ this.ring.scale.setScalar(1 + 0.05 * Math.sin(t * 5)); this.ring.material.color.set(r.color); }
     const g = this.board.spaces[scene.glow]; this.glow.visible = !!g;
     if (g){ this.glow.position.set(g.X, elev(g.X, g.Z) + 0.06, g.Z); this.glow.scale.setScalar(1 + 0.06 * Math.sin(t * 3)); }
     /* the prize Cubos: the kit's Cubo in shiny silver; made here, so the kit poses them with the Cubos */
