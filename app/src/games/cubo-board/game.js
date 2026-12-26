@@ -4,7 +4,7 @@
    Cubos before). One waits over a glowing space, and the first Cubo to reach or pass it takes it; it floats over them on a string, a growing bunch, and a new
    one appears elsewhere. No eggs at all.
    GAME TIME after every turn: a wheel picks one of the family's games, it is played as a normal 90-second round (the shell opens it, and brings everyone back here after:
-   game.opensGames, decision 0171), and its winner goes first next turn. FIVE game times, then one last turn, the finale; the longest train wins.
+   game.opensGames, decision 0171), and its winner goes first next turn. TEN game times (nine with four children, board.js GAMES_PER_PLAY), then one last turn, the finale; the longest train wins.
    Nothing is lost: nobody is ever sent back, nothing is taken. Nothing can get stuck: the dice roll by themselves after AUTO_AT, a fork picks the main way
    after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
@@ -278,7 +278,7 @@ export class CuboBoard {
   _party(dt, W, H){
     const at = (u) => this.pt >= u && this.pt - dt < u, u = H / 1080;
     if (at(0.25)) sfx.fanfare?.(); if (at(1.0)){ sfx.hooray?.(); this._kick(4); }
-    for (const [k, when] of [0.2, 0.7, 1.2, 1.7].entries()) if (at(when)){ const [x, y] = this._screenOf(this.mover); this.fx?.confetti(x, y - 160 * u, 120, 1.6); this.fx?.confetti(k % 2 ? W * 0.85 : W * 0.15, H * 0.2, 90, 1.4); }
+    for (const [k, when] of [0.2, 0.7, 1.2, 1.7].entries()) if (at(when)){ const [x, y] = this._screenOf(this.mover); this.fx?.confetti(x, y - 160 * u, 36, 1.6, 2.4); this.fx?.confetti(k % 2 ? W * 0.85 : W * 0.15, H * 0.2, 18, 1.4, 2.4);   /* (big pieces for the close camera) */ }
     const g = this._held; if (g && Math.floor(this.pt * 8) !== Math.floor((this.pt - dt) * 8)){ const [x, y] = this.view.P(g.X, g.Z, g.h); this.fx?.sparkle(x, y, 'earth.snow', 8); }
   }
   _fork(dt){

@@ -106,7 +106,10 @@ function squareBoard(){
 }
 
 /* ---------- the rules ---------- */
-export const GAMES_PER_PLAY = 5;                 /* Short: five game times, about 12 minutes; then one last turn, the finale */
+/* game times in a play, by how many play, for about 30 minutes (the owner, 2026-12-26: "I want a game to last 30mins"; 4 children's turns take longer,
+   so one fewer); then one last turn, the finale */
+export const GAMES_PER_PLAY = { 1: 10, 2: 10, 3: 10, 4: 9 };
+export const gamesFor = (n) => GAMES_PER_PLAY[Math.min(4, Math.max(1, n))];
 export const FACES = [1, 2, 3, 4, 5, 6];
 /* where the pips are on each face of a die, in quarters of a face from its middle (the 2.5D die and the 3D one both use them) */
 export const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
@@ -164,7 +167,7 @@ export class Rules {
     const top = win != null ? [].concat(win).filter(s => here.includes(s)) : order.length ? order.filter(s => values[s] === values[order[0]]) : [];
     this.order = [...top, ...(this.order || this.seats).filter(s => !top.includes(s))]; this.two = top;
   }
-  get lastTurn(){ return this.games >= GAMES_PER_PLAY; }
+  get lastTurn(){ return this.games >= gamesFor(this.seats.length); }
   /* the winner(s): the biggest bunch of crystals */
   winners(){ const best = Math.max(...this.seats.map(s => this.buddies[s])); return this.seats.filter(s => this.buddies[s] === best); }
   /* the state that waits while a game is played */

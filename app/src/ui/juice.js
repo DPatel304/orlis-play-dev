@@ -188,12 +188,13 @@ export function createFx({ scale = 1, seed = 1, reduced = false } = {}){
       add(1, px + side * (6 + 10 * j) * u, py - 4 * u, side * (60 + 120 * j) * u, -(20 + 50 * rand()) * u, 0.4 + rand() * 0.2, (24 + 18 * rand()) * u, c1, opt(0, 0, -10 * u, 3.4, 0.85, 18 * u));
     }
   };
-  /* confetti: bits in the touch colours thrown up from (px, py), spinning and tumbling down (gravity), fading in the last quarter. n about 40. */
-  S.confetti = (px, py, n = 40, spread = 1) => {
+  /* confetti: bits in the touch colours thrown up from (px, py), spinning and tumbling down (gravity), fading in the last quarter. n about 40.
+     size: bigger pieces for a close camera (the pool holds CAPS.confetti at once, so a big moment uses fewer, bigger pieces) */
+  S.confetti = (px, py, n = 40, spread = 1, size = 1) => {
     const u = scale, m = Math.max(2, Math.round(n * q));
     for (let i = 0; i < m; i++){
       const ang = -Math.PI / 2 + (rand() - 0.5) * 2.3 * spread, sp0 = (420 + rand() * 640) * u;
-      add(2, px + (rand() - 0.5) * 30 * u, py, Math.cos(ang) * sp0, Math.sin(ang) * sp0, 1.5 + rand() * 0.9, (18 + rand() * 12) * u, ci(CONFETTI[(i * 3 + (rand() * 8 | 0)) % 8]), opt(rand() * TAU, reduced ? 0 : (rand() - 0.5) * 14, 900 * u, 1.3, 1, 0));
+      add(2, px + (rand() - 0.5) * 30 * u, py, Math.cos(ang) * sp0, Math.sin(ang) * sp0, 1.5 + rand() * 0.9, (18 + rand() * 12) * u * size, ci(CONFETTI[(i * 3 + (rand() * 8 | 0)) % 8]), opt(rand() * TAU, reduced ? 0 : (rand() - 0.5) * 14, 900 * u, 1.3, 1, 0));
     }
   };
   /* soft speed lines: pale streaks along the edges flying past; call each frame while running fast. amount 0..1 (how many). W, H: the picture. */

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { kept, AUTO_AT, HELP_AT } from '../src/games/cubo-board/game.js';
 import game3d from '../src/games/cubo-board/game3d.js';
-import { makeBoard, Rules, GAMES_PER_PLAY, sceneryOf, LADX } from '../src/games/cubo-board/board.js';
+import { makeBoard, Rules, gamesFor, sceneryOf, LADX } from '../src/games/cubo-board/board.js';
 import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -50,11 +50,11 @@ test('the rules: one Silver Cubo waits on a free space; reaching or passing it t
   }
 });
 
-test('with the family\'s games on (miniGames): nobody moving still goes turn, game time, ... five game times, a last turn, the end', () => {
+test('with the family\'s games on (miniGames): nobody moving still goes turn, game time, ... ten game times for two (nine for four: about 30 minutes), a last turn, the end', () => {
   players(2); kept.rules = null; kept.resume = false;
   const full = { ...game, miniGames: true };
   let g = full.create(2, { games: GAMESET });
-  for (let n = 0; n < GAMES_PER_PLAY; n++){
+  for (let n = 0; n < gamesFor(2); n++){
     assert.ok(until(g, () => g.over, 300), `game time ${n + 1} came`);
     assert.ok(g.next && GAMESET.some(x => x.id === g.next.id), 'it says which game to open');
     const win = n % 2;
