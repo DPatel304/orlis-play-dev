@@ -34,9 +34,9 @@ export class View25D {
     const G = 0.08, GW = Math.ceil((X1 - X0) / G), GH = Math.ceil((Z1 - Z0) / G), mask = new Uint8Array(GW * GH);
     const gi = (X, Z) => { const i = Math.floor((X - X0) / G), j = Math.floor((Z - Z0) / G); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; };
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++){ const X = i * G + X0, Z = j * G + Z0; if (Math.abs(X - streamX(Z)) < RW) mask[j * GW + i] = 3; }
-    const square = this.board.kind === 'square';   /* (its road is the shared board look's, below) */
+    const square = this.board.kind === 'square', flat = this.board.kind !== 'meadow';   /* (the square's road is the shared board look's, below) */
     if (!square) for (const L of this.board.lines) for (const [X, Z] of L){
-      if (Math.abs(X - streamX(Z)) < RW + 0.25 || (Z > ZC - 0.5 && Z < ZC + RUNL + 0.4 && Math.abs(X - LADX) < 1.2)) continue;
+      if (Math.abs(X - streamX(Z)) < RW + 0.25 || (!flat && Z > ZC - 0.5 && Z < ZC + RUNL + 0.4 && Math.abs(X - LADX) < 1.2)) continue;
       for (let dz = -0.75; dz <= 0.75; dz += G) for (let dx = -0.75; dx <= 0.75; dx += G){ const r = Math.hypot(dx, dz), k = gi(X + dx, Z + dz); if (k < 0) continue; if (r < 0.62) mask[k] = 1; else if (r < 0.74 && mask[k] === 0) mask[k] = 2; }
     }
     /* the painted grass, sampled as a texture */
@@ -86,7 +86,7 @@ export class View25D {
     return true;
   }
 
-  /* scene: { kids: [{ seat, X, Z, air, pose, look }], prizes (game.js _prizes), t, glow: the space that glows (the crystal's), ring: { X, Z, color } round the feet of the Cubo whose go it is } */
+  /* scene: { kids: [{ seat, X, Z, air, pose, look }], prizes (game.js _prizes), t, glows: the spaces that glow (the crystals'), ring: { X, Z, color } round the feet of the Cubo whose go it is } */
   draw(c, W, H, scene){
     this.W = W; this.H = H;
     if (!this.base) this._bake();
@@ -97,7 +97,7 @@ export class View25D {
     /* the standing things and the Cubos, back to front */
     const list = [];
     for (const f of this.scenery) if (f.kind !== 'flat') list.push({ z: f.kind === 'fly' ? f.Z + 5 : f.Z, f });
-    const gl = this.board.spaces[scene.glow]; if (gl) list.push({ z: gl.Z - 0.02, glow: gl });
+    for (const i of scene.glows || []){ const gl = this.board.spaces[i]; list.push({ z: gl.Z - 0.02, glow: gl }); }
     if (scene.ring) list.push({ z: scene.ring.Z - 0.01, ring: scene.ring });
     for (const kd of scene.kids || []) list.push({ z: kd.Z + 0.05, kd });
     for (const p of scene.prizes || []) list.push({ z: p.Z + 0.06, p });

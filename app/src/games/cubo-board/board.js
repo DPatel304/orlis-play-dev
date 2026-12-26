@@ -15,15 +15,18 @@ export const POND = [-10.56, 3.24], HOUSE = at3(0.75, -0.05);
 export const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* WHICH BOARD (the owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... make it more basic and nail down the gameplay mechanics first
    before we get fancy with the boards"): 'square' is a plain loop of 16 spaces on a flat meadow; 'meadow' is the full board from the mock-ups (kept for later). */
-export const BOARD_KIND = 'square';
+/* 'pond' (the owner, 2026-12-26, for a 30-minute play: "Round the pond", picked from three layouts): a winding loop of 30 spaces round a big pond, with one fork.
+   The square stays here until the owner has played the pond board: BOARD_KIND = 'square' brings it back. */
+export const BOARD_KIND = 'pond';
 let LAND = 'meadow';
-export const streamX = (Z) => LAND === 'square' ? 999 : 0.45 * Math.sin(Z * 0.35);   /* (the square's meadow has no river: it runs far off the board) */
+const flat = () => LAND !== 'meadow';   /* (the square and the pond board: a flat meadow, no river, no high ground) */
+export const streamX = (Z) => flat() ? 999 : 0.45 * Math.sin(Z * 0.35);   /* (the square's meadow has no river: it runs far off the board) */
 const runAt = (X) => RUN - (RUN - RUNL) * sstep(3, 1.6, Math.abs(X - LADX));
 /* the height of the land: the high ground behind the bank (gentle slopes at both ends), flat round the pond, dipping down to the river */
-export const elev = (X, Z) => LAND === 'square' ? 0 : sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * sstep(1.6, 5.5, Math.abs(X - streamX(Z)))
+export const elev = (X, Z) => flat() ? 0 : sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * sstep(1.6, 5.5, Math.abs(X - streamX(Z)))
   * Math.max(HI * sstep(ZC + runAt(X), ZC, Z), HI * sstep(ZR, ZC, Z) * Math.max(sstep(-8.5, -13.5, X), sstep(8.5, 13.5, X)));
 export const wet = (X, Z) => Math.abs(X - streamX(Z)) < 2.0;            /* a space here is a lily pad in the river */
-export const onBank = (X, Z) => Z > ZC - 0.9 && Z < ZC + RUN + 0.8 && Math.abs(X - LADX) < 1.5;   /* the stump steps: no spaces */
+export const onBank = (X, Z) => !flat() && Z > ZC - 0.9 && Z < ZC + RUN + 0.8 && Math.abs(X - LADX) < 1.5;   /* the stump steps: no spaces */
 const MEADOW_STUMPS = Array.from({ length: 5 }, (_, k) => [LADX, ZC + RUNL + 0.1 - k * (RUNL + 0.1) / 4]);
 export let STUMPS = MEADOW_STUMPS;
 
@@ -57,10 +60,15 @@ const PATHS = [
 
 /* The board as a graph: SPACES[i] = { i, X, Z, wet, path, next: [the way on, the branch] }. A space with two ways is a fork. */
 export function makeBoard(kind = BOARD_KIND){
-  LAND = kind; STUMPS = kind === 'square' ? [] : MEADOW_STUMPS;
+  LAND = kind; STUMPS = kind === 'meadow' ? MEADOW_STUMPS : [];
   if (kind === 'square') return squareBoard();
+  if (kind === 'pond') return pondBoard();
+  return meadowBoard();
+}
+/* spaces every STEP along each path (paths in pixels, pt()), joined where a path leaves and meets another */
+function pathsBoard(paths){
   const lines = [], spaces = [], ofPath = [];
-  for (const [pi, p] of PATHS.entries()){
+  for (const [pi, p] of paths.entries()){
     const s = spline(p.pts, !!p.closed, STEP); lines.push(s.line.map(U3));
     let spots = p.closed ? s.spots : s.spots.slice(1, -1);
     const mine = [];
@@ -75,13 +83,35 @@ export function makeBoard(kind = BOARD_KIND){
     if (p.closed && mine.length) mine[mine.length - 1].next.push(mine[0].i);
   }
   const nearest = (list, [x, y]) => list.reduce((b, s) => !b || Math.hypot(s.px - x, s.py - y) < Math.hypot(b.px - x, b.py - y) ? s : b, null);
-  for (const [pi, p] of PATHS.entries()){
+  for (const [pi, p] of paths.entries()){
     if (p.from == null) continue; const mine = ofPath[pi]; if (!mine.length) continue;
     const fork = nearest(ofPath[p.from], p.pts[0]); fork.next.push(mine[0].i);
     const join = nearest(ofPath[p.to], p.pts[p.pts.length - 1]); mine[mine.length - 1].next.push(join.i);
   }
   for (const sp of spaces) sp.prev = spaces.filter(o => o.next.includes(sp.i)).map(o => o.i);
-  return { kind: 'meadow', spaces, lines, start: nearest(ofPath[0], pt(0.12, 0.82)).i };
+  return { spaces, lines, ofPath, nearest };
+}
+const meadowBoard = () => { const b = pathsBoard(PATHS); return { kind: 'meadow', spaces: b.spaces, lines: b.lines, start: b.nearest(b.ofPath[0], pt(0.12, 0.82)).i }; };
+
+/* Round the pond (board units, X across, Z towards the viewer): the loop, clockwise from the front left, and the bend that splits from it at the top-left corner,
+   passes in front of the pond and joins again at the top right (the top way, behind the pond, is the long one). Two crystals wait at once (cubes), and four
+   spaces do something (ending a move on one: a spring, a gust, a gift), so a long board's turns still have a story. */
+const PB = (list) => list.map(([X, Z]) => [(X * 0.62 + 16) * 100, (Z * 0.62 + 9) * 100]);
+const POND_PATHS = [
+  { name: 'loop', pts: PB([[-12, 2], [-12, -4], [-7, -7], [0, -7.5], [7, -7], [12, -4], [12, 2], [8, 6.5], [0, 7], [-8, 6.5]]), closed: true },
+  { name: 'bend', pts: PB([[-12, -4], [-6, 0.8], [0, 1.6], [6, 0.8], [12, -4]]), from: 0, to: 0 },
+];
+export const POND_LAYOUT = { pond: [0, -1.85, 4.3], tree: [0, 2.75], signs: [[-8.9, -3.6, 0.5], [8.9, -3.6, -0.5]], start: [-8.6, 3.0], specials: ['spring', 'gift', 'wind', 'spring'] };
+function pondBoard(){
+  const b = pathsBoard(POND_PATHS), L = POND_LAYOUT, { spaces } = b;
+  /* (the spaces that do something: spread round the loop, never at a fork or where the bend joins) */
+  const loop = b.ofPath[0].filter(q => q.next.length < 2 && q.prev.length < 2);
+  L.specials.forEach((k, j) => { loop[Math.floor((j + 0.5) * loop.length / L.specials.length)].kind = k; });
+  /* where everyone begins: on the grass off the loop's front-left corner */
+  const S = L.start, first = b.nearest(b.ofPath[0], [(S[0] + 16) * 100, (S[1] + 9) * 100]);
+  spaces.push({ i: spaces.length, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, ground: true, next: [first.i], prev: [] });
+  for (const sp of spaces) sp.wet = false;
+  return { kind: 'pond', spaces, lines: b.lines, start: spaces.length - 1, cubes: 2, wait: [0, 0.2], far: { x: 0, z: -0.4, s: 100 } };   /* (wait: where the Cubos stand by the start, in view) */
 }
 
 /* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise from the back-left (top-left) corner. No forks.
@@ -102,7 +132,7 @@ function squareBoard(){
   const S = [-half - 2.4, -half - 0.05];   /* (well to the left of the corner, so the dice over the waiting Cubos are clear of the faces at the top) */
   spaces.push({ i: L, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, ground: true, next: [0], prev: [] });
   const line = []; for (let i = 0; i <= L; i++){ const a = pts[i % L], b = pts[(i + 1) % L]; for (let t = 0; t < 1; t += 0.1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-  return { kind: 'square', spaces, lines: [line], start: L, far: { x: -0.6, z: -2.12, s: 121 } };   /* (far: the camera that shows the whole board, every Cubo and the start, clear of the faces and the move card) */
+  return { kind: 'square', spaces, lines: [line], start: L, cubes: 1, far: { x: -0.6, z: -2.12, s: 121 } };   /* (far: the camera that shows the whole board, every Cubo and the start, clear of the faces and the move card) */
 }
 
 /* ---------- the rules ---------- */
@@ -126,15 +156,22 @@ export class Rules {
     this.at = {}; this.buddies = {}; this.two = [];
     for (const s of this.seats){ this.at[s] = board.start; this.buddies[s] = 0; }
     this.games = 0; this.turns = 0; this.played = []; this.order = null;
-    this.golden = this._place(-1);
+    this.gold = []; for (let k = 0; k < (board.cubes || 1); k++) this.gold.push(this._place(-1));
   }
+  /* the crystals waiting: gold, a space each; golden: the first (the square has one) */
+  get golden(){ return this.gold[0]; }
+  set golden(i){ this.gold[0] = i; }
   get spaces(){ return this.board.spaces; }
   /* a child who joins later starts at the start, with nothing (nothing is ever taken from anyone) */
   join(s){ if (this.at[s] == null){ this.seats.push(s); this.seats.sort((a, b) => a - b); this.at[s] = this.board.start; this.buddies[s] = 0; } }
   roll(){ return FACES[Math.floor(this.rng() * FACES.length) % FACES.length]; }
   isFork(i){ return this.spaces[i].next.length > 1; }
   /* the way a fork takes by itself when nobody chooses (0: the main way) */
-  bestWay(){ return 0; }
+  /* the fewest hops from space i to every space, either way at a fork */
+  hops(i){ const d = { [i]: 0 }, q = [i]; while (q.length){ const c = q.shift(); for (const n of this.spaces[c].next) if (d[n] == null){ d[n] = d[c] + 1; q.push(n); } } return d; }
+  /* at a fork, the way to the nearest crystal: the gentle default when nobody leans (and the one the hint points to) */
+  bestWay(i){ const ways = this.spaces[i].next, near = (w) => Math.min(...this.gold.map(g => (this.hops(w)[g] ?? 99)));
+    return ways.reduce((b, w, k) => near(w) < near(ways[b]) ? k : b, 0); }
   /* one hop for child s from where they stand, taking way w at a fork: { to, buddy: true when it took the crystal there } */
   hop(s, w = 0, reach = 0){
     const here = this.spaces[this.at[s]], to = here.next[Math.min(w, here.next.length - 1)];
@@ -143,8 +180,8 @@ export class Rules {
   /* where a new crystal cube waits: a dry space nobody stands on, not where the last one was, GOLD_AWAY hops or more ahead of everyone if it can,
      and always out of reach of the hops child s has left (reach), so one move never takes two */
   _place(last, s = -1, reach = 0){
-    const sp = this.spaces, free = sp.map((q, i) => i).filter(i => !sp[i].wet && !sp[i].ground && !sp[i].start && !sp[i].kind && i !== last && !this.seats.some(s => this.at[s] === i));
-    const ahead = (from, to) => { for (let n = 0, i = from; n < sp.length; n++, i = sp[i].next[0]) if (i === to) return n; return sp.length; };
+    const sp = this.spaces, ahead = (from, to) => this.hops(from)[to] ?? sp.length;
+    const free = sp.map((q, i) => i).filter(i => !sp[i].wet && !sp[i].ground && !sp[i].start && !sp[i].kind && i !== last && !(this.gold || []).includes(i) && !this.seats.some(s => this.at[s] === i));
     const mine = free.filter(i => s < 0 || ahead(this.at[s], i) > reach), far = mine.filter(i => this.seats.every(q => ahead(this.at[q], i) >= GOLD_AWAY)), from = far.length ? far : mine.length ? mine : free;
     return from[Math.floor(this.rng() * from.length) % from.length];
   }
@@ -156,8 +193,8 @@ export class Rules {
   }
   /* child s steps to a neighbouring space (the playtest's arrow keys) */
   stepTo(s, to, reach = 0){
-    this.at[s] = to; if (to !== this.golden) return { to };
-    this.buddies[s]++; this.golden = this._place(to, s, reach); return { to, buddy: true };
+    this.at[s] = to; const g = this.gold.indexOf(to); if (g < 0) return { to };
+    this.buddies[s]++; this.gold[g] = this._place(to, s, reach); return { to, buddy: true, g };
   }
   /* a game time is over: rows are the game's tally (one value a seat, by seat), win the winning seat(s) if the game said */
   gameDone(values = {}, win = null){
@@ -171,23 +208,23 @@ export class Rules {
   /* the winner(s): the biggest bunch of crystals */
   winners(){ const best = Math.max(...this.seats.map(s => this.buddies[s])); return this.seats.filter(s => this.buddies[s] === best); }
   /* the state that waits while a game is played */
-  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, buddies: { ...this.buddies }, golden: this.golden, games: this.games, turns: this.turns, played: this.played.slice(), order: this.order ? this.order.slice() : null }; }
-  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, buddies: { ...k.buddies }, golden: k.golden, games: k.games, turns: k.turns, played: k.played.slice(), order: k.order ? k.order.slice() : null }); return r; }
+  keep(){ return { seats: this.seats.slice(), at: { ...this.at }, buddies: { ...this.buddies }, gold: this.gold.slice(), games: this.games, turns: this.turns, played: this.played.slice(), order: this.order ? this.order.slice() : null }; }
+  static from(k, rng = Math.random, board = makeBoard()){ const r = new Rules(k.seats, rng, board); Object.assign(r, { at: { ...k.at }, buddies: { ...k.buddies }, gold: k.gold.slice(), games: k.games, turns: k.turns, played: k.played.slice(), order: k.order ? k.order.slice() : null }); return r; }
 }
 
 /* ---------- the scenery (the same for both looks): the painted Spring pieces by name, where they stand, and how tall (board units) ----------
    kind: 'stand' (upright), 'flat' (lies on the ground), 'fly' (in the air, alt above the ground). Trees keep apart and never stand in front of a space. */
 export function sceneryOf(board){
   /* (the square: the pond is the middle of the board, so the whole picture is one place; no cottage: its painting is a front with no roof, made to stand half off the screen) */
-  const square = board.kind === 'square', pond = square ? [0, 0.1] : POND;
+  const square = board.kind === 'square', flat = board.kind !== 'meadow', pond = board.kind === 'pond' ? POND_LAYOUT.pond : square ? [0, 0.1] : POND;
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const out = [], put = (id, X, Z, h, kind = 'stand', extra = {}) => out.push({ id, X, Z, h, kind, ...extra });
-  if (!square) put('house-front', HOUSE[0], HOUSE[1], 1.8, 'stand', { noShadow: true });
-  put('pond-top', pond[0], pond[1], square ? 5.6 : 3.4, 'flat');
+  if (!flat) put('house-front', HOUSE[0], HOUSE[1], 1.8, 'stand', { noShadow: true });
+  put('pond-top', pond[0], pond[1], pond[2] || (square ? 5.6 : 3.4), 'flat');
   put('lily-pad-flower', pond[0] + 0.4, pond[1] + 0.1, 0.35); put('reeds', pond[0] - 0.9, pond[1] - 1.0, 1.0); put('reeds', pond[0] + 0.8, pond[1] - 1.1, 0.85);
   for (const [X, Z] of STUMPS) put('stump', X, Z, 0.5);
   const PTS = board.lines.flatMap(L => L.filter((_, i) => i % 3 === 0));
-  if (square){ const st = board.spaces.find(sp => sp.start); if (st) PTS.push([st.X - 1, st.Z], [st.X + 1, st.Z]); }   /* (and where everyone begins) */
+  if (flat){ const st = board.spaces.find(sp => sp.start); if (st) PTS.push([st.X - 1, st.Z], [st.X + 1, st.Z]); }   /* (and where everyone begins) */
   const PLACED = [];
   const apart = (X, Z, r) => PLACED.every(([x, z, q]) => Math.hypot((x - X) / (r + q), (z - Z) / ((r + q) * 1.7)) > 1) && (PLACED.push([X, Z, r]), true);
   { let B = [pond[0], pond[1] + 3]; for (let a = 0; a < 6.3; a += 0.3){ const X = pond[0] + 3.1 * Math.cos(a), Z = pond[1] + 3.1 * Math.sin(a); if (PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.6)){ B = [X, Z]; break; } }
@@ -195,13 +232,13 @@ export function sceneryOf(board){
   const clear = (X, Z, r) => PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > r + 1) && Math.abs(X - streamX(Z)) > r + 1.6
     && !(Math.abs(X - HOUSE[0]) < r + 2.6 && Z < HOUSE[1] + r + 1 && Z > HOUSE[1] - 7) && Math.hypot(X - pond[0], Z - pond[1]) > r + 2.4
     && !(Z > ZC - 1 && Z < ZC + RUN + 1 && (Math.abs(X - LADX) < 2.5 || X > 10));
-  if (square) for (const [id, X, Z, h] of [['tree-green', 6.5, -2.9, 2.9], ['tree-green-wide', 6.5, 3, 2.6]]){ put(id, X, Z, h); PLACED.push([X, Z, 1.3]); }
+  if (flat) for (const [id, X, Z, h] of square ? [['tree-green', 6.5, -2.9, 2.9], ['tree-green-wide', 6.5, 3, 2.6]] : [['tree-green-wide', ...POND_LAYOUT.tree, 2.4]]){ put(id, X, Z, h); PLACED.push([X, Z, 1.3]); }
   for (let i = 0, n = 0; i < 2000 && n < 35; i++){ const X = (rnd() - 0.5) * 44, Z = (rnd() - 0.5) * 28, inside = Math.abs(X) < 16 && Math.abs(Z) < 9; if (inside && rnd() < 0.8) continue;
     if (!clear(X, Z, 1) || PTS.some(([x, z]) => Math.abs(x - X) < 2 && z < Z && z > Z - 5.5) || !apart(X, Z, 1.3)) continue; put(n % 2 ? 'tree-green-wide' : 'tree-green', X, Z, 2.6 + rnd()); n++; }
   for (let i = 0, n = 0; i < 1500 && n < 11; i++){ const X = (rnd() - 0.5) * 30, Z = (rnd() - 0.5) * 16; if (!clear(X, Z, 0.9) || (square && ((Z > 3.5 && Math.abs(X) < 6) || (Z < -4 && X < -3))) || !apart(X, Z, 1.2)) continue; put('blossom-bush', X, Z, 0.9); n++; }
   /* (the birds and butterflies keep to the sides and over the pond, never in front of a Cubo's face) */
-  for (const [X, Z, h, alt, flip] of square ? [[6.9, -1.6, 0.55, 2.2, false], [-6.6, 1.6, 0.5, 1.6, true]] : [[-3, -1.5, 0.55, 3.2, false], [-2.1, -1.9, 0.45, 3.6, true], [7, 6.5, 0.5, 2.8, false]]) put('bluebird-up', X, Z, h, 'fly', { alt, flip });
-  for (const [X, Z, h, alt, flip] of square ? [[-1.4, 1.8, 0.35, 0.9, false]] : [[-6.2, 0.8, 0.35, 1.1, false], [4.5, -5.8, 0.32, 1, true], [6.6, 2.6, 0.3, 0.9, false]]) put('butterfly', X, Z, h, 'fly', { alt, flip });
+  for (const [X, Z, h, alt, flip] of flat ? [[6.9, -1.6, 0.55, 2.2, false], [-6.6, 1.6, 0.5, 1.6, true]] : [[-3, -1.5, 0.55, 3.2, false], [-2.1, -1.9, 0.45, 3.6, true], [7, 6.5, 0.5, 2.8, false]]) put('bluebird-up', X, Z, h, 'fly', { alt, flip });
+  for (const [X, Z, h, alt, flip] of flat ? [[pond[0] - 1.4, pond[1] + 1.7, 0.35, 0.9, false]] : [[-6.2, 0.8, 0.35, 1.1, false], [4.5, -5.8, 0.32, 1, true], [6.6, 2.6, 0.3, 0.9, false]]) put('butterfly', X, Z, h, 'fly', { alt, flip });
   for (const [X, Z, flip] of [[-4.5, 2.2, false], [5.6, -1.6, true], [-13.5, -6.8, false]]) put('squirrel-run', X, Z, 0.55, 'stand', { flip });
   put('bluebird-down', -12.3, -6.9, 0.4);
   /* (nothing stands on or right by a path: the fixed animals and bushes kept off the square's spaces) */
@@ -210,7 +247,7 @@ export function sceneryOf(board){
 /* where a flying thing is at time t (the owner, 2026-12-15: "the birds are frozen in the air, they should fly"): a bird glides round a wide loop over
    the board flapping (its picture swaps wings up and down), a butterfly flits round a small wobbly loop. { X, Z, alt, flip, id, flap } */
 export function flyAt(f, t){
-  const bird = f.id.startsWith('bluebird'), r = bird ? (LAND === 'square' ? 1.3 : 3.4) : 0.9, w = (bird ? 0.42 : 0.9) * (f.flip ? -1 : 1), a = t * w + f.X * 1.7;
+  const bird = f.id.startsWith('bluebird'), r = bird ? (flat() ? 1.3 : 3.4) : 0.9, w = (bird ? 0.42 : 0.9) * (f.flip ? -1 : 1), a = t * w + f.X * 1.7;
   const X = f.X + Math.cos(a) * r, Z = f.Z + Math.sin(a) * r * (bird ? 0.6 : 0.8) + (bird ? 0 : 0.25 * Math.sin(t * 3.1 + f.X));
   const vx = -Math.sin(a) * w;   /* which way it is going: the picture faces that way */
   const alt = f.alt + (bird ? 0.25 * Math.sin(t * 1.3 + f.X) : 0.2 * Math.sin(t * 4.3 + f.Z));

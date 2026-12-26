@@ -8,7 +8,18 @@ An original game in a familiar genre (party board games): our own board, charact
 `game3d.js` (the 3D entry). Both are test games (Settings > Testing > Test games): "Cubo's Board Game" and "Cubo's Board Game 3D". **V** switches the look while playing.
 The shell hook that opens a game and comes back: decision 0171. Mock-ups and the owner's 16 rounds of feedback: branch `party-path`, `docs/party-path/`.
 
-## The square board (for now)
+## Round the pond (the owner, 2026-12-26: "I want a game to last 30mins", then picked "2 Round the pond" of three layouts)
+The board now (`BOARD_KIND = 'pond'` in board.js): a winding loop of 30 spaces round a big pond, clockwise from the front left. At the top-left corner it forks:
+the top way behind the pond, or the bend in front of it, which joins again at the top right. Everyone begins on the grass off the front-left corner. Two crystals
+wait at once (`cubes: 2`; a new one never lands within the hops its taker has left), and four spaces do something (two springs, a gust, a gift). At the fork the
+arrows point along each way; leaning picks one, and after HELP_AT seconds with nobody leaning the way nearer a crystal fills by itself (`Rules.bestWay`).
+Numbers (a simulation of the built board, 4,000 plays, and one timed headless play with the mini games stood in for by 140 s each):
+- 2 players, 10 rounds: about 3.7 crystals each, 5% end with none; about 29 to 31 minutes.
+- 3 players, 10 rounds: about 3.0 each, 8% none; about 31 minutes.
+- 4 players, 9 rounds: about 2.4 each, 15% none; about 30 to 33 minutes.
+The square below stays (`makeBoard('square')`, or `opts.board: 'square'`) until the owner has played the pond board; most tests play it.
+
+## The square board (kept for now)
 The owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... nail down the gameplay mechanics first before we get fancy with the boards."
 `BOARD_KIND = 'square'` in `board.js`: 16 spaces round a square (5 on each edge, corners shared), on a flat meadow with no river or high ground, no forks. Everyone begins on the grass just off the top-left corner (no tile) and steps onto the corner. Turns go one child at a time: roll, hop, land, then the next child. Cubos sharing a spot stand apart (in a row at the start, a shallow V on a tile).
 The full board is kept as `makeBoard('meadow')`; set `BOARD_KIND` back to `'meadow'` to bring it back. Pictures: `square-25d.jpg`, `square-3d.jpg`.

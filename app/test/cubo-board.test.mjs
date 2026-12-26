@@ -14,6 +14,8 @@ function players(n){
   pose.mouse.active = false;
   pose.players.forEach((p, i) => { p.present = i < n; p.centre = { x: 0.3 + i * 0.15, y: 0.5 }; p.lm = null; });
 }
+/* (most tests play the square, which they were written for; the pond board has its own below) */
+const SQ = { board: 'square' };
 const until = (g, f, max = 120) => { for (let t = 0; t < max && !f(); t += DT) g.step(DT, W, H); return f(); };
 const GAMESET = [{ id: 'pop-party', name: 'Pop Party' }, { id: 'leaf-pile', name: 'Leaf Pile' }, { id: 'keep-it-up', name: 'Keep It Up' }];
 
@@ -53,13 +55,13 @@ test('the rules: one Silver Cubo waits on a free space; reaching or passing it t
 test('with the family\'s games on (miniGames): nobody moving still goes turn, game time, ... ten game times for two (nine for four: about 30 minutes), a last turn, the end', () => {
   players(2); kept.rules = null; kept.resume = false;
   const full = { ...game, miniGames: true };
-  let g = full.create(2, { games: GAMESET });
+  let g = full.create(2, { ...SQ, games: GAMESET });
   for (let n = 0; n < gamesFor(2); n++){
     assert.ok(until(g, () => g.over, 300), `game time ${n + 1} came`);
     assert.ok(g.next && GAMESET.some(x => x.id === g.next.id), 'it says which game to open');
     const win = n % 2;
     game.gameDone({ kids: [{ seat: 0, value: win ? 4 : 12 }, { seat: 1, value: win ? 12 : 4 }], winner: win }); game.comeBack();
-    g = full.create(2, { games: GAMESET });
+    g = full.create(2, { ...SQ, games: GAMESET });
     assert.equal(g.r.order[0], win, 'the game\'s winner goes first next turn');
   }
   assert.ok(until(g, () => g.over, 300), 'the last turn ends the play');
@@ -71,7 +73,7 @@ test('with the family\'s games on (miniGames): nobody moving still goes turn, ga
 
 test('jumps roll, a lean picks the way at a fork, and the forks help by themselves', () => {
   players(1); kept.rules = null; kept.resume = false;
-  const g = game.create(1, { games: GAMESET });
+  const g = game.create(1, { ...SQ, games: GAMESET });
   assert.ok(until(g, () => g.phase === 'roll'));
   pose.mouse.active = true; pose.mouse.clicks = (pose.mouse.clicks || 0) + 1;
   g.step(DT, W, H); assert.ok(g.rolled[0] != null, 'a click (a jump) rolled the die');
@@ -103,7 +105,7 @@ test('it draws in every phase with the save stack balanced', () => {
 test('the playtest (no games for now): an arrow steps one space that way, Space rolls, the turns go on without a game time', () => {
   players(1); kept.rules = null; kept.resume = false;
   assert.equal(game.miniGames, false);
-  const g = game.create(1, { games: GAMESET });
+  const g = game.create(1, { ...SQ, games: GAMESET });
   assert.ok(until(g, () => g.phase === 'roll'));
   const sp = g.r.spaces;
   assert.ok(sp[g.r.at[0]].start && sp[g.r.at[0]].ground, 'everyone begins on the grass off the corner');
@@ -123,8 +125,8 @@ test('the playtest (no games for now): an arrow steps one space that way, Space 
   assert.equal(g.over, false); assert.equal(g.next, null);
 });
 
-test('the board for now: a plain square, 5 spaces on each edge (16 round), flat, no forks, and everyone begins on the grass off the top-left corner', () => {
-  const all = makeBoard(), b = { ...all, spaces: all.spaces.filter(x => !x.start) };
+test('the square (kept until the pond board is played): a plain square, 5 spaces on each edge (16 round), flat, no forks, and everyone begins on the grass off the top-left corner', () => {
+  const all = makeBoard('square'), b = { ...all, spaces: all.spaces.filter(x => !x.start) };
   assert.equal(all.kind, 'square'); assert.equal(b.spaces.length, 16);
   assert.ok(b.spaces.every(x => x.next.length === 1 && x.prev.length === 1 && !x.wet));
   /* where everyone begins: on the grass off the top-left corner (no tile), leading onto it */
@@ -148,7 +150,7 @@ test('Cubos on the same tile stand apart (two, three or four)', () => {
 
 test('turns go one child at a time: roll, hop, land, then the next child', () => {
   players(2); kept.rules = null; kept.resume = false;
-  const g = game.create(2, {});
+  const g = game.create(2, SQ);
   assert.ok(until(g, () => g.phase === 'roll'));
   /* (who goes first came from the opening's dice) */
   const [a, b] = g.r.order;
@@ -161,7 +163,7 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
 
 test('a Cubo that gets to the crystal cube takes it: a party, it floats up into their bunch, the camera shows a new one appear out of reach, then the hops left go on (the owner, 2026-12-25 and 2026-12-26)', () => {
   players(2); kept.rules = null; kept.resume = false;
-  const g = game.create(2, {});
+  const g = game.create(2, SQ);
   assert.ok(until(g, () => g.phase === 'roll'));
   const a = g.mover, next = g.r.spaces[g.r.at[a]].next[0];
   g.r.golden = next;   /* (one hop ahead: any roll passes it) */
@@ -193,7 +195,7 @@ test('the opening: the whole board, meet the Cubos, then everyone jumps and the 
 test('a new play opens in 3D (0216), and a machine without WebGL gets the 2.5D look', () => {
   players(1);
   for (const g of [game, game3d]) assert.equal(g.create(1, { games: GAMESET }).lookName, '3d');
-  const g = game.create(1, { games: GAMESET }), c = new Proxy(() => c, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : c, set: () => true }); g.view = { broken: true, wait: [0, 0], draw(){} };
+  const g = game.create(1, { ...SQ, games: GAMESET }), c = new Proxy(() => c, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : c, set: () => true }); g.view = { broken: true, wait: [0, 0], draw(){} };
   g.draw(c, 1920, 1080); assert.equal(g.lookName, '25d');
 });
 
@@ -208,7 +210,7 @@ test('after a game time its winner goes first; with no winner, the turns keep th
 test('the roll is a moment: the die spins, slowing, and lands on the number rolled; on a child\'s go the camera is in close on them (the owner, 2026-12-26)', async () => {
   const { SPIN_SECS } = await import('../src/games/cubo-board/game.js');
   players(2); kept.rules = null; kept.resume = false;
-  const g = game.create(2, {});
+  const g = game.create(2, SQ);
   assert.ok(until(g, () => g.phase === 'roll'));
   const far = g._camFor('far'); for (let i = 0; i < 60; i++) g.step(DT, W, H);
   assert.ok(g.cam.s > far.s * 1.5, 'zoomed in on whose go it is');
@@ -225,7 +227,7 @@ test('spaces that do something (off for now, ready to come back), once a go: a s
   const { SPECIAL, SPRING_HOPS, WIND_HOPS } = await import('../src/games/cubo-board/board.js');
   for (const [kind, on] of [['spring', SPRING_HOPS], ['wind', WIND_HOPS], ['gift', 0]]){
     players(2); kept.rules = null; kept.resume = false;
-    const g = game.create(2, {}); assert.ok(until(g, () => g.phase === 'roll'));
+    const g = game.create(2, SQ); assert.ok(until(g, () => g.phase === 'roll'));
     const s = g.mover, to = SPECIAL[kind][0], had = { ...g.r.buddies }; g.r.spaces[to].kind = kind;   /* (the spaces are off for now: SPECIAL_ON) */ g.r.at[s] = (to - 1 + 16) % 16; g.r.roll = () => 1; g.r.golden = 0;
     g.keyQ.push(' '); assert.ok(until(g, () => g.phase === 'space', 10), kind); assert.equal(g.r.at[s], to);
     assert.ok(until(g, () => g.phase === (kind === 'gift' ? 'roll' : 'land'), 10), kind);
@@ -237,7 +239,7 @@ test('spaces that do something (off for now, ready to come back), once a go: a s
 
 test('while a child has their go, the others stand beside their space, off the road (the owner, 2026-12-26)', () => {
   players(3); kept.rules = null; kept.resume = false;
-  const g = game.create(3, {}), sp = g.r.spaces;
+  const g = game.create(3, SQ), sp = g.r.spaces;
   assert.ok(until(g, () => g.phase === 'roll' && g.r.turns > 1 && g.seats.some(s => s !== g.mover && !sp[g.r.at[s]].start), 200));
   for (const s of g.seats) if (s !== g.mover && !sp[g.r.at[s]].start){ const [X, Z] = g._kidXZ(s), q = sp[g.r.at[s]]; assert.ok(Math.hypot(X - q.X, Z - q.Z) > 0.9, `seat ${s} aside`); }
   for (const o of g.seats) g.r.at[o] = g.r.at[g.mover];   /* (all on one space: the one whose go it is still stands in its middle) */
@@ -248,7 +250,7 @@ test('the handover: the landing, the whole board, then "Pink\'s turn!" (recorded
   const { turnLine, PASS_SECS, INTRO_SECS } = await import('../src/games/cubo-board/game.js');
   const { clipsFor } = await import('../src/audio/voice.js');
   players(4); kept.rules = null; kept.resume = false;
-  const g = game.create(4, {});
+  const g = game.create(4, SQ);
   for (const s of g.seats) assert.ok(clipsFor(turnLine(s)), `"${turnLine(s)}" is recorded`);
   assert.ok(until(g, () => g.phase === 'roll', 40)); g.r.roll = () => 2;
   let k = g.r.at[g.mover]; for (let i = 0; i < 6; i++) k = g.r.spaces[k].next[0]; g.r.golden = k;   /* (no crystal on the way) */
@@ -265,7 +267,7 @@ test('a mini game\'s winner goes first and rolls two dice on their next go, once
   const r = new Rules([0, 1, 2]); r.gameDone({ 0: 1, 1: 5, 2: 2 }, 1);
   assert.deepEqual(r.order.slice(0, 1), [1]); assert.deepEqual(r.two, [1]);
   players(2); kept.rules = null; kept.resume = false;
-  const g = game.create(2, {});
+  const g = game.create(2, SQ);
   assert.ok(until(g, () => g.phase === 'roll'));
   const s = g.mover; g.r.two = [s]; g.r.roll = () => 5;
   let k = g.r.at[s]; for (let i = 0; i < 12; i++) k = g.r.spaces[k].next[0]; g.r.golden = k;   /* (no crystal on the way) */
@@ -275,4 +277,35 @@ test('a mini game\'s winner goes first and rolls two dice on their next go, once
   assert.ok(until(g, () => g.phase === 'hop' && g.left === 9, 10));
   assert.deepEqual(g._dice(g.t).map(d => d.n), [5, 4], 'the right die counts down first');
   assert.ok(until(g, () => g.phase === 'land', 20), 'all ten hops, then the landing');
+});
+
+test('Round the pond (the owner, 2026-12-26): about 30 spaces, one fork, four spaces that do something, two crystals out at once, everyone begins on the grass', () => {
+  const b = makeBoard(), sp = b.spaces.filter(x => !x.start), forks = sp.filter(x => x.next.length > 1);
+  assert.equal(b.kind, 'pond'); assert.ok(sp.length >= 28 && sp.length <= 32, `${sp.length} spaces`);
+  assert.equal(forks.length, 1); assert.equal(sp.filter(x => x.kind).length, 4);
+  assert.ok(sp.every(x => x.next.length >= 1 && x.prev.length >= 1 && !x.wet), 'no dead ends');
+  const st = b.spaces[b.start]; assert.ok(st.start && st.ground && st.next.length === 1);
+  const r = new Rules([0, 1, 2, 3], Math.random, b);
+  assert.equal(r.gold.length, 2); assert.notEqual(r.gold[0], r.gold[1]); assert.ok(r.gold.every(i => !b.spaces[i].kind && !b.spaces[i].start));
+  /* both ways at the fork come back to the loop, and the default way is the one nearer a crystal */
+  const f = forks[0].i, [a, c] = b.spaces[f].next, near = (w) => Math.min(...r.gold.map(g => r.hops(w)[g]));
+  assert.ok(r.hops(a)[f] != null && r.hops(c)[f] != null);
+  assert.equal(b.spaces[f].next[r.bestWay(f)], near(a) <= near(c) ? a : c);
+  /* taking one crystal leaves the other and puts a new one out of reach of the hops left */
+  r.at[0] = b.spaces[r.gold[0]].prev[0]; const other = r.gold[1], got = r.stepTo(0, r.gold[0], 5);
+  assert.ok(got.buddy); assert.equal(r.gold[1], other); assert.ok(r.hops(r.at[0])[r.gold[0]] > 5);
+});
+
+test('on the pond board a turn plays through, and nobody leaning at the fork goes the default way', () => {
+  players(2); kept.rules = null; kept.resume = false;
+  const g = game.create(2, {});
+  assert.equal(g.r.board.kind, 'pond');
+  const f = g.r.spaces.findIndex(x => x.next.length > 1);
+  assert.ok(until(g, () => g.phase === 'roll', 40)); const s = g.mover; g.r.at[s] = g.r.spaces[f].prev[0]; g.r.roll = () => 3; g.r.gold = g.r.spaces.filter(x => !x.start && !x.kind && !(g.r.hops(f)[x.i] < 6)).slice(0, 2).map(x => x.i);   /* (no crystal on the way) */
+  const best = g.r.spaces[f].next[g.r.bestWay(f)];
+  g.keyQ.push(' ');
+  assert.ok(until(g, () => g.phase === 'fork', 10), 'the fork asks');
+  assert.ok(until(g, () => g.phase !== 'fork', 12), 'and goes on by itself');
+  assert.equal(g.r.at[s], best);
+  assert.ok(until(g, () => g.phase === 'pass', 20), 'then the next child');
 });
