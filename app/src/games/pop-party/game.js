@@ -633,7 +633,7 @@ export class PopParty {
     /* Bigger balloons pop lower and heavier; the combo walks the pop up the
        scale the music is in, so a streak plays a tune. */
     const size = clamp((b.r - 0.04) / 0.058, 0, 1);
-    sfx.burst(size, c - 1);
+    sfx.burst(size, c - 1, cut != null);
     if (b.kind === 'rainbow'){ sfx.rainbow(); this.j.kick(12); }
     else if (size > 0.7) this.j.kick(5);
 
@@ -643,7 +643,7 @@ export class PopParty {
     if (b.giant){
       for (let k = 0; k < 3; k++) this._confetti(px + (k - 1) * r * 0.6, py, H, objectColours());
       for (let k = 0; k < 6; k++) this.scene.pop(b.x + (k - 2.5) * 0.05, objectColours()[k % 3]);
-      sfx.boom(); this.j.kick(34);
+      sfx.blast(); this.j.kick(34);
       this.slowT = SLOW_SECS;
       sfx.slowmo(); music.dream(SLOW_SECS);
       /* Slow ripples spreading out from where it burst. */

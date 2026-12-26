@@ -56,3 +56,12 @@ test('every effect a live game or the shell calls is measured (a new sound has t
   /* the table and the tool's groups say the same */
   assert.deepEqual(Object.keys(levels.table), Object.keys(GROUPS));
 });
+
+test('Pop Party\'s recorded hits (0264) ship with the app, one a second for as many as sound.js names', () => {
+  const [, table] = sound.match(/const HITS = \{(.*?)\}/), takes = [...table.matchAll(/\[(\d+), (\d+)\]/g)].map(m => [+m[1], +m[2]]);
+  assert.equal(takes.length, 5);
+  let at = 0; for (const [first, n] of takes){ assert.equal(first, at); at += n; }
+  /* (an ogg's last page says how many samples it holds, at 48 kHz) */
+  const ogg = readFileSync(new URL('../src/audio/hits/pop-party.ogg', import.meta.url));
+  assert.ok(Math.abs(Number(ogg.readBigInt64LE(ogg.lastIndexOf('OggS') + 6)) / 48000 - at) < 0.1);
+});
