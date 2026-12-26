@@ -37,10 +37,16 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
   next turn (a head start to the next Silver Cubo; my pick, not yet the owner's), then "Back to the board".
 - **Length:** five game times, then one last turn (about 12 minutes with the games). The longest train of Silver Cubos wins. The shell's results show who won.
 - **The roll and whose go it is (the owner, 2026-12-26, from a list of six ideas he picked these two):** the die spins, fast then slower (1.1 s), and lands on its
-  number with a bounce, a drum and a ring of the child's colour bursting out. In 3D the die is a real one ("the die should be 3d"): glossy, in the child's colour with white pips (dark ones on the light yellow die, so they read on a TV), thrown up high and tumbling with a trail of stars, then landing
-  with a squash, its number to the camera, gold sparkles and the number popping up big over it ("the dice should look more exciting"); the 2.5D look keeps the flat die. On a child's go the
+  number with a bounce, a drum and a ring of the child's colour bursting out. In 3D the die is a real one ("the die should be 3d"): a classic die, white with dark dots and the same for every child, 1.5 times the first size with the dots further in from the edges
+  (the owner, 2026-12-26, after looking at coloured dice and other shapes). It is thrown up high and tumbles with a trail of stars, then lands with a squash, its number to the camera, gold sparkles and the number popping up big over it ("the dice should look more exciting"); the 2.5D look keeps the flat die. On a child's go the
   camera zooms in on their Cubo (2.05 times the whole board: 1.8 was a little far, 2.3 too close), with a ring of their colour round its feet, and goes back out to the whole board once they land.
   Meanwhile the other Cubos step off their space to its outside edge, side by side, so the one moving has the road to themselves, and walk back on when the go ends.
+- **A turn takes its time (the owner, 2026-12-26: "Why do the turns feel so rushed compared to Mario party"):** the camera finds whose go it is and their Cubo hops and
+  cheers (1.3 s) before the die appears; the number holds 1.4 s; each hop takes 0.5 s with the hops left over the Cubo; the camera stays on the landing while the Cubo
+  cheers (1.6 s). No words: the camera, the ring and the wave say whose go it is (0210). About 10 to 12 s a go.
+- **Spaces that do something** (board.js `SPECIAL`, two of each on the square, never where a Silver Cubo waits): ending a move on one, its sign bounces (1.1 s), then
+  a **spring** (teal, a coil) bounces the Cubo 3 spaces on in big leaps, a **gust of wind** (pale sky, clouds) floats it 2 on with speed lines, and a **gift** (orange,
+  a parcel) gives another roll. Once a go: a spring onto a spring doesn't bounce again. Passing a Silver Cubo on the way still takes it. Nothing ever takes anything away.
 - **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many Silver Cubos as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 

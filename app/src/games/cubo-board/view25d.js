@@ -2,7 +2,7 @@
    the paths, the water, the spaces and the pond) is painted once into a big picture; each frame the camera pans and zooms over it (the angle never turns, so that is
    exact), and the standing pieces (trees, bushes, the cottage, the animals) and the Cubos are drawn on top, back to front. */
 import { color, alpha, clamp, pic, aiOn, drawPic, body, crew, newCanvas, BOARD_TILT, SEASONS, boardGround, boardRoad, boardSpace } from '../../../kit/index.js';
-import { elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from './board.js';
+import { SIGN, elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from './board.js';
 
 /* a Silver Cubo in 2D (the owner, 2026-12-25: silver for everyone, just a sparkle): the yellow Cubo turned to shiny silver, a ramp of silvers by how light each part is and a
    bright streak across it (the lines and face stay ink), with a soft white glow round it, so it never reads as the yellow player (game.js adds the twinkles).
@@ -96,6 +96,12 @@ export class View25D {
       if (sp.ground) continue;   /* (where everyone begins: just the grass) */
       if (sp.wet){ const im = pic('lily-pad-flower'), w = 1.45 * SB; c.drawImage(im, x - w / 2, y - w * K * 0.55, w, w * im.height / im.width * K * 1.1); continue; }
       boardSpace(c, x, y, TILE * SB, SEASONS.spring);
+      if (sp.kind){ const r = TILE * SB * 0.3; c.fillStyle = color(SIGN[sp.kind]); c.beginPath(); c.ellipse(x, y, r, r * K, 0, 0, 7); c.fill();
+        c.strokeStyle = c.fillStyle = color('earth.snow'); c.lineWidth = r * 0.16; c.lineCap = 'round'; c.beginPath();   /* (its sign, flat on top: a coil, three gusts, a parcel) */
+        if (sp.kind === 'spring') for (let k = 0; k < 7; k++) c.lineTo(x + (k - 3) * r * 0.22, y + (k % 2 ? -1 : 1) * r * 0.3 * K);
+        if (sp.kind === 'wind') for (const d of [-0.35, 0, 0.35]){ c.moveTo(x - r * 0.55, y + d * r * K); c.quadraticCurveTo(x, y + (d - 0.3) * r * K, x + r * 0.55, y + d * r * K); }
+        if (sp.kind === 'gift'){ c.rect(x - r * 0.45, y - r * 0.45 * K, r * 0.9, r * 0.9 * K); c.moveTo(x, y - r * 0.45 * K); c.lineTo(x, y + r * 0.45 * K); }
+        c.stroke(); }
     }
     this.base = cv; this.B0 = B;
     return true;
