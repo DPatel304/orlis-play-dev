@@ -120,3 +120,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - Cubo's Board Game "is supposed to be 3d": show it in 3D first (2026-12-25).
 - Gold "looks similar to yellow": a prize Cubo needs "another color that won't ever clash with an existing cubo". Of gold, metal gold, silver, pearl and white he picked silver (Cubo's Board Game, 2026-12-25).
 - From six ideas for a board game turn he picked "make the roll a moment" and "show whose turn it is" (the zoom and the ring in their colour); not yet space types, a hop countdown, lighting the way to the prize or less waiting (Cubo's Board Game, 2026-12-26).
+- "The die should be 3d and we should zoom in a bit more": in a 3D game the dice are real 3D things too, not flat pictures over it (Cubo's Board Game, 2026-12-26).

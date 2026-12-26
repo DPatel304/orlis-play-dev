@@ -9,7 +9,7 @@
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
 import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, crew } from '../../../kit/index.js';
-import { makeBoard, Rules, elev } from './board.js';
+import { makeBoard, Rules, elev, PIPS } from './board.js';
 import { View25D } from './view25d.js';
 
 /* (AUTO_AT 7 and HELP_AT 6 until the playtest, 2026-12-16: two minutes in, a family was still on "Jump to roll!") */
@@ -23,7 +23,7 @@ const CARD_SECS = 6;
 const ZOOM_NEAR = 118, ZOOM_FAR = 58;
 /* the roll is a moment (the owner, 2026-12-26): the die spins, fast then slower, for SPIN_SECS (SPINS faces), and lands on its number with a bounce and a drum;
    on a child's go the camera zooms in on their Cubo (NEAR times the whole board's zoom), a ring in their colour round its feet, and out again once they land */
-export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 1.8;
+export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 2.3;   /* (NEAR 1.8 until the owner, 2026-12-26: "zoom in a bit more") */
 const spinFace = (n, u) => { const k = Math.floor(SPINS * (1 - (1 - clamp(u / SPIN_SECS, 0, 1)) ** 2)); return ((n - 1 + (SPINS - k) * 5) % 6) + 1; };   /* (each face differs from the last; the last is n) */
 const OPENING = ['look', 'meet'];
 
@@ -304,7 +304,8 @@ export class CuboBoard {
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     kids.push(...this._golden(kids, t));
     const at = this.mover >= 0 && ['roll', 'pause', 'hop', 'fork', 'buddy'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
-    this.view.draw(c, W, H, { kids, t, ring, glow: this.phase === 'buddy' ? null : this.r.golden });
+    this.dice = this._dice(t);
+    this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, glow: this.phase === 'buddy' ? null : this.r.golden });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -317,16 +318,10 @@ export class CuboBoard {
   _drawFront(c, W, H, t){
     const u = H / 1080;
     this._sparkles(c, u, t);
-    if (this.phase === 'first') this._drawFirst(c, u, t);
-    if (this.phase === 'roll'){
-      for (const s of [this.mover].filter(x => x >= 0)){ const [x, y] = this._screenOf(s), n = this.rolled[s];
-        if (n == null){ die(c, x, y - 60 * u, 84 * u, 1 + Math.floor(t * 12 + s * 3) % 6, PLAYER_COLORS[s], Math.sin(t * 9 + s) * 0.3); continue; }
-        /* spinning: tumbling and hopping, slowing down; landed: it bounces, with a ring of the child's colour bursting out behind it */
-        const a = t - this.rolledAt, p = clamp(a / SPIN_SECS, 0, 1), v = a - SPIN_SECS, dy = y - 70 * u - (p < 1 ? Math.abs(Math.sin(a * 13)) * 34 * u * (1 - p) : 0);
-        if (v >= 0 && v < 0.5){ c.save(); c.globalAlpha = 1 - v / 0.5; c.strokeStyle = PLAYER_COLORS[s]; c.lineWidth = 12 * u; c.beginPath(); c.arc(x, dy, (70 + v * 260) * u, 0, 7); c.stroke(); c.restore(); }
-        die(c, x, dy, 104 * u * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), spinFace(n, a), PLAYER_COLORS[s], p < 1 ? Math.sin(a * 21) * 0.6 * (1 - p) : -0.1); }
-    }
-    if ((this.phase === 'hop' || this.phase === 'fork' || this.phase === 'pause') && this.mover >= 0 && this.left > 0){ const [x, y] = this._screenOf(this.mover); die(c, x, y - 60 * u, 76 * u, this.left, PLAYER_COLORS[this.mover], -0.1); }
+    /* the dice: in 3D the view makes them real (view3d.js); the burst of a landing die is drawn here for both */
+    for (const d of this.dice || []){ const [x, y0] = this.view.P(d.X, d.Z, d.h), y = y0 - d.lift * u, col = PLAYER_COLORS[d.s];
+      if (d.burst != null){ c.save(); c.globalAlpha = 1 - d.burst; c.strokeStyle = col; c.lineWidth = 12 * u; c.beginPath(); c.arc(x, y, (70 + d.burst * 130) * u, 0, 7); c.stroke(); c.restore(); }
+      if (!this.view.dice3D) die(c, x, y, d.size * u, d.n, col, d.rot); }
     if (this.phase === 'fork'){
       const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
@@ -359,12 +354,21 @@ export class CuboBoard {
         c.beginPath(); for (let q = 0; q < 8; q++){ const ang = q * Math.PI / 4, rr = q % 2 ? r * 0.28 : r; c.lineTo(sx + Math.cos(ang) * rr, sy + Math.sin(ang) * rr); } c.closePath(); c.fill(); } }
     c.restore();
   }
-  /* who goes first: everyone's die over their Cubo; once all have landed the highest grows and hops */
-  _drawFirst(c, u, t){
-    for (const s of this.seats){
-      const [x, y] = this._screenOf(s), n = this.rolled[s], best = this.firstDone != null && this.r.order[0] === s, k = best ? ease((this.t - this.firstDone) / 0.4) : 0;
-      die(c, x, y - (56 + 14 * k + 10 * k * Math.abs(Math.sin(t * 6))) * u, (n != null ? 84 + 36 * k : 72) * u, n ?? 1 + Math.floor(t * 12 + s * 3) % 6, PLAYER_COLORS[s], n == null ? Math.sin(t * 9 + s) * 0.3 : -0.1);
+  /* the dice to show, one for each child who has one: over their head (lift and size in pixels at 1080), which face, its tilt in 2D and how much it tumbles in 3D.
+     Who goes first: everyone's die, and once all have landed the highest grows and hops. A turn: the die waiting for the jump, spinning, landing; then the hops still to go */
+  _dice(t){
+    const out = [], add = (s, d) => { const [X, Z] = this._kidXZ(s); out.push({ s, X, Z, h: elev(X, Z) + 1.6 + this._air(s), lift: 60, size: 84, rot: -0.1, tumble: 0, ...d }); }, idle = (s) => 1 + Math.floor(t * 12 + s * 3) % 6;
+    if (this.phase === 'first') for (const s of this.seats){ const n = this.rolled[s], k = this.firstDone != null && this.r.order[0] === s ? ease((this.t - this.firstDone) / 0.4) : 0;
+      add(s, { lift: 56 + 14 * k + 10 * k * Math.abs(Math.sin(t * 6)), size: n != null ? 84 + 36 * k : 72, n: n ?? idle(s), rot: n == null ? Math.sin(t * 9 + s) * 0.3 : -0.1, tumble: n == null ? 1 : 0 }); }
+    const s = this.mover; if (s < 0) return out;
+    if (this.phase === 'roll'){ const n = this.rolled[s];
+      if (n == null) add(s, { n: idle(s), rot: Math.sin(t * 9 + s) * 0.3, tumble: 1 });
+      else { const a = t - this.rolledAt, p = clamp(a / SPIN_SECS, 0, 1), v = a - SPIN_SECS;
+        add(s, { lift: 70 + (p < 1 ? Math.abs(Math.sin(a * 13)) * 34 * (1 - p) : 0), size: 104 * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), n: spinFace(n, a),
+          rot: p < 1 ? Math.sin(a * 21) * 0.6 * (1 - p) : -0.1, tumble: 1 - p, burst: v >= 0 && v < 0.5 ? v / 0.5 : null }); }
     }
+    if (['hop', 'fork', 'pause'].includes(this.phase) && this.left > 0) add(s, { size: 76, n: this.left });
+    return out;
   }
   _drawWheel(c, W, H, t){
     const u = H / 1080, w = this.wheel, n = w.list.length;
@@ -389,8 +393,7 @@ function die(c, x, y, s, n, col, rot = -0.12){
   c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.roundRect(-s / 2 + s * 0.05, -s / 2 + s * 0.09, s, s, s * 0.22); c.fill();
   c.fillStyle = color('earth.snow'); c.beginPath(); c.roundRect(-s / 2, -s / 2, s, s, s * 0.22); c.fill();
   c.lineWidth = s * 0.07; c.strokeStyle = col; c.stroke();
-  const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n] || [];
-  c.fillStyle = col; for (const [a, b] of P){ c.beginPath(); c.arc(a * s * 0.24, b * s * 0.24, s * 0.09, 0, 7); c.fill(); }
+  c.fillStyle = col; for (const [a, b] of PIPS[n] || []){ c.beginPath(); c.arc(a * s * 0.24, b * s * 0.24, s * 0.09, 0, 7); c.fill(); }
   c.restore();
 }
 function arrow(c, x, y, dir, col, fill, u, glow){

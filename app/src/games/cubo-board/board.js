@@ -100,6 +100,8 @@ function squareBoard(){
 /* ---------- the rules ---------- */
 export const GAMES_PER_PLAY = 5;                 /* Short: five game times, about 12 minutes; then one last turn, the finale */
 export const FACES = [1, 2, 3, 4, 5, 6];
+/* where the pips are on each face of a die, in quarters of a face from its middle (the 2.5D die and the 3D one both use them) */
+export const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
 export const GOLD_AWAY = 3;                       /* a new Silver Cubo waits at least this many hops ahead of every Cubo (when the board has room) */
 
 /* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1)
