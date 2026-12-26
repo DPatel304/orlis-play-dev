@@ -212,6 +212,7 @@ test('the roll is a moment: the die spins, slowing, and lands on the number roll
   assert.ok(until(g, () => g.phase === 'roll'));
   const far = g._camFor('far'); for (let i = 0; i < 60; i++) g.step(DT, W, H);
   assert.ok(g.cam.s > far.s * 1.5, 'zoomed in on whose go it is');
+  g.r.roll = () => 2; let k = g.r.at[g.mover]; for (let i = 0; i < 6; i++) k = g.r.spaces[k].next[0]; g.r.golden = k;   /* (no crystal on the way) */
   g.keyQ.push(' '); g.step(DT, W, H); const n = g.rolled[g.mover], faces = new Set();
   for (let t = 0; t < SPIN_SECS - DT; t += DT){ g.step(DT, W, H); faces.add(g.face); }
   assert.equal(g.phase, 'roll', 'still spinning, no hop yet'); assert.ok(faces.size > 2, 'the faces change as it spins');
@@ -249,6 +250,8 @@ test('the handover: the landing, the whole board, then "Pink\'s turn!" (recorded
   players(4); kept.rules = null; kept.resume = false;
   const g = game.create(4, {});
   for (const s of g.seats) assert.ok(clipsFor(turnLine(s)), `"${turnLine(s)}" is recorded`);
+  assert.ok(until(g, () => g.phase === 'roll', 40)); g.r.roll = () => 2;
+  let k = g.r.at[g.mover]; for (let i = 0; i < 6; i++) k = g.r.spaces[k].next[0]; g.r.golden = k;   /* (no crystal on the way) */
   assert.ok(until(g, () => g.phase === 'land', 40));
   assert.ok(until(g, () => g.phase === 'pass', 5)); assert.equal(g.mover, -1, 'between goes nobody is in close');
   const t0 = g.t; assert.ok(until(g, () => g.phase === 'intro', 5)); assert.ok(g.t - t0 >= PASS_SECS - 0.05);
@@ -265,6 +268,7 @@ test('a mini game\'s winner goes first and rolls two dice on their next go, once
   const g = game.create(2, {});
   assert.ok(until(g, () => g.phase === 'roll'));
   const s = g.mover; g.r.two = [s]; g.r.roll = () => 5;
+  let k = g.r.at[s]; for (let i = 0; i < 12; i++) k = g.r.spaces[k].next[0]; g.r.golden = k;   /* (no crystal on the way) */
   g.step(DT, W, H); assert.equal(g._dice(g.t).length, 2, 'two dice wait for the jump');
   g.keyQ.push(' '); g.step(DT, W, H);
   assert.equal(g.rolled[s], 10); assert.deepEqual(g.r.two, [], 'only once');

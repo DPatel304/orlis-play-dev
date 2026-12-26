@@ -17,14 +17,15 @@ import { View25D } from './view25d.js';
 export const AUTO_AT = 4, HELP_AT = 4, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
 /* a turn takes its time (the owner, 2026-12-26: turns felt "so rushed"; it was HOP 0.36, LAND 0.7, SHOW 0.9 and no intro): the camera finds whose go it is and their Cubo
    waves (INTRO), the number holds (SHOW), slower hops, the landing is watched (LAND), and a space that does something has its moment (SPACE) */
-export const INTRO_SECS = 3.0, SPACE_SECS = 1.1, HOP_SECS = 0.5, LAND_SECS = 1.6, SHOW_SECS = 1.4, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, BUDDY_SECS = 2.2, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
+export const INTRO_SECS = 3.0, SPACE_SECS = 1.1, HOP_SECS = 0.5, LAND_SECS = 1.6, SHOW_SECS = 1.4, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, BUDDY_SECS = 2.8, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
 /* the opening: the whole board, each Cubo hops in turn, then everyone jumps at once and the highest die goes first (no words in play, 0210: How to play
    has said it all by now; the title and three rule cards went on 2026-12-22) */
 /* the handover (the owner, 2026-12-26: "the transition from one players turn to another was too quick, I thought we were going to announce whose turn it was"):
    the landing is watched, the camera pulls out to the whole board (PASS), travels to the next Cubo and says whose turn it is, on the screen in their colour
    and in Nova's recorded voice (0082: a recording, never the computer's), before their die comes */
 /* a crystal is the big moment (the owner, 2026-12-26: "a big celebratory moment", then the new one shown, then "the movement happens after"): the Cubo stops on it
-   and celebrates (BUDDY), the camera goes to the new one as it appears (REVEAL, popping in at POP_AT), comes back (RESUME), and the hops left go on; none left, the next turn */
+   and celebrates, the biggest moment in the game (BUDDY: the camera in close, the crystal held up high and shining, rainbow confetti, a fanfare, everyone
+   cheering, the dice small to one side), the camera goes to the new one as it appears (REVEAL, popping in at POP_AT), comes back (RESUME), and the hops left go on; none left, the next turn */
 export const REVEAL_SECS = 2.3, POP_AT = 1.0, RESUME_SECS = 1.0;
 export const PASS_SECS = 1.2, SAY_AT = 0.8;   /* (SAY_AT: once the camera is with them) */
 const COLOUR_WORD = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
@@ -130,7 +131,7 @@ export class CuboBoard {
     const sp = this.r.spaces, far = this.view?.far || this.board.far;
     /* (the square: the whole board on the screen, the camera still, so everyone sees where they are; on a child's go, in close on their Cubo) */
     const gold = what === 'gold' && [sp[this.r.golden].X, sp[this.r.golden].Z];   /* (a new crystal as it appears) */
-    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); return this.view.look(X + (far.x - X) * 0.35, Z - 0.7, far.s * NEAR); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
+    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; return this.view.look(X + (far.x - X) * 0.35, Z - (party ? 1.1 : 0.7), far.s * NEAR * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
     if (what === 'far') return { x: 0, z: -1.4, s: ZOOM_FAR };
     const at = gold || what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
@@ -195,7 +196,7 @@ export class CuboBoard {
       case 'hop': if (this.pt >= this._hopSecs()) this._arrive(); if (this.boost === 'wind') this.fx.lines(dt, W, H, 0.7, 1); break;
       case 'space': if (this.pt >= SPACE_SECS) this._spaceGo(); break;
       case 'fork': this._fork(dt); break;
-      case 'buddy': if (this.pt >= 0.8 && this.pt - dt < 0.8){ sfx.hooray?.(); this._kick(4); const [x, y] = this._screenOf(this.mover); this.fx?.confetti(x, y - 80 * H / 1080, 50, 1.3); }
+      case 'buddy': this._party(dt, W, H);
         if (this.pt >= BUDDY_SECS){ if (this.free){ this.goldenAt = this.t; this._phase('hop'); this._afterHop(); } else { this.goldenAt = this.t + POP_AT; this._phase('reveal'); sfx.whoosh?.(); } } break;
       case 'reveal': if (this.pt >= POP_AT && this.pt - dt < POP_AT){ sfx.chime?.(); const g = this.r.spaces[this.r.golden], [x, y] = this.view.P(g.X, g.Z, 0.9); this.fx?.sparkle(x, y, 'touch.sunflower', 24); }
         if (this.pt >= REVEAL_SECS){ if (this.left > 0) this._phase('resume'); else { this.mover = -1; this._phase('pass'); } } break;
@@ -273,6 +274,13 @@ export class CuboBoard {
     const [x, y] = this._screenOf(this.mover); if (this.fx) this.fx.confetti(x, y, 30, 1);
   }
   _afterHop(){ this.hopFrom = null; this._go(); }
+  /* the crystal party: bursts of confetti over the Cubo and from the top corners, sparkles round the crystal held up, the fanfare and a cheer */
+  _party(dt, W, H){
+    const at = (u) => this.pt >= u && this.pt - dt < u, u = H / 1080;
+    if (at(0.25)) sfx.fanfare?.(); if (at(1.0)){ sfx.hooray?.(); this._kick(4); }
+    for (const [k, when] of [0.2, 0.7, 1.2, 1.7].entries()) if (at(when)){ const [x, y] = this._screenOf(this.mover); this.fx?.confetti(x, y - 160 * u, 120, 1.6); this.fx?.confetti(k % 2 ? W * 0.85 : W * 0.15, H * 0.2, 90, 1.4); }
+    const g = this._held; if (g && Math.floor(this.pt * 8) !== Math.floor((this.pt - dt) * 8)){ const [x, y] = this.view.P(g.X, g.Z, g.h); this.fx?.sparkle(x, y, 'earth.snow', 8); }
+  }
   _fork(dt){
     const lean = this._lean(dt, this.mover), side = lean > 0.35 ? 1 : lean < -0.35 ? -1 : 0, helping = this.pt >= HELP_AT;
     const ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
@@ -352,9 +360,9 @@ export class CuboBoard {
     if (this.coming?.load(c, W, H)){ this.view = this.coming; this.coming = null; this._reframe(); }
     if (this.view.broken) this.switchLook();   /* (3D stopped working: the 2.5D look) */
     const t = this.t > 0 ? this.t : this.idle;
-    const kids = this.seats.map(s => { const [X, Z] = this.shown[s] || this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / this._hopSecs() : 0, cheer = s === this.mover && ['intro', 'space', 'land'].includes(this.phase);
+    const kids = this.seats.map(s => { const [X, Z] = this.shown[s] || this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / this._hopSecs() : 0, cheer = s === this.mover && ['intro', 'space', 'land'].includes(this.phase), fan = this.phase === 'buddy' && s !== this.mover;   /* (fan: the others cheer the crystal) */
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
-      return { seat: s, X, Z, air: hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer ? 'cheer' : 'stand', look: this._lookOf(s) }; });
+      return { seat: s, X, Z, air: fan ? Math.abs(Math.sin(t * 7 + s * 1.3)) * 0.35 : hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer || fan ? 'cheer' : 'stand', look: this._lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     const at = this.mover >= 0 && ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'buddy', 'reveal', 'resume'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
     this.dice = this._dice(t);
@@ -395,16 +403,20 @@ export class CuboBoard {
      appears), and each child's: circling whose go it is, or in a row behind the others; the one just won grows into the ring.
      [{ X, Z, h: its middle's height, size: 1 for the waiting one, spin }] */
   _prizes(kids, t){
-    const out = [], sp = this.r.spaces;
+    const out = [], sp = this.r.spaces; this._held = null;
     if (this.phase !== 'buddy'){ const g = sp[this.r.golden]; out.push({ X: g.X, Z: g.Z, h: 0.9 + 0.08 * Math.sin(t * 2.4), size: Math.max(0.01, ease((this.t - this.goldenAt) / 0.5)), spin: t * 0.8 }); }
     /* the active player's crystals circle them slowly on the ground, outside the turn ring, and go where they go (the owner, 2026-12-26: "Rainbow cubes should
        circle around the active player on the ground"); everyone else's sit still and small in a row behind them, so every count shows */
     for (const kd of kids){
       const n = this.r.buddies[kd.seat], on = this._aside(kd.seat) === false, [ux, uz] = this._out(kd.seat);
       for (let b = 0; b < n; b++){
-        const up = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1 ? ease(this.pt / BUDDY_SECS) : 1, a = t * 0.7 + b * Math.PI * 2 / n, o = (b - (n - 1) / 2) * 0.3;
-        out.push(on ? { X: kd.X + Math.cos(a) * 1.0, Z: kd.Z + Math.sin(a) * 1.0 * 0.8, h: 0.32 + (kd.air || 0) * 0.5 + 0.04 * Math.sin(t * 3 + b), size: 0.46 * up, spin: t * 0.6 + b }
-          : { X: kd.X + ux * 0.5 - uz * o, Z: kd.Z + uz * 0.5 + ux * o, h: 0.16, size: 0.24, spin: b });
+        const a = t * 0.7 + b * Math.PI * 2 / n, o = (b - (n - 1) / 2) * 0.3;
+        const p = on ? { X: kd.X + Math.cos(a) * 1.0, Z: kd.Z + Math.sin(a) * 1.0 * 0.8, h: 0.32 + (kd.air || 0) * 0.5 + 0.04 * Math.sin(t * 3 + b), size: 0.46, spin: t * 0.6 + b }
+          : { X: kd.X + ux * 0.5 - uz * o, Z: kd.Z + uz * 0.5 + ux * o, h: 0.16, size: 0.24, spin: b };
+        /* the new one, in the party: held up high over the Cubo, big and spinning, then down into the ring */
+        if (this.phase === 'buddy' && kd.seat === this.mover && b === n - 1){ const q = this.pt / BUDDY_SECS, k = ease((q - 0.78) / 0.22), held = { X: kd.X, Z: kd.Z, h: 2.25 + 0.1 * Math.sin(t * 4), size: 0.8 * ease(q / 0.12), spin: t * 2.5 };
+          for (const key of ['X', 'Z', 'h', 'size']) p[key] = held[key] + (p[key] - held[key]) * k; p.spin = held.spin; this._held = p; }
+        out.push(p);
       }
     }
     return this.prizes = out;
@@ -437,7 +449,8 @@ export class CuboBoard {
        with two, the right one counts down first, then the left */
     if (['hop', 'fork', 'pause', 'buddy', 'reveal', 'resume'].includes(this.phase) && this.left > 0 && !HOPS[this.boost]){
       const p = this.pair, left = p ? [Math.min(this.left, p[0]), this.left - p[0]] : [this.left];
-      left.forEach((n, k) => n > 0 && add(s, { size: 76, n }, p ? (k ? PAIR_DX : -PAIR_DX) * 0.8 : 0)); }
+      const aside = this.phase === 'buddy' ? -1.3 : 0;   /* (in the crystal's party, small and to one side: the crystal is the star) */
+      left.forEach((n, k) => n > 0 && add(s, { size: aside ? 50 : 76, lift: aside ? 20 : 60, n }, aside + (p ? (k ? PAIR_DX : -PAIR_DX) * (aside ? 0.55 : 0.8) : 0))); }
     return out;
   }
   _drawWheel(c, W, H, t){
