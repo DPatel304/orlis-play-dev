@@ -333,8 +333,8 @@ export class CuboBoard {
     /* the dice: in 3D the view makes them real (view3d.js); the burst of a landing die is drawn here for both */
     for (const d of this.dice || []){ const [x, y0] = this.view.P(d.X, d.Z, d.h), y = y0 - d.lift * u, col = PLAYER_COLORS[d.s];
       if (d.burst != null){ c.save(); c.globalAlpha = 1 - d.burst; c.strokeStyle = col; c.lineWidth = 12 * u; c.beginPath(); c.arc(x, y, (70 + d.burst * 130) * u, 0, 7); c.stroke(); c.restore(); }
-      if (!this.view.dice3D) die(c, x, y, d.size * u, d.n, col, d.rot);
-      if (d.pop != null){ const k = ease(clamp(d.pop / 0.25, 0, 1)); this._words(c, String(d.n), x, y - (120 + 40 * k) * u, 120 * u * (0.4 + 0.6 * k) * (1 + 0.15 * Math.exp(-d.pop * 5) * Math.sin(d.pop * 20)), col); } }
+      if (!this.view.dice3D) die(c, x, y, d.size * 1.5 * u, d.n, d.rot);
+      if (d.pop != null){ const k = ease(clamp(d.pop / 0.25, 0, 1)); this._words(c, String(d.n), x, y - (165 + 40 * k) * u, 120 * u * (0.4 + 0.6 * k) * (1 + 0.15 * Math.exp(-d.pop * 5) * Math.sin(d.pop * 20))); } }
     if (this.phase === 'fork'){
       const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
@@ -402,12 +402,13 @@ export class CuboBoard {
 }
 
 /* ---------- small pictures ---------- */
-function die(c, x, y, s, n, col, rot = -0.12){
+function die(c, x, y, s, n, rot = -0.12){
+  const col = color('shade.ink');
   c.save(); c.translate(x, y); c.rotate(rot);
   c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.roundRect(-s / 2 + s * 0.05, -s / 2 + s * 0.09, s, s, s * 0.22); c.fill();
   c.fillStyle = color('earth.snow'); c.beginPath(); c.roundRect(-s / 2, -s / 2, s, s, s * 0.22); c.fill();
   c.lineWidth = s * 0.07; c.strokeStyle = col; c.stroke();
-  c.fillStyle = col; for (const [a, b] of PIPS[n] || []){ c.beginPath(); c.arc(a * s * 0.24, b * s * 0.24, s * 0.09, 0, 7); c.fill(); }
+  c.fillStyle = col; for (const [a, b] of PIPS[n] || []){ c.beginPath(); c.arc(a * s * 0.2, b * s * 0.2, s * 0.09, 0, 7); c.fill(); }
   c.restore();
 }
 function arrow(c, x, y, dir, col, fill, u, glow){
