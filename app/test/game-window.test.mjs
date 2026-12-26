@@ -72,6 +72,6 @@ test('in a game with more than one rule the preview is told the move being named
   while (start.t < start.times.still - 0.1){ start.step(1 / 30); show.step(1 / 30, 1920, 1080); }
   assert.deepEqual([...new Set(cues)], ['jump', 'lean']);
   const g = GAMES.find(x => x.id === 'cubo-board'), inst = g.create(4), p = preview(g, inst); for (let i = 0; i < 900 && !p.step(1 / 30, 1280, 720); i++);
-  assert.equal(inst.phase, 'roll', 'the Board Game: someone is about to jump'); for (let i = 0; i < 100 && inst.phase === 'roll'; i++) p.step(1 / 30, 1280, 720);
-  assert.equal(inst.phase, 'hop', 'and they roll with a jump, before the die would roll itself');
+  assert.equal(inst.phase, 'roll', 'the Board Game: someone is about to jump'); for (let i = 0; i < 100 && inst.rolled[inst.mover] == null; i++) p.step(1 / 30, 1280, 720);
+  assert.ok(inst.rolled[inst.mover] != null && inst.pt < 3.4, 'and they roll with a jump, before the die would roll itself');   /* (then the die spins and lands before the hops: 2026-12-26) */
 });
