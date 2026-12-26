@@ -4,7 +4,7 @@
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, LOOK, BOARD3D, LP, litMaterial, crystalCube3D } from '../../../kit/3d.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, LOOK, BOARD3D, LP, litMaterial, crystalCube3D, dressMeadow } from '../../../kit/3d.js';
 import { PIPS, SIGN, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
@@ -20,6 +20,8 @@ function dieGeo(){
 /* the die: a classic one, white with dark dots, the same for every child (the owner, 2026-12-26), a little glossy */
 const dieMat = () => { const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 1 }); m.emissive.set(0x222222); return m; };
 /* the spaces that do something (board.js SPECIAL): a coloured top (SIGN) and a little sign on it */
+/* the plain spaces' sign: a flat white flower with a sunny middle */
+function flowerGeo(){ const p = new LP(LOOK); for (let k = 0; k < 5; k++){ const a = k * Math.PI * 2 / 5; p.cy(0.12, 0.12, 0.03, 'earth.snow', { x: Math.cos(a) * 0.17, z: Math.sin(a) * 0.17, y: 0.015 }); } p.cy(0.1, 0.1, 0.04, 'touch.sunflower', { y: 0.02 }); return p.build(); }
 function signGeo(kind){
   const p = new LP(LOOK), c = SIGN[kind]; p.cy(0.5, 0.5, 0.03, c, { y: 0.015 });
   if (kind === 'spring') for (let k = 0; k < 3; k++) p.to(0.2, 0.045, 'earth.snow', { y: 0.08 + k * 0.1, rx: Math.PI / 2 });
@@ -80,7 +82,12 @@ export class View3D extends Board3D {
       s.receiveShadow = true; e.receiveShadow = true; add(e); add(s); }
     /* the spaces (the shared board look); in the river: a lily pad */
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
-    spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
+    spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y), square);
+    /* the square's richer meadow (the owner, 2026-12-26: closer to a lush party board): the kit's sandy path, soft grass, flowers, bushes and signs, clear of the pond */
+    if (square){ const e = B.spaces[0].X, pond = sceneryOf(B).find(f => f.id === 'pond-top');
+      dressMeadow(world, B.lines, { rnd, area: [-16, -11, 16, 11], keepOut: [[pond.X, pond.Z, pond.h / 2 + 0.6], [B.spaces[B.start].X, B.spaces[B.start].Z, 1.6]], signs: [[-e + 1.6, -e + 2.0, 0.3], [e - 1.8, e - 1.4, -0.4], [-e + 1.4, e - 1.2, 0.2]] }); }
+    /* a white flower on each plain space (a party board's spaces all have a sign) */
+    { const geo = flowerGeo(), mat = litMaterial(LOOK); for (const sp of this.dry) if (!sp.kind){ const m = add(new THREE.Mesh(geo, mat)); m.position.set(sp.X, BOARD3D.tileTop, sp.Z); } }
     this.signs = {}; for (const sp of this.dry) if (sp.kind){ const m = this.signs[sp.i] = add(new THREE.Mesh(signGeo(sp.kind), litMaterial(LOOK))); m.position.set(sp.X, BOARD3D.tileTop, sp.Z); m.castShadow = true; }
     /* the ring round the feet of the Cubo whose go it is (coloured and moved in frame()) */
     this.ring = add(new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false })));
@@ -89,8 +96,8 @@ export class View3D extends Board3D {
     /* the stump steps up the bank */
     { const bark = lam('earth.bark'), top = lam('earth.sand'), g = new THREE.CylinderGeometry(0.3, 0.36, 0.5, 14), g2 = new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14);
       for (const [X, Z] of STUMPS){ const m = new THREE.Mesh(g, bark), t = new THREE.Mesh(g2, top), y = elev(X, Z); m.position.set(X, y + 0.25, Z); t.position.set(X, y + 0.51, Z); m.castShadow = true; add(m); add(t); } }
-    /* grass tufts and little flowers in the meadow, never on a path or in the river */
-    { const PTS = B.lines.flatMap(L => L.filter((_, i) => i % 3 === 0)), clear = (X, Z) => Math.abs(X - streamX(Z)) > RW + 0.4 && PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.1) && !(Z > ZC - 1 && Z < ZC + RUN + 1 && Math.abs(X - LADX) < 2) && Math.hypot(X - POND[0], Z - POND[1]) > 2.2;
+    /* (the meadow board) grass tufts and little flowers in the meadow, never on a path or in the river */
+    if (!square) { const PTS = B.lines.flatMap(L => L.filter((_, i) => i % 3 === 0)), clear = (X, Z) => Math.abs(X - streamX(Z)) > RW + 0.4 && PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.1) && !(Z > ZC - 1 && Z < ZC + RUN + 1 && Math.abs(X - LADX) < 2) && Math.hypot(X - POND[0], Z - POND[1]) > 2.2;
       const tuft = new THREE.ConeGeometry(0.05, 0.2, 5), tM = [lam('meadow.lawn'), lam('meadow.soft')], fl = new THREE.SphereGeometry(0.09, 8, 6), fM = ['touch.cherry', 'touch.tangerine', 'touch.grape', 'ui.paper'].map(lam);
       const tufts = tM.map(m => new THREE.InstancedMesh(tuft, m, 900)), flowers = fM.map(m => new THREE.InstancedMesh(fl, m, 120)), nT = [0, 0], nF = [0, 0, 0, 0];
       for (let i = 0; i < 260; i++){   /* (a few small clumps, not a carpet: calm grass) */

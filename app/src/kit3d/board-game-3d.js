@@ -35,10 +35,11 @@ export function road3D(world, x0, z0, x1, z1, season){
     const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 10).rotateX(Math.PI / 2), lam(col)); m.material.side = THREE.DoubleSide; m.position.y = y; m.receiveShadow = true; world.add(m);
   }
 }
-/* the spaces: [{ X, Z }], a top in the season's colour with a white rim. at(X, Z, y): a matrix lying on the ground there (flat unless given) */
-export function spaces3D(world, list, season, at = (X, Z, y) => new THREE.Matrix4().makeTranslation(X, y, Z)){
+/* the spaces: [{ X, Z }], a top in the season's colour with a white rim. at(X, Z, y): a matrix lying on the ground there (flat unless given); glossy: shiny tops */
+export function spaces3D(world, list, season, at = (X, Z, y) => new THREE.Matrix4().makeTranslation(X, y, Z), glossy = false){
   for (const [r0, r1, h, y, col] of [[0.64, 0.66, 0.14, 0.07, 'earth.snow'], [0.55, 0.58, 0.18, 0.11, season.top]]){
-    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(r0, r1, h, 32), lam(col), Math.max(1, list.length)); m.count = list.length;
+    const mat = glossy ? new THREE.MeshPhysicalMaterial({ color: strong(col), roughness: 0.2, clearcoat: 1 }) : lam(col);   /* (glossy: a shiny party board, 2026-12-26) */
+    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(r0, r1, h, 32), mat, Math.max(1, list.length)); m.count = list.length;
     list.forEach((sp, i) => m.setMatrixAt(i, at(sp.X, sp.Z, y))); m.castShadow = m.receiveShadow = true; world.add(m);
   }
 }

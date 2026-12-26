@@ -49,6 +49,10 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **Spaces that do something** (board.js `SPECIAL`, two of each on the square, never where a crystal waits): ending a move on one, its sign bounces (1.1 s), then
   a **spring** (teal, a coil) bounces the Cubo 3 spaces on in big leaps, a **gust of wind** (pale sky, clouds) floats it 2 on with speed lines, and a **gift** (orange,
   a parcel) gives another roll. Once a go: a spring onto a spring doesn't bounce again. Passing a crystal on the way still takes it. Nothing ever takes anything away.
+- **The richer square board (the owner, 2026-12-26: "Can we get closer to this look", a lush party board; "Finish squar board first"):** the kit's `dressMeadow`
+  (kit3d/meadow-dress.js) lays a wide sandy path with uneven edges, soft round grass clumps (no spikes), flower beds and round bushes right up to it, inside the
+  square too, and three wooden arrow signs; it follows the board's lines, so a later winding board reuses it. The spaces are glossy (`spaces3D(..., glossy)`), and
+  every plain space has a white flower on it. All instanced, and only bushes and signs cast shadows, to stay smooth on a TV. 3D only (the 2.5D look is unchanged).
 - **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many crystals as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 
