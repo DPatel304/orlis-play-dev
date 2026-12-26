@@ -16,6 +16,12 @@ The full board is kept as `makeBoard('meadow')`; set `BOARD_KIND` back to `'mead
 The board look is shared with Snowman Rescue (0216, `app/src/ui/board-game.js`). Since the one-by-one review (2026-12-22) the whole board stays on the screen with a
 still camera, the pond is its middle, birds keep to the sides, and the move card shows only the first time a move is asked for.
 
+## The handover between goes (the owner, 2026-12-26)
+After a Cubo lands (LAND_SECS), the camera pulls out to the whole board for PASS_SECS (1.2 s), then glides to the next Cubo. Once it is there (SAY_AT, 0.8 s into
+the intro) "Blue's turn!" pops up at the top in that child's colour beside their Cubo's face, and Nova says it (recorded with `app/tools/record-voice.mjs`, one line
+per player colour; 0082 allows recordings, never the computer's voice). The die comes only after (INTRO_SECS 3.0). These are the only words in play, by the owner's
+ask (0210 lets a game add words). While the die is about, a winking or closed-eyed Cubo has its eyes open, watching it.
+
 ## Playtest mode (for now)
 The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I press space to jump with the dice. Don't go into a mini game for now."
 - **Arrow keys** step your Cubo (the first seat) to the next space that way, forwards or back along the paths. At a fork while hopping, an arrow picks the way.
