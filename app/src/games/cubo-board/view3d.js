@@ -141,16 +141,16 @@ export class View3D extends Board3D {
 
   get dice3D(){ return true; }
   dispose(){ super.dispose(); for (const m of Object.values(this.dieMeshes || {})){ m.geometry.dispose(); m.material.dispose(); } }
-  /* the dice of this frame (game.js _dice), one mesh for each child, made the first time */
+  /* the dice of this frame (game.js _dice), a mesh for each die in the list (two for a mini game's winner), made the first time */
   _dice(list, t){
     const have = (this.dieMeshes ||= {});
     for (const m of Object.values(have)) m.visible = false;
-    for (const d of list){
-      let m = have[d.s]; if (!m){ m = have[d.s] = new THREE.Mesh((this.dieGeo ||= dieGeo()), dieMat()); m.castShadow = true; this.A.scene.add(m); }
+    for (const [i, d] of list.entries()){
+      let m = have[i]; if (!m){ m = have[i] = new THREE.Mesh((this.dieGeo ||= dieGeo()), dieMat()); m.castShadow = true; this.A.scene.add(m); }
       m.visible = true; m.scale.setScalar(0.72 * d.size / 84); if (d.pop != null) m.scale.y *= 1 - 0.3 * Math.exp(-d.pop * 9) * Math.cos(d.pop * 25);   /* (a squash as it lands) */
       m.position.set(d.X, d.h + 0.57 + (d.lift - 60) * 0.012, d.Z);
       _q.setFromUnitVectors(_f.fromArray(FACES[d.n][0]), _v.copy(this.camera.position).sub(m.position).normalize());   /* its number faces the camera */
-      if (d.tumble > 0){ _q2.setFromEuler(_e.set(t * 11 + d.s, t * 7, t * 5)); _q.slerp(_q2, d.tumble * 0.85); }
+      if (d.tumble > 0){ _q2.setFromEuler(_e.set(t * 11 + d.s + i, t * 7 + i, t * 5)); _q.slerp(_q2, d.tumble * 0.85); }
       m.quaternion.copy(_q);
     }
   }
