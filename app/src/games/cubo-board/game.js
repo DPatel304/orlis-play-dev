@@ -131,13 +131,18 @@ export class CuboBoard {
     if (s === this.mover && this.hopFrom != null && this.phase === 'hop'){ const a = sp[this.hopFrom], u = ease(this.pt / this._hopSecs()); return [a.X + (here.X - a.X) * u, a.Z + (here.Z - a.Z) * u]; }
     return [here.X, here.Z];
   }
+  /* during someone's go: true for a child standing aside, false for the one whose go it is, null between goes */
+  _aside(s){ return this.mover >= 0 && TURN.includes(this.phase) ? s !== this.mover : null; }
+  /* the way out from the board's middle at child s's space */
+  _out(s){ const q = this.r.spaces[this.r.at[s]], dx = q.X - this.mid[0], dz = q.Z - this.mid[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
   _kidXZ(s){
     const sp = this.r.spaces, here = sp[this.r.at[s]];
     if (s === this.mover && this.hopFrom != null && this.phase === 'hop') return this._pathXZ(s);
-    /* while another child has their go, the rest step off their space to the outside of the board, side by side, so the one moving has the road to themselves (the owner, 2026-12-26) */
-    if (!here.start && s !== this.mover && this.mover >= 0 && TURN.includes(this.phase)){
-      const aside = this.seats.filter(o => o !== this.mover && this.r.at[o] === this.r.at[s]), o = (aside.indexOf(s) - (aside.length - 1) / 2) * 0.75;
-      const dx = here.X - this.mid[0], dz = here.Z - this.mid[1], l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+    /* while a child has their go they stand in the middle of their space, and the rest step off theirs to the outside of the board, side by side,
+       so the one moving has the road to themselves (the owner, 2026-12-26) */
+    if (this._aside(s) === false) return [here.X, here.Z];
+    if (this._aside(s)){
+      const aside = this.seats.filter(o => o !== this.mover && this.r.at[o] === this.r.at[s]), o = (aside.indexOf(s) - (aside.length - 1) / 2) * 0.75, [ux, uz] = this._out(s);
       return [here.X + ux * 1.15 - uz * o, here.Z + uz * 1.15 + ux * o];
     }
     /* Cubos sharing a tile stand apart on it (the owner, 2026-12-15: "cubos shouldn't overlap when on the same tile"): two side by side, three or four in a little square */
@@ -350,8 +355,7 @@ export class CuboBoard {
     /* the dice: in 3D the view makes them real (view3d.js); the burst of a landing die is drawn here for both */
     for (const d of this.dice || []){ const [x, y0] = this.view.P(d.X, d.Z, d.h), y = y0 - d.lift * u, col = PLAYER_COLORS[d.s];
       if (d.burst != null){ c.save(); c.globalAlpha = 1 - d.burst; c.strokeStyle = col; c.lineWidth = 12 * u; c.beginPath(); c.arc(x, y, (70 + d.burst * 130) * u, 0, 7); c.stroke(); c.restore(); }
-      if (!this.view.dice3D) die(c, x, y, d.size * 1.5 * u, d.n, d.rot);
-      if (d.pop != null){ const k = ease(clamp(d.pop / 0.25, 0, 1)); this._words(c, String(d.n), x, y - (165 + 40 * k) * u, 120 * u * (0.4 + 0.6 * k) * (1 + 0.15 * Math.exp(-d.pop * 5) * Math.sin(d.pop * 20))); } }
+      if (!this.view.dice3D) die(c, x, y, d.size * 1.5 * u, d.n, d.rot); }
     if (this.phase === 'fork'){
       const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
@@ -369,7 +373,7 @@ export class CuboBoard {
       if (!last || Math.hypot(last[0] - X0, last[1] - Z0) > 0.08){ tr.unshift([X0, Z0]); tr.length = Math.min(tr.length, 40 + n * 12); }
       for (let b = 0; b < n; b++){
         let d = (b + 1) * GAP, i = 0; while (i < tr.length - 1 && d > Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1])){ d -= Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1]); i++; }
-        const [X, Z] = tr[Math.min(i, tr.length - 1)], hop = kd.air ? Math.abs(Math.sin(t * 9 - b)) * 0.25 : 0, joined = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1;
+        const [ux, uz] = this._out(kd.seat), [X, Z] = this._aside(kd.seat) ? [kd.X + ux * GAP * 0.7 * (b + 1), kd.Z + uz * GAP * 0.7 * (b + 1)] : tr[Math.min(i, tr.length - 1)], hop = kd.air ? Math.abs(Math.sin(t * 9 - b)) * 0.25 : 0, joined = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1;
         out.push({ seat: 91 + kd.seat * 20 + b, X, Z: Z - 0.01, gold: true, small: 0.52, air: joined ? Math.sin(Math.PI * clamp(this.pt / BUDDY_SECS, 0, 1)) * 1.2 : hop, pose: joined ? 'jump' : 'stand' });
       }
     }
@@ -394,7 +398,7 @@ export class CuboBoard {
     if (this.phase === 'roll'){ const n = this.rolled[s];
       if (n == null) add(s, { n: idle(s), rot: Math.sin(t * 9 + s) * 0.3, tumble: 1 });
       else { const a = t - this.rolledAt, p = clamp(a / SPIN_SECS, 0, 1), v = a - SPIN_SECS;
-        /* thrown up high, spinning hard, then slammed down with a squash and its number popping up */
+        /* thrown up high, spinning hard, then slammed down with a squash */
         add(s, { lift: 70 + (p < 1 ? Math.sin(Math.PI * Math.sqrt(p)) * 95 : 0), pop: v >= 0 ? v : null, size: 104 * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), n: spinFace(n, a),
           rot: p < 1 ? Math.sin(a * 21) * 0.6 * (1 - p) : -0.1, tumble: 1 - p, burst: v >= 0 && v < 0.5 ? v / 0.5 : null }); }
     }
