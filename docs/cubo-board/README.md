@@ -37,8 +37,10 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
   next turn (a head start to the next Silver Cubo; my pick, not yet the owner's), then "Back to the board".
 - **Length:** five game times, then one last turn (about 12 minutes with the games). The longest train of Silver Cubos wins. The shell's results show who won.
 - **The roll and whose go it is (the owner, 2026-12-26, from a list of six ideas he picked these two):** the die spins, fast then slower (1.1 s), and lands on its
-  number with a bounce, a drum and a ring of the child's colour bursting out. In 3D the die is a real one, white with pips in the child's colour, tumbling as it spins and landing with its number to the camera ("the die should be 3d"); the 2.5D look keeps the flat die. On a child's go the camera zooms in on their Cubo (2.3 times the whole board; 1.8 until "zoom in a bit more"), with a ring of
-  their colour round its feet, and goes back out to the whole board once they land.
+  number with a bounce, a drum and a ring of the child's colour bursting out. In 3D the die is a real one ("the die should be 3d"): glossy, in the child's colour with white pips, thrown up high and tumbling with a trail of stars, then landing
+  with a squash, its number to the camera, gold sparkles and the number popping up big over it ("the dice should look more exciting"); the 2.5D look keeps the flat die. On a child's go the
+  camera zooms in on their Cubo (2.05 times the whole board: 1.8 was a little far, 2.3 too close), with a ring of their colour round its feet, and goes back out to the whole board once they land.
+  Meanwhile the other Cubos step off their space to its outside edge, side by side, so the one moving has the road to themselves, and walk back on when the go ends.
 - **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many Silver Cubos as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 
