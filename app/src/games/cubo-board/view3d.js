@@ -14,12 +14,13 @@ const GOLD = { colour: 'yellow' }, GOLD_KEY = JSON.stringify(GOLD);
    FACES: each number's face, as its outward normal and the two directions across it (the pips: board.js PIPS) */
 const FACES = { 1: [[0, 0, 1], [1, 0, 0], [0, -1, 0]], 6: [[0, 0, -1], [-1, 0, 0], [0, -1, 0]], 2: [[0, 1, 0], [1, 0, 0], [0, 0, 1]], 5: [[0, -1, 0], [1, 0, 0], [0, 0, -1]], 3: [[1, 0, 0], [0, 0, -1], [0, -1, 0]], 4: [[-1, 0, 0], [0, 0, 1], [0, -1, 0]] };
 function dieGeo(colour){
+  const pip = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b > 0.5 ? 'shade.ink' : 'earth.snow';   /* (dark pips on a light die, the yellow one, so they read on a TV) */
   const p = new LP(LOOK); p.rb(1, 1, 1, colour, null, 0.22);
   for (const [n, [nm, a, b]] of Object.entries(FACES)) for (const [i, j] of PIPS[n]){ const [x, y, z] = [0, 1, 2].map(k => nm[k] * 0.5 + (a[k] * i + b[k] * j) * 0.25);
-    p.sp(0.1, 'earth.snow', { x, y, z, sx: nm[0] ? 0.35 : 1, sy: nm[1] ? 0.35 : 1, sz: nm[2] ? 0.35 : 1 }); }
+    p.sp(0.1, pip, { x, y, z, sx: nm[0] ? 0.35 : 1, sy: nm[1] ? 0.35 : 1, sz: nm[2] ? 0.35 : 1 }); }
   return p.build();
 }
-/* the die: the child's colour, glossy, white pips */
+/* the die: the child's colour, glossy, with pips that stand out on it */
 const dieMat = () => { const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 1 }); m.emissive.set(0x222222); return m; };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const prizeMat = () => { const m = new THREE.MeshPhysicalMaterial({ color: strong('space.dust'), metalness: 0.8, roughness: 0.2, clearcoat: 1 }); m.emissive.set(strong('earth.snow')).multiplyScalar(0.25); return m; };
