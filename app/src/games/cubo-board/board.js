@@ -108,12 +108,12 @@ export const GAMES_PER_PLAY = 5;                 /* Short: five game times, abou
 export const FACES = [1, 2, 3, 4, 5, 6];
 /* where the pips are on each face of a die, in quarters of a face from its middle (the 2.5D die and the 3D one both use them) */
 export const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
-export const GOLD_AWAY = 3;                       /* a new Silver Cubo waits at least this many hops ahead of every Cubo (when the board has room) */
+export const GOLD_AWAY = 3;                       /* a new crystal cube waits at least this many hops ahead of every Cubo (when the board has room) */
 
 /* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1)
    GOLDEN CUBOS (the owner, 2026-12-25: "our version of Mario's stars", gold for everyone, free: "you just need to get to it first"; no eggs at all):
-   one Silver Cubo waits on a space; the first Cubo to reach or pass it takes it (it follows them in a train) and a new one appears elsewhere.
-   The longest train wins. A game time's winner(s) go first in the next turn (a head start to the next Silver Cubo). */
+   one crystal cube (Silver Cubos until 2026-12-26) waits over a space; the first Cubo to reach or pass it takes it (it floats over them on a string) and a new one appears elsewhere.
+   The biggest bunch wins. A game time's winner(s) go first in the next turn (a head start to the next crystal). */
 export class Rules {
   constructor(seats, rng = Math.random, board = makeBoard()){
     this.rng = rng; this.board = board;
@@ -130,12 +130,12 @@ export class Rules {
   isFork(i){ return this.spaces[i].next.length > 1; }
   /* the way a fork takes by itself when nobody chooses (0: the main way) */
   bestWay(){ return 0; }
-  /* one hop for child s from where they stand, taking way w at a fork: { to, buddy: true when it took the Silver Cubo there } */
+  /* one hop for child s from where they stand, taking way w at a fork: { to, buddy: true when it took the crystal there } */
   hop(s, w = 0){
     const here = this.spaces[this.at[s]], to = here.next[Math.min(w, here.next.length - 1)];
     return this.stepTo(s, to);
   }
-  /* where a new Silver Cubo waits: a dry space nobody stands on, not where the last one was, GOLD_AWAY hops or more ahead of everyone if it can */
+  /* where a new crystal cube waits: a dry space nobody stands on, not where the last one was, GOLD_AWAY hops or more ahead of everyone if it can */
   _place(last){
     const sp = this.spaces, free = sp.map((q, i) => i).filter(i => !sp[i].wet && !sp[i].ground && !sp[i].start && !sp[i].kind && i !== last && !this.seats.some(s => this.at[s] === i));
     const ahead = (from, to) => { for (let n = 0, i = from; n < sp.length; n++, i = sp[i].next[0]) if (i === to) return n; return sp.length; };
@@ -162,7 +162,7 @@ export class Rules {
     this.order = [...top, ...(this.order || this.seats).filter(s => !top.includes(s))];
   }
   get lastTurn(){ return this.games >= GAMES_PER_PLAY; }
-  /* the winner(s): the longest train of Silver Cubos */
+  /* the winner(s): the biggest bunch of crystals */
   winners(){ const best = Math.max(...this.seats.map(s => this.buddies[s])); return this.seats.filter(s => this.buddies[s] === best); }
   /* the state that waits while a game is played */
   keep(){ return { seats: this.seats.slice(), at: { ...this.at }, buddies: { ...this.buddies }, golden: this.golden, games: this.games, turns: this.turns, played: this.played.slice(), order: this.order ? this.order.slice() : null }; }

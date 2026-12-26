@@ -159,7 +159,7 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
   assert.ok(g.r.at[a] !== g.r.board.start, 'the first child moved');
 });
 
-test('a Cubo that gets to the Silver Cubo takes it: a little party, it joins their train, and a new one waits elsewhere (the owner, 2026-12-25)', () => {
+test('a Cubo that gets to the crystal cube takes it: a little party, it floats up into their bunch, and a new one waits elsewhere (the owner, 2026-12-25 and 2026-12-26)', () => {
   players(2); kept.rules = null; kept.resume = false;
   const g = game.create(2, {});
   assert.ok(until(g, () => g.phase === 'roll'));
@@ -169,9 +169,9 @@ test('a Cubo that gets to the Silver Cubo takes it: a little party, it joins the
   assert.ok(until(g, () => g.phase === 'buddy', 20), 'a little party');
   assert.equal(g.r.buddies[a], 1); assert.notEqual(g.r.golden, next);
   const c = new Proxy(() => c, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : c, set: () => true });
-  g.draw(c, W, H); assert.equal(g.gold.length, 1, 'while it joins, only the train shows (the new one appears after)');
+  g.draw(c, W, H); assert.equal(g.prizes.length, 1, 'while it joins, only the bunch shows (the new one appears after)');
   assert.ok(until(g, () => g.phase !== 'buddy', 5), 'then the hops go on');
-  g.draw(c, W, H); assert.equal(g.gold.length, 2, 'the train and the new one waiting');
+  g.draw(c, W, H); assert.equal(g.prizes.length, 2, 'the bunch and the new one waiting');
 });
 
 test('the opening: the whole board, meet the Cubos, then everyone jumps and the highest die goes first (no title or rule cards: no words in play, 0210)', () => {

@@ -1,7 +1,8 @@
 /* Cubo's Board Game (LABS; the plan and mock-ups: docs/cubo-board/README.md). A Spring party board game for 1-4 children, played between their own Orlis games.
    A TURN: everyone JUMPS to roll their own die (1 to 6), then each Cubo hops round the board in seat order; at a fork, that child LEANS left or right to pick the way.
-   GOLDEN CUBOS (the owner, 2026-12-25; board.js Rules): one waits on a glowing space, and the first Cubo to reach or pass it takes it; it follows them in a
-   train and a new one appears elsewhere. Silver for everyone (gold looked like the yellow player), just a sparkle (no halo, no crown); no eggs at all.
+   THE PRIZE (board.js Rules): a rainbow crystal cube, a treasure from Cubo's homeland (the kit's, for any game; the owner, 2026-12-26; Golden, then Silver
+   Cubos before). One waits over a glowing space, and the first Cubo to reach or pass it takes it; it floats over them on a string, a growing bunch, and a new
+   one appears elsewhere. No eggs at all.
    GAME TIME after every turn: a wheel picks one of the family's games, it is played as a normal 90-second round (the shell opens it, and brings everyone back here after:
    game.opensGames, decision 0171), and its winner goes first next turn. FIVE game times, then one last turn, the finale; the longest train wins.
    Nothing is lost: nobody is ever sent back, nothing is taken. Nothing can get stuck: the dice roll by themselves after AUTO_AT, a fork picks the main way
@@ -52,7 +53,7 @@ function load3D(){ if (!loading3D) loading3D = import('./view3d.js').then(m => {
 
 export function boardMeta(over = {}){
   return {
-    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'silver cubos', stars: 1, accent: color('touch.skyBlue'), lab: true,
+    id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'crystals', stars: 1, accent: color('touch.skyBlue'), lab: true,
     theme: 'spring',   /* its theme: the Spring song plays */
     /* PLAYTEST for now (the owner, 2026-12-14: "Don't go into a mini game for now, I want to simply play around with the board"): no game times, the turns just go on.
        Set back to true to play the family's games between turns (decision 0171). */
@@ -84,7 +85,7 @@ export class CuboBoard {
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
     this.lookName = KEPT.look; this._makeView();
     CURRENT = this; listenOnce();
-    this.dice = []; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.wheel = null; this.trail = {}; this.goldenAt = 0;
+    this.dice = []; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.wheel = null; this.goldenAt = 0;
     if (KEPT.resume && KEPT.rules){
       /* back from a game time: its winner goes first, then the next turn */
       this.r = KEPT.rules; KEPT.resume = false;
@@ -246,7 +247,7 @@ export class CuboBoard {
   }
   _hopSecs(){ return (HOPS[this.boost] || [HOP_SECS])[0]; }
   _hop(w){ this.hopFrom = this.r.at[this.mover]; this.hopped = this.r.hop(this.mover, w); this.left--; this._phase('hop'); sfx.tick?.(); }
-  /* on a space: the Silver Cubo there joins this Cubo's train (a little party), then on */
+  /* on a space: the crystal cube there floats up into this Cubo's bunch (a little party), then on */
   _arrive(){
     if (!this.hopped?.buddy) return this._afterHop();
     this._phase('buddy'); sfx.tada?.(); this._kick(3);
@@ -336,10 +337,9 @@ export class CuboBoard {
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
       return { seat: s, X, Z, air: hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer ? 'cheer' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    kids.push(...this._golden(kids, t));
     const at = this.mover >= 0 && ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'buddy'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
     this.dice = this._dice(t);
-    this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, pulse: this.phase === 'space' ? { i: this.r.at[this.mover], u: this.pt / SPACE_SECS } : null, glow: this.phase === 'buddy' ? null : this.r.golden });
+    this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, prizes: this._prizes(kids, t), pulse: this.phase === 'space' ? { i: this.r.at[this.mover], u: this.pt / SPACE_SECS } : null, glow: this.phase === 'buddy' ? null : this.r.golden });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -362,30 +362,28 @@ export class CuboBoard {
     }
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
   }
-  /* the Silver Cubos, drawn like Cubos (gold: true), smaller: the one waiting on its space (it pops up when it appears), and each child's train.
-     A train follows its Cubo along the road: each Cubo leaves a trail of points down the middle of the road as it moves, and its Silver Cubos stand GAP apart back along it */
-  _golden(kids, t){
-    const out = [], GAP = 0.85, sp = this.r.spaces;
-    if (this.phase !== 'buddy'){ const g = sp[this.r.golden], k = ease((this.t - this.goldenAt) / 0.5);
-      out.push({ seat: 90, X: g.X, Z: g.Z, gold: true, small: 0.72 * Math.max(0.01, k), air: 0.08 + 0.06 * Math.sin(t * 3), pose: 'stand' }); }
+  /* the crystal cubes (kit: crystalCube3D / crystalCube; the owner, 2026-12-26, in place of the Silver Cubos): the one waiting over its space (it pops up when it
+     appears), and each child's bunch floating over their head on strings, like balloons; the one just won rises from them into the bunch.
+     [{ X, Z, h: its middle's height, size: 1 for the waiting one, from: the point its string hangs from }] */
+  _prizes(kids, t){
+    const out = [], sp = this.r.spaces;
+    if (this.phase !== 'buddy'){ const g = sp[this.r.golden]; out.push({ X: g.X, Z: g.Z, h: 0.9 + 0.08 * Math.sin(t * 2.4), size: Math.max(0.01, ease((this.t - this.goldenAt) / 0.5)), spin: t * 0.8 }); }
     for (const kd of kids){
-      const n = this.r.buddies[kd.seat], tr = (this.trail[kd.seat] ||= []), last = tr[0], [X0, Z0] = this._pathXZ(kd.seat);
-      if (!last || Math.hypot(last[0] - X0, last[1] - Z0) > 0.08){ tr.unshift([X0, Z0]); tr.length = Math.min(tr.length, 40 + n * 12); }
+      const n = this.r.buddies[kd.seat], top = 1.3 + (kd.air || 0);
       for (let b = 0; b < n; b++){
-        let d = (b + 1) * GAP, i = 0; while (i < tr.length - 1 && d > Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1])){ d -= Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1]); i++; }
-        const [ux, uz] = this._out(kd.seat), [X, Z] = this._aside(kd.seat) ? [kd.X + ux * GAP * 0.7 * (b + 1), kd.Z + uz * GAP * 0.7 * (b + 1)] : tr[Math.min(i, tr.length - 1)], hop = kd.air ? Math.abs(Math.sin(t * 9 - b)) * 0.25 : 0, joined = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1;
-        out.push({ seat: 91 + kd.seat * 20 + b, X, Z: Z - 0.01, gold: true, small: 0.52, air: joined ? Math.sin(Math.PI * clamp(this.pt / BUDDY_SECS, 0, 1)) * 1.2 : hop, pose: joined ? 'jump' : 'stand' });
+        const a = (b - (n - 1) / 2) * 0.5, row = Math.floor(b / 5), up = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1 ? ease(this.pt / BUDDY_SECS) : 1;
+        out.push({ X: kd.X + Math.sin(a) * (0.5 + row * 0.2), Z: kd.Z - 0.05, h: top + (0.6 + 0.5 * Math.cos(a) + row * 0.35) * up + 0.04 * Math.sin(t * 2 + b), size: 0.5, spin: t * 0.6 + b, from: [kd.X, top, kd.Z] });
       }
     }
-    return this.gold = out;
+    return this.prizes = out;
   }
-  /* just a bit of a sparkle on every Silver Cubo (the owner, 2026-12-25: "no halo or crown"): small four-point twinkles that come and go */
+  /* a few twinkles round the waiting crystal */
   _sparkles(c, u, t){
-    c.save(); c.fillStyle = color('earth.snow');
-    for (const g of this.gold || []){ const [x, y] = this.view.P(g.X, g.Z, elev(g.X, g.Z) + 0.7 * g.small / 0.72 + (g.air || 0));
-      for (let k = 0; k < 3; k++){ const ph = t * 1.3 + g.seat * 0.37 + k / 3, f = ph % 1, r = Math.sin(Math.PI * f) * 11 * u * g.small / 0.72, a = (g.seat * 2.4 + k * 2.1 + Math.floor(ph) * 1.7);
-        if (r < 1) continue; const sx = x + Math.cos(a) * 46 * u * g.small, sy = y - 30 * u * g.small + Math.sin(a) * 40 * u * g.small;
-        c.beginPath(); for (let q = 0; q < 8; q++){ const ang = q * Math.PI / 4, rr = q % 2 ? r * 0.28 : r; c.lineTo(sx + Math.cos(ang) * rr, sy + Math.sin(ang) * rr); } c.closePath(); c.fill(); } }
+    const g = this.prizes?.[0]; if (!g || g.from) return;
+    const [x, y] = this.view.P(g.X, g.Z, g.h); c.save(); c.fillStyle = color('earth.snow');
+    for (let k = 0; k < 3; k++){ const ph = t * 1.3 + k / 3, f = ph % 1, r = Math.sin(Math.PI * f) * 11 * u * g.size, a = k * 2.1 + Math.floor(ph) * 1.7;
+      if (r < 1) continue; const sx = x + Math.cos(a) * 60 * u, sy = y + Math.sin(a) * 50 * u;
+      c.beginPath(); for (let q = 0; q < 8; q++){ const ang = q * Math.PI / 4, rr = q % 2 ? r * 0.28 : r; c.lineTo(sx + Math.cos(ang) * rr, sy + Math.sin(ang) * rr); } c.closePath(); c.fill(); }
     c.restore();
   }
   /* the dice to show, one for each child who has one: over their head (lift and size in pixels at 1080), which face, its tilt in 2D and how much it tumbles in 3D.

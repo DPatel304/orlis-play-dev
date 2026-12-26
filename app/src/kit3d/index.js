@@ -18,3 +18,4 @@ export { pictureHouse, HOUSE } from './picture-house.js';
 export { startTheme3D, THEMES_3D, BASE_MODELS } from './theme-starter-3d.js';
 export { SUNNY, painted, richer, deeperSky } from './sunny.js';                 /* the sunny painted 3D look (the owner, 2026-12-15) */
 export { Board3D, road3D, spaces3D, BOARD3D } from './board-game-3d.js';   /* the board game look in 3D (0216) */
+export { crystalCube3D } from './crystal.js';                      /* the rainbow crystal cube, a treasure from Cubo's homeland (Cubo's Board Game's prize, 2026-12-26; any game) */
