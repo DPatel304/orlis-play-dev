@@ -23,7 +23,9 @@ const CARD_SECS = 6;
 const ZOOM_NEAR = 118, ZOOM_FAR = 58;
 /* the roll is a moment (the owner, 2026-12-26): the die spins, fast then slower, for SPIN_SECS (SPINS faces), and lands on its number with a bounce and a drum;
    on a child's go the camera zooms in on their Cubo (NEAR times the whole board's zoom), a ring in their colour round its feet, and out again once they land */
-export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 2.3;   /* (NEAR 1.8 until the owner, 2026-12-26: "zoom in a bit more") */
+export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 2.05;   /* (NEAR 1.8, then 2.3: the owner, 2026-12-26, "zoom in a bit more", then "the zoom is too much") */
+/* the phases of a child's go: the others stand aside meanwhile */
+const TURN = ['roll', 'pause', 'hop', 'fork', 'land', 'buddy'];
 const spinFace = (n, u) => { const k = Math.floor(SPINS * (1 - (1 - clamp(u / SPIN_SECS, 0, 1)) ** 2)); return ((n - 1 + (SPINS - k) * 5) % 6) + 1; };   /* (each face differs from the last; the last is n) */
 const OPENING = ['look', 'meet'];
 
@@ -73,11 +75,12 @@ export class CuboBoard {
     this.t = 0; this.pt = 0; this.idle = 0; this.over = false; this.next = null; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.clicks = pose.mouse.clicks || 0; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
     this.board = KEPT.rules ? KEPT.rules.board : makeBoard();
+    { const on = this.board.spaces.filter(q => !q.ground); this.mid = [0, 1].map(k => on.reduce((a, q) => a + (k ? q.Z : q.X), 0) / on.length); this.shown = {}; }   /* (the board's middle: which way is outside) */
     /* a new play opens in 3D, like Snowman Rescue (0216, 2026-12-22; for the flat look first, make this '25d'). V switches, and a switch is kept when coming back from a game time */
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
     this.lookName = KEPT.look; this._makeView();
     CURRENT = this; listenOnce();
-    this.dice = {}; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.wheel = null; this.trail = {}; this.goldenAt = 0;
+    this.dice = []; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.wheel = null; this.trail = {}; this.goldenAt = 0;
     if (KEPT.resume && KEPT.rules){
       /* back from a game time: its winner goes first, then the next turn */
       this.r = KEPT.rules; KEPT.resume = false;
@@ -127,6 +130,12 @@ export class CuboBoard {
   _kidXZ(s){
     const sp = this.r.spaces, here = sp[this.r.at[s]];
     if (s === this.mover && this.hopFrom != null && this.phase === 'hop') return this._pathXZ(s);
+    /* while another child has their go, the rest step off their space to the outside of the board, side by side, so the one moving has the road to themselves (the owner, 2026-12-26) */
+    if (!here.start && s !== this.mover && this.mover >= 0 && TURN.includes(this.phase)){
+      const aside = this.seats.filter(o => o !== this.mover && this.r.at[o] === this.r.at[s]), o = (aside.indexOf(s) - (aside.length - 1) / 2) * 0.75;
+      const dx = here.X - this.mid[0], dz = here.Z - this.mid[1], l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+      return [here.X + ux * 1.15 - uz * o, here.Z + uz * 1.15 + ux * o];
+    }
     /* Cubos sharing a tile stand apart on it (the owner, 2026-12-15: "cubos shouldn't overlap when on the same tile"): two side by side, three or four in a little square */
     const same = this.seats.filter(o => this.r.at[o] === this.r.at[s]); const k = same.indexOf(s), n = same.length;
     /* (on the wide START tile, one row; elsewhere a shallow V, the ones behind showing between the ones in front) */
@@ -149,7 +158,10 @@ export class CuboBoard {
     dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this.pt += dt; this.j.step(dt);
     if (!this.fx) this.fx = createFx({ scale: H / 1080, seed: 41, reduced: this.reduced });
     this.fx.step(dt);
+    for (const d of this.dice || []) if (d.tumble > 0.3){ const [x, y] = this.view.P(d.X, d.Z, d.h); this.fx.trail(dt, x, y - d.lift * H / 1080); }   /* a rolling die leaves stars */
     for (const s of this._here()) this.r.join(s);
+    /* where each Cubo is drawn walks to where it stands (stepping aside and back), except the one hopping */
+    for (const s of this.seats){ const [X, Z] = this._kidXZ(s), p = (this.shown[s] ||= [X, Z]), k = s === this.mover && this.phase === 'hop' ? 1 : Math.min(1, dt * 7); p[0] += (X - p[0]) * k; p[1] += (Z - p[1]) * k; }
     const jumps = this._jumps(dt);
     this._keys(jumps);
     switch (this.phase){
@@ -177,9 +189,9 @@ export class CuboBoard {
   /* ---------- 1. everyone rolls ---------- */
   /* A TURN goes one child at a time (the owner, 2026-12-15: "flow very similar" to the classic party board games): the child whose go it is jumps to roll,
      hops, lands; then the next child. After everyone, game time (or, in the playtest, the next turn). */
-  _startTurn(){ this.r.turns++; this.dice = {}; this.rolled = {}; const first = this.r.order || []; this.order = [...first.filter(s => this.seats.includes(s)), ...this.seats.filter(s => !first.includes(s))]; this.turnAt = 0; this._beginRoll(); }
+  _startTurn(){ this.r.turns++; this.dice = []; this.rolled = {}; const first = this.r.order || []; this.order = [...first.filter(s => this.seats.includes(s)), ...this.seats.filter(s => !first.includes(s))]; this.turnAt = 0; this._beginRoll(); }
   /* ---------- 0. who goes first: everyone jumps at once, the highest die goes first (ties: the lower seat) ---------- */
-  _beginFirst(){ this.dice = {}; this.rolled = {}; this.mover = -1; this._phase('first'); this._teach('jump'); this.firstDone = null; }
+  _beginFirst(){ this.dice = []; this.rolled = {}; this.mover = -1; this._phase('first'); this._teach('jump'); this.firstDone = null; }
   _first(jumps){
     for (const s of this.seats) if (this.rolled[s] == null && (jumps.includes(s) || (this.pt >= AUTO_AT && !(this.keysUsed && s === this.keySeat)))){ this.rolled[s] = this.r.roll(); this.rolledAt = this.t; (this.rolledT ||= {})[s] = this.t; sfx.pop?.(); this._kick(2); }
     if (this.firstDone == null && this.seats.every(s => this.rolled[s] != null)){ this.firstDone = this.t; this.r.order = this.seats.slice().sort((a, b) => this.rolled[b] - this.rolled[a] || a - b); sfx.tada?.(); }
@@ -196,7 +208,7 @@ export class CuboBoard {
     }
     const u = this.t - this.rolledAt, f = spinFace(this.rolled[s], u);
     if (u < SPIN_SECS){ if (f !== this.face){ this.face = f; sfx.tick?.(); } return; }
-    if (!this.landed){ this.landed = true; sfx.drum?.(true); sfx.chime?.(); this._kick(3); const [x, y] = this._screenOf(s); this.fx?.confetti(x, y - 60 * this.H / 1080, 18, 0.8); }
+    if (!this.landed){ this.landed = true; sfx.drum?.(true); sfx.chime?.(); this._kick(3); const [x, y] = this._screenOf(s); this.fx?.confetti(x, y - 60 * this.H / 1080, 18, 0.8); this.fx?.sparkle(x, y - 170 * this.H / 1080, 'touch.sunflower', 16); }
     if (u >= SPIN_SECS + SHOW_SECS){ this.left = this.rolled[s]; this._phase('pause'); this._go(); }
   }
   /* ---------- 2. each Cubo hops ---------- */
@@ -298,7 +310,7 @@ export class CuboBoard {
     if (this.coming?.load(c, W, H)){ this.view = this.coming; this.coming = null; this._reframe(); }
     if (this.view.broken) this.switchLook();   /* (3D stopped working: the 2.5D look) */
     const t = this.t > 0 ? this.t : this.idle;
-    const kids = this.seats.map(s => { const [X, Z] = this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / HOP_SECS : 0;
+    const kids = this.seats.map(s => { const [X, Z] = this.shown[s] || this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / HOP_SECS : 0;
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
       return { seat: s, X, Z, air: hopU ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
@@ -321,7 +333,8 @@ export class CuboBoard {
     /* the dice: in 3D the view makes them real (view3d.js); the burst of a landing die is drawn here for both */
     for (const d of this.dice || []){ const [x, y0] = this.view.P(d.X, d.Z, d.h), y = y0 - d.lift * u, col = PLAYER_COLORS[d.s];
       if (d.burst != null){ c.save(); c.globalAlpha = 1 - d.burst; c.strokeStyle = col; c.lineWidth = 12 * u; c.beginPath(); c.arc(x, y, (70 + d.burst * 130) * u, 0, 7); c.stroke(); c.restore(); }
-      if (!this.view.dice3D) die(c, x, y, d.size * u, d.n, col, d.rot); }
+      if (!this.view.dice3D) die(c, x, y, d.size * u, d.n, col, d.rot);
+      if (d.pop != null){ const k = ease(clamp(d.pop / 0.25, 0, 1)); this._words(c, String(d.n), x, y - (120 + 40 * k) * u, 120 * u * (0.4 + 0.6 * k) * (1 + 0.15 * Math.exp(-d.pop * 5) * Math.sin(d.pop * 20)), col); } }
     if (this.phase === 'fork'){
       const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
@@ -364,7 +377,8 @@ export class CuboBoard {
     if (this.phase === 'roll'){ const n = this.rolled[s];
       if (n == null) add(s, { n: idle(s), rot: Math.sin(t * 9 + s) * 0.3, tumble: 1 });
       else { const a = t - this.rolledAt, p = clamp(a / SPIN_SECS, 0, 1), v = a - SPIN_SECS;
-        add(s, { lift: 70 + (p < 1 ? Math.abs(Math.sin(a * 13)) * 34 * (1 - p) : 0), size: 104 * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), n: spinFace(n, a),
+        /* thrown up high, spinning hard, then slammed down with a squash and its number popping up */
+        add(s, { lift: 70 + (p < 1 ? Math.sin(Math.PI * Math.sqrt(p)) * 95 : 0), pop: v >= 0 ? v : null, size: 104 * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), n: spinFace(n, a),
           rot: p < 1 ? Math.sin(a * 21) * 0.6 * (1 - p) : -0.1, tumble: 1 - p, burst: v >= 0 && v < 0.5 ? v / 0.5 : null }); }
     }
     if (['hop', 'fork', 'pause'].includes(this.phase) && this.left > 0) add(s, { size: 76, n: this.left });

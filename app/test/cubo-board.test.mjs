@@ -214,3 +214,10 @@ test('the roll is a moment: the die spins, slowing, and lands on the number roll
   assert.ok(until(g, () => g.phase === 'land', 20)); for (let i = 0; i < 20; i++) g.step(DT, W, H);
   assert.ok(g.cam.s < far.s * 1.4, 'and out again once they land');
 });
+
+test('while a child has their go, the others stand beside their space, off the road (the owner, 2026-12-26)', () => {
+  players(3); kept.rules = null; kept.resume = false;
+  const g = game.create(3, {}), sp = g.r.spaces;
+  assert.ok(until(g, () => g.phase === 'roll' && g.r.turns > 1 && g.seats.some(s => s !== g.mover && !sp[g.r.at[s]].start), 200));
+  for (const s of g.seats) if (s !== g.mover && !sp[g.r.at[s]].start){ const [X, Z] = g._kidXZ(s), q = sp[g.r.at[s]]; assert.ok(Math.hypot(X - q.X, Z - q.Z) > 0.9, `seat ${s} aside`); }
+});

@@ -4,7 +4,7 @@
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS, PLAYER_COLORS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK, BOARD3D, LP, litMaterial } from '../../../kit/3d.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK, BOARD3D, LP } from '../../../kit/3d.js';
 import { PIPS, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
@@ -14,11 +14,13 @@ const GOLD = { colour: 'yellow' }, GOLD_KEY = JSON.stringify(GOLD);
    FACES: each number's face, as its outward normal and the two directions across it (the pips: board.js PIPS) */
 const FACES = { 1: [[0, 0, 1], [1, 0, 0], [0, -1, 0]], 6: [[0, 0, -1], [-1, 0, 0], [0, -1, 0]], 2: [[0, 1, 0], [1, 0, 0], [0, 0, 1]], 5: [[0, -1, 0], [1, 0, 0], [0, 0, -1]], 3: [[1, 0, 0], [0, 0, -1], [0, -1, 0]], 4: [[-1, 0, 0], [0, 0, 1], [0, -1, 0]] };
 function dieGeo(colour){
-  const p = new LP(LOOK); p.rb(1, 1, 1, 'earth.snow', null, 0.22);
+  const p = new LP(LOOK); p.rb(1, 1, 1, colour, null, 0.22);
   for (const [n, [nm, a, b]] of Object.entries(FACES)) for (const [i, j] of PIPS[n]){ const [x, y, z] = [0, 1, 2].map(k => nm[k] * 0.5 + (a[k] * i + b[k] * j) * 0.25);
-    p.sp(0.095, colour, { x, y, z, sx: nm[0] ? 0.35 : 1, sy: nm[1] ? 0.35 : 1, sz: nm[2] ? 0.35 : 1 }); }
+    p.sp(0.1, 'earth.snow', { x, y, z, sx: nm[0] ? 0.35 : 1, sy: nm[1] ? 0.35 : 1, sz: nm[2] ? 0.35 : 1 }); }
   return p.build();
 }
+/* the die: the child's colour, glossy, white pips */
+const dieMat = () => { const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 1 }); m.emissive.set(0x222222); return m; };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const prizeMat = () => { const m = new THREE.MeshPhysicalMaterial({ color: strong('space.dust'), metalness: 0.8, roughness: 0.2, clearcoat: 1 }); m.emissive.set(strong('earth.snow')).multiplyScalar(0.25); return m; };
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
@@ -135,8 +137,8 @@ export class View3D extends Board3D {
     const have = (this.dieMeshes ||= {});
     for (const m of Object.values(have)) m.visible = false;
     for (const d of list){
-      let m = have[d.s]; if (!m){ m = have[d.s] = new THREE.Mesh(dieGeo(new THREE.Color(PLAYER_COLORS[d.s])), litMaterial(LOOK)); m.castShadow = true; this.A.scene.add(m); }
-      m.visible = true; m.scale.setScalar(0.48 * d.size / 84);
+      let m = have[d.s]; if (!m){ m = have[d.s] = new THREE.Mesh(dieGeo(new THREE.Color(PLAYER_COLORS[d.s])), dieMat()); m.castShadow = true; this.A.scene.add(m); }
+      m.visible = true; m.scale.setScalar(0.48 * d.size / 84); if (d.pop != null) m.scale.y *= 1 - 0.3 * Math.exp(-d.pop * 9) * Math.cos(d.pop * 25);   /* (a squash as it lands) */
       m.position.set(d.X, d.h + 0.45 + (d.lift - 60) * 0.012, d.Z);
       _q.setFromUnitVectors(_f.fromArray(FACES[d.n][0]), _v.copy(this.camera.position).sub(m.position).normalize());   /* its number faces the camera */
       if (d.tumble > 0){ _q2.setFromEuler(_e.set(t * 11 + d.s, t * 7, t * 5)); _q.slerp(_q2, d.tumble * 0.85); }
