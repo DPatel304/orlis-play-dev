@@ -1,30 +1,9 @@
 /* Cubo's Board Game, the 2.5D look: the board drawn in 2D at one fixed angle (the owner's mock, docs/party-path/). The land (the high ground, the dip to the river,
    the paths, the water, the spaces and the pond) is painted once into a big picture; each frame the camera pans and zooms over it (the angle never turns, so that is
    exact), and the standing pieces (trees, bushes, the cottage, the animals) and the Cubos are drawn on top, back to front. */
-import { color, alpha, clamp, pic, aiOn, drawPic, body, crew, newCanvas, BOARD_TILT, SEASONS, boardGround, boardRoad, boardSpace } from '../../../kit/index.js';
+import { color, alpha, clamp, pic, aiOn, drawPic, body, crew, newCanvas, BOARD_TILT, SEASONS, boardGround, boardRoad, boardSpace, crystalCube } from '../../../kit/index.js';
 import { SIGN, elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from './board.js';
 
-/* a Silver Cubo in 2D (the owner, 2026-12-25: silver for everyone, just a sparkle): the yellow Cubo turned to shiny silver, a ramp of silvers by how light each part is and a
-   bright streak across it (the lines and face stay ink), with a soft white glow round it, so it never reads as the yellow player (game.js adds the twinkles).
-   Made once for each pose at GOLD_H pixels and kept */
-const GOLD = {}, GOLD_H = 220, GOLD_RAMP = [['space.shade'], ['space.rock'], ['space.dust'], ['earth.snow']];   /* silver (the owner, 2026-12-25: gold looked like the yellow player) */
-function goldPic(pose){
-  if (GOLD[pose] !== undefined) return GOLD[pose];
-  const o = GOLD[pose] = newCanvas(Math.ceil(GOLD_H * 1.6), Math.ceil(GOLD_H * 1.5)); if (!o) return null;
-  const k = o.getContext('2d'), W = o.width; body(k, W / 2, o.height * 0.96, GOLD_H, { colour: 'yellow' }, 0, pose);
-  const im = k.getImageData(0, 0, W, o.height), d = im.data, R = GOLD_RAMP.map(([n, v]) => hex(n, v)), top = R.length - 1;
-  for (let i = 0; i < d.length; i += 4){
-    const l = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255; if (!d[i + 3] || l < 0.42) continue;
-    const px = (i / 4) % W, py = Math.floor(i / 4 / W), streak = Math.max(0, 1 - Math.abs((px - py * 0.6) / W - 0.12) / 0.07) * 0.6;
-    const u = clamp((l - 0.5) / 0.4 + streak, 0, 1) * top, j = Math.min(top - 1, Math.floor(u)), f = u - j;
-    for (let q = 0; q < 3; q++) d[i + q] = R[j][q] + (R[j + 1][q] - R[j][q]) * f;
-  }
-  k.putImageData(im, 0, 0); return o;
-}
-export function goldBody(c, x, y, h, pose){
-  const o = goldPic(pose), k = h / GOLD_H; if (!o) return;
-  c.save(); c.shadowColor = alpha('earth.snow', 0.95); c.shadowBlur = h * 0.18; c.drawImage(o, x - o.width * k / 2, y - o.height * k * 0.96, o.width * k, o.height * k); c.restore();
-}
 export const K = BOARD_TILT, E = 0.8, TILE = 0.62;                  /* the angle: how much Z shrinks, and how much height lifts */
 const X0 = -20, X1 = 20, Z0 = -13, Z1 = 13, SB = 96;   /* the baked picture: the world it covers, and its pixels a board unit */
 
@@ -107,7 +86,7 @@ export class View25D {
     return true;
   }
 
-  /* scene: { kids: [{ seat, X, Z, air, pose, look, gold, small }], t, glow: the space that glows (the Silver Cubo's), ring: { X, Z, color } round the feet of the Cubo whose go it is } */
+  /* scene: { kids: [{ seat, X, Z, air, pose, look }], prizes (game.js _prizes), t, glow: the space that glows (the crystal's), ring: { X, Z, color } round the feet of the Cubo whose go it is } */
   draw(c, W, H, scene){
     this.W = W; this.H = H;
     if (!this.base) this._bake();
@@ -121,9 +100,10 @@ export class View25D {
     const gl = this.board.spaces[scene.glow]; if (gl) list.push({ z: gl.Z - 0.02, glow: gl });
     if (scene.ring) list.push({ z: scene.ring.Z - 0.01, ring: scene.ring });
     for (const kd of scene.kids || []) list.push({ z: kd.Z + 0.05, kd });
+    for (const p of scene.prizes || []) list.push({ z: p.Z + (p.from ? 0.04 : 0.06), p });
     list.sort((a, b) => a.z - b.z);
     for (const it of list){
-      if (it.glow){ const g = it.glow, [x, y] = this.P(g.X, g.Z, elev(g.X, g.Z)), r = TILE * s * (1.25 + 0.06 * Math.sin(scene.t * 3));   /* the Silver Cubo's space glows */
+      if (it.glow){ const g = it.glow, [x, y] = this.P(g.X, g.Z, elev(g.X, g.Z)), r = TILE * s * (1.25 + 0.06 * Math.sin(scene.t * 3));   /* the crystal's space glows */
         const k = c.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, alpha('earth.snow', 0.9)); k.addColorStop(0.6, alpha('sky.bright', 0.5)); k.addColorStop(1, alpha('sky.bright', 0));
         c.save(); c.fillStyle = k; c.beginPath(); c.ellipse(x, y, r, r * K, 0, 0, 7); c.fill(); c.restore(); continue; }
       if (it.ring){ const { X, Z, color: col } = it.ring, [x, y] = this.P(X, Z, elev(X, Z)), r = 0.62 * s * (1 + 0.05 * Math.sin(scene.t * 5));   /* whose go it is: a ring of their colour round their feet */
@@ -136,9 +116,13 @@ export class View25D {
         if (f.id === 'squirrel-run'){ const im = pic(f.id), h = f.h * s; if (im) c.drawImage(im, x - h * im.width / im.height / 2, y - h, h * im.width / im.height, h); }
         else drawPic(c, f.id, x, f.kind === 'fly' ? y : y - f.h * s * 0.5, f.h * s);
         c.restore(); continue; }
+      if (it.p){ const p = it.p, [x, y] = this.P(p.X, p.Z, elev(p.X, p.Z) + p.h), sz = 0.9 * p.size * s;   /* a crystal cube (the kit's), on its string over a Cubo */
+        if (p.from){ const [fx, fy] = this.P(p.from[0], p.from[2], p.from[1]); c.save(); c.strokeStyle = color('earth.snow'); c.lineWidth = 0.025 * s; c.beginPath(); c.moveTo(fx, fy); c.lineTo(x, y + sz * 0.45); c.stroke(); c.restore(); }
+        else { const [gx, gy] = this.P(p.X, p.Z, elev(p.X, p.Z)); shadow(c, gx, gy, sz * 0.35, sz * 0.12, 0.3); }
+        crystalCube(c, x, y, sz, scene.t + p.spin); continue; }
       const kd = it.kd, [gx, gy] = this.P(kd.X, kd.Z, elev(kd.X, kd.Z)), [x, y] = this.P(kd.X, kd.Z, elev(kd.X, kd.Z) + (kd.air || 0)), h = 1.5 * s * E * (kd.small || 1);
       shadow(c, gx, gy, h * 0.3, h * 0.11, 0.45);
-      if (kd.gold) goldBody(c, x, y, h, kd.pose || 'stand'); else body(c, x, y, h, kd.look || crew.lookOf(kd.seat), scene.t + kd.seat, kd.pose || 'stand');
+      body(c, x, y, h, kd.look || crew.lookOf(kd.seat), scene.t + kd.seat, kd.pose || 'stand');
       kd.top = [x, y - h];
     }
   }
