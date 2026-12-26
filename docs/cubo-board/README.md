@@ -9,7 +9,7 @@ An original game in a familiar genre (party board games): our own board, charact
 The shell hook that opens a game and comes back: decision 0171. Mock-ups and the owner's 16 rounds of feedback: branch `party-path`, `docs/party-path/`.
 
 ## Round the pond (the owner, 2026-12-26: "I want a game to last 30mins", then picked "2 Round the pond" of three layouts)
-The board now (`BOARD_KIND = 'pond'` in board.js): a winding loop of 30 spaces round a big pond, clockwise from the front left. At the top-left corner it forks:
+The board now (`BOARD_KIND = 'pond'` in board.js): a winding loop of 30 spaces round a big pond, spaced half as far apart again as the square's (POND_STEP; the owner, 2026-12-26: "spread the spaces out about 50% more so the board feels bigger"), clockwise from the front left. At the top-left corner it forks:
 the top way behind the pond, or the bend in front of it, which joins again at the top right. Everyone begins on the grass off the front-left corner. Two crystals
 wait at once (`cubes: 2`; a new one never lands within the hops its taker has left), and four spaces do something (two springs, a gust, a gift). At the fork the
 arrows point along each way; leaning picks one, and after HELP_AT seconds with nobody leaning the way nearer a crystal fills by itself (`Rules.bestWay`).
