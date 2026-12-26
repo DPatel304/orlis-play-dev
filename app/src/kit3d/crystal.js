@@ -13,7 +13,7 @@ function parts(){
   const g = new THREE.BoxGeometry(0.5, 0.5, 0.5, 2, 2, 2).toNonIndexed(), p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let v = 0; v < p.count; v++) c.set(hue((p.getX(v) + p.getY(v) * 1.3 + p.getZ(v) * 0.6) * 1.6 + 0.5).toArray(), v * 3);   /* (the rainbow runs across it, corner to corner) */
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
-  const glass = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, clearcoat: 1, iridescence: 0.35, flatShading: true, transparent: true, opacity: 0.88 }); glass.emissive.set(strong('earth.snow')).multiplyScalar(0.17);
+  const glass = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, clearcoat: 1, iridescence: 0.15, flatShading: true, transparent: true, opacity: 0.95 }); glass.emissive.set(strong('earth.snow')).multiplyScalar(0.17);
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const k = cv.getContext('2d'), gr = k.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, alpha('sky.sun', 0.9)); gr.addColorStop(0.4, alpha('sky.sun', 0.35)); gr.addColorStop(1, alpha('sky.sun', 0)); k.fillStyle = gr; k.fillRect(0, 0, 64, 64);
   return PARTS = { g, glass, core: new THREE.BoxGeometry(0.26, 0.26, 0.26), light: new THREE.MeshBasicMaterial({ color: strong('earth.snow') }),

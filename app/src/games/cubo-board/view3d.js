@@ -4,7 +4,7 @@
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, LOOK, BOARD3D, LP, litMaterial, crystalCube3D } from '../../../kit/3d.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, LOOK, BOARD3D, LP, litMaterial, crystalCube3D, dressMeadow } from '../../../kit/3d.js';
 import { PIPS, SIGN, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
@@ -27,7 +27,6 @@ function signGeo(kind){
   if (kind === 'gift'){ p.rb(0.36, 0.3, 0.36, 'earth.snow', { y: 0.18 }, 0.05); p.rb(0.38, 0.31, 0.09, c, { y: 0.18 }, 0.02); p.rb(0.09, 0.31, 0.38, c, { y: 0.18 }); for (const s of [-1, 1]) p.to(0.07, 0.025, c, { x: s * 0.07, y: 0.37, rz: s * 0.6 }); }
   return p.build();
 }
-const STRING = new THREE.CylinderGeometry(0.01, 0.01, 1, 4);   /* (a crystal's string, stretched to fit) */
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
 const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
@@ -80,7 +79,10 @@ export class View3D extends Board3D {
       s.receiveShadow = true; e.receiveShadow = true; add(e); add(s); }
     /* the spaces (the shared board look); in the river: a lily pad */
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
-    spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
+    spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y), square);
+    /* the square's richer meadow (the owner, 2026-12-26: closer to a lush party board): the kit's sandy path, soft grass, flowers, bushes and signs, clear of the pond */
+    if (square){ const e = B.spaces[0].X, pond = sceneryOf(B).find(f => f.id === 'pond-top');
+      dressMeadow(world, B.lines, { rnd, area: [-16, -11, 16, 11], keepOut: [[pond.X, pond.Z, pond.h / 2 + 0.6], [B.spaces[B.start].X, B.spaces[B.start].Z, 1.6]], signs: [[-e + 1.6, -e + 2.0, 0.3], [e - 1.8, e - 1.4, -0.4], [-e + 1.4, e - 1.2, 0.2]] }); }
     this.signs = {}; for (const sp of this.dry) if (sp.kind){ const m = this.signs[sp.i] = add(new THREE.Mesh(signGeo(sp.kind), litMaterial(LOOK))); m.position.set(sp.X, BOARD3D.tileTop, sp.Z); m.castShadow = true; }
     /* the ring round the feet of the Cubo whose go it is (coloured and moved in frame()) */
     this.ring = add(new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false })));
@@ -89,8 +91,8 @@ export class View3D extends Board3D {
     /* the stump steps up the bank */
     { const bark = lam('earth.bark'), top = lam('earth.sand'), g = new THREE.CylinderGeometry(0.3, 0.36, 0.5, 14), g2 = new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14);
       for (const [X, Z] of STUMPS){ const m = new THREE.Mesh(g, bark), t = new THREE.Mesh(g2, top), y = elev(X, Z); m.position.set(X, y + 0.25, Z); t.position.set(X, y + 0.51, Z); m.castShadow = true; add(m); add(t); } }
-    /* grass tufts and little flowers in the meadow, never on a path or in the river */
-    { const PTS = B.lines.flatMap(L => L.filter((_, i) => i % 3 === 0)), clear = (X, Z) => Math.abs(X - streamX(Z)) > RW + 0.4 && PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.1) && !(Z > ZC - 1 && Z < ZC + RUN + 1 && Math.abs(X - LADX) < 2) && Math.hypot(X - POND[0], Z - POND[1]) > 2.2;
+    /* (the meadow board) grass tufts and little flowers in the meadow, never on a path or in the river */
+    if (!square) { const PTS = B.lines.flatMap(L => L.filter((_, i) => i % 3 === 0)), clear = (X, Z) => Math.abs(X - streamX(Z)) > RW + 0.4 && PTS.every(([x, z]) => Math.hypot(x - X, z - Z) > 1.1) && !(Z > ZC - 1 && Z < ZC + RUN + 1 && Math.abs(X - LADX) < 2) && Math.hypot(X - POND[0], Z - POND[1]) > 2.2;
       const tuft = new THREE.ConeGeometry(0.05, 0.2, 5), tM = [lam('meadow.lawn'), lam('meadow.soft')], fl = new THREE.SphereGeometry(0.09, 8, 6), fM = ['touch.cherry', 'touch.tangerine', 'touch.grape', 'ui.paper'].map(lam);
       const tufts = tM.map(m => new THREE.InstancedMesh(tuft, m, 900)), flowers = fM.map(m => new THREE.InstancedMesh(fl, m, 120)), nT = [0, 0], nF = [0, 0, 0, 0];
       for (let i = 0; i < 260; i++){   /* (a few small clumps, not a carpet: calm grass) */
@@ -159,11 +161,10 @@ export class View3D extends Board3D {
     if (r){ this.ring.position.set(r.X, elev(r.X, r.Z) + (this.dry.some(sp => Math.hypot(sp.X - r.X, sp.Z - r.Z) < 0.64) ? BOARD3D.tileTop : 0) + 0.02, r.Z);   /* (on a space's top, or on the grass between) */ this.ring.scale.setScalar(1 + 0.05 * Math.sin(t * 5)); this.ring.material.color.set(r.color); }
     const g = this.board.spaces[scene.glow]; this.glow.visible = !!g;
     if (g){ this.glow.position.set(g.X, elev(g.X, g.Z) + 0.06, g.Z); this.glow.scale.setScalar(1 + 0.06 * Math.sin(t * 3)); }
-    /* the crystal cubes (the kit's), each with its string when it floats over a Cubo */
-    const P = scene.prizes || [], cr = (this.crystals ||= []), st = (this.strings ||= []);
-    while (cr.length < P.length){ const m = crystalCube3D(), str = new THREE.Mesh(STRING, this.stringMat ||= lam('earth.snow')); cr.push(m); st.push(str); this.A.scene.add(m, str); }
-    cr.forEach((m, i) => { const p = P[i]; m.visible = !!p; st[i].visible = !!p?.from; if (!p) return; m.position.set(p.X, p.h, p.Z); m.scale.setScalar(1.25 * p.size); m.rotation.y = p.spin;
-      if (p.from){ _v.set(...p.from); _f.set(p.X, p.h - 0.18 * p.size * 1.25, p.Z); const d = _f.clone().sub(_v); st[i].position.copy(_v).add(_f).multiplyScalar(0.5); st[i].scale.set(1, d.length(), 1); st[i].quaternion.setFromUnitVectors(_up, d.normalize()); } });
+    /* the crystal cubes (the kit's) */
+    const P = scene.prizes || [], cr = (this.crystals ||= []);
+    while (cr.length < P.length){ const m = crystalCube3D(); cr.push(m); this.A.scene.add(m); }
+    cr.forEach((m, i) => { const p = P[i]; m.visible = !!p; if (p){ m.position.set(p.X, p.h, p.Z); m.scale.setScalar(1.25 * p.size); m.rotation.y = p.spin; } });
       /* the birds and butterflies fly about (board.js flyAt) */
       for (const b of this.fly || []){ const p = flyAt(b.f, t); b.m.position.set(p.X, elev(p.X, p.Z) + p.alt + b.f.h / 2, p.Z); b.m.scale.x = (p.flip ? -1 : 1) * (b.f.id === 'butterfly' ? p.flap : 1);
         const map = b.maps[p.id]; if (map && b.m.material.map !== map){ b.m.material.map = map; b.m.material.needsUpdate = true; } }

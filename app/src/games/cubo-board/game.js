@@ -144,7 +144,7 @@ export class CuboBoard {
     if (this._aside(s) === false) return [here.X, here.Z];
     if (this._aside(s)){
       const aside = this.seats.filter(o => o !== this.mover && this.r.at[o] === this.r.at[s]), o = (aside.indexOf(s) - (aside.length - 1) / 2) * 0.75, [ux, uz] = this._out(s);
-      return [here.X + ux * 1.15 - uz * o, here.Z + uz * 1.15 + ux * o];
+      return [here.X + ux * 1.6 - uz * o, here.Z + uz * 1.6 + ux * o];   /* (far enough out that the circling crystals pass inside them) */
     }
     /* Cubos sharing a tile stand apart on it (the owner, 2026-12-15: "cubos shouldn't overlap when on the same tile"): two side by side, three or four in a little square */
     const same = this.seats.filter(o => this.r.at[o] === this.r.at[s]); const k = same.indexOf(s), n = same.length;
@@ -363,23 +363,26 @@ export class CuboBoard {
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
   }
   /* the crystal cubes (kit: crystalCube3D / crystalCube; the owner, 2026-12-26, in place of the Silver Cubos): the one waiting over its space (it pops up when it
-     appears), and each child's bunch floating over their head on strings, like balloons; the one just won rises from them into the bunch.
-     [{ X, Z, h: its middle's height, size: 1 for the waiting one, from: the point its string hangs from }] */
+     appears), and each child's: circling whose go it is, or in a row behind the others; the one just won grows into the ring.
+     [{ X, Z, h: its middle's height, size: 1 for the waiting one, spin }] */
   _prizes(kids, t){
     const out = [], sp = this.r.spaces;
     if (this.phase !== 'buddy'){ const g = sp[this.r.golden]; out.push({ X: g.X, Z: g.Z, h: 0.9 + 0.08 * Math.sin(t * 2.4), size: Math.max(0.01, ease((this.t - this.goldenAt) / 0.5)), spin: t * 0.8 }); }
+    /* the active player's crystals circle them slowly on the ground, outside the turn ring, and go where they go (the owner, 2026-12-26: "Rainbow cubes should
+       circle around the active player on the ground"); everyone else's sit still and small in a row behind them, so every count shows */
     for (const kd of kids){
-      const n = this.r.buddies[kd.seat], top = 1.3 + (kd.air || 0);
+      const n = this.r.buddies[kd.seat], on = this._aside(kd.seat) === false, [ux, uz] = this._out(kd.seat);
       for (let b = 0; b < n; b++){
-        const a = (b - (n - 1) / 2) * 0.5, row = Math.floor(b / 5), up = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1 ? ease(this.pt / BUDDY_SECS) : 1;
-        out.push({ X: kd.X + Math.sin(a) * (0.5 + row * 0.2), Z: kd.Z - 0.05, h: top + (0.6 + 0.5 * Math.cos(a) + row * 0.35) * up + 0.04 * Math.sin(t * 2 + b), size: 0.5, spin: t * 0.6 + b, from: [kd.X, top, kd.Z] });
+        const up = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1 ? ease(this.pt / BUDDY_SECS) : 1, a = t * 0.7 + b * Math.PI * 2 / n, o = (b - (n - 1) / 2) * 0.3;
+        out.push(on ? { X: kd.X + Math.cos(a) * 1.0, Z: kd.Z + Math.sin(a) * 1.0 * 0.8, h: 0.32 + (kd.air || 0) * 0.5 + 0.04 * Math.sin(t * 3 + b), size: 0.46 * up, spin: t * 0.6 + b }
+          : { X: kd.X + ux * 0.5 - uz * o, Z: kd.Z + uz * 0.5 + ux * o, h: 0.16, size: 0.24, spin: b });
       }
     }
     return this.prizes = out;
   }
   /* a few twinkles round the waiting crystal */
   _sparkles(c, u, t){
-    const g = this.prizes?.[0]; if (!g || g.from) return;
+    const g = this.prizes?.[0]; if (!g || g.size < 1 && this.phase === 'buddy') return;
     const [x, y] = this.view.P(g.X, g.Z, g.h); c.save(); c.fillStyle = color('earth.snow');
     for (let k = 0; k < 3; k++){ const ph = t * 1.3 + k / 3, f = ph % 1, r = Math.sin(Math.PI * f) * 11 * u * g.size, a = k * 2.1 + Math.floor(ph) * 1.7;
       if (r < 1) continue; const sx = x + Math.cos(a) * 60 * u, sy = y + Math.sin(a) * 50 * u;

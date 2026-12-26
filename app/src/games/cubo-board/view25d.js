@@ -100,7 +100,7 @@ export class View25D {
     const gl = this.board.spaces[scene.glow]; if (gl) list.push({ z: gl.Z - 0.02, glow: gl });
     if (scene.ring) list.push({ z: scene.ring.Z - 0.01, ring: scene.ring });
     for (const kd of scene.kids || []) list.push({ z: kd.Z + 0.05, kd });
-    for (const p of scene.prizes || []) list.push({ z: p.Z + (p.from ? 0.04 : 0.06), p });
+    for (const p of scene.prizes || []) list.push({ z: p.Z + 0.06, p });
     list.sort((a, b) => a.z - b.z);
     for (const it of list){
       if (it.glow){ const g = it.glow, [x, y] = this.P(g.X, g.Z, elev(g.X, g.Z)), r = TILE * s * (1.25 + 0.06 * Math.sin(scene.t * 3));   /* the crystal's space glows */
@@ -116,10 +116,8 @@ export class View25D {
         if (f.id === 'squirrel-run'){ const im = pic(f.id), h = f.h * s; if (im) c.drawImage(im, x - h * im.width / im.height / 2, y - h, h * im.width / im.height, h); }
         else drawPic(c, f.id, x, f.kind === 'fly' ? y : y - f.h * s * 0.5, f.h * s);
         c.restore(); continue; }
-      if (it.p){ const p = it.p, [x, y] = this.P(p.X, p.Z, elev(p.X, p.Z) + p.h), sz = 0.9 * p.size * s;   /* a crystal cube (the kit's), on its string over a Cubo */
-        if (p.from){ const [fx, fy] = this.P(p.from[0], p.from[2], p.from[1]); c.save(); c.strokeStyle = color('earth.snow'); c.lineWidth = 0.025 * s; c.beginPath(); c.moveTo(fx, fy); c.lineTo(x, y + sz * 0.45); c.stroke(); c.restore(); }
-        else { const [gx, gy] = this.P(p.X, p.Z, elev(p.X, p.Z)); shadow(c, gx, gy, sz * 0.35, sz * 0.12, 0.3); }
-        crystalCube(c, x, y, sz, scene.t + p.spin); continue; }
+      if (it.p){ const p = it.p, [x, y] = this.P(p.X, p.Z, elev(p.X, p.Z) + p.h), [gx, gy] = this.P(p.X, p.Z, elev(p.X, p.Z)), sz = 0.9 * p.size * s;   /* a crystal cube (the kit's) */
+        shadow(c, gx, gy, sz * 0.35, sz * 0.12, 0.3); crystalCube(c, x, y, sz, scene.t + p.spin); continue; }
       const kd = it.kd, [gx, gy] = this.P(kd.X, kd.Z, elev(kd.X, kd.Z)), [x, y] = this.P(kd.X, kd.Z, elev(kd.X, kd.Z) + (kd.air || 0)), h = 1.5 * s * E * (kd.small || 1);
       shadow(c, gx, gy, h * 0.3, h * 0.11, 0.45);
       body(c, x, y, h, kd.look || crew.lookOf(kd.seat), scene.t + kd.seat, kd.pose || 'stand');
