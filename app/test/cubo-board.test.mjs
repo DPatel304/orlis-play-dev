@@ -237,3 +237,18 @@ test('while a child has their go, the others stand beside their space, off the r
   for (const o of g.seats) g.r.at[o] = g.r.at[g.mover];   /* (all on one space: the one whose go it is still stands in its middle) */
   { const q = sp[g.r.at[g.mover]], [X, Z] = g._kidXZ(g.mover); assert.ok(Math.hypot(X - q.X, Z - q.Z) < 0.01, 'whose go it is: in the middle of their space'); }
 });
+
+test('the handover: the landing, the whole board, then "Pink\'s turn!" (recorded) before the die; nobody winks at their die (the owner, 2026-12-26)', async () => {
+  const { turnLine, PASS_SECS, INTRO_SECS } = await import('../src/games/cubo-board/game.js');
+  const { clipsFor } = await import('../src/audio/voice.js');
+  players(4); kept.rules = null; kept.resume = false;
+  const g = game.create(4, {});
+  for (const s of g.seats) assert.ok(clipsFor(turnLine(s)), `"${turnLine(s)}" is recorded`);
+  assert.ok(until(g, () => g.phase === 'land', 40));
+  assert.ok(until(g, () => g.phase === 'pass', 5)); assert.equal(g.mover, -1, 'between goes nobody is in close');
+  const t0 = g.t; assert.ok(until(g, () => g.phase === 'intro', 5)); assert.ok(g.t - t0 >= PASS_SECS - 0.05);
+  assert.equal(g.dice.length, 0, 'no die while their turn is said');
+  const winker = g.seats.find(s => g._lookOf(s).face.eyes === 'wink' && s !== g.mover);
+  if (winker != null){ const was = g.mover; g.mover = winker; assert.equal(g._lookOf(winker).face.eyes, 'dot', 'eyes open on their go'); g.mover = was; }
+  assert.ok(until(g, () => g.phase === 'roll', INTRO_SECS + 0.5));
+});

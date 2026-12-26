@@ -31,9 +31,11 @@ export function quoted(src){
 }
 
 /* Nova's lines in the story as it's played (0254): the ones recorded. (The robots' chapter's are left till it is.) */
+/* Cubo's Board Game: whose turn it is, for each player colour (game.js turnLine) */
+const TURNS = ['Blue', 'Green', 'Yellow', 'Pink', 'Purple'].map(n => ({ who: 'nova', text: `${n}'s turn!` }));
 export function storyLines(){
   const { tips, lines: { waking, boss, won, lost, ...story } } = LEVELS[0];
-  return [tips.crystal[0], tips.beam[0], tips.ravine[0], ...Object.values(story).map(l => l[0][1]), 'Shh. Tiptoe, and freeze if she looks.'].map(text => ({ who: 'nova', text }));
+  return [tips.crystal[0], tips.beam[0], tips.ravine[0], ...Object.values(story).map(l => l[0][1]), 'Shh. Tiptoe, and freeze if she looks.'].map(text => ({ who: 'nova', text })).concat(TURNS);
 }
 
 export function lines(){
@@ -62,7 +64,7 @@ export function lines(){
   }
   for (const f of ['game.js', 'scout.js', 'boss.js', 'captain.js', 'intro.js', 'ride.js'])
     for (const t of quoted(readFileSync(new URL(f, SRC), 'utf8'))) if (!all.has(t)) add('nova', t);
-  return [...all].map(([text, who]) => ({ who, text }));
+  return [...all].map(([text, who]) => ({ who, text })).concat(TURNS);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`){

@@ -9,7 +9,7 @@
    after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
-import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, JumpWatch, HOP, LeanWatch, Juice, crew } from '../../../kit/index.js';
+import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, voice, portrait, createFx, JumpWatch, HOP, LeanWatch, Juice, crew } from '../../../kit/index.js';
 import { makeBoard, Rules, elev, PIPS, SPRING_HOPS, WIND_HOPS } from './board.js';
 import { View25D } from './view25d.js';
 
@@ -17,9 +17,15 @@ import { View25D } from './view25d.js';
 export const AUTO_AT = 4, HELP_AT = 4, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
 /* a turn takes its time (the owner, 2026-12-26: turns felt "so rushed"; it was HOP 0.36, LAND 0.7, SHOW 0.9 and no intro): the camera finds whose go it is and their Cubo
    waves (INTRO), the number holds (SHOW), slower hops, the landing is watched (LAND), and a space that does something has its moment (SPACE) */
-export const INTRO_SECS = 1.3, SPACE_SECS = 1.1, HOP_SECS = 0.5, LAND_SECS = 1.6, SHOW_SECS = 1.4, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, BUDDY_SECS = 1.3, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
+export const INTRO_SECS = 3.0, SPACE_SECS = 1.1, HOP_SECS = 0.5, LAND_SECS = 1.6, SHOW_SECS = 1.4, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, BUDDY_SECS = 1.3, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
 /* the opening: the whole board, each Cubo hops in turn, then everyone jumps at once and the highest die goes first (no words in play, 0210: How to play
    has said it all by now; the title and three rule cards went on 2026-12-22) */
+/* the handover (the owner, 2026-12-26: "the transition from one players turn to another was too quick, I thought we were going to announce whose turn it was"):
+   the landing is watched, the camera pulls out to the whole board (PASS), travels to the next Cubo and says whose turn it is, on the screen in their colour
+   and in Nova's recorded voice (0082: a recording, never the computer's), before their die comes */
+export const PASS_SECS = 1.2, SAY_AT = 0.8;   /* (SAY_AT: once the camera is with them) */
+const COLOUR_WORD = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
+export const turnLine = (s) => { const n = COLOUR_WORD[crew.colourNames()[s]]; return n ? `${n}'s turn!` : 'Your turn!'; };
 export const MEET_GAP = 0.6, MEET_SECS = 0.4, FIRST_SHOW = 2.2;
 /* how long the move card shows, the first time a move is asked for */
 const CARD_SECS = 6;
@@ -180,12 +186,14 @@ export class CuboBoard {
       case 'first': this._first(jumps); break;
       case 'back': if (this.pt >= BACK_SECS) this._startTurn(); break;
       case 'roll': this._roll(jumps); break;
-      case 'intro': if (this.pt >= INTRO_SECS){ this._phase('roll'); this._teach('jump'); } break;
+      case 'intro': if (this.pt >= SAY_AT && this.pt - dt < SAY_AT) voice.say(turnLine(this.mover), 'nova');
+        if (this.pt >= INTRO_SECS){ this._phase('roll'); this._teach('jump'); } break;
       case 'hop': if (this.pt >= this._hopSecs()) this._arrive(); if (this.boost === 'wind') this.fx.lines(dt, W, H, 0.7, 1); break;
       case 'space': if (this.pt >= SPACE_SECS) this._spaceGo(); break;
       case 'fork': this._fork(dt); break;
       case 'buddy': if (this.pt >= BUDDY_SECS){ this.goldenAt = this.t; this._phase(this.free ? 'hop' : 'pause'); this._afterHop(); } break;
-      case 'land': if (this.pt >= LAND_SECS) this._nextMover(); break;
+      case 'land': if (this.pt >= LAND_SECS){ this.mover = -1; this._phase('pass'); } break;
+      case 'pass': if (this.pt >= PASS_SECS) this._nextMover(); break;
       case 'wheel': if (this.pt >= WHEEL_SECS){ this._phase('picked'); sfx.tada?.(); this._kick(3); } break;
       case 'picked': if (this.pt >= PICKED_SECS){ this.next = { id: this.wheel.pick.id, name: this.wheel.pick.name }; this.r.played.push(this.wheel.pick.id); this.over = true; } break;
       case 'end':
@@ -335,7 +343,7 @@ export class CuboBoard {
     const t = this.t > 0 ? this.t : this.idle;
     const kids = this.seats.map(s => { const [X, Z] = this.shown[s] || this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / this._hopSecs() : 0, cheer = s === this.mover && ['intro', 'space', 'land'].includes(this.phase);
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
-      return { seat: s, X, Z, air: hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer ? 'cheer' : 'stand', look: crew.lookOf(s) }; });
+      return { seat: s, X, Z, air: hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer ? 'cheer' : 'stand', look: this._lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     const at = this.mover >= 0 && ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'buddy'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
     this.dice = this._dice(t);
@@ -344,6 +352,15 @@ export class CuboBoard {
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
     if (shook) c.restore();
+  }
+  /* a closed or winking eye opens while it's their go and the die is about: they watch it (the owner, 2026-12-26: "I don't like cubo winking while rolling the dice") */
+  _lookOf(s){ const l = crew.lookOf(s), shut = ['wink', 'happy', 'sleepy'].includes(l.face?.eyes);
+    return shut && s === this.mover && ['intro', 'roll', 'pause'].includes(this.phase) ? { ...l, face: { ...l.face, eyes: 'dot' } } : l; }
+  /* whose turn it is, as their go begins: their Cubo's face and "Pink's turn!" in their colour, popping in and out */
+  _drawTurn(c, W, H){
+    const u = H / 1080, k = Math.min(ease((this.pt - SAY_AT) / 0.35), ease((INTRO_SECS - this.pt) / 0.3)), size = 150 * u * (0.6 + 0.4 * k), text = turnLine(this.mover);
+    c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 200 * u;
+    portrait(c, x - w / 2 - 130 * u, y, 180 * u * k, crew.lookOf(this.mover), this.t); this._words(c, text, x, y, size, PLAYER_COLORS[this.mover]); c.restore();
   }
   _words(c, text, x, y, size, fill = color('earth.snow')){
     c.save(); c.font = `700 ${Math.round(size)}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -360,6 +377,7 @@ export class CuboBoard {
       const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
     }
+    if (this.phase === 'intro') this._drawTurn(c, W, H);
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
   }
   /* the crystal cubes (kit: crystalCube3D / crystalCube; the owner, 2026-12-26, in place of the Silver Cubos): the one waiting over its space (it pops up when it
