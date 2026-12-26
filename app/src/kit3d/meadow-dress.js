@@ -32,15 +32,16 @@ export function dressMeadow(world, lines, { rnd = Math.random, area = [-15, -10,
   const disc = new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2);
   many(world, disc, lam(C('earth.sand').multiplyScalar(0.85)), blobs, (o, q) => { o.position.set(q.X, 0.046, q.Z); o.scale.setScalar(q.r + 0.12); });
   many(world, disc, lam(C('earth.path')), blobs, (o, q) => { o.position.set(q.X, 0.05, q.Z); o.scale.setScalar(q.r); });
-  /* soft grass: low round clumps in a few greens (no spikes) */
+  /* calm, open grass (the owner, 2026-12-26: "The 3d ground looks too messy"): a few low clumps, a few flower beds and a few big bushes, not a carpet of dots */
   const greens = ['meadow.fresh', 'meadow.sunny', 'meadow.lawn'].map(C);
-  many(world, new THREE.SphereGeometry(0.16, 10, 6), lam(0xffffff), spots(1100, 1.0, 99).map(q => ({ ...q, col: greens[Math.floor(rnd() * 3)].clone().multiplyScalar(0.9 + rnd() * 0.2) })),
+  many(world, new THREE.SphereGeometry(0.16, 10, 6), lam(0xffffff), spots(90, 1.4, 99).map(q => ({ ...q, col: greens[Math.floor(rnd() * 3)].clone().multiplyScalar(0.9 + rnd() * 0.2) })),
     (o, q) => { o.position.set(q.X, 0.04, q.Z); o.scale.set(0.8 + rnd() * 0.6, 0.8 + rnd() * 0.5, 0.8 + rnd() * 0.6); });
-  /* flower beds along the path's sides */
+  /* flower beds beside the path: a few tight bunches of one colour each */
   const petals = ['touch.bubblegum', 'earth.snow', 'touch.sunflower', 'touch.cherry'].map(C);
-  many(world, new THREE.SphereGeometry(0.09, 8, 6), lam(0xffffff), spots(520, 0.95, 3.5).map(q => ({ ...q, col: petals[Math.floor(rnd() * 4)] })), (o, q) => { o.position.set(q.X, 0.2, q.Z); o.scale.set(1, 0.6, 1); });
+  const beds = spots(16, 1.3, 3.2).flatMap(q => { const col = petals[Math.floor(rnd() * 4)]; return Array.from({ length: 7 }, () => ({ X: q.X + (rnd() - 0.5) * 0.7, Z: q.Z + (rnd() - 0.5) * 0.5, col })); });
+  many(world, new THREE.SphereGeometry(0.11, 8, 6), lam(0xffffff), beds, (o, q) => { o.position.set(q.X, 0.2, q.Z); o.scale.set(1, 0.6, 1); });
   /* round bushes, a few balls each */
-  const bush = []; for (const q of spots(80, 1.9, 99)) for (let k = 0; k < 4; k++) bush.push({ X: q.X + (rnd() - 0.5) * 0.9, Z: q.Z + (rnd() - 0.5) * 0.6, r: 0.45 + rnd() * 0.5, col: C('meadow.fresh').multiplyScalar(0.72 + rnd() * 0.25) });
+  const bush = []; for (const q of spots(24, 2.2, 99)) for (let k = 0; k < 4; k++) bush.push({ X: q.X + (rnd() - 0.5) * 1.1, Z: q.Z + (rnd() - 0.5) * 0.7, r: 0.6 + rnd() * 0.5, col: C('meadow.fresh').multiplyScalar(0.72 + rnd() * 0.25) });
   many(world, new THREE.SphereGeometry(0.5, 12, 8), lam(0xffffff), bush, (o, q) => { o.position.set(q.X, q.r * 0.55, q.Z); o.scale.setScalar(q.r); }, true);
   for (const [X, Z, turn] of signs){ const s = arrowSign(); s.position.set(X, 0, Z); s.rotation.y = turn; world.add(s); }
 }
