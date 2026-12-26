@@ -66,14 +66,14 @@ export function makeBoard(kind = BOARD_KIND){
   return meadowBoard();
 }
 /* spaces every STEP along each path (paths in pixels, pt()), joined where a path leaves and meets another */
-function pathsBoard(paths){
+function pathsBoard(paths, step = STEP){
   const lines = [], spaces = [], ofPath = [];
   for (const [pi, p] of paths.entries()){
-    const s = spline(p.pts, !!p.closed, STEP); lines.push(s.line.map(U3));
+    const s = spline(p.pts, !!p.closed, step); lines.push(s.line.map(U3));
     let spots = p.closed ? s.spots : s.spots.slice(1, -1);
     const mine = [];
     for (const q of spots){
-      if (spaces.some(o => Math.hypot(o.px - q[0], o.py - q[1]) < STEP * 0.6)) continue;   /* (where two paths meet, one space) */
+      if (spaces.some(o => Math.hypot(o.px - q[0], o.py - q[1]) < step * 0.6)) continue;   /* (where two paths meet, one space) */
       const [X, Z] = U3(q); if (onBank(X, Z)) continue;
       const sp = { i: spaces.length, X, Z, px: q[0], py: q[1], wet: wet(X, Z), path: p.name, next: [] };
       spaces.push(sp); mine.push(sp);
@@ -96,14 +96,15 @@ const meadowBoard = () => { const b = pathsBoard(PATHS); return { kind: 'meadow'
 /* Round the pond (board units, X across, Z towards the viewer): the loop, clockwise from the front left, and the bend that splits from it at the top-left corner,
    passes in front of the pond and joins again at the top right (the top way, behind the pond, is the long one). Two crystals wait at once (cubes), and four
    spaces do something (ending a move on one: a spring, a gust, a gift), so a long board's turns still have a story. */
-const PB = (list) => list.map(([X, Z]) => [(X * 0.62 + 16) * 100, (Z * 0.62 + 9) * 100]);
+/* (spread out half as much again, the same 30 spaces: the owner, 2026-12-26, "spread the spaces out about 50% more so the board feels bigger") */
+const POND_STEP = STEP * 1.5, PB = (list) => list.map(([X, Z]) => [(X * 0.93 + 16) * 100, (Z * 0.93 + 9) * 100]);
 const POND_PATHS = [
   { name: 'loop', pts: PB([[-12, 2], [-12, -4], [-7, -7], [0, -7.5], [7, -7], [12, -4], [12, 2], [8, 6.5], [0, 7], [-8, 6.5]]), closed: true },
   { name: 'bend', pts: PB([[-12, -4], [-6, 0.8], [0, 1.6], [6, 0.8], [12, -4]]), from: 0, to: 0 },
 ];
-export const POND_LAYOUT = { pond: [0, -1.85, 4.3], tree: [0, 2.75], signs: [[-8.9, -3.6, 0.5], [8.9, -3.6, -0.5]], start: [-8.6, 3.0], specials: ['spring', 'gift', 'wind', 'spring'] };
+export const POND_LAYOUT = { pond: [0, -2.8, 6.4], tree: [0, 4.1], signs: [[-13.3, -5.4, 0.5], [13.3, -5.4, -0.5]], start: [-12.9, 4.5], specials: ['spring', 'gift', 'wind', 'spring'] };
 function pondBoard(){
-  const b = pathsBoard(POND_PATHS), L = POND_LAYOUT, { spaces } = b;
+  const b = pathsBoard(POND_PATHS, POND_STEP), L = POND_LAYOUT, { spaces } = b;
   /* (the spaces that do something: spread round the loop, never at a fork or where the bend joins) */
   const loop = b.ofPath[0].filter(q => q.next.length < 2 && q.prev.length < 2);
   L.specials.forEach((k, j) => { loop[Math.floor((j + 0.5) * loop.length / L.specials.length)].kind = k; });
@@ -111,7 +112,7 @@ function pondBoard(){
   const S = L.start, first = b.nearest(b.ofPath[0], [(S[0] + 16) * 100, (S[1] + 9) * 100]);
   spaces.push({ i: spaces.length, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, ground: true, next: [first.i], prev: [] });
   for (const sp of spaces) sp.wet = false;
-  return { kind: 'pond', spaces, lines: b.lines, start: spaces.length - 1, cubes: 2, wait: [0, 0.2], far: { x: 0, z: -0.4, s: 100 } };   /* (wait: where the Cubos stand by the start, in view) */
+  return { kind: 'pond', spaces, lines: b.lines, start: spaces.length - 1, cubes: 2, wait: [0, 0.2], far: { x: -0.8, z: -0.6, s: 60 } };   /* (wait: where the Cubos stand by the start, in view) */
 }
 
 /* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise from the back-left (top-left) corner. No forks.
