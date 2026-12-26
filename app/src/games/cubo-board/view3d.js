@@ -3,7 +3,7 @@
    bushes are all made once from board.js; each frame the camera pans and zooms (it never turns: a fixed angle from the front), the Cubos are posed with the kit's 3D character, and the
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
-import { pic, aiOn, SEASONS, crew } from '../../../kit/index.js';
+import { pic, aiOn, SEASONS, PLAYER_COLORS } from '../../../kit/index.js';
 import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK, BOARD3D, LP, litMaterial } from '../../../kit/3d.js';
 import { PIPS, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
@@ -135,7 +135,7 @@ export class View3D extends Board3D {
     const have = (this.dieMeshes ||= {});
     for (const m of Object.values(have)) m.visible = false;
     for (const d of list){
-      let m = have[d.s]; if (!m){ m = have[d.s] = new THREE.Mesh(dieGeo('fav.' + crew.lookOf(d.s).colour), litMaterial(LOOK)); m.castShadow = true; this.A.scene.add(m); }
+      let m = have[d.s]; if (!m){ m = have[d.s] = new THREE.Mesh(dieGeo(new THREE.Color(PLAYER_COLORS[d.s])), litMaterial(LOOK)); m.castShadow = true; this.A.scene.add(m); }
       m.visible = true; m.scale.setScalar(0.48 * d.size / 84);
       m.position.set(d.X, d.h + 0.45 + (d.lift - 60) * 0.012, d.Z);
       _q.setFromUnitVectors(_f.fromArray(FACES[d.n][0]), _v.copy(this.camera.position).sub(m.position).normalize());   /* its number faces the camera */
