@@ -4,7 +4,7 @@
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK } from '../../../kit/3d.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK, BOARD3D } from '../../../kit/3d.js';
 import { elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
@@ -63,6 +63,8 @@ export class View3D extends Board3D {
     /* the spaces (the shared board look); in the river: a lily pad */
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
     spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
+    /* the ring round the feet of the Cubo whose go it is (coloured and moved in frame()) */
+    this.ring = add(new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false })));
     /* the glow round the Silver Cubo's space, just under its top (moved to it in frame()) */
     this.glow = add(new THREE.Mesh(new THREE.CircleGeometry(1.08, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: strong('earth.snow'), transparent: true, opacity: 0.7, depthWrite: false })));
     /* the stump steps up the bank */
@@ -118,6 +120,8 @@ export class View3D extends Board3D {
 
   dispose(){ super.dispose(); this.prize?.dispose(); }
   frame(scene, t){
+    const r = scene.ring; this.ring.visible = !!r;
+    if (r){ this.ring.position.set(r.X, elev(r.X, r.Z) + (this.dry.some(sp => Math.hypot(sp.X - r.X, sp.Z - r.Z) < 0.64) ? BOARD3D.tileTop : 0) + 0.02, r.Z);   /* (on a space's top, or on the grass between) */ this.ring.scale.setScalar(1 + 0.05 * Math.sin(t * 5)); this.ring.material.color.set(r.color); }
     const g = this.board.spaces[scene.glow]; this.glow.visible = !!g;
     if (g){ this.glow.position.set(g.X, elev(g.X, g.Z) + 0.06, g.Z); this.glow.scale.setScalar(1 + 0.06 * Math.sin(t * 3)); }
     /* the prize Cubos: the kit's Cubo in shiny silver; made here, so the kit poses them with the Cubos */

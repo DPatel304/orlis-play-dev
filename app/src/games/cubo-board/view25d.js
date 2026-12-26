@@ -101,7 +101,7 @@ export class View25D {
     return true;
   }
 
-  /* scene: { kids: [{ seat, X, Z, air, pose, look, gold, small }], t, glow: the space that glows (the Silver Cubo's) } */
+  /* scene: { kids: [{ seat, X, Z, air, pose, look, gold, small }], t, glow: the space that glows (the Silver Cubo's), ring: { X, Z, color } round the feet of the Cubo whose go it is } */
   draw(c, W, H, scene){
     this.W = W; this.H = H;
     if (!this.base) this._bake();
@@ -113,12 +113,15 @@ export class View25D {
     const list = [];
     for (const f of this.scenery) if (f.kind !== 'flat') list.push({ z: f.kind === 'fly' ? f.Z + 5 : f.Z, f });
     const gl = this.board.spaces[scene.glow]; if (gl) list.push({ z: gl.Z - 0.02, glow: gl });
+    if (scene.ring) list.push({ z: scene.ring.Z - 0.01, ring: scene.ring });
     for (const kd of scene.kids || []) list.push({ z: kd.Z + 0.05, kd });
     list.sort((a, b) => a.z - b.z);
     for (const it of list){
       if (it.glow){ const g = it.glow, [x, y] = this.P(g.X, g.Z, elev(g.X, g.Z)), r = TILE * s * (1.25 + 0.06 * Math.sin(scene.t * 3));   /* the Silver Cubo's space glows */
         const k = c.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, alpha('earth.snow', 0.9)); k.addColorStop(0.6, alpha('sky.bright', 0.5)); k.addColorStop(1, alpha('sky.bright', 0));
         c.save(); c.fillStyle = k; c.beginPath(); c.ellipse(x, y, r, r * K, 0, 0, 7); c.fill(); c.restore(); continue; }
+      if (it.ring){ const { X, Z, color: col } = it.ring, [x, y] = this.P(X, Z, elev(X, Z)), r = 0.62 * s * (1 + 0.05 * Math.sin(scene.t * 5));   /* whose go it is: a ring of their colour round their feet */
+        c.save(); c.strokeStyle = col; c.lineWidth = 0.14 * s; c.beginPath(); c.ellipse(x, y, r, r * K, 0, 0, 7); c.stroke(); c.restore(); continue; }
       if (it.f){ const f0 = it.f, fl = f0.kind === 'fly' ? flyAt(f0, scene.t) : null, f = fl ? { ...f0, X: fl.X, Z: fl.Z, flip: fl.flip, id: fl.id } : f0, alt = fl ? fl.alt : 0;
         const [gx, gy] = this.P(f.X, f.Z, elev(f.X, f.Z)), [x, y] = this.P(f.X, f.Z, elev(f.X, f.Z) + alt);
         if (!f.noShadow) shadow(c, gx, gy, f.h * s * 0.32, f.h * s * 0.1, f.kind === 'fly' ? 0.2 : 0.4);

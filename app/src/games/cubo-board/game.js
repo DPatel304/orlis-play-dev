@@ -21,6 +21,10 @@ export const MEET_GAP = 0.6, MEET_SECS = 0.4, FIRST_SHOW = 2.2;
 /* how long the move card shows, the first time a move is asked for */
 const CARD_SECS = 6;
 const ZOOM_NEAR = 118, ZOOM_FAR = 58;
+/* the roll is a moment (the owner, 2026-12-26): the die spins, fast then slower, for SPIN_SECS (SPINS faces), and lands on its number with a bounce and a drum;
+   on a child's go the camera zooms in on their Cubo (NEAR times the whole board's zoom), a ring in their colour round its feet, and out again once they land */
+export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 1.8;
+const spinFace = (n, u) => { const k = Math.floor(SPINS * (1 - (1 - clamp(u / SPIN_SECS, 0, 1)) ** 2)); return ((n - 1 + (SPINS - k) * 5) % 6) + 1; };   /* (each face differs from the last; the last is n) */
 const OPENING = ['look', 'meet'];
 
 /* What waits while a game is played (module state: the board's round ends, the game's round runs, and the board comes back as a new round). */
@@ -106,8 +110,10 @@ export class CuboBoard {
 
   /* ---------- the camera ---------- */
   _camFor(what){
-    const sp = this.r.spaces;
-    if (what === 'far' || this.board.far) return this.view?.far || this.board.far || { x: 0, z: -1.4, s: ZOOM_FAR };   /* (the square is always whole on the screen, the camera still: calm, and everyone sees where they are) */
+    const sp = this.r.spaces, far = this.view?.far || this.board.far;
+    /* (the square: the whole board on the screen, the camera still, so everyone sees where they are; on a child's go, in close on their Cubo) */
+    if (far){ if (what !== 'mover' || this.mover < 0) return far; const [X, Z] = this._kidXZ(this.mover); return this.view.look(X + (far.x - X) * 0.35, Z - 0.7, far.s * NEAR); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
+    if (what === 'far') return { x: 0, z: -1.4, s: ZOOM_FAR };
     const at = what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
     return this.view.look(at[0], at[1], clamp(ZOOM_NEAR - spread * 9, ZOOM_FAR, ZOOM_NEAR));
@@ -163,7 +169,7 @@ export class CuboBoard {
     }
     /* the camera glides */
     const want = this.phase === 'look' ? this._camFor('far') : this.phase === 'meet' || this.phase === 'first' || this.phase === 'back' || this.phase === 'end' ? this._camFor('all')
-      : this.phase === 'wheel' || this.phase === 'picked' ? this._camFor('far') : this._camFor('mover');
+      : this.phase === 'wheel' || this.phase === 'picked' || this.phase === 'land' ? this._camFor('far') : this._camFor('mover');
     const k = Math.min(1, dt * (this.phase === 'meet' ? 1.6 : 2.2)); for (const key of ['x', 'z', 's']) this.cam[key] += (want[key] - this.cam[key]) * k;
     this.view.cam = this.cam;
   }
@@ -185,10 +191,13 @@ export class CuboBoard {
   _roll(jumps){
     const s = this.mover;
     if (this.rolled[s] == null){
-      if (jumps.includes(s) || (this.pt >= AUTO_AT && !(this.keysUsed && s === this.keySeat))){ this.rolled[s] = this.r.roll(); this.rolledAt = this.t; sfx.pop?.(); this._kick(2); }
+      if (jumps.includes(s) || (this.pt >= AUTO_AT && !(this.keysUsed && s === this.keySeat))){ this.rolled[s] = this.r.roll(); this.rolledAt = this.t; this.landed = false; sfx.whoosh?.(); this._kick(1); }
       return;
     }
-    if (this.t - this.rolledAt >= SHOW_SECS){ this.left = this.rolled[s]; this._phase('pause'); this._go(); }
+    const u = this.t - this.rolledAt, f = spinFace(this.rolled[s], u);
+    if (u < SPIN_SECS){ if (f !== this.face){ this.face = f; sfx.tick?.(); } return; }
+    if (!this.landed){ this.landed = true; sfx.drum?.(true); sfx.chime?.(); this._kick(3); const [x, y] = this._screenOf(s); this.fx?.confetti(x, y - 60 * this.H / 1080, 18, 0.8); }
+    if (u >= SPIN_SECS + SHOW_SECS){ this.left = this.rolled[s]; this._phase('pause'); this._go(); }
   }
   /* ---------- 2. each Cubo hops ---------- */
   _nextMover(){
@@ -294,7 +303,8 @@ export class CuboBoard {
       return { seat: s, X, Z, air: hopU ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : 'stand', look: crew.lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     kids.push(...this._golden(kids, t));
-    this.view.draw(c, W, H, { kids, t, glow: this.phase === 'buddy' ? null : this.r.golden });
+    const at = this.mover >= 0 && ['roll', 'pause', 'hop', 'fork', 'buddy'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
+    this.view.draw(c, W, H, { kids, t, ring, glow: this.phase === 'buddy' ? null : this.r.golden });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -309,7 +319,12 @@ export class CuboBoard {
     this._sparkles(c, u, t);
     if (this.phase === 'first') this._drawFirst(c, u, t);
     if (this.phase === 'roll'){
-      for (const s of [this.mover].filter(x => x >= 0)){ const [x, y] = this._screenOf(s), n = this.rolled[s] != null ? this.rolled[s] : 1 + Math.floor(t * 12 + s * 3) % 6; die(c, x, y - 60 * u, (this.rolled[s] != null ? 104 : 84) * u, n, PLAYER_COLORS[s], this.rolled[s] == null ? Math.sin(t * 9 + s) * 0.3 : -0.1); }
+      for (const s of [this.mover].filter(x => x >= 0)){ const [x, y] = this._screenOf(s), n = this.rolled[s];
+        if (n == null){ die(c, x, y - 60 * u, 84 * u, 1 + Math.floor(t * 12 + s * 3) % 6, PLAYER_COLORS[s], Math.sin(t * 9 + s) * 0.3); continue; }
+        /* spinning: tumbling and hopping, slowing down; landed: it bounces, with a ring of the child's colour bursting out behind it */
+        const a = t - this.rolledAt, p = clamp(a / SPIN_SECS, 0, 1), v = a - SPIN_SECS, dy = y - 70 * u - (p < 1 ? Math.abs(Math.sin(a * 13)) * 34 * u * (1 - p) : 0);
+        if (v >= 0 && v < 0.5){ c.save(); c.globalAlpha = 1 - v / 0.5; c.strokeStyle = PLAYER_COLORS[s]; c.lineWidth = 12 * u; c.beginPath(); c.arc(x, dy, (70 + v * 260) * u, 0, 7); c.stroke(); c.restore(); }
+        die(c, x, dy, 104 * u * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), spinFace(n, a), PLAYER_COLORS[s], p < 1 ? Math.sin(a * 21) * 0.6 * (1 - p) : -0.1); }
     }
     if ((this.phase === 'hop' || this.phase === 'fork' || this.phase === 'pause') && this.mover >= 0 && this.left > 0){ const [x, y] = this._screenOf(this.mover); die(c, x, y - 60 * u, 76 * u, this.left, PLAYER_COLORS[this.mover], -0.1); }
     if (this.phase === 'fork'){
