@@ -30,7 +30,7 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
   that child leans left or right and holds it; after 6 s the fork takes the main way.
 - **The prize: rainbow crystal cubes (the owner, 2026-12-26; no eggs at all since 2026-12-25):** one crystal cube waits, floating and twinkling, over a glowing space.
-  It is free: the first Cubo to reach or pass it takes it, with a little party (a hop, confetti), and it floats up into a bunch over that Cubo's head on strings, like
+  It is free: the first Cubo to reach or pass it takes it, with a little party (a hop, confetti), and it floats up into a bunch beside that Cubo on strings (rows of four, clear of the die over its head, far enough apart to count), like
   balloons; a new one appears elsewhere, at least 3 hops ahead of everyone if there is room. It is a treasure from Cubo's homeland, made for any game (the owner: "something
   I can use in other games too"): the kit's `crystalCube3D()` (kit3d/crystal.js) and `crystalCube(c, x, y, size, t)` (ui/crystal.js, in the 2D kit). Rainbow, so it is no
   one child's colour. Before it: Golden Cubos ("gold looks similar to yellow"), then Silver Cubos; the owner picked the crystal cube over a rainbow diamond and a rainbow

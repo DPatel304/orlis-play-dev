@@ -371,8 +371,9 @@ export class CuboBoard {
     for (const kd of kids){
       const n = this.r.buddies[kd.seat], top = 1.3 + (kd.air || 0);
       for (let b = 0; b < n; b++){
-        const a = (b - (n - 1) / 2) * 0.5, row = Math.floor(b / 5), up = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1 ? ease(this.pt / BUDDY_SECS) : 1;
-        out.push({ X: kd.X + Math.sin(a) * (0.5 + row * 0.2), Z: kd.Z - 0.05, h: top + (0.6 + 0.5 * Math.cos(a) + row * 0.35) * up + 0.04 * Math.sin(t * 2 + b), size: 0.5, spin: t * 0.6 + b, from: [kd.X, top, kd.Z] });
+        /* the bunch floats off to one side of the Cubo, clear of the die over its head (the owner's thread, 2026-12-26), in rows of 4 far enough apart to count */
+        const col = b % 4, row = Math.floor(b / 4), up = this.phase === 'buddy' && kd.seat === this.mover && b === n - 1 ? ease(this.pt / BUDDY_SECS) : 1;
+        out.push({ X: kd.X - 0.85 - col * 0.42 - row % 2 * 0.21, Z: kd.Z - 0.05, h: top + (0.5 + row * 0.42 + (col % 2 ? 0.1 : 0)) * up + 0.04 * Math.sin(t * 2 + b), size: 0.42, spin: t * 0.6 + b, from: [kd.X - 0.35, top - 0.5, kd.Z] });
       }
     }
     return this.prizes = out;
