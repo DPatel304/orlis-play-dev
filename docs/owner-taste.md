@@ -134,3 +134,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - "I want a game to last 30mins": ten game times (nine with four children), and a bigger winding board of about 28 spaces with forks, two rainbow cubes out at once and a few surprise spaces (layout picked from three).
 - Picked "2 Round the pond" of three numbered layouts: a loop round a big pond with one fork, two crystals out at once, four surprise spaces.
 - "Let's spread the spaces out about 50% more so the board feels bigger" (again pointing at the party-board screenshot): wide sandy gaps between spaces, the same 30 spaces.
+- "How about an opaque rainbow cube instead?", then "Even more opaque and also have it stand out some other way too ... opaque with more solid colors and less blurring": the rainbow cube solid, each face one bright colour, a thick white trim on its edges, no glass and no glow.
