@@ -1,21 +1,18 @@
-/* The rainbow crystal cube in 2D (its 3D twin: kit3d/crystal.js; in the 2D kit): a cube on a corner seen from a little above, three solid faces in the rainbow (the
-   sides a little darker) and a soft glow. crystalCube(c, x, y, s, t): centred on (x, y), s across (pixels); t turns the rainbow slowly so it shimmers. */
+/* The rainbow crystal cube in 2D (its 3D twin: kit3d/crystal.js; in the 2D kit): a solid cube on a corner seen from a little above, each of its three faces one
+   bright rainbow colour (the sides a little darker), with a thick white trim. crystalCube(c, x, y, s, t): centred on (x, y), s across (pixels); t steps the colours
+   round slowly as it turns. */
 import { color, alpha } from '../games/assets/palette.js';
 
 const RAINBOW = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.lagoon', 'touch.grape'];
 export function crystalCube(c, x, y, s, t = 0){
-  const r = s / 2, k = Math.floor(t * 2) % 6;
-  c.save();
-  const g = c.createRadialGradient(x, y, 0, x, y, r * 1.5); g.addColorStop(0, alpha('sky.sun', 0.75)); g.addColorStop(1, alpha('sky.sun', 0));
-  c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.5, 0, 7); c.fill();
-  /* the three faces: top, left, right, round the middle point; each a rainbow strip in a different order */
-  const P = (a) => [x + Math.cos(a) * r, y + Math.sin(a) * r], top = [P(-Math.PI / 2), P(-Math.PI / 6), [x, y], P(-5 * Math.PI / 6)], left = [P(-5 * Math.PI / 6), [x, y], P(Math.PI / 2), P(5 * Math.PI / 6)], right = [[x, y], P(-Math.PI / 6), P(Math.PI / 6), P(Math.PI / 2)];
+  const r = s / 2, k = Math.floor(t * 2) % 6, P = (a) => [x + Math.cos(a) * r, y + Math.sin(a) * r], A = [-3, -1, 1, 3, 5, 7].map(n => n * Math.PI / 6);
+  const top = [P(A[0]), P(A[1]), [x, y], P(A[5])], left = [P(A[5]), [x, y], P(A[3]), P(A[4])], right = [[x, y], P(A[1]), P(A[2]), P(A[3])];
+  c.save(); c.lineJoin = 'round';
   for (const [i, f] of [top, left, right].entries()){
-    const gr = c.createLinearGradient(f[0][0], f[0][1], f[2][0], f[2][1]);
-    for (let q = 0; q < 3; q++) gr.addColorStop(q / 2, color(RAINBOW[(k + i * 2 + q) % 6]));
-    c.fillStyle = gr; c.beginPath(); f.forEach(([a, b]) => c.lineTo(a, b)); c.closePath(); c.fill();
-    if (i){ c.fillStyle = alpha('shade.shadow', i * 0.1); c.fill(); }   /* (the shade on the sides) */
+    c.beginPath(); f.forEach(([a, b]) => c.lineTo(a, b)); c.closePath();
+    c.fillStyle = color(RAINBOW[(k + i * 2) % 6]); c.fill(); if (i){ c.fillStyle = alpha('shade.shadow', i * 0.1); c.fill(); }   /* (the shade on the sides) */
   }
-  c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = r * 0.06; c.lineJoin = 'round'; c.beginPath(); for (const a of [-Math.PI / 2, -Math.PI / 6, Math.PI / 6, Math.PI / 2, 5 * Math.PI / 6, -5 * Math.PI / 6]) c.lineTo(...P(a)); c.closePath(); c.stroke();
+  c.strokeStyle = color('earth.snow'); c.lineWidth = r * 0.13; c.beginPath(); A.forEach(a => c.lineTo(...P(a))); c.closePath();
+  for (const a of [A[1], A[3], A[5]]){ c.moveTo(x, y); c.lineTo(...P(a)); } c.stroke();   /* (the trim: the outline and the three inner edges) */
   c.restore();
 }
