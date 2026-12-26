@@ -89,7 +89,7 @@ export class CuboBoard {
     this.games = (this.opts.games || []).filter(g => g && g.id); this.miniGames = !!miniGames; this.keyQ = [];
     this.t = 0; this.pt = 0; this.idle = 0; this.over = false; this.next = null; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.clicks = pose.mouse.clicks || 0; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
-    this.board = KEPT.rules ? KEPT.rules.board : makeBoard();
+    this.board = KEPT.rules ? KEPT.rules.board : makeBoard(this.opts.board);   /* (opts.board: 'square' for the square, while it is kept) */
     { const on = this.board.spaces.filter(q => !q.ground); this.mid = [0, 1].map(k => on.reduce((a, q) => a + (k ? q.Z : q.X), 0) / on.length); this.shown = {}; }   /* (the board's middle: which way is outside) */
     /* a new play opens in 3D, like Snowman Rescue (0216, 2026-12-22; for the flat look first, make this '25d'). V switches, and a switch is kept when coming back from a game time */
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
@@ -130,7 +130,7 @@ export class CuboBoard {
   _camFor(what){
     const sp = this.r.spaces, far = this.view?.far || this.board.far;
     /* (the square: the whole board on the screen, the camera still, so everyone sees where they are; on a child's go, in close on their Cubo) */
-    const gold = what === 'gold' && [sp[this.r.golden].X, sp[this.r.golden].Z];   /* (a new crystal as it appears) */
+    const ng = sp[this.r.gold[this.newG || 0]], gold = what === 'gold' && [ng.X, ng.Z];   /* (a new crystal as it appears) */
     if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; return this.view.look(X + (far.x - X) * 0.35, Z - (party ? 1.1 : 0.7), far.s * NEAR * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
     if (what === 'far') return { x: 0, z: -1.4, s: ZOOM_FAR };
     const at = gold || what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
@@ -198,7 +198,7 @@ export class CuboBoard {
       case 'fork': this._fork(dt); break;
       case 'buddy': this._party(dt, W, H);
         if (this.pt >= BUDDY_SECS){ if (this.free){ this.goldenAt = this.t; this._phase('hop'); this._afterHop(); } else { this.goldenAt = this.t + POP_AT; this._phase('reveal'); sfx.whoosh?.(); } } break;
-      case 'reveal': if (this.pt >= POP_AT && this.pt - dt < POP_AT){ sfx.chime?.(); const g = this.r.spaces[this.r.golden], [x, y] = this.view.P(g.X, g.Z, 0.9); this.fx?.sparkle(x, y, 'touch.sunflower', 24); }
+      case 'reveal': if (this.pt >= POP_AT && this.pt - dt < POP_AT){ sfx.chime?.(); const g = this.r.spaces[this.r.gold[this.newG]], [x, y] = this.view.P(g.X, g.Z, 0.9); this.fx?.sparkle(x, y, 'touch.sunflower', 24); }
         if (this.pt >= REVEAL_SECS){ if (this.left > 0) this._phase('resume'); else { this.mover = -1; this._phase('pass'); } } break;
       case 'resume': if (this.pt >= RESUME_SECS){ this._phase('pause'); this._afterHop(); } break;
       case 'land': if (this.pt >= LAND_SECS){ this.mover = -1; this._phase('pass'); } break;
@@ -270,6 +270,7 @@ export class CuboBoard {
   /* on a space: the crystal cube there floats up into this Cubo's bunch (a little party), then on */
   _arrive(){
     if (!this.hopped?.buddy) return this._afterHop();
+    this.newG = this.hopped.g;   /* (which crystal was taken: its new one is shown appearing) */
     this._phase('buddy'); sfx.tada?.(); this._kick(3);
     const [x, y] = this._screenOf(this.mover); if (this.fx) this.fx.confetti(x, y, 30, 1);
   }
@@ -366,7 +367,7 @@ export class CuboBoard {
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     const at = this.mover >= 0 && ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'buddy', 'reveal', 'resume'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
     this.dice = this._dice(t);
-    this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, prizes: this._prizes(kids, t), pulse: this.phase === 'space' ? { i: this.r.at[this.mover], u: this.pt / SPACE_SECS } : null, glow: this.phase === 'buddy' || this.t < this.goldenAt ? null : this.r.golden });
+    this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, prizes: this._prizes(kids, t), pulse: this.phase === 'space' ? { i: this.r.at[this.mover], u: this.pt / SPACE_SECS } : null, glows: this._waiting().map(([i]) => i) });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -393,8 +394,11 @@ export class CuboBoard {
       if (d.burst != null){ c.save(); c.globalAlpha = 1 - d.burst; c.strokeStyle = col; c.lineWidth = 12 * u; c.beginPath(); c.arc(x, y, (70 + d.burst * 130) * u, 0, 7); c.stroke(); c.restore(); }
       if (!this.view.dice3D) die(c, x, y, d.size * 1.5 * u, d.n, d.rot); }
     if (this.phase === 'fork'){
-      const [x, y] = this._screenOf(this.mover), ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
-      for (const [k, wy] of ways.entries()) arrow(c, x + wy.side * 210 * u, y + 150 * u, wy.side, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0);
+      const ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
+      /* each arrow points along its way (the one more to the left is the left lean), from the Cubo's feet */
+      const here = this.r.spaces[this.r.at[this.mover]], [x0, y0] = this.view.P(here.X, here.Z, 0);
+      for (const [k, wy] of ways.entries()){ const q = this.r.spaces[here.next[wy.w]], [qx, qy] = this.view.P(q.X, q.Z, 0), a = Math.atan2(qy - y0, qx - x0);
+        arrow(c, x0 + Math.cos(a) * 200 * u, y0 + Math.sin(a) * 150 * u, 1, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0, a); }
     }
     if (this.phase === 'intro') this._drawTurn(c, W, H);
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
@@ -402,9 +406,11 @@ export class CuboBoard {
   /* the crystal cubes (kit: crystalCube3D / crystalCube; the owner, 2026-12-26, in place of the Silver Cubos): the one waiting over its space (it pops up when it
      appears), and each child's: circling whose go it is, or in a row behind the others; the one just won grows into the ring.
      [{ X, Z, h: its middle's height, size: 1 for the waiting one, spin }] */
+  /* the crystals waiting, [space, which]: a new one only once it has popped up (not while the one taken is being celebrated) */
+  _waiting(){ return this.r.gold.map((i, k) => [i, k]).filter(([, k]) => k !== this.newG || (this.phase !== 'buddy' && this.t >= this.goldenAt)); }
   _prizes(kids, t){
     const out = [], sp = this.r.spaces; this._held = null;
-    if (this.phase !== 'buddy'){ const g = sp[this.r.golden]; out.push({ X: g.X, Z: g.Z, h: 0.9 + 0.08 * Math.sin(t * 2.4), size: Math.max(0.01, ease((this.t - this.goldenAt) / 0.5)), spin: t * 0.8 }); }
+    for (const [i, k] of this._waiting()){ const g = sp[i]; out.push({ X: g.X, Z: g.Z, h: 0.9 + 0.08 * Math.sin(t * 2.4 + k), size: k === this.newG ? Math.max(0.01, ease((this.t - this.goldenAt) / 0.5)) : 1, spin: t * 0.8 + k }); }
     /* the active player's crystals circle them slowly on the ground, outside the turn ring, and go where they go (the owner, 2026-12-26: "Rainbow cubes should
        circle around the active player on the ground"); everyone else's sit still and small in a row behind them, so every count shows */
     for (const kd of kids){
@@ -480,8 +486,8 @@ function die(c, x, y, s, n, rot = -0.12){
   c.fillStyle = col; for (const [a, b] of PIPS[n] || []){ c.beginPath(); c.arc(a * s * 0.2, b * s * 0.2, s * 0.09, 0, 7); c.fill(); }
   c.restore();
 }
-function arrow(c, x, y, dir, col, fill, u, glow){
-  c.save(); c.translate(x, y); c.scale(dir * u, u);
+function arrow(c, x, y, dir, col, fill, u, glow, turn = 0){
+  c.save(); c.translate(x, y); c.rotate(turn); c.scale(dir * u, u);
   if (glow){ c.shadowColor = color('touch.sunflower'); c.shadowBlur = 30 * glow; }
   const shape = () => { c.beginPath(); c.moveTo(-50, -30); c.lineTo(10, -30); c.lineTo(10, -65); c.lineTo(75, 0); c.lineTo(10, 65); c.lineTo(10, 30); c.lineTo(-50, 30); c.closePath(); };
   shape(); c.fillStyle = color('earth.snow'); c.fill();
