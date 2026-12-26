@@ -215,12 +215,12 @@ test('the roll is a moment: the die spins, slowing, and lands on the number roll
   assert.ok(g.cam.s > far.s * 1.5, 'and stays on them as they land (the owner, 2026-12-26: turns felt rushed)');
 });
 
-test('spaces that do something, once a go: a spring and a gust carry the Cubo on, a gift is another roll; nothing is taken (the owner, 2026-12-26)', async () => {
+test('spaces that do something (off for now, ready to come back), once a go: a spring and a gust carry the Cubo on, a gift is another roll; nothing is taken (the owner, 2026-12-26)', async () => {
   const { SPECIAL, SPRING_HOPS, WIND_HOPS } = await import('../src/games/cubo-board/board.js');
   for (const [kind, on] of [['spring', SPRING_HOPS], ['wind', WIND_HOPS], ['gift', 0]]){
     players(2); kept.rules = null; kept.resume = false;
     const g = game.create(2, {}); assert.ok(until(g, () => g.phase === 'roll'));
-    const s = g.mover, to = SPECIAL[kind][0], had = { ...g.r.buddies }; g.r.at[s] = (to - 1 + 16) % 16; g.r.roll = () => 1; g.r.golden = 0;
+    const s = g.mover, to = SPECIAL[kind][0], had = { ...g.r.buddies }; g.r.spaces[to].kind = kind;   /* (the spaces are off for now: SPECIAL_ON) */ g.r.at[s] = (to - 1 + 16) % 16; g.r.roll = () => 1; g.r.golden = 0;
     g.keyQ.push(' '); assert.ok(until(g, () => g.phase === 'space', 10), kind); assert.equal(g.r.at[s], to);
     assert.ok(until(g, () => g.phase === (kind === 'gift' ? 'roll' : 'land'), 10), kind);
     if (kind === 'gift'){ assert.equal(g.mover, s, 'the same child rolls again'); assert.equal(g.rolled[s], undefined); }

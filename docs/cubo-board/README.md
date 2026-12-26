@@ -30,8 +30,8 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **A turn:** everyone jumps (each child rolls their own die, 1 to 6; the dice roll by themselves after 7 s). Then each Cubo hops in seat order. At a fork (three on the board),
   that child leans left or right and holds it; after 6 s the fork takes the main way.
 - **The prize: rainbow crystal cubes (the owner, 2026-12-26; no eggs at all since 2026-12-25):** one crystal cube waits, floating and twinkling, over a glowing space.
-  It is free: the first Cubo to reach or pass it takes it, with a little party (a hop, confetti), and it floats up into a bunch beside that Cubo on strings (rows of four, clear of the die over its head, far enough apart to count), like
-  balloons; a new one appears elsewhere, at least 3 hops ahead of everyone if there is room. It is a treasure from Cubo's homeland, made for any game (the owner: "something
+  It is free: the first Cubo to reach or pass it takes it, with a little party (a hop, confetti), and it joins their crystals: on their go these circle them slowly on the ground, just outside the turn ring, and move with them (the owner:
+  "Rainbow cubes should circle around the active player on the ground"); between goes they sit still and small in a row behind their Cubo; a new one appears elsewhere, at least 3 hops ahead of everyone if there is room. It is a treasure from Cubo's homeland, made for any game (the owner: "something
   I can use in other games too"): the kit's `crystalCube3D()` (kit3d/crystal.js) and `crystalCube(c, x, y, size, t)` (ui/crystal.js, in the 2D kit). Rainbow, so it is no
   one child's colour. Before it: Golden Cubos ("gold looks similar to yellow"), then Silver Cubos; the owner picked the crystal cube over a rainbow diamond and a rainbow
   balloon. The corners count crystals.
@@ -46,13 +46,13 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **A turn takes its time (the owner, 2026-12-26: "Why do the turns feel so rushed compared to Mario party"):** the camera finds whose go it is and their Cubo hops and
   cheers (1.3 s) before the die appears; the number holds 1.4 s; each hop takes 0.5 s with the hops left over the Cubo; the camera stays on the landing while the Cubo
   cheers (1.6 s). No words: the camera, the ring and the wave say whose go it is (0210). About 10 to 12 s a go.
-- **Spaces that do something** (board.js `SPECIAL`, two of each on the square, never where a crystal waits): ending a move on one, its sign bounces (1.1 s), then
+- **Spaces that do something: off for now** (the owner, 2026-12-26: "Cleanup all board game pieces. I want them all to be empty please"; `SPECIAL_ON` in board.js brings them back) (board.js `SPECIAL`, two of each on the square, never where a crystal waits): ending a move on one, its sign bounces (1.1 s), then
   a **spring** (teal, a coil) bounces the Cubo 3 spaces on in big leaps, a **gust of wind** (pale sky, clouds) floats it 2 on with speed lines, and a **gift** (orange,
   a parcel) gives another roll. Once a go: a spring onto a spring doesn't bounce again. Passing a crystal on the way still takes it. Nothing ever takes anything away.
 - **The richer square board (the owner, 2026-12-26: "Can we get closer to this look", a lush party board; "Finish squar board first"):** the kit's `dressMeadow`
   (kit3d/meadow-dress.js) lays a wide sandy path with uneven edges, soft round grass clumps (no spikes), flower beds and round bushes right up to it, inside the
   square too, and three wooden arrow signs; it follows the board's lines, so a later winding board reuses it. The spaces are glossy (`spaces3D(..., glossy)`), and
-  every plain space has a white flower on it. All instanced, and only bushes and signs cast shadows, to stay smooth on a TV. 3D only (the 2.5D look is unchanged).
+  every space is an empty disc (the white flowers went with the clean-up). All instanced, and only bushes and signs cast shadows, to stay smooth on a TV. 3D only (the 2.5D look is unchanged).
 - **Nothing lost:** nobody is sent back and nothing is taken. One child alone plays every turn and collects as many crystals as they can.
 - **Moves:** jump (JumpWatch) and lean (LeanWatch) only; a whole-body game (noHands). With the mouse: a click rolls, the pointer's side leans.
 

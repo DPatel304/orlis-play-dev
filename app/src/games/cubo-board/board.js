@@ -91,12 +91,14 @@ export const SQUARE_EDGE = 5, SQUARE_GAP = 1.9;
 /* SPACES THAT DO SOMETHING (the owner, 2026-12-26, so a turn has a story; nothing ever takes anything away): ending a move on one,
    a spring bounces you on SPRING_HOPS spaces in one big leap, a gust of wind floats you on WIND_HOPS, and a gift gives you another roll */
 export const SPECIAL = { spring: [2, 9], wind: [6, 14], gift: [11, 15] }, SPRING_HOPS = 3, WIND_HOPS = 2;
+/* off for now (the owner, 2026-12-26: "Cleanup all board game pieces. I want them all to be empty please"): every space is a plain empty disc; true brings them back */
+export const SPECIAL_ON = false;
 /* their colours, object colours and sky (never a player's): the top of the space and its sign (both looks) */
 export const SIGN = { spring: 'thing.teal', wind: 'sky.bright', gift: 'thing.orange' };
 function squareBoard(){
   const half = (SQUARE_EDGE - 1) * SQUARE_GAP / 2, pts = ringSpots(SQUARE_EDGE, SQUARE_EDGE).map(([x, y]) => [(x * 2 - 1) * half, (y * 2 - 1) * half]);
   const L = pts.length, spaces = pts.map(([X, Z], i) => ({ i, X, Z, px: (X + 16) * 100, py: (Z + 9) * 100, wet: false, path: 'square', next: [(i + 1) % L], prev: [(i - 1 + L) % L] }));
-  for (const [kind, list] of Object.entries(SPECIAL)) for (const i of list) spaces[i].kind = kind;
+  if (SPECIAL_ON) for (const [kind, list] of Object.entries(SPECIAL)) for (const i of list) spaces[i].kind = kind;
   const S = [-half - 2.4, -half - 0.05];   /* (well to the left of the corner, so the dice over the waiting Cubos are clear of the faces at the top) */
   spaces.push({ i: L, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, ground: true, next: [0], prev: [] });
   const line = []; for (let i = 0; i <= L; i++){ const a = pts[i % L], b = pts[(i + 1) % L]; for (let t = 0; t < 1; t += 0.1) line.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
