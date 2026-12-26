@@ -22,6 +22,14 @@ the intro) "Blue's turn!" pops up at the top in that child's colour beside their
 per player colour; 0082 allows recordings, never the computer's voice). The die comes only after (INTRO_SECS 3.0). These are the only words in play, by the owner's
 ask (0210 lets a game add words). While the die is about, a winking or closed-eyed Cubo has its eyes open, watching it.
 
+## A mini game's prize, and a crystal's moment (the owner, 2026-12-26)
+- The winner of a mini game (every winner on a tie, everyone in a team game) goes first next turn and rolls **two dice** on that go, once (`Rules.two`). One jump
+  throws both; the hops count down on them, the right die first, then the left; with two, hops are a quarter quicker (PAIR_HOP), so 12 hops take about 4.5 s.
+- Reaching the crystal stops the Cubo for a party (BUDDY_SECS 2.2: confetti, a cheer, the crystal joins their ring); the camera goes to the new one as it pops up
+  (REVEAL), comes back (RESUME), and the hops left go on, still shown on the dice (never a new spin). With none left, the next turn. The new crystal always lands
+  further than the hops that Cubo has left (`_place(last, s, reach)`), so one move never takes two.
+- Mini games are still off (`miniGames: false`); this waits for them.
+
 ## Playtest mode (for now)
 The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I press space to jump with the dice. Don't go into a mini game for now."
 - **Arrow keys** step your Cubo (the first seat) to the next space that way, forwards or back along the paths. At a fork while hopping, an arrow picks the way.

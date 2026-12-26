@@ -17,12 +17,15 @@ import { View25D } from './view25d.js';
 export const AUTO_AT = 4, HELP_AT = 4, HOLD = 1.0;                 /* seconds: the dice roll by themselves; a fork picks the way itself; holding a lean to choose */
 /* a turn takes its time (the owner, 2026-12-26: turns felt "so rushed"; it was HOP 0.36, LAND 0.7, SHOW 0.9 and no intro): the camera finds whose go it is and their Cubo
    waves (INTRO), the number holds (SHOW), slower hops, the landing is watched (LAND), and a space that does something has its moment (SPACE) */
-export const INTRO_SECS = 3.0, SPACE_SECS = 1.1, HOP_SECS = 0.5, LAND_SECS = 1.6, SHOW_SECS = 1.4, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, BUDDY_SECS = 1.3, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
+export const INTRO_SECS = 3.0, SPACE_SECS = 1.1, HOP_SECS = 0.5, LAND_SECS = 1.6, SHOW_SECS = 1.4, WHEEL_SECS = 3.4, PICKED_SECS = 1.6, BUDDY_SECS = 2.2, END_SECS = 4.5, LOOK_SECS = 1.2, BACK_SECS = 2.2;
 /* the opening: the whole board, each Cubo hops in turn, then everyone jumps at once and the highest die goes first (no words in play, 0210: How to play
    has said it all by now; the title and three rule cards went on 2026-12-22) */
 /* the handover (the owner, 2026-12-26: "the transition from one players turn to another was too quick, I thought we were going to announce whose turn it was"):
    the landing is watched, the camera pulls out to the whole board (PASS), travels to the next Cubo and says whose turn it is, on the screen in their colour
    and in Nova's recorded voice (0082: a recording, never the computer's), before their die comes */
+/* a crystal is the big moment (the owner, 2026-12-26: "a big celebratory moment", then the new one shown, then "the movement happens after"): the Cubo stops on it
+   and celebrates (BUDDY), the camera goes to the new one as it appears (REVEAL, popping in at POP_AT), comes back (RESUME), and the hops left go on; none left, the next turn */
+export const REVEAL_SECS = 2.3, POP_AT = 1.0, RESUME_SECS = 1.0;
 export const PASS_SECS = 1.2, SAY_AT = 0.8;   /* (SAY_AT: once the camera is with them) */
 const COLOUR_WORD = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
 export const turnLine = (s) => { const n = COLOUR_WORD[crew.colourNames()[s]]; return n ? `${n}'s turn!` : 'Your turn!'; };
@@ -32,9 +35,9 @@ const CARD_SECS = 6;
 const ZOOM_NEAR = 118, ZOOM_FAR = 58;
 /* the roll is a moment (the owner, 2026-12-26): the die spins, fast then slower, for SPIN_SECS (SPINS faces), and lands on its number with a bounce and a drum;
    on a child's go the camera zooms in on their Cubo (NEAR times the whole board's zoom), a ring in their colour round its feet, and out again once they land */
-export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 2.05;   /* (NEAR 1.8, then 2.3: the owner, 2026-12-26, "zoom in a bit more", then "the zoom is too much") */
+export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 2.05, PAIR_HOP = 0.75, PAIR_DX = 0.62;   /* (NEAR 1.8, then 2.3: the owner, 2026-12-26, "zoom in a bit more", then "the zoom is too much") */
 /* the phases of a child's go: the others stand aside meanwhile */
-const TURN = ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'land', 'buddy'];
+const TURN = ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'land', 'buddy', 'reveal', 'resume'];
 /* a spring's leap and a gust's float: how long each hop takes and how high it goes */
 const HOPS = { spring: [0.42, 1.7], wind: [0.65, 0.3] };
 const spinFace = (n, u) => { const k = Math.floor(SPINS * (1 - (1 - clamp(u / SPIN_SECS, 0, 1)) ** 2)); return ((n - 1 + (SPINS - k) * 5) % 6) + 1; };   /* (each face differs from the last; the last is n) */
@@ -126,9 +129,10 @@ export class CuboBoard {
   _camFor(what){
     const sp = this.r.spaces, far = this.view?.far || this.board.far;
     /* (the square: the whole board on the screen, the camera still, so everyone sees where they are; on a child's go, in close on their Cubo) */
-    if (far){ if (what !== 'mover' || this.mover < 0) return far; const [X, Z] = this._kidXZ(this.mover); return this.view.look(X + (far.x - X) * 0.35, Z - 0.7, far.s * NEAR); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
+    const gold = what === 'gold' && [sp[this.r.golden].X, sp[this.r.golden].Z];   /* (a new crystal as it appears) */
+    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); return this.view.look(X + (far.x - X) * 0.35, Z - 0.7, far.s * NEAR); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
     if (what === 'far') return { x: 0, z: -1.4, s: ZOOM_FAR };
-    const at = what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
+    const at = gold || what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
     return this.view.look(at[0], at[1], clamp(ZOOM_NEAR - spread * 9, ZOOM_FAR, ZOOM_NEAR));
   }
@@ -191,7 +195,11 @@ export class CuboBoard {
       case 'hop': if (this.pt >= this._hopSecs()) this._arrive(); if (this.boost === 'wind') this.fx.lines(dt, W, H, 0.7, 1); break;
       case 'space': if (this.pt >= SPACE_SECS) this._spaceGo(); break;
       case 'fork': this._fork(dt); break;
-      case 'buddy': if (this.pt >= BUDDY_SECS){ this.goldenAt = this.t; this._phase(this.free ? 'hop' : 'pause'); this._afterHop(); } break;
+      case 'buddy': if (this.pt >= 0.8 && this.pt - dt < 0.8){ sfx.hooray?.(); this._kick(4); const [x, y] = this._screenOf(this.mover); this.fx?.confetti(x, y - 80 * H / 1080, 50, 1.3); }
+        if (this.pt >= BUDDY_SECS){ if (this.free){ this.goldenAt = this.t; this._phase('hop'); this._afterHop(); } else { this.goldenAt = this.t + POP_AT; this._phase('reveal'); sfx.whoosh?.(); } } break;
+      case 'reveal': if (this.pt >= POP_AT && this.pt - dt < POP_AT){ sfx.chime?.(); const g = this.r.spaces[this.r.golden], [x, y] = this.view.P(g.X, g.Z, 0.9); this.fx?.sparkle(x, y, 'touch.sunflower', 24); }
+        if (this.pt >= REVEAL_SECS){ if (this.left > 0) this._phase('resume'); else { this.mover = -1; this._phase('pass'); } } break;
+      case 'resume': if (this.pt >= RESUME_SECS){ this._phase('pause'); this._afterHop(); } break;
       case 'land': if (this.pt >= LAND_SECS){ this.mover = -1; this._phase('pass'); } break;
       case 'pass': if (this.pt >= PASS_SECS) this._nextMover(); break;
       case 'wheel': if (this.pt >= WHEEL_SECS){ this._phase('picked'); sfx.tada?.(); this._kick(3); } break;
@@ -200,7 +208,7 @@ export class CuboBoard {
         if (this.pt >= END_SECS){ KEPT.rules = null; this.over = true; } break;
     }
     /* the camera glides */
-    const want = this.phase === 'look' ? this._camFor('far') : this.phase === 'meet' || this.phase === 'first' || this.phase === 'back' || this.phase === 'end' ? this._camFor('all')
+    const want = this.phase === 'reveal' ? this._camFor('gold') : this.phase === 'look' ? this._camFor('far') : this.phase === 'meet' || this.phase === 'first' || this.phase === 'back' || this.phase === 'end' ? this._camFor('all')
       : this.phase === 'wheel' || this.phase === 'picked' ? this._camFor('far') : this._camFor('mover');
     const k = Math.min(1, dt * (this.phase === 'meet' ? 1.6 : 2.2)); for (const key of ['x', 'z', 's']) this.cam[key] += (want[key] - this.cam[key]) * k;
     this.view.cam = this.cam;
@@ -217,13 +225,13 @@ export class CuboBoard {
     if (this.firstDone == null && this.seats.every(s => this.rolled[s] != null)){ this.firstDone = this.t; this.r.order = this.seats.slice().sort((a, b) => this.rolled[b] - this.rolled[a] || a - b); sfx.tada?.(); }
     if (this.firstDone != null && this.t - this.firstDone >= FIRST_SHOW + 0.6) this._startTurn();
   }
-  _beginRoll(){ this.mover = this.order[this.turnAt]; this.left = 0; this.boost = null; this._phase('intro'); sfx.pop?.(); }
+  _beginRoll(){ this.mover = this.order[this.turnAt]; this.left = 0; this.pair = null; this.boost = null; this._phase('intro'); sfx.pop?.(); }
   /* the move card, the first time a move is asked for only (not on every roll) */
   _teach(move){ if (this.taught?.has(move)) return; (this.taught ||= new Set()).add(move); this.cardUntil = this.t + CARD_SECS; }
   _roll(jumps){
     const s = this.mover;
     if (this.rolled[s] == null){
-      if (jumps.includes(s) || (this.pt >= AUTO_AT && !(this.keysUsed && s === this.keySeat))){ this.rolled[s] = this.r.roll(); this.rolledAt = this.t; this.landed = false; sfx.whoosh?.(); this._kick(1); }
+      if (jumps.includes(s) || (this.pt >= AUTO_AT && !(this.keysUsed && s === this.keySeat))){ this._throw(s); this.rolledAt = this.t; this.landed = false; sfx.whoosh?.(); this._kick(1); }
       return;
     }
     const u = this.t - this.rolledAt, f = spinFace(this.rolled[s], u);
@@ -253,8 +261,11 @@ export class CuboBoard {
     if (this.boost === 'gift'){ delete this.rolled[this.mover]; this._phase('roll'); sfx.tada?.(); const [x, y] = this._screenOf(this.mover); this.fx?.confetti(x, y, 30, 1); return; }
     this.left = this.boost === 'spring' ? SPRING_HOPS : WIND_HOPS; (this.boost === 'spring' ? sfx.boing : sfx.whoosh)?.(1); this._go();
   }
-  _hopSecs(){ return (HOPS[this.boost] || [HOP_SECS])[0]; }
-  _hop(w){ this.hopFrom = this.r.at[this.mover]; this.hopped = this.r.hop(this.mover, w); this.left--; this._phase('hop'); sfx.tick?.(); }
+  _hopSecs(){ return (HOPS[this.boost] || [HOP_SECS * (this.pair ? PAIR_HOP : 1)])[0]; }
+  /* a mini game's winner rolls two dice on their next go, once, and their hops are quicker (up to 12 of them) */
+  _throw(s){ const two = this.r.two.includes(s); this.pair = two ? [this.r.roll(), this.r.roll()] : null; this.r.two = this.r.two.filter(x => x !== s);
+    this.rolled[s] = two ? this.pair[0] + this.pair[1] : this.r.roll(); }
+  _hop(w){ this.hopFrom = this.r.at[this.mover]; this.hopped = this.r.hop(this.mover, w, this.left - 1); this.left--; this._phase('hop'); sfx.tick?.(); }
   /* on a space: the crystal cube there floats up into this Cubo's bunch (a little party), then on */
   _arrive(){
     if (!this.hopped?.buddy) return this._afterHop();
@@ -345,9 +356,9 @@ export class CuboBoard {
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
       return { seat: s, X, Z, air: hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer ? 'cheer' : 'stand', look: this._lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
-    const at = this.mover >= 0 && ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'buddy'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
+    const at = this.mover >= 0 && ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'buddy', 'reveal', 'resume'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
     this.dice = this._dice(t);
-    this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, prizes: this._prizes(kids, t), pulse: this.phase === 'space' ? { i: this.r.at[this.mover], u: this.pt / SPACE_SECS } : null, glow: this.phase === 'buddy' ? null : this.r.golden });
+    this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, prizes: this._prizes(kids, t), pulse: this.phase === 'space' ? { i: this.r.at[this.mover], u: this.pt / SPACE_SECS } : null, glow: this.phase === 'buddy' || this.t < this.goldenAt ? null : this.r.golden });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
@@ -360,7 +371,7 @@ export class CuboBoard {
   _drawTurn(c, W, H){
     const u = H / 1080, k = Math.min(ease((this.pt - SAY_AT) / 0.35), ease((INTRO_SECS - this.pt) / 0.3)), size = 150 * u * (0.6 + 0.4 * k), text = turnLine(this.mover);
     c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 200 * u;
-    portrait(c, x - w / 2 - 130 * u, y, 180 * u * k, crew.lookOf(this.mover), this.t); this._words(c, text, x, y, size, PLAYER_COLORS[this.mover]); c.restore();
+    portrait(c, x - w / 2 - 130 * u, y, 180 * u * k, this._lookOf(this.mover), this.t); this._words(c, text, x, y, size, PLAYER_COLORS[this.mover]); c.restore();
   }
   _words(c, text, x, y, size, fill = color('earth.snow')){
     c.save(); c.font = `700 ${Math.round(size)}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -410,18 +421,23 @@ export class CuboBoard {
   /* the dice to show, one for each child who has one: over their head (lift and size in pixels at 1080), which face, its tilt in 2D and how much it tumbles in 3D.
      Who goes first: everyone's die, and once all have landed the highest grows and hops. A turn: the die waiting for the jump, spinning, landing; then the hops still to go */
   _dice(t){
-    const out = [], add = (s, d) => { const [X, Z] = this._kidXZ(s); out.push({ s, X, Z, h: elev(X, Z) + 1.6 + this._air(s), lift: 60, size: 84, rot: -0.1, tumble: 0, ...d }); }, idle = (s) => 1 + Math.floor(t * 12 + s * 3) % 6;
+    const out = [], add = (s, d, dx = 0) => { const [X, Z] = this._kidXZ(s); out.push({ s, X: X + dx, Z, h: elev(X, Z) + 1.6 + this._air(s), lift: 60, size: 84, rot: -0.1, tumble: 0, ...d }); }, idle = (s) => 1 + Math.floor(t * 12 + s * 3) % 6;
     if (this.phase === 'first') for (const s of this.seats){ const n = this.rolled[s], k = this.firstDone != null && this.r.order[0] === s ? ease((this.t - this.firstDone) / 0.4) : 0;
       add(s, { lift: 56 + 14 * k + 10 * k * Math.abs(Math.sin(t * 6)), size: n != null ? 84 + 36 * k : 72, n: n ?? idle(s), rot: n == null ? Math.sin(t * 9 + s) * 0.3 : -0.1, tumble: n == null ? 1 : 0 }); }
     const s = this.mover; if (s < 0) return out;
     if (this.phase === 'roll'){ const n = this.rolled[s];
-      if (n == null) add(s, { n: idle(s), rot: Math.sin(t * 9 + s) * 0.3, tumble: 1 });
+      const two = this.r.two.includes(s) || this.pair, dxs = two ? [-PAIR_DX, PAIR_DX] : [0];
+      if (n == null) dxs.forEach((dx, k) => add(s, { n: idle(s + k * 2), rot: Math.sin(t * 9 + s + k) * 0.3, tumble: 1 }, dx));
       else { const a = t - this.rolledAt, p = clamp(a / SPIN_SECS, 0, 1), v = a - SPIN_SECS;
         /* thrown up high, spinning hard, then slammed down with a squash */
-        add(s, { lift: 70 + (p < 1 ? Math.sin(Math.PI * Math.sqrt(p)) * 95 : 0), pop: v >= 0 ? v : null, size: 104 * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), n: spinFace(n, a),
-          rot: p < 1 ? Math.sin(a * 21) * 0.6 * (1 - p) : -0.1, tumble: 1 - p, burst: v >= 0 && v < 0.5 ? v / 0.5 : null }); }
+        dxs.forEach((dx, k) => add(s, { lift: 70 + (p < 1 ? Math.sin(Math.PI * Math.sqrt(p)) * (this.pair ? 60 : 95) : 0), pop: v >= 0 ? v : null, size: 104 * (v < 0 ? 1 : 1 + 0.4 * Math.exp(-v * 6) * Math.cos(v * 16)), n: spinFace(this.pair ? this.pair[k] : n, a + k * 0.3),
+          rot: p < 1 ? Math.sin(a * 21 + k) * 0.6 * (1 - p) : -0.1, tumble: 1 - p, burst: v >= 0 && v < 0.5 ? v / 0.5 : null }, dx)); }
     }
-    if (['hop', 'fork', 'pause'].includes(this.phase) && this.left > 0 && !HOPS[this.boost]) add(s, { size: 76, n: this.left });
+    /* the hops still to go, on the dice, and through a crystal's pickup too (it's not a new roll: the owner, 2026-12-26, "Why does pink do two dice in a row?");
+       with two, the right one counts down first, then the left */
+    if (['hop', 'fork', 'pause', 'buddy', 'reveal', 'resume'].includes(this.phase) && this.left > 0 && !HOPS[this.boost]){
+      const p = this.pair, left = p ? [Math.min(this.left, p[0]), this.left - p[0]] : [this.left];
+      left.forEach((n, k) => n > 0 && add(s, { size: 76, n }, p ? (k ? PAIR_DX : -PAIR_DX) * 0.8 : 0)); }
     return out;
   }
   _drawWheel(c, W, H, t){

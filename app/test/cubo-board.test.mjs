@@ -159,7 +159,7 @@ test('turns go one child at a time: roll, hop, land, then the next child', () =>
   assert.ok(g.r.at[a] !== g.r.board.start, 'the first child moved');
 });
 
-test('a Cubo that gets to the crystal cube takes it: a little party, it floats up into their bunch, and a new one waits elsewhere (the owner, 2026-12-25 and 2026-12-26)', () => {
+test('a Cubo that gets to the crystal cube takes it: a party, it floats up into their bunch, the camera shows a new one appear out of reach, then the hops left go on (the owner, 2026-12-25 and 2026-12-26)', () => {
   players(2); kept.rules = null; kept.resume = false;
   const g = game.create(2, {});
   assert.ok(until(g, () => g.phase === 'roll'));
@@ -170,7 +170,12 @@ test('a Cubo that gets to the crystal cube takes it: a little party, it floats u
   assert.equal(g.r.buddies[a], 1); assert.notEqual(g.r.golden, next);
   const c = new Proxy(() => c, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : c, set: () => true });
   g.draw(c, W, H); assert.equal(g.prizes.length, 1, 'while it joins, only the bunch shows (the new one appears after)');
-  assert.ok(until(g, () => g.phase !== 'buddy', 5), 'then the hops go on');
+  const left = g.left, ahead = (i) => { let n = 0; for (let k = g.r.at[a]; k !== i; k = g.r.spaces[k].next[0]) n++; return n; };
+  assert.ok(ahead(g.r.golden) > left, 'the new one is out of reach of the hops left');
+  assert.ok(until(g, () => g.phase !== 'buddy', 5)); assert.equal(g.phase, 'reveal', 'the camera goes to the new one as it appears');
+  if (left > 0){ assert.ok(until(g, () => g.phase === 'resume', 5)); g.draw(c, W, H); assert.deepEqual(g._dice(g.t).map(d => d.n), [left], 'the hops left still show: not a new roll');
+    assert.ok(until(g, () => g.phase === 'hop', 5), 'then the hops go on'); }
+  else assert.ok(until(g, () => g.phase === 'pass', 5), 'none left: the next turn');
   g.draw(c, W, H); assert.equal(g.prizes.length, 2, 'the bunch and the new one waiting');
 });
 
@@ -251,4 +256,19 @@ test('the handover: the landing, the whole board, then "Pink\'s turn!" (recorded
   const winker = g.seats.find(s => g._lookOf(s).face.eyes === 'wink' && s !== g.mover);
   if (winker != null){ const was = g.mover; g.mover = winker; assert.equal(g._lookOf(winker).face.eyes, 'dot', 'eyes open on their go'); g.mover = was; }
   assert.ok(until(g, () => g.phase === 'roll', INTRO_SECS + 0.5));
+});
+
+test('a mini game\'s winner goes first and rolls two dice on their next go, once; the hops count down on the two dice (the owner, 2026-12-26)', () => {
+  const r = new Rules([0, 1, 2]); r.gameDone({ 0: 1, 1: 5, 2: 2 }, 1);
+  assert.deepEqual(r.order.slice(0, 1), [1]); assert.deepEqual(r.two, [1]);
+  players(2); kept.rules = null; kept.resume = false;
+  const g = game.create(2, {});
+  assert.ok(until(g, () => g.phase === 'roll'));
+  const s = g.mover; g.r.two = [s]; g.r.roll = () => 5;
+  g.step(DT, W, H); assert.equal(g._dice(g.t).length, 2, 'two dice wait for the jump');
+  g.keyQ.push(' '); g.step(DT, W, H);
+  assert.equal(g.rolled[s], 10); assert.deepEqual(g.r.two, [], 'only once');
+  assert.ok(until(g, () => g.phase === 'hop' && g.left === 9, 10));
+  assert.deepEqual(g._dice(g.t).map(d => d.n), [5, 4], 'the right die counts down first');
+  assert.ok(until(g, () => g.phase === 'land', 20), 'all ten hops, then the landing');
 });

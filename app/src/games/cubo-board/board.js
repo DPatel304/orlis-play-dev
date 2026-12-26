@@ -115,12 +115,12 @@ export const GOLD_AWAY = 3;                       /* a new crystal cube waits at
 /* One play of the board. The state is plain data so it can wait while a game is played (see `keep` below). rng: () => [0, 1)
    GOLDEN CUBOS (the owner, 2026-12-25: "our version of Mario's stars", gold for everyone, free: "you just need to get to it first"; no eggs at all):
    one crystal cube (Silver Cubos until 2026-12-26) waits over a space; the first Cubo to reach or pass it takes it (it floats over them on a string) and a new one appears elsewhere.
-   The biggest bunch wins. A game time's winner(s) go first in the next turn (a head start to the next crystal). */
+   The biggest bunch wins. A game time's winner(s) go first in the next turn and roll two dice on their next go, once (two: the owner, 2026-12-26). */
 export class Rules {
   constructor(seats, rng = Math.random, board = makeBoard()){
     this.rng = rng; this.board = board;
     this.seats = seats.slice();
-    this.at = {}; this.buddies = {};
+    this.at = {}; this.buddies = {}; this.two = [];
     for (const s of this.seats){ this.at[s] = board.start; this.buddies[s] = 0; }
     this.games = 0; this.turns = 0; this.played = []; this.order = null;
     this.golden = this._place(-1);
@@ -133,15 +133,16 @@ export class Rules {
   /* the way a fork takes by itself when nobody chooses (0: the main way) */
   bestWay(){ return 0; }
   /* one hop for child s from where they stand, taking way w at a fork: { to, buddy: true when it took the crystal there } */
-  hop(s, w = 0){
+  hop(s, w = 0, reach = 0){
     const here = this.spaces[this.at[s]], to = here.next[Math.min(w, here.next.length - 1)];
-    return this.stepTo(s, to);
+    return this.stepTo(s, to, reach);
   }
-  /* where a new crystal cube waits: a dry space nobody stands on, not where the last one was, GOLD_AWAY hops or more ahead of everyone if it can */
-  _place(last){
+  /* where a new crystal cube waits: a dry space nobody stands on, not where the last one was, GOLD_AWAY hops or more ahead of everyone if it can,
+     and always out of reach of the hops child s has left (reach), so one move never takes two */
+  _place(last, s = -1, reach = 0){
     const sp = this.spaces, free = sp.map((q, i) => i).filter(i => !sp[i].wet && !sp[i].ground && !sp[i].start && !sp[i].kind && i !== last && !this.seats.some(s => this.at[s] === i));
     const ahead = (from, to) => { for (let n = 0, i = from; n < sp.length; n++, i = sp[i].next[0]) if (i === to) return n; return sp.length; };
-    const far = free.filter(i => this.seats.every(s => ahead(this.at[s], i) >= GOLD_AWAY)), from = far.length ? far : free;
+    const mine = free.filter(i => s < 0 || ahead(this.at[s], i) > reach), far = mine.filter(i => this.seats.every(q => ahead(this.at[q], i) >= GOLD_AWAY)), from = far.length ? far : mine.length ? mine : free;
     return from[Math.floor(this.rng() * from.length) % from.length];
   }
   /* the next space over in a direction on the board (dx, dz: the arrow keys' left/right/up/down), forwards or back along the paths; null if none goes that way */
@@ -151,9 +152,9 @@ export class Rules {
     return best;
   }
   /* child s steps to a neighbouring space (the playtest's arrow keys) */
-  stepTo(s, to){
+  stepTo(s, to, reach = 0){
     this.at[s] = to; if (to !== this.golden) return { to };
-    this.buddies[s]++; this.golden = this._place(to); return { to, buddy: true };
+    this.buddies[s]++; this.golden = this._place(to, s, reach); return { to, buddy: true };
   }
   /* a game time is over: rows are the game's tally (one value a seat, by seat), win the winning seat(s) if the game said */
   gameDone(values = {}, win = null){
@@ -161,7 +162,7 @@ export class Rules {
     const here = this.seats.filter(s => values[s] != null);
     const order = here.slice().sort((a, b) => (values[b] || 0) - (values[a] || 0));
     const top = win != null ? [].concat(win).filter(s => here.includes(s)) : order.length ? order.filter(s => values[s] === values[order[0]]) : [];
-    this.order = [...top, ...(this.order || this.seats).filter(s => !top.includes(s))];
+    this.order = [...top, ...(this.order || this.seats).filter(s => !top.includes(s))]; this.two = top;
   }
   get lastTurn(){ return this.games >= GAMES_PER_PLAY; }
   /* the winner(s): the biggest bunch of crystals */
