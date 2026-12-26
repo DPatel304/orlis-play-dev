@@ -4,8 +4,8 @@
    picture is drawn onto the game's 2D canvas. P() puts overlays on the screen with the very same camera. Without WebGL it draws the plain meadow colour and never throws. */
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
-import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK, BOARD3D, LP } from '../../../kit/3d.js';
-import { PIPS, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
+import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, buildCharacter, faceTo, LOOK, BOARD3D, LP, litMaterial } from '../../../kit/3d.js';
+import { PIPS, SIGN, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt } from './board.js';
 
 const SEED = 11;
 const GOLD = { colour: 'yellow' }, GOLD_KEY = JSON.stringify(GOLD);
@@ -21,6 +21,14 @@ function dieGeo(){
 }
 /* the die: a classic one, white with dark dots, the same for every child (the owner, 2026-12-26), a little glossy */
 const dieMat = () => { const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 1 }); m.emissive.set(0x222222); return m; };
+/* the spaces that do something (board.js SPECIAL): a coloured top (SIGN) and a little sign on it */
+function signGeo(kind){
+  const p = new LP(LOOK), c = SIGN[kind]; p.cy(0.5, 0.5, 0.03, c, { y: 0.015 });
+  if (kind === 'spring') for (let k = 0; k < 3; k++) p.to(0.2, 0.045, 'earth.snow', { y: 0.08 + k * 0.1, rx: Math.PI / 2 });
+  if (kind === 'wind') for (const [x, y, r] of [[-0.14, 0.14, 0.12], [0.06, 0.18, 0.15], [0.22, 0.12, 0.1]]) p.sp(r, 'earth.snow', { x, y, z: 0.05 });
+  if (kind === 'gift'){ p.rb(0.36, 0.3, 0.36, 'earth.snow', { y: 0.18 }, 0.05); p.rb(0.38, 0.31, 0.09, c, { y: 0.18 }, 0.02); p.rb(0.09, 0.31, 0.38, c, { y: 0.18 }); for (const s of [-1, 1]) p.to(0.07, 0.025, c, { x: s * 0.07, y: 0.37, rz: s * 0.6 }); }
+  return p.build();
+}
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const prizeMat = () => { const m = new THREE.MeshPhysicalMaterial({ color: strong('space.dust'), metalness: 0.8, roughness: 0.2, clearcoat: 1 }); m.emissive.set(strong('earth.snow')).multiplyScalar(0.25); return m; };
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
@@ -75,6 +83,7 @@ export class View3D extends Board3D {
     /* the spaces (the shared board look); in the river: a lily pad */
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
     spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y));
+    this.signs = {}; for (const sp of this.dry) if (sp.kind){ const m = this.signs[sp.i] = add(new THREE.Mesh(signGeo(sp.kind), litMaterial(LOOK))); m.position.set(sp.X, BOARD3D.tileTop, sp.Z); m.castShadow = true; }
     /* the ring round the feet of the Cubo whose go it is (coloured and moved in frame()) */
     this.ring = add(new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false })));
     /* the glow round the Silver Cubo's space, just under its top (moved to it in frame()) */
@@ -146,6 +155,7 @@ export class View3D extends Board3D {
     }
   }
   frame(scene, t){
+    for (const [i, m] of Object.entries(this.signs)){ const u = scene.pulse?.i === +i ? scene.pulse.u : 1; m.scale.set(1, 1 + 0.6 * Math.sin(Math.PI * u) * (1 + 0.3 * Math.sin(u * 30)), 1); }   /* (its sign bounces when a Cubo lands on it) */
     this._dice(scene.dice || [], t);
     const r = scene.ring; this.ring.visible = !!r;
     if (r){ this.ring.position.set(r.X, elev(r.X, r.Z) + (this.dry.some(sp => Math.hypot(sp.X - r.X, sp.Z - r.Z) < 0.64) ? BOARD3D.tileTop : 0) + 0.02, r.Z);   /* (on a space's top, or on the grass between) */ this.ring.scale.setScalar(1 + 0.05 * Math.sin(t * 5)); this.ring.material.color.set(r.color); }

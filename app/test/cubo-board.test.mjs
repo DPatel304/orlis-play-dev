@@ -179,7 +179,7 @@ test('the opening: the whole board, meet the Cubos, then everyone jumps and the 
   const g = { ...game, miniGames: true }.create(3, { games: GAMESET });
   const seen = []; const note = () => { if (seen[seen.length - 1] !== g.phase) seen.push(g.phase); };
   for (let t = 0; t < 40 && g.phase !== 'roll'; t += DT){ g.step(DT, W, H); note(); }
-  assert.deepEqual(seen.slice(0, 4), ['look', 'meet', 'first', 'roll']);
+  assert.deepEqual(seen.slice(0, 5), ['look', 'meet', 'first', 'intro', 'roll'], 'and each go begins with its Cubo waving');
   const o = g.r.order; assert.equal(o.length, 3);
   assert.equal(g.mover, o[0], 'the highest die goes first');
   assert.deepEqual(g.order, o, 'and the turns keep that order');
@@ -211,8 +211,22 @@ test('the roll is a moment: the die spins, slowing, and lands on the number roll
   for (let t = 0; t < SPIN_SECS - DT; t += DT){ g.step(DT, W, H); faces.add(g.face); }
   assert.equal(g.phase, 'roll', 'still spinning, no hop yet'); assert.ok(faces.size > 2, 'the faces change as it spins');
   assert.ok(until(g, () => g.landed, 1)); assert.equal(g.face, n, 'it lands on the number rolled');
-  assert.ok(until(g, () => g.phase === 'land', 20)); for (let i = 0; i < 20; i++) g.step(DT, W, H);
-  assert.ok(g.cam.s < far.s * 1.4, 'and out again once they land');
+  assert.ok(until(g, () => g.phase === 'land' || g.phase === 'space', 20)); for (let i = 0; i < 20; i++) g.step(DT, W, H);
+  assert.ok(g.cam.s > far.s * 1.5, 'and stays on them as they land (the owner, 2026-12-26: turns felt rushed)');
+});
+
+test('spaces that do something, once a go: a spring and a gust carry the Cubo on, a gift is another roll; nothing is taken (the owner, 2026-12-26)', async () => {
+  const { SPECIAL, SPRING_HOPS, WIND_HOPS } = await import('../src/games/cubo-board/board.js');
+  for (const [kind, on] of [['spring', SPRING_HOPS], ['wind', WIND_HOPS], ['gift', 0]]){
+    players(2); kept.rules = null; kept.resume = false;
+    const g = game.create(2, {}); assert.ok(until(g, () => g.phase === 'roll'));
+    const s = g.mover, to = SPECIAL[kind][0], had = { ...g.r.buddies }; g.r.at[s] = (to - 1 + 16) % 16; g.r.roll = () => 1; g.r.golden = 0;
+    g.keyQ.push(' '); assert.ok(until(g, () => g.phase === 'space', 10), kind); assert.equal(g.r.at[s], to);
+    assert.ok(until(g, () => g.phase === (kind === 'gift' ? 'roll' : 'land'), 10), kind);
+    if (kind === 'gift'){ assert.equal(g.mover, s, 'the same child rolls again'); assert.equal(g.rolled[s], undefined); }
+    else assert.equal(g.r.at[s], (to + on) % 16, `${kind} carries them ${on} on`);
+    for (const o of g.seats) assert.ok(g.r.buddies[o] >= had[o], 'nothing taken');
+  }
 });
 
 test('while a child has their go, the others stand beside their space, off the road (the owner, 2026-12-26)', () => {
