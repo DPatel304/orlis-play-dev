@@ -278,3 +278,4 @@ Date: YYYY-MM-DD
 | 0261 | The beta note is a screen in the app before a new account, in true words; the invite email has the Windows warning, what you need, and "reply to this email" (amends the note of 0017, builds 0068) | Accepted; the words wait for the owner's yes |
 | 0262 | Other families only get versions the owner has approved: the release app from the `stable` tag, no feed games, and a switch for the server's own updates (amends 0187, 0231; settles 0139's release step) | Accepted |
 | 0263 | Pop Party: a quick hand slices balloons in two, pops splash and shove, a swipe of three or more earns extra, and new punchier sounds (follows 0062, 0092, 0247) | Accepted |
+| 0264 | Pop Party's pop, slice, swipe and giant balloon are recorded sounds shipped with the app; the made ones stay as the fallback (follows 0263, 0092) | Accepted |

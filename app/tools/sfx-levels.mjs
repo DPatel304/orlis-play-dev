@@ -1,5 +1,5 @@
 /* The levels of the synthesised sound effects (decision 0092): each effect is rendered by itself in headless Chromium through an OfflineAudioContext (the real code of
-   audio/sound.js, no recordings, the app's master gain and compressor) and measured: its peak (dBFS) and the RMS of its loudest 150 ms (dBFS, the ear's own time-weighting for a
+   audio/sound.js, Pop Party's recorded hits (0264) loaded first, the app's master gain and compressor) and measured: its peak (dBFS) and the RMS of its loudest 150 ms (dBFS, the ear's own time-weighting for a
    short sound). The point: no game's effects are much louder or quieter than another's.
 
      cd app && npx vite --port 5191 --strictPort &       (or any port: DRAW_URL=http://127.0.0.1:PORT/)
@@ -29,7 +29,7 @@ export const GROUPS = {
     /* the weekly gifts (0106, 0107): the present floating in, and opening */
     ['giftIn', [], 'touch'], ['giftPop', [], 'reward']],
   results: [['drumHit', [0.4], 'touch'], ['countDing', [1, 3, false], 'reward'], ['cymbal', [], 'reward'], ['crownLand', [], 'reward'], ['winnerFanfare', [], 'horn'], ['cheer', [], 'reward']],
-  'pop-party': [['burst', [0.6, 0], 'touch'], ['burst', [1, 0], 'touch'], ['slash', [], 'touch'], ['sweep', [4], 'reward'], ['combo', [1], 'reward'], ['rainbow', [], 'reward'], ['boom', [], 'reward'], ['boing', [1], 'touch'], ['parade', [], 'reward'], ['slowmo', [], 'reward'], ['speedup', [], 'reward']],
+  'pop-party': [['burst', [0.6, 0], 'touch'], ['burst', [1, 0], 'touch'], ['burst', [0.6, 0, true], 'touch'], ['slash', [], 'touch'], ['sweep', [4], 'reward'], ['combo', [1], 'reward'], ['rainbow', [], 'reward'], ['blast', [], 'reward'], ['boing', [1], 'touch'], ['parade', [], 'reward'], ['slowmo', [], 'reward'], ['speedup', [], 'reward']],
   'rocket-race': [['liftoff', [], 'reward'], ['handWhoosh', [0.7], 'bed'], ['squeak', [], 'touch'], ['fanfare', [], 'reward'], ['hooray', [], 'reward'], ['pop', [0.6, 0], 'touch'], ['sizzle', [2], 'bed'], ['coolHiss', [1], 'bed']],
   'leaf-pile': [['leafSweep', [8, 0.8], 'bed'], ['leafLand', [0.5], 'bed'], ['leafBurst', [], 'reward'], ['gust', [], 'bed'], ['chitter', [], 'bed'],
     ['spring', [1], 'touch'], ['twinkle', [], 'touch'], ['tada', [2], 'reward'], ['yawn', [], 'touch'], ['hooray', [], 'reward']],
@@ -51,6 +51,7 @@ async function renderOne({ name, args, n, secs, sr, lead }){
   const m = await import(`/src/audio/sound.js?probe=${n}`);
   const fn = m.sfx[name];
   if (typeof fn !== 'function') return { missing: true };
+  await m.loadHits();
   try { fn.apply(m.sfx, args); } catch (e) { return { error: String(e).slice(0, 120) }; }
   if (!window.__ac) return { error: 'no context' };
   const buf = await window.__ac.startRendering();

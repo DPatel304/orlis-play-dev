@@ -1,6 +1,6 @@
-/* Every sound in Orlis Play is made here. No files, no fetches: a handful of
-   oscillators and a noise buffer, which also means the whole app works with
-   the network unplugged. */
+/* Every sound effect in Orlis Play is made here, from a handful of oscillators
+   and a noise buffer. One exception: Pop Party's hits are recordings (0264),
+   shipped with the app, so it all still works with the network unplugged. */
 import { createAction } from './action.js';
 import { createSoundtrack } from './soundtrack.js';
 import { songPlayer } from './songs.js';
@@ -70,8 +70,28 @@ function ctx(){
     verbOut.gain.value = 0.32;
     reverbIn.connect(verb); verb.connect(verbOut); verbOut.connect(musicGain);
   }
+  loadHits();
   if (AC.state === 'suspended') AC.resume();
   return AC;
+}
+
+/* Pop Party's recorded hits (0264): one small file with a hit at the start of each second. name -> [its first second, how many takes].
+   Until the file is in (or if it can't be read), hit() says false and the made sound plays instead. */
+const HITS = { pop: [0, 4], splat: [4, 3], slice: [7, 3], swipe: [10, 1], giant: [11, 1] }, lastTake = {};
+let hits = null, hitsAsked = null;
+export const loadHits = () => hitsAsked ??= (async () => {
+  try {
+    const file = await (await fetch(new URL('./hits/pop-party.ogg', import.meta.url))).arrayBuffer();
+    hits = await ctx().decodeAudioData(file);
+  } catch {}
+})();
+function hit(name, gain, rate = 1){
+  if (!hits) return false;
+  const c = ctx(), [at, n] = HITS[name], s = c.createBufferSource(), g = c.createGain();
+  const take = lastTake[name] = ((lastTake[name] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n;      /* (never the same take twice running) */
+  s.buffer = hits; s.playbackRate.value = rate; g.gain.value = gain;
+  s.connect(g); g.connect(master); s.start(c.currentTime, at + take, 1);
+  return true;
 }
 
 let lastBurst = -1, noiseBuf = null, fireBedNodes = null, crashNodes = null;
@@ -472,11 +492,12 @@ export const sfx = {
     hiss({ dur: 0.012, gain: 0.05, hp: 3200, type: 'bandpass', q: 1.2 });
     verbHit(0.08);
   },
-  /* Pop Party's pop: a hard snap, a round body that drops (lower and heavier for a big balloon, higher along a streak), a thump under it and a
+  /* Pop Party's pop: a recorded one, wetter when it is cut (lower for a big balloon, higher along a streak). The made one: a hard snap, a round body that drops (lower and heavier for a big balloon, higher along a streak), a thump under it and a
      few wet drops after, each a little different so a run of them never sounds like one machine. One right on top of another is quieter (k). */
-  burst(size = 0.5, combo = 0){
+  burst(size = 0.5, combo = 0, cut = false){
     const v = 0.92 + Math.random() * 0.16, f = (980 - size * 560) * lift(combo * 2) * v, now = ctx().currentTime, k = now - lastBurst < 0.07 ? 0.4 : 1;
     lastBurst = now;
+    if (hit(cut ? 'splat' : 'pop', 0.3 * k, (1.25 - size * 0.45) * lift(combo) * v)) return;
     hiss({ dur: 0.035, gain: 0.5 * k, hp: 2200 * v });
     blip({ freq: f, to: f * 0.3, dur: 0.08 + size * 0.04, type: 'triangle', gain: 0.23 * k, attack: 0.002 });
     blip({ freq: 190 - size * 70, to: 48, dur: 0.09 + size * 0.07, gain: 0.14 * k, attack: 0.003 });
@@ -485,15 +506,18 @@ export const sfx = {
   /* A hand slicing through a balloon: a quick, bright cut of air. */
   slash(){
     const v = 0.9 + Math.random() * 0.25;
+    if (hit('slice', 0.2, v)) return;
     hiss({ dur: 0.13, gain: 1, hp: 1300 * v, sweep: 5200, type: 'bandpass', q: 1.6 });
     hiss({ dur: 0.09, gain: 0.12, hp: 6000 });
   },
   /* Several balloons in one swipe: a thump and a run of bells, one for each balloon (up to eight), so a bigger sweep climbs higher. */
   sweep(n = 3){
     const t = ctx().currentTime + 0.01;
-    blip({ freq: 170, to: 45, dur: 0.2, gain: 0.24, attack: 0.003 });
+    hit('swipe', 0.25) || blip({ freq: 170, to: 45, dur: 0.2, gain: 0.24, attack: 0.003 });
     for (let i = 0; i < Math.min(n, 8); i++) bell(76 + PENT[i % 5] + 12 * Math.floor(i / 5), t + i * 0.045, 0.075, 0.4, master);
   },
+  /* Pop Party's giant balloon going off. */
+  blast(){ hit('giant', 0.4) || sfx.boom(); },
   /* ---- Firefly Night ---- */
   /* A firefly caught: a tiny high bell, climbing with each one held. */
   firefly(k = 0){
