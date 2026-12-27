@@ -295,6 +295,13 @@ export const ART = {
     drawPic(c, 'pump-handle', px, H * 0.86, H * 0.24); drawRecoloured(c, 'pump', PLAYER_COLORS[3], px, H * 0.83, H * 0.24);
     charBody(c, x2, H * 0.95, H * 0.27, GENERIC_LOOK(3), 1, 'squat');
   },
+  /* Basketball Shootout: a ball dropping through the hoop, two Cubos cheering under it on the beach */
+  'basketball-shootout': (c, W, H) => {
+    drawTheme(c, W, H, 'summer', { t: 0 });
+    const x = W / 2, h = H * 1.02, y = H * 0.45, ball = (bx, by, r) => { c.save(); c.translate(bx, by); assets.draw(c, 'basketball', 0, 0, r * 2.3); c.restore(); };
+    drawPic(c, 'hoop-front', x, y, h); ball(x, H * 0.33, H * 0.07); drawPic(c, 'hoop-front-net', x, y, h);
+    charBody(c, x - H * 0.24, H * 0.95, H * 0.36, GENERIC_LOOK(0), 0, 'cheer'); charBody(c, x + H * 0.24, H * 0.95, H * 0.36, GENERIC_LOOK(3), 0.4, 'cheer');
+  },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {
     if (!drawTheme(c, W, H, 'blossom', { t: 0, clouds: false })){ c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H); }
@@ -435,7 +442,7 @@ const CLOSE = {
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
   'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'robot-rope': [0.05, 0.1, 0.9], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
-  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9], 'puff-up': [0.05, 0.02, 0.95], 'ice-hop': [0.04, 0.02, 0.92]
+  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9], 'puff-up': [0.05, 0.02, 0.95], 'ice-hop': [0.04, 0.02, 0.92], 'basketball-shootout': [0.06, 0.03, 0.9]
 };
 export const closeOf = (id) => (ART[id] && CLOSE[id]) || null;
 /* a pop-out pose given on the whole cover, moved to where that spot is on the close-up (x, y as fractions of the tile, scale grown with the art) */
