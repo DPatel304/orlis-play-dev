@@ -1,5 +1,5 @@
 /* Cubo's Board Game in 3D on its cube planet (planet.js has the shape and the spaces): grass on every side, the sand path and its plum spaces going round the edges, existing
-   3D models growing straight out of each side, a painted sunset sky (the picture 'planet-sky') and a few little cube planets far off, more of Cubo's home.
+   3D models growing straight out of each side, painted outer space behind (the picture 'planet-sky'), a shooting star now and then and a few little cube planets far off, more of Cubo's home.
    Everything that moves is posed by View3D as if the ground were flat, then stood where it really is on the planet (_stand). */
 import * as THREE from 'three';
 import { pic } from '../../../kit/index.js';
@@ -9,7 +9,7 @@ import { HALF, SIDE, place, unfold } from './planet.js';
 
 export const viewOf = (board) => board.kind === 'planet' ? new Planet3D(board) : new View3D(board);
 
-const TILE = 3.6, PATH = 4.4, FOV = 36, NEAR = 10.5, AHEAD = 3, WHOLE = 118, SKY = 2 / 3, LIFT = 4.5, ABOVE = 5;   /* ABOVE: the lowest the camera flies; LIFT: how much the camera backs off for each step its aim is inside the planet; SKY: how much of the sky picture shows at once */
+const TILE = 3.6, PATH = 4.4, FOV = 36, NEAR = 10.5, AHEAD = 3, WHOLE = 118, SKY = 2 / 3, LIFT = 4.5, ABOVE = 4, TIP = 0.33;   /* ABOVE: the lowest the camera flies; TIP: how far it looks down behind a Cubo (low, so space shows over the planet's edge); LIFT: how much the camera backs off for each step its aim is inside the planet; SKY: how much of the sky picture shows at once */
 const SPACE = 'earth.plumRoof';   /* the spaces' colour: a soft plum that no player wears (the owner, 2026-12-27) */
 /* what grows where: [model, side, x, z, size, turn] (size: how tall, or how wide for WIDE). Nothing tall by the path; the sides nobody walks on have only trees, for the outline */
 const WIDE = ['spring-cottage', 'spring-pond'];
@@ -25,7 +25,7 @@ const THINGS = [
 /* the little planets far off: where on the screen (across and up, -1 to 1), size, turn, colour, what grows on them */
 const MINIS = [
   [-0.76, 0.42, 1.3, [0.35, 0.5, 0.15], 'earth.path', ['summer-palm', 5, 'summer-umbrella', 2.6]],
-  [0.8, 0.46, 1.6, [0.3, 1, -0.12], 'space.nebula', [CORAL, 4.4, TEAL, 3]],
+  [0.86, 0.34, 1.5, [0.3, 1, -0.12], 'space.nebula', [CORAL, 4.4, TEAL, 3]],
   [-0.9, -0.3, 0.9, [0.3, 0.7, 0.2], 'meadow.soft', [TREE, 4.4, BIG, 3.4]],
 ], MINI = 5, AWAY = 230;
 const MODELS = [...new Set([...THINGS.map(t => t[0]), ...MINIS.flatMap(m => [m[5][0], m[5][2]]), 'spring-bluebird', 'spring-bluebird-wing'])];
@@ -57,7 +57,7 @@ class Planet3D extends View3D {
      before the Cubo does and never loses them behind it */
   follow(X, Z, way, far = 1){
     const f = place(X, Z), up = vec(place(X + way[0] * AHEAD, Z + way[1] * AHEAD).up), right = vec(f.x).multiplyScalar(-way[1]).addScaledVector(vec(f.z), way[0]), on = up.clone().cross(right).normalize();
-    return this._cam(vec(f.p).addScaledVector(up, 1.7).addScaledVector(on, 0.8), on.clone().multiplyScalar(-Math.cos(0.42)).addScaledVector(up, Math.sin(0.42)), up, NEAR * far);
+    return this._cam(vec(f.p).addScaledVector(up, 1.7).addScaledVector(on, 0.8), on.clone().multiplyScalar(-Math.cos(TIP)).addScaledVector(up, Math.sin(TIP)), up, NEAR * far);
   }
   /* the whole planet, the side of this place on top, turned so the sides with the path show */
   whole(X, Z){
@@ -121,6 +121,9 @@ class Planet3D extends View3D {
     scene.add(this.camera); const tan = Math.tan(FOV * Math.PI / 360);
     this.minis = MINIS.map(([x, y, size, turn, ground, [a, ha, b, hb]]) => { const g = new THREE.Group(); g.position.set(x * tan * 16 / 9 * AWAY, y * tan * AWAY, -AWAY); g.scale.setScalar(size); g.rotation.set(...turn);
       g.add(new THREE.Mesh(new THREE.BoxGeometry(2 * MINI, 2 * MINI, 2 * MINI), lam(ground))); grow(g, [0, 1, 2, 3].flatMap(f => [[a, f, -1, -1, ha, f], [b, f, 2.6, 2.2, hb, f]]), MINI); this.camera.add(g); return g; });
+    /* a shooting star: a streak that fades to its tail */
+    const streak = new THREE.PlaneGeometry(34, 0.9); streak.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0], 4));
+    this.shooting = new THREE.Mesh(streak, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true })); this.shooting.rotation.z = 0.3; this.camera.add(this.shooting);
     /* three bluebirds fly round the planet */
     const body = model('spring-bluebird'), wing = model('spring-bluebird-wing'), mat = painted(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     this.flock = new THREE.Group(); this.world.add(this.flock); this.wings = [];
@@ -140,8 +143,10 @@ class Planet3D extends View3D {
     this._aim(this.W, this.H); super.frame(scene, t, dt);
     for (const m of this.glows) m.position.y = BOARD3D.tileTop + 0.02;
     for (const o of [this.ring, ...this.glows, ...this.crystals, ...Object.values(this.dieMeshes)]) if (o.visible) this._stand(o);
-    this.A.scene.background.offset.y = (1 - SKY) * Math.min(1, Math.max(0, (this.camera.position.length() - 45) / 45));   /* (close in, the sky slides up, so its clouds stand on the planet's edge) */
+    this.A.scene.background.offset.y = (1 - SKY) * Math.min(1, Math.max(0, (this.camera.position.length() - 45) / 45));   /* (close in, the sky slides up, so its big planets hang over the edge) */
     this.minis.forEach((g, i) => { g.rotation.y = MINIS[i][3][1] + t * 0.05; });
+    const u = t % 7 / 0.9, n = Math.floor(t / 7) * 0.37 % 1;   /* (every 7 seconds, down to the left, somewhere else each time) */
+    this.shooting.visible = u < 1; this.shooting.position.set(150 * n - 20 - 80 * u, 72 - 25 * u, -AWAY - 20); this.shooting.material.opacity = Math.sin(Math.min(1, u) * Math.PI);
     this.flock.rotation.set(0.5, t * 0.07, -t * 0.22); for (const [m, s, x] of this.wings) m.rotation.x = -s * Math.sin(t * 18 + x) * 0.9;
     const { sun, fill, hemi } = this.A, c = this.camera, at = _v.set(this.cam.x, this.cam.y, this.cam.z), d = c.position.distanceTo(at), r = d * 0.42 + 5, cam = sun.shadow.camera;
     sun.target.position.copy(at); sun.position.set(-0.45, 1.15, 0.35).applyQuaternion(c.quaternion).multiplyScalar(60).add(at); Object.assign(cam, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 140 }); cam.updateProjectionMatrix(); sun.shadow.normalBias = r * 0.004;
