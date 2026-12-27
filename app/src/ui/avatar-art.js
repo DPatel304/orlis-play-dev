@@ -692,15 +692,16 @@ export function jointed(c, j, col, { bare = false, t = 0 } = {}){
    Chibi character with its own fixed proportions (the same block arms and legs, which bend at their elbow and knee), sized from the
    player's head-to-hip span, standing on the floor line under the player (the lower ankle - so it lifts when they jump), with its hips over
    theirs. Only the drawing is done here: games use the real landmarks for hit points, and this changes none of that.
-   lm: the pose landmarks (0..1, mirrored); lift: how far up to draw them (px). */
+   lm: the pose landmarks (0..1, mirrored); lift: how far up to draw them (px); back: seen from behind (no face, the cape over the body).
+   figurePose: where it all goes, without drawing it: hands [[x, y, forearm angle] left, right] (px) are the ends of the arms as drawn. */
 const NOSE = 0, L_EYE = 2, R_EYE = 5, L_SH = 11, R_SH = 12, L_EL = 13, R_EL = 14,
   L_WR = 15, R_WR = 16, L_HIP = 23, R_HIP = 24, L_KN = 25, R_KN = 26, L_AN = 27, R_AN = 28;
-export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
-  if (!lm || !lm[L_SH] || !lm[R_SH]) return;
+export function figurePose(lm, W, H, { lift = 0 } = {}){
+  if (!lm || !lm[L_SH] || !lm[R_SH]) return null;
   const P = (i) => [lm[i].x * W, lm[i].y * H - lift];
   const seen = (i) => lm[i] && (lm[i].v ?? lm[i].visibility ?? 1) > 0.3;
   const ls = P(L_SH), rs = P(R_SH), sw = Math.hypot(ls[0] - rs[0], ls[1] - rs[1]);
-  if (sw < 6) return;
+  if (sw < 6) return null;
   const ms = [(ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2];
   /* their hips (or a torso's length under the shoulders) and how far their torso leans */
   const hipOf = (i, sh) => (seen(i) ? P(i) : [sh[0], sh[1] + sw * 1.5]);
@@ -709,8 +710,7 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
   /* the size: from their head-to-hip span (the character's head centre to the bottom of its torso is 0.475 of its head size) */
   const nose = seen(NOSE) ? P(NOSE) : [ms[0], ms[1] - sw * 0.8];
   const D = Math.max(sw * 1.6, Math.min(sw * 4, Math.hypot(nose[0] - mh[0], nose[1] - mh[1])));
-  const S = D / 0.475, { hh, bw, bh } = SIZE(S);
-  const a = resolve(look), wear = wornOf(look);
+  const S = D / 0.475, { bw, bh } = SIZE(S);
   /* which of their sides is on the left of the picture */
   const sl = ls[0] <= rs[0] ? -1 : 1;
   const cs = Math.cos(lean), sn = Math.sin(lean);
@@ -737,17 +737,26 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
   });
   const tilt = seen(L_EYE) && seen(R_EYE) ? Math.atan2(P(R_EYE)[1] - P(L_EYE)[1], P(R_EYE)[0] - P(L_EYE)[0]) : 0;
   const tip = Math.abs(tilt) > Math.PI / 2 ? tilt - Math.sign(tilt) * Math.PI : tilt;
+  const el = S * BODY.elbow, fore = S * (BODY.armLen - BODY.armW / 2) - el;
+  const hands = arms.map(({ j, a1, a2 }) => [ox + j[0] + Math.sin(a1 * DEG) * el + Math.sin(a2 * DEG) * fore, oy + j[1] + Math.cos(a1 * DEG) * el + Math.cos(a2 * DEG) * fore, a2 * DEG]);
+  return { S, lean, tip, ox, oy, legs, arms, hands };
+}
+export function figure(c, lm, W, H, look, t = 0, { lift = 0, back = false } = {}){
+  const p = figurePose(lm, W, H, { lift }); if (!p) return;
+  const { S, lean, tip, ox, oy, legs, arms } = p, { hh, bw, bh } = SIZE(S), a = resolve(look), wear = wornOf(look);
   c.save(); c.translate(ox, oy);
   const room = hatRoom(wear) ? 0.4 : 0;
   paper(c, [-S, -S * (0.95 + room), S * 2, S * (1.4 + room)], S, (cc) => {
     cc.save();
     /* the cape, then the legs and feet, the arms, the torso, the head */
-    cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawCape(cc, a, S, bw, bh); if (wear) drawBackLayer(cc, wear, S); cc.restore();
+    const cape = () => { cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawCape(cc, a, S, bw, bh); if (wear) drawBackLayer(cc, wear, S); cc.restore(); };
+    if (!back) cape();
     for (const l of legs) drawLeg(cc, a, S, l.j[0], l.j[1], l.a1, l.a2);
-    for (const ar of arms) drawArm(cc, a, S, ar.j[0], ar.j[1], ar.a1, ar.a2, ar.left);
+    for (const ar of arms) drawArm(cc, a, S, ar.j[0], ar.j[1], ar.a1, ar.a2, ar.left, 1, back);
     cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawTorso(cc, a, S, bw, bh); cc.restore();
-    cc.save(); cc.rotate(lean); cc.translate(0, -bh - hh / 2 + S * 0.015); cc.rotate(tip * 0.8); cc.translate(0, -hh / 2); drawHead(cc, a, S, false, t); if (wear) drawHeadFront(cc, wear, S); cc.restore();
-    if (wear){ cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawTorsoFront(cc, wear, S); cc.restore(); }
+    if (back) cape();
+    cc.save(); cc.rotate(lean); cc.translate(0, -bh - hh / 2 + S * 0.015); cc.rotate(tip * 0.8); cc.translate(0, -hh / 2); drawHead(cc, a, S, back, t); if (wear) drawHeadFront(cc, wear, S, back); cc.restore();
+    if (wear){ cc.save(); cc.rotate(lean); cc.translate(0, -bh); drawTorsoFront(cc, wear, S, back); cc.restore(); }
     cc.restore();
   }, false, false);
   c.restore();
