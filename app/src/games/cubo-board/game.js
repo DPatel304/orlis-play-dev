@@ -419,7 +419,7 @@ export class CuboBoard {
       const ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       /* each arrow points along its way (the one more to the left is the left lean), from the Cubo's feet */
       const at = this.r.at[this.mover], here = this.spots[at], [x0, y0] = this.view.P(here.X, here.Z, 0);
-      for (const [k, wy] of ways.entries()){ const q = this._spot(here.next[wy.w], at), [qx, qy] = this.view.P(q.X, q.Z, 0), a = Math.atan2(qy - y0, qx - x0), on = this.round && this.view.P(...fold(here.X + (q.X - here.X) * 1.3, here.Z + (q.Z - here.Z) * 1.3));   /* (round the planet they lie on the path, past the die, which counts the steps left) */
+      for (const [k, wy] of ways.entries()){ const q = this._spot(here.next[wy.w], at), [qx, qy] = this.view.P(q.X, q.Z, 0), a = Math.atan2(qy - y0, qx - x0), on = this.round && this.view.P(...fold(here.X + (q.X - here.X) * 1.7, here.Z + (q.Z - here.Z) * 1.7));   /* (round the planet they lie on the path, past the die, which counts the steps left) */
         arrow(c, on ? clamp(on[0], 130 * u, W - 130 * u) : x0 + Math.cos(a) * 200 * u, on ? on[1] : y0 + Math.sin(a) * 150 * u, 1, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0, a); }
     }
     if (this.phase === 'intro') this._drawTurn(c, W, H);
