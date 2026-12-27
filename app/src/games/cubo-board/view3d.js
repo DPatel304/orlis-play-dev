@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
 import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, LOOK, BOARD3D, LP, litMaterial, crystalCube3D, dressMeadow } from '../../../kit/3d.js';
 import { floatLand, sunsetSky, floatBirds } from './float3d.js';
-import { PIPS, SIGN, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt, POND_LAYOUT } from './board.js';
+import { PIPS, SIGN, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt, POND_LAYOUT, FLOAT } from './board.js';
 
 const SEED = 11;
 /* the dice (the owner, 2026-12-26: "the die should be 3d"): a white rounded die with pips in the child's colour, its number turned to the camera; while it spins it tumbles.
@@ -44,7 +44,7 @@ function flatAt(X, Z, y, sx = 1, sy = 1, sz = 1){
 }
 
 export class View3D extends Board3D {
-  constructor(board){ super('spring'); this.board = board; this.yaw = board.yaw || 0; this.wait = board.wait || (board.far ? [-0.5, 1.7] : [0, -0.2]);   /* where the Cubos wait beside the start: they and their dice clear of the faces and the move card */
+  constructor(board){ super('spring'); this.board = board; this.yaw = board.yaw || 0; if (board.kind === 'float') this.onTile = FLOAT.tile / 2;   /* (how far from a space's middle its top still holds a Cubo's feet) */ this.wait = board.wait || (board.far ? [-0.5, 1.7] : [0, -0.2]);   /* where the Cubos wait beside the start: they and their dice clear of the faces and the move card */
     this.scenery = sceneryOf(board); this.waitFrom = 0; if (board.far){ this.far = this.fit(board.spaces); if (this.yaw) this.far.s *= 0.92; } }   /* (turned, the slab's corners reach past the spaces: a little more room) */   /* far: the whole board from this camera's angle (the 2.5D look's own is board.far) */
   groundY(X, Z){ return elev(X, Z); }
 
@@ -165,7 +165,7 @@ export class View3D extends Board3D {
     for (const [i, m] of Object.entries(this.signs)){ const u = scene.pulse?.i === +i ? scene.pulse.u : 1; m.scale.set(1, 1 + 0.6 * Math.sin(Math.PI * u) * (1 + 0.3 * Math.sin(u * 30)), 1); }   /* (its sign bounces when a Cubo lands on it) */
     this._dice(scene.dice || [], t);
     const r = scene.ring; this.ring.visible = !!r;
-    if (r){ this.ring.position.set(r.X, elev(r.X, r.Z) + (this.dry.some(sp => Math.hypot(sp.X - r.X, sp.Z - r.Z) < 0.64) ? BOARD3D.tileTop : 0) + 0.02, r.Z);   /* (on a space's top, or on the grass between) */ this.ring.scale.setScalar(1 + 0.05 * Math.sin(t * 5)); this.ring.material.color.set(r.color); }
+    if (r){ this.ring.position.set(r.X, elev(r.X, r.Z) + (this.dry.some(sp => Math.hypot(sp.X - r.X, sp.Z - r.Z) < (this.onTile || 0.64)) ? BOARD3D.tileTop : 0) + 0.02, r.Z);   /* (on a space's top, or on the grass between) */ this.ring.scale.setScalar(1 + 0.05 * Math.sin(t * 5)); this.ring.material.color.set(r.color); }
     this.glows.forEach((m, k) => { const g = this.board.spaces[scene.glows?.[k]]; m.visible = !!g;
       if (g){ m.position.set(g.X, elev(g.X, g.Z) + 0.06, g.Z); m.scale.setScalar(1 + 0.06 * Math.sin(t * 3 + k)); } });
     /* the crystal cubes (the kit's) */

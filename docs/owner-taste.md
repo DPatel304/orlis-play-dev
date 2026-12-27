@@ -144,3 +144,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - "The house is blocking part of the board, is that a problem?": nothing tall may stand in front of a space; the cottage and big trees went behind the back row.
 - "Should we rotate the board game 45 degrees so it has a more 3d perspective?": picked "Turn it 45 degrees" after seeing it.
 - On finding the cube: "I don't like the idea of navigating a map"; liked the edge arrow, "can we make the arrow look different? Perhaps it can be a speech bubble looking thing that has a picture of a 2d version of the rainbow cube. Make it noticeable too".
+- "Let's 2x the size of each piece and also the board game in general. The assets can stay the same size, but let's make the board game feel bigger and let's do a different color for the board game pieces. Something that won't clash with the players but also would complement the theme": the floating board doubled, the spaces soft plum.
