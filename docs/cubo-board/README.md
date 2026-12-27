@@ -14,6 +14,8 @@ The board in play now (`BOARD_KIND = 'float'`; the pond and the square are kept,
 - A floating slab of grass and earth with crisp edges, straight sand paths with square corners and square spaces, in front of a painted sunset (float3d.js `sunsetSky`, the shared cloud pictures).
 - It feels big ("why does the board game still feel small compared to a mario party one"): on a child's go the camera comes in low and close (`near`, `pitch`); the back is a raised level reached by steps; a giant blocky tree and a stone tower tower over the Cubos; each corner is its own place (grove, tower, pond, flower garden).
 - Its scenery is all existing 3D models (the owner: "use existing 3d assets please"; `floatScenery`): Spring's round trees, cottage, lily pond, blossom bushes, hedge and mossy rocks (some hung under the slab), the base bear and squirrels off the path, and three bluebirds that fly across behind the board every 13 s (float3d.js `floatBirds`).
+- Turned 45° (the owner picked it): the camera looks in across the board from the front-left corner (`yaw`, which the kit's Board3D now takes), so two cliff sides show. Nothing tall stands at the front left or in front of a space.
+- Where the cube is: on a child's go, when the nearest crystal is off the screen, a big white speech bubble holding the 2D rainbow cube sits at the screen's edge, its tail pointing the way, bobbing with a gold glow (`_drawPointer`).
 - A timed play: about 31 minutes with 2 players, 33 with 4. The 2.5D look still draws it as a plain meadow board.
 
 ## Round the pond (the owner, 2026-12-26: "I want a game to last 30mins", then picked "2 Round the pond" of three layouts)

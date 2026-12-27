@@ -61,8 +61,8 @@ export class Board3D {
     const cam = this.camera, a = W / H, s = Math.max(10, this.cam.s || ZOOM0), d = DIST * ZOOM0 / s * Math.max(1, (16 / 9) / a);
     const tx = this.cam.x, tz = this.cam.z, ty = this.groundY(tx, tz) * 0.8;
     cam.aspect = a; cam.fov = FOV; cam.updateProjectionMatrix();
-    const p = this.pitch ?? PITCH;   /* (a game may tip its camera lower: Cubo's Board Game's floating board, close in) */
-    cam.position.set(tx, ty + Math.sin(p) * d, tz + Math.cos(p) * d); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true);
+    const p = this.pitch ?? PITCH, w = this.yaw || 0;   /* (a game may tip its camera lower, and turn it round the board: Cubo's Board Game's floating board) */
+    cam.position.set(tx + Math.sin(w) * Math.cos(p) * d, ty + Math.sin(p) * d, tz + Math.cos(w) * Math.cos(p) * d); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true);
   }
   /* screen point (canvas pixels) of a board point, for this frame's camera */
   P(X, Z, h = 0){
@@ -74,8 +74,9 @@ export class Board3D {
     const keep = this.cam, [x0, y0, x1, y1] = BOARD3D.free, W = this.W, H = this.H, xs = spaces.map(p => p.X), zs = spaces.map(p => p.Z), mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
     const cam = this.cam = { x: mid(xs), z: mid(zs), s: ZOOM0 };
     for (let k = 0; k < 8; k++){
-      const at = spaces.flatMap(p => [-0.75, 0.75].map(d => this.P(p.X + d, p.Z + d, this.groundY(p.X, p.Z)))), px = at.map(p => p[0]), py = at.map(p => p[1]), u = this.P(cam.x + 1, cam.z)[0] - this.P(cam.x, cam.z)[0];
-      cam.x += (mid(px) - (x0 + x1) / 2 * W) / u; cam.z += (mid(py) - (y0 + y1) / 2 * H) / (u * Math.sin(PITCH));
+      const at = spaces.flatMap(p => [-0.75, 0.75].map(d => this.P(p.X + d, p.Z + d, this.groundY(p.X, p.Z)))), px = at.map(p => p[0]), py = at.map(p => p[1]), w = this.yaw || 0, u = Math.hypot(...[0, 1].map(i => this.P(cam.x + Math.cos(w), cam.z - Math.sin(w))[i] - this.P(cam.x, cam.z)[i]));
+      const ex = (mid(px) - (x0 + x1) / 2 * W) / u, ez = (mid(py) - (y0 + y1) / 2 * H) / (u * Math.sin(PITCH));   /* (screen right and down, as board directions) */
+      cam.x += ex * Math.cos(w) + ez * Math.sin(w); cam.z += ez * Math.cos(w) - ex * Math.sin(w);
       cam.s *= Math.min((x1 - x0) * W / (Math.max(...px) - Math.min(...px)), (y1 - y0) * H / (Math.max(...py) - Math.min(...py)));
     }
     this.cam = keep; return cam;
@@ -128,7 +129,7 @@ export class Board3D {
       const jump = kd.pose === 'jump', pose = jump ? 'jump' : kd.pose || 'stand';
       /* feet on top of a space, never sunk into it (the owner, 2026-12-15: "cubos feet disappear into the pieces") */
       const onTile = !kd.aloft && (this.dry || []).some(sp => Math.hypot(sp.X - kd.X, sp.Z - kd.Z) < 0.64) ? BOARD3D.tileTop : 0;
-      poseCharacter(k.R, LOOK, { X: kd.X, Z: -kd.Z, t: jump ? 0.4 : t + kd.seat, pose, air: this.groundY(kd.X, kd.Z) + 0.02 + onTile + (kd.air || 0), scale: kd.scale || 1.2, turn: kd.turn }, dt, kd.lean);
+      poseCharacter(k.R, LOOK, { X: kd.X, Z: -kd.Z, t: jump ? 0.4 : t + kd.seat, pose, air: this.groundY(kd.X, kd.Z) + 0.02 + onTile + (kd.air || 0), scale: kd.scale || 1.2, turn: kd.turn ?? (this.yaw ? Math.PI + this.yaw : undefined) }, dt, kd.lean);
       const { m, root } = k.R, only = kd.head != null; for (const part of ['body', 'armL', 'armR', 'legL', 'legR']) m[part].visible = !only;
       m.head.rotation.x = only ? 0.6 : 0; if (only) root.position.y = kd.head - (m.head.position.y - CHIN) * root.scale.y;
     }

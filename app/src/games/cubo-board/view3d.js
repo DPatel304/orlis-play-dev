@@ -44,8 +44,8 @@ function flatAt(X, Z, y, sx = 1, sy = 1, sz = 1){
 }
 
 export class View3D extends Board3D {
-  constructor(board){ super('spring'); this.board = board; this.wait = board.wait || (board.far ? [-0.5, 1.7] : [0, -0.2]);   /* where the Cubos wait beside the start: they and their dice clear of the faces and the move card */
-    this.scenery = sceneryOf(board); this.waitFrom = 0; if (board.far) this.far = this.fit(board.spaces); }   /* far: the whole board from this camera's angle (the 2.5D look's own is board.far) */
+  constructor(board){ super('spring'); this.board = board; this.yaw = board.yaw || 0; this.wait = board.wait || (board.far ? [-0.5, 1.7] : [0, -0.2]);   /* where the Cubos wait beside the start: they and their dice clear of the faces and the move card */
+    this.scenery = sceneryOf(board); this.waitFrom = 0; if (board.far){ this.far = this.fit(board.spaces); if (this.yaw) this.far.s *= 0.92; } }   /* (turned, the slab's corners reach past the spaces: a little more room) */   /* far: the whole board from this camera's angle (the 2.5D look's own is board.far) */
   groundY(X, Z){ return elev(X, Z); }
 
   land(world){
