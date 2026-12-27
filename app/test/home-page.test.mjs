@@ -373,7 +373,22 @@ test('Calmer motion (0095): the page says so (.calm) and the rows only crossfade
 test('a long row (20+ tiles) slides sideways to keep the focused tile in view (slide); tiles past the edge are simply off screen', () => {
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
   assert.match(home, /function slide\(t\)\{[\s\S]*translateX\(\$\{-Math\.max\(0, over\)\}px\)/);
-  assert.match(home, /paintHero\(t\); layout\(\); slide\(t\);/, 'every focus move slides the row');
+  assert.match(home, /paintHero\(t\);[\s\S]{0,400}else layout\(\);\n    slide\(t\);/, 'every focus move slides the row');
+});
+
+test('the mouse lights a tile but never scrolls the page; its wheel moves one row at a time', () => {
+  const { s, page } = build();
+  const tile = (row) => page.items.find(t => t.row === row), at = () => tile(0).sec.style.getPropertyValue('--y') + '/' + tile(2).sec.style.getPropertyValue('--y');
+  page.focusAt({ row: 0, col: 0 }); const start = at();
+  tile(2).el.dispatchEvent(new CustomEvent('mouseenter'));
+  assert.equal(page.pos.row, 0, 'a tile that slid under a resting mouse is not lit');
+  tile(2).el.dispatchEvent(new CustomEvent('mousemove'));
+  assert.equal(page.pos.row, 2); assert.ok(tile(2).el.classList.contains('on')); assert.equal(at(), start, 'lit, and nothing scrolled');
+  const wheel = (deltaY, timeStamp) => s.dispatchEvent(Object.assign(new CustomEvent('wheel'), { deltaY, timeStamp }));
+  wheel(120, 1000); wheel(120, 1100);
+  assert.equal(page.pos.row, 1, 'one row on from where the page is, once per slide'); assert.notEqual(at(), start);
+  wheel(-120, 2000); assert.equal(page.pos.row, 0); assert.equal(at(), start);
+  page.leave();
 });
 
 test('Made by us (0098), the last row: made games first (with the maker\'s face), then open slots; an open slot is a frosted dashed tile whose hero says "Make a game" and which opens the Create page', () => {
