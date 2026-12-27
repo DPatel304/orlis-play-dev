@@ -7,10 +7,11 @@ kicked towards you over and over again in rapid succession and you have to block
 (everyone at once, the same work for each).
 
 ## The Game Brief
-- **Type:** a fixed stage in the 2D kit, side view, the Spring theme and its song. **Moods:** get moving, head to head. **Players:** 1 to 4, all at once, side by side in one big goal.
-- **Move:** reach, and nothing else. How to play shows it; there are no words or move cards in play. A closing ring shows where a ball will arrive. No hand dots (`noHands`): the Cubos wear goalie gloves.
-- **The view:** from inside the goal. The cubs are far off, the balls grow as they come, and the Cubos stand with their backs to us, so a child's right hand is their Cubo's right hand.
-- **A save:** a glove, the head or the tummy in the way when the ball arrives. What blocks is the Cubo as it is drawn, so a small child covers as much of the goal as a grown-up.
+- **Type:** a fixed stage in the 2D kit, first person, the Spring theme and its song. **Moods:** get moving, head to head. **Players:** 1 to 4, all at once, side by side in one big goal.
+- **Move:** reach, and nothing else. How to play shows it; there are no words or move cards in play. A closing ring shows where a ball will arrive. No hand dots (`noHands`): the gloves show where the hands are.
+- **The view:** first person, from inside the goal. The cubs are far off and the balls grow as they come. No Cubo is drawn: each child has a pair of see-through gloves in their colour, in their own part of the goal.
+- **The gloves:** a hand is read from the middle of the child's own shoulders, in their own torso lengths, so a stretched arm reaches the edge of their part whether they are 3 or 40. A step to the side moves both gloves.
+- **A save:** a glove in the way when the ball arrives (from 0.12 s before to 0.18 s after).
 - **Fair:** every child gets the same balls at the same pace, a moment apart, and only the corners differ. Nobody is kicked at while they are out of the picture.
 - **Score:** a ball is 1, a beach ball 2, a gold ball 3. The most wins; a tie is a tie. A ball that gets by rustles the net and costs nothing.
 
@@ -24,21 +25,21 @@ kicked towards you over and over again in rapid succession and you have to block
 
 `node tools/pacing-check.mjs goalie-rush` passes every rule with no warnings.
 
-**The look:** the meadow and the bears, picked by the owner on 2026-12-27 over a beach with seagulls and a planet with Gumdrops.
+**The look:** the meadow and the bears, picked by the owner on 2026-12-27 over a beach with seagulls and a planet with Gumdrops. The first build showed the Cubos from behind; the owner, the same day: "I don't want to see cubo, it'll be first
+person and you can show some translucent gloves for each player".
 
 ## Where it is
 - The rules are `app/src/games/goalie-rush/game.js`, the picture `art.js` beside it; the tests are `app/test/goalie-rush.test.mjs`.
-- The kit's `figure` can now be drawn from behind (`{ back: true }`), and `figurePose` says where its hands are.
 - Existing pieces only: the meadow, the bear cub, the squirrel, the beach ball, and the library's football. The goal, its net, the chalk lines and the gloves are simple shapes drawn in code.
 - The playtest rig's brain is `goalie-rush` in `app/tools/playtest/rig.mjs`.
 
 ## Playtest rig (points, seeds 1 to 3; everyone faces 58 balls)
 | Line-up | Children | Grown-ups |
 |---|---|---|
-| One child | 46, 52, 47 | |
-| One grown-up | | 52, 62, 57 |
-| Two (one of each) | 58, 57, 45 | 51, 55, 57 |
-| Four (two of each) | 51 to 62 | 53 to 63 |
+| One child | 57, 48, 53 | |
+| One grown-up | | 43, 42, 47 |
+| Two (one of each) | 43, 43, 49 | 43, 42, 47 |
+| Four (two of each) | 45 to 57 | 42 to 52 |
 
 ## Not checked yet
 Not played by real children or seen on the TV. Watch whether the finale is too quick for a 3 year old, and whether the camera keeps up with fast arms.

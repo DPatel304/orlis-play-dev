@@ -203,8 +203,8 @@ export const ART = {
   'move-train': (c, W, H) => { mtCover(c, W, H); },
   /* Robot Rope: the two robots turning the rope on their planet, four Cubos in the air over it */
   'robot-rope': (c, W, H) => ROPE.cover(c, W, H, (i, x, y, h) => charBody(c, x, y, h, { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, 0.2, 'jump')),
-  /* Goalie Rush: a Cubo in the goal, getting a glove to the ball */
-  'goalie-rush': (c, W, H) => GOALIE.cover(c, W, H, GENERIC_LOOK(2), PLAYER_COLORS[2]),
+  /* Goalie Rush: a cub has just kicked, and two gloves are on the ball */
+  'goalie-rush': (c, W, H) => GOALIE.cover(c, W, H, PLAYER_COLORS[0]),
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   /* Tumble Town: the game's own candy town, with everybody winding the catapult */
   'tumble-town': (c, W, H) => {

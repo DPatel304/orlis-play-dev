@@ -1496,14 +1496,14 @@ export const BRAINS = {
       if (!k || k.fly < 0) doMove(p, 'squat', now, dt); else p.releaseHands(now);
     }
   },
-  /* ------------------------------------------------------------ Goalie Rush: fling the nearer arm at the ball coming their way (up and out, straight out, or down and out); a child is slower, and misses more */
+  /* ------------------------------------------------------------ Goalie Rush: a glove to where the ball coming their way will be, in their own torso lengths from the shoulders; a child is slower, and misses more */
   'goalie-rush': {
     act(ctx, p, now){
       const g = ctx.inst, b = g.ballFor(p.slot >= 0 ? p.slot : p.idx), m = p.mem; p.cmd.hold = false; p.state = 'on';
       if (b !== m.grBall){ m.grBall = b; m.grMiss = p.rng() < (p.isChild ? 0.22 : 0.08); m.grAt = b && b.from + (p.isChild ? 0.35 : 0.25) + p.rng() * 0.3; }
-      if (!b || m.grMiss || g.t < m.grAt || b.spot === 'centre') return p.releaseHands(now);
-      const right = b.side > 0, sh = right ? p.J.rSh : p.J.lSh, [ax, up] = { high: [0.75, -0.7], mid: [1, 0], low: [0.75, 0.7] }[b.spot], R = p.armLen * p.k * 1.2;
-      (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal(sh.x + b.side * ax * R / A, sh.y + up * R, now);
+      if (!b || m.grMiss || g.t < m.grAt) return p.releaseHands(now);
+      const T = p.armLen * p.k * 1.08, right = b.side > 0, [ax, up] = b.reach, x = (p.J.lSh.x + p.J.rSh.x) / 2 + b.side * ax * T / A;
+      (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
     }
   },
   'move-train': {

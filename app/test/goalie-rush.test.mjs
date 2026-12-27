@@ -1,28 +1,26 @@
-/* Goalie Rush: balls kicked at everyone in the goal, over and over. The plan meets the pacing rules; everybody gets the same balls, faster and faster; a glove, the head or the tummy in the way
-   is a save, and nothing else is; a gold ball is three; a small child covers as much of the goal as a grown-up; a missed ball costs nothing; the Cubo's hands are where they are drawn; the mouse can play. */
+/* Goalie Rush: first person, balls kicked at everyone in the goal, over and over. The plan meets the pacing rules; everybody gets the same balls, faster and faster; a glove in the way is a save,
+   and nothing else is; a gold ball is three; a small child's arms reach as far across their part of the goal as a grown-up's; a missed ball costs nothing; no Cubo is drawn; the mouse can play. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import game, { timeline, shotsFor, ROUND, STAGES, RAPID, RAPID_GAP, RAPID_SECS, GOLD, POINTS, CELEBRATE, FINALE } from '../src/games/goalie-rush/game.js';
+import { FOOT } from '../src/games/goalie-rush/art.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
-const DT = 1 / 30, W = 1920, H = 1080, ARMS = { high: [0.7, -0.7], mid: [1, 0], low: [0.7, 0.7], down: [0.1, 1] };
-/* child i's body, `size` tall for its shoulders and hips, the arm on `side` pointing to `spot` and the other hanging */
-function stand(i, n, size = 0.15, spot = 'down', side = 1){
-  const p = pose.players[i], x = (i + 0.5) / n, at = (dx, y) => ({ x: x + dx * size * H / W, y, v: 1 }), lm = Array.from({ length: 33 }, () => at(0, 0.5));
-  lm[0] = at(0, 0.5 - size * 0.55); lm[2] = at(-0.1, 0.5 - size * 0.6); lm[5] = at(0.1, 0.5 - size * 0.6);
-  for (const [d, sh, el, wr, hip, kn, an] of [[-1, 11, 13, 15, 23, 25, 27], [1, 12, 14, 16, 24, 26, 28]]){
-    const [ax, ay] = ARMS[d === side ? spot : 'down'];
-    lm[sh] = at(d * 0.35, 0.5); lm[el] = at(d * (0.35 + ax * 0.5), 0.5 + ay * size * 0.5); lm[wr] = at(d * (0.35 + ax), 0.5 + ay * size);
-    lm[hip] = at(d * 0.25, 0.5 + size); lm[kn] = at(d * 0.25, 0.5 + size * 1.8); lm[an] = at(d * 0.25, 0.5 + size * 2.6);
-  }
-  Object.assign(p, { present: true, centre: { x, y: 0.5 }, scale: size, lm, clm: null });
+const DT = 1 / 30, W = 1920, H = 1080, REST = [0.4, -0.95];
+/* child i, `size` the length of their torso, one hand reaching to `to` ([across, up] from the middle of the shoulders, in torso lengths, as an arm can) and the other hanging */
+function stand(i, n, size = 0.15, to = REST, side = 1){
+  const p = pose.players[i], x = (i + 0.5) / n, at = (dx, up) => ({ x: x + dx * size * H / W, y: 0.5 - up * size, v: 1 }), lm = Array.from({ length: 33 }, () => at(0, 0));
+  lm[11] = at(-0.34, 0); lm[12] = at(0.34, 0); lm[23] = at(-0.25, -1); lm[24] = at(0.25, -1);
+  const hand = (d) => { const [ax, up] = d === side ? to : REST, l = Math.hypot(ax - 0.34, up), k = Math.min(1, 1 / l); return { ...at(d * (0.34 + (ax - 0.34) * k), up * k), vx: 0, vy: 0, speed: 0 }; };
+  Object.assign(p, { present: true, centre: { x, y: 0.5 }, scale: size * 2.4, lm, clm: null, hands: { left: hand(-1), right: hand(1) } });
 }
 function players(n, size){ pose.mouse.active = false; pose.players.forEach(p => { p.present = false; }); for (let i = 0; i < n; i++) stand(i, n, size); }
 const run = (g, until, each = () => {}) => { while (g.t < until - 1e-9){ each(g); g.step(DT, W, H); } return g; };
 /* a child who reaches for every ball kicked at them */
-const keeper = (i, n, size) => (g) => { const b = g.ballFor(i); stand(i, n, size, b && b.spot !== 'centre' ? b.spot : 'down', b ? b.side : 1); };
+const keeper = (i, n, size) => (g) => { const b = g.ballFor(i); stand(i, n, size, b ? b.reach : REST, b ? b.side : 1); };
 
 test('a test game: 90 s, one move, the whole body, no words or move card in play', () => {
   assert.ok(LABS.some(g => g.id === 'goalie-rush') && !GAMES.some(g => g.id === 'goalie-rush'));
@@ -53,9 +51,9 @@ test('a child who reaches for every ball saves them all, whatever their size and
   }
 });
 
-test('a child who stands still saves only the balls that hit them, loses nothing, and the one who reaches wins', () => {
+test('hands that hang save next to nothing and lose nothing, and the one who reaches wins', () => {
   players(2); const g = run(game.create(2), ROUND + DT, keeper(0, 2));
-  assert.ok(g.saves[1] > 0 && g.saves[1] < g.faced[1] * 0.3, `${g.saves[1]} of ${g.faced[1]}`);
+  assert.ok(g.saves[1] < g.faced[1] * 0.15, `${g.saves[1]} of ${g.faced[1]}`);
   assert.equal(g.over, true); assert.equal(g.winner(), 0);
   assert.deepEqual(g.tally().map(r => r.color), [PLAYER_COLORS[0], PLAYER_COLORS[1]]);
 });
@@ -76,8 +74,14 @@ test('nobody is kicked at while they are away, and they are when they are back',
 test('the same score is a tie, a child alone has no winner, and the mouse is a glove', () => {
   players(2); const g = run(game.create(2), 1); g.score[0] = g.score[1] = 3; assert.equal(g.winner(), -1);
   players(1); pose.mouse.active = true;
-  const m = run(game.create(1), 15, (h) => { const b = h.ballFor(0); if (b) Object.assign(pose.mouse, { x: b.x / W, y: 0.93 - b.up / H }); });
+  const m = run(game.create(1), 15, (h) => { const b = h.ballFor(0); if (b) Object.assign(pose.mouse, { x: b.x / W, y: FOOT - b.up / H }); });
   pose.mouse.active = false; assert.ok(m.saves[0] >= 5); assert.equal(m.winner(), null);
+});
+
+test('first person: a pair of gloves each, in their place, and no Cubo', () => {
+  players(4); const g = run(game.create(4), 5);
+  g.kids.forEach((k, i) => { assert.equal(k.hands.length, 2); assert.ok(k.hands[0].x < g._place(i) && k.hands[1].x > g._place(i)); });
+  assert.ok(!/\b(figure|body|drawCubos|crew)\b\(/.test(readFileSync(new URL('../src/games/goalie-rush/game.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/goalie-rush/art.js', import.meta.url), 'utf8')));
 });
 
 test('it draws at every stage with the save stack balanced, before the first step too', () => {
