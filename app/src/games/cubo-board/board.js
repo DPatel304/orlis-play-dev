@@ -122,7 +122,7 @@ function pondBoard(){
    buildings on the spaces"). */
 /* (it feels big, the owner, 2026-12-27: "why does the board game still feel small compared to a mario party one"): the back of the board is a raised level
    (rise, from ledge back) with steps where the paths climb it, and on a child's go the camera comes in low and close (near, pitch: game.js, view3d.js) */
-export const FLOAT = { half: 8.4, slab: 26, start: [-10.4, 10.4], rise: 1.4, ledge: -4.2, steps: 4, stairs: 1.4 };
+export const FLOAT = { half: 8.4, slab: 26, start: [-4.6, 10.9], rise: 1.4, ledge: -4.2, steps: 4, stairs: 1.4 };
 /* the floating board's ground height: the raised level, and its steps on the two side paths */
 function floatH(X, Z){
   const F = FLOAT, h = F.slab / 2; if (Math.abs(X) > h || Math.abs(Z) > h || Z >= F.ledge) return 0;
@@ -139,7 +139,7 @@ function floatBoard(){
   const start = Object.assign(spaces[L + 4], { path: 'start', start: true, ground: true, next: [0] });
   for (const sp of spaces) sp.prev = spaces.filter(o => o.next.includes(sp.i)).map(o => o.i);
   const line = (pts) => pts.flatMap(([x, z], i) => i + 1 < pts.length ? [0, 0.25, 0.5, 0.75].map(t => [x + (pts[i + 1][0] - x) * t, z + (pts[i + 1][1] - z) * t]) : [[x, z]]);
-  return { kind: 'float', spaces, lines: [line([...C, C[0]]), line([[-G, 0], [G, 0]])], start: start.i, cubes: 2, wait: [0, 0.2], far: { x: 0, z: 0, s: 60 }, near: 3.1, lean: 0, pitch: 0.5 };
+  return { kind: 'float', spaces, lines: [line([...C, C[0]]), line([[-G, 0], [G, 0]])], start: start.i, cubes: 2, wait: [0, 0.2], far: { x: 0, z: 0, s: 60 }, near: 3.1, lean: 0, pitch: 0.2, ahead: 3 };   /* (close in: low, looking up the board past the Cubo, so the landmarks and the sky show) */
 }
 
 /* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise from the back-left (top-left) corner. No forks.
