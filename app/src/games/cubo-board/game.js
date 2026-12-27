@@ -11,6 +11,7 @@
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
 import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, voice, portrait, createFx, JumpWatch, HOP, LeanWatch, Juice, crew, crystalCube } from '../../../kit/index.js';
 import { makeBoard, Rules, elev, PIPS, SPRING_HOPS, WIND_HOPS } from './board.js';
+import { fold, unfold } from './planet.js';
 import { View25D } from './view25d.js';
 
 /* (AUTO_AT 7 and HELP_AT 6 until the playtest, 2026-12-16: two minutes in, a family was still on "Jump to roll!") */
@@ -58,8 +59,8 @@ function listenOnce(){ if (listening || typeof addEventListener !== 'function') 
   }); }
 
 /* the 3D look is loaded only when it is asked for (three.js is big) */
-let View3D = null, loading3D = null;
-function load3D(){ if (!loading3D) loading3D = import('./view3d.js').then(m => { View3D = m.View3D; }).catch(() => { View3D = false; }); return loading3D; }
+let viewOf = null, loading3D = null;
+function load3D(){ if (!loading3D) loading3D = import('./planet3d.js').then(m => { viewOf = m.viewOf; }).catch(() => { viewOf = false; }); return loading3D; }
 
 export function boardMeta(over = {}){
   return {
@@ -90,7 +91,7 @@ export class CuboBoard {
     this.t = 0; this.pt = 0; this.idle = 0; this.over = false; this.next = null; this.hidePlayers = false; this.W = 1920; this.H = 1080;
     this.jw = new JumpWatch(HOP); this.lw = new LeanWatch(); this.clicks = pose.mouse.clicks || 0; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
     this.board = KEPT.rules ? KEPT.rules.board : makeBoard(this.opts.board);   /* (opts.board: 'square' for the square, while it is kept) */
-    { const on = this.board.spaces.filter(q => !q.ground); this.mid = [0, 1].map(k => on.reduce((a, q) => a + (k ? q.Z : q.X), 0) / on.length); this.shown = {}; }   /* (the board's middle: which way is outside) */
+    { const on = (this.board.flat || this.board).spaces.filter(q => !q.ground); this.mid = [0, 1].map(k => on.reduce((a, q) => a + (k ? q.Z : q.X), 0) / on.length); }   /* (a flat board's middle: which way is outside) */
     /* a new play opens in 3D, like Snowman Rescue (0216, 2026-12-22; for the flat look first, make this '25d'). V switches, and a switch is kept when coming back from a game time */
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
     this.lookName = KEPT.look; this._makeView();
@@ -112,13 +113,27 @@ export class CuboBoard {
   }
   /* the 2.5D look at once; the 3D one is made beside it (it loads its code and models) and takes over when it is whole: see draw() */
   _makeView(){
-    this.view = new View25D(this.board); this.coming = null;
-    if (this.lookName === '3d') load3D().then(() => { if (View3D && this.lookName === '3d') this.coming = new View3D(this.board); });
+    this.view = new View25D(this.board.flat || this.board); this.shown = {}; this.coming = null;
+    if (this.lookName === '3d') load3D().then(() => { if (viewOf && this.lookName === '3d') this.coming = viewOf(this.board); });
   }
   /* V: the other look (kept for the rest of the play, and the next) */
   switchLook(){ this.lookName = KEPT.look = this.lookName === '3d' ? '25d' : '3d'; this.view.dispose?.(); this._makeView(); this._reframe(); }
   /* each look has its own camera for the whole board */
-  _reframe(){ if (this.board.far) this.cam = { ...this._camFor('far') }; this.view.cam = this.cam; }
+  _reframe(){ this.shown = {}; if (this.board.flat || this.board.far) this.cam = { ...this._camFor('far') }; this.view.cam = this.cam; }
+  /* THE PLANET (planet.js): in 3D its spaces are on the sides of a cube; the 2.5D look draws them as a flat board. Everything below asks here where a space is */
+  get round(){ return !!this.view.follow; }
+  get spots(){ return this.round ? this.r.spaces : this.view.board.spaces; }
+  /* where space i is, seen from space j (round an edge, as if j's side went on flat) */
+  _spot(i, j){ return this.round ? unfold(this.spots[j], this.spots[i]) : this.spots[i]; }
+  /* the way child s is going, along the board: into the space ahead; at a fork, on from the space behind */
+  _way(s){
+    const i = this.r.at[s], sp = this.spots, hop = s === this.mover && this.phase === 'hop' && this.hopFrom != null;
+    const on = !this.r.isFork(i) || !sp[i].prev.length, from = hop ? this.hopFrom : on ? i : sp[i].prev[0], to = hop || !on ? i : sp[i].next[0];
+    const near = hop ? Math.abs(this._kidXZ(s)[0] - sp[from].X) < 50 : on, a = near ? sp[from] : this._spot(from, to), b = near ? this._spot(to, from) : sp[to];   /* (on the map of the side they are on) */
+    const l = Math.hypot(b.X - a.X, b.Z - a.Z) || 1; return [(b.X - a.X) / l, (b.Z - a.Z) / l];
+  }
+  /* right on the screen, along the board */
+  _right(s){ if (!this.round) return [1, 0]; const [x, z] = this._way(s); return [-z, x]; }
 
 
   _here(){ const out = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++){ const p = pose.players[i]; if (p && p.present) out.push(i); } return out; }
@@ -128,10 +143,17 @@ export class CuboBoard {
 
   /* ---------- the camera ---------- */
   _camFor(what){
-    const sp = this.r.spaces, far = this.view?.far || this.board.far;
+    const sp = this.spots, far = this.view.far || this.view.board?.far;
     /* (the square: the whole board on the screen, the camera still, so everyone sees where they are; on a child's go, in close on their Cubo) */
     const ng = sp[this.r.gold[this.newG || 0]], gold = what === 'gold' && [ng.X, ng.Z];   /* (a new crystal as it appears) */
-    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; const ah = this.board.ahead || (party ? 1.1 : 0.7), w = this.board.yaw || 0; return this.view.look(X + (far.x - X) * (this.board.lean ?? 0.35) - Math.sin(w) * ah, Z - Math.cos(w) * ah, far.s * (this.board.near || NEAR) * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
+    /* round the planet: behind the one whose go it is, looking the way they go; the planet turns so they are upright. Between goes, the whole planet with the last one's side on top */
+    if (this.round){
+      const s = this.mover >= 0 ? this.mover : this.order[this.turnAt] ?? this.seats[0] ?? 0, here = sp[this.r.at[s] ?? this.r.board.start], one = what === 'all' && this.seats.length && this.seats.every(o => this.r.at[o] === this.r.at[s]);
+      if (gold){ const [q] = ng.prev, p = this._spot(q, ng.i); return this.view.follow(ng.X, ng.Z, [(ng.X - p.X) / 8, (ng.Z - p.Z) / 8]); }
+      if (one) return this.view.follow(here.X, here.Z, [0, -1], 1.5);
+      return what === 'mover' && this.mover >= 0 ? this.view.follow(...this._kidXZ(s), this._way(s), this.phase === 'buddy' ? 0.8 : 1) : this.view.whole(here.X, here.Z);
+    }
+    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; return this.view.look(X + (far.x - X) * 0.35, Z - (party ? 1.1 : 0.7), far.s * NEAR * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
     if (what === 'far') return { x: 0, z: -1.4, s: ZOOM_FAR };
     const at = gold || what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
@@ -139,16 +161,16 @@ export class CuboBoard {
   }
   /* where child s is on the road: their space's middle, or on the way to the next one in a hop */
   _pathXZ(s){
-    const sp = this.r.spaces, here = sp[this.r.at[s]];
-    if (s === this.mover && this.hopFrom != null && this.phase === 'hop'){ const a = sp[this.hopFrom], u = ease(this.pt / this._hopSecs()); return [a.X + (here.X - a.X) * u, a.Z + (here.Z - a.Z) * u]; }
+    const here = this.spots[this.r.at[s]];
+    if (s === this.mover && this.hopFrom != null && this.phase === 'hop'){ const a = this.spots[this.hopFrom], b = this._spot(this.r.at[s], this.hopFrom), u = ease(this.pt / this._hopSecs()), p = [a.X + (b.X - a.X) * u, a.Z + (b.Z - a.Z) * u]; return this.round ? fold(...p) : p; }
     return [here.X, here.Z];
   }
   /* during someone's go: true for a child standing aside, false for the one whose go it is, null between goes */
   _aside(s){ return this.mover >= 0 && TURN.includes(this.phase) ? s !== this.mover : null; }
-  /* the way out from the board's middle at child s's space */
-  _out(s){ const q = this.r.spaces[this.r.at[s]], dx = q.X - this.mid[0], dz = q.Z - this.mid[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
+  /* the way out from the board's middle at child s's space (round the planet, the right of the path: the loop goes left) */
+  _out(s){ if (this.round) return this._right(s); const q = this.spots[this.r.at[s]], dx = q.X - this.mid[0], dz = q.Z - this.mid[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
   _kidXZ(s){
-    const sp = this.r.spaces, here = sp[this.r.at[s]];
+    const here = this.spots[this.r.at[s]];
     if (s === this.mover && this.hopFrom != null && this.phase === 'hop') return this._pathXZ(s);
     /* while a child has their go they stand in the middle of their space, and the rest step off theirs to the outside of the board, side by side,
        so the one moving has the road to themselves (the owner, 2026-12-26) */
@@ -198,7 +220,7 @@ export class CuboBoard {
       case 'fork': this._fork(dt); break;
       case 'buddy': this._party(dt, W, H);
         if (this.pt >= BUDDY_SECS){ if (this.free){ this.goldenAt = this.t; this._phase('hop'); this._afterHop(); } else { this.goldenAt = this.t + POP_AT; this._phase('reveal'); sfx.whoosh?.(); } } break;
-      case 'reveal': if (this.pt >= POP_AT && this.pt - dt < POP_AT){ sfx.chime?.(); const g = this.r.spaces[this.r.gold[this.newG]], [x, y] = this.view.P(g.X, g.Z, 0.9); this.fx?.sparkle(x, y, 'touch.sunflower', 24); }
+      case 'reveal': if (this.pt >= POP_AT && this.pt - dt < POP_AT){ sfx.chime?.(); const g = this.spots[this.r.gold[this.newG]], [x, y] = this.view.P(g.X, g.Z, 0.9); this.fx?.sparkle(x, y, 'touch.sunflower', 24); }
         if (this.pt >= REVEAL_SECS){ if (this.left > 0) this._phase('resume'); else { this.mover = -1; this._phase('pass'); } } break;
       case 'resume': if (this.pt >= RESUME_SECS){ this._phase('pause'); this._afterHop(); } break;
       case 'land': if (this.pt >= LAND_SECS){ this.mover = -1; this._phase('pass'); } break;
@@ -211,7 +233,7 @@ export class CuboBoard {
     /* the camera glides */
     const want = this.phase === 'reveal' ? this._camFor('gold') : this.phase === 'look' ? this._camFor('far') : this.phase === 'meet' || this.phase === 'first' || this.phase === 'back' || this.phase === 'end' ? this._camFor('all')
       : this.phase === 'wheel' || this.phase === 'picked' ? this._camFor('far') : this._camFor('mover');
-    const k = Math.min(1, dt * (this.phase === 'meet' ? 1.6 : 2.2)); for (const key of ['x', 'z', 's']) this.cam[key] += (want[key] - this.cam[key]) * k;
+    const k = Math.min(1, dt * (this.phase === 'meet' ? 1.6 : this.round && this.phase === 'hop' ? 4 : 2.2)); for (const key in want) this.cam[key] += (want[key] - this.cam[key]) * k;
     this.view.cam = this.cam;
   }
 
@@ -293,10 +315,9 @@ export class CuboBoard {
   }
   /* the two ways at a fork, by the side of the screen they go to: [{ w, side: -1 left / 1 right }] */
   _ways(){
-    const sp = this.r.spaces, here = sp[this.r.at[this.mover]], [a, b] = here.next.map(i => sp[i]);
-    const ang = (q) => Math.atan2(q.Z - here.Z, q.X - here.X);
-    /* the way more to the right on screen is the right lean (compare the turn from straight on) */
-    const sa = Math.cos(ang(a)), sb = Math.cos(ang(b));
+    const i = this.r.at[this.mover], here = this.spots[i], [rx, rz] = this._right(this.mover);
+    /* the way more to the right on screen is the right lean */
+    const [sa, sb] = here.next.map(n => { const q = this._spot(n, i), dx = q.X - here.X, dz = q.Z - here.Z; return (dx * rx + dz * rz) / (Math.hypot(dx, dz) || 1); });
     return sa >= sb ? [{ w: 1, side: -1 }, { w: 0, side: 1 }] : [{ w: 0, side: -1 }, { w: 1, side: 1 }];
   }
   /* ---------- the playtest keys ---------- */
@@ -306,16 +327,16 @@ export class CuboBoard {
     while (this.keyQ.length){
       const k = this.keyQ.shift(), s = this.keySeat; this.keysUsed = true;
       if (k === ' '){ if (this.phase === 'roll' && this.rolled[this.mover] == null) jumps.push(this.mover); else if (this.phase === 'first') jumps.push(...this.seats.filter(o => this.rolled[o] == null)); else if (OPENING.includes(this.phase)) this._beginFirst(); continue; }   /* (Space rolls for whoever's go it is; in the opening it skips to who goes first, then rolls for everyone) */
-      const [dx, dz] = ARROW[k] || [0, 0];
+      const [ax, az] = ARROW[k] || [0, 0], [rx, rz] = this._right(s), dx = ax * rx - az * rz, dz = ax * rz + az * rx, spot = (i) => this._spot(i, this.r.at[s]);   /* (as it goes on the screen) */
       if (this.phase === 'fork' && this.mover === s){
-        const sp = this.r.spaces, here = sp[this.r.at[s]];
-        let best = null, bs = -2; for (const [w, i] of here.next.entries()){ const o = sp[i], vx = o.X - here.X, vz = o.Z - here.Z, d = (vx * dx + vz * dz) / (Math.hypot(vx, vz) || 1); if (d > bs){ bs = d; best = w; } }
+        const here = this.spots[this.r.at[s]];
+        let best = null, bs = -2; for (const [w, i] of here.next.entries()){ const o = spot(i), vx = o.X - here.X, vz = o.Z - here.Z, d = (vx * dx + vz * dz) / (Math.hypot(vx, vz) || 1); if (d > bs){ bs = d; best = w; } }
         if (best != null){ sfx.select?.(); this._hop(best); }
         continue;
       }
       /* between rolls: step one space that way (forwards or back), no dice */
       if (this.phase === 'roll' || OPENING.includes(this.phase) || this.phase === 'first' || this.phase === 'back'){
-        const to = this.r.toward(s, dx, dz); if (to == null){ sfx.boing?.(0.4); continue; }
+        const to = this.r.toward(s, dx, dz, this.spots[this.r.at[s]], spot); if (to == null){ sfx.boing?.(0.4); continue; }
         if (this.phase !== 'roll') this._startTurn();
         if (this.rolled[this.mover] != null) continue;   /* (not while a die is showing) */
         this.freeBack = this.mover; this.mover = s; this.free = true; this.hopFrom = this.r.at[s]; this.hopped = this.r.stepTo(s, to); this.left = 0; this._phase('hop'); sfx.tick?.();
@@ -363,7 +384,7 @@ export class CuboBoard {
     const t = this.t > 0 ? this.t : this.idle;
     const kids = this.seats.map(s => { const [X, Z] = this.shown[s] || this._kidXZ(s); const hopU = s === this.mover && this.phase === 'hop' ? this.pt / this._hopSecs() : 0, cheer = s === this.mover && ['intro', 'space', 'land'].includes(this.phase), fan = this.phase === 'buddy' && s !== this.mover;   /* (fan: the others cheer the crystal) */
       const meetU = this.phase === 'meet' && s === this.mover ? (this.t - this.metT) / 0.5 : 0, firstU = this.phase === 'first' && this.rolled[s] != null ? (this.t - (this.rolledT?.[s] ?? -9)) / 0.45 : 0;
-      return { seat: s, X, Z, air: fan ? Math.abs(Math.sin(t * 7 + s * 1.3)) * 0.35 : hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer || fan ? 'cheer' : 'stand', look: this._lookOf(s) }; });
+      return { seat: s, X, Z, way: hopU && this.round ? this._way(s) : null, air: fan ? Math.abs(Math.sin(t * 7 + s * 1.3)) * 0.35 : hopU || cheer ? this._air(s) : meetU > 0 && meetU < 1 ? Math.sin(Math.PI * meetU) * 0.9 : firstU > 0 && firstU < 1 ? Math.sin(Math.PI * firstU) * 0.7 : 0, pose: hopU || (this.phase === 'buddy' && s === this.mover) || this.phase === 'end' && this.r.winners().includes(s) ? 'jump' : cheer || fan ? 'cheer' : 'stand', look: this._lookOf(s) }; });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     const at = this.mover >= 0 && ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'buddy', 'reveal', 'resume'].includes(this.phase) ? this._kidXZ(this.mover) : null, ring = at && { X: at[0], Z: at[1], color: PLAYER_COLORS[this.mover] };   /* whose go it is */
     this.dice = this._dice(t);
@@ -397,9 +418,9 @@ export class CuboBoard {
     if (this.phase === 'fork'){
       const ways = this._ways(), best = this.r.bestWay(this.r.at[this.mover]);
       /* each arrow points along its way (the one more to the left is the left lean), from the Cubo's feet */
-      const here = this.r.spaces[this.r.at[this.mover]], [x0, y0] = this.view.P(here.X, here.Z, 0);
-      for (const [k, wy] of ways.entries()){ const q = this.r.spaces[here.next[wy.w]], [qx, qy] = this.view.P(q.X, q.Z, 0), a = Math.atan2(qy - y0, qx - x0);
-        arrow(c, x0 + Math.cos(a) * 200 * u, y0 + Math.sin(a) * 150 * u, 1, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0, a); }
+      const at = this.r.at[this.mover], here = this.spots[at], [x0, y0] = this.view.P(here.X, here.Z, 0);
+      for (const [k, wy] of ways.entries()){ const q = this._spot(here.next[wy.w], at), [qx, qy] = this.view.P(q.X, q.Z, 0), a = Math.atan2(qy - y0, qx - x0), on = this.round && this.view.P(...fold(here.X + (q.X - here.X) * 1.3, here.Z + (q.Z - here.Z) * 1.3));   /* (round the planet they lie on the path, past the die, which counts the steps left) */
+        arrow(c, on ? clamp(on[0], 130 * u, W - 130 * u) : x0 + Math.cos(a) * 200 * u, on ? on[1] : y0 + Math.sin(a) * 150 * u, 1, PLAYER_COLORS[this.mover], this.fill[k], u, wy.w === best && this.pt >= 3 ? 0.5 + 0.5 * Math.sin(t * 6) : 0, a); }
     }
     if (this.phase === 'intro') this._drawTurn(c, W, H);
     if (this.phase === 'wheel' || this.phase === 'picked') this._drawWheel(c, W, H, t);
@@ -410,7 +431,7 @@ export class CuboBoard {
   /* the crystals waiting, [space, which]: a new one only once it has popped up (not while the one taken is being celebrated) */
   _waiting(){ return this.r.gold.map((i, k) => [i, k]).filter(([, k]) => k !== this.newG || (this.phase !== 'buddy' && this.t >= this.goldenAt)); }
   _prizes(kids, t){
-    const out = [], sp = this.r.spaces; this._held = null;
+    const out = [], sp = this.spots; this._held = null;
     for (const [i, k] of this._waiting()){ const g = sp[i]; out.push({ X: g.X, Z: g.Z, h: 0.9 + 0.08 * Math.sin(t * 2.4 + k), size: k === this.newG ? Math.max(0.01, ease((this.t - this.goldenAt) / 0.5)) : 1, spin: t * 0.8 + k }); }
     /* the active player's crystals circle them slowly on the ground, outside the turn ring, and go where they go (the owner, 2026-12-26: "Rainbow cubes should
        circle around the active player on the ground"); everyone else's sit still and small in a row behind them, so every count shows */
@@ -434,9 +455,9 @@ export class CuboBoard {
      bobbing towards it with a soft gold glow */
   _drawPointer(c, W, H, t){
     if (this.mover < 0 || !['intro', 'roll', 'pause', 'hop', 'fork'].includes(this.phase)) return;
-    const u = H / 1080, m = 150 * u, [kx, kz] = this._kidXZ(this.mover), g = this._waiting().map(([i]) => this.r.spaces[i]).sort((a, b) => Math.hypot(a.X - kx, a.Z - kz) - Math.hypot(b.X - kx, b.Z - kz))[0];
-    if (!g) return; const [x, y] = this.view.P(g.X, g.Z, 1); if (x > 0 && x < W && y > 0 && y < H) return;
-    const dx = x - W / 2, dy = y - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1), (H / 2 - m) / Math.abs(dy || 1)), a = Math.atan2(dy, dx), bob = Math.abs(Math.sin(t * 5)) * 16 * u, r = 112 * u;
+    const u = H / 1080, m = 150 * u, d = this.r.hops(this.r.at[this.mover]), i = this._waiting().map(([i]) => i).sort((a, b) => d[a] - d[b])[0];
+    if (i == null) return; const g = this.spots[i], [x, y] = this.view.P(g.X, g.Z, 1), off = this.round ? this.view.away(g.X, g.Z) : x > 0 && x < W && y > 0 && y < H ? null : [x - W / 2, y - H / 2]; if (!off) return;
+    const [dx, dy] = off, k = Math.min((W / 2 - m) / Math.abs(dx || 1), (H / 2 - m) / Math.abs(dy || 1)), a = Math.atan2(dy, dx), bob = Math.abs(Math.sin(t * 5)) * 16 * u, r = 112 * u;
     const bx = W / 2 + dx * k + Math.cos(a) * bob, by = H / 2 + dy * k + Math.sin(a) * bob;
     c.save(); c.translate(bx, by);
     c.fillStyle = alpha('ui.gold', 0.35 + 0.2 * Math.sin(t * 6)); c.beginPath(); c.arc(0, 0, r * 1.35, 0, 7); c.fill();   /* (the glow) */
@@ -455,7 +476,7 @@ export class CuboBoard {
   /* the dice to show, one for each child who has one: over their head (lift and size in pixels at 1080), which face, its tilt in 2D and how much it tumbles in 3D.
      Who goes first: everyone's die, and once all have landed the highest grows and hops. A turn: the die waiting for the jump, spinning, landing; then the hops still to go */
   _dice(t){
-    const out = [], add = (s, d, dx = 0) => { const [X, Z] = this._kidXZ(s); out.push({ s, X: X + dx, Z, h: elev(X, Z) + 1.6 + this._air(s), lift: 60, size: 84, rot: -0.1, tumble: 0, ...d }); }, idle = (s) => 1 + Math.floor(t * 12 + s * 3) % 6;
+    const out = [], add = (s, d, dx = 0) => { const [X, Z] = this._kidXZ(s), [rx, rz] = dx ? this._right(s) : [0, 0]; out.push({ s, X: X + rx * dx, Z: Z + rz * dx, h: elev(X, Z) + 1.6 + this._air(s), lift: 60, size: 84, rot: -0.1, tumble: 0, ...d }); }, idle = (s) => 1 + Math.floor(t * 12 + s * 3) % 6;
     if (this.phase === 'first') for (const s of this.seats){ const n = this.rolled[s], k = this.firstDone != null && this.r.order[0] === s ? ease((this.t - this.firstDone) / 0.4) : 0;
       add(s, { lift: 56 + 14 * k + 10 * k * Math.abs(Math.sin(t * 6)), size: n != null ? 84 + 36 * k : 72, n: n ?? idle(s), rot: n == null ? Math.sin(t * 9 + s) * 0.3 : -0.1, tumble: n == null ? 1 : 0 }); }
     const s = this.mover; if (s < 0) return out;
