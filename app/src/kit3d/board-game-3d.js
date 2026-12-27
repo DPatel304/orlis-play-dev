@@ -17,7 +17,7 @@ import { createPolish, POLISH_TIERS, pictureSize, dprOf } from './polish.js';
 import { SUNNY } from './sunny.js';
 
 const PITCH = 0.85, FOV = 36, DIST = 34, ZOOM0 = 58;          /* the angle (about 49 degrees down), the lens, and the distance at zoom 58 */
-export const BOARD3D = { tileR: 0.62, tileTop: 0.2, zoom: ZOOM0, free: [0.145, 0.21, 0.905, 0.94] };   /* a space's radius and the height of its top above the ground; the part of the screen for the board */
+export const BOARD3D = { tileR: 0.62, tileTop: 0.2, zoom: ZOOM0, pitch: PITCH, free: [0.145, 0.21, 0.905, 0.94] };   /* a space's radius and the height of its top above the ground; the part of the screen for the board */
 let GL = null;      /* has this machine WebGL? (asked once) */
 const CHIN = PROPORTIONS.head.h * 0.45;
 let LIVE = null;    /* the board on the screen: each round makes a new one, and the last one's WebGL is freed then (a browser allows only a few) */
@@ -61,7 +61,8 @@ export class Board3D {
     const cam = this.camera, a = W / H, s = Math.max(10, this.cam.s || ZOOM0), d = DIST * ZOOM0 / s * Math.max(1, (16 / 9) / a);
     const tx = this.cam.x, tz = this.cam.z, ty = this.groundY(tx, tz) * 0.8;
     cam.aspect = a; cam.fov = FOV; cam.updateProjectionMatrix();
-    cam.position.set(tx, ty + Math.sin(PITCH) * d, tz + Math.cos(PITCH) * d); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true);
+    const p = this.pitch ?? PITCH;   /* (a game may tip its camera lower: Cubo's Board Game's floating board, close in) */
+    cam.position.set(tx, ty + Math.sin(p) * d, tz + Math.cos(p) * d); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true);
   }
   /* screen point (canvas pixels) of a board point, for this frame's camera */
   P(X, Z, h = 0){

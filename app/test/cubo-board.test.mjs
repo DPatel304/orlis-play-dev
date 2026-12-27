@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { kept, AUTO_AT, HELP_AT } from '../src/games/cubo-board/game.js';
 import game3d from '../src/games/cubo-board/game3d.js';
-import { makeBoard, Rules, gamesFor, sceneryOf, LADX } from '../src/games/cubo-board/board.js';
+import { makeBoard, Rules, gamesFor, sceneryOf, LADX, elev, FLOAT } from '../src/games/cubo-board/board.js';
 import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -15,7 +15,7 @@ function players(n){
   pose.players.forEach((p, i) => { p.present = i < n; p.centre = { x: 0.3 + i * 0.15, y: 0.5 }; p.lm = null; });
 }
 /* (most tests play the square, which they were written for; the pond board has its own below) */
-const SQ = { board: 'square' };
+const SQ = { board: 'square' }, POND = { board: 'pond' };
 const until = (g, f, max = 120) => { for (let t = 0; t < max && !f(); t += DT) g.step(DT, W, H); return f(); };
 const GAMESET = [{ id: 'pop-party', name: 'Pop Party' }, { id: 'leaf-pile', name: 'Leaf Pile' }, { id: 'keep-it-up', name: 'Keep It Up' }];
 
@@ -280,7 +280,7 @@ test('a mini game\'s winner goes first and rolls two dice on their next go, once
 });
 
 test('Round the pond (the owner, 2026-12-26): about 30 spaces, one fork, four spaces that do something, two crystals out at once, everyone begins on the grass', () => {
-  const b = makeBoard(), sp = b.spaces.filter(x => !x.start), forks = sp.filter(x => x.next.length > 1);
+  const b = makeBoard('pond'), sp = b.spaces.filter(x => !x.start), forks = sp.filter(x => x.next.length > 1);
   assert.equal(b.kind, 'pond'); assert.ok(sp.length >= 28 && sp.length <= 32, `${sp.length} spaces`);
   assert.equal(forks.length, 1); assert.equal(sp.filter(x => x.kind).length, 4);
   assert.ok(sp.every(x => x.next.length >= 1 && x.prev.length >= 1 && !x.wet), 'no dead ends');
@@ -298,7 +298,7 @@ test('Round the pond (the owner, 2026-12-26): about 30 spaces, one fork, four sp
 
 test('on the pond board a turn plays through, and nobody leaning at the fork goes the default way', () => {
   players(2); kept.rules = null; kept.resume = false;
-  const g = game.create(2, {});
+  const g = game.create(2, POND);
   assert.equal(g.r.board.kind, 'pond');
   const f = g.r.spaces.findIndex(x => x.next.length > 1);
   assert.ok(until(g, () => g.phase === 'roll', 40)); const s = g.mover; g.r.at[s] = g.r.spaces[f].prev[0]; g.r.roll = () => 3; g.r.gold = g.r.spaces.filter(x => !x.start && !x.kind && !(g.r.hops(f)[x.i] < 6)).slice(0, 2).map(x => x.i);   /* (no crystal on the way) */
@@ -308,4 +308,14 @@ test('on the pond board a turn plays through, and nobody leaning at the fork goe
   assert.ok(until(g, () => g.phase !== 'fork', 12), 'and goes on by itself');
   assert.equal(g.r.at[s], best);
   assert.ok(until(g, () => g.phase === 'pass', 20), 'then the next child');
+});
+
+test('the floating board (the owner, 2026-12-27): 28 clean spaces, a square loop and one shortcut across, a raised level at the back reached by steps', () => {
+  const b = makeBoard(), sp = b.spaces.filter(x => !x.start), forks = sp.filter(x => x.next.length > 1);
+  assert.equal(b.kind, 'float'); assert.equal(sp.length, 28); assert.equal(forks.length, 1);
+  assert.ok(sp.every(x => !x.kind && x.next.length >= 1 && x.prev.length >= 1), 'clean, no dead ends');
+  const r = new Rules([0, 1, 2, 3], Math.random, b), f = forks[0], d = r.hops(f.i);
+  assert.ok(f.next.every(n => d[n] === 1), 'the fork has two ways on');
+  const hs = sp.map(x => elev(x.X, x.Z)); assert.ok(Math.max(...hs) > 1 && Math.min(...hs) === 0, 'two levels');
+  for (const x of sp) for (const n of x.next) assert.ok(Math.abs(elev(x.X, x.Z) - elev(b.spaces[n].X, b.spaces[n].Z)) <= FLOAT.rise + 1e-9, 'one hop climbs at most one level');
 });

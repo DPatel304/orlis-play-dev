@@ -17,13 +17,13 @@ export const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / 
    before we get fancy with the boards"): 'square' is a plain loop of 16 spaces on a flat meadow; 'meadow' is the full board from the mock-ups (kept for later). */
 /* 'pond' (the owner, 2026-12-26, for a 30-minute play: "Round the pond", picked from three layouts): a winding loop of 30 spaces round a big pond, with one fork.
    The square stays here until the owner has played the pond board: BOARD_KIND = 'square' brings it back. */
-export const BOARD_KIND = 'pond';
+export const BOARD_KIND = 'float';
 let LAND = 'meadow';
 const flat = () => LAND !== 'meadow';   /* (the square and the pond board: a flat meadow, no river, no high ground) */
 export const streamX = (Z) => flat() ? 999 : 0.45 * Math.sin(Z * 0.35);   /* (the square's meadow has no river: it runs far off the board) */
 const runAt = (X) => RUN - (RUN - RUNL) * sstep(3, 1.6, Math.abs(X - LADX));
 /* the height of the land: the high ground behind the bank (gentle slopes at both ends), flat round the pond, dipping down to the river */
-export const elev = (X, Z) => flat() ? 0 : sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * sstep(1.6, 5.5, Math.abs(X - streamX(Z)))
+export const elev = (X, Z) => LAND === 'float' ? floatH(X, Z) : flat() ? 0 : sstep(1.6, 2.6, Math.hypot(X - POND[0], Z - POND[1])) * sstep(1.6, 5.5, Math.abs(X - streamX(Z)))
   * Math.max(HI * sstep(ZC + runAt(X), ZC, Z), HI * sstep(ZR, ZC, Z) * Math.max(sstep(-8.5, -13.5, X), sstep(8.5, 13.5, X)));
 export const wet = (X, Z) => Math.abs(X - streamX(Z)) < 2.0;            /* a space here is a lily pad in the river */
 export const onBank = (X, Z) => !flat() && Z > ZC - 0.9 && Z < ZC + RUN + 0.8 && Math.abs(X - LADX) < 1.5;   /* the stump steps: no spaces */
@@ -63,6 +63,7 @@ export function makeBoard(kind = BOARD_KIND){
   LAND = kind; STUMPS = kind === 'meadow' ? MEADOW_STUMPS : [];
   if (kind === 'square') return squareBoard();
   if (kind === 'pond') return pondBoard();
+  if (kind === 'float') return floatBoard();
   return meadowBoard();
 }
 /* spaces every STEP along each path (paths in pixels, pt()), joined where a path leaves and meets another */
@@ -113,6 +114,32 @@ function pondBoard(){
   spaces.push({ i: spaces.length, X: S[0], Z: S[1], px: (S[0] + 16) * 100, py: (S[1] + 9) * 100, wet: false, path: 'start', start: true, ground: true, next: [first.i], prev: [] });
   for (const sp of spaces) sp.wet = false;
   return { kind: 'pond', spaces, lines: b.lines, start: spaces.length - 1, cubes: 2, wait: [0, 0.2], far: { x: -0.8, z: -0.6, s: 60 } };   /* (wait: where the Cubos stand by the start, in view) */
+}
+
+/* The floating square (the owner, 2026-12-27: "make it floating, make it square, make the actual board game more angular", then picked "1 Sunset sky"; the slab
+   and its sky: float3d.js): a loop of 24 spaces, 7 a side (the corners shared), clockwise from the front-left corner, and a shortcut of 4 straight across the
+   middle from the left side's middle to the right side's (a fork, like the pond's bend). Everyone begins on the slab off the front-left corner. Every space is clean, nothing on it (the owner, 2026-12-27: "I don't want any pictures or
+   buildings on the spaces"). */
+/* (it feels big, the owner, 2026-12-27: "why does the board game still feel small compared to a mario party one"): the back of the board is a raised level
+   (rise, from ledge back) with steps where the paths climb it, and on a child's go the camera comes in low and close (near, pitch: game.js, view3d.js) */
+export const FLOAT = { half: 8.4, slab: 26, start: [-10.4, 10.4], rise: 1.4, ledge: -4.2, steps: 4, stairs: 1.4 };
+/* the floating board's ground height: the raised level, and its steps on the two side paths */
+function floatH(X, Z){
+  const F = FLOAT, h = F.slab / 2; if (Math.abs(X) > h || Math.abs(Z) > h || Z >= F.ledge) return 0;
+  const onStairs = Math.abs(Math.abs(X) - F.half) < 1.1 && Z > F.ledge - F.stairs;
+  return onStairs ? F.rise * Math.ceil((F.ledge - Z) / F.stairs * F.steps) / F.steps : F.rise;
+}
+function floatBoard(){
+  const G = FLOAT.half, C = [[-G, G], [-G, -G], [G, -G], [G, G]], loop = [];
+  for (let e = 0; e < 4; e++){ const [ax, az] = C[e], [bx, bz] = C[(e + 1) % 4]; for (let k = 0; k < 6; k++) loop.push([ax + (bx - ax) * k / 6, az + (bz - az) * k / 6]); }
+  const cut = [1, 2, 3, 4].map(k => [-G + k * 2 * G / 5, 0]), L = loop.length, LEFT = 3, RIGHT = 15;   /* (the left and right sides' middles) */
+  const spaces = [...loop, ...cut, FLOAT.start].map(([X, Z], i) => ({ i, X, Z, px: (X + 16) * 100, py: (Z + 9) * 100, wet: false, path: i < L ? 'loop' : 'cut', next: [] }));
+  for (let i = 0; i < L; i++) spaces[i].next.push((i + 1) % L);
+  spaces[LEFT].next.push(L); for (let k = 0; k < 3; k++) spaces[L + k].next.push(L + k + 1); spaces[L + 3].next.push(RIGHT);
+  const start = Object.assign(spaces[L + 4], { path: 'start', start: true, ground: true, next: [0] });
+  for (const sp of spaces) sp.prev = spaces.filter(o => o.next.includes(sp.i)).map(o => o.i);
+  const line = (pts) => pts.flatMap(([x, z], i) => i + 1 < pts.length ? [0, 0.25, 0.5, 0.75].map(t => [x + (pts[i + 1][0] - x) * t, z + (pts[i + 1][1] - z) * t]) : [[x, z]]);
+  return { kind: 'float', spaces, lines: [line([...C, C[0]]), line([[-G, 0], [G, 0]])], start: start.i, cubes: 2, wait: [0, 0.2], far: { x: 0, z: 0, s: 60 }, near: 3.1, lean: 0, pitch: 0.5 };
 }
 
 /* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise from the back-left (top-left) corner. No forks.
@@ -216,6 +243,7 @@ export class Rules {
 /* ---------- the scenery (the same for both looks): the painted Spring pieces by name, where they stand, and how tall (board units) ----------
    kind: 'stand' (upright), 'flat' (lies on the ground), 'fly' (in the air, alt above the ground). Trees keep apart and never stand in front of a space. */
 export function sceneryOf(board){
+  if (board.kind === 'float') return [];   /* (the floating board's few trees and pond are float3d.js's) */
   /* (the square: the pond is the middle of the board, so the whole picture is one place; no cottage: its painting is a front with no roof, made to stand half off the screen) */
   const square = board.kind === 'square', flat = board.kind !== 'meadow', pond = board.kind === 'pond' ? POND_LAYOUT.pond : square ? [0, 0.1] : POND;
   let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -256,4 +284,4 @@ export function flyAt(f, t){
   return { X, Z, alt, flip: vx < 0, id: bird ? (flap ? 'bluebird-up' : 'bluebird-down') : f.id, flap };
 }
 
-export const PIECES = ['grass-top', 'tree-green', 'tree-green-wide', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower', 'egg'];
+export const PIECES = ['cloud-puffy', 'cloud-long', 'cloud-small', 'grass-top', 'tree-green', 'tree-green-wide', 'blossom-bush', 'pond-top', 'reeds', 'stump', 'house-front', 'bluebird-up', 'bluebird-down', 'butterfly', 'squirrel-run', 'bear-sleep', 'lily-pad-flower', 'egg'];
