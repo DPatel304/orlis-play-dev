@@ -1,5 +1,5 @@
 /* Cubo's Board Game in 3D on its cube planet (planet.js has the shape and the spaces): grass on every side, the sand path and its plum spaces going round the edges, existing
-   3D models growing straight out of each side, painted outer space behind (the picture 'planet-sky'), a shooting star now and then and a few little cube planets far off, more of Cubo's home.
+   3D models growing straight out of each side, painted outer space behind (the picture 'planet-sky'), a shooting star now and then and two little cube planets far off, more of Cubo's home.
    Everything that moves is posed by View3D as if the ground were flat, then stood where it really is on the planet (_stand). */
 import * as THREE from 'three';
 import { pic } from '../../../kit/index.js';
@@ -24,10 +24,9 @@ const THINGS = [
 ];
 /* the little planets far off: where on the screen (across and up, -1 to 1), size, turn, colour, what grows on them */
 const MINIS = [
-  [-0.76, 0.42, 1.3, [0.35, 0.5, 0.15], 'earth.path', ['summer-palm', 5, 'summer-umbrella', 2.6]],
-  [0.86, 0.34, 1.5, [0.3, 1, -0.12], 'space.nebula', [CORAL, 4.4, TEAL, 3]],
-  [-0.9, -0.3, 0.9, [0.3, 0.7, 0.2], 'meadow.soft', [TREE, 4.4, BIG, 3.4]],
-], MINI = 5, AWAY = 230;
+  [-0.7, 0.66, 1.15, [0.35, 0.5, 0.15], 'earth.path', ['summer-palm', 5, 'summer-umbrella', 2.6]],
+  [0.74, 0.76, 0.8, [0.3, 1, -0.12], 'space.nebula', [CORAL, 4.4, TEAL, 3]],
+], MINI = 5, AWAY = 265;
 const MODELS = [...new Set([...THINGS.map(t => t[0]), ...MINIS.flatMap(m => [m[5][0], m[5][2]]), 'spring-bluebird', 'spring-bluebird-wing'])];
 
 const lam = (n) => new THREE.MeshLambertMaterial({ color: strong(n) }), _m = new THREE.Matrix4(), _o = new THREE.Object3D(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), vec = (a) => new THREE.Vector3(...a);
@@ -115,15 +114,15 @@ class Planet3D extends View3D {
 
   stand(){
     const sky = pic('planet-sky'); if (!sky || !this.modelsIn(MODELS)) return false;
-    const { scene } = this.A, t = new THREE.CanvasTexture(sky); t.colorSpace = THREE.SRGBColorSpace; t.repeat.y = SKY; scene.background = t; scene.fog = null;
+    const { scene } = this.A, t = new THREE.CanvasTexture(sky); t.colorSpace = THREE.SRGBColorSpace; t.repeat.y = SKY; scene.background = t; scene.fog = new THREE.Fog(strong('space.glow'), 170, 340);   /* (only the far-off planets are deep enough in it to fade) */
     grow(this.world, [...THINGS, ...this._verge()]);
     /* the little planets hang in the sky, wherever the camera looks */
     scene.add(this.camera); const tan = Math.tan(FOV * Math.PI / 360);
     this.minis = MINIS.map(([x, y, size, turn, ground, [a, ha, b, hb]]) => { const g = new THREE.Group(); g.position.set(x * tan * 16 / 9 * AWAY, y * tan * AWAY, -AWAY); g.scale.setScalar(size); g.rotation.set(...turn);
       g.add(new THREE.Mesh(new THREE.BoxGeometry(2 * MINI, 2 * MINI, 2 * MINI), lam(ground))); grow(g, [0, 1, 2, 3].flatMap(f => [[a, f, -1, -1, ha, f], [b, f, 2.6, 2.2, hb, f]]), MINI); this.camera.add(g); return g; });
     /* a shooting star: a streak that fades to its tail */
-    const streak = new THREE.PlaneGeometry(34, 0.9); streak.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0], 4));
-    this.shooting = new THREE.Mesh(streak, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true })); this.shooting.rotation.z = 0.3; this.camera.add(this.shooting);
+    const streak = new THREE.PlaneGeometry(36, 0.9); streak.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0], 4));
+    this.shooting = new THREE.Mesh(streak, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, fog: false })); this.shooting.rotation.z = 0.3; this.camera.add(this.shooting);
     /* three bluebirds fly round the planet */
     const body = model('spring-bluebird'), wing = model('spring-bluebird-wing'), mat = painted(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     this.flock = new THREE.Group(); this.world.add(this.flock); this.wings = [];
@@ -143,10 +142,10 @@ class Planet3D extends View3D {
     this._aim(this.W, this.H); super.frame(scene, t, dt);
     for (const m of this.glows) m.position.y = BOARD3D.tileTop + 0.02;
     for (const o of [this.ring, ...this.glows, ...this.crystals, ...Object.values(this.dieMeshes)]) if (o.visible) this._stand(o);
-    this.A.scene.background.offset.y = (1 - SKY) * Math.min(1, Math.max(0, (this.camera.position.length() - 45) / 45));   /* (close in, the sky slides up, so its big planets hang over the edge) */
+    this.A.scene.background.offset.y = (1 - SKY) * Math.min(1, Math.max(0, (this.camera.position.length() - 45) / 45));   /* (close in, the sky slides up, so its glow stands on the planet's edge) */
     this.minis.forEach((g, i) => { g.rotation.y = MINIS[i][3][1] + t * 0.05; });
-    const u = t % 7 / 0.9, n = Math.floor(t / 7) * 0.37 % 1;   /* (every 7 seconds, down to the left, somewhere else each time) */
-    this.shooting.visible = u < 1; this.shooting.position.set(150 * n - 20 - 80 * u, 72 - 25 * u, -AWAY - 20); this.shooting.material.opacity = Math.sin(Math.min(1, u) * Math.PI);
+    const u = t % 20 / 0.9, n = Math.floor(t / 20) * 0.37 % 1;   /* (every 20 seconds, down to the left, somewhere else each time) */
+    this.shooting.visible = u < 1; this.shooting.position.set(170 * n - 23 - 92 * u, 82 - 28 * u, -AWAY - 20); this.shooting.material.opacity = Math.sin(Math.min(1, u) * Math.PI);
     this.flock.rotation.set(0.5, t * 0.07, -t * 0.22); for (const [m, s, x] of this.wings) m.rotation.x = -s * Math.sin(t * 18 + x) * 0.9;
     const { sun, fill, hemi } = this.A, c = this.camera, at = _v.set(this.cam.x, this.cam.y, this.cam.z), d = c.position.distanceTo(at), r = d * 0.42 + 5, cam = sun.shadow.camera;
     sun.target.position.copy(at); sun.position.set(-0.45, 1.15, 0.35).applyQuaternion(c.quaternion).multiplyScalar(60).add(at); Object.assign(cam, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 140 }); cam.updateProjectionMatrix(); sun.shadow.normalBias = r * 0.004;
