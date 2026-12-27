@@ -80,7 +80,7 @@ export const GAMES = [
 /* (Ice Hop, step to the ice with the called picture before the rest sinks (docs/ice-hop/README.md); a test game until the owner has played it, 2026-12-24) */
 /* (Robot Rope, a team jump-rope game (docs/robot-rope/README.md): two robots turn one long rope and everybody jumps it together; the owner's pick, 2026-12-24; a test game until the owner has played it) */
 /* (Puff Up, a balloon pumping race (docs/puff-up/README.md): squat to pump, a full balloon lifts its Cubo; a test game until the owner has played it, 2026-12-24) */
-export const LABS = ['phone-cam', 'robot-rope', 'puff-up', 'ice-hop'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222). game ids, as in GAMES: new test games join here until the owner promotes them. Phone camera (lag test), 2026-12-20: is a phone a good wireless camera?) */
+export const LABS = ['robot-rope', 'puff-up', 'ice-hop'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222). game ids, as in GAMES: new test games join here until the owner promotes them.) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
@@ -88,7 +88,8 @@ export const LABS = ['phone-cam', 'robot-rope', 'puff-up', 'ice-hop'].map(entry)
    (the playtest: a screen of tables among the owner's test games). Still opened by its address, ?game=mirror-cubo. */
 /* Spring Sandbox and Summer Sandbox are the owner's keyboard-only 3D viewers, never camera games: off Home and All games since 2026-12-16
    (the playtest of every game; the owner: "Do all of the above"). Still opened by their address, ?game=spring-sandbox / ?game=summer-sandbox. */
-const FIXTURES = ['pad-lab', 'mirror-cubo', 'cubo-board-3d', 'spring-sandbox', 'summer-sandbox'].map(entry);
+/* Phone camera (lag test: is a phone a good wireless camera?) is a tool too: off Home and All games since 2026-12-27 (the owner). Still opened by its address, ?game=phone-cam. */
+const FIXTURES = ['phone-cam', 'pad-lab', 'mirror-cubo', 'cubo-board-3d', 'spring-sandbox', 'summer-sandbox'].map(entry);
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id) || FIXTURES.find(g => g.id === id);
 /* The game with its code, a promise of it: its code is loaded the first time and fills in what the entry lacks (create, timeline...). A copy of
    an entry (the board's child game) is filled in too, and so is the entry it came from. A Store or made game has its code already. */
