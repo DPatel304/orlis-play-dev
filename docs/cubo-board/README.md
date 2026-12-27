@@ -8,6 +8,13 @@ An original game in a familiar genre (party board games): our own board, charact
 `game3d.js` (the 3D entry). Both are test games (Settings > Testing > Test games): "Cubo's Board Game" and "Cubo's Board Game 3D". **V** switches the look while playing.
 The shell hook that opens a game and comes back: decision 0171. Mock-ups and the owner's 16 rounds of feedback: branch `party-path`, `docs/party-path/`.
 
+## The floating board (the owner, 2026-12-27: "make it floating, make it square, make the actual board game more angular", then picked "1 Sunset sky")
+The board in play now (`BOARD_KIND = 'float'`; the pond and the square are kept, `opts.board: 'pond'` or `'square'`).
+- 28 clean spaces (nothing on them, "I don't want any pictures or buildings on the spaces"): a square loop of 24 and a 4-space shortcut straight across the middle (one fork).
+- A floating slab of grass and earth with crisp edges, straight sand paths with square corners and square spaces, in front of a painted sunset (float3d.js `sunsetSky`, the shared cloud pictures).
+- It feels big ("why does the board game still feel small compared to a mario party one"): on a child's go the camera comes in low and close (`near`, `pitch`); the back is a raised level reached by steps; a giant blocky tree and a stone tower tower over the Cubos; each corner is its own place (grove, tower, pond, flower garden).
+- A timed play: about 31 minutes with 2 players, 33 with 4. The 2.5D look still draws it as a plain meadow board.
+
 ## Round the pond (the owner, 2026-12-26: "I want a game to last 30mins", then picked "2 Round the pond" of three layouts)
 The board now (`BOARD_KIND = 'pond'` in board.js): a winding loop of 30 spaces round a big pond, spaced half as far apart again as the square's (POND_STEP; the owner, 2026-12-26: "spread the spaces out about 50% more so the board feels bigger"), clockwise from the front left. At the top-left corner it forks:
 the top way behind the pond, or the bend in front of it, which joins again at the top right. Everyone begins on the grass off the front-left corner. Two crystals

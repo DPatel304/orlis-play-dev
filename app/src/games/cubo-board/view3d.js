@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
 import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, LOOK, BOARD3D, LP, litMaterial, crystalCube3D, dressMeadow } from '../../../kit/3d.js';
+import { floatLand, sunsetSky } from './float3d.js';
 import { PIPS, SIGN, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt, POND_LAYOUT } from './board.js';
 
 const SEED = 11;
@@ -48,9 +49,10 @@ export class View3D extends Board3D {
 
   land(world){
     const B = this.board, square = B.kind === 'square', flat = B.kind !== 'meadow'; let seed = SEED; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const add = (o) => { world.add(o); return o; };
+    const add = (o) => { world.add(o); return o; }, float = B.kind === 'float';
+    if (float) floatLand(world, B);   /* (the floating board: its slab, paths, square spaces, pond and trees) */
     /* the meadow beyond the land */
-    const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: GRASS() })); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; far.receiveShadow = true; add(far);
+    if (!float){ const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: GRASS() })); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; far.receiveShadow = true; add(far);
     /* the land: coloured by height and steepness, so the high ground reads */
     { const g = new THREE.PlaneGeometry(90, 60, ...(flat ? [90, 60] : [360, 240]));   /* (a flat board's land: no fine hills to follow) */
       g.rotateX(-Math.PI / 2);
@@ -63,7 +65,7 @@ export class View3D extends Board3D {
         k.copy(lo).lerp(hi, 0.15 + h * 0.3 + 0.06 * (nz + 1) / 2).lerp(sl, Math.min(0.85, steep * 2.6)); cols.set([k.r, k.g, k.b], i * 3);
       }
       g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; add(m); }
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; add(m); } }
     if (square) road3D(world, B.spaces[0].X, B.spaces[0].Z, -B.spaces[0].X, -B.spaces[0].Z, SEASONS.spring);
     /* the river: water discs down the winding stream, a brighter band down the middle */
     if (!flat) { const zs = []; for (let Z = -16; Z < 16; Z += 0.2) zs.push(Z);
@@ -79,9 +81,9 @@ export class View3D extends Board3D {
       s.receiveShadow = true; e.receiveShadow = true; add(e); add(s); }
     /* the spaces (the shared board look); in the river: a lily pad */
     this.dry = B.spaces.filter(sp => !sp.wet && !sp.ground); this.wetPads = B.spaces.filter(sp => sp.wet);
-    spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y), flat);
+    if (!float) spaces3D(world, this.dry, SEASONS.spring, (X, Z, y) => flatAt(X, Z, y), flat);
     /* the square's richer meadow (the owner, 2026-12-26: closer to a lush party board): the kit's sandy path, soft grass, flowers, bushes and signs, clear of the pond */
-    if (flat){ const e = B.spaces[0].X, sc = sceneryOf(B), pond = sc.find(f => f.id === 'pond-top'), trees = sc.filter(f => f.id.startsWith('tree')).map(f => [f.X, f.Z, 1.4]);
+    if (flat && !float){ const e = B.spaces[0].X, sc = sceneryOf(B), pond = sc.find(f => f.id === 'pond-top'), trees = sc.filter(f => f.id.startsWith('tree')).map(f => [f.X, f.Z, 1.4]);
       dressMeadow(world, B.lines, { rnd, area: [-16, -11, 16, 11], keepOut: [[pond.X, pond.Z, pond.h / 2 + 0.6], [B.spaces[B.start].X, B.spaces[B.start].Z, 1.6], ...trees],
         signs: square ? [[-e + 1.6, -e + 2.0, 0.3], [e - 1.8, e - 1.4, -0.4], [-e + 1.4, e - 1.2, 0.2]] : POND_LAYOUT.signs }); }
     this.signs = {}; for (const sp of this.dry) if (sp.kind){ const m = this.signs[sp.i] = add(new THREE.Mesh(signGeo(sp.kind), litMaterial(LOOK))); m.position.set(sp.X, BOARD3D.tileTop, sp.Z); m.castShadow = true; }
@@ -109,6 +111,7 @@ export class View3D extends Board3D {
   stand(){
     const A = this.A;
     if (!PIECES.every(aiOn)) return false;
+    if (this.board.kind === 'float'){ const sky = sunsetSky(); if (!sky) return false; A.scene.background = sky; A.scene.fog = null; }   /* (the painted sunset behind the floating board) */
     const want = new Set(Object.values(MODELS).map(m => m[0]));
     if (modelsOn()){ for (const s of want) model(s); const have = [...want].every(s => model(s)); if (!have){ const now = performance.now(); this.waitFrom ||= now; if (now - this.waitFrom < MODEL_WAIT) return false; } }
     const g = new THREE.Group(); A.scene.add(g);
@@ -156,6 +159,7 @@ export class View3D extends Board3D {
     }
   }
   frame(scene, t){
+    const B = this.board; if (B.pitch && this.far){ const u = Math.min(1, Math.max(0, (this.cam.s / this.far.s - 1) / (B.near - 1))); this.pitch = BOARD3D.pitch + (B.pitch - BOARD3D.pitch) * u; }   /* (lower as it comes in close) */
     for (const [i, m] of Object.entries(this.signs)){ const u = scene.pulse?.i === +i ? scene.pulse.u : 1; m.scale.set(1, 1 + 0.6 * Math.sin(Math.PI * u) * (1 + 0.3 * Math.sin(u * 30)), 1); }   /* (its sign bounces when a Cubo lands on it) */
     this._dice(scene.dice || [], t);
     const r = scene.ring; this.ring.visible = !!r;
