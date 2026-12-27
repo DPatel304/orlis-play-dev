@@ -43,6 +43,7 @@ export const SOURCES = {
   'robot-rope': () => import('./robot-rope/game.js'),
   'goalie-rush': () => import('./goalie-rush/game.js'),
   'puff-up': () => import('./puff-up/game.js'),
+  'basketball-shootout': () => import('./basketball-shootout/game.js'),
   'cubo-board': () => import('./cubo-board/game.js'),
   'cubo-board-3d': () => import('./cubo-board/game3d.js')
 };
@@ -81,7 +82,9 @@ export const GAMES = [
 /* (Ice Hop, step to the ice with the called picture before the rest sinks (docs/ice-hop/README.md); a test game until the owner has played it, 2026-12-24) */
 /* (Robot Rope, a team jump-rope game (docs/robot-rope/README.md): two robots turn one long rope and everybody jumps it together; the owner's pick, 2026-12-24; a test game until the owner has played it) */
 /* (Puff Up, a balloon pumping race (docs/puff-up/README.md): squat to pump, a full balloon lifts its Cubo; a test game until the owner has played it, 2026-12-24) */
-export const LABS = ['robot-rope', 'puff-up', 'ice-hop', 'goalie-rush'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222). game ids, as in GAMES: new test games join here until the owner promotes them.) */
+/* (Goalie Rush, block the balls the bears keep kicking at you, in first person (docs/goalie-rush/README.md); a test game until the owner has played it, 2026-12-27) */
+/* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); a test game until the owner has played it, 2026-12-27) */
+export const LABS = ['robot-rope', 'puff-up', 'ice-hop', 'goalie-rush', 'basketball-shootout'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222). game ids, as in GAMES: new test games join here until the owner promotes them.) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */

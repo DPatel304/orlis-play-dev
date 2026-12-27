@@ -1571,5 +1571,17 @@ BRAINS['ice-hop'] = {
     p.state = 'on'; p.walkTo(m.ihHome + m.ihTo * Math.abs(p.J.rSh.x - p.J.lSh.x) * 1.15);
   }
 };
+/* ------------------------------------------------------------ Basketball Shootout: hands up to shoot, down for the next ball. A grown-up mostly waits for a gliding hoop to come over them, a child mostly just shoots */
+BRAINS['basketball-shootout'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = 'on';
+    if (m.bsUp && g.shots[seat] > m.bsShots){ m.bsUp = false; m.bsNext = now + (p.isChild ? 0.7 : 0.6) + p.rng() * 0.5; }      /* (it has left their hands) */
+    if (!m.bsUp && now >= (m.bsNext || 0)){
+      if (Math.abs(g.hoopX(seat, g.t + 1.1) - g.hoopX(seat, 0)) > 0.06 * g.H && p.rng() < (p.isChild ? 0.3 : 0.8)) m.bsNext = now + 0.15;
+      else { m.bsUp = true; m.bsShots = g.shots[seat]; }
+    }
+    for (const [hand, sh, way] of [[p.L, p.J.lSh, -1], [p.R, p.J.rSh, 1]]) hand.goal(sh.x - way * 0.01, p.J.shY + p.armLen * p.k * (m.bsUp ? -1.2 : 0.35), now);
+  }
+};
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
 BRAINS['pterry-sky'] = BRAINS['ptero-flight'];   /* (since 0136 the 3D game is 'ptero-flight' itself; the old id is kept for old commands) */
