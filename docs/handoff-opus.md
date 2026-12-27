@@ -81,7 +81,7 @@ When documents disagree: tests and code, then decision records, then ARCHITECTUR
 - Five player colours: sky, green, yellow, pink, purple. The chosen profile keeps its colour (0108).
 - Object colours are `thing.orange`, `thing.teal`, `thing.cocoa` and, new, `thing.scarlet` #ff1a1a (0078, 0108, 0111). Things in the world never use a player colour.
 - **Pop Party's balloons and Stack It High's blocks** use the four object colours with white patterns (0111). The look is in `app/src/games/balloon-look.js`.
-- **Ninja Course** (Course type, 0103) and **Mirror Cubo** are in LABS.
+- **Ninja Course** and **Mirror Cubo** are in LABS.
 - **Rocket Race** has "Cool the engines" (heat and cool sounds) and the picture-in-picture fix.
 - "Finished!" no longer gets skipped in timed games. The first move card now comes after GO (0109).
 - **The screen-scaling (dpr) sweep** at 125, 150 and 200%:
@@ -102,7 +102,6 @@ When documents disagree: tests and code, then decision records, then ARCHITECTUR
   - The Create balloon prop (`props.js` `BALLOON_COLORS`).
   - Other games' catchables.
 - **Removing a downloaded game.** There is no way to do it now that Games on this TV is out of the menu. The code is kept in `ui/mygames.js`. Ask the owner if they want it back somewhere.
-- **Ninja Course:** it has no song (one can't be generated offline here), its speed range is narrow, and its star targets are guesses.
 - **Later:**
   - Pterry Flight (on hold; step 1 is parked in `docs/parked/pterry-step1.patch`).
   - Gifts in Phase 2.

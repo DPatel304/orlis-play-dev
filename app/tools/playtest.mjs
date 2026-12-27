@@ -379,33 +379,14 @@ const PROBES = {
     };
   },
   'ninja-course'(ctx){
-    /* the backyard course (a Course game, 0103): did everyone finish (before the 90 s cap, or carried), each person's time and stars, how many of the obstacles they cleared (clean), took late or stumbled over,
-       the pulls up the wall, and what the detectors saw that nobody did (false triggers: a jump no call asked for, a duck no call asked for, in seconds) */
-    const persons = ctx.world.persons, st = persons.map(() => ({ lastLift: -9, jumps: 0, falseJumps: 0, falseDuckSecs: 0, askedDuck: -9, runSum: 0, runN: 0, pace: 0 }));
+    /* how long the run and each person lasted, and how many of the jumps, ducks and vines each made */
     return {
-      frame(dt, t){
-        const g = ctx.inst;
-        persons.forEach((p, i) => {
-          const slot = p.slot; if (slot < 0 || slot >= g.players) return;
-          const q = g.inp[slot], s = st[i], r = g.R[slot], cue = g.cueFor(slot);
-          if (p.lift > 0.001) s.lastLift = t;
-          if (r.phase === 'run'){ s.runSum += q.run; s.runN++; }
-          if (opt('ncdebug') && Math.abs(t - Math.round(t / 3) * 3) < dt / 2 && i === 0) console.log(`   t=${t.toFixed(0)} x=${r.x.toFixed(1)} v=${r.v.toFixed(2)} run=${q.run.toFixed(2)} state=${p.state} present=${q.present} phase=${r.phase} runPh=${(p.mem.runPh || 0).toFixed(0)} cmdKl=${(p.cmd.kl || 0).toFixed(2)} amp.march=${p.amp.march} watch=${JSON.stringify(g.run.out[0] && { ok: g.run.out[0].ok, feet: g.run.out[0].feet, steps: +g.run.out[0].steps.toFixed(1), stopped: g.run.out[0].stopped, total: g.run.out[0].total })} scale=${(pose.players[0].scale || 0).toFixed(3)} y=${(p.cur && p.cur.crouch || 0).toFixed(2)}/${(p.cur && p.cur.bend || 0).toFixed(2)} sx=${p.sx.toFixed(2)} h=${p.h.toFixed(2)}`);
-          const asked = (h, a, b) => cue.some(c => c.handle === h && c.dtA > a && c.dtA < b);
-          if (q.jump){ s.jumps++; if (t - s.lastLift > 1.0 && !asked('jump', -2, 3) && r.phase === 'run') s.falseJumps++; }
-          if (asked('duck', -2, 3)) s.askedDuck = t;
-          if (q.duck && t - s.askedDuck > 1.2 && p.cur.crouch < 0.2 && p.cur.bend < 0.2 && r.phase === 'run') s.falseDuckSecs += dt;
-        });
-      },
-      finish(t){
-        const g = ctx.inst, n = persons.length;
-        const per = persons.map((p, i) => { const slot = p.slot < 0 ? i : p.slot, s = st[i], r = g.R[slot], off = g.offered[slot] || 0, ok = g.cleared[slot] || 0;
-          return { who: p.name, idx: i, slot, finished: r.finishT != null && !r.carried, carried: !!r.carried, time: r2(r.time), finishedAt: r2(r.finishT), stars: r.stars, obstaclesOffered: off, clean: ok, late: g.lates[slot] || 0, stumbles: g.stumbles[slot] || 0,
-            cleanPct: r2(100 * ok / Math.max(1, off)), meanRun: r2(s.runSum / Math.max(1, s.runN)), pulls: r.wall.pulls,
-            beam: ['-', 'clean', 'clean', 'late', 'helped'][(g.obs.find(o => o.handle === 'balance') || { s: [] }).s[slot] || 0], vine: ['-', 'clean', 'clean', 'late', 'helped'][(g.obs.find(o => o.handle === 'swing') || { s: [] }).s[slot] || 0], towed: r2(r.towT || 0), wallSecs: r2(r.wall.top > 0 ? (g.t - r.wall.arrive) : null), hopsMade: p.stats.hops, jumpsSeen: s.jumps, falseJumps: s.falseJumps, falseDuckSecs: r2(s.falseDuckSecs) }; });
-        const off = per.reduce((a, b) => a + b.obstaclesOffered, 0), ok = per.reduce((a, b) => a + b.clean, 0);
-        return { completed: per.every(x => x.finished), allDone: per.every(x => x.finished || x.carried), obstaclesOffered: off, obstaclesClean: ok, cleanPct: r2(100 * ok / Math.max(1, off)), perPerson: per,
-          times: per.map(x => x.time), winner: g.winner(), zonesEntered: g.entered };
+      frame(){},
+      finish(){
+        const g = ctx.inst, share = (list) => list.length ? r2(100 * list.filter(m => m.ok).length / list.length) : null;
+        return { completed: g.over, runSecs: r2(g.t), winner: g.winner(), perPerson: ctx.world.persons.map((p, k) => {
+          const slot = p.slot < 0 ? k : p.slot, mine = g.mile.filter(m => m.i === slot);
+          return { who: p.name, slot, secs: r2(g.R[slot].time), madePct: share(mine), ...Object.fromEntries(['jump', 'duck', 'reach'].map(k2 => [k2, share(mine.filter(m => m.k === k2))])) }; }) };
       }
     };
   }

@@ -1,5 +1,5 @@
 # 0127: Ninja Course may teach five moves in one round, and a Course game is one picture that every runner shares
-Status: Accepted (owner, 2026-12-08: "ninja course looks very boring. Let's zoom out 2x and add ups and downs to the level (stairs and incline) and then add more things to jump over and duck under. What other movements can we add?"; "yes" to arms out on a beam and reaching up for a vine; on the card "Allow Ninja Course five moves in one round, past the pacing rule?": "Yes, make an exception"; then "what about four players all share the same lane. Visually that will look less cluttered"); amends 0070 (new moves) for Ninja Course only, and 0103 (stacked lanes) for the Course type
+Status: Superseded by [0265](0265-ninja-course-is-endless.md)
 Date: 2026-12-08
 
 ## Context

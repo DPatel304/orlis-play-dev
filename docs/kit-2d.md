@@ -46,7 +46,7 @@ Each is exported from `app/src/kit2d/index.js`. Longer notes live in the linked 
 | `drawShellHud`, `scorePill`, `healthPill`, `chip`, `statusBar`, `goalBar`, `badge`, `clockPill`, `meter` | the HUD pieces (`app/src/games/UI-STANDARD.md`) |
 | `drawPad`, `drawCue`, `cueStep`, `hexPath`, `PAD_R` (`ui/glow-pad.js`) | the glow pad (0160): one hexagon drum pad to tap on the beat, in any colour (a player's, or an object colour for a shared pad), sizes `pad`, `soft`, `gold`, `giant`; Glow Beats is the first user |
 | `drawCard`, `figureCard`, `cardTucker`, `POSES` | Cubo's move cards: show the move to copy |
-| `drawSide` (`app/src/games/ninja-course/figure-side.js`, imported by its own path, not in the index) | the cube character seen side-on, facing right (0103, the Course type): run, jump, duck, climb, stumble, cheer, walk, and the see-through ghost. Notes: `docs/ninja-course/side/README.md` |
+| `drawSide` (`app/src/games/ninja-course/figure-side.js`, imported by its own path, not in the index) | the cube character seen side-on, facing right (Ninja Course): run, jump, duck, climb, stumble, cheer, walk, and the see-through ghost. Notes: `docs/ninja-course/side/README.md` |
 
 Three-line examples:
 

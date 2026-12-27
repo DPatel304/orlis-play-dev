@@ -48,12 +48,12 @@ test('every colour in the art is a palette name: no raw colour codes in the back
   for (const f of FILES) for (const m of src(f).matchAll(/color\('([a-z]+)\.([A-Za-z]+)'/g)) assert.ok(PALETTE[m[1]] && PALETTE[m[1]][m[2]], `${f}: ${m[1]}.${m[2]}`);
 });
 
-test('the thin ink edge is for characters alone: only the cat and the runners are edged (the runner is figure-side.js); the scenery and obstacles in the art have none', () => {
+test('the thin ink edge is for characters alone: only the owl and the runners are edged (the runner is figure-side.js); the scenery and obstacles in the art have none', () => {
   const art = src('ninja-course/art.js');
-  /* the ink is used by the cat (a character), the split sign's card (a sign, not scenery), and the small edge helper; no drawer of a prop, an obstacle or the scenery strokes it */
+  /* the ink is used by the owl (a character); no drawer of a prop, an obstacle or the scenery strokes it */
   const fnOf = (idx) => { const head = art.slice(0, idx).lastIndexOf('export function '); return head < 0 ? null : art.slice(head + 16, art.indexOf('(', head)); };
-  const allowed = new Set(['cat', 'owl', 'splitSign']);       /* (the owl is the treetop trail's watcher, 2026-12-08) */
+  const allowed = new Set(['owl']);
   let n = 0;
   for (const m of art.matchAll(/INK\(\)/g)){ const fn = fnOf(m.index); if (fn == null) continue; n++; assert.ok(allowed.has(fn), `the ink in ${fn}()`); }
-  assert.ok(n >= 3, 'the cat and the sign use it');
+  assert.ok(n >= 1, 'the owl uses it');
 });

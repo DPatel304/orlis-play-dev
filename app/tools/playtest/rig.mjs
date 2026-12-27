@@ -1015,37 +1015,22 @@ export const BRAINS = {
       if (zone === 'finish' && g.t - g.zone.t0 > 2.8){ doMove(p, 'reach', now, dt); }
     }
   },
-  /* ------------------------------------------------------------ Ninja Course (the treetops, a Course game, 0103/0127): run on the spot, jump the logs and the sprinkler's arcs when Cubo calls, duck the bars and the spray, arms out on
-     the beam, arms up for the vine, climb the net hand over hand, jump into the leaf pile. A child misses a call now and then (one in ten), a grown-up seldom; each call is decided once, with its own timing. */
+  /* ------------------------------------------------------------ Ninja Course (0265): jump the logs, duck the bars, both arms up for the vines, faster and faster. Each call is decided once: a child
+     misses one in ten, a grown-up seldom, each a little early or late */
   'ninja-course': {
     act(ctx, p, now, dt){
       const g = ctx.inst, slot = p.slot, m = p.mem; m.now = now;
       if (slot < 0 || slot >= g.players){ p.state = 'idle'; p.releaseHands(now); return; }
-      p.state = 'on';
-      const r = g.R[slot], ch = p.isChild;
-      m.dec = m.dec || {};
-      const cue = g.cueFor(slot).filter(c => c.state === 0);
-      const dec = (c) => { const key = c.handle + '@' + c.k + '@' + Math.round((g.t + c.dtA) * 10); if (!(key in m.dec)) m.dec[key] = { go: p.rng() < (ch ? 0.9 : 0.97), early: (p.rng() - 0.5) * (ch ? 0.5 : 0.3) }; return m.dec[key]; };
-      const near = (h, a, b) => cue.find(c => c.handle === h && c.dtA > a && c.dtA < b);
-      if (r.phase === 'wall'){ doMove(p, 'climb', now, dt); return; }                  /* the wall: hand over hand */
-      if (r.finishT != null){ doMove(p, 'reach', now, dt); return; }                   /* in the pool: arms up for joy */
-      const tired = ch && g.t > 60 && Math.floor(g.t / 9 + p.idx) % 4 === 0;
-      const du = near('duck', -0.75, p.delay + 0.75);
-      if (!du || !dec(du).go) doMove(p, tired ? 'jog' : 'run', now, dt); else p.releaseHands(now);
-      if (p.mem.runPh != null) p.cmd.lean = 0.25 * p.amp.lean * Math.sin(p.mem.runPh);
-      for (const c of cue){
-        if (c.handle !== 'jump') continue;
-        const d = dec(c), key = 'j' + c.k + Math.round((g.t + c.dtA) * 10);
-        if (!d.go || m.jumped === key) continue;
-        if (c.dtA < p.delay + 0.75 + d.early){ m.jumped = key; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
-      }
-      if (du){ const d = dec(du); if (d.go){ p.cmd.crouch = 0.9 * p.amp.squat; p.cmd.hold = false; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); } }
-      /* the beam (0127): arms out to the sides, still running, from a moment before it until off the end */
-      const bm = cue.find(c => c.handle === 'balance' && c.dtA < p.delay + 0.5);
-      if (bm && dec(bm).go){ const reach = p.armLen * p.k * 0.92 / A; p.L.goal(p.J.lSh.x - reach, p.J.shY + p.armLen * p.k * 0.05, now); p.R.goal(p.J.rSh.x + reach, p.J.shY + p.armLen * p.k * 0.05, now); }
-      /* the vine: both arms up as the edge comes (a child who misses the call reaches up at the edge, when it waits there) */
-      const vn = near('swing', -0.3, p.delay + 1.2);
-      if (r.phase === 'swingWait' || (vn && dec(vn).go)){ const up = p.J.topY - p.armLen * p.k * 0.45; p.L.goal(p.J.lSh.x - 0.015, up, now); p.R.goal(p.J.rSh.x + 0.015, up, now); }
+      p.state = 'on'; m.dec = m.dec || new Map();
+      const ch = p.isChild, cue = g.cueFor(slot).filter(c => c.dtA > -0.3 && c.x - g.R[slot].at < 2.6);      /* (2.6 u: the edge of the screen) */
+      const dec = (c) => { if (!m.dec.has(c.x)) m.dec.set(c.x, { go: p.rng() < (ch ? 0.9 : 0.97), off: (p.rng() - 0.5) * (ch ? 0.3 : 0.2) }); return m.dec.get(c.x); };
+      /* (seen coming, so each move is meant early enough for the body's own delay) */
+      const next = (move, a) => cue.find(c => c.move === move && c.dtA < a + dec(c).off && dec(c).go);
+      const j = next('jump', p.delay + 0.5), du = next('duck', p.delay + 0.35), up = next('reach', p.delay + 0.8);
+      if (j && !dec(j).done){ dec(j).done = true; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
+      p.cmd.hold = false;
+      if (du) p.cmd.crouch = 0.9 * p.amp.squat;
+      if (up){ const y = p.J.topY - p.armLen * p.k * 0.45; p.L.goal(p.J.lSh.x - 0.015, y, now); p.R.goal(p.J.rSh.x + 0.015, y, now); } else p.releaseHands(now);
     }
   },
   /* ------------------------------------------------------------ Keep It Up: get under the ball */

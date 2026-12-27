@@ -1,5 +1,5 @@
 # 0103: A new game type, Course (a fixed side-on obstacle course raced against your own ghost), and its first game, Ninja Course
-Status: Accepted (owner, 2026-12-04: "yes to Ninja Course plan"); amends 0070's list of game types in `docs/game-recipe.md`, 0087 and 0088 for this type only
+Status: Superseded by [0265](0265-ninja-course-is-endless.md)
 Date: 2026-12-04
 
 ## Context

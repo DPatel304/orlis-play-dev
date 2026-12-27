@@ -1,8 +1,12 @@
 # Ninja Course
 
-**The course now (owner, 2026-12-08, decision 0127): zoomed out 2x, up and down, five moves, one shared picture.** The walkway climbs stairs and sloped rope bridges between decks; a log or a padded bar comes every 2 s from 0:17; a balance beam (arms out, new at 0:43) and a vine across a gap (arms up, new at 0:58) join jump, duck and climb; two to four players run together in one picture that follows the pack. See `built/README.md` ("Zoomed out, ups and downs, five moves, one picture") and `brief-timeline.json`.
+**An endless run through the treetops (owner, 2026-12-27, decision [0265](../decisions/0265-ninja-course-is-endless.md)).** Cubo runs by himself; jump the logs, duck the bars, reach up with both arms for the vines. It gets faster until nobody is left running. Three hearts each; a flag gives a heart back and brings friends who are out back in. The longest runner wins.
 
-**The look (owner, 2026-12-08): the Treetop Trail** (option C of `looks/`): treehouse decks round big trunks joined by rope bridges with nets, logs to jump, a rope with leafy garlands and swinging padded bars to duck, the water spouts, a climbing net up to the treehouse, the slide and the jump into a leaf pile; an owl watches in place of the cat. The course, the moves and the rules are unchanged. The backyard look below is the first one, kept as history.
+- The trail, its pace and what comes when: `app/src/games/ninja-course/track.js`. The rules and the timing of the moves: `game.js`. The pictures: `stages.js`, `art.js`, `figure-side.js`.
+- Look at any second: `app/tools/ninja-course-play.html?t=40&players=2` on the dev server.
+- How long people last: `node tools/playtest.mjs --games ninja-course` in `app/`. On 2026-12-27, 10 runs each: one grown-up 41 to 77 s (middle 62), one child 15 to 60 s (39), a family of four 58 to 70 s (64).
+
+**The look (owner, 2026-12-08): the Treetop Trail** (option C of `looks/`). What follows, and `built/`, `looks/`, `side/` and the briefs, are the history of the fixed course the game was until 2026-12-27; the scripts that drew those pictures are gone.
 
 # The backyard look (mock-up, the first look)
 

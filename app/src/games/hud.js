@@ -7,7 +7,7 @@
    Docks (a game chooses what goes in; each has a cap):
      goal    (19,3,1,5)   one plain bar on the right side, standing up (0162)    hud().goal    0..1, or { fill, journey }
      corner  (1,0,6,4)    score pills (2 to a row), then chips and bars         hud().corner  [{ icon, value } | { icon, fill, color }]
-     top     (13,1,7,3)   up to three badges (ending under the clock, col 19), or one portrait with a notice    hud().top     { badges: [{ icon, value }] } | { portrait, pose, notice }
+     top     (13,1,7,3)   up to three badges (ending under the clock, col 19), or one portrait with a notice    hud().top     { badges: [{ icon, value, cells? }] } | { portrait, pose, notice }
      left    (0,4,1,3)    one tall meter                                         hud().left    { icon, fill, color }
      right   (19,3,1,5)   one tall meter, in the goal bar's spot (18,3,1,5 beside it when a game has both)   hud().right   { icon, fill, color }
      bottom  (5,10,10,1)  one wide bar, or the players' faces                    hud().bottom  { icon, fill, color } | { faces: true }
@@ -440,7 +440,10 @@ export function layoutDocks(W, H, spec, env = {}){
     const talk = !!t.notice;
     out.push({ key: 'top', kind: 'portrait', ...t, rect: talk ? at(W, H, 'top', 3, 0, 3, 3) : at(W, H, 'top', 4, 0, 2, 2) });
     if (talk) out.push({ key: 'notice', kind: 'notice', text: t.notice, rect: at(W, H, 'top', 0, 0, 3, 1) });
-  } else if (t && t.badges) t.badges.slice(0, CAPS.badges).forEach((b, i) => out.push({ key: 'tb' + i, kind: 'chip', ...b, rect: at(W, H, 'top', 7 - (i + 1) * 2, 0, 2, 1)   /* (they end where the clock and the meter do) */ }));
+  } else if (t && t.badges) {
+    let right = 7;                                          /* (they end where the clock and the meter do; `cells` is how wide one is) */
+    t.badges.slice(0, CAPS.badges).forEach((b, i) => { const n = b.cells || 2; out.push({ key: 'tb' + i, kind: 'chip', ...b, rect: at(W, H, 'top', right -= n, 0, n, 1) }); });
+  }
   for (const side of ['left', 'right']) if (s[side]) out.push({ key: side, kind: 'meter', ...s[side], rect: at(W, H, side === 'right' && s.goal != null && s.goal !== false ? 'beside' : side) });   /* (a game with a goal and a right meter: the meter stands beside the goal bar) */
   if (s.bottom){
     if (s.bottom.faces) ids.forEach((id, i) => out.push({ key: 'bf' + id, kind: 'face', player: id, rect: at(W, H, 'bottom', 3 + i * 1.5, 0, 1, 1) }));

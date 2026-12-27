@@ -4,9 +4,9 @@
    and flick orange sparks back (0132: a child hit by one or bumping an alien pops and is back in 2 s with everything kept). At 1:28 the Giant Alien (the halfway
    boss) stops mid-sky and sways; at 2:24 the Robot King. One power-up (0134): a green circle with a white up-arrow; each one a child catches is a step: faster,
    faster still, then three dots at a time (gold pips under Cubo). A child's own landed dots charge their Rainbow Burst. No words, no clock. */
-import { color, createScrollGame, PLAYER_COLORS, crew } from '../../../kit/index.js';
+import { color, createScrollGame, PLAYER_COLORS, crew, hearts } from '../../../kit/index.js';
 import { splat, rainbowBall, rainbowRings } from './art.js';
-import { nightSky, flyer, dot, enemy, robotKing, spark, sparkPuff, powerUp, pips, hearts } from './space.js';
+import { nightSky, flyer, dot, enemy, robotKing, spark, sparkPuff, powerUp, pips } from './space.js';
 
 /* a full 3:00 round with no clock on screen (owner: "3 minutes for a level, but this game also doesn't need a timer"; decision 0126): it ends
    when the Robot King is beaten, with the shell's Finished! (finishLine) */
