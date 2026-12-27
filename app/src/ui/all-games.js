@@ -114,7 +114,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     tiles[si] = sec.items.map((item, idx) => {
       const t = makeTile(item); t.sec = si; t.idx = idx; t.secEl = el; t.grid = grid;
       onPick(t.el, () => activate(t));
-      t.el.addEventListener('mouseenter', () => { if (!going && !sheet) focusAt({ sec: si, idx }, { pointer: true }); });
+      t.el.addEventListener('mousemove', () => { if (!going && !sheet && (pos.sec !== si || pos.idx !== idx)) focusAt({ sec: si, idx }, { pointer: true }); });
       t.el.addEventListener('remotefocus', () => focusAt({ sec: si, idx }, { remote: true }));
       grid.appendChild(t.el);
       return t;
@@ -165,7 +165,8 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     const y = first ? t.secEl.offsetTop - pad : t.el.offsetTop - pad - 3 * u;
     return Math.max(0, Math.min(inner.offsetHeight - vh, y));
   };
-  const scrollTo = (y) => { inner.style.transform = y ? `translateY(${-y}px)` : ''; };
+  let top = 0;
+  const scrollTo = (y) => { top = y; inner.style.transform = y ? `translateY(${-y}px)` : ''; };
   const markPos = () => {
     if (pos.sec !== undefined) remote.mark(at(pos).el);
     else if (pos.chip !== undefined) remote.mark(chips[pos.chip]);
@@ -176,7 +177,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     items.forEach(t => t.el.classList.toggle('on', p.sec !== undefined && t.sec === p.sec && t.idx === p.idx));
     if (p.sec !== undefined){
       const t = at(p);
-      setGround(t.item.g); paintCaption(t); litChip(p.sec); scrollTo(restFor(t));
+      setGround(t.item.g); paintCaption(t); litChip(p.sec); if (!pointer) scrollTo(restFor(t));     /* (the mouse only lights a tile; its wheel scrolls) */
       if (litEl && litEl !== t.el) litEl.style.translate = '';
       litEl = reduced() || calmerMotion() ? null : t.el; litAt = now + 0.3;
     } else if (p.chip !== undefined) litChip(p.chip);
@@ -194,7 +195,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
   async function activate(t){
     if (going || sheet || getting) return;
     let g = t.item.g;
-    focusAt({ sec: t.sec, idx: t.idx }, { quiet: true });
+    focusAt({ sec: t.sec, idx: t.idx }, { quiet: true, pointer: true });
     sfx.select();
     /* a game not on this PC yet downloads first, its progress on the tile (one-list.js) */
     if (g.discover){
@@ -239,6 +240,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     focusAt(to, { remote: true });
   };
   addEventListener('keydown', keys, true);
+  view.addEventListener('wheel', (e) => { if (!going && !sheet) scrollTo(Math.max(0, Math.min(inner.offsetHeight - view.clientHeight, top + e.deltaY))); }, { passive: true });
 
   ambience.start();
   /* the pictures still to make (one at a time, between frames) */

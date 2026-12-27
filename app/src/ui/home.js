@@ -500,7 +500,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
       onPick(t.el, () => activate(t));
-      t.el.addEventListener('mouseenter', () => { if (!going && !sheet) focusAt({ row: ri, col: ci }, { pointer: true }); });
+      t.el.addEventListener('mousemove', () => { if (!going && !sheet) focusAt({ row: ri, col: ci }, { pointer: true }); });
       t.el.addEventListener('remotefocus', () => focusAt({ row: ri, col: ci }, { remote: true }));
       row.appendChild(t.el);
       return t;
@@ -644,8 +644,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     else setWorld(it.g ? worldOf(it.g) : null, it.g ? it.g.id : 'discover');
   }
   heroAgain = () => { try { paintHero(current()); } catch (e){} };
+  let shown = 0;               /* (the row the page is scrolled to: the mouse can light a tile in another row) */
   function layout(){
-    const big = bigHero(pos, rows, bigRows), r = pos.row;
+    const big = bigHero(pos, rows, bigRows), r = shown = pos.row;
     /* the bento Home (0156): on the box, the box fills the screen (at BENTO_Y) and the next row peeks at the bottom edge; below it the box is gone and the rows are as on today's Home, without Cubo */
     /* (with the section rows, Home is the box AND the first row under it, across the whole screen: left and right in that row stay on Home; Down from it is the rows below,
        the next row at the top; the owner, 2026-12-16) */
@@ -686,7 +687,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     items.forEach(t => t.el.classList.toggle('on', t.row === p.row && t.col === p.col));
     const t = current();
     syncPops(t);
-    paintHero(t); layout(); slide(t);
+    paintHero(t);
+    /* the mouse only lights a tile, it never scrolls the page (or the next row comes under it, is lit, and scrolls again, on and on): its wheel does that */
+    if (pointer) tiles.forEach((row, k) => row[0].sec.classList.toggle('cur', k === p.row)); else layout();
+    slide(t);
     if (litEl && litEl !== t.el) litEl.style.translate = '';
     litEl = still ? null : t.el; litAt = clock + 0.3;       /* (the bob starts a moment after the lift) */
     if (!fromRemote) remote.mark(t.el); else remote.mark(t.el);
@@ -699,7 +703,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   async function activate(t){
     if (going || getting || sheet) return;
     let it = t.item;
-    focusAt({ row: t.row, col: t.col }, { quiet: true });
+    focusAt({ row: t.row, col: t.col }, { quiet: true, pointer: true });
     sfx.select();
     if (it.kind === 'discover') return nav.store && nav.store();
     if (it.kind === 'all' || it.kind === 'season') return nav.all && nav.all();
@@ -888,6 +892,16 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     else if (dir === 'up') toFace();
   };
   addEventListener('keydown', keys, true);
+  /* the mouse wheel: one row at a time (the box and the row under it are one screen), at most one per slide */
+  let wheelAt = 0;
+  s.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) < 4 || e.timeStamp - wheelAt < 450 || going || getting || sheet || cats || closet || document.querySelector('.dim:not(.lost)')) return;
+    const first = grows ? 1 : 0, to = Math.max(shown, first) + Math.sign(e.deltaY);
+    if (to < first) return;
+    wheelAt = e.timeStamp;
+    if (rows[to]) focusAt({ row: to, col: under(to) }, { remote: true });
+    else if (bentoOn && !discovering && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }
+  }, { passive: true });
 
   /* ---------- the first look ---------- */
   focusAt(pos, { quiet: true });
