@@ -141,3 +141,6 @@ the line here points there. Keep this page short: one line each, no stories.
 - "Make it floating, make it square, make the actual board game more angular and then the background could be 2D and better graphics (Rather than bad 3d graphics)": picked the sunset sky behind a floating square slab.
 - "Why does the board game still feel small compared to a mario party one": a low, close camera on the child's go, tall landmarks, a raised level with steps, each corner its own place.
 - On the floating board: "Scale looks great! Art looks really bad. For the trees and other decorative things, let's use existing 3d assets please. Also, can we add in things like birds occasionally flying through and some other 3d animal to add more character".
+- "The house is blocking part of the board, is that a problem?": nothing tall may stand in front of a space; the cottage and big trees went behind the back row.
+- "Should we rotate the board game 45 degrees so it has a more 3d perspective?": picked "Turn it 45 degrees" after seeing it.
+- On finding the cube: "I don't like the idea of navigating a map"; liked the edge arrow, "can we make the arrow look different? Perhaps it can be a speech bubble looking thing that has a picture of a 2d version of the rainbow cube. Make it noticeable too".

@@ -9,7 +9,7 @@
    after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
-import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, voice, portrait, createFx, JumpWatch, HOP, LeanWatch, Juice, crew } from '../../../kit/index.js';
+import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, voice, portrait, createFx, JumpWatch, HOP, LeanWatch, Juice, crew, crystalCube } from '../../../kit/index.js';
 import { makeBoard, Rules, elev, PIPS, SPRING_HOPS, WIND_HOPS } from './board.js';
 import { View25D } from './view25d.js';
 
@@ -131,7 +131,7 @@ export class CuboBoard {
     const sp = this.r.spaces, far = this.view?.far || this.board.far;
     /* (the square: the whole board on the screen, the camera still, so everyone sees where they are; on a child's go, in close on their Cubo) */
     const ng = sp[this.r.gold[this.newG || 0]], gold = what === 'gold' && [ng.X, ng.Z];   /* (a new crystal as it appears) */
-    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; return this.view.look(X + (far.x - X) * (this.board.lean ?? 0.35), Z - (this.board.ahead || (party ? 1.1 : 0.7)), far.s * (this.board.near || NEAR) * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
+    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; const ah = this.board.ahead || (party ? 1.1 : 0.7), w = this.board.yaw || 0; return this.view.look(X + (far.x - X) * (this.board.lean ?? 0.35) - Math.sin(w) * ah, Z - Math.cos(w) * ah, far.s * (this.board.near || NEAR) * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
     if (what === 'far') return { x: 0, z: -1.4, s: ZOOM_FAR };
     const at = gold || what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
@@ -369,6 +369,7 @@ export class CuboBoard {
     this.dice = this._dice(t);
     this.view.draw(c, W, H, { kids, t, ring, dice: this.dice, prizes: this._prizes(kids, t), pulse: this.phase === 'space' ? { i: this.r.at[this.mover], u: this.pt / SPACE_SECS } : null, glows: this._waiting().map(([i]) => i) });
     if (!this.hidePlayers) this._drawFront(c, W, H, t);
+    this._drawPointer(c, W, H, t);
     if (this.fx) this.fx.draw(c);
     this.j.draw(c, H);
     if (shook) c.restore();
@@ -428,6 +429,21 @@ export class CuboBoard {
     return this.prizes = out;
   }
   /* a few twinkles round the waiting crystal */
+  /* where the cube is (the owner, 2026-12-27: "a speech bubble looking thing that has a picture of a 2d version of the rainbow cube. Make it noticeable too"):
+     on a child's go, when the nearest crystal is off the screen, a big white bubble at the screen's edge holds the 2D cube, its tail pointing the way,
+     bobbing towards it with a soft gold glow */
+  _drawPointer(c, W, H, t){
+    if (this.mover < 0 || !['intro', 'roll', 'pause', 'hop', 'fork'].includes(this.phase)) return;
+    const u = H / 1080, m = 150 * u, [kx, kz] = this._kidXZ(this.mover), g = this._waiting().map(([i]) => this.r.spaces[i]).sort((a, b) => Math.hypot(a.X - kx, a.Z - kz) - Math.hypot(b.X - kx, b.Z - kz))[0];
+    if (!g) return; const [x, y] = this.view.P(g.X, g.Z, 1); if (x > 0 && x < W && y > 0 && y < H) return;
+    const dx = x - W / 2, dy = y - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1), (H / 2 - m) / Math.abs(dy || 1)), a = Math.atan2(dy, dx), bob = Math.abs(Math.sin(t * 5)) * 16 * u, r = 112 * u;
+    const bx = W / 2 + dx * k + Math.cos(a) * bob, by = H / 2 + dy * k + Math.sin(a) * bob;
+    c.save(); c.translate(bx, by);
+    c.fillStyle = alpha('ui.gold', 0.35 + 0.2 * Math.sin(t * 6)); c.beginPath(); c.arc(0, 0, r * 1.35, 0, 7); c.fill();   /* (the glow) */
+    c.beginPath(); c.arc(0, 0, r, a + 0.5, a - 0.5 + Math.PI * 2); c.lineTo(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6); c.closePath();   /* (a round bubble, its tail towards the cube) */
+    c.fillStyle = color('earth.snow'); c.fill(); c.lineWidth = 9 * u; c.lineJoin = 'round'; c.strokeStyle = color('shade.ink'); c.stroke();
+    crystalCube(c, 0, 4 * u, r * 1.25, t); c.restore();
+  }
   _sparkles(c, u, t){
     const g = this.prizes?.[0]; if (!g || g.size < 1 && this.phase === 'buddy') return;
     const [x, y] = this.view.P(g.X, g.Z, g.h); c.save(); c.fillStyle = color('earth.snow');
