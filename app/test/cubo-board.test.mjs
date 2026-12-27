@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { kept, AUTO_AT, HELP_AT } from '../src/games/cubo-board/game.js';
 import game3d from '../src/games/cubo-board/game3d.js';
-import { makeBoard, Rules, gamesFor, sceneryOf, LADX, elev, FLOAT } from '../src/games/cubo-board/board.js';
+import { makeBoard, Rules, gamesFor, sceneryOf, LADX } from '../src/games/cubo-board/board.js';
+import { STEP, sideOf, fold, unfold, place } from '../src/games/cubo-board/planet.js';
 import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -310,12 +311,24 @@ test('on the pond board a turn plays through, and nobody leaning at the fork goe
   assert.ok(until(g, () => g.phase === 'pass', 20), 'then the next child');
 });
 
-test('the floating board (the owner, 2026-12-27): 28 clean spaces, a square loop and one shortcut across, a raised level at the back reached by steps', () => {
+test('the cube planet (the owner, 2026-12-27): 30 clean spaces round four sides of a cube, one shortcut over an edge, every hop the same length', () => {
   const b = makeBoard(), sp = b.spaces.filter(x => !x.start), forks = sp.filter(x => x.next.length > 1);
-  assert.equal(b.kind, 'float'); assert.equal(sp.length, 28); assert.equal(forks.length, 1);
+  assert.equal(b.kind, 'planet'); assert.equal(sp.length, 30); assert.equal(forks.length, 1); assert.equal(new Set(sp.map(x => sideOf(x.X))).size, 4);
   assert.ok(sp.every(x => !x.kind && x.next.length >= 1 && x.prev.length >= 1), 'clean, no dead ends');
-  const r = new Rules([0, 1, 2, 3], Math.random, b), f = forks[0], d = r.hops(f.i);
-  assert.ok(f.next.every(n => d[n] === 1), 'the fork has two ways on');
-  const hs = sp.map(x => elev(x.X, x.Z)); assert.ok(Math.max(...hs) > 1 && Math.min(...hs) === 0, 'two levels');
-  for (const x of sp) for (const n of x.next) assert.ok(Math.abs(elev(x.X, x.Z) - elev(b.spaces[n].X, b.spaces[n].Z)) <= FLOAT.rise + 1e-9, 'one hop climbs at most one level');
+  assert.equal(b.flat.spaces.length, b.spaces.length, 'the 2.5D look has every space too');
+  for (const x of sp) for (const n of x.next){
+    const o = unfold(x, b.spaces[n]), back = fold(o.X, o.Z); assert.ok(Math.abs(Math.hypot(o.X - x.X, o.Z - x.Z) - STEP) < 1e-6, `${x.i} to ${n}`);
+    assert.ok(Math.hypot(back[0] - b.spaces[n].X, back[1] - b.spaces[n].Z) < 1e-6);
+    /* a hop goes round an edge smoothly: no jump in where a Cubo is, or in which way is up */
+    let was = null; for (let k = 0; k <= 50; k++){ const at = place(x.X + (o.X - x.X) * k / 50, x.Z + (o.Z - x.Z) * k / 50, 0.7), v = [...at.p, ...at.up]; if (was) assert.ok(Math.hypot(...v.map((a, i) => a - was[i])) < 0.25); was = v; }
+  }
+});
+
+test('on the planet a turn plays through in the 2.5D look too, and in 3D the camera follows a hop over an edge', () => {
+  players(2); kept.rules = null; kept.resume = false;
+  const g = game.create(2, {}); assert.ok(until(g, () => g.phase === 'roll', 40));
+  const s = g.mover, edge = g.r.spaces.find(x => x.next.some(n => !x.start && sideOf(g.r.spaces[n].X) !== sideOf(x.X))).i, seen = [];
+  g.view = { P: () => [0, 0], follow: (X, Z, way) => { seen.push([X, Z, ...way]); return { x: X, z: Z }; }, whole: () => ({ x: 0, z: 0 }), wait: [0, 0] };   /* (a stand-in for the 3D look) */
+  g.r.at[s] = edge; g.r.roll = () => 1; g.r.gold = [20, 21]; g.shown = {}; g.keyQ.push(' '); assert.ok(until(g, () => g.phase === 'hop', 10)); seen.length = 0; assert.ok(until(g, () => g.phase === 'land', 10));
+  assert.ok(new Set(seen.map(v => sideOf(v[0]))).size === 2, 'it starts on one side and lands on the next'); assert.ok(seen.every(v => Math.abs(Math.hypot(v[2], v[3]) - 1) < 1e-6));
 });
