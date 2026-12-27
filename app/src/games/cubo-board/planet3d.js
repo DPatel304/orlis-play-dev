@@ -9,7 +9,7 @@ import { HALF, SIDE, place, unfold } from './planet.js';
 
 export const viewOf = (board) => board.kind === 'planet' ? new Planet3D(board) : new View3D(board);
 
-const TILE = 3.6, PATH = 4.4, FOV = 36, NEAR = 10.5, AHEAD = 3, WHOLE = 118, SKY = 2 / 3, LIFT = 4.5;   /* LIFT: how much the camera backs off for each step its aim is inside the planet; SKY: how much of the sky picture shows at once */
+const TILE = 3.6, PATH = 4.4, FOV = 36, NEAR = 10.5, AHEAD = 3, WHOLE = 118, SKY = 2 / 3, LIFT = 4.5, ABOVE = 5;   /* ABOVE: the lowest the camera flies; LIFT: how much the camera backs off for each step its aim is inside the planet; SKY: how much of the sky picture shows at once */
 const SPACE = 'earth.plumRoof';   /* the spaces' colour: a soft plum that no player wears (the owner, 2026-12-27) */
 /* what grows where: [model, side, x, z, size, turn] (size: how tall, or how wide for WIDE). Nothing tall by the path; the sides nobody walks on have only trees, for the outline */
 const WIDE = ['spring-cottage', 'spring-pond'];
@@ -69,7 +69,8 @@ class Planet3D extends View3D {
     /* (going from place to place its aim passes through the planet: it backs off then, so everyone sees the planet turn) */
     const inside = Math.max(0, HALF - Math.max(Math.abs(x), Math.abs(y), Math.abs(z)));
     c.aspect = W / H; c.fov = FOV; c.updateProjectionMatrix(); c.quaternion.set(qx, qy, qz, qw).normalize();
-    c.position.set(0, 0, (d + LIFT * inside) * Math.max(1, 16 / 9 * H / W)).applyQuaternion(c.quaternion).add(_v.set(x, y, z)); c.updateMatrixWorld(true);
+    c.position.set(0, 0, (d + LIFT * inside) * Math.max(1, 16 / 9 * H / W)).applyQuaternion(c.quaternion).add(_v.set(x, y, z));
+    c.position.multiplyScalar(Math.max(1, (HALF + ABOVE) / Math.max(...c.position.toArray().map(Math.abs)))); c.updateMatrixWorld(true);   /* (and never dips inside it) */
   }
   _screen(X, Z, h){ const at = place(X, Z, h); return _v.set(...at.p).project(this.camera); }
   P(X, Z, h = 0){ this._aim(this.W, this.H); const v = this._screen(X, Z, h); return [(v.x + 1) / 2 * this.W, (1 - v.y) / 2 * this.H]; }

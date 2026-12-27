@@ -7,7 +7,7 @@ import { pose } from '../src/tracking/pose.js';
 import game, { kept, AUTO_AT, HELP_AT } from '../src/games/cubo-board/game.js';
 import game3d from '../src/games/cubo-board/game3d.js';
 import { makeBoard, Rules, gamesFor, sceneryOf, LADX } from '../src/games/cubo-board/board.js';
-import { STEP, sideOf, fold, unfold, place } from '../src/games/cubo-board/planet.js';
+import { HALF, STEP, sideOf, fold, unfold, place } from '../src/games/cubo-board/planet.js';
 import { LABS, GAMES, byId } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -331,4 +331,13 @@ test('on the planet a turn plays through in the 2.5D look too, and in 3D the cam
   g.view = { P: () => [0, 0], follow: (X, Z, way) => { seen.push([X, Z, ...way]); return { x: X, z: Z }; }, whole: () => ({ x: 0, z: 0 }), wait: [0, 0] };   /* (a stand-in for the 3D look) */
   g.r.at[s] = edge; g.r.roll = () => 1; g.r.gold = [20, 21]; g.shown = {}; g.keyQ.push(' '); assert.ok(until(g, () => g.phase === 'hop', 10)); seen.length = 0; assert.ok(until(g, () => g.phase === 'land', 10));
   assert.ok(new Set(seen.map(v => sideOf(v[0]))).size === 2, 'it starts on one side and lands on the next'); assert.ok(seen.every(v => Math.abs(Math.hypot(v[2], v[3]) - 1) < 1e-6));
+});
+
+test('the camera never goes inside the planet, flying from any space to any other', async () => {
+  const { viewOf } = await import('../src/games/cubo-board/planet3d.js'), b = makeBoard(), v = viewOf(b); Object.assign(v, { W: 1920, H: 1080 });
+  const shots = b.spaces.flatMap(x => { const n = unfold(x, b.spaces[x.next[0]]), d = Math.hypot(n.X - x.X, n.Z - x.Z); return [() => v.follow(x.X, x.Z, [(n.X - x.X) / d, (n.Z - x.Z) / d]), () => v.whole(x.X, x.Z)]; });
+  for (const from of shots) for (const to of shots){
+    v.cam = {}; v.cam = { ...from() }; const want = to();
+    for (let i = 0; i < 90; i++){ for (const k in want) v.cam[k] += (want[k] - v.cam[k]) * 0.07; v.P(0, 0); assert.ok(Math.max(...v.camera.position.toArray().map(Math.abs)) > HALF + 2); }
+  }
 });
