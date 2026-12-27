@@ -122,24 +122,26 @@ function pondBoard(){
    buildings on the spaces"). */
 /* (it feels big, the owner, 2026-12-27: "why does the board game still feel small compared to a mario party one"): the back of the board is a raised level
    (rise, from ledge back) with steps where the paths climb it, and on a child's go the camera comes in low and close (near, pitch: game.js, view3d.js) */
-export const FLOAT = { half: 8.4, slab: 26, start: [-4.6, 10.9], rise: 1.4, ledge: -4.2, steps: 4, stairs: 1.4 };
+/* twice the first size (the owner, 2026-12-27: "Let's 2x the size of each piece and also the board game in general. The assets can stay the same size"):
+   K is that scale; the spaces (tile) and paths are twice as wide, the Cubos and the scenery models stay their size */
+export const FLOAT = { K: 2, half: 16.8, slab: 52, start: [-9.2, 21.8], rise: 1.4, ledge: -8.4, steps: 4, stairs: 2.8, tile: 3.6, path: 4.4 };
 /* the floating board's ground height: the raised level, and its steps on the two side paths */
 function floatH(X, Z){
   const F = FLOAT, h = F.slab / 2; if (Math.abs(X) > h || Math.abs(Z) > h || Z >= F.ledge) return 0;
-  const onStairs = Math.abs(Math.abs(X) - F.half) < 1.1 && Z > F.ledge - F.stairs;
+  const onStairs = Math.abs(Math.abs(X) - F.half) < F.path / 2 && Z > F.ledge - F.stairs;
   return onStairs ? F.rise * Math.ceil((F.ledge - Z) / F.stairs * F.steps) / F.steps : F.rise;
 }
 function floatBoard(){
   const G = FLOAT.half, C = [[-G, G], [-G, -G], [G, -G], [G, G]], loop = [];
   for (let e = 0; e < 4; e++){ const [ax, az] = C[e], [bx, bz] = C[(e + 1) % 4]; for (let k = 0; k < 6; k++) loop.push([ax + (bx - ax) * k / 6, az + (bz - az) * k / 6]); }
   const cut = [1, 2, 3, 4].map(k => [-G + k * 2 * G / 5, 0]), L = loop.length, LEFT = 3, RIGHT = 15;   /* (the left and right sides' middles) */
-  const spaces = [...loop, ...cut, FLOAT.start].map(([X, Z], i) => ({ i, X, Z, px: (X + 16) * 100, py: (Z + 9) * 100, wet: false, path: i < L ? 'loop' : 'cut', next: [] }));
+  const spaces = [...loop, ...cut, FLOAT.start].map(([X, Z], i) => ({ i, X, Z, px: (X / FLOAT.K + 16) * 100, py: (Z / FLOAT.K + 9) * 100, wet: false, path: i < L ? 'loop' : 'cut', next: [] }));   /* (px, py: the 2.5D look's, at its usual size) */
   for (let i = 0; i < L; i++) spaces[i].next.push((i + 1) % L);
   spaces[LEFT].next.push(L); for (let k = 0; k < 3; k++) spaces[L + k].next.push(L + k + 1); spaces[L + 3].next.push(RIGHT);
   const start = Object.assign(spaces[L + 4], { path: 'start', start: true, ground: true, next: [0] });
   for (const sp of spaces) sp.prev = spaces.filter(o => o.next.includes(sp.i)).map(o => o.i);
   const line = (pts) => pts.flatMap(([x, z], i) => i + 1 < pts.length ? [0, 0.25, 0.5, 0.75].map(t => [x + (pts[i + 1][0] - x) * t, z + (pts[i + 1][1] - z) * t]) : [[x, z]]);
-  return { kind: 'float', spaces, lines: [line([...C, C[0]]), line([[-G, 0], [G, 0]])], start: start.i, cubes: 2, wait: [0, 0.2], far: { x: 0, z: 0, s: 60 }, near: 3.1, lean: 0, pitch: 0.2, ahead: 3, yaw: -Math.PI / 4 };   /* (yaw: the camera looks across the board corner to corner; the owner picked "Turn it 45 degrees", 2026-12-27) */   /* (close in: low, looking up the board past the Cubo, so the landmarks and the sky show) */
+  return { kind: 'float', spaces, lines: [line([...C, C[0]]), line([[-G, 0], [G, 0]])], start: start.i, cubes: 2, wait: [0, 0.2], far: { x: 0, z: 0, s: 60 }, near: 3.1 * FLOAT.K, lean: 0, pitch: 0.2, ahead: 4, yaw: -Math.PI / 4 };   /* (yaw: the camera looks across the board corner to corner; the owner picked "Turn it 45 degrees", 2026-12-27) */   /* (close in: low, looking up the board past the Cubo, so the landmarks and the sky show) */
 }
 
 /* The square: 5 spaces on each edge (the corners shared, so 16 round), clockwise from the back-left (top-left) corner. No forks.
@@ -247,17 +249,17 @@ export class Rules {
    and the cottage at the back right (behind the back row, so they never hide a space: the owner, "The house is blocking part of the board"), the lily pond at the front right, blossom bushes round it (the camera looks in from the front left, so nothing stands there); mossy rocks
    and a hedge along the level's wall, more trees round the edge, mossy rocks hanging under the slab; a bear and a squirrel off the path (bluebirds: float3d.js) */
 function floatScenery(){
-  const out = [], put = (id, X, Z, h, extra = {}) => out.push({ id, X, Z, h, kind: 'stand', ...extra });
+  const K = FLOAT.K, out = [], put = (id, X, Z, h, extra = {}) => out.push({ id, X: X * K, Z: Z * K, h, kind: 'stand', ...extra });   /* (places as on the first board, spread with it; sizes as they were) */
   [[-4.6, -11.2, 8], [-1.4, -11.6, 3], [-7.6, -11.6, 2.8], [-11, -7, 3.4], [11, -7.6, 3.6], [11.2, -1, 2.8], [11.2, 5, 2.6], [1.4, -11.8, 2.6], [8.6, -11.6, 3]]
     .forEach(([X, Z, h], k) => put(k % 2 ? 'tree-green' : 'tree-green-wide', X, Z, h));
   put('house-front', 4.8, -11.2, 1, { w: 3.6, turn: 0 });
   put('pond-top', 4.4, 4.4, 4.2, { kind: 'flat' });
   for (const [X, Z, h] of [[11, 6.8, 1.1], [2, 6.2, 0.7], [11.2, -5.4, 1], [11, 9, 1.2], [11, -3.6, 1.3]]) put('blossom-bush', X, Z, h);
-  for (const [X, h] of [[-6.4, 1.3], [-3.8, 0.9], [-1.4, 1.2], [1.6, 0.8], [3.4, 1.3], [6.2, 1.1]]) put('mossy-rock', X, FLOAT.ledge + 0.55, h, { turn: X });
-  for (const X of [-4.2, 0, 4.2]) put('hedge-clump', X, FLOAT.ledge - 0.5, 0.7, { turn: 0 });
+  for (let k = 0; k < 11; k++) put('mossy-rock', (-13 + k * 2.6) / K, (FLOAT.ledge + 0.55) / K, [1.3, 0.9, 1.2, 0.8][k % 4], { turn: k });   /* (along the wall's foot, and a hedge along its top) */
+  for (let k = 0; k < 5; k++) put('hedge-clump', (-11.2 + k * 5.6) / K, (FLOAT.ledge - 0.5) / K, 0.7, { turn: 0 });
   put('bear-awake', -6.2, -2.2, 1.3, { turn: 0.5 }); put('squirrel-run', 6, -2.4, 0.55, { turn: -0.8 }); put('squirrel-run', 11, 1.8, 0.5, { turn: -1.2 });   /* (round the edge only at the back and the right: the camera looks in from the front left) */
   let seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 14; i++){ const a = i / 14 * 6.283, r = 3 + rnd() * 7; put('mossy-rock', Math.cos(a) * r, Math.sin(a) * r, 3 + rnd() * 3.5, { kind: 'under', y: -2.6, turn: a }); }
+  for (let i = 0; i < 14; i++){ const a = i / 14 * 6.283, r = 3 + rnd() * 7; put('mossy-rock', Math.cos(a) * r, Math.sin(a) * r, (3 + rnd() * 3.5) * K, { kind: 'under', y: -2.6, turn: a }); }   /* (the rock under the slab grows with it) */
   return out;
 }
 export function sceneryOf(board){

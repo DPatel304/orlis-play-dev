@@ -7,6 +7,7 @@ import { pic, color, alpha } from '../../../kit/index.js';
 import { strong, BOARD3D, model, painted } from '../../../kit/3d.js';
 import { FLOAT, elev } from './board.js';
 
+export const SPACE = 'earth.plumRoof';   /* the spaces' colour: a soft plum, like the sunset's shadows, that no player wears (the owner, 2026-12-27: "a different color for the board game pieces") */
 const mat = (n) => new THREE.MeshLambertMaterial({ color: strong(n), flatShading: true });
 function box(world, w, h, d, n, x, y, z){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(n)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; world.add(m); return m;
@@ -20,7 +21,7 @@ export const SKY_PICS = [...new Set(CLOUDS.map(c => c[0]))];
 function grass(world, w, d, x, y, z){
   const g = new THREE.PlaneGeometry(w, d, Math.round(w), Math.round(d)).rotateX(-Math.PI / 2), v = g.attributes.position, cols = new Float32Array(v.count * 3);
   const lo = new THREE.Color(strong('meadow.fresh')), hi = new THREE.Color(strong('meadow.sunlit')), k = new THREE.Color();
-  for (let i = 0; i < v.count; i++){ const X = v.getX(i) + x, Z = v.getZ(i) + z, n = 0.5 + 0.25 * Math.sin(X * 0.42 + Math.sin(Z * 0.3) * 2) + 0.25 * Math.sin(Z * 0.5 + Math.cos(X * 0.27) * 2); k.copy(lo).lerp(hi, n * 0.35).toArray(cols, i * 3); }
+  for (let i = 0; i < v.count; i++){ const X = v.getX(i) + x, Z = v.getZ(i) + z, n = 0.5 + 0.25 * Math.sin(X * 0.42 + Math.sin(Z * 0.3) * 2) + 0.25 * Math.sin(Z * 0.5 + Math.cos(X * 0.27) * 2); k.copy(lo).lerp(hi, n * 0.2).toArray(cols, i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(x, y + 0.002, z); m.receiveShadow = true; world.add(m);
 }
 export function floatLand(world, B){
@@ -31,11 +32,11 @@ export function floatLand(world, B){
   box(world, S, F.rise, back, 'earth.clay', 0, F.rise / 2, -h + back / 2); grass(world, S, back, 0, F.rise, -h + back / 2);
   /* the paths: sand squares close together along the straight lines, so they read as strips with square corners, up and down the level; solid steps where they climb */
   const pts = B.lines.flatMap(L => L.flatMap((q, i) => i + 1 < L.length ? [0, 0.25, 0.5, 0.75].map(t => [q[0] + (L[i + 1][0] - q[0]) * t, q[1] + (L[i + 1][1] - q[1]) * t]) : [q]));
-  const sand = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.04, 2.2), mat('earth.path'), pts.length), o = new THREE.Object3D();
+  const sand = new THREE.InstancedMesh(new THREE.BoxGeometry(F.path, 0.04, F.path), mat('earth.path'), pts.length), o = new THREE.Object3D();
   pts.forEach(([x, z], i) => { o.position.set(x, elev(x, z) + 0.02, z); o.updateMatrix(); sand.setMatrixAt(i, o.matrix); }); sand.receiveShadow = true; world.add(sand);
-  for (const x of [-G, G]) for (let k = 1; k <= F.steps; k++){ const y = F.rise * k / F.steps, z = F.ledge - (k - 0.5) * F.stairs / F.steps; box(world, 2.2, y, F.stairs / F.steps, 'earth.sand', x, y / 2, z); }
+  for (const x of [-G, G]) for (let k = 1; k <= F.steps; k++){ const y = F.rise * k / F.steps, z = F.ledge - (k - 0.5) * F.stairs / F.steps; box(world, F.path, y, F.stairs / F.steps, 'earth.sand', x, y / 2, z); }
   /* the square spaces: a white rim and a green top, their top where a Cubo stands (BOARD3D.tileTop) */
-  for (const sp of B.spaces) if (!sp.ground){ const y = elev(sp.X, sp.Z); box(world, 1.8, T - 0.02, 1.8, 'earth.snow', sp.X, y + (T - 0.02) / 2, sp.Z); box(world, 1.5, 0.04, 1.5, 'meadow.deep', sp.X, y + T - 0.01, sp.Z); }
+  for (const sp of B.spaces) if (!sp.ground){ const y = elev(sp.X, sp.Z); box(world, F.tile, T - 0.02, F.tile, 'earth.snow', sp.X, y + (T - 0.02) / 2, sp.Z); box(world, F.tile - 0.4, 0.04, F.tile - 0.4, SPACE, sp.X, y + T - 0.01, sp.Z); }
 }
 /* bluebirds (Spring's 3D bird and its wing) fly across high over the board now and then, three together: a frame function, or null until the models are in */
 export function floatBirds(world){
@@ -48,7 +49,7 @@ export function floatBirds(world){
       b.g.position.set(dir * (-BIRDS.span + u * 2 * BIRDS.span) + dir * b.dx, BIRDS.y + b.dy + 0.4 * Math.sin(t * 2 + b.dz), z + b.dz); b.g.rotation.set(0, dir > 0 ? 0 : Math.PI, 0.12 * Math.sin(t * 3));
       const fl = Math.sin(t * 18 + b.dx) * 0.9; b.w[0].rotation.x = -fl; b.w[1].rotation.x = fl; } };
 }
-const BIRDS = { every: 13, fly: 6, span: 22, y: 6.5, lanes: [-9, -3, -11] };   /* (a pass every 13 s, 6 s across, behind or over the back of the board: never in front of a Cubo) */
+const BIRDS = { every: 13, fly: 7, span: 40, y: 7.5, lanes: [-18, -6, -22] };   /* (a pass every 13 s, 6 s across, behind or over the back of the board: never in front of a Cubo) */
 
 /* the painted sunset behind the board, once its cloud pictures are in (else null) */
 export function sunsetSky(W = 1920, H = 1080){
