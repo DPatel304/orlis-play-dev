@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { pic, aiOn, SEASONS } from '../../../kit/index.js';
 import { strong, Board3D, road3D, spaces3D, painted, model, modelsOn, LOOK, BOARD3D, LP, litMaterial, crystalCube3D, dressMeadow } from '../../../kit/3d.js';
-import { floatLand, sunsetSky } from './float3d.js';
+import { floatLand, sunsetSky, floatBirds } from './float3d.js';
 import { PIPS, SIGN, elev, streamX, RW, ZC, RUN, LADX, STUMPS, POND, sceneryOf, PIECES, flyAt, POND_LAYOUT } from './board.js';
 
 const SEED = 11;
@@ -30,7 +30,8 @@ function signGeo(kind){
 }
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const MODEL_WAIT = 3000;                                       /* how long to wait for the Blender models before using painted cut-outs */
-const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1] };
+const MODELS = { 'tree-green': ['spring-tree', 'h', 1.1], 'tree-green-wide': ['spring-tree-wide', 'h', 1], 'blossom-bush': ['spring-blossom-bush', 'h', 1.15], 'house-front': ['spring-cottage', 'w', 3.2], 'pond-top': ['spring-pond', 'w', 1],
+  'mossy-rock': ['spring-rocks', 'h', 1], 'hedge-clump': ['spring-hedge', 'h', 1], 'bear-awake': ['base-bear', 'h', 1], 'squirrel-run': ['base-squirrel', 'h', 1] };
 
 /* the lawn: part of the way to the 2D meadow's sunny green (0208), still calm */
 const GRASS = () => new THREE.Color(strong('meadow.lawn')).lerp(strong('meadow.sunny'), 0.4);
@@ -112,17 +113,18 @@ export class View3D extends Board3D {
     const A = this.A;
     if (!PIECES.every(aiOn)) return false;
     if (this.board.kind === 'float'){ const sky = sunsetSky(); if (!sky) return false; A.scene.background = sky; A.scene.fog = null; }   /* (the painted sunset behind the floating board) */
-    const want = new Set(Object.values(MODELS).map(m => m[0]));
+    const want = new Set([...Object.values(MODELS).map(m => m[0]), ...(this.board.kind === 'float' ? ['spring-bluebird', 'spring-bluebird-wing'] : [])]);
     if (modelsOn()){ for (const s of want) model(s); const have = [...want].every(s => model(s)); if (!have){ const now = performance.now(); this.waitFrom ||= now; if (now - this.waitFrom < MODEL_WAIT) return false; } }
     const g = new THREE.Group(); A.scene.add(g);
     const inst = new Map(), shadows = [], fly = [];
     const blob = (X, Z, r) => shadows.push(flatAt(X, Z, 0.045, r, r * 0.55, 1).clone().multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)));
-    for (const f of this.scenery.filter(q => q.kind === 'fly' || this.seen(q.X, q.Z, q.h))){
+    for (const f of this.scenery.filter(q => q.kind === 'fly' || q.kind === 'under' || this.seen(q.X, q.Z, q.h))){
       const e = MODELS[f.id], geo = e && model(e[0]), y = elev(f.X, f.Z);
       if (geo){
-        geo.computeBoundingBox(); const bb = geo.boundingBox, sz = bb.getSize(new THREE.Vector3()), size = e[1] === 'h' ? f.h * e[2] : (f.id === 'pond-top' ? f.h * 0.95 : e[2]);
+        geo.computeBoundingBox(); const bb = geo.boundingBox, sz = bb.getSize(new THREE.Vector3()), size = e[1] === 'h' ? f.h * e[2] : (f.id === 'pond-top' ? f.h * 0.95 : f.w || e[2]);
         const k = size / (e[1] === 'h' ? sz.y : Math.max(sz.x, sz.z));
-        _o.position.set(f.X, y - bb.min.y * k, f.Z); _o.rotation.set(0, /^tree-green|^blossom/.test(f.id) ? f.X * 7 : 0, 0); _o.scale.setScalar(k); _o.updateMatrix();
+        const under = f.kind === 'under';   /* (hanging under the floating slab: turned upside down, its foot at f.y) */
+        _o.position.set(f.X, under ? f.y + bb.min.y * k : y - bb.min.y * k, f.Z); _o.rotation.set(under ? Math.PI : 0, f.turn ?? (/^tree-green|^blossom/.test(f.id) ? f.X * 7 : 0), 0); _o.scale.setScalar(k); _o.updateMatrix();
         if (!inst.has(e[0])) inst.set(e[0], { geo, mats: [] }); inst.get(e[0]).mats.push(_o.matrix.clone()); _o.rotation.set(0, 0, 0);
         continue;
       }
@@ -140,7 +142,7 @@ export class View3D extends Board3D {
     /* the lily pads of the wet spaces: flat on the water, the painted pad */
     { const im = pic('lily-pad-flower'); if (im){ const t = new THREE.CanvasTexture(im); t.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3 }), w = 1.45;
       for (const sp of this.wetPads){ const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * im.height / im.width), mat); m.rotation.x = -Math.PI / 2; m.position.set(sp.X, elev(sp.X, sp.Z) + 0.07, sp.Z); g.add(m); } } }
-    this.fly = fly; return true;
+    this.fly = fly; this.birds = this.board.kind === 'float' && floatBirds(g); return true;
   }
 
   get dice3D(){ return true; }
@@ -159,7 +161,7 @@ export class View3D extends Board3D {
     }
   }
   frame(scene, t){
-    const B = this.board; if (B.pitch && this.far){ const u = Math.min(1, Math.max(0, (this.cam.s / this.far.s - 1) / (B.near - 1))); this.pitch = BOARD3D.pitch + (B.pitch - BOARD3D.pitch) * u; }   /* (lower as it comes in close) */
+    const B = this.board; if (B.pitch && this.far){ const u = Math.min(1, Math.max(0, (this.cam.s / this.far.s - 1) / (B.near - 1))); this.pitch = BOARD3D.pitch + (B.pitch - BOARD3D.pitch) * u; } this.birds?.(t);  /* (lower as it comes in close) */
     for (const [i, m] of Object.entries(this.signs)){ const u = scene.pulse?.i === +i ? scene.pulse.u : 1; m.scale.set(1, 1 + 0.6 * Math.sin(Math.PI * u) * (1 + 0.3 * Math.sin(u * 30)), 1); }   /* (its sign bounces when a Cubo lands on it) */
     this._dice(scene.dice || [], t);
     const r = scene.ring; this.ring.visible = !!r;
