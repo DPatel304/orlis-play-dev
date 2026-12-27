@@ -45,6 +45,13 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   pencil: '<path d="M14.5 4.5l5 5L9 20H4v-5z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   heart: '<path d="M12 20.2s-7.6-4.6-7.6-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.6 2.6c0 5.6-7.6 10.2-7.6 10.2z" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+  /* the groups of games in Home's category menu (section-colours.js) */
+  bolt: '<path d="M13 2.5 5.5 13.5H11l-1 8 8.5-11.5H13z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  team: '<g fill="currentColor"><circle cx="8.5" cy="8" r="4"/><circle cx="16.8" cy="9" r="3.2"/><path d="M2.2 19.8c0-4 2.6-6.3 6.3-6.3s6.3 2.3 6.3 6.3zM16.5 19.8c0-2.6-.8-4.7-2.2-6.2 4.3-1 7.5 1.5 7.5 6.2z"/></g>',
+  cup: '<path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM12 13.5V18M8.5 20h7" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 6h-3c0 3 1.2 4.5 3.5 4.7M16.5 6h3c0 3-1.2 4.5-3.5 4.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  moon: '<path d="M19.5 14.5a8 8 0 0 1-10-10 8 8 0 1 0 10 10z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  planet: '<circle cx="12" cy="12" r="5.6" fill="currentColor"/><ellipse cx="12" cy="12" rx="10.5" ry="3.6" transform="rotate(-35 12 12)" fill="none" stroke="currentColor" stroke-width="2"/>',
+  gift: '<path d="M4 9.5h16M12 9.5V20M5.5 9.5V20h13V9.5M12 9.5C8 9.5 7 4 9.6 4 11.5 4 12 7 12 9.5c0-2.5.5-5.5 2.4-5.5C17 4 16 9.5 12 9.5z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   star: '<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
 };
 export const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;

@@ -52,7 +52,7 @@ import { cuboSpot } from './game-window.js';
 import { frameAt } from '../games/figure.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
-import { SECTION_DOT } from './section-colours.js';
+import { SECTION_DOT, SECTION_ICON, sectionOf } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
 import { hearted, heartedIds, toggleHeart } from './hearts.js';
 import { newMarks, waysItems, bentoItems, bentoMove, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, jumpBackIn, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
@@ -495,7 +495,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     lab.textContent = r.title; if (discovering || titled(r)) sec.append(lab); sec.append(row); rowsEl.appendChild(sec);
     sec.setAttribute('data-row', r.id);
     /* below the bento box, each row's title has its group's colour and its count, as on the All games page (section-colours.js; drawn by the CSS, so the title's words stay the title) */
-    const dot = SECTION_DOT[r.id] || (r.group && SECTION_DOT[String(r.group).split(':')[0]]);   /* (a group row: its group's colour, a world's the worlds' one) */
+    const dot = SECTION_DOT[sectionOf(r)];   /* (a group row: its group's colour, a world's the worlds' one) */
     if (bentoOn && dot){ sec.style.setProperty('--m', color(dot)); lab.setAttribute('data-n', String(r.items.filter(it => it.kind === 'game').length || r.items.length)); }
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
@@ -792,24 +792,25 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const midX = (el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; };
   const under = (r) => { const x = midX(currentEl()), d = tiles[r].map(t => Math.abs(midX(t.el) - x)); return d.indexOf(Math.min(...d)); };
   let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
-  /* ---------- the category menu (2026-12-15, the owner: "categories to the left ... on a hidden menu"): below the box, Left from a row's first tile slides it in over the rows,
-     one line per row (its colour and title) and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings). Up and Down move, OK jumps to that row's
+  /* ---------- the category menu (2026-12-15, the owner: "categories to the left ... on a hidden menu"): below the box, Left from a row's first tile slides it in and the
+     rows over to the right (the owner, 2026-12-27, "Games slide over"): Home first (the box and the row under it), then one line per row below (its colour, icon and title), and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings). Up and Down move, OK jumps to that row's
      first tile (or opens Settings), Right closes it. A small tab on the left edge says it is there. ---------- */
   let cats = null, catAt = 0, catsFromCubo = false;
   const catsEl = bentoOn && !discovering ? h('div', 'hcats') : null;
   if (catsEl){
     const tab = h('i', 'hcatstab'); tab.setAttribute('aria-hidden', 'true'); s.appendChild(tab);
+    const line = (title, ic, cls, pick) => {
+      const b = button(title, 'hcat' + cls);
+      b.insertAdjacentHTML('afterbegin', icon(ic)); onPick(b, pick); catsEl.appendChild(b);
+      return b;
+    };
     rows.forEach((r, ri) => {
-      if (r.id === 'bento') return;
-      const b = button(r.title || (r.id === 'gifts' ? 'Gifts' : ''), 'hcat');
-      if (SECTION_DOT[r.id]) b.style.setProperty('--m', color(SECTION_DOT[r.id]));
-      b.catRow = ri; onPick(b, () => { closeCats(); focusAt({ row: ri, col: 0 }, { remote: true }); });
-      catsEl.appendChild(b);
+      if (r.group === 'jump') return;      /* (it is on Home, under the box) */
+      const k = sectionOf(r), b = line(k === 'bento' ? 'Home' : r.title, SECTION_ICON[k] || 'star', '', () => { catsFromCubo = false; closeCats(); focusAt({ row: ri, col: 0 }, { remote: true }); });
+      b.catRow = ri; b.style.setProperty('--m', color(SECTION_DOT[k] || 'touch.skyBlue'));
     });
     catsEl.appendChild(h('i', 'hcatsep'));
-    const st = button('Settings', 'hcat set');
-    onPick(st, () => { closeCats(); openMe(); });
-    catsEl.appendChild(st);
+    line('Settings', 'gear', ' set', () => { closeCats(); openMe(); });
     s.appendChild(catsEl);
   }
   const catBtns = () => catsEl ? [...catsEl.querySelectorAll('.hcat')] : [];
@@ -819,7 +820,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     cats = catsEl; catsEl.classList.add('open'); s.classList.add('catsopen');
     items.forEach(x => x.el.classList.remove('on')); syncPops(null);
     catAt = Math.max(0, catBtns().findIndex(b => b.catRow === pos.row));
-    catBtns().forEach((b, i) => b.classList.toggle('here', i === catAt));
     remote.mark(catBtns()[catAt]); sfx.nav();
   }
   function closeCats(){
