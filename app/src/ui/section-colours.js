@@ -4,3 +4,7 @@ export const SECTION_DOT = {
   season: 'touch.skyBlue', world: 'touch.sunflower', move: 'touch.tangerine', team: 'touch.mint', versus: 'touch.cherry', calm: 'touch.grape', made: 'touch.lagoon', fav: 'touch.bubblegum',
   fresh: 'touch.bubblegum', gifts: 'touch.sunflower', testing: 'touch.lagoon', families: 'touch.mint', waiting: 'touch.sunflower'
 };
+/* a row's group: 'grp:world:outer' is 'world'; a row with no group is its own id */
+export const sectionOf = (row) => String(row.group || row.id).split(':')[0];
+/* each group's icon in Home's category menu (brand.js icon(); any other group: a star) */
+export const SECTION_ICON = { bento: 'house', move: 'bolt', team: 'team', versus: 'cup', calm: 'moon', world: 'planet', fav: 'heart', gifts: 'gift', waiting: 'clock', testing: 'hammer', families: 'team' };

@@ -23,6 +23,7 @@ const { remote } = await import('../src/ui/remote.js');
 const { colourOf, wearOf } = await import('../src/ui/gifts.js');
 const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet.js');
 const { PARTS } = await import('../src/ui/look.js');
+const { color } = await import('../src/games/assets/palette.js');
 hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
 
@@ -62,6 +63,20 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
     press('ArrowDown');
     assert.deepEqual(page.pos, { row: 1, col: 0 }, 'Down from Cubo: the first group row, under the box');
     assert.ok(page.rows[1].group, 'which is a group of games');
+  } finally { page.leave(); }
+});
+
+test('the category menu (2026-12-27): Home first, then a line per row below in its group\'s colour, Settings last; Home goes to the box, from Cubo too', () => {
+  const { s, page } = build();
+  try {
+    const cats = [...qa(s, '.hcat')], below = page.rows.filter(r => r.id !== 'bento' && r.group !== 'jump');
+    assert.deepEqual(cats.map(b => q(b, '.lbl').textContent), ['Home', ...below.map(r => r.title), 'Settings']);
+    assert.equal(cats[1 + below.findIndex(r => r.group === 'move')].style.getPropertyValue('--m'), color('touch.tangerine'), 'Get moving is orange, as its row');
+    page.focusAt({ row: 3, col: 0 }, { remote: true });
+    press('ArrowLeft'); cats[0].dispatchEvent(new CustomEvent('pick'));
+    assert.deepEqual(page.pos, { row: 0, col: 0 });
+    press('ArrowLeft'); press('ArrowLeft'); cats[0].dispatchEvent(new CustomEvent('pick'));
+    assert.equal(remote.cur, q(s, '.htile.on'), 'opened from Cubo: the box\'s first tile is lit, not Cubo');
   } finally { page.leave(); }
 });
 
