@@ -1,5 +1,5 @@
 /* Cubo's Board Game in 3D on its cube planet (planet.js has the shape and the spaces): grass on every side, the sand path and its plum spaces going round the edges, existing
-   3D models growing straight out of each side, painted outer space behind (the picture 'planet-sky'), with two round planets, some tumbling rocks and a comet far off, all moving slowly.
+   3D models growing straight out of each side, painted outer space behind (the picture 'planet-sky'), with two round planets and a comet far off, all moving slowly.
    Everything that moves is posed by View3D as if the ground were flat, then stood where it really is on the planet (_stand). */
 import * as THREE from 'three';
 import { pic } from '../../../kit/index.js';
@@ -27,8 +27,6 @@ const FAR = [
   [-0.7, 0.66, 8.5, [0.3, 0, 0.35], ['earth.peach', 'earth.clay', 'night.dusk'], 3.2],
   [0.74, 0.76, 6, [-0.2, 0, -0.5], ['sky.bright', 'touch.lagoon', 'night.hills'], 5],
 ], AWAY = 265;
-/* the drifting rocks: x, y from the middle of the bunch, size */
-const ROCK = [[0, 0, 3.6], [11, 5, 2.2], [-10, 4, 2.6], [20, -3, 1.6], [-19, -3, 1.8], [6, -7, 1.5]];
 const MODELS = [...new Set([...THINGS.map(t => t[0]), 'spring-bluebird', 'spring-bluebird-wing'])];
 
 const lam = (n) => new THREE.MeshLambertMaterial({ color: strong(n) }), _m = new THREE.Matrix4(), _o = new THREE.Object3D(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), vec = (a) => new THREE.Vector3(...a);
@@ -137,8 +135,6 @@ class Planet3D extends View3D {
     /* what hangs in the sky goes wherever the camera looks */
     scene.add(this.camera); const put = (o) => { this.camera.add(o); return o; };
     this.far = FAR.map(([x, y, size, turn, names, tight]) => { const m = put(swirled(size, names, tight)); m.rotation.set(...turn); this._hang(m, x, y); return m; });
-    this.rocks = put(new THREE.Group()); const stone = new THREE.MeshLambertMaterial({ color: strong('space.rock'), flatShading: true });
-    for (const [i, [x, y, size]] of ROCK.entries()){ const m = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 1), stone); m.scale.set(1.25, 0.8 + i % 3 * 0.1, 1); m.position.set(x, y, 0); this.rocks.add(m); }
     this.comet = put(comet()); this.comet.rotation.z = 0.15;
     /* three bluebirds fly round the planet */
     const body = model('spring-bluebird'), wing = model('spring-bluebird-wing'), mat = painted(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
@@ -164,10 +160,9 @@ class Planet3D extends View3D {
     for (const o of [this.ring, ...this.glows, ...this.crystals, ...Object.values(this.dieMeshes)]) if (o.visible) this._stand(o);
     this.A.scene.background.offset.y = (1 - SKY) * Math.min(1, Math.max(0, (this.camera.position.length() - 45) / 45));   /* (close in, the sky slides up, so its glow stands on the planet's edge) */
     this.far.forEach((m, i) => { m.rotation.y = t * (i ? -0.05 : 0.04); });
-    /* the rocks tumble across in about two minutes, the comet the other way in a minute and a half; then round again */
-    const a = (t / 120 + 0.3) % 1, b = (t / 90 + 0.15) % 1;
-    this._hang(this.rocks, -1.4 + 2.8 * a, 0.84 + 0.04 * Math.sin(t * 0.2), 20); this.rocks.children.forEach((m, i) => { m.rotation.set(t * (0.1 + i * 0.03), t * 0.13 + i, 0); });
-    this._hang(this.comet, 1.3 - 3 * b, 1.05 - 0.7 * b, 30);
+    /* the comet drifts across to the left in a minute and a half, then round again */
+    const u = (t / 90 + 0.15) % 1;
+    this._hang(this.comet, 1.3 - 3 * u, 1.05 - 0.7 * u, 30);
     this.flock.rotation.set(0.5, t * 0.07, -t * 0.22); for (const [m, s, x] of this.wings) m.rotation.x = -s * Math.sin(t * 18 + x) * 0.9;
     const { sun, fill, hemi } = this.A, c = this.camera, at = _v.set(this.cam.x, this.cam.y, this.cam.z), d = c.position.distanceTo(at), r = d * 0.42 + 5, cam = sun.shadow.camera;
     sun.target.position.copy(at); sun.position.set(-0.45, 1.15, 0.35).applyQuaternion(c.quaternion).multiplyScalar(60).add(at); Object.assign(cam, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 140 }); cam.updateProjectionMatrix(); sun.shadow.normalBias = r * 0.004;
