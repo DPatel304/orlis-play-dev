@@ -372,7 +372,7 @@ A portable Orlis: an Android tablet or a mini PC plus one or two wireless camera
 an estimated 40 to 70 ms, not yet measured. Estimates per setup (movement to the game, the TV's own lag on top): tablet + 2 wireless
 120-180 ms plain / 60-90 smart; mini PC + 2 wireless 100-150 / 50-80; mini PC + 1 wired + 1 wireless 40-60 if the wired one drives
 movement; PC + 2 wired 40-60. The cheapest pitch is selling just a camera pair for a tablet the family owns.
-Built so far: the LABS **Phone camera (lag test)** (`app/src/games/labs/phone-cam.js`, the phone side `app/pads/phone-cam/pad.js`), wired
+Built so far: the **Phone camera (lag test)**, hidden from Home since 2026-12-27 and opened by `?game=phone-cam` (`app/src/games/labs/phone-cam.js`, the phone side `app/pads/phone-cam/pad.js`), wired
 and phone skeletons side by side with the phone's numbers; on an iPhone it needs the https door `node app/tools/https-pads.mjs`.
 Next when picked up: run the test (iPhone or Android) for real numbers, then choose a setup. "Phone as the tracking camera" stays
 declined as a feature (`docs/not-building.md`) until then.
