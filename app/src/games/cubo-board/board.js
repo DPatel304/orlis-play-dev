@@ -244,13 +244,13 @@ export class Rules {
    kind: 'stand' (upright), 'flat' (lies on the ground), 'fly' (in the air, alt above the ground). Trees keep apart and never stand in front of a space. */
 /* the floating board's scenery, all existing 3D models (the owner, 2026-12-27: "For the trees and other decorative things, let's use existing 3d assets please",
    "add in things like birds occasionally flying through and some other 3d animal"). Each corner is its own place: a grove with a giant tree at the back left
-   and the cottage at the back right (on the raised level, over the Cubos), the lily pond at the front left, blossom bushes at the front right; mossy rocks
+   and the cottage at the back right (behind the back row, so they never hide a space: the owner, "The house is blocking part of the board"), the lily pond at the front left, blossom bushes at the front right; mossy rocks
    and a hedge along the level's wall, more trees round the edge, mossy rocks hanging under the slab; a bear and a squirrel off the path (bluebirds: float3d.js) */
 function floatScenery(){
   const out = [], put = (id, X, Z, h, extra = {}) => out.push({ id, X, Z, h, kind: 'stand', ...extra });
-  [[-4.6, -6.2, 8], [-2.2, -6.6, 2.8], [-6.4, -5.2, 2.4], [-11, -9, 3.4], [11, -10, 3.6], [-11.2, 2, 2.8], [11.2, 5, 2.6], [-2, -11.2, 3], [2.6, -11.4, 3.2]]
+  [[-4.6, -11.2, 8], [-1.4, -11.6, 3], [-7.6, -11.6, 2.8], [-11, -7, 3.4], [11, -7.6, 3.6], [-11.2, 2, 2.8], [11.2, 5, 2.6], [1.4, -11.8, 2.6], [8.6, -11.6, 3]]
     .forEach(([X, Z, h], k) => put(k % 2 ? 'tree-green' : 'tree-green-wide', X, Z, h));
-  put('house-front', 4.6, -6.2, 1, { w: 3.6, turn: 0 });
+  put('house-front', 4.8, -11.2, 1, { w: 3.6, turn: 0 });
   put('pond-top', -4.2, 4.4, 4.2, { kind: 'flat' });
   for (const [X, Z, h] of [[3.2, 4.8, 1.3], [5.2, 3.6, 1.5], [5.4, 5.8, 1.1], [-11, 9, 1.2], [11, -3, 1.3]]) put('blossom-bush', X, Z, h);
   for (const [X, h] of [[-6.4, 1.3], [-3.8, 0.9], [-1.4, 1.2], [1.6, 0.8], [3.4, 1.3], [6.2, 1.1]]) put('mossy-rock', X, FLOAT.ledge + 0.55, h, { turn: X });
