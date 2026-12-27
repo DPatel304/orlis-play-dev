@@ -131,7 +131,7 @@ export class CuboBoard {
     const sp = this.r.spaces, far = this.view?.far || this.board.far;
     /* (the square: the whole board on the screen, the camera still, so everyone sees where they are; on a child's go, in close on their Cubo) */
     const ng = sp[this.r.gold[this.newG || 0]], gold = what === 'gold' && [ng.X, ng.Z];   /* (a new crystal as it appears) */
-    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; return this.view.look(X + (far.x - X) * (this.board.lean ?? 0.35), Z - (party ? 1.1 : 0.7), far.s * (this.board.near || NEAR) * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
+    if (far){ if (!gold && (what !== 'mover' || this.mover < 0)) return far; const [X, Z] = gold || this._kidXZ(this.mover); const party = !gold && this.phase === 'buddy'; return this.view.look(X + (far.x - X) * (this.board.lean ?? 0.35), Z - (this.board.ahead || (party ? 1.1 : 0.7)), far.s * (this.board.near || NEAR) * (party ? 1.3 : 1)); }   /* (a little towards the middle, more board and less grass; aimed a little above the Cubo, so its die shows) */
     if (what === 'far') return { x: 0, z: -1.4, s: ZOOM_FAR };
     const at = gold || what === 'mover' && this.mover >= 0 ? this._kidXZ(this.mover) : (() => { const ps = this.seats.map(s => sp[this.r.at[s]]); return [ps.reduce((a, q) => a + q.X, 0) / ps.length, ps.reduce((a, q) => a + q.Z, 0) / ps.length]; })();
     const spread = what === 'all' ? Math.max(...this.seats.map(s => Math.hypot(sp[this.r.at[s]].X - at[0], sp[this.r.at[s]].Z - at[1]))) : 0;
