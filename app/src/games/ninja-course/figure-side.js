@@ -193,11 +193,11 @@ export function sideRig(pose, p, o = {}){
 const rr = (g, x, y, w, h, q) => { g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, Math.min(q, w / 2, h / 2))); };
 /* mix two '#rrggbb' colours (palette values), for the far side's slightly darker limbs */
 const mix = (c1, c2, k) => { if (!/^#[0-9a-f]{6}$/i.test(c1) || !/^#[0-9a-f]{6}$/i.test(c2)) return c1; const A = parseInt(c1.slice(1), 16), Bc = parseInt(c2.slice(1), 16), ch = (sh) => Math.round(((A >> sh) & 255) * (1 - k) + ((Bc >> sh) & 255) * k); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
-/* a ninja Cubo (0266): a hood with a window for the eyes, a headband and a sash whose ends fly behind him. look: { ninja: { suit, skin, band, eyes } }, palette names */
+/* a ninja Cubo (0266): a hood with a window for the eyes, a headband whose ends fly behind him, and a belt. look: { ninja: { suit: [light, dark], skin (the face and hands), band } }, palette names */
 const colours = (look) => {
   if (look.ninja){
-    const { suit, skin, band } = look.ninja, [s, sh] = Array.isArray(suit) ? [color(suit[0]), color(suit[1])] : [color(suit), mix(color(suit), color('shade.ink'), 0.4)];
-    return { base: s, shade: sh, light: look.ninja.hands ? color(look.ninja.hands) : mix(s, color('earth.snow'), 0.25), far: sh, farBase: sh, side: mix(s, sh, 0.55), eyes: 'look', mouth: 'smile', wear: null, ninja: { ...look.ninja, skin: color(skin), band: color(band), bandDark: mix(color(band), color('shade.ink'), 0.3) } };
+    const { suit, skin, band } = look.ninja, [s, sh] = suit.map(n => color(n));
+    return { base: s, shade: sh, light: color(skin), far: sh, farBase: sh, side: mix(s, sh, 0.55), eyes: 'look', mouth: 'smile', wear: null, ninja: { skin: color(skin), band: color(band), bandDark: mix(color(band), color('shade.ink'), 0.3) } };
   }
   const L = normalizeLook(look), name = 'fav.' + L.colour, base = color(name), shade = color(name, 'shade');
   return { base, shade, light: color(name, 'light'), far: mix(shade, color('shade.ink'), 0.12), farBase: mix(base, color('shade.ink'), 0.12), side: mix(base, shade, 0.55), eyes: L.face.eyes, mouth: L.face.mouth, wear: wornOf(look) };
@@ -328,7 +328,6 @@ function figure(g, S, C, rig, t){
   const shy = torsoTop + S * 0.07, fsx = S * B.shX, nsx = -S * B.shX * 0.9;
   /* what hangs behind the body (a cape, wings, a jetpack), in the torso's frame, behind everything */
   if (C.wear){ g.save(); g.translate(0, torsoTop); drawBackLayer(g, C.wear, S); g.restore(); }
-  if (C.ninja?.scarf) tails(g, S, -S * 0.1, torsoTop + S * 0.03, 0.42, 0.11, C.ninja, Math.sin(rig.na1 * DEG));
   small(fsx, shy, () => arm(g, S, fsx, shy, rig.fa1, rig.fa2, C.far, mix(C.light, color('shade.ink'), 0.1)));
   g.restore();
   /* legs: they hang from the hips and do not lean with the torso; the far one first */
@@ -346,7 +345,7 @@ function figure(g, S, C, rig, t){
   paintedLight(g, () => rr(g, -tw / 2, 0, tw, th, S * B.torsoR), -tw / 2, 0, tw, th);
   g.strokeStyle = INK(); g.lineWidth = S * B.line; g.lineJoin = 'round'; rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.stroke();
   if (C.wear) wornFront(g, S, () => drawTorsoFront(g, C.wear, S));
-  if (C.ninja){ g.fillStyle = C.ninja.band; g.strokeStyle = INK(); g.lineWidth = S * 0.011; g.beginPath(); g.rect(-tw / 2, C.ninja.scarf ? 0 : th * 0.62, tw, th * 0.24); g.fill(); g.stroke(); }
+  if (C.ninja){ g.fillStyle = C.ninja.band; g.strokeStyle = INK(); g.lineWidth = S * 0.011; g.beginPath(); g.rect(-tw / 2, th * 0.62, tw, th * 0.24); g.fill(); g.stroke(); }
   g.restore();
   /* the head, on top; it tilts about the middle of its base */
   const hh = S * B.headH, headTop = torsoTop + S * 0.015 - hh + rig.hdy * S, cx = rig.hdx * S + S * 0.03;

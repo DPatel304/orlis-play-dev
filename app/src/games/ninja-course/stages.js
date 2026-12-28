@@ -347,7 +347,7 @@ function warmList(){ const out = []; for (const [pose, n] of [['run', 8], ['stan
 
 /* the ninja everyone chases, and the copies he leaves: see-through white ones, gold when it is time (`tint`: the picture painted over in that colour) */
 /* (his face and hands are Cubo's own blue: he is Cubo, dressed up) */
-const CUBO_BLUE = 'fav.' + CUBO.colour, NINJA_LOOK = { ninja: { suit: ['night.hills', 'night.sky'], skin: CUBO_BLUE, band: 'thing.scarlet', hands: CUBO_BLUE } };
+const CUBO_BLUE = 'fav.' + CUBO.colour, NINJA_LOOK = { ninja: { suit: ['night.hills', 'night.sky'], skin: CUBO_BLUE, band: 'thing.scarlet' } };
 const [NINJA, MARK, LIT] = [NINJA_LOOK, { ...NINJA_LOOK, tint: 'earth.snow' }, { ...NINJA_LOOK, tint: 'ui.gold' }].map(look => ({ look, key: lookKey(look) }));
 
 /* between the walls: from the edge on to the far wall, back to the near one, over the top; feet on each wall for a moment before the next jump. Where, which way he faces, and how he leans */
