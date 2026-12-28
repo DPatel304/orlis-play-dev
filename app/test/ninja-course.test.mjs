@@ -63,6 +63,16 @@ test('the ninja throws a star back for each duck: it meets the runners one after
   assert.ok(t.star(o).held && t.ninja().dir === -1); while (t.x < o.x) t.step(1 / 30); assert.ok(Math.abs(t.star(o).x - o.x) < 0.3);
 });
 
+test('the trail is the same one every time, whatever the steps, and the furthest place is kept for as many players as ran', () => {
+  const kept = {}; globalThis.localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  const course = (dt) => { const tr = new Track(), all = new Set(); for (let t = 0; t < 90; t += dt){ tr.extend(placeAt(t)); tr.obstacles.forEach(o => all.add(o.k + o.x)); } return [...all].join(' '); };
+  assert.equal(course(1 / 30), course(0.7));
+  const run = (n, until) => { const g = game.create(n); g._perfect = () => {}; g._read = () => { for (const i of g.seats){ const q = g.inp[i], c = g.cueFor(i)[0]; Object.assign(q, { present: true, jump: false, duck: false, up: false }); if (c && g.t < until) right(c, q); } }; return play(g, 60); };
+  const a = run(1, 5), b = run(1, 12), c = run(1, 5); delete globalThis.localStorage;
+  assert.ok(a.over && !a.far && !a.beaten && !a.headline()); assert.ok(b.far > 0 && b.beaten && b.headline()); assert.ok(c.far > a.x - 1 && c.far > b.far && !c.beaten);
+  assert.deepEqual(Object.keys(kept), ['orlis_best_ninja-course-1_1p']);
+});
+
 test('a slide after each flag: about four seconds with nothing to do, and downhill all the way', () => {
   const g = make(1, true); let secs = 0;
   while (g.t < 40){ g.step(1 / 30); const s = g.track.segAt(g.x); if (s.kind === 'slide'){ secs += 1 / 30; assert.ok(s.l1 < s.l0 && !g.track.obstacles.some(o => o.x > s.x0 && o.x < s.x1)); assert.equal(g.look(0).pose, 'slide'); } }

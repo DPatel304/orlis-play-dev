@@ -340,6 +340,9 @@ function drawScene(G, c, W, H){
   /* the start flags in the players' colours, and the big flags along the way */
   seats.forEach((i, j) => { const x = 0.9 - 0.35 * j; if (near(M, x, 80)) A.flag(c, M.X(x), M.Y(x), 150 * M.k, 0.5 + 0.3 * Math.sin(t * 3 + j), 'fav.' + crew.colourNames()[i]); });
   for (const f of G.track.flags) if (near(M, f.x)) A.flag(c, M.X(f.x), M.Y(f.x), 420 * M.k, 0.4 + 0.3 * Math.sin(t * 3 + f.x), f.met ? 'thing.teal' : 'thing.orange');
+  /* the furthest anybody has been (at the edge, when that was in a gap) */
+  const at = G.track.segAt(G.far), best = ['hole', 'vine', 'wall'].includes(at.kind) ? at.x0 - 0.05 : G.far;
+  if (G.far && near(M, best)) A.flag(c, M.X(best), M.Y(best), 420 * M.k, 0.4 + 0.3 * Math.sin(t * 3), 'ui.gold');
   PR('sights', c, () => { strings(c, G, M, t); trailside(c, G, M, t); });
   /* the runners, the furthest back first, the vines they hold behind them, and the stars in front */
   const runs = seats.map(i => { const look = G.look(i), pl = placeOf(M, look); if (!pl.hand) pl.base += depthOf(G, i) * DEPTH * M.k; return { i, look, pl }; });

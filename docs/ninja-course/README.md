@@ -1,11 +1,11 @@
 # Ninja Course
 
-**An endless run through the treetops (owner, 2026-12-27, decision [0265](../decisions/0265-ninja-course-is-endless.md)).** Cubo runs by himself; leap over the holes, duck the stars the ninja throws back, reach up with both arms for the vines. It gets faster until nobody is left running. One mistake and you're out; a flag brings friends who are out back in ([0268](../decisions/0268-ninja-course-one-miss-and-ninja-stars.md)). The longest runner wins.
+**An endless run through the treetops, the same trail every time so it can be learnt ([0269](../decisions/0269-ninja-course-learn-the-trail.md)) (owner, 2026-12-27, decision [0265](../decisions/0265-ninja-course-is-endless.md)).** Cubo runs by himself; leap over the holes, duck the stars the ninja throws back, reach up with both arms for the vines. It gets faster until nobody is left running. One mistake and you're out; a flag brings friends who are out back in ([0268](../decisions/0268-ninja-course-one-miss-and-ninja-stars.md)). The longest runner wins.
 
 - The trail, its pace and what comes when: `app/src/games/ninja-course/track.js`. The rules and the timing of the moves: `game.js`. The pictures: `stages.js`, `art.js`, `figure-side.js`.
 - Look at any second: `app/tools/ninja-course-play.html?t=40&players=2` on the dev server.
 - **The ninja, exact moves, hills, slides and wall jumps** (owner, 2026-12-27): decision [0266](../decisions/0266-ninja-course-chase-the-ninja.md). The jumps are leaps over holes: [0267](../decisions/0267-ninja-course-leaps-over-holes.md).
-- How long people last: `node tools/playtest.mjs --games ninja-course` in `app/`. On 2026-12-28, 10 runs each: one grown-up 12 to 61 s (middle 35), one child 4 to 38 s (9), a family of four 36 to 65 s (43), four children 7 to 47 s (34). The tool's child looks away for a second or more every so often, and now that ends a run alone.
+- How long people last: `node tools/playtest.mjs --games ninja-course` in `app/`. On 2026-12-28, 10 runs each: one grown-up 6 to 59 s (middle 35), one child 3 to 42 s (11), a family of four 40 to 57 s (48), four children 11 to 48 s (22). They never learn the trail, as people will. The tool's child looks away for a second or more every so often, and now that ends a run alone.
 
 **The look (owner, 2026-12-08): the Treetop Trail** (option C of `looks/`). What follows, and `built/`, `looks/`, `side/` and the briefs, are the history of the fixed course the game was until 2026-12-27; the scripts that drew those pictures are gone.
 

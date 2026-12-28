@@ -6,6 +6,8 @@
    THE NINJA (0266). A ninja Cubo runs ahead and is never caught. Where he makes a move he leaves a see-through copy of himself in the pose, which lights up when it is time to copy it.
    For a duck he turns round and throws a big star back (`star`): it flies over everyone in turn.
 
+   THE SAME TRAIL EVERY TIME (0269), so it is learnt by playing it again. A gold flag stands at the furthest this many players have ever been.
+
    THE SLIDE. After each flag comes a long slide with nothing to do.
 
    ONE MISTAKE AND OUT (0268). A miss is a fall into the net (a hole, a vine) or the comic stumble: that child stops, and the others run on.
@@ -13,8 +15,8 @@
    The score is the seconds each child was running; the longest wins. The run's own time is in the top right corner.
 
    The pictures are stages.js (`art`). `auto` (the cover, the preview, tests and tools): true plays perfectly, 'idle' does nothing, 'manual' takes the moves a test sets in `inp`. */
-import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, crew, sfx, MomentSlot, createFx, clamp, color } from '../../../kit/index.js';
-import { Track, placeAt, speedAt, WALL, HOLD } from './track.js';
+import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, crew, sfx, scores, MomentSlot, createFx, clamp, color } from '../../../kit/index.js';
+import { Track, COURSE, placeAt, speedAt, WALL, HOLD } from './track.js';
 import { art } from './stages.js';
 
 const SLOT = 0.38;                              /* u between two runners, the first seat in front */
@@ -28,6 +30,7 @@ export const windowAt = (T, move) => 0.45 + 0.2 * Math.exp(-T / 50) + (move === 
 const PERFECT = [0.2, 0.7];                     /* (begun in this part of the window: a sparkle) */
 const NINJA = 2;                                /* u the ninja runs ahead of the front runner: always on the screen */
 const STAR = 0.35, STAR_UP = { fly: 1.06, held: 1.3 };        /* a star flies back this much as fast as the runners run; how high over the ground (his sizes) */
+const FAR = `ninja-course-${COURSE}`;             /* (what the furthest place is kept under) */
 const LOST = 2;                                 /* a child the camera loses is not judged for this long */
 const BACK_FROM = 5;                            /* u behind their place that a returning child comes running in from */
 const TAIL = 1.6;                                /* seconds from the last stumble to "Finished!" */
@@ -36,7 +39,7 @@ const CARDS = { jump: 'jump', duck: 'duck', reach: 'reach' };
 class NinjaCourse {
   constructor(players, { rng } = {}){
     this.players = clamp(players | 0, 1, MAX_PLAYERS); this.seats = null;
-    this.t = 0; this.T = 0; this.rate = 1; this.idle = 0; this.x = 0; this.W = 1920; this.H = 1080; this.auto = false; this.over = false; this.endT = null;
+    this.t = 0; this.T = 0; this.rate = 1; this.idle = 0; this.x = 0; this.W = 1920; this.H = 1080; this.auto = false; this.far = 0; this.beaten = false; this.over = false; this.endT = null;
     this.track = new Track(rng);
     this.run = new RunWatch(); this.jumpRun = new JumpWatch(RUN_JUMP); this.jumpStand = new JumpWatch(HOP); this.duckW = new DuckWatch(); this.upW = new ArmsUpWatch();
     this.inp = Array.from({ length: MAX_PLAYERS }, () => ({ present: false, jump: false, duck: false, up: false }));
@@ -52,7 +55,7 @@ class NinjaCourse {
 
   step(dt, W = this.W, H = this.H){
     dt = Math.min(dt, 1 / 15); this.W = W; this.H = H; this.idle += dt;
-    if (!this.seats) this.seats = this._present();
+    if (!this.seats){ this.seats = this._present(); this.far = this.auto ? 0 : scores.best(FAR, this.seats.length); }
     this.moment.step(dt); this.fx.step(dt); this.avatars.step(dt, this.players);
     if (this.endT == null){
       /* (T is the trail's own time: slower uphill and between walls, faster downhill) */
@@ -60,7 +63,7 @@ class NinjaCourse {
       this.t += dt; this.T += dt * this.rate; this.x = placeAt(this.T); this.track.extend(this.x); this._read(dt);
     }
     for (const [j, i] of this.seats.entries()) this._runner(i, this.x - j * SLOT, dt);
-    if (this.endT == null) this._flags(); else { this.x += this.speed * dt * Math.max(0, 1 - this.endT / 0.6); this.endT += dt; this.over = this.endT >= TAIL; }
+    if (this.endT == null){ this._flags(); this._furthest(); } else { this.x += this.speed * dt * Math.max(0, 1 - this.endT / 0.6); this.endT += dt; this.over = this.endT >= TAIL; }
     art.step(this, dt);
   }
   _read(dt){
@@ -130,7 +133,7 @@ class NinjaCourse {
     sfx.boing(0.3); sfx.thump(); this.fx.dust(p.sx - 40, p.gy, -1, 'earth.snow', 4); this.fx.sparkle(p.sx, p.gy - 200 * p.k, 'ui.gold', 6);
     if (this.seats.some(s => !this.R[s].out)) return;
     /* the last one: everyone comes back for the cheer */
-    this.endT = 0; sfx.cheer();
+    this.endT = 0; sfx.cheer(); if (!this.auto) scores.record(FAR, this.seats.length, Math.round(this.x * 100) / 100);
     for (const x of [0.25, 0.5, 0.75]) this.fx.confetti(1920 * x, 420, 40, 1.2);
   }
   _flags(){
@@ -140,6 +143,12 @@ class NinjaCourse {
     /* (what they missed while they were out is behind them) */
     for (const i of back){ Object.assign(this.R[i], { out: false, lag: BACK_FROM, stumbleT: -9 }); for (const o of this.track.obstacles) if (o.x < f.x) o.s[i] ||= 1; }
     this.moment.say(back.length ? 'Back in!' : 'Slide!', { warn: false }); sfx.gold();
+    const p = art.screenOf(this, this.seats[0]); this.fx.confetti(p.sx, p.gy - 300 * p.k, 30, 1);
+  }
+  /* past the furthest anybody has been */
+  _furthest(){
+    if (this.beaten || !this.far || this.x < this.far) return;
+    this.beaten = true; this.moment.say('Furthest ever!', { warn: false }); sfx.gold();
     const p = art.screenOf(this, this.seats[0]); this.fx.confetti(p.sx, p.gy - 300 * p.k, 30, 1);
   }
   _dust(i){ const p = art.screenOf(this, i); this.fx.dust(p.sx, p.gy, 0, 'earth.sand', 4); }
@@ -222,7 +231,7 @@ class NinjaCourse {
     return rows.length < 2 ? null : top.length > 1 ? -1 : top[0];
   }
   value(){ return Math.floor(this.t); }                /* (the record: how many seconds the run lasted) */
-  headline(n, nameOf, best){ return best ? 'New record!' : null; }
+  headline(){ return this.beaten ? 'Furthest ever!' : null; }
   /* tools: on to second t without drawing */
   warp(t, dt = 1 / 30){ while (this.t < t - 1e-9 && !this.over) this.step(Math.min(dt, t - this.t)); return this; }
 }
