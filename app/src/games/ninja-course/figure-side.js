@@ -10,7 +10,7 @@
      sideRig(pose, p, opts)                          the pose alone: a rig of numbers (angles in degrees), for a game that wants to read joints
      POSES_SIDE, LOOPS, RUN_FRAMES                   the poses, how long each takes, and the run cycle's frame count
 
-   Poses: run, jump, duck, climb, stumble, cheer, walk, stand, balance (arms out on a beam), swing (hanging from a vine), slide (sitting, arms up). A pose function takes a time: cycles (run, walk, climb, cheer) loop every LOOPS[pose]
+   Poses: run, jump, duck, climb, stumble, cheer, walk, stand, balance (arms out on a beam), swing (hanging from a vine), slide (sitting, arms up), leap (the middle of a jump, for a game that lifts him itself). A pose function takes a time: cycles (run, walk, climb, cheer) loop every LOOPS[pose]
    seconds; one-shots (jump, duck, stumble) run once over LOOPS[pose] seconds and hold their last drawing.
    opts: p (use this phase or progress, 0..1, instead of t), steps (draw in this many stills a cycle, like stop-motion: run uses RUN_FRAMES),
    ghost (the same art, 50% see-through, as ONE layer so the limbs do not show through each other), alpha, dir (-1 faces left), fx (false: no puff or stars),
@@ -32,10 +32,10 @@ const B = { headW: 0.46, headH: 0.42, headR: 0.2, torsoD: 0.37, torsoH: 0.28, to
 
 /* ---------- the poses ---------- */
 export const RUN_FRAMES = 8;
-export const POSES_SIDE = ['run', 'jump', 'duck', 'climb', 'stumble', 'cheer', 'walk', 'stand', 'balance', 'swing', 'slide'];
+export const POSES_SIDE = ['run', 'jump', 'duck', 'climb', 'stumble', 'cheer', 'walk', 'stand', 'balance', 'swing', 'slide', 'leap'];
 /* seconds for one cycle (run, walk, climb, cheer, stand) or one go (jump, duck, stumble) */
-export const LOOPS = { run: 0.64, walk: 1.2, climb: 1.3, cheer: 0.8, stand: 3, jump: 0.95, duck: 1.1, stumble: 1.5, balance: 1.4, swing: 1.7, slide: 0.7 };
-const ONESHOT = { jump: true, duck: true, stumble: true, swing: true };
+export const LOOPS = { run: 0.64, walk: 1.2, climb: 1.3, cheer: 0.8, stand: 3, jump: 0.95, duck: 1.1, stumble: 1.5, balance: 1.4, swing: 1.7, slide: 0.7, leap: 0.8 };
+const ONESHOT = { jump: true, duck: true, stumble: true, swing: true, leap: true };
 
 /* every field of a rig; a pose names only the ones that differ.
    la, ra: the far and the near leg { thigh, shin } and lf, rf: that foot's tilt (plus = toe down); fa, na: the far and near arm { upper, forearm }.
@@ -178,6 +178,7 @@ export function sideRig(pose, p, o = {}){
     case 'run': return runRig(p);
     case 'walk': return walkRig(p);
     case 'jump': return jumpRig(p, o.h == null ? 0.62 : o.h);
+    case 'leap': return jumpRig(0.22 + 0.56 * p, 0);
     case 'duck': return duckRig(p);
     case 'climb': return climbRig(p);
     case 'stumble': return stumbleRig(p);
