@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Robot Rope, played by the pretend children</title>
+<html lang="en"><head><meta charset="utf-8"><title>A game, played by the pretend children</title>
 <style>
   @font-face{ font-family:"Outfit"; font-weight:400; font-display:block; src:url(../src/fonts/outfit-Regular.woff2) format("woff2"); }
   @font-face{ font-family:"Outfit"; font-weight:700 900; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
@@ -7,10 +7,11 @@
 </style></head>
 <body><canvas id="c" width="1280" height="720"></canvas>
 <script type="module">
-/* One round, stepped by tools/robot-rope-video.mjs: __to(t) plays on to second t (12 or later: the preview starts there) and gives the picture (a jpeg data URL). */
+/* One round of ?game=<id> (Robot Rope with none), stepped by tools/robot-rope-video.mjs: __to(t) plays on to second t (12 or later: the preview starts there) and gives the picture (a jpeg data URL). */
 import { drawShellHud, PLAYER_COLORS, crew, installPaperCut } from '../kit/index.js';
 import { preview } from '../src/ui/preview.js';
-import game from '../src/games/robot-rope/game.js';
+import { byId, loadGame } from '../src/games/index.js';
+const game = await loadGame(byId(new URLSearchParams(location.search).get('game') || 'robot-rope'));
 const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
 installPaperCut();
 const g = game.create(4), p = preview(game, g);

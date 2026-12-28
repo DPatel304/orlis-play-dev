@@ -1481,6 +1481,16 @@ export const BRAINS = {
       if (!k || k.fly < 0) doMove(p, 'squat', now, dt); else p.releaseHands(now);
     }
   },
+  /* ------------------------------------------------------------ Goalie Rush: a glove to where the ball coming their way will be, in their own torso lengths from the shoulders; a child is slower, and misses more */
+  'goalie-rush': {
+    act(ctx, p, now){
+      const g = ctx.inst, b = g.ballFor(p.slot >= 0 ? p.slot : p.idx), m = p.mem; p.cmd.hold = false; p.state = 'on';
+      if (b !== m.grBall){ m.grBall = b; m.grMiss = p.rng() < (p.isChild ? 0.22 : 0.08); m.grAt = b && b.from + (p.isChild ? 0.35 : 0.25) + p.rng() * 0.3; }
+      if (!b || m.grMiss || g.t < m.grAt) return p.releaseHands(now);
+      const T = p.armLen * p.k * 1.08, right = b.side > 0, [ax, up] = b.reach, x = (p.J.lSh.x + p.J.rSh.x) / 2 + b.side * ax * T / A;
+      (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
+    }
+  },
   'move-train': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, ask = g.asks(seat, p.delay + (p.isChild ? 0.35 : 0.5)); m.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';
@@ -1544,6 +1554,18 @@ BRAINS['ice-hop'] = {
     if (m.ihTurn !== g.turn){ m.ihTurn = g.turn; m.ihGo = now + (p.isChild ? 0.45 : 0.3) + p.rng() * 0.4; m.ihTo = p.rng() < (p.isChild ? 0.12 : 0.03) ? -g.turn.at : g.turn.at; }
     if (now < m.ihGo) return;
     p.state = 'on'; p.walkTo(m.ihHome + m.ihTo * Math.abs(p.J.rSh.x - p.J.lSh.x) * 1.15);
+  }
+};
+/* ------------------------------------------------------------ Basketball Shootout: hands up to shoot, down for the next ball. A grown-up mostly waits for a gliding hoop to come over them, a child mostly just shoots */
+BRAINS['basketball-shootout'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = 'on';
+    if (m.bsUp && g.shots[seat] > m.bsShots){ m.bsUp = false; m.bsNext = now + (p.isChild ? 0.7 : 0.6) + p.rng() * 0.5; }      /* (it has left their hands) */
+    if (!m.bsUp && now >= (m.bsNext || 0)){
+      if (Math.abs(g.hoopX(seat, g.t + 1.1) - g.hoopX(seat, 0)) > 0.06 * g.H && p.rng() < (p.isChild ? 0.3 : 0.8)) m.bsNext = now + 0.15;
+      else { m.bsUp = true; m.bsShots = g.shots[seat]; }
+    }
+    for (const [hand, sh, way] of [[p.L, p.J.lSh, -1], [p.R, p.J.rSh, 1]]) hand.goal(sh.x - way * 0.01, p.J.shY + p.armLen * p.k * (m.bsUp ? -1.2 : 0.35), now);
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */

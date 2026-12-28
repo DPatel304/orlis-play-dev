@@ -1,6 +1,7 @@
 /* Robot Rope on film: tools/robot-rope-video.html stepped frame by frame, three stretches at once, 30 pictures a second, joined with ffmpeg (no sound).
      cd app && node tools/robot-rope-video.mjs out.mp4            the round from 0:12 to the end
-     cd app && node tools/robot-rope-video.mjs dir --stills 14,26,...   just these seconds, as jpegs */
+     cd app && node tools/robot-rope-video.mjs dir --stills 14,26,...   just these seconds, as jpegs
+     GAME=<id> before either: another game, played by the same pretend children */
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +15,7 @@ for (let i = 0; ; i++){ try { if ((await fetch(BASE)).ok) break; } catch { /* no
 const b = await launch();
 const film = async (times, name) => {
   const p = await b.newPage(); p.on('pageerror', e => console.log('page error', String(e)));
-  await p.goto(BASE + 'tools/robot-rope-video.html'); await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  await p.goto(BASE + 'tools/robot-rope-video.html?game=' + (process.env.GAME || 'robot-rope')); await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
   for (const [k, t] of times.entries()) writeFileSync(name(k, t), Buffer.from((await p.evaluate(s => window.__to(s), t)).split(',')[1], 'base64'));
 };
 if (flag === '--stills'){ mkdirSync(OUT, { recursive: true }); await film(list.split(',').map(Number), (k, t) => join(OUT, `t${String(t).padStart(5, '0')}.jpg`)); }
