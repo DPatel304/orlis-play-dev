@@ -1,7 +1,7 @@
-/* Ninja Course's endless trail, made up as the runners go (plain data and pure functions: no canvas, no body). Distances are in u (stages.js draws one as PXU pixels).
+/* Ninja Course's endless trail, planned as the runners go and the same one every time, so it can be learnt (0269) (plain data and pure functions: no canvas, no body). Distances are in u (stages.js draws one as PXU pixels).
 
    THE PACE. The trail pulls everyone along at the same speed, which never stops growing: `placeAt(t)` is how far the front runner is after t seconds, so a thing planned for
-   second t stands at placeAt(t). `gapAt(t)` is the time from one thing to the next: about 2 s at the start, 1 s after a minute, and it keeps shrinking, so every run ends.
+   second t stands at placeAt(t). `gapAt(t)` is the time from one thing to the next: about 1.8 s at the start, 1 s after a minute, and it keeps shrinking, so every run ends.
 
    THE THINGS IN THE WAY, each with its move: { move, k (what is drawn), x, s: [what became of it for each seat] }
      'jump'   a hole in the walkway from x to x1, leapt over in one big jump
@@ -12,8 +12,8 @@
 
    THE GROUND. Decks round trees, joined by rope bridges up and down the hills, a vine's gap, a hole, a slide or a pair of walls. The rest is sights to run past.
    Seconds here are the trail's own: they pass slower uphill and between walls and faster downhill (`rateAt`). */
-export const SPEED = { start: 1.3, gain: 0.9, tau: 50, creep: 0.004 };      /* u a second: 1.3 at GO, about 2.2 after a minute, 2.6 after two */
-export const GAP = { least: 0.6, extra: 1.5, tau: 45 };                      /* seconds between two things */
+export const SPEED = { start: 1.6, gain: 0.6, tau: 50, creep: 0.004 };      /* u a second: 1.6 at GO, about 2.3 after a minute, 2.6 after two */
+export const GAP = { least: 0.6, extra: 1.2, tau: 45 };                      /* seconds between two things */
 const SWING_SECS = 1.1, HOLE_SECS = 0.55;                                    /* how long a vine's gap and a hole take to cross */
 const FLAG = { first: 20, more: 5, clear: 0.9 };                             /* seconds to the first flag; each one after takes `more` longer; the clear run on both sides of it */
 const OPENING = ['jump', 'duck', 'reach', 'jump', 'duck', 'reach'];          /* each move once, then once more, before they mix */
@@ -29,8 +29,12 @@ export const speedAt = (t) => SPEED.start + SPEED.gain * (1 - Math.exp(-t / SPEE
 export const placeAt = (t) => (SPEED.start + SPEED.gain) * t - SPEED.gain * SPEED.tau * (1 - Math.exp(-t / SPEED.tau)) + SPEED.creep * t * t / 2;
 export const gapAt = (t) => GAP.least + GAP.extra * Math.exp(-t / GAP.tau);
 
+/* the one trail everybody runs. A change to anything that moves a thing on it needs a new COURSE: how far people got is kept under it */
+export const COURSE = 1;
+const courseRng = (s = COURSE * 7) => () => (s = s * 16807 % 2147483647) / 2147483647;
+
 export class Track {
-  constructor(rng = Math.random){
+  constructor(rng = courseRng()){
     this.rng = rng;
     this.obstacles = []; this.flags = []; this.trees = [1];
     this.segs = [{ x0: -20, x1: 1 + HALF, kind: 'deck', l0: 0, l1: 0 }];
