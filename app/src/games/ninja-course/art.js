@@ -133,30 +133,6 @@ export function ropeBridge(c, x0, x1, gy, k){
   c.lineWidth = Math.max(2, 4 * k); for (let q = 1; q < 8; q++){ const u = q / 8; c.beginPath(); c.moveTo(x0 + L * u, yAt(u) - 78 * k + Math.sin(Math.PI * u) * 10 * k); c.lineTo(x0 + L * u, yAt(u)); c.stroke(); }
   c.restore();
 }
-/* a log lying across the way (the hurdle): x the middle, gy the ground; kind 0 a big log, kind 1 a log with a toadstool and a sprig */
-export function log(c, x, gy, scale = 1, kind = 0){
-  const w = 300 * scale, h = (kind ? 150 : 175) * scale, r = h / 2;
-  c.save(); c.translate(x, gy);
-  c.fillStyle = alpha('shade.shadow', 0.14); c.beginPath(); c.ellipse(w * 0.08, 4 * scale, w * 0.56, 14 * scale, 0, 0, TAU); c.fill();
-  c.fillStyle = color('thing.cocoa'); rr(c, -w / 2, -h, w, h, r); c.fill();
-  c.save(); rr(c, -w / 2, -h, w, h, r); c.clip();
-  c.fillStyle = color('thing.cocoa', 'shade'); c.fillRect(-w / 2, -h * 0.38, w, h * 0.38);
-  c.fillStyle = color('thing.cocoa', 'light'); c.globalAlpha = 0.5; c.fillRect(-w / 2, -h * 0.9, w, h * 0.12); c.globalAlpha = 1;
-  c.strokeStyle = color('thing.cocoa', 'shade'); c.lineWidth = 4 * scale; c.lineCap = 'round';
-  for (const [gx, gy0, gl] of [[-0.1, -0.62, 0.3], [0.08, -0.45, 0.22], [-0.25, -0.3, 0.18]]){ c.beginPath(); c.moveTo(w * gx, h * gy0); c.lineTo(w * (gx + gl), h * gy0); c.stroke(); }
-  c.restore();
-  /* the cut end on the left, lit: rings */
-  c.fillStyle = color('room.woodLight'); c.beginPath(); c.ellipse(-w / 2 + r * 0.32, -r, r * 0.36, r * 0.92, 0, 0, TAU); c.fill();
-  c.strokeStyle = color('room.wood'); c.lineWidth = 3 * scale; for (const q of [0.62, 0.32]){ c.beginPath(); c.ellipse(-w / 2 + r * 0.32, -r, r * 0.36 * q, r * 0.92 * q, 0, 0, TAU); c.stroke(); }
-  if (kind){
-    /* a toadstool on top and a fresh sprig */
-    c.fillStyle = color('earth.snow'); c.fillRect(w * 0.12, -h - 34 * scale, 14 * scale, 34 * scale);
-    c.fillStyle = color('thing.orange'); c.beginPath(); c.ellipse(w * 0.12 + 7 * scale, -h - 34 * scale, 34 * scale, 22 * scale, 0, Math.PI, TAU); c.fill();
-    c.fillStyle = color('earth.snow'); for (const [dx, dy] of [[-12, -12], [8, -18], [22, -8]]){ c.beginPath(); c.arc(w * 0.12 + (7 + dx) * scale, -h - (34 - dy) * scale, 4 * scale, 0, TAU); c.fill(); }
-    c.fillStyle = color('meadow.fresh'); for (const [dx, a] of [[-60, -0.5], [-44, 0.3]]){ c.save(); c.translate(dx * scale, -h + 2 * scale); c.rotate(a); c.beginPath(); c.ellipse(0, -16 * scale, 9 * scale, 18 * scale, 0, 0, TAU); c.fill(); c.restore(); }
-  }
-  c.restore();
-}
 /* a garland of leaves hanging from the rope (in place of the sheets): x its left end, y the rope, w wide, h how far it hangs */
 export function leafGarland(c, x, y, w, h, flap = 0, tone = 'meadow.fresh'){
   const n = Math.max(4, Math.round(w / 22));
@@ -219,6 +195,11 @@ export function safetyNet(c, x0, x1, y0, y1, k, drop = 150){
   for (let r = 1; r <= 3; r++){ c.beginPath(); for (let q = 0; q <= 24; q++){ const u = q / 24; c.lineTo(x0 + (x1 - x0) * u, yAt(u) + Math.sin(Math.PI * u) * drop * k * r / 3); } c.stroke(); }
   for (let q = 1; q < 14; q++){ const u = q / 14; c.beginPath(); c.moveTo(x0 + (x1 - x0) * u, yAt(u)); c.lineTo(x0 + (x1 - x0) * u, yAt(u) + Math.sin(Math.PI * u) * drop * k); c.stroke(); }
   c.restore();
+}
+/* a hole in the walkway from x0 to x1: an orange lip on both sides, and a net far down */
+export function hole(c, x0, x1, y, k){
+  safetyNet(c, x0, x1, y + 60 * k, y + 60 * k, k, 130);
+  c.fillStyle = color('thing.orange'); for (const x of [x0 - 26 * k, x1 - 24 * k]){ rr(c, x, y - 10 * k, 26 * k, 76 * k, 8 * k); c.fill(); }
 }
 /* a playground slide from (x0, y0) down to (x1, y1): an orange trough on wooden legs */
 export function slide(c, x0, x1, y0, y1, k){

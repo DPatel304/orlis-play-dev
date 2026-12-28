@@ -1,5 +1,5 @@
 /* Ninja Course's pictures: the TREETOP TRAIL (owner, 2026-12-08, option C of docs/ninja-course/looks/) seen side-on, one picture that every runner shares: treehouse decks round big trunks joined by
-   rope bridges, logs to jump, padded bars and sprays of water to duck, vines over the gaps, flags. What stands where is the endless trail's (track.js); the drawers of the things themselves are
+   rope bridges, holes to leap over, padded bars and sprays of water to duck, vines over the gaps, flags. What stands where is the endless trail's (track.js); the drawers of the things themselves are
    art.js; the runner is the three-quarter cube character (figure-side.js).
 
    The look keeps the 2D kit's rules (0038, 0041, 0069, 0074): palette by name only, a thin ink edge on the characters only, the players the boldest things, the obstacles in the object colours (0078)
@@ -9,7 +9,7 @@
 import { color, alpha, sprite, crew, body, CUBO, themeOn, drawLayer, THEMES, drawPic, drawSun, hearts, clamp, sfx } from '../../../kit/index.js';
 import { drawSide } from './figure-side.js';
 import * as A from './art.js';
-import { HEARTS, HALF } from './track.js';
+import { HEARTS } from './track.js';
 /* where the sun is across the sky (a share of the width): right of the middle, between the hint words and the clock, so it is never behind the badges in the corner */
 const SUN_X = 0.74;
 
@@ -140,6 +140,7 @@ function backdrop(c, G, M, cam, t){
       if (s.kind === 'deck'){ const aa = X(s.x0), bb = X(s.x1); blit(c, `nc:deck:${Math.round(bb - aa)}:${k.toFixed(2)}`, Math.ceil(bb - aa + 30 * k), Math.ceil(d + 30 * k), 0, 10 * k, aa, ya, (g) => A.deck(g, 0, bb - aa, 0, d, k)); }
       else if (s.kind === 'slide') A.slide(c, X(s.x0), X(s.x1), ya, yb, k);
       else if (s.kind === 'wall') A.walls(c, X(s.x0), X(s.x0 + NEAR), X(s.x1), ya, yb, k);
+      else if (s.kind === 'hole') A.hole(c, X(s.x0), X(s.x1), ya, k);
       else if (s.kind === 'vine') A.safetyNet(c, X(s.x0), X(s.x1), ya, yb, k, 210);
       else {
         /* a rope bridge: baked level, and turned to run up or down a slope */
@@ -222,15 +223,6 @@ function sightSounds(G){
 }
 
 /* ---------- the things on the way ---------- */
-const HURDLE_K = [0.8, 0.66];        /* (a hop of 0.62 S clears the tallest: the figure's cut-out buffer allows no more) */
-/* the painted things to hop over, after the two logs: [piece, height at k 1] (low enough for a hop to clear) */
-const HOPS = { 2: ['stump', 125], 3: ['hurdle', 155], 4: ['cone', 150] };
-function hurdle(c, M, px, gy, variant){
-  if (HOPS[variant]){ const [id, h] = HOPS[variant]; drawPic(c, id, px, gy - (h / 2 - 8) * M.k, h * M.k); return; }
-  /* a log across the walkway (the cushion hurdles of the backyard, 0103's course is the same) */
-  const k = M.k * HURDLE_K[variant];
-  blit(c, `nc:log${variant}:${k.toFixed(2)}`, Math.ceil(380 * k), Math.ceil(300 * k), 180 * k, 250 * k, px, gy, (g) => A.log(g, 0, 0, k, variant));
-}
 /* the ropes: tied trunk to trunk over the walkway at the height of a standing runner's head (`track.ropes`), up and down with it, hung with leafy garlands; the padded bars swing from them */
 const ropeY = (M, x) => M.Y(x) - LINE * M.k;
 /* the ropes the bars hang from, with leafy garlands clear of the bars */
@@ -239,7 +231,7 @@ function ropes(c, G, M){
   for (const [a, b] of G.track.ropes){
     if (M.X(b) < -20 || M.X(a) > M.w + 20) continue;
     c.save(); c.strokeStyle = color('autumn.hay'); c.lineWidth = Math.max(3, 8 * k); c.lineCap = 'round';
-    c.lineJoin = 'round'; c.beginPath(); for (const x of [a, a + HALF, b - HALF, b]) c.lineTo(M.X(x), ropeY(M, x)); c.stroke(); c.restore();
+    c.lineJoin = 'round'; c.beginPath(); for (const x of [a, ...G.track.segs.map(s => s.x1).filter(x => x > a && x < b), b]) c.lineTo(M.X(x), ropeY(M, x)); c.stroke(); c.restore();
     for (let x = a + 0.7, q = 0; x < b - 0.4; x += 1.1, q++){
       if (bars.some(o => Math.abs(o.x - x) < 0.6)) continue;
       const tone = q % 2 ? 'meadow.leaf' : 'meadow.fresh', h = 70 + q * 7 % 20;
@@ -257,13 +249,6 @@ function jet(c, x0, x1, y, top, w, t, y1 = y){
   c.strokeStyle = alpha('earth.snow', 0.85); c.lineWidth = w * 0.3; c.setLineDash([w * 1.6, w * 1.2]); c.lineDashOffset = -t * w * 8;
   c.beginPath(); c.moveTo(x0, y - w * 0.18); c.quadraticCurveTo(mid, cy - w * 0.18, x1, y1 - w * 0.18); c.stroke();
   c.restore();
-}
-/* a low arc of water to jump */
-function arc(c, M, x, gy, t){
-  const k = M.k, r = 0.4 * M.px;
-  c.fillStyle = color('thing.teal'); c.beginPath(); c.ellipse(x - r, gy, 30 * k, 16 * k, 0, Math.PI, TAU); c.fill();
-  c.fillStyle = color('thing.teal', 'light'); c.beginPath(); c.ellipse(x - r - 8 * k, gy - 6 * k, 10 * k, 6 * k, 0, 0, TAU); c.fill();
-  jet(c, x - r, x + r, gy - 6 * k, 105 * k * (0.9 + 0.1 * Math.sin(t * 6)), 30 * k, t);
 }
 /* a sprinkler on a stake that sprays a fan of water at head height, to duck */
 function spray(c, M, x, gy, t){
@@ -309,10 +294,10 @@ function vines(c, G, M, t, hands){
    stop-motion; the jump's sixteen...), and copied at a whole pixel (0.1 ms). The ghost is the same picture at 50%: the figure and its edge are one layer, as the figure's own ghost is. The ground
    shadow, the puffs and the stars of a stumble are in the still. A still is cut to its pose's box (S units from the feet: [left, right, top, bottom]); a box that is
    too small would clip, so tools/ninja-course-built-shots.mjs shows every pose. */
-const NO_SHADOW = ['swing', 'slide'];
-const STEPS = { run: 8, jump: 10, duck: 8, stumble: 6, stand: 1, swing: 10, slide: 4, cheer: 1 };
+const NO_SHADOW = ['swing', 'slide', 'leap'];
+const STEPS = { run: 8, jump: 10, duck: 8, stumble: 6, stand: 1, swing: 10, slide: 4, cheer: 1, leap: 8 };
 /* the boxes are the measured extent of every still of the pose (the union over its frames, with the paper edge, the shadow and the effects) and 0.04 S more: the run's is 0.87 x 1.12 S */
-const BOX = { run: [-0.34, 0.53, -1.01, 0.11], stand: [-0.32, 0.39, -0.95, 0.1], jump: [-0.43, 0.61, -1.49, 0.1], duck: [-0.32, 0.73, -0.87, 0.11], stumble: [-0.42, 1.04, -1.22, 0.19], swing: [-0.5, 0.72, -1.3, 0.14], slide: [-0.6, 0.6, -1.15, 0.14], cheer: [-0.6, 0.6, -1.15, 0.14] };
+const BOX = { run: [-0.34, 0.53, -1.01, 0.11], stand: [-0.32, 0.39, -0.95, 0.1], jump: [-0.43, 0.61, -1.49, 0.1], duck: [-0.32, 0.73, -0.87, 0.11], stumble: [-0.42, 1.04, -1.22, 0.19], swing: [-0.5, 0.72, -1.3, 0.14], slide: [-0.6, 0.6, -1.15, 0.14], cheer: [-0.6, 0.6, -1.15, 0.14], leap: [-0.6, 0.7, -1.2, 0.16] };
 const FIGS = new Map(); let figBytes = 0;
 const BAKE = { n: 0, max: 1 };       /* (stills made this frame: one at most in play, so no frame is slow; a pose not yet made borrows its nearest made one for a frame) */
 const FIG_CAP = 64 * 1024 * 1024, canBake = () => typeof document !== 'undefined' && !!document.createElement;
@@ -343,11 +328,11 @@ function figSprite(S, look, key0, pose, fi, h){
   return e;
 }
 /* the stills a seat's runner is likely to need, in the order to make them (a few a frame at the start, so no frame in play has to make one): the run first */
-function warmList(){ const out = []; for (const [pose, n] of [['run', 8], ['stand', 1], ['jump', 10], ['duck', 5], ['swing', 10], ['slide', 4], ['stumble', 6]]) for (let f = 0; f < n; f++) out.push([pose, f]); return out; }
+function warmList(){ const out = []; for (const [pose, n] of [['run', 8], ['stand', 1], ['jump', 10], ['duck', 5], ['swing', 10], ['slide', 4], ['leap', 8], ['stumble', 6]]) for (let f = 0; f < n; f++) out.push([pose, f]); return out; }
 
 /* the ninja everyone chases, and the copies he leaves: see-through white ones, gold when it is time (`tint`: the picture painted over in that colour) */
 /* (his face and hands are Cubo's own blue: he is Cubo, dressed up) */
-const CUBO_BLUE = 'fav.' + CUBO.colour, NINJA_LOOK = { ninja: { suit: ['night.hills', 'night.sky'], skin: CUBO_BLUE, band: 'thing.scarlet', hands: CUBO_BLUE } };
+const CUBO_BLUE = 'fav.' + CUBO.colour, NINJA_LOOK = { ninja: { suit: ['night.hills', 'night.sky'], skin: CUBO_BLUE, band: 'thing.scarlet' } };
 const [NINJA, MARK, LIT] = [NINJA_LOOK, { ...NINJA_LOOK, tint: 'earth.snow' }, { ...NINJA_LOOK, tint: 'ui.gold' }].map(look => ({ look, key: lookKey(look) }));
 
 /* between the walls: from the edge on to the far wall, back to the near one, over the top; feet on each wall for a moment before the next jump. Where, which way he faces, and how he leans */
@@ -361,7 +346,7 @@ function wallPlace(M, { seg, u, fall }){
 /* where a runner is drawn: { x, base (the feet), lean, dir, hand: where the hands hold a vine } */
 function placeOf(M, look){
   if (look.wall) return wallPlace(M, look.wall);
-  if (!look.vine) return { x: M.X(look.x), base: M.Y(look.x) + look.dip * NET_DIP * M.k, lean: look.pose === 'slide' ? Math.atan2(M.Y(look.x + 0.1) - M.Y(look.x), 0.1 * M.px) / RAD : 0 };
+  if (!look.vine) return { x: M.X(look.x), base: M.Y(look.x) + look.dip * NET_DIP * M.k - (look.up || 0) * M.S, lean: look.pose === 'slide' ? Math.atan2(M.Y(look.x + 0.1) - M.Y(look.x), 0.1 * M.px) / RAD : 0 };
   const [hx, hy] = vineOf(M, look.vine).at(look.p);
   return { x: hx - HAND_DX * M.S, base: hy + HAND * M.S, hand: { o: look.vine, x: hx, y: hy } };
 }
@@ -382,7 +367,7 @@ function runner(c, G, i, M, pl, look){
 }
 
 /* ---------- the picture ---------- */
-const DRAW = { hurdle: (c, M, o, x, y) => hurdle(c, M, x, y, o.variant), arc: (c, M, o, x, y, t) => arc(c, M, x, y, t), spray: (c, M, o, x, y, t) => spray(c, M, x, y, t) };
+const DRAW = { spray: (c, M, o, x, y, t) => spray(c, M, x, y, t) };
 function drawScene(G, c, W, H){
   const M = metrics(G, W, H), t = G.idle, seats = G.seatList(), cam = G._cam || camera(G);
   BAKE.n = 0;
@@ -409,7 +394,7 @@ function drawScene(G, c, W, H){
   if (BAKE.n < BAKE.max) warmStep(G, 1);      /* (nothing had to be made this frame: make the next of the queue) */
 }
 /* the start (How to play, Ready Set): make a few stills a frame, for every child, the ninja and the copies he leaves */
-const NINJA_WARM = [['run', 8], ['jump', 10], ['duck', 8], ['slide', 4], ['swing', 10]], MARK_WARM = [['jump', 5], ['duck', 4], ['cheer', 0]];
+const NINJA_WARM = [['run', 8], ['jump', 10], ['duck', 8], ['slide', 4], ['swing', 10], ['leap', 8]], MARK_WARM = [['jump', 5], ['leap', 2], ['duck', 4], ['cheer', 0]];
 function warmStep(G, n = 1){
   const q = G._figWarm || (G._figWarm = { at: 0, list: [
     ...G.seatList().flatMap(i => { const look = crew.lookOf(i), who = { look, key: lookKey(look) }; return warmList().map(([pose, f]) => [who, pose, f]); }),

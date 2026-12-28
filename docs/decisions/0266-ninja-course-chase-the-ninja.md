@@ -11,7 +11,7 @@ The owner, after the first endless run: "It needs more variety, meaning there is
 3. **Hills.** Bridges climb and drop up to three levels. Uphill is a little slower and downhill a little faster.
 4. **The slide.** After each flag everyone sits down and slides for about four seconds, with nothing to do. Friends who are back in catch up here.
 5. **Wall jumps.** After the first slide, and every so often from then on: three jumps in a row, on to the far wall, back to the near one, and over the top, a second apart. Everyone slows down between the walls. Each jump is an ordinary one for the camera.
-6. The ninja's face and hands are Cubo's own blue, the one use of a player colour by something that is not a player: he is Cubo, dressed up, and his dark suit and headband keep him apart from a blue runner.
+6. **The look** is Midnight Cubo: a dark blue suit, a red headband and belt (the owner's pick of four, 2026-12-27). The ninja's face and hands are Cubo's own blue, the one use of a player colour by something that is not a player: he is Cubo, dressed up, and his dark suit and headband keep him apart from a blue runner.
 
 ## Consequences
 - The trail has its own clock, so its pace can change with the ground (`rateAt` in `track.js`).
