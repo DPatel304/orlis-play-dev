@@ -1,8 +1,8 @@
-/* Ninja Course (0265): the endless trail, the three moves and their timing, hearts, flags, and the end of a run. Played from its own folder (0140) without a body. */
+/* Ninja Course (0265): the endless trail, the three moves and their timing, flags, and the end of a run. Played from its own folder (0140) without a body. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { SAFE, TIMING, windowAt } from '../src/games/ninja-course/game.js';
-import { Track, HEARTS, SLIDE, gapAt, speedAt, placeAt } from '../src/games/ninja-course/track.js';
+import game, { TIMING, windowAt } from '../src/games/ninja-course/game.js';
+import { Track, SLIDE, gapAt, speedAt, placeAt } from '../src/games/ninja-course/track.js';
 
 const seeded = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
 const make = (n, auto, seed = 7) => { const g = game.create(n, { rng: seeded(seed) }); g.auto = auto; return g; };
@@ -30,11 +30,11 @@ test('the trail has no end: it only gets faster and fuller, and everything on it
 
 test('a perfect run goes on and on; doing nothing is over in seconds, with a time for everyone', () => {
   const best = play(make(4, true), 240);
-  assert.equal(best.over, false); assert.ok(best.mile.every(m => m.ok)); assert.deepEqual(best.R.map(r => r.hearts), [3, 3, 3, 3]);
+  assert.equal(best.over, false); assert.ok(best.mile.every(m => m.ok)); assert.ok(best.R.every(r => !r.out));
   for (const n of [1, 4]){
     const g = play(make(n, 'idle'));
     assert.ok(g.over && g.t < 25, `over at ${g.t}`); assert.equal(g.tally().length, n);
-    assert.ok(g.tally().every(r => r.value > 0)); assert.ok(g.mile.filter(m => m.i === 0).length === HEARTS && g.mile.every(m => !m.ok));
+    assert.ok(g.tally().every(r => r.value > 0)); assert.ok(g.mile.filter(m => m.i === 0).length === 1 && g.mile.every(m => !m.ok));
   }
 });
 
@@ -42,17 +42,25 @@ test('hopping, crouching or holding both arms up all the time gets nobody throug
   for (const always of [(q) => { q.jump = true; }, (q) => { q.duck = true; }, (q) => { q.up = true; }]) assert.ok(manual(make(1), (g, c, q) => always(q), () => false).t < 40);
 });
 
-test('a move a moment late still counts; later is a stumble that costs one heart, and nothing more for a while', () => {
+test('a move a moment late still counts; later is a fall into the hole, and alone that is the end of the run', () => {
   const lateBy = (s) => manual(make(1), (g, c, q) => { if (c.move === 'jump') q.jump = c.dtA <= -s; else right(c, q); }, g => g.mile.length);
   assert.equal(lateBy(TIMING.late - 0.08).mile[0].ok, true);
-  const g = lateBy(TIMING.late + 0.1); assert.equal(g.mile[0].ok, false); assert.equal(g.R[0].hearts, HEARTS - 1); assert.equal(g.look(0).pose, 'stumble');
-  const t0 = g.t; play(g, SAFE - 0.1); assert.ok(g.t > t0 && g.R[0].hearts === HEARTS - 1);
+  const g = lateBy(TIMING.late + 0.1); assert.equal(g.mile[0].ok, false); assert.ok(g.R[0].out && g.endT != null);
+  play(g); assert.ok(g.over && g.look(0).dip > 0.5, 'down in the net');
 });
 
 test('too early is a miss as well, and the window gets smaller as the run goes on', () => {
   const early = (s) => manual(make(1), (g, c, q) => { if (c.move === 'jump') q.jump = c.dtA < s && c.dtA > s - 0.1; else right(c, q); }, g => g.mile.length).mile[0].ok;
   assert.equal(early(windowAt(3, 'jump') - 0.08), true); assert.equal(early(windowAt(3, 'jump') + 0.08), false);
   for (const m of ['jump', 'duck', 'reach']) assert.ok(windowAt(60, m) < windowAt(0, m) && windowAt(600, m) > 0.4);
+});
+
+test('the ninja throws a star back for each duck: it meets the runners one after the other, the front one at its place', () => {
+  const g = make(4, true), met = [];
+  manual(g, (g2, c, q) => right(c, q), g2 => { const o = g2.track.obstacles.find(q => q.k === 'star'); g2.R.forEach((r, i) => { if (met[i] == null && g2._starX(o) <= r.at) met[i] = g2.t; }); return met.filter(Boolean).length === 4; });
+  assert.ok(met.every((t, i) => !i || t > met[i - 1]) && g.R.every(r => !r.out));
+  const o = g.track.obstacles.find(q => q.k === 'star'), t = make(1, true); while (t.x < o.x - 2) t.step(1 / 30);
+  assert.ok(t.star(o).held && t.ninja().dir === -1); while (t.x < o.x) t.step(1 / 30); assert.ok(Math.abs(t.star(o).x - o.x) < 0.3);
 });
 
 test('a slide after each flag: about four seconds with nothing to do, and downhill all the way', () => {
@@ -71,17 +79,18 @@ test('the ninja makes every move first, and the copy he leaves lights up only wh
   assert.equal(make(1).marks().length, 0);
 });
 
-test('out of hearts, a child is left behind; the next flag brings them back in with one heart, and the longest runner wins', () => {
+test('one miss and a child is out; the next flag brings them back in, and the longest runner wins', () => {
   const g = manual(make(2), (g2, c, q, i) => { if (i === 0) right(c, q); }, g2 => g2.R[1].out);
   const at = g.R[1].at, secs = g.R[1].time;
   manual(g, (g2, c, q, i) => { if (i === 0) right(c, q); }, g2 => g2.track.flags.some(f => f.met) && !g2.R[1].out);
-  assert.equal(g.R[1].hearts, 1); assert.ok(g.R[1].at > at && g.R[1].time - secs < 0.1, 'no seconds while out');
+  assert.ok(g.R[1].at > at && g.R[1].time - secs < 0.1, 'no seconds while out');
+  const back = g.t; manual(g, (g2, c, q) => right(c, q), g2 => g2.t > back + 6); assert.ok(!g.R[1].out, 'still in, whatever was missed while out');
   play(g, 60); assert.ok(g.over); assert.equal(g.winner(), 0); assert.equal(g.value(), Math.floor(g.t));
 });
 
-test('a child the camera loses for a moment loses no heart', () => {
+test('a child the camera loses for a moment is not out', () => {
   const g = make(1); manual(g, (g2, c, q) => { q.present = c.dtA > 0.5 || g2.mile.length > 0; if (g2.t > 8) right(c, q); }, g2 => g2.t > 4.2);
-  assert.equal(g.R[0].hearts, HEARTS);
+  assert.ok(!g.R[0].out && g.mile.every(m => m.ok));
 });
 
 test('the art draws every moment of a run for 1 to 4 players and leaves the canvas as it was', () => {

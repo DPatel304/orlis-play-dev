@@ -282,3 +282,4 @@ Date: YYYY-MM-DD
 | 0265 | Ninja Course is an endless, hard run: jump, duck and reach for the vine, three hearts each, flags bring friends back in, the longest runner wins; the Course game type goes (supersedes 0103, 0127) | Accepted |
 | 0266 | Ninja Course: chase a ninja Cubo who leaves see-through copies showing each move, a tighter window for every move, steeper hills, a slide after each flag, wall jumps (adds to 0265) | Accepted |
 | 0267 | Ninja Course's jumps are big leaps over holes in the walkway, higher and further than a hop; the logs and hurdles go (adds to 0265, 0266) | Accepted |
+| 0268 | Ninja Course: one mistake and you're out (no hearts; a flag still brings friends back in), and every duck is a big ninja star the ninja throws back (changes 0265, adds to 0266, 0267) | Accepted |
