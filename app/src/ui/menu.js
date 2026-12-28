@@ -44,7 +44,7 @@ export const BLURB = {
   'ptero-flight': 'Spread your arms like wings and glide over a world of dinosaurs',
   'save-the-harvest': 'Pick the fruit before the cheeky raven gets it!',
   'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
-  'ninja-course': 'Run a backyard obstacle course on the spot, and race the ghost of your best run!',
+  'ninja-course': 'Jump, duck and swing through the treetops as it gets faster and faster. How long can you last?',
   'strike-a-pose': 'Be a toy robot in the factory: make each test\'s shape with your body and get built, part by part!',
   'mirror-me': 'Dance with Cubo, and copy his pose when the music stops!',
   'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!',

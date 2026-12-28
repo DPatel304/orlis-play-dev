@@ -1,26 +1,22 @@
-/* Ninja Course's pictures: what the Course engine (types/course.js) asks of its art. `art.drawLane(game, c, i, lane)` paints one lane: the TREETOP TRAIL (owner, 2026-12-08, option C of
-   docs/ninja-course/looks/; it replaced the backyard) seen side-on from its own runner's camera: treehouse decks round big trunks joined by rope bridges with nets, logs, the rope with leafy
-   garlands and its swinging padded bars, the water spouts, the climbing net up to the treehouse, the slide and the leaf pile; the ghost, the runner, the flags and their split signs, the running
-   time. The drawers of the things themselves are ninja-course-art.js; the runner is the three-quarter cube character (kit2d/figure-side.js, decision 0103 point 9).
+/* Ninja Course's pictures: the TREETOP TRAIL (owner, 2026-12-08, option C of docs/ninja-course/looks/) seen side-on, one picture that every runner shares: treehouse decks round big trunks joined by
+   rope bridges, logs to jump, padded bars and sprays of water to duck, vines over the gaps, flags. What stands where is the endless trail's (track.js); the drawers of the things themselves are
+   art.js; the runner is the three-quarter cube character (figure-side.js).
 
-   The look keeps the 2D kit's rules (0038, 0041, 0069, 0074): palette by name only, a thin ink edge on the characters (the runners, the owl) only, the sun upper left, the players the boldest
-   things, the obstacles in the object colours (0078) and wood. Nothing can be fallen off: every gap between decks is a bridge with a net, over the leafy depths. Everything that repeats is baked
-   once and copied (docs/draw-speed.md): the sky, the two treetop bands, a deck, a bridge, a log, a garland, the net and its slide, the leaf pile; the moving things (clouds, the bars, the owl,
-   the bird) are a few shapes each.
+   The look keeps the 2D kit's rules (0038, 0041, 0069, 0074): palette by name only, a thin ink edge on the characters only, the players the boldest things, the obstacles in the object colours (0078)
+   and wood. Nothing can be fallen off: every gap has a net under it. Everything that repeats is baked once and copied (docs/draw-speed.md); the moving things are a few shapes each.
 
-   A lane at the one-player scale (k 1, 1920 x 1080): the runner 285 tall, the ground line at 0.838 of the height, 600 px for each u of the course. A lane of four is k 0.75 and the backdrop is
-   squeezed to fit under its top, as in docs/ninja-course/side/s4. */
-import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, SX, SPEED, CODE_POSE, clock, clamp, sfx } from '../../../kit/index.js';
+   A runner is RUNNER x k tall, the walkway runs at 0.72 of the height, and k (ZOOM) is how near the camera is: 0.6 for one runner, 0.55 for two to four (0178: big enough on a TV). */
+import { color, alpha, sprite, crew, body, themeOn, drawLayer, THEMES, drawPic, drawSun, hearts, clamp, sfx } from '../../../kit/index.js';
 import { drawSide } from './figure-side.js';
 import * as A from './art.js';
+import { HEARTS } from './track.js';
 /* where the sun is across the sky (a share of the width): right of the middle, between the hint words and the clock, so it is never behind the badges in the corner */
 const SUN_X = 0.74;
 
 export const PXU = 760;               /* pixels for each u of the course, at the one-player scale: how fast the ground rushes by (420 until 2026-12-08, 600 until 0221's faster run) */
-const POOL_W = 630;                   /* the leaf pile's width at the one-player scale */
 export const RUNNER = 285;            /* the runner's size S (it stands 0.875 S tall) */
-export const U_BOX = 190;             /* a cardboard box's size (a wall row) */
 const PAR = 0.6;                      /* the near treetops are further away: they slide by at this share of the walkway's speed */
+const ZOOM = { one: 0.6, pack: 0.55 }, GROUND_Y = 0.72;
 const TAU = Math.PI * 2;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const LINE = 250;                     /* the rope's height above the walkway (at k 1): a standing runner is 250 tall, a ducking one under 200 */
@@ -32,82 +28,34 @@ function blit(c, key, w, h, ox, oy, x, y, paint){
   if (s) c.drawImage(s, Math.round(x - ox), Math.round(y - oy));
   else { c.save(); c.translate(x, y); paint(c); c.restore(); }
 }
-/* the lane's own measures */
-export function metrics(L, n, i, u = 1){
-  /* every size here is in the 1920 x 1080 picture's pixels times the lane's scale (L.k) times u, how big the real picture is next to that one (a smaller window is the same picture smaller) */
-  const k = L.k * u, gy = L.gy, avail = gy - L.y;
-  const kv = Math.min(L.k, (avail / u - 14) / 380) * u;           /* the backdrop's vertical scale (squeezed in a short lane) */
-  return { k, u, gy, kv, S: RUNNER * k, px: PXU * k, sx: 0, house: avail >= 600 * kv, w: L.w, y0: L.y, y1: L.y + L.h, top: L.top || 0, n, i };
+/* the picture's own measures: every size is in the 1920 x 1080 picture's pixels times k; u is how big the real picture is next to that one */
+function metrics(G, W, H){
+  const u = H / 1080, zoom = G.kShare || (G.seatList().length === 1 ? ZOOM.one : ZOOM.pack), k = zoom * u, gy = Math.round(H * (G.gyShare || GROUND_Y));
+  const kv = Math.min(zoom, (gy / u - 14) / 380) * u;             /* the backdrop's vertical scale */
+  return { k, u, gy, kv, S: RUNNER * k, px: PXU * k, w: W, h: H, y0: 0, y1: H };
 }
-
-/* ---------- the ground: the walkway's levels (2026-12-08, decision 0127: stairs and slopes) ---------- */
-/* A course's `ground` (ninja-course-route.js) made into pieces along x: decks round trunks, and between them a rope bridge (sloped when the levels differ), stairs, the balance beam
-   or the gap the vine crosses; the last big deck runs on to the end. levelAt(x) is the walkway's level there (whole levels on decks, a straight line between: the runner walks it). */
-export const LEVEL = 150;             /* one level up, in pixels at the one-player scale of 0103 (k 1) */
-const STEPS_PER_LEVEL = 5;            /* a staircase's steps for each level it climbs (30 px at k 1) */
-const GROUNDS = new WeakMap();
-export function groundOf(C){
-  let g = GROUNDS.get(C); if (g) return g;
-  const d = C.ground, segs = [], trees = [];
-  if (!d) segs.push({ x0: -1e9, x1: 1e9, kind: 'end', l0: 0, l1: 0 });
-  else {
-    let prev = null;
-    for (const [x, lv, way, half = 0.8] of d.decks){
-      const a = prev ? x - half : Math.min(x - half, -6), b = x + half;
-      if (prev) segs.push({ x0: prev.b, x1: a, kind: way || 'bridge', l0: prev.lv, l1: lv });
-      segs.push({ x0: a, x1: b, kind: 'deck', l0: lv, l1: lv, tree: x });
-      trees.push(x); prev = { b, lv };
-    }
-    segs.push({ x0: prev.b, x1: d.end.x, kind: d.end.way || 'bridge', l0: prev.lv, l1: d.end.level });
-    segs.push({ x0: d.end.x, x1: 1e9, kind: 'end', l0: d.end.level, l1: d.end.level });
-    trees.push(...(d.posts || []));
-  }
-  trees.sort((a, b) => a - b);
-  const levelAt = (x) => {
-    if (x <= segs[0].x0) return segs[0].l0;
-    for (const s of segs) if (x <= s.x1) return s.l0 + (s.l1 - s.l0) * clamp((x - s.x0) / Math.max(1e-6, s.x1 - s.x0), 0, 1);
-    return segs[segs.length - 1].l1;
-  };
-  /* on stairs the feet go up a whole step at a time: footAt is levelAt with each staircase cut into its steps (STEPS_PER_LEVEL a level, as A.stairs draws them) */
-  const stepsOf = (s) => Math.max(2, Math.round(Math.abs(s.l1 - s.l0) * STEPS_PER_LEVEL));
-  const footAt = (x) => {
-    for (const s of segs) if (s.kind === 'stairs' && x > s.x0 && x < s.x1){
-      const n = stepsOf(s), q = Math.min(n - 1, Math.floor((x - s.x0) / (s.x1 - s.x0) * n));
-      return s.l0 + (s.l1 - s.l0) * (s.l1 > s.l0 ? (q + 1) / n : q / n);
-    }
-    return levelAt(x);
-  };
-  g = { segs, trees, levelAt, footAt, stepsOf, ropes: (d && d.ropes) || [] };
-  GROUNDS.set(C, g); return g;
-}
+const LEVEL = 150;                    /* one level of the walkway up, in pixels at k 1 */
 
 /* ---------- the camera: one picture for everyone (0127) ---------- */
-/* One runner: the camera rides with them (they stand at SX across the screen). Two to four: it keeps the pack in the middle and the front runner no further than PACK_R across
-   (the engine's breeze keeps the last one in view: types/course-route.js PACK). Up and down it follows the walkway's level, a little behind, so a staircase is seen as one. */
-const PACK_A = 0.36, PACK_R = 0.68;
-export function camera(G, dt = 0){
-  const seats = G.seatList(), n = seats.length, gr = groundOf(G.C), L = G.lanes(1920, 1080)[0], px = PXU * L.k;
-  let A, target;
-  if (n === 1){ A = G.sxShare != null ? G.sxShare : SX; target = G.R[seats[0]].x; }
-  else {
-    const xs = seats.map(i => G.R[i].x), lead = Math.max(...xs), tail = Math.min(...xs);
-    A = PACK_A; target = (lead + tail) / 2;
-    if ((lead - target) * px > (PACK_R - A) * 1920) target = lead - (PACK_R - A) * 1920 / px;
-  }
-  let cam = G._cam;
-  if (!cam || cam.n !== n){ cam = G._cam = { x: target, h: gr.levelAt(target), A, n }; return cam; }
-  cam.A = A;
-  cam.x = n === 1 || dt <= 0 ? (n === 1 ? target : cam.x) : cam.x + (target - cam.x) * Math.min(1, dt * 8);
-  if (dt > 0) cam.h += (gr.levelAt(cam.x) - cam.h) * Math.min(1, dt * 3);
+/* The camera rides with the runners: the front one stands LEAD_X across the screen (further over for each friend behind). When the run is over it
+   pans slowly back, the whole scene with it, until everyone is in the middle for the cheer.
+   Up and down it follows the walkway a little behind, so a slope is seen as one. */
+const LEAD_X = 0.28, MORE_X = 0.062, PAN = 105;   /* (PAN: pixels a second in the 1920 x 1080 picture) */
+function camera(G, dt = 0){
+  const h = G.track.levelAt(G.x), more = G.seatList().length - 1, cam = G._cam || (G._cam = { h, back: 0 });
+  cam.A = G.sxShare || LEAD_X + MORE_X * more;
+  if (G.endT != null) cam.back = Math.min(1920 * Math.max(0, 0.5 + 0.04 * more - cam.A), cam.back + PAN * dt);
+  cam.x = G.x - cam.back / metrics(G, 1920, 1080).px;
+  cam.h += (h - cam.h) * Math.min(1, dt * 3);
   return cam;
 }
 /* where seat i stands in the pack (0 the furthest back): a step down the picture for each, so four on one walkway are not one on top of another */
 const depthOf = (G, i) => { const s = G.seatList(), n = s.length; return n > 1 ? (s.indexOf(i) - (n - 1) / 2) : 0; };
-const DEPTH = 18, NET_DX = 52;       /* (pixels at k 1: down the picture for each place in the pack; across the climbing net) */
-/* where runner i's feet are in the 1920 x 1080 picture (the engine's effects: a puff, a splash) */
-export function screenOf(G, i){
-  const cam = G._cam || camera(G, 0), L = G.lanes(1920, 1080)[0], k = L.k, r = G.R[i], gr = groundOf(G.C), gy0 = L.gy;
-  return { sx: 1920 * cam.A + (r.x - cam.x) * PXU * k, gy: gy0 - (gr.levelAt(r.x) - cam.h) * LEVEL * k + depthOf(G, i) * DEPTH * k, k };
+const DEPTH = 18;                    /* (pixels at k 1) */
+/* where runner i's feet are in the 1920 x 1080 picture (the game's effects: a puff, confetti) */
+function screenOf(G, i){
+  const cam = G._cam || camera(G), { k, gy, px } = metrics(G, 1920, 1080), at = G.R[i].at;
+  return { sx: 1920 * cam.A + (at - cam.x) * px, gy: gy - (G.track.levelAt(at) - cam.h) * LEVEL * k + depthOf(G, i) * DEPTH * k, k };
 }
 
 /* ---------- the backdrop: the treetop trail ---------- */
@@ -117,8 +65,8 @@ const GROVE = [['tree-green', 520], ['tree-green-wide', 430], ['tree-green', 400
 const GARDEN = [['blossom-bush', 170], ['hedge-clump', 110], ['blossom-bush', 130], ['blossom-bush', 190], ['hedge-clump', 130], ['blossom-bush', 150]];      /* (no fences, rocks or stumps here: at the walkway's height they look like things to hop over) */
 const FLOOR = [['blossom-bush', 200], ['hedge-clump', 120], ['blossom-bush', 140], ['mossy-rock', 130], ['blossom-bush', 170], ['blossom-bush', 130], ['hedge-clump', 150]];
 const FAR = 0.25;                     /* the far treetops slide by at this share of the walkway's speed (the near ones at PAR) */
-function backdrop(c, G, L, M, cam, t){
-  const { w, gy, kv, k, y0, y1 } = M, W = w, key = `nc:${Math.round(w)}x${Math.round(L.h)}:${Math.round(gy - y0)}:${kv.toFixed(3)}`, X = M.X, lift = M.camH * LEVEL * k;
+function backdrop(c, G, M, cam, t){
+  const { w, gy, kv, k, y0, y1 } = M, W = w, key = `nc:${Math.round(w)}x${Math.round(M.h)}:${Math.round(gy - y0)}:${kv.toFixed(3)}`, X = M.X, lift = M.camH * LEVEL * k;
   const nearTop = gy - 300 * kv + lift * 0.4, farTop = gy - 470 * kv + lift * 0.2;
   /* the sky (as tall as the far treetops can uncover), the sun and its warm light: one baked picture */
   const skyH = Math.max(1, Math.ceil(gy - 470 * kv + 3 * LEVEL * k - y0 + 140 * kv));
@@ -158,8 +106,9 @@ function backdrop(c, G, L, M, cam, t){
   PR('near', c, () => band('near', nearTop, PAR, 105 * kv, 9, 'meadow.fresh', 'meadow.sunlit', 0.35));
   if (spring) PR('garden', c, () => row(GARDEN, nearTop + 150 * kv, PAR, 460));
   /* the trail's trees, at the walkway's own speed (each deck is round one): on Spring the painted trees, their feet down in the leaves below and their crowns over the walkway */
-  const vis0 = cam - (M.sx + 700) / M.px, vis1 = cam + (W - M.sx + 700) / M.px, gr = M.ground;
-  PR('trees', c, () => gr.trees.forEach((tx, i) => {
+  const vis0 = cam - (M.sx + 700) / M.px, vis1 = cam + (W - M.sx + 700) / M.px, gr = G.track;
+  PR('trees', c, () => gr.trees.forEach((tx) => {
+    const i = Math.round(tx);
     if (tx < vis0 || tx > vis1) return;
     if (spring) drawPic(c, i % 2 ? 'tree-green-wide' : 'tree-green', X(tx), gy + 260 * k + lift - TREE_H * k / 2, TREE_H * k, { flip: i % 3 === 1 });
     else A.trunk(c, X(tx), y0, y1, 150 * k);
@@ -169,16 +118,13 @@ function backdrop(c, G, L, M, cam, t){
   PR('treehouses', c, () => treehouses(c, G, M, t));
   /* the owl on its branch */
   PR('owls', c, () => owls(c, G, M, t));
-  /* the walkway: the decks, and the bridges, stairs, the beam and the gap between them */
+  /* the walkway: the decks, and the bridges and the vines' gaps between them */
   PR('walkway', c, () => {
     const d = 62 * k;
     for (const s of gr.segs){
       if (s.x1 < vis0 - 1 || s.x0 > vis1 + 1) continue;
-      const ya = M.Yl(s.x0), yb = M.Yl(s.x1);
+      const ya = M.Y(s.x0), yb = M.Y(s.x1);
       if (s.kind === 'deck'){ const aa = X(s.x0), bb = X(s.x1); blit(c, `nc:deck:${Math.round(bb - aa)}:${k.toFixed(2)}`, Math.ceil(bb - aa + 30 * k), Math.ceil(d + 30 * k), 0, 10 * k, aa, ya, (g) => A.deck(g, 0, bb - aa, 0, d, k)); }
-      else if (s.kind === 'end') A.deck(c, Math.max(-40, X(s.x0)), W + 40, ya, d, k);
-      else if (s.kind === 'stairs') A.stairs(c, X(s.x0), ya, X(s.x1), yb, k, gr.stepsOf(s));
-      else if (s.kind === 'beam'){ A.safetyNet(c, X(s.x0), X(s.x1), ya, yb, k, 130); A.balanceBeam(c, X(s.x0), X(s.x1), ya, k); }
       else if (s.kind === 'vine') A.safetyNet(c, X(s.x0), X(s.x1), ya, yb, k, 210);
       else {
         /* a rope bridge: baked level, and turned to run up or down a slope */
@@ -190,35 +136,28 @@ function backdrop(c, G, L, M, cam, t){
     }
   });
 }
-/* the owl: on a branch of the tree at 9 (it stretches its wings at 0:08), then on the tree at 61.6 (it flies off to the treehouse at 1:00) */
-const PERCH = 550;                    /* the owl's branch above the walkway (at k 1): up among the leaves */
+/* the owls, each on a branch of its tree: they blink, and stretch their wings as the runners go by */
+const PERCH = 550;                    /* the branch above the walkway (at k 1): up among the leaves */
 function owls(c, G, M, t){
-  const k = M.k, s = 130 * k, X = M.X, Y = M.Y, i = M.me;
-  const spring = themeOn('spring'), perch = (tx, x, y, wings, blink) => {
-    if (spring && x == null) return;     /* (a branch with no owl is only a line on the leaves) */
-    c.fillStyle = color('earth.bark'); c.beginPath(); c.roundRect(X(tx), y - 4 * k, 230 * k, 22 * k, 11 * k); c.fill();
-    if (!spring){ c.fillStyle = color('meadow.fresh'); c.beginPath(); c.arc(X(tx) + 236 * k, y - 4 * k, 34 * k, 0, TAU); c.fill(); }     /* (on Spring the tree's own leaves are round it) */
-    if (x != null) A.owl(c, x, y - 2 * k, s, blink, wings);
-  };
-  const stretch = G.surpriseAge(i, 0), move = G.surpriseAge(i, 4), blink = (t % 4.3) < 0.15 ? 1 : 0;
-  if (X(9) > -400 && X(9) < M.w + 200){ const a = stretch == null ? 0 : Math.sin(clamp(stretch / 1.6, 0, 1) * Math.PI); perch(9, X(9) + 130 * k, Y(9) - PERCH * k, a, blink); }
-  const T2 = 61.6, by = Y(T2) - PERCH * k;
-  if (X(T2) > -400 && X(T2) < M.w + 200){
-    const u = move == null ? 0 : clamp(move / 1.0, 0, 1);
-    perch(T2, u < 1 ? X(T2) + 130 * k + u * 520 * k : null, by - Math.sin(u * Math.PI) * 190 * k, u > 0 && u < 1 ? Math.abs(Math.sin(u * 20)) : 0, blink);
+  const k = M.k;
+  for (const [tx] of G.track.owls){
+    if (!near(M, tx)) continue;
+    const x = M.X(tx), y = M.Y(tx) - PERCH * k, d = past(G, tx);
+    c.fillStyle = color('earth.bark'); c.beginPath(); c.roundRect(x, y - 4 * k, 230 * k, 22 * k, 11 * k); c.fill();
+    A.owl(c, x + 130 * k, y - 2 * k, 130 * k, (t % 4.3) < 0.15 ? 1 : 0, Math.sin(clamp((d + 1) / 2.5, 0, 1) * Math.PI));
   }
 }
 
 /* ---------- the sights along the trail (0221): nothing to do but run past them, and they answer ---------- */
 /* `past` is how far the front runner is beyond a place (u): what a sight does is read from it, so nothing is kept */
-const past = (G, x) => Math.max(...G.seatList().map(i => G.R[i].x)) - x;
+const past = (G, x) => G.x - x;
 const near = (M, x, m = 400) => M.X(x) > -m && M.X(x) < M.w + m;
 /* treehouses up in the crowns, each with a friend on its porch who hops as the runners go by */
 function treehouses(c, G, M, t){
   const k = M.k;
-  for (const [tx, id, h] of G.C.sights.houses){
+  for (const [tx, id, h] of G.track.houses){
     if (!near(M, tx, 500)) continue;
-    const x = M.X(tx), y = M.Yl(tx) - 560 * k, d = past(G, tx), hop = d > -1.6 && d < 1.2 ? Math.abs(Math.sin(t * 7)) * 34 * k : 0;
+    const x = M.X(tx), y = M.Y(tx) - 560 * k, d = past(G, tx), hop = d > -1.6 && d < 1.2 ? Math.abs(Math.sin(t * 7)) * 34 * k : 0;
     A.treehouse(c, x - 40 * k, y, 300 * k, k);
     A.deck(c, x - 230 * k, x + 290 * k, y, 34 * k, k);
     drawPic(c, id, x + 205 * k, y - h * k / 2 - 4 * k - hop, h * k);
@@ -228,9 +167,9 @@ function treehouses(c, G, M, t){
 const STRING = 430, PENNANTS = ['thing.orange', 'earth.snow', 'thing.teal', 'ui.gold'];
 function strings(c, G, M, t){
   const k = M.k;
-  for (const [a, b] of G.C.sights.strings){
+  for (const [a, b] of G.track.strings){
     if (M.X(b) < -50 || M.X(a) > M.w + 50) continue;
-    const xa = M.X(a), xb = M.X(b), ya = M.Yl(a) - STRING * k, yb = M.Yl(b) - STRING * k, sag = 70 * k, n = Math.round((xb - xa) / (75 * k));
+    const xa = M.X(a), xb = M.X(b), ya = M.Y(a) - STRING * k, yb = M.Y(b) - STRING * k, sag = 70 * k, n = Math.round((xb - xa) / (75 * k));
     const at = (u) => [xa + (xb - xa) * u, ya + (yb - ya) * u + sag * 4 * u * (1 - u)];
     c.strokeStyle = color('autumn.hay'); c.lineWidth = Math.max(2, 5 * k); c.beginPath(); c.moveTo(xa, ya); c.quadraticCurveTo((xa + xb) / 2, (ya + yb) / 2 + 2 * sag, xb, yb); c.stroke();
     for (let q = 1; q < n; q++){
@@ -244,11 +183,11 @@ function strings(c, G, M, t){
 /* bluebirds on the rails that fly up as the runners come, and heaps of leaves they run through */
 function trailside(c, G, M, t){
   const k = M.k;
-  for (const x of G.C.sights.birds){
+  for (const x of G.track.birds){
     const u = Math.max(0, past(G, x) + 0.8), px = M.X(x) + u * 420 * k;
     if (u < 3 && near(M, x)) bird(c, px, M.Y(x) - 105 * k - u * u * 260 * k, 38 * k, u ? Math.sin(t * 34) : 1);
   }
-  for (const x of G.C.sights.leaves){
+  for (const x of G.track.leaves){
     if (!near(M, x, 700)) continue;
     const d = past(G, x), w = 230 * k, y = M.Y(x), flat = d > 0 ? 0.45 : 1;
     c.save(); c.translate(M.X(x), y); c.scale(1, flat); blit(c, `nc:heap:${k.toFixed(2)}`, Math.ceil(w + 40), Math.ceil(95 * k + 40), w / 2 + 20, 95 * k + 20, 0, 0, (g) => A.leafPile(g, 0, 0, w, 80 * k)); c.restore();
@@ -260,15 +199,11 @@ function trailside(c, G, M, t){
   }
 }
 /* the friends waiting at the leaf pile, who jump for joy when somebody lands in it */
-function finishCrowd(c, G, M, t){
-  const k = M.k, cheer = G.seatList().some(i => G.R[i].finishT != null);
-  for (const [x, id, h] of G.C.sights.crowd) if (near(M, x)) drawPic(c, id, M.X(x), M.Y(x) - h * k / 2 - (cheer && !id.startsWith('fence') ? Math.abs(Math.sin(t * 7 + x * 3)) * 40 * k : 0), h * k);
-}
 /* the bells ring and the leaves crunch as the front runner reaches them */
 function sightSounds(G){
   const x = past(G, 0), was = G._sightX ?? x, met = (at) => was < at && x >= at; G._sightX = x;
-  if (G.C.sights.strings.some(([a, b]) => met((a + b) / 2))) sfx.chime?.();
-  if (G.C.sights.leaves.some(met)) sfx.crunch?.();
+  if (G.track.strings.some(([a, b]) => met((a + b) / 2))) sfx.chime?.();
+  if (G.track.leaves.some(met)) sfx.crunch?.();
 }
 
 /* ---------- the things on the way ---------- */
@@ -282,99 +217,58 @@ function hurdle(c, M, px, gy, variant){
   blit(c, `nc:log${variant}:${k.toFixed(2)}`, Math.ceil(380 * k), Math.ceil(300 * k), 180 * k, 250 * k, px, gy, (g) => A.log(g, 0, 0, k, variant));
 }
 /* the ropes: tied trunk to trunk at the height of a standing runner's head (`ground.ropes`), hung with leafy garlands; the padded bars swing from them. ropeY(x) is the rope's height there */
-function ropePoints(M, a, b){ return M.ground.trees.filter(x => x >= a - 1e-6 && x <= b + 1e-6); }
 function ropeY(M, x){
-  const k = M.k;
-  for (const [a, b] of M.ground.ropes){
-    if (x < a || x > b) continue;
-    const pts = ropePoints(M, a, b);
-    for (let q = 0; q + 1 < pts.length; q++){
-      if (x > pts[q + 1]) continue;
-      const u = (x - pts[q]) / (pts[q + 1] - pts[q]), ya = M.Y(pts[q]) - LINE * k - 6 * k, yb = M.Y(pts[q + 1]) - LINE * k - 6 * k, ym = (M.Y(pts[q]) + M.Y(pts[q + 1])) / 2 - LINE * k + 10 * k;
-      return (1 - u) * (1 - u) * ya + 2 * u * (1 - u) * ym + u * u * yb;
-    }
-  }
-  return M.Y(x) - LINE * k;
+  const k = M.k, r = M.ropes.find(([a, b]) => x >= a && x <= b);
+  if (!r) return M.Y(x) - LINE * k;
+  const u = (x - r[0]) / (r[1] - r[0]), ya = M.Y(r[0]) - LINE * k - 6 * k, yb = M.Y(r[1]) - LINE * k - 6 * k, ym = (ya + yb) / 2 + 16 * k;
+  return (1 - u) * (1 - u) * ya + 2 * u * (1 - u) * ym + u * u * yb;
 }
-/* where the garlands hang: along each rope, clear of the bars */
-function garlandsOf(G, M){
-  if (M.ground._garlands) return M.ground._garlands;
-  const bars = G.C.obstacles.filter(o => o.k === 'noodle').map(o => o.x), out = [];
-  for (const [a, b] of M.ground.ropes) for (let x = a + 1.3; x < b - 0.5; x += 2.2) if (!bars.some(bx => Math.abs(bx - x) < 0.75)) out.push(x);
-  return (M.ground._garlands = out);
-}
-function laundry(c, G, M, t){
-  const k = M.k, X = M.X, i = M.me;
-  c.save(); c.strokeStyle = color('autumn.hay'); c.lineWidth = Math.max(3, 8 * k); c.lineCap = 'round';
-  for (const [ra, rb] of M.ground.ropes){
-    const pts = ropePoints(M, ra, rb);
-    for (let q = 0; q + 1 < pts.length; q++){
-      const a = X(pts[q]), b = X(pts[q + 1]); if (b < -20 || a > M.w + 20) continue;
-      const ya = M.Y(pts[q]) - LINE * k, yb = M.Y(pts[q + 1]) - LINE * k;
-      c.beginPath(); c.moveTo(a, ya - 6 * k); c.quadraticCurveTo((a + b) / 2, (ya + yb) / 2 + 10 * k, b, yb - 6 * k); c.stroke();
+/* the ropes the bars hang from, with leafy garlands clear of the bars */
+function ropes(c, G, M){
+  const k = M.k, bars = G.track.obstacles.filter(o => o.k === 'noodle');
+  for (const [a, b] of M.ropes){
+    if (M.X(b) < -20 || M.X(a) > M.w + 20) continue;
+    const ya = ropeY(M, a), yb = ropeY(M, b);
+    c.save(); c.strokeStyle = color('autumn.hay'); c.lineWidth = Math.max(3, 8 * k); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(M.X(a), ya); c.quadraticCurveTo((M.X(a) + M.X(b)) / 2, (ya + yb) / 2 + 16 * k, M.X(b), yb); c.stroke(); c.restore();
+    for (let x = a + 0.7, q = 0; x < b - 0.4; x += 1.1, q++){
+      if (bars.some(o => Math.abs(o.x - x) < 0.6)) continue;
+      const tone = q % 2 ? 'meadow.leaf' : 'meadow.fresh', h = 70 + q * 7 % 20;
+      blit(c, `nc:garland:${tone}:${h}:${Math.round(k * 100)}`, Math.ceil(220 * k), Math.ceil((h + 40) * k), 20 * k, 14 * k, M.X(x), ropeY(M, x) + 2, (g) => { g.scale(k, k); A.leafGarland(g, 0, 0, 170, h, 0, tone); });
     }
-  }
-  c.restore();
-  const flap = G.surpriseAge(i, 3), g = flap == null ? 0 : Math.exp(-Math.max(0, flap) * 1.3), gs = garlandsOf(G, M), bigX = gs.find(x => x >= 47);
-  gs.forEach((wx, q) => {
-    const x = X(wx); if (x < -200 || x > M.w + 200) return;
-    const tn = q % 2 ? 'meadow.leaf' : 'meadow.fresh', big = wx === bigX, sh = Math.round(70 + (wx * 7 % 20)), sk = Math.round(k * 100), ly = ropeY(M, wx);
-    if (!(big && flap != null && flap < 3.5)){ blit(c, `nc:garland:${tn}:${sh}:${sk}`, Math.ceil(220 * k), Math.ceil((sh + 40) * k), 20 * k, 14 * k, x, ly + 2, (gg) => { gg.scale(k, k); A.leafGarland(gg, 0, 0, 170, sh, 0, tn); }); return; }
-    c.save(); c.translate(x, ly + 2); c.scale(k, k); A.leafGarland(c, 0, 0, 170, sh, g * Math.abs(Math.sin(flap * 9)), tn); c.restore();
-  });
-  /* the bird on the rope (it lands at 0:34) */
-  const b = G.surpriseAge(i, 2);
-  if (b != null){
-    const u = clamp(b / 1.4, 0, 1), bx = X(36) + (1 - smooth(u)) * 420 * k, by = ropeY(M, 36) - 14 * k - (1 - u) * Math.sin(u * Math.PI * 4) * 30 * k - (1 - smooth(u)) * 120 * k;
-    bird(c, bx, by, 34 * k, u < 1 ? Math.sin(t * 40) : 0);
   }
 }
 /* the painted bluebird, s about half its height: wings up and down in turn while it flies */
 const bird = (c, x, y, s, flap) => drawPic(c, flap < 0 ? 'bluebird-down' : 'bluebird-up', x, y, s * 2);
-/* the butterfly that flutters across over the treetops at 0:21 */
-function ball(c, G, i, M, t){
-  const a = G.surpriseAge(i, 1); if (a == null || a > 3.2) return;
-  const u = a / 3.2, x = M.w * (0.95 - 0.7 * u), y = M.gy - 520 * M.kv - Math.sin(u * Math.PI * 3) * 60 * M.kv - u * 80 * M.kv;
-  drawPic(c, 'butterfly', x, y, 80 * M.kv, { sx: 0.4 + 0.6 * Math.abs(Math.sin(t * 11)) });
-}
-/* water: an arc of a jet from (x0, y) up to its top and down to (x1, y), flowing */
-function jet(c, x0, x1, y, top, w, t, on = 1, y1 = y){
-  if (on <= 0) return;
-  const mid = (x0 + x1) / 2, cy = Math.min(y, y1) - top * 2 * on;
+/* water: an arc of a jet from (x0, y) up to its top and down to (x1, y1), flowing */
+function jet(c, x0, x1, y, top, w, t, y1 = y){
+  const mid = (x0 + x1) / 2, cy = Math.min(y, y1) - top * 2;
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   c.strokeStyle = alpha('sea.sunlit', 0.92); c.lineWidth = w; c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo(mid, cy, x1, y1); c.stroke();
   c.strokeStyle = alpha('earth.snow', 0.85); c.lineWidth = w * 0.3; c.setLineDash([w * 1.6, w * 1.2]); c.lineDashOffset = -t * w * 8;
   c.beginPath(); c.moveTo(x0, y - w * 0.18); c.quadraticCurveTo(mid, cy - w * 0.18, x1, y1 - w * 0.18); c.stroke();
   c.restore();
 }
-function sprinklers(c, G, M, t){
-  const k = M.k, X = M.X, i = M.me;
-  const burst = G.surpriseAge(i, 5), big = burst == null ? 0 : Math.sin(clamp(burst / 2.4, 0, 1) * Math.PI);
-  for (const o of G.C.obstacles){
-    if (o.k !== 'arc' && o.k !== 'spray') continue;
-    const x = X(o.x), gy = M.Y(o.x); if (x < -400 || x > M.w + 400) continue;
-    if (o.k === 'arc'){
-      /* a ground sprinkler: a little dome, and a low jet that lands a stride ahead */
-      c.fillStyle = color('thing.teal'); c.beginPath(); c.ellipse(x - 0.9 * M.px, gy, 30 * k, 16 * k, 0, Math.PI, TAU); c.fill();
-      c.fillStyle = color('thing.teal', 'light'); c.beginPath(); c.ellipse(x - 0.9 * M.px - 8 * k, gy - 6 * k, 10 * k, 6 * k, 0, 0, TAU); c.fill();
-      jet(c, x - 0.9 * M.px, x + 0.9 * M.px, gy - 6 * k, 105 * k * (0.9 + 0.1 * Math.sin(t * 6)), 30 * k, t);
-    } else {
-      /* a sprinkler on a stake that sprays a fan of water at head height (at 1:10 it bursts on full: a fountain over the trail) */
-      const sx0 = x - 0.8 * M.px;
-      c.fillStyle = alpha('shade.shadow', 0.12); c.beginPath(); c.ellipse(sx0 + 14 * k, gy + 2, 30 * k, 8 * k, 0, 0, TAU); c.fill();
-      c.fillStyle = color('thing.orange'); c.fillRect(sx0 - 8 * k, gy - 215 * k, 16 * k, 215 * k);
-      c.fillStyle = color('thing.orange', 'light'); c.fillRect(sx0 - 8 * k, gy - 215 * k, 5 * k, 215 * k);
-      c.fillStyle = color('thing.teal'); c.beginPath(); c.roundRect(sx0 - 22 * k, gy - 238 * k, 44 * k, 26 * k, 10 * k); c.fill();
-      for (let q = 0; q < 3; q++) jet(c, sx0 + 12 * k, x + (0.45 + q * 0.3) * M.px, gy - 226 * k, 16 * k, 20 * k, t + q * 0.3, 1, gy - (232 - q * 44) * k);
-      if (big > 0.02) jet(c, sx0, sx0 + 1.6 * M.px, gy - 236 * k, 260 * k * big, 26 * k, t, 1, gy - 20 * k);
-      c.fillStyle = alpha('earth.snow', 0.75); for (let q = 0; q < 7; q++){ const u = (t * 1.6 + q / 7) % 1; c.beginPath(); c.arc(sx0 + (0.2 + u * 1.7) * M.px, gy - 226 * k + Math.sin(u * 3) * 30 * k + u * u * 60 * k, (3 + q % 3) * k, 0, TAU); c.fill(); }
-    }
-  }
+/* a low arc of water to jump */
+function arc(c, M, x, gy, t){
+  const k = M.k, r = 0.4 * M.px;
+  c.fillStyle = color('thing.teal'); c.beginPath(); c.ellipse(x - r, gy, 30 * k, 16 * k, 0, Math.PI, TAU); c.fill();
+  c.fillStyle = color('thing.teal', 'light'); c.beginPath(); c.ellipse(x - r - 8 * k, gy - 6 * k, 10 * k, 6 * k, 0, 0, TAU); c.fill();
+  jet(c, x - r, x + r, gy - 6 * k, 105 * k * (0.9 + 0.1 * Math.sin(t * 6)), 30 * k, t);
+}
+/* a sprinkler on a stake that sprays a fan of water at head height, to duck */
+function spray(c, M, x, gy, t){
+  const k = M.k, sx = x - 0.35 * M.px;
+  c.fillStyle = alpha('shade.shadow', 0.12); c.beginPath(); c.ellipse(sx + 14 * k, gy + 2, 30 * k, 8 * k, 0, 0, TAU); c.fill();
+  c.fillStyle = color('thing.orange'); c.fillRect(sx - 8 * k, gy - 215 * k, 16 * k, 215 * k);
+  c.fillStyle = color('thing.orange', 'light'); c.fillRect(sx - 8 * k, gy - 215 * k, 5 * k, 215 * k);
+  c.fillStyle = color('thing.teal'); c.beginPath(); c.roundRect(sx - 22 * k, gy - 238 * k, 44 * k, 26 * k, 10 * k); c.fill();
+  for (let q = 0; q < 3; q++) jet(c, sx + 12 * k, x + (0.25 + q * 0.12) * M.px, gy - 226 * k, 16 * k, 20 * k, t + q * 0.3, gy - (232 - q * 34) * k);
 }
 /* the swinging padded bars, hung from the ropes: in front of the runners */
 function bars(c, G, M, t){
   const k = M.k;
-  for (const o of G.C.obstacles){
+  for (const o of G.track.obstacles){
     if (o.k !== 'noodle') continue;
     const x = M.X(o.x); if (x < -300 || x > M.w + 300) continue;
     A.noodleBar(c, x, ropeY(M, o.x), 34 * k, 210 * k, Math.sin(t * 2.1 + (o.off || 0) * 6) * 60 * k, 'thing.orange');
@@ -390,51 +284,15 @@ function vineOf(M, o){
   return { ax, ay, at, mid };
 }
 function vines(c, G, M, t, hands){
-  for (const o of G.C.obstacles){
-    if (o.handle !== 'swing') continue;
+  for (const o of G.track.obstacles){
+    if (o.move !== 'reach') continue;
     const v = vineOf(M, o); if (v.ax < -500 || v.ax > M.w + 500) continue;
-    const tx = G.C.ground ? M.ground.trees.filter(x => x <= o.x).pop() : null;
+    const tx = G.track.trees.filter(x => x <= o.x).pop();
     if (tx != null) A.branch(c, M.X(tx), v.ax + 50 * M.k, v.ay, M.k);
     const held = hands.filter(h => h.o === o);
     for (const h of held) A.vine(c, v.ax, v.ay, h.x, h.y, M.k, 0);
     if (!held.length){ const [rx, ry] = v.at(0.12 + 0.08 * Math.sin(t * 1.3)); A.vine(c, v.ax, v.ay, rx, ry + 40 * M.k, M.k, 0.3 * Math.sin(t * 1.3)); }
   }
-}
-/* the treehouse: its trunk, the climbing net up to its deck, the cabin, the slide down, the flag and the owl; then the leaf pile. The world's last things */
-function wallAndPool(c, G, M, t){
-  const k = M.k, wall = G.C.obstacles.find(o => o.k === 'wall'), pool = G.C.obstacles.find(o => o.k === 'pool'), U = U_BOX * k, X = M.X, gw = M.Y(wall.x), i = M.me;
-  const x0 = X(wall.x + 0.1), cols = 3, ww = cols * U, top = gw - wall.rows * U;
-  if (x0 < M.w + 300 && x0 + ww + 1.2 * M.px > -300){
-    /* the big trunk behind, the deck on top, the cabin on the deck (behind the runner who crosses it) */
-    if (!themeOn('spring') || !drawPic(c, 'tree-green', x0 + ww * 0.5, gw + 260 * k - TREE_H * k / 2, TREE_H * k)) A.trunk(c, x0 + ww * 0.5, M.y0, gw, ww * 0.62);
-    A.treehouse(c, x0 + ww * 0.62, top - 6 * k, 330 * k, k);
-    blit(c, `nc:net:${k.toFixed(2)}`, Math.ceil(ww + U * 2.4), Math.ceil(wall.rows * U + 90 * k), 12 + 0.5 * U, wall.rows * U + 20 * k, x0, gw, (g) => {
-      /* the deck along the top, then the slide down the far side (a teal playground slide) */
-      g.fillStyle = color('room.wood'); g.beginPath(); g.roundRect(-0.4 * U, -wall.rows * U - 6 * k, ww + 0.6 * U, 40 * k, 8 * k); g.fill();
-      g.fillStyle = color('room.wood', 'shade'); g.fillRect(-0.4 * U, -wall.rows * U + 20 * k, ww + 0.6 * U, 14 * k);
-      const sx1 = ww, sx2 = ww + U * 1.5;
-      g.save(); g.fillStyle = color('thing.teal'); g.beginPath(); g.moveTo(sx1 - 6, -wall.rows * U + 8 * k); g.lineTo(sx1 + 24 * k, -wall.rows * U - 14 * k); g.lineTo(sx2 + 30 * k, -8 * k); g.lineTo(sx2 - 12 * k, 4 * k); g.closePath(); g.fill();
-      g.fillStyle = color('thing.teal', 'shade'); g.beginPath(); g.moveTo(sx1 + 24 * k, -wall.rows * U - 14 * k); g.lineTo(sx2 + 30 * k, -8 * k); g.lineTo(sx2 + 10 * k, 4 * k); g.lineTo(sx1 + 14 * k, -wall.rows * U + 4 * k); g.closePath(); g.fill();
-      g.restore();
-      A.climbNet(g, 0, 0, ww, wall.rows * U, k);
-    });
-    /* the flag on top, and the owl who flew over to watch (it cheers when the climber reaches the top) */
-    A.flag(c, x0 + ww - 0.3 * U, top, 175 * k, 0.6 + 0.3 * Math.sin(t * 3));
-    const cheer = G.surpriseAge(i, 6), cx = x0 + 0.95 * U, up = cheer == null ? 0 : Math.abs(Math.sin(cheer * 7)) * Math.exp(-cheer * 0.9);
-    if (G.surpriseAge(i, 4) != null || M.cam > 52) A.owl(c, cx, top - 4 * k - up * 50 * k, 130 * k, 0, up * 1.6);
-  }
-  /* the leaf pile (the front of it is drawn over the runners' legs) */
-  const poolX = X(pool.finish), pw = POOL_W * k, ph = 190 * k;
-  if (poolX > -pw && poolX < M.w + pw){
-    blit(c, `nc:pile:${k.toFixed(2)}`, Math.ceil(pw + 80), Math.ceil(ph + 60), pw / 2 + 40, ph + 30, poolX, M.Y(pool.finish) + 4, (g) => A.leafPile(g, 0, 0, pw, ph));
-  }
-}
-function poolFront(c, G, M){
-  const pool = G.C.obstacles.find(o => o.k === 'pool'), k = M.k, poolX = M.X(pool.finish), pw = POOL_W * k, ph = 190 * k, gy = M.Y(pool.finish);
-  if (poolX < -pw || poolX > M.w + pw) return;
-  const s = sprite(`nc:pile:${k.toFixed(2)}`, Math.ceil(pw + 80), Math.ceil(ph + 60), (g) => { g.translate(pw / 2 + 40, ph + 30); A.leafPile(g, 0, 0, pw, ph); });
-  const wy = ph * 0.5;       /* the leaves above the runner's knees: the front of the pile is everything below it */
-  if (s){ const cut = Math.floor(ph + 30 - wy + 6); c.drawImage(s, 0, cut, s.width, s.height - cut, Math.round(poolX - pw / 2 - 40), Math.round(gy + 4 - (ph + 30) + cut), s.width, s.height - cut); }
 }
 /* ---------- the runners ---------- */
 /* THE FIGURES ARE BAKED. drawSide (kit2d/figure-side.js) makes the paper edge afresh every call: about 16 ms at the one-player size in software canvas, and a lane draws two figures (the runner
@@ -442,9 +300,9 @@ function poolFront(c, G, M){
    stop-motion; the jump's sixteen...), and copied at a whole pixel (0.1 ms). The ghost is the same picture at 50%: the figure and its edge are one layer, as the figure's own ghost is. The ground
    shadow, the puffs and the stars of a stumble are in the still. A still is cut to its pose's box (S units from the feet: [left, right, top, bottom]); a box that is
    too small would clip, so tools/ninja-course-built-shots.mjs shows every pose. */
-const STEPS = { run: 8, walk: 6, jump: 10, duck: 8, stumble: 6, climb: 8, stand: 1, balance: 8, swing: 10 };
+const STEPS = { run: 8, jump: 10, duck: 8, stumble: 6, stand: 1, swing: 10 };
 /* the boxes are the measured extent of every still of the pose (the union over its frames, with the paper edge, the shadow and the effects) and 0.04 S more: the run's is 0.87 x 1.12 S */
-const BOX = { run: [-0.34, 0.53, -1.01, 0.11], walk: [-0.33, 0.43, -0.98, 0.12], stand: [-0.32, 0.39, -0.95, 0.1], jump: [-0.43, 0.61, -1.49, 0.1], duck: [-0.32, 0.73, -0.87, 0.11], stumble: [-0.42, 1.04, -1.22, 0.19], climb: [-0.32, 0.54, -1.02, 0.09], balance: [-0.62, 0.66, -1.0, 0.12], swing: [-0.5, 0.72, -1.3, 0.14] };
+const BOX = { run: [-0.34, 0.53, -1.01, 0.11], stand: [-0.32, 0.39, -0.95, 0.1], jump: [-0.43, 0.61, -1.49, 0.1], duck: [-0.32, 0.73, -0.87, 0.11], stumble: [-0.42, 1.04, -1.22, 0.19], swing: [-0.5, 0.72, -1.3, 0.14] };
 const FIGS = new Map(); let figBytes = 0;
 const BAKE = { n: 0, max: 1 };       /* (stills made this frame: one at most in play, so no frame is slow; a pose not yet made borrows its nearest made one for a frame) */
 const FIG_CAP = 64 * 1024 * 1024, canBake = () => typeof document !== 'undefined' && !!document.createElement;
@@ -473,180 +331,63 @@ function figSprite(S, look, key0, pose, fi, h){
   while (figBytes > FIG_CAP && FIGS.size > 1){ const [k0, old] = FIGS.entries().next().value; FIGS.delete(k0); figBytes -= old.bytes; }
   return e;
 }
-/* the stills a seat's runner is likely to need, in the order to make them (a few a frame at the start, so no frame in play has to make one): the run, the jump, the walk, the duck */
-function warmList(){ const out = []; for (const [pose, n] of [['run', 8], ['stand', 1], ['jump', 10], ['duck', 5], ['walk', 6], ['stumble', 6], ['climb', 8], ['balance', 8], ['swing', 10]]) for (let f = 0; f < n; f++) out.push([pose, f]); return out; }
+/* the stills a seat's runner is likely to need, in the order to make them (a few a frame at the start, so no frame in play has to make one): the run first */
+function warmList(){ const out = []; for (const [pose, n] of [['run', 8], ['stand', 1], ['jump', 10], ['duck', 5], ['swing', 10], ['stumble', 6]]) for (let f = 0; f < n; f++) out.push([pose, f]); return out; }
 
-/* where a runner is drawn and in what pose: { x, base, pose, p, hand } (the screen place of the feet; `hand` where the hands hold a vine). wx: the runner's place along the course;
-   dx: a step across the climbing net for each place in the pack */
-function placeOf(G, M, wx, look, dx = 0){
-  const k = M.k, wall = G.C.obstacles.find(o => o.k === 'wall'), U = U_BOX * k;
-  let pose = look.pose, p = look.p, x = M.X(wx), base = M.Y(wx), hand = null;
-  if (pose === 'climb'){ base = M.Y(wall.x) - look.rows * U + 8 * k; x += dx; }
-  else if (pose === 'slide'){
-    const s = look.slide, gw = M.Y(wall.x);
-    if (s < 0.4){ base = gw - wall.rows * U + 8 * k; pose = 'walk'; p = s * 2; } else { const u = (s - 0.4) / 0.6; base = M.Y(wx) * u + (gw - wall.rows * U) * (1 - u) + 6 * k; pose = 'duck'; p = 0.5; }
-  } else if (pose === 'swing'){
-    const o = G.C.obstacles.find(q => q.handle === 'swing' && wx >= q.x - 0.05 && wx <= q.x1 + 0.05);
-    if (o && look.swinging){ const v = vineOf(M, o), [hx, hy] = v.at(p); x = hx - HAND_DX * M.S; base = hy + HAND * M.S; hand = { o, x: hx, y: hy }; }
-    else p = 0;
-  }
-  return { x, base, pose, p, hand };
+/* where a runner is drawn: { x, base (the feet), hand: where the hands hold a vine } */
+function placeOf(M, look){
+  if (!look.vine) return { x: M.X(look.x), base: M.Y(look.x) + look.dip * NET_DIP * M.k };
+  const [hx, hy] = vineOf(M, look.vine).at(look.p);
+  return { x: hx - HAND_DX * M.S, base: hy + HAND * M.S, hand: { o: look.vine, x: hx, y: hy } };
 }
-function figure(c, G, i, M, pl, look, o){
-  const S = M.S, x = pl.x, base = pl.base + (o.dy || 0);
-  let pose = pl.pose, p = pl.p, tilt = 0;
-  const t = look.t;
-  if (pose === 'cheer' && !o.ghost){ body(c, x, base, S, crew.lookOf(i), t, 'cheer'); return; }
-  if (pose === 'cheer') pose = 'stand';
-  /* on the beam with the arms down: the walk, wobbling (no fall: the arms out steady it) */
-  if (pose === 'balance' && !look.arms){ pose = 'walk'; tilt = Math.sin(t * 5.5) * 0.13; }
-  if (pose === 'run' || pose === 'walk' || pose === 'balance') p = ((t / (pose === 'run' ? 0.54 : pose === 'walk' ? 1.2 : 1.4)) % 1 + 1) % 1;
-  const steps = STEPS[pose] || 1, fi = Math.min(steps - 1, Math.floor(clamp(p, 0, 0.9999) * steps)), h = 0.62;                                  /* (a hop is always the figure's own height: the late ones differ only in the engine) */
-  const lo = lookOf(G, i), lk = lo.look, e = figSprite(S, lk, lo.key, pose, fi, h);
-  const a = (o.ghost ? 0.5 : 1) * (look.away ? 0.4 : 1);
-  if (pose === 'run' && !o.ghost && G.R[i].v > SPEED.max * 0.9) A.speedLines(c, x - S * (0.5 + 0.06 * Math.sin(t * 23)), base - S * 0.42, S * 0.42, 3, S * 0.17, 0.6);
-  if (look.towed && !o.ghost) A.breeze(c, x, base, M.k, t);
-  if (a !== 1) c.globalAlpha *= a;
-  if (tilt){ c.save(); c.translate(x, base); c.rotate(tilt); c.translate(-x, -base); }
+const NET_DIP = 120;                  /* how far down into the net a runner who missed the vine goes (pixels at k 1) */
+function figure(c, G, i, M, { x, base }, look){
+  const S = M.S, { pose, t } = look, a = look.away ? 0.4 : look.blink && Math.floor(t * 10) % 2 ? 0.55 : 1;
+  if (pose === 'cheer'){ body(c, x, base, S, crew.lookOf(i), t, 'cheer'); return; }
+  const p = pose === 'run' ? (t / 0.54) % 1 : look.p, steps = STEPS[pose], fi = Math.min(steps - 1, Math.floor(clamp(p, 0, 0.9999) * steps)), h = 0.62;
+  const { look: lk, key } = lookOf(G, i), e = figSprite(S, lk, key, pose, fi, h);
+  if (pose === 'run' && G.speed > 1.9) A.speedLines(c, x - S * (0.5 + 0.06 * Math.sin(t * 23)), base - S * 0.42, S * 0.42, 3, S * 0.17, 0.6);
+  c.globalAlpha *= a;
   if (e) c.drawImage(e.cv, Math.round(x - e.ox), Math.round(base - e.oy));
-  else if (canCut()) drawSide(c, x, base, S, lk, pose, t, { p: pose === 'stand' ? undefined : fi / steps, h, fx: !o.ghost, shadow: pose !== 'swing' });
-  if (tilt) c.restore();
-  if (a !== 1) c.globalAlpha /= a;
-}
-/* a pose for the ghost from what the sample says */
-function ghostLook(g, G){
-  const pose = CODE_POSE[g.code] || 'run', aux = g.lift, wall = G.C.obstacles.find(o => o.k === 'wall');
-  const l = { pose, p: 0, t: G.t, rows: 0, slide: 0, hopH: 1, away: false, arms: true };
-  if (pose === 'jump') l.p = clamp(aux, 0, 1);
-  else if (pose === 'duck') l.p = 0.12 + 0.38 * clamp(aux, 0, 1);
-  else if (pose === 'stumble') l.p = clamp(aux, 0, 1);
-  else if (pose === 'climb'){ l.rows = aux; l.p = ((aux % 1) + 1) % 1; }
-  else if (pose === 'slide'){ l.slide = aux; l.rows = wall.rows; }
-  else if (pose === 'swing'){ l.p = clamp(aux, 0, 1); l.swinging = aux > 0; }
-  else if (pose === 'cheer') l.pose = 'stand';
-  return l;
+  else if (canCut()) drawSide(c, x, base, S, lk, pose, t, { p: pose === 'stand' ? undefined : fi / steps, h, shadow: pose !== 'swing' });
+  c.globalAlpha /= a;
 }
 
 /* ---------- the picture ---------- */
-/* everyone in one picture (0127): the camera (camera()) on the pack, the walkway up and down its levels, the runners back to front, a step apart down the picture */
-function drawScene(G, c, L){
-  const n = L.count, M = metrics(L, n, 0, G.H / 1080), t = G.idle, seats = G.seatList();
-  M.noHud = !!G.noHud; BAKE.n = 0;
-  const cam = G._cam || camera(G, 0), gr = groundOf(G.C);
-  M.sx = G.W * cam.A; M.cam = cam.x; M.camH = cam.h; M.ground = gr;
-  M.X = (wx) => M.sx + (wx - cam.x) * M.px;
-  M.Y = (wx) => M.gy - (gr.footAt(wx) - cam.h) * LEVEL * M.k;
-  M.Yl = (wx) => M.gy - (gr.levelAt(wx) - cam.h) * LEVEL * M.k;
-  /* the scenery's surprises play on the front runner's clock */
-  M.me = seats.reduce((a, b) => G.R[b].x > G.R[a].x ? b : a, seats[0]);
-  PR('backdrop', c, () => backdrop(c, G, L, M, cam.x, t));
-  /* the start flags in the players' colours, the checkpoint flags */
-  seats.forEach((i, j) => { const fx0 = M.X(0.9 - 0.35 * j); if (fx0 > -80) A.flag(c, fx0, M.Y(0.9 - 0.35 * j), 150 * M.k, 0.5 + 0.3 * Math.sin(t * 3 + j), 'fav.' + crew.colourNames()[i]); });
-  const solo = n === 1 ? G.R[seats[0]] : null;
-  for (const f of G.C.flags){
-    const x = M.X(f.x); if (x < -120 || x > M.w + 260) continue;
-    const fy = M.Y(f.x);
-    A.flag(c, x, fy, 160 * M.k, 0.4 + 0.3 * Math.sin(t * 3 + f.x), 'thing.cocoa');
-    /* the split sign: one runner only (with two or more, no numbers in play: 0088) */
-    if (solo && solo.sign && solo.sign.id === f.id && solo.splits.some(s => s.id === f.id)) sign(c, M, Math.max(x, 470 * M.k), fy - 184 * M.k - clamp((470 * M.k - x) / (220 * M.k), 0, 1) * 270 * M.k, solo.sign, G.t - solo.sign.at);
-  }
-  PR('sights', c, () => { strings(c, G, M, t); finishCrowd(c, G, M, t); trailside(c, G, M, t); });
-  PR('laundry', c, () => laundry(c, G, M, t));
-  for (const o of G.C.obstacles){
-    if (o.k !== 'hurdle') continue;
-    const x = M.X(o.x); if (x < -260 || x > M.w + 260) continue;
-    hurdle(c, M, x, M.Y(o.x), o.variant);
-  }
-  PR('wallAndPool', c, () => wallAndPool(c, G, M, t));
-  PR('sprinklers', c, () => sprinklers(c, G, M, t));
-  /* who is where, and the vines they hold */
-  const runs = seats.map((s, j) => {
-    const look = { ...G.look(s), swinging: G.R[s].phase === 'swing' }, d = depthOf(G, s);
-    return { s, j, look, pl: placeOf(G, M, look.x, look, d * NET_DX * M.k), dy: look.pose === 'climb' || look.pose === 'swing' ? 0 : d * DEPTH * M.k };
-  });
+const DRAW = { hurdle: (c, M, o, x, y) => hurdle(c, M, x, y, o.variant), arc: (c, M, o, x, y, t) => arc(c, M, x, y, t), spray: (c, M, o, x, y, t) => spray(c, M, x, y, t) };
+function drawScene(G, c, W, H){
+  const M = metrics(G, W, H), t = G.idle, seats = G.seatList(), cam = G._cam || camera(G);
+  BAKE.n = 0;
+  M.sx = W * cam.A; M.camH = cam.h; M.ropes = G.track.ropes;
+  M.X = (x) => M.sx + (x - cam.x) * M.px;
+  M.Y = (x) => M.gy - (G.track.levelAt(x) - cam.h) * LEVEL * M.k;
+  PR('backdrop', c, () => backdrop(c, G, M, cam.x, t));
+  /* the start flags in the players' colours, and the big flags along the way */
+  seats.forEach((i, j) => { const x = 0.9 - 0.35 * j; if (near(M, x, 80)) A.flag(c, M.X(x), M.Y(x), 150 * M.k, 0.5 + 0.3 * Math.sin(t * 3 + j), 'fav.' + crew.colourNames()[i]); });
+  for (const f of G.track.flags) if (near(M, f.x)) A.flag(c, M.X(f.x), M.Y(f.x), 420 * M.k, 0.4 + 0.3 * Math.sin(t * 3 + f.x), f.met ? 'thing.teal' : 'thing.orange');
+  PR('sights', c, () => { strings(c, G, M, t); trailside(c, G, M, t); });
+  PR('ropes', c, () => ropes(c, G, M));
+  for (const o of G.track.obstacles) if (DRAW[o.k] && near(M, o.x)) DRAW[o.k](c, M, o, M.X(o.x), M.Y(o.x), t);
+  /* the runners, the furthest back first, the vines they hold behind them, and the bars in front */
+  const runs = seats.map(i => { const look = G.look(i), pl = placeOf(M, look); if (!pl.hand) pl.base += depthOf(G, i) * DEPTH * M.k; return { i, look, pl }; });
   PR('vines', c, () => vines(c, G, M, t, runs.filter(r => r.pl.hand).map(r => r.pl.hand)));
-  /* the ghost (one runner only: behind them) */
-  if (solo){
-    const g = G.ghostOf(seats[0]);
-    if (g){ const gx = M.X(g.x); if (gx > -200 && gx < M.w + 200){ const gl = ghostLook(g, G); PR('ghost', c, () => figure(c, G, seats[0], M, placeOf(G, M, g.x, gl), gl, { ghost: true })); } }
-  }
-  /* the runners, the furthest back first */
-  for (const r of runs) PR('runner', c, () => figure(c, G, r.s, M, r.pl, r.look, { dy: r.dy }));
-  if (runs.some(r => r.look.pose === 'cheer')) poolFront(c, G, M);
-  PR('bars', c, () => { bars(c, G, M, t); ball(c, G, M.me, M, t); });
-  /* one runner: the time on a flag after the finish, and the running time in the corner (two or more: no numbers in play, 0088) */
-  if (solo){
-    const s = seats[0];
-    if (solo.finishT != null) finishSign(c, G, s, { ...M, sx: M.X(solo.x), gy: M.Y(solo.x) }, solo);
-    PR('pill', c, () => timePill(c, G, s, M, L));
-  }
+  for (const { i, look, pl } of runs) PR('runner', c, () => { figure(c, G, i, M, pl, look); if (G.seats && !G.noHud && G.endT == null) hearts(c, pl.x, pl.base + 48 * M.k, look.hearts, HEARTS, 110 * M.k); });
+  PR('bars', c, () => bars(c, G, M, t));
   if (BAKE.n < BAKE.max) warmStep(G, 1);      /* (nothing had to be made this frame: make the next of the queue) */
 }
-/* (the old hook: one lane is the whole picture now) */
-function drawLane(G, c, i, L){ drawScene(G, c, L); }
-/* a split sign hanging from a flag: "0.8 behind", "0.3 ahead", or the time */
-function sign(c, M, x, y, s, age){
-  if (M.noHud) return;
-  const a = clamp(age / 0.25, 0, 1) * clamp((7 - age) / 1.2, 0, 1) + (age > 7 ? 0 : 0);
-  if (a <= 0) return;
-  c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(M.k * 0.8, M.k * 0.8); c.translate(-x, -y);
-  A.splitSign(c, x, y - 90, s.text);
-  c.restore();
-}
-/* where the finish card's middle goes (a = how far into its arrival it is, 0 to 1): above the runner's head, as long as the whole card fits under the top of its lane (the top lane's top is the hud chips' band, M.top);
-   in the crowded lanes of 3 and 4 players it does not, so the card goes beside the runner, over the pool, at a height that keeps all of it inside the lane. (w, h) is the card at its own size, before the lane's scale M.k. */
-export function finishCardAt(M, w, h, a = 1){
-  const k = M.k, lo = M.y0 + M.top + h / 2 * k + 6 * k;
-  let x = M.sx, y = M.gy - 380 * k;
-  if (y < lo){ x = M.sx + (0.42 * RUNNER + w / 2 + 12) * k; y = Math.min(Math.max(M.gy - 130 * k, lo), M.gy - h / 2 * k - 4 * k); }
-  return { x, y: Math.max(y - (1 - smooth(a)) * 40 * k, lo) };        /* (it rises into place, and never above the lane's top) */
-}
-/* the finish: the time and the stars on a flag over the pool */
-function finishSign(c, G, i, M, r){
-  if (G.noHud) return;
-  const age = G.t - r.finishT, a = clamp(age / 0.4, 0, 1); if (a <= 0) return;
-  const k = M.k, text = clock(r.time);
-  c.font = '800 66px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif'; const tw = c.measureText(text).width, w = tw + 120, h = 150;
-  const { x, y } = finishCardAt(M, w, h, a);
-  c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(k * (0.9 + 0.1 * smooth(a)), k * (0.9 + 0.1 * smooth(a)));
-  c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.roundRect(-w / 2 + 5, -h / 2 + 9, w, h, 36); c.fill();
-  c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 36); c.fill(); c.strokeStyle = color('shade.ink'); c.lineWidth = 5; c.stroke();
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.ink'); c.fillText(text, 0, -22);
-  for (let q = 0; q < 3; q++) star(c, (q - 1) * 62, 38, 26, q < r.stars ? color('ui.gold') : color('shade.line'), age > 0.5 + q * 0.25 || q >= r.stars ? 1 : 0.2);
-  c.restore();
-}
-function star(c, x, y, r, fill, a = 1){
-  c.save(); c.globalAlpha *= a; c.fillStyle = fill; c.strokeStyle = color('shade.ink'); c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath();
-  for (let q = 0; q < 10; q++){ const ang = -Math.PI / 2 + q * Math.PI / 5, rad = q % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad); }
-  c.closePath(); c.fill(); c.stroke(); c.restore();
-}
-/* the running time in the corner of the lane (the shell's clock is hidden: the finish line, not the clock, ends the round) */
-function timePill(c, G, i, M, L){
-  if (G.noHud) return;
-  const text = clock(G.timeOf(i)), k = Math.max(0.6 * M.u, M.k), h = 62 * k, w = 190 * k, x = L.w - w - 34 * k, y = 44 * M.u;
-  c.save(); c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.roundRect(x + 3, y + 5, w, h, h / 2); c.fill();
-  c.fillStyle = color('shade.card'); c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill(); c.strokeStyle = color('shade.ink'); c.lineWidth = Math.max(2, 3 * k); c.stroke();
-  c.font = `800 ${Math.round(38 * k)}px Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color('shade.ink'); c.fillText(text, x + w / 2, y + h / 2 + 2 * k);
-  c.restore();
-}
-
 /* the start (How to play, Ready Set): make a few stills a frame, for every seat that has a lane */
 function warmStep(G, n = 1){
   const q = G._figWarm || (G._figWarm = { list: warmList(), at: 0, seats: G.seatList() });
   const seats = q.seats, per = q.list.length;
   for (let k = 0; k < n && q.at < per * seats.length; k++, q.at++){
-    const seat = seats[Math.floor(q.at / per)], [pose, f] = q.list[q.at % per], S = metrics(G.lanes()[0], seats.length, 0, G.H / 1080).S;
+    const seat = seats[Math.floor(q.at / per)], [pose, f] = q.list[q.at % per], S = metrics(G, G.W, G.H).S;
     const lk = crew.lookOf(seat); BAKE.n = 0; figSprite(S, lk, lookKey(lk), pose, f, 0.6);
   }
   BAKE.n = BAKE.max;
 }
 export const art = {
-  drawScene,
-  drawLane,
-  screenOf,
-  /* the camera follows the pack every step (and the scenery's own life is in drawScene) */
-  step(G, dt){ camera(G, dt); if (G.seated) sightSounds(G); },
-  startStep: warmStep,
+  drawScene, screenOf, warmStep,
+  step(G, dt){ camera(G, dt); if (G.seats) sightSounds(G); },
   /* a tool's: everything made now (the draw bench times the round as it plays once everything is made) */
   warm(G){ G._figWarm = null; warmStep(G, 0); const q = G._figWarm, total = q.list.length * q.seats.length; while (q.at < total) warmStep(G, 64); }
 };

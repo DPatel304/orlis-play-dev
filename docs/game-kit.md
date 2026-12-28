@@ -72,11 +72,9 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 ## 6. Game types
 
 A game written as data plus its art; the type's engine runs the round.
-- Course (0103, Ninja Course): `createCourseGame`, `SX` (where the runners stand), and the course helpers `makeCourse`,
-  `SPEED`, `CODE_POSE`, `ghostAt`, `clock`, `CLIMB` (`app/src/games/types/course.js`, `course-route.js`).
 - Scroll (Cosmic Cubo): `createScrollGame` (`app/src/games/types/scroll.js`).
 - Run (Tiny Dash): `createRunGame`, and the route helpers `makeRoute`, `M`, `speedOf`, `steerRange`, `lanesFor`, `LANE`,
-  `WAGON`, `WORLD` (`app/src/games/types/run.js`, `run-route.js`).
+  `WAGON`, `WORLD`, `RUN_JUMP` (`app/src/games/types/run.js`, `run-route.js`).
 
 ## 7. Object looks
 

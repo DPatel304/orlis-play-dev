@@ -52,18 +52,20 @@ export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!'
      winner what the game's winner() said: a seat, -1 (a tie, or nobody beats anybody), or null
      passive  a story: nothing to tally
      story  the game ends like a story (its ending() says 'story'): the big words and its own line, no stand and no number
-     lowerWins  the numbers are TIMES (a Course game, 0103): the lowest wins; the stands show each time and their height is the inverse of it (the fastest is tallest)
-     format   how the numbers are written: 'time' (1:12.4); anything else is a whole number (only a lowerWins plan carries it)
+     format   how the numbers are written: 'time' (1:12.4); anything else is a whole number
    Returns null when there is no stage to show (a story, or nobody played): the plain card stays for those. Otherwise
      { kind: 'players' | 'team' | 'solo', entries, winners: [index into entries], words, total, numbers: whether numbers count } */
-export function planFrom({ kids = [], total = 0, team = false, story = false, winner = null, passive = false, lowerWins = false, format = null } = {}){
+export function planFrom({ format = null, ...round } = {}){
+  const plan = planOf(round);
+  return plan && format ? { ...plan, format } : plan;
+}
+function planOf({ kids = [], total = 0, team = false, story = false, winner = null, passive = false }){
   if (passive || !kids.length) return null;
   /* a story ending (Pip's Way Home, Snowman Rescue, Lost Alien Ship): everyone together, the big words and the game's own line, no stand and no number */
   if (story){
     const entries = kids.map(k => ({ seat: k.seat, name: k.name, look: k.look, color: k.color, value: null }));
     return { kind: 'team', entries, winners: [], words: Number(total) > 0 ? (entries.length === 1 ? WORDS.solo : WORDS.team) : WORDS.tried, total: 0, numbers: false, empty: true, story: true };
   }
-  if (lowerWins) return planLower({ kids, total, winner, format });
   const entries = kids.map(k => ({ seat: k.seat, name: k.name, look: k.look, color: k.color, value: k.value == null ? null : Math.max(0, Number(k.value) || 0) }));
   const counted = entries.every(e => e.value != null);
   const tot = Math.max(0, Number(total) || 0);
@@ -89,22 +91,6 @@ export function planFrom({ kids = [], total = 0, team = false, story = false, wi
     if (i >= 0) winners = [i];                              /* the game's own winner() (Rocket Race decides by exact miles) */
   } else if (winner === -1 && top.length < 2) return teamEnding();      /* "no contest" with nobody level at the top: a team game */
   return { kind: 'players', entries, winners, words: winners.length > 1 ? WORDS.tie : WORDS.winner, total: 0, numbers: true };
-}
-
-/* The plan for a game whose numbers are times, the lowest winning (Course games, 0103): one child alone gets "Great job!" and their own time; two or more get a winner
-   (the fastest; "It's a tie!" when two are level) with the stands' heights the inverse of the times. A child with no time (value null) makes it a team ending. */
-function planLower({ kids, total, winner, format }){
-  const entries = kids.map(k => ({ seat: k.seat, name: k.name, look: k.look, color: k.color, value: k.value == null ? null : Math.max(0, Number(k.value) || 0) }));
-  const counted = entries.every(e => e.value != null && e.value > 0), tag = { lower: true, format: format || 'time' };
-  if (entries.length === 1){
-    const e = entries[0], v = counted ? e.value : Math.max(0, Number(total) || 0);
-    return { kind: 'solo', entries, winners: [], words: WORDS.solo, total: v, numbers: v > 0, ...tag };
-  }
-  if (!counted) return { kind: 'team', entries, winners: [], words: WORDS.team, total: 0, numbers: false, ...tag };
-  const min = Math.min(...entries.map(e => e.value));
-  let winners = entries.map((e, i) => (e.value === min ? i : -1)).filter(i => i >= 0);
-  if (Number.isInteger(winner) && winner >= 0){ const i = entries.findIndex(e => e.seat === winner); if (i >= 0) winners = [i]; }
-  return { kind: 'players', entries, winners, words: winners.length > 1 ? WORDS.tie : WORDS.winner, total: 0, numbers: true, ...tag };
 }
 
 /* a time as it is written on a stand: 72.4 seconds is 1:12.4, 8.04 is 0:08.0 */
@@ -133,7 +119,7 @@ export function countState(plan, c){
     const end = T.countSingle;
     return { vals: [plan.total * easeCount(c / end)], ends: [end], since: [c - end], climbing: [c < end], targets: [plan.total], tense: false };
   }
-  const targets = plan.entries.map(e => e.value), ends = endsFor(plan.lower ? targets.map(v => -v) : targets);      /* (times: the slowest stops first, the fastest, the leader, last) */
+  const targets = plan.entries.map(e => e.value), ends = endsFor(targets);
   const vals = targets.map((v, i) => v * easeCount(c / ends[i]));
   const climbing = ends.map(e => c < e);
   const n = climbing.filter(Boolean).length, N = plan.entries.length;
@@ -362,12 +348,9 @@ export function draw(c, W, H, stage, env = {}){
 
   const reveal = t - tm.reveal, rv = reveal >= 0, winners = plan.winners;
   const maxV = team || solo ? Math.max(1, plan.total) : Math.max(1, ...plan.entries.map(e => e.value));
-  /* (times, lowerWins: a stand is as tall as the fastest time is to its own, the inverse of the time, growing with the count) */
-  const fastest = plan.lower && !team && !solo ? Math.min(...plan.entries.map(e => e.value)) : 0;
   const heightOf = (i, v) => {
     const settle = cs.since[team || solo ? 0 : i], bounce = counting && settle > 0 ? 1 + 0.04 * Math.exp(-6 * settle) * Math.cos(2 * Math.PI * 3.2 * settle) : 1;
-    const share = fastest ? (fastest / Math.max(1e-6, cs.targets[i])) * Math.min(1, v / Math.max(1e-6, cs.targets[i])) : Math.min(1, v / maxV);
-    return (SIZE.standMin + SIZE.standGrow * share) * bounce;
+    return (SIZE.standMin + SIZE.standGrow * Math.min(1, v / maxV)) * bounce;
   };
 
   const pos = [];       /* where each avatar stands, for the crown and the spotlight */

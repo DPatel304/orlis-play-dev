@@ -60,3 +60,5 @@ export { hedgehog, paws as hedgehogPaws, dizzyStars, burrow, dugEarth, garden as
 export { popBear, bearCrown, goldGlow, BEAR_TALL, FACE_AT } from '../ui/pop-bear.js';
 /* ---------- 12. The rainbow crystal cube, a treasure from Cubo's homeland (Cubo's Board Game's prize, 2026-12-26; any game; 3D twin in kit3d) ---------- */
 export { crystalCube } from '../ui/crystal.js';
+/* ---------- 13. The hearts a child has left, in a row at their feet (Cosmic Cubo, Ninja Course) ---------- */
+export { hearts } from '../ui/lives.js';
