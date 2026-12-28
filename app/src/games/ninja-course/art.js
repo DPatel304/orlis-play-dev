@@ -9,26 +9,6 @@ const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 export const lg = (c, x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); for (const [t, col] of stops) g.addColorStop(t, col); return g; };
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-/* ---------- the sky, the sun and the light ---------- */
-export function sky(c, W, y1){
-  c.fillStyle = lg(c, 0, 0, 0, y1, [[0, color('sky.high')], [0.5, color('sky.low')], [0.82, color('sky.horizon')], [1, color('earth.peach', 'light')]]);
-  c.fillRect(0, 0, W, y1);
-}
-export function cloud(c, x, y, s){
-  c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = alpha('earth.snow', 0.92);
-  c.beginPath(); c.roundRect(-1, -0.18, 2, 0.36, 0.18); c.fill();
-  for (const [cx, cy, r] of [[-0.45, -0.2, 0.3], [0.05, -0.34, 0.4], [0.55, -0.16, 0.28]]){ c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); }
-  c.restore();
-}
-export function sun(c, x, y, r){
-  c.save();
-  const g = c.createRadialGradient(x, y, r * 0.5, x, y, r * 7); g.addColorStop(0, alpha('sky.sunGlow', 0.8)); g.addColorStop(0.35, alpha('sky.sunGlow', 0.28)); g.addColorStop(1, alpha('sky.sunGlow', 0));
-  c.fillStyle = g; c.fillRect(x - r * 7, y - r * 7, r * 14, r * 14);
-  c.fillStyle = alpha('sky.sunGlow', 0.85); c.beginPath(); c.arc(x, y, r * 1.4, 0, TAU); c.fill();
-  c.fillStyle = color('sky.sun'); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-  c.restore();
-}
 /* the warm late-afternoon light: soft beams going down and right from the sun, and a faint warm wash over everything behind the players */
 export function warmLight(c, W, H, sx, sy){
   c.save();
@@ -82,28 +62,47 @@ export function speedLines(c, x, y, len, n = 3, gap = 16, a = 0.7){
    slides and leaf piles. The owl watches (a character: the thin ink edge).
    ===================================================================================================================================================== */
 
-/* a band of soft treetops: round crowns along the top edge (y0), filled solid below to y1. `seed` places the crowns; `name` the palette colour */
-export function canopy(c, w, y0, y1, r, name, seed = 3, sun, amt = 0){
-  /* (the crowns wrap round: the band is a tile that is copied side by side with no seam) */
-  const R = rng(seed), crowns = [];
-  for (let x = 0; x < w - r * 0.6; x += r * (0.9 + R() * 0.5)) crowns.push([x, y0 + R() * r * 0.5, r * (0.8 + R() * 0.45)]);
-  c.fillStyle = color(name);
-  c.fillRect(0, y0, w, y1 - y0);
-  for (const [x, y, rr0] of crowns) for (const dx of [-w, 0, w]){ c.beginPath(); c.arc(x + dx, y, rr0, 0, TAU); c.fill(); }
-  /* the sun on the crowns, fading into deep shade lower down, and a lit rim along the top left of each (the sun is upper left) */
-  if (sun){ c.globalCompositeOperation = 'source-atop'; c.fillStyle = lg(c, 0, y0 - r, 0, y0 + r * 3.2, [[0, alpha(sun, amt + 0.3)], [0.5, alpha(sun, amt)], [1, alpha('meadow.shade', 0.3)]]); c.fillRect(0, y0 - r * 1.3, w, y1 - y0 + r * 1.3); c.globalCompositeOperation = 'source-over'; }
-  c.strokeStyle = sun ? color(sun) : color(name, 'light'); c.globalAlpha = 0.35; c.lineWidth = r * 0.07; c.lineCap = 'round';
-  for (const [x, y, rr0] of crowns) for (const dx of [-w, 0, w]){ c.beginPath(); c.arc(x + dx, y, rr0 * 0.94, Math.PI * 1.1, Math.PI * 1.45); c.stroke(); }
-  c.globalAlpha = 1;
+/* round, with the light on its left */
+const BARK = () => [[0, color('fur.brown')], [0.25, color('spring.rockBrown')], [0.6, color('fur.brown')], [1, color('fur.brown', 'shade')]];
+/* a stretch of a giant trunk, w wide and h tall, made to be stacked, with long grooves in the bark */
+export function trunk(c, w, h){
+  c.fillStyle = lg(c, 0, 0, w, 0, BARK()); c.fillRect(0, 0, w, h);
+  const R = rng(5); c.lineCap = 'round'; c.strokeStyle = alpha('shade.shadow', 0.16);
+  for (let q = 0; q < 15; q++){
+    const x = w * (0.05 + 0.9 * R()), y = h * R(), l = h * (0.2 + 0.4 * R()), d = w * 0.02 * (R() - 0.5); c.lineWidth = w * (0.008 + 0.014 * R());
+    for (const up of [0, -h]){ c.beginPath(); c.moveTo(x, y + up); c.quadraticCurveTo(x + d * 3, y + up + l / 2, x + d, y + up + l); c.stroke(); }
+  }
 }
-/* a big trunk from yTop to yBot, w wide, with two branch stubs; lit on the left */
-export function trunk(c, x, yTop, yBot, w){
-  c.fillStyle = color('earth.bark'); c.fillRect(x - w / 2, yTop, w, yBot - yTop);
-  c.fillStyle = color('earth.bark', 'shade'); c.globalAlpha = 0.8; c.fillRect(x + w * 0.12, yTop, w * 0.38, yBot - yTop); c.globalAlpha = 1;
-  c.fillStyle = color('earth.bark', 'light'); c.globalAlpha = 0.35; c.fillRect(x - w * 0.42, yTop, w * 0.12, yBot - yTop); c.globalAlpha = 1;
-  c.fillStyle = color('earth.bark', 'shade'); c.globalAlpha = 0.5;
-  for (const [dy, l] of [[0.22, 0.32], [0.5, 0.2], [0.78, 0.28]]){ rr(c, x - w * 0.2, yTop + (yBot - yTop) * dy, w * 0.08, (yBot - yTop) * l * 0.25, w * 0.04); c.fill(); }
-  c.globalAlpha = 1;
+/* its foot: roots spreading over the grass at (x, gy) */
+export function roots(c, x, gy, w){
+  const h = w * 0.75;
+  c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(x + w * 0.1, gy, w * 0.95, w * 0.07, 0, 0, TAU); c.fill();
+  c.fillStyle = lg(c, x - w / 2, 0, x + w / 2, 0, BARK());
+  c.beginPath(); c.moveTo(x - w / 2, gy - h); c.quadraticCurveTo(x - w * 0.5, gy - h * 0.2, x - w * 0.86, gy); c.quadraticCurveTo(x - w * 0.5, gy - h * 0.1, x - w * 0.3, gy + 4);
+  c.quadraticCurveTo(x, gy - h * 0.14, x + w * 0.3, gy + 4); c.quadraticCurveTo(x + w * 0.5, gy - h * 0.1, x + w * 0.86, gy); c.quadraticCurveTo(x + w * 0.5, gy - h * 0.2, x + w / 2, gy - h); c.closePath(); c.fill();
+}
+/* the cube planet's own ground: a stack of n smooth green cubes down from (0, 0), w wide, a sand path round each, as on the planet itself */
+export function blocks(c, w, n){
+  const h = w * 0.96, d = w * 0.24, gap = w * 0.03;
+  for (let q = 0; q < n; q++) for (const [dx, wide, t] of [[0, w - d, 'base'], [w - d, d, 'shade']]){
+    const x = dx - w / 2, y = q * (h + gap);
+    c.fillStyle = lg(c, 0, y, 0, y + h, [[0, color('spring.lawn', t)], [1, color('meadow.deep', t)]]); rr(c, x, y, wide, h, [dx ? 0 : w * 0.05, dx ? w * 0.05 : 0, dx ? w * 0.05 : 0, dx ? 0 : w * 0.05]); c.fill();
+    c.fillStyle = color('earth.path', t); c.fillRect(x, y + h * 0.42, wide, h * 0.16);
+  }
+}
+/* a pond in the grass from x0 to x1, its water just under the line gy; `front`: the see-through water over the legs of whoever wades */
+export function pond(c, x0, x1, gy, k, front){
+  const basin = (d, dip) => { c.beginPath(); c.moveTo(x0 - d, gy + dip); c.bezierCurveTo(x0 + 60 * k, gy + 130 * k + d, x1 - 60 * k, gy + 130 * k + d, x1 + d, gy + dip); c.closePath(); c.fill(); };
+  if (front){ c.fillStyle = alpha('sea.sunlit', 0.6); return basin(-6 * k, 14 * k); }
+  c.fillStyle = color('earth.sand'); basin(22 * k, 0); c.fillStyle = color('sea.sunlit'); basin(-6 * k, 14 * k);
+  c.fillStyle = alpha('earth.snow', 0.7); for (const [u, w] of [[0.2, 90], [0.52, 130], [0.75, 70]]){ rr(c, x0 + (x1 - x0) * u, gy + 22 * k, w * k, 7 * k, 4 * k); c.fill(); }
+}
+/* a rope to swing on, from (ax, ay) to the hands at (hx, hy), with a knot at its end */
+export function rope(c, ax, ay, hx, hy, k){
+  c.save(); c.lineCap = 'round';
+  for (const [name, t, w] of [['autumn.hay', 'shade', 18], ['autumn.hay', 'base', 11]]){ c.strokeStyle = color(name, t); c.lineWidth = w * k; c.beginPath(); c.moveTo(ax, ay); c.lineTo(hx, hy + 34 * k); c.stroke(); }
+  c.fillStyle = color('autumn.hay', 'shade'); c.beginPath(); c.ellipse(hx, hy + 40 * k, 20 * k, 16 * k, 0, 0, TAU); c.fill();
+  c.restore();
 }
 /* a treehouse deck: planks from x0 to x1 on the ground line gy, d deep (drawn below gy), with a low rail behind */
 export function deck(c, x0, x1, gy, d, k){

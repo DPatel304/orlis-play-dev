@@ -1,8 +1,8 @@
 /* Ninja Course (0265): the endless trail, the three moves and their timing, flags, and the end of a run. Played from its own folder (0140) without a body. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game, { TIMING, windowAt } from '../src/games/ninja-course/game.js';
-import { Track, SLIDE, gapAt, speedAt, placeAt } from '../src/games/ninja-course/track.js';
+import game, { lateAt, windowAt } from '../src/games/ninja-course/game.js';
+import { Track, COURSE, SLIDE, gapAt, speedAt, placeAt } from '../src/games/ninja-course/track.js';
 
 const seeded = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
 const make = (n, auto, seed = 7) => { const g = game.create(n, { rng: seeded(seed) }); g.auto = auto; return g; };
@@ -23,7 +23,7 @@ test('the trail has no end: it only gets faster and fuller, and everything on it
       assert.ok(tr.segs.every(s => s.x1 > s.x0) && tr.segs.slice(1).every((s, k) => Math.abs(s.x0 - tr.segs[k].x1) < 1e-9), 'the ground has no holes');
       assert.ok(tr.obstacles.length < 80 && tr.segs.length < 60, 'what is behind is forgotten');
     }
-    assert.ok(moves.startsWith('jdrjdr') && !/rr|jjj|ddd/.test(moves) && moves.length > 300, moves.slice(0, 40));
+    assert.ok(moves.startsWith('rrrrjdrjdr') && !/rr|jjj|ddd/.test(moves.slice(4)) && moves.length > 240, `${moves.length} ${moves}`);
     assert.ok(moves.includes('www') && !/(^|[^w])w{1,2}([^w]|$)/.test(moves), 'two walls are always three jumps');
   }
 });
@@ -33,7 +33,7 @@ test('a perfect run goes on and on; doing nothing is over in seconds, with a tim
   assert.equal(best.over, false); assert.ok(best.mile.every(m => m.ok)); assert.ok(best.R.every(r => !r.out));
   for (const n of [1, 4]){
     const g = play(make(n, 'idle'));
-    assert.ok(g.over && g.t < 25, `over at ${g.t}`); assert.equal(g.tally().length, n);
+    assert.ok(g.over && g.t < 30, `over at ${g.t}`); assert.equal(g.tally().length, n);
     assert.ok(g.tally().every(r => r.value > 0)); assert.ok(g.mile.filter(m => m.i === 0).length === 1 && g.mile.every(m => !m.ok));
   }
 });
@@ -44,20 +44,20 @@ test('hopping, crouching or holding both arms up all the time gets nobody throug
 
 test('a move a moment late still counts; later is a fall into the hole, and alone that is the end of the run', () => {
   const lateBy = (s) => manual(make(1), (g, c, q) => { if (c.move === 'jump') q.jump = c.dtA <= -s; else right(c, q); }, g => g.mile.length);
-  assert.equal(lateBy(TIMING.late - 0.08).mile[0].ok, true);
-  const g = lateBy(TIMING.late + 0.1); assert.equal(g.mile[0].ok, false); assert.ok(g.R[0].out && g.endT != null);
+  assert.equal(lateBy(lateAt(18) - 0.08).mile[0].ok, true);
+  const g = lateBy(lateAt(18) + 0.1); assert.equal(g.mile[0].ok, false); assert.ok(g.R[0].out && g.endT != null);
   play(g); assert.ok(g.over && g.look(0).dip > 0.5, 'down in the net');
 });
 
 test('too early is a miss as well, and the window gets smaller as the run goes on', () => {
   const early = (s) => manual(make(1), (g, c, q) => { if (c.move === 'jump') q.jump = c.dtA < s && c.dtA > s - 0.1; else right(c, q); }, g => g.mile.length).mile[0].ok;
-  assert.equal(early(windowAt(3, 'jump') - 0.08), true); assert.equal(early(windowAt(3, 'jump') + 0.08), false);
+  assert.equal(early(windowAt(18, 'jump') - 0.08), true); assert.equal(early(windowAt(18, 'jump') + 0.08), false);
   for (const m of ['jump', 'duck', 'reach']) assert.ok(windowAt(60, m) < windowAt(0, m) && windowAt(600, m) > 0.4);
 });
 
 test('the ninja throws a star back for each duck: it meets the runners one after the other, the front one at its place', () => {
   const g = make(4, true), met = [];
-  manual(g, (g2, c, q) => right(c, q), g2 => { const o = g2.track.obstacles.find(q => q.k === 'star'); g2.R.forEach((r, i) => { if (met[i] == null && g2._starX(o) <= r.at) met[i] = g2.t; }); return met.filter(Boolean).length === 4; });
+  manual(g, (g2, c, q) => right(c, q), g2 => { const o = g2.track.obstacles.find(q => q.k === 'star'); if (!o) return false; g2.R.forEach((r, i) => { if (met[i] == null && g2._starX(o) <= r.at) met[i] = g2.t; }); return met.filter(Boolean).length === 4; });
   assert.ok(met.every((t, i) => !i || t > met[i - 1]) && g.R.every(r => !r.out));
   const o = g.track.obstacles.find(q => q.k === 'star'), t = make(1, true); while (t.x < o.x - 2) t.step(1 / 30);
   assert.ok(t.star(o).held && t.ninja().dir === -1); while (t.x < o.x) t.step(1 / 30); assert.ok(Math.abs(t.star(o).x - o.x) < 0.3);
@@ -65,18 +65,33 @@ test('the ninja throws a star back for each duck: it meets the runners one after
 
 test('the trail is the same one every time, whatever the steps, and the furthest place is kept for as many players as ran', () => {
   const kept = {}; globalThis.localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
-  const course = (dt) => { const tr = new Track(), all = new Set(); for (let t = 0; t < 90; t += dt){ tr.extend(placeAt(t)); tr.obstacles.forEach(o => all.add(o.k + o.x)); } return [...all].join(' '); };
+  const course = (dt) => { const tr = new Track(), all = new Set(); for (let t = 0; t < 90 + dt; t += dt){ tr.extend(placeAt(Math.min(t, 90))); tr.obstacles.forEach(o => all.add(o.k + o.x)); } return [...all].join(' '); };
   assert.equal(course(1 / 30), course(0.7));
   const run = (n, until) => { const g = game.create(n); g._perfect = () => {}; g._read = () => { for (const i of g.seats){ const q = g.inp[i], c = g.cueFor(i)[0]; Object.assign(q, { present: true, jump: false, duck: false, up: false }); if (c && g.t < until) right(c, q); } }; return play(g, 60); };
-  const a = run(1, 5), b = run(1, 12), c = run(1, 5); delete globalThis.localStorage;
+  const a = run(1, 20), b = run(1, 27), c = run(1, 20); delete globalThis.localStorage;
   assert.ok(a.over && !a.far && !a.beaten && !a.headline()); assert.ok(b.far > 0 && b.beaten && b.headline()); assert.ok(c.far > a.x - 1 && c.far > b.far && !c.beaten);
-  assert.deepEqual(Object.keys(kept), ['orlis_best_ninja-course-1_1p']);
+  assert.deepEqual(Object.keys(kept), [`orlis_best_ninja-course-${COURSE}_1p`]);
 });
 
 test('a slide after each flag: about four seconds with nothing to do, and downhill all the way', () => {
   const g = make(1, true); let secs = 0;
-  while (g.t < 40){ g.step(1 / 30); const s = g.track.segAt(g.x); if (s.kind === 'slide'){ secs += 1 / 30; assert.ok(s.l1 < s.l0 && !g.track.obstacles.some(o => o.x > s.x0 && o.x < s.x1)); assert.equal(g.look(0).pose, 'slide'); } }
+  while (g.t < 56){ g.step(1 / 30); const s = g.track.segAt(g.x); if (s.kind === 'slide'){ secs += 1 / 30; assert.ok(s.l1 < s.l0 && !g.track.obstacles.some(o => o.x > s.x0 && o.x < s.x1)); assert.equal(g.look(0).pose, 'slide'); } }
   assert.ok(Math.abs(secs - SLIDE.secs) < 0.5, `${secs}`);
+});
+
+test('it starts on the grass with ponds to practise on: a miss there is only a splash, then it climbs, slowly, for as long as anybody lasts', () => {
+  const tr = new Track(), ponds = tr.obstacles.filter(o => o.k === 'pond'); assert.ok(ponds.length > 2 && ponds.every(o => o.move === 'reach' && tr.levelAt(o.x) === 0));
+  const g = make(2, 'idle'); while (g.x < ponds.at(-1).x1 + 0.8){ g.step(1 / 30); const s = g.track.segAt(g.x); if (s.kind === 'pond' && g.x > s.x0 + 0.4) assert.ok(g.look(0).dip > 0 && g.look(0).pose === 'run'); }
+  assert.ok(g.R.every(r => !r.out) && !g.mile.length);
+  const high = (t) => { tr.extend(placeAt(t)); return tr.levelAt(placeAt(t)); }; let low = 9; for (let t = 20; t < 240; t += 0.5) low = Math.min(low, high(t)); assert.ok(low > 0.5 && high(240) > 15, `${low} ${high(240)}`);
+});
+
+test('the worlds after the ponds get longer and longer, half a minute to five, each beginning at a flag; the last has no end', () => {
+  const tr = new Track(), flags = new Set(), secs = []; let n = 0;
+  for (let t = 0; t < 1100; t++){ const x = placeAt(t); tr.extend(x); tr.flags.forEach(f => flags.add(f.x)); if (tr.worldAt(x) > n){ n = tr.worldAt(x); secs.push(t); } }
+  const last = secs.slice(1).map((t, k) => t - secs[k]); assert.equal(n, 6); assert.ok(secs[0] < 22 && last.every((d, k) => d >= [29, 59, 119, 209, 299][k] && (!k || d > last[k - 1])), `${secs}`);
+  assert.ok(tr.worlds.slice(1).every(x => flags.has(x)));
+  assert.ok(speedAt(900) < 3.2 && gapAt(900) > 0.55, 'the last world can still be run');
 });
 
 test('the ninja makes every move first, and the copy he leaves lights up only while the move would count', () => {
