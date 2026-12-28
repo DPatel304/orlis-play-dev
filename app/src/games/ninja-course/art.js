@@ -1,4 +1,4 @@
-/* Ninja Course's things, as flat 2D drawers: the treetop trail's decks, bridges, logs, bars, vines, flags and owl.
+/* Ninja Course's things, as flat 2D drawers: the treetop trail's decks, bridges, holes, ninja star, vines, flags and owl.
    House style (0038, 0041, 0069, 0074): palette by name only; one base colour per object, shade and light by rule (color(name, 'shade' | 'light')); a thin ink edge on characters only, never on
    scenery or obstacles; sun upper left. Obstacles use the object colours (0078) and wood, so none can be taken for a player. Every drawer paints one thing at (x, gy): x the middle, gy the ground. */
 import { color, alpha } from '../../../kit/index.js';
@@ -40,18 +40,15 @@ export function warmLight(c, W, H, sx, sy){
   c.restore();
 }
 
-/* the swinging bar: a fat pool noodle hung from the line on two cords, `off` px to one side of straight down (it swings) */
-export function noodleBar(c, x, lineY, drop, len = 250, off = 0, name = 'thing.teal'){
-  const th = 30, y = lineY + drop, bx = x + off;
-  c.save(); c.strokeStyle = color('shade.mid'); c.lineWidth = 4; c.lineCap = 'round';
-  for (const d of [-1, 1]){ c.beginPath(); c.moveTo(x + d * len * 0.34, lineY); c.lineTo(bx + d * len * 0.34, y); c.stroke(); }
-  c.fillStyle = color('earth.snow'); for (const d of [-1, 1]){ c.beginPath(); c.arc(x + d * len * 0.34, lineY, 7, 0, TAU); c.fill(); }
-  c.fillStyle = color(name); rr(c, bx - len / 2, y - th / 2, len, th, th / 2); c.fill();
-  c.save(); rr(c, bx - len / 2, y - th / 2, len, th, th / 2); c.clip();
-  c.fillStyle = color(name, 'shade'); c.fillRect(bx - len / 2, y + th * 0.1, len, th); c.fillStyle = color(name, 'light'); c.globalAlpha = 0.55; c.fillRect(bx - len / 2, y - th / 2, len, th * 0.28); c.globalAlpha = 1;
-  c.fillStyle = color('earth.snow'); c.globalAlpha = 0.9; for (const d of [-0.5, 0.5]) c.fillRect(bx + d * len * 0.6 - 6, y - th / 2, 12, th); c.globalAlpha = 1;  /* two pale bands */
-  c.restore();
-  c.fillStyle = color(name, 'shade'); c.beginPath(); c.ellipse(bx - len / 2 + 3, y, 6, th / 2 - 2, 0, 0, TAU); c.fill();
+/* a ninja star, r from its middle to a tip, turned by `a`: four round-tipped blades, each half lit and half in shade; `fly`: flying to the left, with streaks behind it */
+export function ninjaStar(c, x, y, r, a, fly){
+  c.save(); c.translate(x, y); c.lineJoin = c.lineCap = 'round';
+  if (fly) for (const d of [-0.55, 0, 0.55]){ c.strokeStyle = alpha('earth.snow', 0.8); c.lineWidth = r * 0.12; c.beginPath(); c.moveTo(r * 1.15, d * r); c.lineTo(r * (2.3 - Math.abs(d)), d * r); c.stroke(); }
+  c.rotate(a);
+  const blades = (paint) => { for (let q = 0; q < 4; q++){ paint(); c.rotate(TAU / 4); } }, half = (d) => { c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -r); c.lineTo(d * r * 0.3, -r * 0.3); c.closePath(); };
+  for (const [name, w] of [['earth.snow', 0.36], ['night.hills', 0.2]]){ c.strokeStyle = color(name); c.lineWidth = r * w; blades(() => { for (const d of [-1, 1]){ half(d); c.stroke(); } }); }
+  blades(() => { for (const [d, tone] of [[-1, 'light'], [1, 'base']]){ half(d); c.fillStyle = color('thing.orange', tone); c.fill(); } });
+  c.fillStyle = color('night.hills'); c.beginPath(); c.arc(0, 0, r * 0.15, 0, TAU); c.fill();
   c.restore();
 }
 
@@ -81,8 +78,8 @@ export function speedLines(c, x, y, len, n = 3, gap = 16, a = 0.7){
 
 /* =====================================================================================================================================================
    THE TREETOP TRAIL (owner, 2026-12-08: option C of docs/ninja-course/looks/): the course runs along treehouse platforms round big trunks, joined by rope
-   bridges with a net under each (nobody can fall). Logs to jump, a rope with leafy garlands and swinging padded bars to duck, the water spouts, a climbing
-   net up to the treehouse, the slide, and the jump into a big leaf pile. The owl watches (a character: the thin ink edge).
+   bridges with a net under each (nobody can fall). Holes to leap over, ninja stars to duck, vines, walls,
+   slides and leaf piles. The owl watches (a character: the thin ink edge).
    ===================================================================================================================================================== */
 
 /* a band of soft treetops: round crowns along the top edge (y0), filled solid below to y1. `seed` places the crowns; `name` the palette colour */
@@ -132,16 +129,6 @@ export function ropeBridge(c, x0, x1, gy, k){
   c.lineWidth = Math.max(3, 7 * k); c.beginPath(); for (let q = 0; q <= 24; q++){ const u = q / 24; c.lineTo(x0 + L * u, yAt(u) - 78 * k + Math.sin(Math.PI * u) * 10 * k); } c.stroke();
   c.lineWidth = Math.max(2, 4 * k); for (let q = 1; q < 8; q++){ const u = q / 8; c.beginPath(); c.moveTo(x0 + L * u, yAt(u) - 78 * k + Math.sin(Math.PI * u) * 10 * k); c.lineTo(x0 + L * u, yAt(u)); c.stroke(); }
   c.restore();
-}
-/* a garland of leaves hanging from the rope (in place of the sheets): x its left end, y the rope, w wide, h how far it hangs */
-export function leafGarland(c, x, y, w, h, flap = 0, tone = 'meadow.fresh'){
-  const n = Math.max(4, Math.round(w / 22));
-  for (let q = 0; q < n; q++){
-    const u = q / (n - 1), lx = x + w * u, d = h * (0.55 + 0.45 * Math.sin(Math.PI * u)) * (1 - flap * 0.5), a = Math.sin(q * 1.7) * 0.3 - flap * 0.8;
-    c.fillStyle = color(q % 3 === 1 ? 'meadow.leaf' : tone);
-    c.save(); c.translate(lx, y + d); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 12, 22, 0, 0, TAU); c.fill(); c.restore();
-    c.fillStyle = color('meadow.deep'); c.fillRect(lx - 1, y, 2, d - 18);
-  }
 }
 /* the owl (a character: the thin ink edge), sitting at (x, gy), s its height; `blink` 0..1 closes the eyes, `wings` 0..1 lifts them (stretching, cheering) */
 export function owl(c, x, gy, s, blink = 0, wings = 0){
