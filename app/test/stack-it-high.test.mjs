@@ -23,6 +23,8 @@ const away = (i) => hands(i, 0.1, 0.97, A - 0.1, 0.97);
 const run = (g, secs) => { for (let t = 0; t < secs; t += DT) g.step(DT, W, H); };
 /* a quiet game on empty grass: nothing falls from the sky unless a test asks */
 function start(n = 1){ players(n); const g = stackItHigh.create(n); g.spawnT = 1e9; g.blocks.length = 0; run(g, 0.2); return g; }
+/* dice of its own, the same every run */
+function seeded(seed, fn){ const dice = Math.random; Math.random = CubeKid.seededRandom(seed * 7919); try { fn(); } finally { Math.random = dice; } }
 /* a block already standing where it would come to rest at X */
 function stand(g, kind, X){
   const b = g.yard.add(kind, X, 0), l = g.yard.land(b, X);
@@ -243,19 +245,15 @@ test('the round starts with three blocks on the grass, each free to lift, and no
 
 /* (dice of its own, the same every run: how many blocks find room on the grass is luck, four to seven, and about one run in thirty stopped at four) */
 test('no block ever disappears, however long the round and however many there are', () => {
-  const dice = Math.random;
-  try {
-    for (const seed of [1, 2, 3]){
-      Math.random = CubeKid.seededRandom(seed * 7919);
-      const g = start(4), ever = new Set();
-      g.spawnT = 0;
-      for (let t = 0; t < 240; t += DT){
-        g.step(DT, W, H);
-        for (const b of g.blocks){ b.used = true; ever.add(b); }      /* (somebody is playing with them, so more keep coming) */
-      }
-      assert.ok(ever.size >= 5, `blocks came: ${ever.size}`); assert.equal(g.blocks.length, ever.size, 'and all of them are still there');
+  for (const seed of [1, 2, 3]) seeded(seed, () => {
+    const g = start(4), ever = new Set();
+    g.spawnT = 0;
+    for (let t = 0; t < 240; t += DT){
+      g.step(DT, W, H);
+      for (const b of g.blocks){ b.used = true; ever.add(b); }      /* (somebody is playing with them, so more keep coming) */
     }
-  } finally { Math.random = dice; }
+    assert.ok(ever.size >= 5, `blocks came: ${ever.size}`); assert.equal(g.blocks.length, ever.size, 'and all of them are still there');
+  });
 });
 
 test('new blocks come down slowly from the top, one at a time, never too many, and low enough for a child to reach', () => {
@@ -403,7 +401,8 @@ test('a block let go over a tall building stands on it, and the view climbs to k
   }
 });
 
-test('no path leaves a block standing above the ceiling: drops over buildings that reach it, including against the sides of the picture', () => {
+/* (dice of its own too: about once in a few hundred runs a shaky tower toppled and stood up again just as the 20 s were over, before the view had climbed after it) */
+test('no path leaves a block standing above the ceiling: drops over buildings that reach it, including against the sides of the picture', () => seeded(1, () => {
   const plank = Array(14).fill('plank'), cubes = Array(6).fill('cube');
   for (const [X0, kinds] of [[A - 0.17, cubes], [0.17, cubes], [A - 0.3, plank], [0.45, ['pillar', 'pillar', 'pillar', 'pillar']]]){
     for (const drop of SHAPE_NAMES){
@@ -416,7 +415,7 @@ test('no path leaves a block standing above the ceiling: drops over buildings th
       }
     }
   }
-});
+}));
 
 test('a block put down by a player who has since left is not credited to their empty place; one put down by a player still here is', () => {
   const g = start(2);
