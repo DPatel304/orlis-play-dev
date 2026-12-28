@@ -30,8 +30,8 @@ export const SONGS = {
      Sky High: euphoric piano house, a female lead. Moon Bounce: bouncy electro house, a male lead (docs/songs/glow-*.plan.json). They play only when picked in Glow Beats' song picker. */
   'glow-sky-high': { src: new URL('./songs/glow-sky-high.ogg', import.meta.url).href, ...SONG_DATA['glow-sky-high'] },
   'glow-moon-bounce': { src: new URL('./songs/glow-moon-bounce.ogg', import.meta.url).href, ...SONG_DATA['glow-moon-bounce'] },
-  /* Ninja Course's (a Labs course game): an upbeat action instrumental, no vocals, no sections, no beat sync (as Leaf Pile, 0084); the round ends at the finish line and the song stops with it */
-  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'] },
+  /* Ninja Course's: an intense arcade instrumental, no words, no sections, no beat sync (as Leaf Pile, 0084). The course has no end, so it loops: whole bars, cut to run on into itself */
+  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'], loop: true },
   /* The themes' own songs (below): cozy instrumentals, no lyrics, no sections, no beat sync (as Leaf Pile, 0084) */
   'theme-summer': { src: new URL('./songs/theme-summer.ogg', import.meta.url).href, ...SONG_DATA['theme-summer'] },
   'theme-winter': { src: new URL('./songs/theme-winter.ogg', import.meta.url).href, ...SONG_DATA['theme-winter'] },
