@@ -15,6 +15,7 @@
    player is nudged back into step with follow(), only when it has drifted past DRIFT, so there is no audible seeking in normal play. */
 import { SONG_DATA } from './songs/data.js';
 import { cueFor, cuesFor } from './cues.js';
+import { loopAudio } from './loop-audio.js';
 
 export const SONGS = {
   'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
@@ -30,8 +31,8 @@ export const SONGS = {
      Sky High: euphoric piano house, a female lead. Moon Bounce: bouncy electro house, a male lead (docs/songs/glow-*.plan.json). They play only when picked in Glow Beats' song picker. */
   'glow-sky-high': { src: new URL('./songs/glow-sky-high.ogg', import.meta.url).href, ...SONG_DATA['glow-sky-high'] },
   'glow-moon-bounce': { src: new URL('./songs/glow-moon-bounce.ogg', import.meta.url).href, ...SONG_DATA['glow-moon-bounce'] },
-  /* Ninja Course's: an intense arcade instrumental, no words, no sections, no beat sync (as Leaf Pile, 0084). The course has no end, so it loops: whole bars, cut to run on into itself */
-  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'], loop: true },
+  /* Ninja Course's: three minutes of ninja drums, no words, no sections, no beat sync (as Leaf Pile, 0084). The course has no end, so it loops, and `seamless` plays it with no gap (loop-audio.js) */
+  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'], loop: true, seamless: true },
   /* The themes' own songs (below): cozy instrumentals, no lyrics, no sections, no beat sync (as Leaf Pile, 0084) */
   'theme-summer': { src: new URL('./songs/theme-summer.ogg', import.meta.url).href, ...SONG_DATA['theme-summer'] },
   'theme-winter': { src: new URL('./songs/theme-winter.ogg', import.meta.url).href, ...SONG_DATA['theme-winter'] },
@@ -79,7 +80,7 @@ export const DUCK = 0.5, CUE_DRIFT = 0.2;
 /* the song picker's preview plays a little under the app's volume */
 export const PREVIEW_LEVEL = 0.8;
 
-export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen = true } = {}){
+export function createSongPlayer({ makeAudio = (src, loopSecs) => loopSecs ? loopAudio(src, loopSecs) : new Audio(src), listen = true } = {}){
   let el = null, id = null, song = null /* the song loaded */, wanted = false /* start() was asked and not stopped */, paused = false, failed = false;
   let vol = 0.7, muted = false, resyncs = 0, unlock = null, lastSeek = -Infinity;
   /* a cue (a short recorded line over the song): the elements opened ahead by id, the one playing now, and the game's time it began (so follow() can keep it in step) */
@@ -153,7 +154,7 @@ export function createSongPlayer({ makeAudio = (src) => new Audio(src), listen =
     drop(); dropCues(); failed = false; id = gameId; song = s;
     for (const cid of cuesFor(gameId)) loadCue(cid);                        /* (its cues open now too, so they play on time) */
     try {
-      el = makeAudio(s.src);
+      el = makeAudio(s.src, s.seamless && s.secs);
       el.preload = 'auto';
       el.loop = !!s.loop;                                                    /* (a theme's song goes round again) */
       /* a file that is missing or can't be played: silence, the game goes on */
