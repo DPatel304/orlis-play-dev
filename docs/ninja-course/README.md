@@ -4,7 +4,8 @@
 
 - The trail, its pace and what comes when: `app/src/games/ninja-course/track.js`. The rules and the timing of the moves: `game.js`. The pictures: `stages.js`, `art.js`, `figure-side.js`.
 - Look at any second: `app/tools/ninja-course-play.html?t=40&players=2` on the dev server.
-- How long people last: `node tools/playtest.mjs --games ninja-course` in `app/`. On 2026-12-27, 10 runs each: one grown-up 41 to 77 s (middle 62), one child 15 to 60 s (39), a family of four 58 to 70 s (64).
+- **The ninja, exact moves, hills, slides and wall jumps** (owner, 2026-12-27): decision [0266](../decisions/0266-ninja-course-chase-the-ninja.md).
+- How long people last: `node tools/playtest.mjs --games ninja-course` in `app/`. On 2026-12-28, 10 runs each: one grown-up 44 to 83 s (middle 56), one child 37 to 58 s (47), a family of four 49 to 90 s (76), four children 38 to 85 s (54).
 
 **The look (owner, 2026-12-08): the Treetop Trail** (option C of `looks/`). What follows, and `built/`, `looks/`, `side/` and the briefs, are the history of the fixed course the game was until 2026-12-27; the scripts that drew those pictures are gone.
 

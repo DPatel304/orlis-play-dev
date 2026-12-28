@@ -220,6 +220,28 @@ export function safetyNet(c, x0, x1, y0, y1, k, drop = 150){
   for (let q = 1; q < 14; q++){ const u = q / 14; c.beginPath(); c.moveTo(x0 + (x1 - x0) * u, yAt(u)); c.lineTo(x0 + (x1 - x0) * u, yAt(u) + Math.sin(Math.PI * u) * drop * k); c.stroke(); }
   c.restore();
 }
+/* a playground slide from (x0, y0) down to (x1, y1): an orange trough on wooden legs */
+export function slide(c, x0, x1, y0, y1, k){
+  const line = (dy, w, col) => { c.strokeStyle = col; c.lineWidth = w * k; c.beginPath(); c.moveTo(x0, y0 + dy * k); c.lineTo(x1, y1 + dy * k); c.stroke(); };
+  c.save(); c.lineCap = 'round';
+  for (let x = x0 + 300 * k; x < x1; x += 600 * k){ c.fillStyle = color('room.woodDark'); c.fillRect(x - 14 * k, y0 + (y1 - y0) * (x - x0) / (x1 - x0), 28 * k, 1400 * k); }
+  line(-26, 22, color('thing.orange', 'shade')); line(16, 56, color('thing.orange')); line(2, 10, color('thing.orange', 'light'));
+  c.restore();
+}
+/* two walls to bounce up between, from the edge (x0, y0) to the top (x1, y1): the far one stands under the next deck, the near one (its face at xn) hangs from a beam; a teal pad where the feet go */
+export function walls(c, x0, xn, x1, y0, y1, k){
+  const rise = y0 - y1, w = 80 * k;
+  deck(c, x0, x1 + w, y0, 62 * k, k);
+  c.strokeStyle = color('autumn.hay'); c.lineWidth = Math.max(3, 8 * k);
+  for (const x of [xn - w * 0.8, xn - w * 0.2]){ c.beginPath(); c.moveTo(x, y1 - 420 * k); c.lineTo(x, y1); c.stroke(); }
+  c.fillStyle = color('earth.bark'); rr(c, xn - w * 1.6, y1 - 440 * k, w * 2.2, 34 * k, 14 * k); c.fill();
+  for (const [x, top, bottom, pad, face] of [[x1, y1, y0, 1 / 3, 0], [xn - w, y1 - rise * 0.12, y0 - rise * 0.52, 2 / 3, 1]]){
+    c.fillStyle = color('room.wood'); rr(c, x, top, w, bottom - top, 8 * k); c.fill();
+    c.fillStyle = color('room.wood', 'shade'); c.fillRect(x + w * 0.62, top + 8 * k, w * 0.38, bottom - top - 16 * k);
+    c.fillStyle = alpha('room.woodDark', 0.5); for (let y = top + 70 * k; y < bottom - 10 * k; y += 70 * k) c.fillRect(x, y, w, 4 * k);
+    c.fillStyle = color('thing.teal'); rr(c, x + face * w - 14 * k, y0 - rise * pad - 85 * k, 28 * k, 170 * k, 14 * k); c.fill();
+  }
+}
 /* a vine hanging from (ax, ay) to (hx, hy) (where the hands hold it, or where its end hangs), leafy along its length */
 export function vine(c, ax, ay, hx, hy, k, sway = 0){
   const mx = (ax + hx) / 2 + sway * 40 * k, my = (ay + hy) / 2;

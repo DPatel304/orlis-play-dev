@@ -280,3 +280,4 @@ Date: YYYY-MM-DD
 | 0263 | Pop Party: a quick hand slices balloons in two, pops splash and shove, a swipe of three or more earns extra, and new punchier sounds (follows 0062, 0092, 0247) | Accepted |
 | 0264 | Pop Party's pop, slice, swipe and giant balloon are recorded sounds shipped with the app; the made ones stay as the fallback (follows 0263, 0092) | Accepted |
 | 0265 | Ninja Course is an endless, hard run: jump, duck and reach for the vine, three hearts each, flags bring friends back in, the longest runner wins; the Course game type goes (supersedes 0103, 0127) | Accepted |
+| 0266 | Ninja Course: chase a ninja Cubo who leaves see-through copies showing each move, a tighter window for every move, steeper hills, a slide after each flag, wall jumps (adds to 0265) | Accepted |

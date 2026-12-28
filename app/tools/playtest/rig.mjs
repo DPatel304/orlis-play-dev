@@ -1026,7 +1026,7 @@ export const BRAINS = {
       const dec = (c) => { if (!m.dec.has(c.x)) m.dec.set(c.x, { go: p.rng() < (ch ? 0.9 : 0.97), off: (p.rng() - 0.5) * (ch ? 0.3 : 0.2) }); return m.dec.get(c.x); };
       /* (seen coming, so each move is meant early enough for the body's own delay) */
       const next = (move, a) => cue.find(c => c.move === move && c.dtA < a + dec(c).off && dec(c).go);
-      const j = next('jump', p.delay + 0.5), du = next('duck', p.delay + 0.35), up = next('reach', p.delay + 0.8);
+      const j = next('jump', p.delay + 0.45), du = next('duck', p.delay + 0.6), up = next('reach', p.delay + 0.9);
       if (j && !dec(j).done){ dec(j).done = true; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
       p.cmd.hold = false;
       if (du) p.cmd.crouch = 0.9 * p.amp.squat;

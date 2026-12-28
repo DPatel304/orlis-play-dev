@@ -10,7 +10,7 @@
      sideRig(pose, p, opts)                          the pose alone: a rig of numbers (angles in degrees), for a game that wants to read joints
      POSES_SIDE, LOOPS, RUN_FRAMES                   the poses, how long each takes, and the run cycle's frame count
 
-   Poses: run, jump, duck, climb, stumble, cheer, walk, stand, balance (arms out on a beam), swing (hanging from a vine). A pose function takes a time: cycles (run, walk, climb, cheer) loop every LOOPS[pose]
+   Poses: run, jump, duck, climb, stumble, cheer, walk, stand, balance (arms out on a beam), swing (hanging from a vine), slide (sitting, arms up). A pose function takes a time: cycles (run, walk, climb, cheer) loop every LOOPS[pose]
    seconds; one-shots (jump, duck, stumble) run once over LOOPS[pose] seconds and hold their last drawing.
    opts: p (use this phase or progress, 0..1, instead of t), steps (draw in this many stills a cycle, like stop-motion: run uses RUN_FRAMES),
    ghost (the same art, 50% see-through, as ONE layer so the limbs do not show through each other), alpha, dir (-1 faces left), fx (false: no puff or stars),
@@ -32,9 +32,9 @@ const B = { headW: 0.46, headH: 0.42, headR: 0.2, torsoD: 0.37, torsoH: 0.28, to
 
 /* ---------- the poses ---------- */
 export const RUN_FRAMES = 8;
-export const POSES_SIDE = ['run', 'jump', 'duck', 'climb', 'stumble', 'cheer', 'walk', 'stand', 'balance', 'swing'];
+export const POSES_SIDE = ['run', 'jump', 'duck', 'climb', 'stumble', 'cheer', 'walk', 'stand', 'balance', 'swing', 'slide'];
 /* seconds for one cycle (run, walk, climb, cheer, stand) or one go (jump, duck, stumble) */
-export const LOOPS = { run: 0.64, walk: 1.2, climb: 1.3, cheer: 0.8, stand: 3, jump: 0.95, duck: 1.1, stumble: 1.5, balance: 1.4, swing: 1.7 };
+export const LOOPS = { run: 0.64, walk: 1.2, climb: 1.3, cheer: 0.8, stand: 3, jump: 0.95, duck: 1.1, stumble: 1.5, balance: 1.4, swing: 1.7, slide: 0.7 };
 const ONESHOT = { jump: true, duck: true, stumble: true, swing: true };
 
 /* every field of a rig; a pose names only the ones that differ.
@@ -166,6 +166,12 @@ function swingRig(p){
   ], p);
 }
 
+/* slide: sitting back with the legs out in front and both arms up */
+function slideRig(p){
+  const s = Math.sin(p * TAU);
+  return mk({ ...legs([82, 84, 6], [92, 90, 0]), ...arms([150 + 10 * s, 160 + 14 * s], [208 - 10 * s, 200 - 14 * s]), rot: -14 + 3 * s, hrot: 4, eyes: 'happy', mouth: 'open' });
+}
+
 /* the pose a name gives at time t (seconds) or phase p (0..1) */
 export function sideRig(pose, p, o = {}){
   switch (pose){
@@ -178,6 +184,7 @@ export function sideRig(pose, p, o = {}){
     case 'cheer': return cheerRig(p);
     case 'balance': return balanceRig(p);
     case 'swing': return swingRig(p);
+    case 'slide': return slideRig(p);
     default: return standRig(p);
   }
 }
@@ -186,7 +193,12 @@ export function sideRig(pose, p, o = {}){
 const rr = (g, x, y, w, h, q) => { g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, Math.min(q, w / 2, h / 2))); };
 /* mix two '#rrggbb' colours (palette values), for the far side's slightly darker limbs */
 const mix = (c1, c2, k) => { if (!/^#[0-9a-f]{6}$/i.test(c1) || !/^#[0-9a-f]{6}$/i.test(c2)) return c1; const A = parseInt(c1.slice(1), 16), Bc = parseInt(c2.slice(1), 16), ch = (sh) => Math.round(((A >> sh) & 255) * (1 - k) + ((Bc >> sh) & 255) * k); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
+/* a ninja Cubo (0266): a hood with a window for the eyes, a headband and a sash whose ends fly behind him. look: { ninja: { suit, skin, band, eyes } }, palette names */
 const colours = (look) => {
+  if (look.ninja){
+    const { suit, skin, band } = look.ninja, [s, sh] = Array.isArray(suit) ? [color(suit[0]), color(suit[1])] : [color(suit), mix(color(suit), color('shade.ink'), 0.4)];
+    return { base: s, shade: sh, light: look.ninja.hands ? color(look.ninja.hands) : mix(s, color('earth.snow'), 0.25), far: sh, farBase: sh, side: mix(s, sh, 0.55), eyes: 'look', mouth: 'smile', wear: null, ninja: { ...look.ninja, skin: color(skin), band: color(band), bandDark: mix(color(band), color('shade.ink'), 0.3) } };
+  }
   const L = normalizeLook(look), name = 'fav.' + L.colour, base = color(name), shade = color(name, 'shade');
   return { base, shade, light: color(name, 'light'), far: mix(shade, color('shade.ink'), 0.12), farBase: mix(base, color('shade.ink'), 0.12), side: mix(base, shade, 0.55), eyes: L.face.eyes, mouth: L.face.mouth, wear: wornOf(look) };
 };
@@ -221,19 +233,36 @@ function arm(g, S, sx, sy, a1, a2, fill, hand){
   limb(g, S, sx, sy, a1, a2, S * B.upper, S * B.fore, S * B.armW, fill, { col: hand, len: S * B.hand });
 }
 
+/* two cloth ends flying out behind from (x, y) */
+function tails(g, S, x, y, len, w, N, wave){
+  g.strokeStyle = INK(); g.lineWidth = S * B.line; g.lineJoin = 'round';
+  for (const [dy, l, col] of [[0.05, 0.8, N.bandDark], [-0.01, 1, N.band]]){
+    const ex = x - len * l * S, ey = y + (dy * 1.6 + wave * 0.05) * S, h = w * S;
+    g.fillStyle = col; g.beginPath(); g.moveTo(x, y - h / 2); g.quadraticCurveTo((x + ex) / 2, y - h - wave * 0.05 * S, ex, ey - h * 0.6);
+    g.lineTo(ex + h * 0.5, ey + h * 0.1); g.lineTo(ex + h * 0.1, ey + h * 0.8); g.quadraticCurveTo((x + ex) / 2, y + h * 0.7 - wave * 0.05 * S, x, y + h / 2); g.closePath(); g.fill(); g.stroke();
+  }
+}
 /* the head, turned three-quarters (about 35 degrees toward us): the front-on head's cube with its front face narrowed and shifted to the right (the way he runs),
    and a slice of his right side showing on the left, a little darker. BOTH eyes are on the front face: the near one (left) full size, the far one (right)
    a little narrower and closer to the edge; the smile sits between them, shifted right too. Origin: the middle of the head's top edge. */
 const HEAD3 = { w: 0.5, side: 0.135, eyeGap: 0.074, far: 0.72, shift: 0.016 };
 function head(g, S, C, rig, t){
   const hw = S * HEAD3.w, hh = S * B.headH, hx = -hw / 2, q = S * B.headW * B.headR, ink = INK(), sw = S * HEAD3.side, xs = hx + sw, fw = hw - sw, fcx = xs + fw / 2;
+  const N = C.ninja, by = hh * 0.2, bh = hh * 0.17;
   g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  if (N) tails(g, S, hx + S * 0.02, by + bh / 2, 0.3, 0.075, N, Math.sin(rig.na1 * DEG));
   g.fillStyle = C.base; rr(g, hx, 0, hw, hh, q); g.fill();
   g.save(); rr(g, hx, 0, hw, hh, q); g.clip();
   g.fillStyle = C.side; g.fillRect(hx, 0, sw, hh);
   g.strokeStyle = alpha('shade.ink', 0.6); g.lineWidth = S * 0.01; g.lineCap = 'butt'; g.beginPath(); g.moveTo(xs, 0); g.lineTo(xs, hh); g.stroke();
   g.restore();
   paintedLight(g, () => rr(g, hx, 0, hw, hh, q), hx, 0, hw, hh);
+  if (N){
+    g.save(); rr(g, hx, 0, hw, hh, q); g.clip();
+    g.fillStyle = N.skin; g.strokeStyle = ink; g.lineWidth = S * 0.011; rr(g, xs + fw * 0.06, hh * 0.36, fw * 0.9, hh * 0.28, hh * 0.13); g.fill(); g.stroke();
+    g.fillStyle = N.band; g.strokeStyle = ink; g.lineWidth = S * 0.011; g.beginPath(); g.rect(hx - S * 0.02, by, hw + S * 0.04, bh); g.fill(); g.stroke(); g.fillStyle = N.bandDark; g.fillRect(hx, by + S * 0.006, sw, bh - S * 0.012);
+    g.restore();
+  }
   g.strokeStyle = ink; g.lineWidth = S * B.line; rr(g, hx, 0, hw, hh, q); g.stroke();
   /* the face on the front face; the eyes at the middle of the head's height and the mouth a fifth below, as on the front-on face */
   const ey = hh * 0.5 + rig.gy * S * 0.02, er = S * 0.05, rx = er * 0.64, ry = er * 0.98, gx = rig.gx * S * 0.012;
@@ -258,6 +287,10 @@ function head(g, S, C, rig, t){
   else if (eyes === 'wink'){ oval(nx, 1, 1); arc(fx, FS); }
   else if (eyes === 'shut'){ shut(nx, 1); shut(fx, FS); }
   else if (eyes === 'swirl'){ swirl(nx, 1); swirl(fx, FS); }
+  if (N){          /* (keen brows, and the mouth is behind the mask) */
+    if (rig.eyes !== 'happy' && rig.eyes !== 'swirl'){ g.lineWidth = S * 0.018; g.beginPath(); g.moveTo(nx - rx * 1.5, ey - ry * 1.55); g.lineTo(nx + rx * 1.1, ey - ry * 1.0); g.moveTo(fx + rx * 1.2, ey - ry * 1.5); g.lineTo(fx - rx * 0.8, ey - ry * 1.0); g.stroke(); }
+    g.restore(); return;
+  }
   /* the mouth: the front-on mouths a little narrower, between and a touch right of the eyes */
   const mx = (nx + fx) / 2 + S * 0.01, my = hh * 0.5 + hh * 0.22, m = rig.mouth === 'look' ? 'smile' : rig.mouth;
   g.save(); g.translate(mx, 0); g.scale(0.9, 1); g.translate(-mx, 0); g.lineWidth = S * 0.014;
@@ -295,6 +328,7 @@ function figure(g, S, C, rig, t){
   const shy = torsoTop + S * 0.07, fsx = S * B.shX, nsx = -S * B.shX * 0.9;
   /* what hangs behind the body (a cape, wings, a jetpack), in the torso's frame, behind everything */
   if (C.wear){ g.save(); g.translate(0, torsoTop); drawBackLayer(g, C.wear, S); g.restore(); }
+  if (C.ninja?.scarf) tails(g, S, -S * 0.1, torsoTop + S * 0.03, 0.42, 0.11, C.ninja, Math.sin(rig.na1 * DEG));
   small(fsx, shy, () => arm(g, S, fsx, shy, rig.fa1, rig.fa2, C.far, mix(C.light, color('shade.ink'), 0.1)));
   g.restore();
   /* legs: they hang from the hips and do not lean with the torso; the far one first */
@@ -312,6 +346,7 @@ function figure(g, S, C, rig, t){
   paintedLight(g, () => rr(g, -tw / 2, 0, tw, th, S * B.torsoR), -tw / 2, 0, tw, th);
   g.strokeStyle = INK(); g.lineWidth = S * B.line; g.lineJoin = 'round'; rr(g, -tw / 2, 0, tw, th, S * B.torsoR); g.stroke();
   if (C.wear) wornFront(g, S, () => drawTorsoFront(g, C.wear, S));
+  if (C.ninja){ g.fillStyle = C.ninja.band; g.strokeStyle = INK(); g.lineWidth = S * 0.011; g.beginPath(); g.rect(-tw / 2, C.ninja.scarf ? 0 : th * 0.62, tw, th * 0.24); g.fill(); g.stroke(); }
   g.restore();
   /* the head, on top; it tilts about the middle of its base */
   const hh = S * B.headH, headTop = torsoTop + S * 0.015 - hh + rig.hdy * S, cx = rig.hdx * S + S * 0.03;

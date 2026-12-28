@@ -1,7 +1,11 @@
 /* Ninja Course (decision 0265): an endless run through the treetops that is over when nobody is left running. How long can you make it?
 
    THE RUN. Cubo runs by himself, and the trail gets faster and fuller for as long as anyone is on it (track.js). Three moves: jump over a log, duck under a bar, reach up with both
-   arms to swing over a gap on a vine. Each has to be made as the thing comes: hopping, crouching or holding the arms up all the time does not get anyone through.
+   arms to swing over a gap on a vine. Each has to begin just before the thing comes (`windowAt`, tighter as the run goes on): too early is a miss too. Two walls are three jumps in a row.
+
+   THE NINJA (0266). A ninja Cubo runs ahead and is never caught. Where he makes a move he leaves a see-through copy of himself in the pose, which lights up when it is time to copy it.
+
+   THE SLIDE. After each flag comes a long slide with nothing to do.
 
    HEARTS. Everyone has three. A miss is the comic stumble and costs one, and nothing more can go wrong for SAFE seconds. With none left the child stops and the others run on.
    A FLAG gives everyone who is running a heart back, and brings everyone who is out back in with one: a friend who holds on saves the rest, so nobody waits long.
@@ -9,14 +13,19 @@
 
    The pictures are stages.js (`art`). `auto` (the cover, the preview, tests and tools): true plays perfectly, 'idle' does nothing, 'manual' takes the moves a test sets in `inp`. */
 import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, crew, sfx, MomentSlot, createFx, clamp, color } from '../../../kit/index.js';
-import { Track, placeAt, speedAt, HEARTS } from './track.js';
+import { Track, placeAt, speedAt, HEARTS, WALL } from './track.js';
 import { art } from './stages.js';
 
 export const SAFE = 1.6;
 const SLOT = 0.38;                              /* u between two runners, the first seat in front */
 const HOP_SECS = 0.75, STUMBLE_SECS = 1.2;
-/* seconds: how early a move counts and how late it still does (the camera sees a move a moment after it is made), and how long ago a duck or a reach may have begun */
-export const TIMING = { early: 0.12, late: 0.15, duckFor: 2, reachFor: 1.5 };
+/* seconds: how early a duck is judged, and how late any move still counts (the camera sees a move a moment after it is made) */
+export const TIMING = { early: 0.12, late: 0.15 };
+const LIGHT = 0.3;                              /* a copy lights up this much before its window opens: the time a body needs to start moving and the camera to see it */
+/* how long before the thing a move may begin, in seconds, at the trail's second T: 0.65 at the start, down to 0.45. The arms and a crouch take longer than a hop */
+export const windowAt = (T, move) => 0.45 + 0.2 * Math.exp(-T / 50) + (move === 'jump' ? 0 : 0.2);
+const PERFECT = [0.2, 0.7];                     /* (begun in this part of the window: a sparkle) */
+const NINJA = 2;                                /* u the ninja runs ahead of the front runner: always on the screen */
 const LOST = 2;                                 /* a child the camera loses is not judged for this long */
 const BACK_FROM = 5;                            /* u behind their place that a returning child comes running in from */
 const TAIL = 1.6;                                /* seconds from the last stumble to "Finished!" */
@@ -25,7 +34,7 @@ const CARDS = { jump: 'jump', duck: 'duck', reach: 'reach' };
 class NinjaCourse {
   constructor(players, { rng } = {}){
     this.players = clamp(players | 0, 1, MAX_PLAYERS); this.seats = null;
-    this.t = 0; this.idle = 0; this.x = 0; this.W = 1920; this.H = 1080; this.auto = false; this.over = false; this.endT = null;
+    this.t = 0; this.T = 0; this.rate = 1; this.idle = 0; this.x = 0; this.W = 1920; this.H = 1080; this.auto = false; this.over = false; this.endT = null;
     this.track = new Track(rng);
     this.run = new RunWatch(); this.jumpRun = new JumpWatch(RUN_JUMP); this.jumpStand = new JumpWatch(HOP); this.duckW = new DuckWatch(); this.upW = new ArmsUpWatch();
     this.inp = Array.from({ length: MAX_PLAYERS }, () => ({ present: false, jump: false, duck: false, up: false }));
@@ -36,13 +45,18 @@ class NinjaCourse {
   /* who runs: everyone the camera sees at GO (before that, everyone it sees now) */
   _present(){ const on = []; for (let i = 0; i < this.players; i++) if (this.auto || pose.players[i]?.present) on.push(i); return on.length ? on : [0]; }
   seatList(){ return this.seats || this._present(); }
-  get speed(){ return speedAt(this.t); }
+  get speed(){ return speedAt(this.T) * this.rate; }
+  get tail(){ return this.x - (this.seatList().length - 1) * SLOT; }
 
   step(dt, W = this.W, H = this.H){
     dt = Math.min(dt, 1 / 15); this.W = W; this.H = H; this.idle += dt;
     if (!this.seats) this.seats = this._present();
     this.moment.step(dt); this.fx.step(dt); this.avatars.step(dt, this.players);
-    if (this.endT == null){ this.t += dt; this.x = placeAt(this.t); this.track.extend(this.x); this._read(dt); }
+    if (this.endT == null){
+      /* (T is the trail's own time: slower uphill and between walls, faster downhill) */
+      this.rate += (this.track.rateAt(this.x, this.tail, speedAt(this.T)) - this.rate) * Math.min(1, dt * 6);
+      this.t += dt; this.T += dt * this.rate; this.x = placeAt(this.T); this.track.extend(this.x); this._read(dt);
+    }
     for (const [j, i] of this.seats.entries()) this._runner(i, this.x - j * SLOT, dt);
     if (this.endT == null) this._flags(); else { this.x += this.speed * dt * Math.max(0, 1 - this.endT / 0.6); this.endT += dt; this.over = this.endT >= TAIL; }
     art.step(this, dt);
@@ -76,17 +90,21 @@ class NinjaCourse {
     if (q.duck && r.hopT != null && this.t - r.hopT > HOP_SECS / 2) r.hopT = null;       /* (down again: the duck takes over) */
     r.duckT = q.duck ? r.duckT ?? this.t : null; r.upT = q.up ? r.upT ?? this.t : null;
     r.crouch += ((q.duck && r.hopT == null ? 1 : 0) - r.crouch) * Math.min(1, dt * 14);
-    for (const o of this.track.obstacles) if (!o.s[i]) this._meet(i, o, (o.x - r.at) / v);
+    for (const o of this.track.obstacles) if (!o.s[i]) this._meet(i, o, this._eta(r, o));
   }
+  /* seconds until runner r is at o (between walls everyone slows down, so a wall is never nearer than it looks) */
+  _eta(r, o){ return (o.x - r.at) / (o.k === 'wall' ? Math.min(this.speed, WALL.pace) : this.speed); }
   /* a thing d seconds away: is the right move being made? s: 1 cleared, 2 missed */
   _meet(i, o, d){
     const r = this.R[i], since = (t) => t == null ? Infinity : this.t - t;
     if (d > (o.move === 'duck' ? TIMING.early : 0)) return;
-    const ok = o.move === 'jump' ? r.hopT != null : o.move === 'duck' ? r.hopT == null && since(r.duckT) <= TIMING.duckFor : since(r.upT) <= TIMING.reachFor;
+    const began = since(o.move === 'jump' ? r.hopT : o.move === 'duck' ? r.duckT : r.upT), most = windowAt(this.T, o.move), ok = began <= most;
     if (!ok && d > -TIMING.late) return;
     const safe = this.t < r.safeT || r.away > 0 && r.away < LOST;
     o.s[i] = ok || safe ? 1 : 2;
     if (!safe || ok) this.mile.push({ t: this.t, i, k: o.move, ok });
+    if (ok && began > most * PERFECT[0] && began < most * PERFECT[1]){ const p = art.screenOf(this, i); this.fx.sparkle(p.sx, p.gy - 180 * p.k, 'ui.gold', 10); sfx.chime?.(); }
+    if (o.k === 'wall') r.hopT = null;                                        /* (feet on the wall: ready for the next jump at once) */
     if (ok){ if (o.move === 'duck') sfx.noodle(0.7); else if (o.move === 'reach') sfx.whoosh(); }
     else if (!safe) this._miss(i);
   }
@@ -109,31 +127,59 @@ class NinjaCourse {
       const r = this.R[i]; r.hearts = Math.min(HEARTS, r.hearts + 1);
       if (r.out) Object.assign(r, { out: false, lag: BACK_FROM, safeT: this.t + SAFE + 1, stumbleT: -9 });
     }
-    this.moment.say(back.length ? 'Back in!' : 'Faster!', { warn: false }); sfx.gold();
+    this.moment.say(back.length ? 'Back in!' : 'Slide!', { warn: false }); sfx.gold();
     const p = art.screenOf(this, this.seats[0]); this.fx.confetti(p.sx, p.gy - 300 * p.k, 30, 1);
   }
   _dust(i){ const p = art.screenOf(this, i); this.fx.dust(p.sx, p.gy, 0, 'earth.sand', 4); }
 
-  /* what the art draws for seat i: the pose and how far through it (p), or its own clock (t) for the run */
+  /* what the art draws for seat i: the pose and how far through it (p), or its own clock (t) for the run; x, or a place on a vine, a wall (u: 0 to 1 over it) */
   look(i){
-    const r = this.R[i], ended = this.endT != null, hurt = this.t + (this.endT || 0) - r.stumbleT, vine = this.track.obstacles.find(o => o.move === 'reach' && r.at >= o.x && r.at < o.x1);
-    const l = { pose: 'run', p: 0, t: r.clk, x: r.at, vine: null, dip: 0, hearts: r.hearts, away: !this.inp[i].present && this.t > 0, blink: this.t < r.safeT && !ended };
-    const u = vine ? (r.at - vine.x) / (vine.x1 - vine.x) : 0, through = vine && !r.out && vine.s[i] !== 2;
+    const r = this.R[i], ended = this.endT != null, hurt = this.t + (this.endT || 0) - r.stumbleT, seg = this.track.segAt(r.at), u = clamp((r.at - seg.x0) / (seg.x1 - seg.x0), 0, 1);
+    const l = { pose: 'run', p: 0, t: r.clk, x: r.at, vine: null, wall: null, dip: 0, hearts: r.hearts, away: !this.inp[i].present && this.t > 0, blink: this.t < r.safeT && !ended };
+    const vine = this._vineAt(r.at), through = vine && !r.out && vine.s[i] !== 2;
     if (vine && !through) l.dip = Math.sin(Math.PI * u);                                  /* (no vine: down into the net and up again) */
+    if (seg.kind === 'wall') l.wall = { seg, u, fall: r.out || ended ? clamp(hurt / 0.4, 0, 1) : 0 };        /* (out between the walls: down on to the deck below) */
     if (this.t === 0) l.pose = 'stand';
     else if (hurt < STUMBLE_SECS) Object.assign(l, { pose: 'stumble', p: hurt / STUMBLE_SECS });
     else if (ended) l.pose = r.lag > 0 ? 'run' : 'cheer';
     else if (r.out) l.pose = 'stand';
+    else if (l.wall) l.pose = 'jump';
     else if (through) Object.assign(l, { pose: 'swing', p: u, vine });
+    else if (seg.kind === 'slide') l.pose = 'slide';
     else if (r.hopT != null) Object.assign(l, { pose: 'jump', p: 0.1 + 0.9 * clamp((this.t - r.hopT) / HOP_SECS, 0, 1) });
     else if (r.crouch > 0.35) Object.assign(l, { pose: 'duck', p: 0.12 + 0.38 * r.crouch });
     return l;
   }
+  _vineAt(x){ return this.track.obstacles.find(o => o.move === 'reach' && x >= o.x && x < o.x1); }
+  /* the ninja: every move made perfectly, by where he is */
+  ninja(){
+    const x = this.x + NINJA + (this.endT || 0) * 1.5, seg = this.track.segAt(x), u = clamp((x - seg.x0) / (seg.x1 - seg.x0), 0, 1), v = Math.max(1.2, this.speed), vine = this._vineAt(x);
+    const l = { pose: 'run', p: 0, t: this.idle, x, vine: null, wall: null, dip: 0 }, by = (move, secs) => this.track.obstacles.find(o => o.move === move && Math.abs(o.x - x) < secs * v);
+    if (this.t === 0) l.pose = 'stand';
+    else if (seg.kind === 'wall') Object.assign(l, { pose: 'jump', wall: { seg, u, fall: 0 } });
+    else if (vine) Object.assign(l, { pose: 'swing', p: u, vine });
+    else if (seg.kind === 'slide') l.pose = 'slide';
+    else {
+      const jump = by('jump', HOP_SECS / 2), duck = by('duck', 0.3);
+      if (jump) Object.assign(l, { pose: 'jump', p: 0.55 + 0.45 * (x - jump.x) / (HOP_SECS / 2 * v) }); else if (duck) Object.assign(l, { pose: 'duck', p: 0.5 });
+    }
+    return l;
+  }
+  /* the copies he left, from the moment he makes the move until the last runner is past: lit when it is time for somebody to move */
+  marks(){
+    if (this.endT != null) return [];
+    const on = this.seatList().filter(i => !this.R[i].out), from = this.x + NINJA;
+    return this.track.obstacles.filter(o => o.x < from && on.some(i => !o.s[i])).map(o => {
+      const lit = on.some(i => { const d = this._eta(this.R[i], o); return !o.s[i] && d > 0 && d < windowAt(this.T, o.move) + LIGHT; });
+      const seg = o.k === 'wall' && this.track.segAt(o.x + 0.01);
+      return { pose: o.move === 'reach' ? 'cheer' : o.move, p: o.move === 'reach' ? 0 : 0.5, x: o.move === 'reach' ? o.x - 0.12 : o.x, vine: null, dip: 0, wall: o.n ? { seg, u: o.n / 3 - 1e-6, fall: 0 } : null, lit };
+    });
+  }
 
   /* what is coming for seat i, nearest first ({ move, k, dtA: seconds away, x }): the perfect player, the move card and the playtest rig read it */
   cueFor(i){
-    const r = this.R[i], v = this.speed;
-    return r.out ? [] : this.track.obstacles.filter(o => !o.s[i]).map(o => ({ move: o.move, k: o.k, x: o.x, dtA: (o.x - r.at) / v })).filter(c => c.dtA < 2.5);
+    const r = this.R[i];
+    return r.out ? [] : this.track.obstacles.filter(o => !o.s[i]).map(o => ({ move: o.move, k: o.k, x: o.x, dtA: this._eta(r, o) })).filter(c => c.dtA < 2.5);
   }
   /* the move card: each move the first time it comes */
   card(){ const c = this.t < 14 && this.track.made && this.cueFor(this.seatList()[0])[0]; return c ? CARDS[c.move] : null; }
@@ -150,7 +196,7 @@ class NinjaCourse {
     this.avatars.drawMitts(c, W, H, this.players);
   }
   /* the shell's: How to play and Ready Set (the clouds drift, the runners' pictures are made), the hold under "Finished!", and the round's numbers */
-  startStep(dt){ this.idle += dt; art.step(this, dt); art.warmStep(this, 1); }
+  startStep(dt){ this.idle += dt; this.seatList().forEach((i, j) => { this.R[i].at = -j * SLOT; }); art.step(this, dt); art.warmStep(this, 1); }
   holdStep(dt){ this.idle += dt; this.fx.step(dt); art.step(this, dt); for (const i of this.seatList()) this.R[i].clk += dt; }
   tally(){ return this.seatList().map(i => ({ label: `Player ${i + 1}`, value: Math.round(this.R[i].time * 10) / 10, color: PLAYER_COLORS[i] })); }
   winner(){
