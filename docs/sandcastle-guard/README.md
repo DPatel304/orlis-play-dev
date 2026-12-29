@@ -40,25 +40,34 @@ Tower defense is an old genre. Ours is its own: the towers are built and boosted
 | 3 | The first big ones | The seagull |
 | 4 | More of all of them | |
 | 5, 10, 15... | The Crab King first, going for the castle, and his crabs | |
-| 6 and on | As wave 5, each wave 1.6 times as hard to pop and to shake off as the one before | |
+| 6 and on | As wave 5, each wave 1.9 times as hard to pop and to shake off as the one before | |
+
+**Harder when ahead** (0275, for the playtest of 2026-12-30: "I like challenging games"): the further the turrets are above the level a first try has by then, the more, bigger and tougher the crabs, from the first wave on. It eases off when the castle is knocked down.
+At most six are on their way to one turret, in rows of three; from wave 6 those with no room go for the main castle.
 
 **The end of a wave** (the owner, 2026-12-23: "yes please"): four seconds before the next one there is a cheer, every child dances unless they are busy, and the sea runs up the beach, smooths the footprints away and leaves the sand
 wet for a moment. The towel and the umbrella float. Crabs still on the beach walk on, so it changes nothing about how hard the game is.
 
 ## Balance (the playtest rig)
-Simulated families on their first tries: mostly digging, some rolling, gazing about, and noticing a crab on the turret late or not at all. 40 rounds each; and 8 each of simulated
-families who play very well (`--practised`).
+Simulated families on their first tries: mostly digging, some rolling, gazing about, and noticing a crab on the turret late or not at all (40 rounds each). Families who play very well (`--practised`, 8 each) and
+fit grown-ups who hardly rest (`--keen`, 12 each).
 
-| Line-up | Out by 5:00 | Longest | A turret at level 10 | Playing very well: half are out by, longest |
+| First tries | Out by 5:00 | Longest | A turret at level 10 | Playing very well: half are out by, longest |
 |---|---|---|---|---|
-| 1 child | 68% | 7:07 | 0% | 9:24, 9:48 |
-| Adult and child | 53% | 7:28 | 8% | 8:06, 8:39 |
-| 2 adults and a child | 58% | 6:40 | 10% | 7:47, 8:02 |
-| 2 adults and 2 children | 48% | 6:42 | 20% | 8:05, 9:03 |
+| 1 child | 40% | 7:14 | 0% | 6:53, 7:42 |
+| Adult and child | 62% | 6:36 | 0% | 7:22, 7:45 |
+| 2 adults and a child | 58% | 7:14 | 0% | 6:57, 7:38 |
+| 2 adults and 2 children | 62% | 7:04 | 15% | 7:19, 8:12 |
 
-About 1 first-try family in 10 gets a turret to level 10; everyone who plays very well does. A castle nobody guards still stands for more than a minute and a half.
+| Fit grown-ups | Half are out by | Longest | A turret at level 10 |
+|---|---|---|---|
+| 1 | 5:59 | 9:04 | 0% |
+| 2 | 6:46 | 8:56 | 0% |
+| 4 | 7:21 | 8:42 | 92% |
 
-`node tools/playtest.mjs --games sandcastle-guard --lineups 1c --seeds 1,2,3 [--practised]` runs it again.
+Before 0275 fit grown-ups had every turret at level 10 in little more than a minute. A castle nobody guards still stands for more than a minute and a half.
+
+`node tools/playtest.mjs --games sandcastle-guard --lineups 1c --seeds 1,2,3 [--practised or --keen]` runs it again.
 
 ## Not checked yet
 - How long real families last: the simulated ones are a guess at how a first try goes.

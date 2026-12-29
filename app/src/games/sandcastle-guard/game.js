@@ -27,10 +27,13 @@ export const WAVES = [
   { every: 2.6, crabs: 'rmsgb' },
   { every: 2.2, crabs: 'mrgsmbg' }
 ];
-export const KING = 5, TOUGHER = 1.6;                   /* the Crab King (k) comes first in every KING-th wave */
+export const KING = 5, TOUGHER = 1.9;                   /* the Crab King (k) comes first in every KING-th wave */
 export const toughOf = (wave) => TOUGHER ** Math.max(0, wave + 1 - WAVES.length);
 /* more children: how many times as often the crabs come, and how many times the sand each takes (so the beach never gets too full) */
-export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.15, 1.6, 2.5, 4];
+export const CROWD = [1, 1.4, 1.7, 2], STRONG = [1.15, 1.6, 2.5, 4.4];
+/* the better they do, the harder it gets: turrets above the level a first try has by then bring crabs up to 1 + `more` times as often (by how many play), each `tougher` times as hard and up to `bigger` of them the next size up; a castle that is knocked down is left more in peace.
+   (par: the level at the start and how many more a minute; full: this many levels above it is as hard as it gets) */
+export const AHEAD = { par: 3, minute: 1.4, full: 3, more: [0.6, 1, 1.3, 1.5], tougher: 0.8, bigger: 0.4 }, BIGGER = { s: 'm', r: 'g', m: 'b', g: 'b' };
 /* the crabs and the others: height (share of H), seconds from the sea to the castle, hits until it digs itself in, seconds it sits before the sand goes, levels it takes, seconds of wiggling to shake it off */
 export const CRABS = {
   s: { h: 0.075, secs: 17, hp: 2, sit: 8, takes: 1, shake: 1.2 },
@@ -52,6 +55,7 @@ export const PLACES = [[0.36, 0.64], [0.28, 0.72, 0.5], [0.17, 0.39, 0.83, 0.61]
 
 const SEA = 0.1, SHORE = 0.14, EDGE = 0.775, FOOT = 0.87, STEP = 0.025, WALL = 0.85;
 const SPREAD = [-0.05, 0.13, -0.14, 0.05];              /* (how far to the side of its goal each crab comes ashore, in turn: room between them) */
+const QUEUE = [-0.075, 0.075, 0], FULL_QUEUE = 6;         /* where those waiting at a tower stand, beside its middle; and how many may be on their way to one at once (only one climbs on at a time, so more would only make a heap) */
 const WIGGLE = 0.04, POUR = 1.6;                         /* both hands over the nose and one going this far from side to side (body sizes) is a wiggle; a scoop nobody lifts pours itself after this long standing */
 const TAU = Math.PI * 2, SHOW = 1.5;                     /* (SHOW: seconds a new level is shown off) */
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -185,17 +189,21 @@ export class SandcastleGuard {
   }
   /* how far down the beach the sea has come */
   get tideAt(){ return this.tide < TIDE.secs ? TIDE.far * Math.sin(Math.PI * this.tide / TIDE.secs) ** 1.5 : 0; }
+  /* how far ahead of a first try the turrets are, 0..1 */
+  get ahead(){ const l = this.manned(); return clamp((l.reduce((sum, tw) => sum + tw.level, 0) / l.length - AHEAD.par - AHEAD.minute * this.t / 60) / AHEAD.full, 0, 1); }
   _waves(W, H){
     const w = Math.floor(this.t / WAVE.secs), into = this.t - w * WAVE.secs, plan = WAVES[Math.min(w, WAVES.length - 1)], king = (w + 1) % KING === 0;
     if (w !== this.wave){ this.wave = w; this.sent = 0; this.nextCrab = w * WAVE.secs + 2; this.moment.say(king ? 'The Crab King!' : `Wave ${w + 1}!`, { warn: king }); if (!king) sfx.drum?.(); }
     if (into >= WAVE.end && this.ended !== w) this._waveDone(w, W, H);
     if (into > WAVE.rush || this.t < this.nextCrab) return;
-    this.nextCrab = this.t + plan.every / (w ? CROWD[this.n - 1] : 1) * (0.8 + 0.4 * this.rand());
-    this.spawn(king && !this.sent ? 'k' : plan.crabs[this.sent % plan.crabs.length]); this.sent++;
+    const big = king && !this.sent, to = big ? this.gate : this._next(), kind = plan.crabs[this.sent % plan.crabs.length]; if (!to) return;
+    this.nextCrab = this.t + plan.every / lerp(1, CROWD[this.n - 1], w ? 1 : this.ahead) / (1 + AHEAD.more[this.n - 1] * this.ahead) * (0.8 + 0.4 * this.rand());
+    this.spawn(big ? 'k' : this.rand() < AHEAD.bigger * this.ahead && BIGGER[kind] || kind, to); this.sent++;
   }
-  _next(){ const l = this.manned(); return l[this.turn++ % l.length]; }
-  spawn(kind, to = kind === 'k' ? this.gate : this._next()){
-    const off = SPREAD[this.sent % SPREAD.length] + (this.rand() - 0.5) * 0.04, x = clamp(to.x + off < 0.09 || to.x + off > 0.91 ? to.x - off : to.x + off, 0.09, 0.91), { hp, shake } = CRABS[kind], tough = toughOf(this.wave);
+  /* the next turret in turn that has room for one more (none: the crab waits in the sea, or, once the waves in the table are over, goes for the castle) */
+  _next(){ const l = this.manned(), at = l.map((_, k) => l[(this.turn + k) % l.length]).find(tw => this.crabs.filter(c => c.to === tw && c.mood === 'walk').length < FULL_QUEUE); if (at) this.turn = l.indexOf(at) + 1; return at || (this.wave >= WAVES.length && this.crabs.filter(c => c.to === this.gate).length < FULL_QUEUE ? this.gate : undefined); }
+  spawn(kind, to = kind === 'k' ? this.gate : this._next() || this.manned()[0]){
+    const off = SPREAD[this.sent % SPREAD.length] + (this.rand() - 0.5) * 0.04, x = clamp(to.x + off < 0.09 || to.x + off > 0.91 ? to.x - off : to.x + off, 0.09, 0.91), { hp, shake } = CRABS[kind], tough = toughOf(this.wave) * (1 + AHEAD.tougher * this.ahead);
     const c = { kind, x, y: SHORE, from: x, to, hp: Math.round(hp * tough * STRONG[this.n - 1] * (kind === 'k' ? this.n ** 0.5 : 1)), shake: shake * tough, mood: 'walk', lane: (this.sent % 3 - 1) * 0.055, age: 0, shaken: 0, step: this.rand() * TAU, bump: 0 };
     this.crabs.push(c); if (kind === 'k') sfx.fanfare?.(); return c;
   }
@@ -210,11 +218,13 @@ export class SandcastleGuard {
     else if (c.mood === 'fly'){ c.x += (c.x < 0.5 ? -1 : 1) * dt * 0.09; c.y -= dt * Math.min(0.7, 0.12 + c.age * 0.4); }
     else if (c.mood === 'walk'){
       if (!c.to.gate && !c.to.level && this.manned().includes(c.to)) c.to = this.gate;      /* (a flat turret is no fun: on to the castle) */
-      const v = (EDGE - SHORE) / secs * dt, busy = this.sitters(c.to).length, left = this.edgeOf(c.to) - (busy ? 0.07 : 0) - c.y;
-      if (left > v){ c.x += (c.to.x + c.lane - c.x) * v / left; c.y += v; return; }
-      const gap = c.to.x + c.lane - c.x, side = v * 0.6;
+      const v = (EDGE - SHORE) / secs * dt, busy = this.sitters(c.to).length, near = c.y > 0.4, i = near ? this.crabs.filter(k => k.mood === 'walk' && k.to === c.to && (k.y > c.y || (k.y === c.y && k.step > c.step))).length : 0;
+      /* (the first waits for its turn right at the tower; those behind it stand to its left and right, and then a row farther back) */
+      const lane = near && (busy || i) ? QUEUE[i % QUEUE.length] : c.lane, left = this.edgeOf(c.to) - (busy || i ? 0.08 + 0.13 * Math.floor(i / QUEUE.length) : 0) - c.y;
+      if (left > v){ c.x += (c.to.x + lane - c.x) * v / left; c.y += v; return; }
+      const gap = c.to.x + lane - c.x, side = v * 0.6;
       if (Math.abs(gap) > side) c.x += Math.sign(gap) * side;              /* (along the shells) */
-      else if (this.phase === 'play' && !busy){ c.mood = 'sit'; c.age = 0; if (!this.freed) this.sat = this.t; sfx.squeak?.(); }
+      else if (this.phase === 'play' && !busy && !i){ c.mood = 'sit'; c.age = 0; if (!this.freed) this.sat = this.t; sfx.squeak?.(); }
     } else if (c.mood === 'sit'){
       c.y += (this.topOf(c.to) - c.y) * Math.min(1, dt * 8); c.x += (c.to.x - c.x) * Math.min(1, dt * 8);
       if (c.age >= sit && this.phase === 'play') this._crumble(c, W, H);

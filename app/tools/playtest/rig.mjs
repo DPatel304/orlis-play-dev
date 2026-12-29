@@ -400,6 +400,8 @@ export const LINEUPS = {
   /* two (a grown-up and a child) and three (two grown-ups and a child), for the results screens */
   '2m': [{ kind: 'adult', x: 0.35 }, { kind: 'child', x: 0.62 }],
   '3m': [{ kind: 'adult', x: 0.25 }, { kind: 'child', x: 0.5 }, { kind: 'adult', x: 0.75 }],
+  '2a': [{ kind: 'adult', x: 0.32 }, { kind: 'adult', x: 0.68 }],
+  '4a': [{ kind: 'adult', x: 0.14 }, { kind: 'adult', x: 0.38 }, { kind: 'adult', x: 0.62 }, { kind: 'adult', x: 0.86 }],
   '4c': [{ kind: 'child', x: 0.2 }, { kind: 'child', x: 0.4 }, { kind: 'child', x: 0.6 }, { kind: 'child', x: 0.8 }],
   /* the family: two grown-ups at the ends, a child in front of each (lower, overlapping a little) */
   '4m': [{ kind: 'adult', x: 0.24 }, { kind: 'child', x: 0.35 }, { kind: 'child', x: 0.66 }, { kind: 'adult', x: 0.77 }]
@@ -1255,7 +1257,7 @@ export const BRAINS = {
           : card && k < 0.6 ? { squat: 'dig', scrub: 'crank', wiggle: 'wiggle' }[card] : k < 0.45 ? 'dig' : k < 0.7 ? 'crank' : k < 0.76 ? 'wiggle' : 'rest';
       }
       if (m.want === 'dig'){
-        const T = p.isChild ? 2.2 : 2.8, u = ((m.digPh = (m.digPh || 0) + dt) % T) / T, low = u < 0.45, y = low ? p.J.shY + p.armLen * p.k * 0.7 : p.J.topY - p.armLen * p.k * 0.4;
+        const T = GUARD.skill === 'keen' ? 1.5 : p.isChild ? 2.2 : 2.8, u = ((m.digPh = (m.digPh || 0) + dt) % T) / T, low = u < 0.45, y = low ? p.J.shY + p.armLen * p.k * 0.7 : p.J.topY - p.armLen * p.k * 0.4;
         p.cmd.crouch = low ? 0.85 * p.amp.squat : 0; p.L.goal(p.J.lSh.x - 0.02, y, now); p.R.goal(p.J.rSh.x + 0.02, y, now); return;
       }
       p.cmd.crouch = 0;
