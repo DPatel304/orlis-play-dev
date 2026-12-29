@@ -79,9 +79,9 @@ export function pterry(c, x, y, span, H, rot = 0){
    Any shape: the hero is 16:9, the Discover banner and the old tiles 16:10, and Home's and All games' tiles are square (0100). Each is drawn from H (and W) so the composition holds in a square.
    `o.vacant` (0100): the cover without the piece that steps out of it on a lit tile (the game's `popout` recipe, below): Rocket Race without its big rocket, Sky Painter without its hot-air balloon,
    Keep It Up without its big ball (its shadow stays), Pterry Flight without Pterry. */
-const BOARD = byId('cubo-board'), ROPE = byId('robot-rope'), GOALIE = byId('goalie-rush'), TOWN = byId('tumble-town');
+const BOARD = byId('cubo-board'), ROPE = byId('robot-rope'), GOALIE = byId('goalie-rush'), TWO_HEADS = byId('two-headed-cubo'), TOWN = byId('tumble-town');
 /* wait for this before drawing a cover: the board's, the rope's and the candy town's code come with their games */
-export const ready = Promise.all([BOARD, ROPE, GOALIE, TOWN].map(loadGame));
+export const ready = Promise.all([BOARD, ROPE, GOALIE, TWO_HEADS, TOWN].map(loadGame));
 export const ART = {
   'pop-party': (c, W, H) => {
     poster({ id: 'pop-party' })(c, W, H, 1.2);
@@ -202,6 +202,7 @@ export const ART = {
   /* Robot Rope: the two robots turning the rope on their planet, four Cubos in the air over it */
   'robot-rope': (c, W, H) => ROPE.cover(c, W, H, (i, x, y, h) => charBody(c, x, y, h, { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, 0.2, 'jump')),
   /* Goalie Rush: a cub has just kicked, and two gloves are on the ball */
+  'two-headed-cubo': (c, W, H) => TWO_HEADS.cover(c, W, H),
   'goalie-rush': (c, W, H) => GOALIE.cover(c, W, H, PLAYER_COLORS[0]),
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
   /* Tumble Town: the game's own candy town, with everybody winding the catapult */
