@@ -13,7 +13,7 @@ takes turns and nobody is ever out; and the place, cupcakes, dances, scoring and
 - **No jerky Cubos (2026-12-29).** "I don't know if this game will work, because cubo acts jerky when he is tracking players." A hider's Cubo never copies the body: see "How the motion is read".
 
 ## The Game Brief
-- **Type:** party game, 2D, 1 to 4 players, always three hiders against one spotter (pretend hiders fill in; a child alone is always the spotter). **Moods:** versus. On Home since 2026-12-29 (0283).
+- **Type:** party game, 2D, 1 to 4 players, always three hiders against one spotter (pretend hiders fill in; a child alone is always the spotter). **Moods:** versus. On Home since 2026-12-29 (0284).
 - **Moves:** lean to walk and copy the crowd's dance with your arms; reach to point the glass. No words or move cards in play. `noHands: true`.
 - **Round:** 90 s in four turns (three with three players), so everybody is the spotter equally often. A turn: 4 s with the spotter's eyes shut, when the hiders' Cubos light up in
   their colours; the hunt; 1.5 s when the hiders are shown. The winter theme's song plays.

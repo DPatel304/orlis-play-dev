@@ -1,4 +1,4 @@
-# 0283: The Wednesday playtest's games go on Home
+# 0284: The Wednesday playtest's games go on Home
 Status: Accepted (owner, 2026-12-29)
 Date: 2026-12-29
 

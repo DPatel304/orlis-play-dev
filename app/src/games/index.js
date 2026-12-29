@@ -87,16 +87,16 @@ export const GAMES = [
 /* (Cubo's Board Game, a Spring party board game played between the family's own games (docs/cubo-board/README.md, 0171): jump to roll, lean at the forks, golden sunflowers;
    in 2.5D and in 3D, to compare (V switches while playing); test games until the owner has played them, 2026-12-14) */
 /* (Ice Hop, step to the ice with the called picture before the rest sinks (docs/ice-hop/README.md); a test game until the owner has played it, 2026-12-24) */
-/* (Robot Rope, a team jump-rope game (docs/robot-rope/README.md): two robots turn one long rope and everybody jumps it together; the owner's pick, 2026-12-24; on Home for the playtest with friends, 2026-12-29, 0283) */
+/* (Robot Rope, a team jump-rope game (docs/robot-rope/README.md): two robots turn one long rope and everybody jumps it together; the owner's pick, 2026-12-24; on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Puff Up, a balloon pumping race (docs/puff-up/README.md): squat to pump, a full balloon lifts its Cubo; a test game until the owner has played it, 2026-12-24) */
 /* (Goalie Rush, block the balls the bears keep kicking at you, in first person (docs/goalie-rush/README.md); a test game until the owner has played it, 2026-12-27) */
-/* (Crumbs, sweep a dining table for as long as you can while giants eat over it (docs/crumbs/README.md); on Home for the playtest with friends, 2026-12-29, 0283; and Crumb Clash, the same with the table cut in two, a test game until the owner has played it) */
-/* (Telephone Dance, the whisper game danced: watch, dance it from memory, pass it on (docs/telephone-dance/README.md); on Home for the playtest with friends, 2026-12-29, 0283) */
+/* (Crumbs, sweep a dining table for as long as you can while giants eat over it (docs/crumbs/README.md); on Home for the playtest with friends, 2026-12-29, 0284; and Crumb Clash, the same with the table cut in two, a test game until the owner has played it) */
+/* (Telephone Dance, the whisper game danced: watch, dance it from memory, pass it on (docs/telephone-dance/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); on Home for the playtest with friends, 2026-12-28, 0276) */
-/* (Turbo Cubo, a split-screen kart race (docs/turbo-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0283) */
-/* (Cubo in the Crowd, three hide among twenty Cubos and one looks for them (docs/crowd-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0283) */
-/* (Museum Heist on Skates, two pairs carry a vase out of a museum on roller skates (docs/museum-heist/README.md); on Home for the playtest with friends, 2026-12-29, 0283) */
-export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'crumb-clash'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276), the Wednesday playtest's on 2026-12-29 (the owner, 0283). game ids, as in GAMES: new test games join here until the owner promotes them.) */
+/* (Turbo Cubo, a split-screen kart race (docs/turbo-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
+/* (Cubo in the Crowd, three hide among twenty Cubos and one looks for them (docs/crowd-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
+/* (Museum Heist on Skates, two pairs carry a vase out of a museum on roller skates (docs/museum-heist/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
+export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'crumb-clash'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276), the Wednesday playtest's on 2026-12-29 (the owner, 0284). game ids, as in GAMES: new test games join here until the owner promotes them.) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */

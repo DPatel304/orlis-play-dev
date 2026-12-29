@@ -24,7 +24,7 @@ const run = (g, n, until, does = () => ({})) => { while (typeof until === 'numbe
 const sweep = (i, g) => ({ to: Math.sin(g.t * 5 + i) }), over = (g) => g.over;
 
 test('two test games with no clock and no hand dots, one together and one against each other', () => {
-  assert.ok(GAMES.some(g => g.id === 'crumbs') && LABS.some(g => g.id === 'crumb-clash'), 'Crumbs on Home (0283), Crumb Clash a test game');
+  assert.ok(GAMES.some(g => g.id === 'crumbs') && LABS.some(g => g.id === 'crumb-clash'), 'Crumbs on Home (0284), Crumb Clash a test game');
   for (const g of [crumbs, clash]){ assert.equal(g.endless, true); assert.equal(g.noHands, true); assert.deepEqual(g.moves, ['sweep']); }
   assert.equal(typeof crumbs.create(2).teamTotal, 'function'); assert.equal(clash.create(2).teamTotal, undefined);
 });

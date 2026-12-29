@@ -20,7 +20,7 @@ function players(n){ pose.mouse.active = false; pose.players.forEach(p => { p.pr
 /* a round to `until`; dances(i, frame asked) is what child i does */
 function run(g, n, until, dances = (i, f) => f, T){ while (g.t < until - 1e-9){ for (let i = 0; i < n; i++) if (pose.players[i].present) stand(i, n, dances(i, g.ask(i)) || frame(), T); g.step(DT, W, H); } return g; }
 
-test('on Home (0283): 90 s, the whole body, one move, no words or score in play', () => {
+test('on Home (0284): 90 s, the whole body, one move, no words or score in play', () => {
   assert.ok(GAMES.some(g => g.id === 'telephone-dance') && !LABS.some(g => g.id === 'telephone-dance'));
   assert.equal(game.secs, ROUND); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['dance']);
   players(2); const g = run(game.create(2), 2, 30); assert.equal(g.hud().words, undefined); assert.ok(g.hud().score.every(v => v === 0)); assert.equal(g.card, undefined);

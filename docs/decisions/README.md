@@ -296,4 +296,4 @@ Date: YYYY-MM-DD
 | 0279 | A player the camera can't see waits 3 seconds in colour, then rests in grey with a crossed-out camera, in every game | Accepted |
 | 0280 | No "New" tags on games; a new game still comes early in the first row (amends 0187) | Accepted |
 | 0281 | More games show the best score to beat: Cosmic Cubo, Sandcastle Guard, Big Swing, Robot Rope and Telephone Dance (extends 0272) | Accepted by Claude; the owner has not seen it yet |
-| 0283 | The Wednesday playtest's games leave LABS for Home | Accepted |
+| 0284 | The Wednesday playtest's games leave LABS for Home | Accepted |
