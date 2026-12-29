@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A player the camera can't see, in any game</title>
+<style>
+  @font-face{ font-family:"Outfit"; font-weight:400; font-display:block; src:url(../src/fonts/outfit-Regular.woff2) format("woff2"); }
+  @font-face{ font-family:"Outfit"; font-weight:700 900; font-display:block; src:url(../src/fonts/outfit-Bold.woff2) format("woff2"); }
+  body{ margin:0; }
+</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script type="module">
+/* ?game=<id>, played by the pretend children (ui/preview.js); after 3 seconds the camera loses player 3. Shot by tools/cant-see-shots.mjs: __shot(secs) plays on and gives the picture, secs after they were lost. */
+import { drawShellHud, PLAYER_COLORS, crew, installPaperCut, pose } from '../kit/index.js';
+import { preview } from '../src/ui/preview.js';
+import { byId, loadGame } from '../src/games/index.js';
+const game = await loadGame(byId(new URLSearchParams(location.search).get('game'))), GONE = 2;
+const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+installPaperCut();
+const g = game.create(4), p = preview(game, g);
+/* the games read `pose`, which the preview swaps for its pretend children while it steps and draws: take one of them away inside that */
+let lostFor = null;
+const lose = (fn) => (...a) => {
+  const q = pose.players[GONE], was = { present: q.present, lostFor: q.lostFor, goneAt: q.goneAt }, { admit, clock } = pose;
+  pose.admit = new Set([0, 1, 2, 3]); pose.clock = () => 1e6;
+  if (lostFor != null) Object.assign(q, { present: false, lostFor: 0, goneAt: 1e6 - lostFor * 1000 });
+  try { return fn.apply(g, a); } finally { Object.assign(q, was); pose.admit = admit; pose.clock = clock; }
+};
+g.step = lose(g.step); g.draw = lose(g.draw);
+await document.fonts.load('700 20px Outfit');
+for (let i = 0; i < 4000 && !p.step(1 / 30, W, H); i++) if (i % 20 === 0) await new Promise(r => setTimeout(r));
+for (let i = 0; i < 90; i++) p.step(1 / 30, W, H);
+p.draw(c, W, H); await new Promise(r => setTimeout(r, 2500));
+window.__shot = (secs) => {
+  for (lostFor ??= 0; lostFor < secs; lostFor += 1 / 30) p.step(1 / 30, W, H);
+  p.draw(c, W, H);
+  lose(() => drawShellHud(c, W, H, g.hud ? g.hud() : {}, { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.ownLook(i), present: (i) => i !== GONE || lostFor < 3, now: 9000, clock: { left: 30, total: game.secs || 90 } }))();
+  return cv.toDataURL('image/jpeg', 0.9);
+};
+window.__ready = true;
+</script></body></html>

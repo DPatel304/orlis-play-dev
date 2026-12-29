@@ -33,6 +33,7 @@ import { ArmsUpWatch, armsUpOf } from '../tracking/arms-up.js';
 import { RunWatch } from '../tracking/run-in-place.js';
 import { leanOf } from './white-water/game.js';
 import { crew } from '../ui/crew.js';
+import { shown } from '../tracking/away.js';
 import { body, cuboFigure } from '../ui/avatar-art.js';
 import { PAGE_S } from '../ui/transition.js';
 import * as A from './pips-way-home/treasure-trail-art.js';
@@ -527,7 +528,7 @@ class TreasureTrail {
     return 'stand';
   }
   _drawKids(c, t, LW){
-    const here = this.present, kh = this._kidH(), base = A.FLOOR;
+    const here = Array.from({ length: this.players }, (_, i) => i).filter(shown), kh = this._kidH(), base = A.FLOOR;
     const e = this.phase === 'ending' ? this.ending : null, k = this.pt;
     here.forEach((i, q) => {
       let look = null; try { look = crew.lookOf(i); } catch (err){ look = null; }
