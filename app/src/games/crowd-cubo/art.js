@@ -1,6 +1,6 @@
 /* Cubo in the Crowd's picture: a party in the snow, seen from high up with a little tilt as Sandcastle Guard is, so the ground is nearly the whole picture: a crowd of Cubos who
    all look the same, and cupcakes on the snow. Existing pieces only.
-   Every Cubo in the crowd is one of a few baked pictures (the arms in five steps, the walk in three), so twenty of them cost no more than twenty stamps, and a child's Cubo
+   Every Cubo in the crowd is one of a few baked pictures (the walk, and four steps of a duck), so twenty of them cost no more than twenty stamps, and a child's Cubo
    can never be told from the others by how smoothly it moves. */
 import { aiOn, alpha, assets, clamp, color, CubeKid, drawPic, head, popBehind, sprite } from '../../../kit/index.js';
 
@@ -29,15 +29,14 @@ export function scene(c, W, H){
   if (cv) c.drawImage(cv, 0, 0, W, H); else { c.fillStyle = color('earth.snow'); c.fillRect(0, 0, W, H); }
 }
 
-/* an arm at a level 0 (down), 1 (out) or 2 (up), and halfway: its two angles from straight down, away from the body */
-const ARM = [[8, 5], [48, 44], [88, 92], [116, 122], [142, 150]], HEADS = 3.12;      /* (a Cubo is that many torsos tall, the unit kidBody draws in) */
-/* a Cubo with its feet at (x, y), s tall, in a colour. arms: [left, right] levels (0..2); walk: -1, 0, 1 the way it goes, t moves its feet */
-export function cubo(c, { x, y, s }, col, arms, walk = 0, t = 0, { hop = 0, H = 1080 } = {}){
-  const [a, b] = arms.map(v => Math.round(v * 2)), leg = walk ? (Math.floor(t * 8) % 2 * 2 - 1) * 16 : 0, size = H * TALL, w = size * 1.5, h = size * 1.4;
-  const paint = (g) => drawKid(g, kidBody({ armL: ARM[a].map(v => -v), armR: ARM[b], legL: [leg, leg], legR: [-leg, -leg], lean: walk * 7 }, size / HEADS, w / 2, h * 0.95), col);
+const HEADS = 3.12;      /* (a Cubo is that many torsos tall, the unit kidBody draws in) */
+/* a Cubo with its feet at (x, y), s tall, in a colour. walk: -1, 0, 1 the way it goes, t moves its feet; duck: 0..1 how low; hop: how high; arms: 0 down .. 2 up */
+export function cubo(c, { x, y, s }, col, { arms = 0, walk = 0, duck = 0, hop = 0, t = 0, H = 1080 } = {}){
+  const low = Math.round(duck * 3) / 3, step = walk && !low ? (Math.floor(t * 8) % 2 * 2 - 1) * 16 : 0, size = H * TALL, w = size * 1.5, h = size * 1.4, up = 8 + arms * 67, knee = low * 68;
+  const paint = (g) => drawKid(g, kidBody({ armL: [-up, -up], armR: [up, up], legL: [step - knee, step + knee], legR: [knee - step, -knee - step], lean: walk * 7 }, size / HEADS, w / 2, h * 0.95), col);
   c.fillStyle = alpha('shade.shadow', 0.2); ellipse(c, x, y, s * 0.28); c.fill();
-  const cv = sprite(`crowd-cubo:${col}:${a}:${b}:${walk}:${leg}:${Math.round(size)}`, w, h, paint), k = s / size;
-  c.save(); c.translate(x - w / 2 * k, y - hop - h * 0.95 * k); c.scale(k, k); if (cv) c.drawImage(cv, 0, 0); else paint(c); c.restore();
+  const cv = sprite(`crowd-cubo:${col}:${arms}:${walk}:${step}:${low}:${Math.round(size)}`, w, h, paint), k = s / size;
+  c.save(); c.translate(x - w / 2 * k, y - hop - h * 0.95 * k); c.translate(w / 2 * k, h * 0.95 * k); c.scale(k * (1 + low * 0.08), k * (1 - low * 0.18)); c.translate(-w / 2, -h * 0.95); if (cv) c.drawImage(cv, 0, 0); else paint(c); c.restore();
 }
 
 /* something to sneak to; k: 0..1 as it pops in */
@@ -61,22 +60,19 @@ export function glass(c, x, y, r, col, hold, dizzy, t){
   if (dizzy) CubeKid.dizzy(c, x, y - r * 0.9, r * 0.7, t, 1);
 }
 
-/* "spotter, eyes shut": the crowd goes dark, and only the hiders' own Cubos are lit, in their colours, with a bouncing arrow. k: how dark, 0..1 */
-export function dusk(c, W, H, k){ c.fillStyle = alpha('night.sky', 0.62 * k); c.fillRect(0, 0, W, H); }
-export function arrow(c, at, col, t){
-  const s = at.s * 0.24, y = at.y - at.s * 1.3 - Math.abs(Math.sin(t * 4)) * s;
-  c.beginPath(); c.moveTo(at.x, y + s); c.lineTo(at.x - s, y); c.lineTo(at.x + s, y); c.closePath(); c.lineJoin = 'round';
-  c.lineWidth = s * 0.5; c.strokeStyle = color('shade.ink'); c.stroke(); c.fillStyle = col; c.fill();
+/* whose turn it is to look: the spotter's face at the top, and under it a dot for each guess left; k: 0..1 as it comes down */
+export function spotterSign(c, W, H, look, col, left, all, k, t){
+  const y = H * (0.3 * k - 0.21), r = H * 0.013;
+  head(c, W / 2, y, H * 0.065, look, t);
+  for (let i = 0; i < all; i++){ ellipse(c, W / 2 + (i - (all - 1) / 2) * r * 2.9, y + H * 0.095, r, r); c.fillStyle = i < left ? col : color('earth.snow'); c.fill(); c.lineWidth = r * 0.4; c.strokeStyle = color('shade.ink'); c.stroke(); }
 }
-/* the spotter's own face, big at the top, with its eyes shut; k: 0..1 as it comes down */
-export const sleeper = (c, W, H, look, k, t) => head(c, W / 2, H * (-0.2 + 0.31 * k) + Math.sin(t * 2) * H * 0.004, H * 0.1, look, t, { face: { eyes: 'sleepy', mouth: 'smile' } });
 
 /* the cover: the crowd with their arms up, and one of them, in a child's colour, who is not */
 export function cover(c, W, H, col){
   scene(c, W, H);
   for (const [y, s, n] of [[0.5, 0.24, 6], [0.74, 0.31, 5], [1, 0.38, 4]]) for (let i = 0; i < n; i++){
     const me = n === 5 && i === 2, at = { x: W / 2 + (i - (n - 1) / 2) * H * s * 1.02, y: H * y, s: H * s };
-    cubo(c, at, me ? col : color(CROWD_COLOUR), me ? [0, 0] : [2, 2], 0, 0, { H: H * 2 });
+    cubo(c, at, me ? col : color(CROWD_COLOUR), { arms: me ? 0 : 2, H: H * 2 });
   }
 }
 export const settle = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };

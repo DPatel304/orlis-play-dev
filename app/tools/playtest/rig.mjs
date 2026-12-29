@@ -1598,20 +1598,21 @@ BRAINS['basketball-shootout'] = {
 BRAINS['crowd-cubo'] = {
   act(ctx, p, now){
     const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, h = g.hiders.find(o => o.seat === seat), T = p.armLen * p.k; Object.assign(p.cmd, { hold: false, lean: 0 }); p.state = 'on';
-    if (g.phase !== 'hunt') return p.releaseHands(now);
+    p.cmd.crouch = 0; if (g.phase !== 'hunt') return p.releaseHands(now);
     if (h){
-      const to = g.nearest(h.me), dx = to ? to.x - h.me.x : 0, n = Math.floor((g.t - 0.6) / 3.4);
-      if (n !== m.ccN){ m.ccN = n; m.ccArms = p.rng() < (p.isChild ? 0.3 : 0.1) ? [0, 0] : g.dance(0.6); }
+      /* to the nearest cupcake: a lean, and a jump or a duck when it is further up or down the snow */
+      const to = g.nearest(h.me), dx = to ? to.x - h.me.x : 0, dd = to ? to.d - h.me.d : 0; p.releaseHands(now);
       p.cmd.lean = Math.abs(dx) > 0.02 ? Math.sign(dx) * 0.95 : 0;
-      const at = (hand, sh, way, lv) => hand.goal(sh.x + way * [0.05, 0.95, 0.15][lv] * T / A, p.J.shY + [0.9, 0, -1][lv] * T, now);
-      at(p.L, p.J.lSh, -1, m.ccArms[0]); at(p.R, p.J.rSh, 1, m.ccArms[1]);
+      if (dd < -0.09 && now > (m.ccHop || 0)){ p.cmd.lean = 0; p.hop(p.kind.hopM * p.amp.jump); m.ccHop = now + 1.3; }
+      if (dd > 0.09 && now > (m.ccLow || 0) + 0.7){ p.cmd.lean = 0; m.ccLow = now + 0.5; }
+      if (now < (m.ccLow || 0)) p.cmd.crouch = 0.9 * p.amp.squat;
       return;
     }
     const near = g.ate && g.t - g.ate.t < 4 && p.rng() < 0.97 ? g.ate : null;
-    if (!m.ccOn || now > m.ccTill){ const pool = near ? g.crowd.filter(w => Math.abs(w.x - near.x) < 0.09 && Math.abs(w.d - near.d) < 0.35) : g.crowd; m.ccOn = pool.length ? pool[Math.floor(p.rng() * pool.length)] : null; m.ccFrom = now + (near ? 0.3 : 1.2 + p.rng()); m.ccTill = m.ccFrom + 2.6; }
+    if (!m.ccOn || now > m.ccTill){ const pool = near ? g.crowd.filter(w => Math.abs(w.x - near.x) < 0.09 && Math.abs(w.d - near.d) < 0.35) : g.crowd; m.ccOn = pool.length ? pool[Math.floor(p.rng() * pool.length)] : null; m.ccFrom = now + (near ? 0.3 : 3 + 3 * p.rng()); m.ccTill = m.ccFrom + 2.6; }
     if (!m.ccOn || now < m.ccFrom) return p.releaseHands(now);
     const q = g._at(m.ccOn), x = q.x / g.W, y = (q.y - q.s * 0.45) / g.H, tor = p.torso(), cx = (p.J.lSh.x + p.J.rSh.x) / 2, side = x < 0.5;
-    (side ? p.R : p.L).release(now); (side ? p.L : p.R).goal(cx + (x - 0.5) / 0.4 * tor / A, p.J.shY + (y - 0.55) / 0.5 * tor, now);
+    (side ? p.R : p.L).release(now); (side ? p.L : p.R).goal(cx + (x - 0.5) / 0.4 * tor / A, p.J.shY + (y - 0.75) / 0.55 * tor, now);
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
