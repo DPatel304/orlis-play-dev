@@ -5,7 +5,7 @@ Stick both hands out to go, lean to steer, and race a kart through mushroom land
 **In LABS** (Settings > Testing > Test games) until the owner has played it. The owner, 2026-12-28: "can we make a kart style racing game with split screen?" Made in one-shot mode. Kart racing is a
 well-known kind of game; what is ours is the steering with the whole body, Cubo and the bear cubs, the rainbow cubes, and a road where a small child who never steers still gets round.
 
-![One, two, three and four children](stills.jpg)
+![Four players, all boosting at once](stills.jpg)
 
 ## The Game Brief
 - **Type:** a 3D race (the 3D kit), 90 seconds, the Spring song. **Moods:** get moving, head to head. **Players:** 1 to 4, all at once, with bear cubs to make it up to five karts (never more than three cubs). Whoever comes in later takes a cub's place beside the last child.
@@ -34,7 +34,7 @@ well-known kind of game; what is ours is the steering with the whole body, Cubo 
 
 **The look:** it began as mushroom land, picked by the owner on 2026-12-28 over a meadow and a beach. Since 2026-12-29 ("Way too many mushrooms in the level, decrease. Level needs more variety, and the
 background is way too boring") one lap goes through four lands, each with its own ground, road, kerbs and things: a mushroom grove, a dinosaur jungle (the road runs through a ribcage), a beach by the sea and a
-town of toy blocks with gates over the road. Far off: snowy mountains, a smoking volcano, floating islands with waterfalls, balloons that drift. All of it is `level.js`; a land is one row of its `LANDS` table.
+town of toy blocks with gates over the road. Far off: snowy mountains, a smoking volcano, floating islands with waterfalls, balloons that drift, all under a sunset (picked by the owner over a sunny day and a night). All of it is `level.js`; a land is one row of its `LANDS` table.
 
 ## Where it is
 - The rules are `app/src/games/turbo-cubo/game.js`, the road `track.js` and the picture `view3d.js` beside it; the tests are `app/test/turbo-cubo.test.mjs`.

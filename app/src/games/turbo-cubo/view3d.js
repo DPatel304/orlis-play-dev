@@ -64,7 +64,7 @@ class RaceView extends Board3D {
   /* ---------- the land, made once ---------- */
   land(world){
     this.flat = new THREE.MeshLambertMaterial({ vertexColors: true }); this.lit = litMaterial(LOOK);
-    this.air = buildLand(world, this.A.scene, this.A, this.flat, 'sunset'); this._road(world);
+    this.air = buildLand(world, this.A.scene, this.A, this.flat); this._road(world);
   }
   _road(world){
     const on = new Paint(); paintRoad((...a) => on.add(...a));

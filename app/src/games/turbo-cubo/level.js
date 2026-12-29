@@ -18,12 +18,8 @@ const END = (n) => LANDS[(n + 1) % LANDS.length].from;
 export function landAt(d){ const at = ((d / LAP) % 1 + 1) % 1; return at >= LANDS[0].from ? LANDS[0] : LANDS.slice(1).findLast(l => at >= l.from) || LANDS[0]; }
 const spot = (n, u) => ((LANDS[n].from + u * ((END(n) - LANDS[n].from + 1) % 1)) % 1) * LAP;
 
-/* the sky and its light: from the top down to the horizon, how far off the mountains look, and the sunlight's colour and strength */
-export const SKIES = {
-  day: { sky: ['touch.skyBlue', 'sky.bright', 'sky.horizon'], peaks: 'dusk.high', sun: 1, hemi: 1, orb: 'ui.gold' },
-  sunset: { sky: ['toy.purple', 'outer.coral', 'earth.peach'], peaks: 'night.dusk', sun: 0.95, hemi: 0.85, tint: 'earth.peach', orb: 'touch.sunflower' },
-  night: { sky: ['night.sky', 'night.shade', 'toy.purple'], peaks: 'night.farHills', sun: 0.4, hemi: 0.6, tint: 'dusk.high', orb: 'earth.snow', stars: true }
-};
+/* the sky, from the top down to the horizon; a sunset, picked by the owner over a sunny day and a night (2026-12-29) */
+const SKY = ['toy.purple', 'outer.coral', 'earth.peach'];
 
 const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const paint = (g, f) => { const at = g.attributes.position, c = new THREE.Color(), a = new Float32Array(at.count * 3); for (let i = 0; i < at.count; i++){ f(at, i, c); a.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
@@ -36,10 +32,10 @@ function groundAt(x, z){
 }
 
 /* the sky, the ground, the sea and all that is far off. Returns what moves: the balloons and clouds, going round slowly */
-export function buildLand(world, scene, lights, flat, mood){
-  const S = SKIES[mood], [top, mid, low] = S.sky.map(strong), rand = rng(5), far = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, flatShading: true });
+export function buildLand(world, scene, lights, flat){
+  const [top, mid, low] = SKY.map(strong), rand = rng(5), far = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, flatShading: true });
   scene.background = low.clone(); scene.fog = new THREE.Fog(low.clone(), 60, 420);
-  lights.sun.intensity *= S.sun; lights.hemi.intensity *= S.hemi; if (S.tint) for (const l of [lights.sun, lights.hemi]) l.color.lerp(strong(S.tint), 0.55);
+  lights.hemi.intensity *= 0.85; for (const l of [lights.sun, lights.hemi]) l.color.lerp(low, 0.55);
   const dome = paint(new THREE.SphereGeometry(620, 32, 40), (at, i, c) => { const h = clamp(at.getY(i) / 620 * 2.4, 0, 1); c.copy(h < 0.3 ? low : mid).lerp(h < 0.3 ? mid : top, h < 0.3 ? h / 0.3 : (h - 0.3) / 0.7); });
   const add = (g, m, order = 0) => { const o = new THREE.Mesh(g, m); o.renderOrder = order; world.add(o); return o; };
   add(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }), -9);
@@ -54,7 +50,7 @@ export function buildLand(world, scene, lights, flat, mood){
   ground.computeVertexNormals(); add(ground, flat);
   add(new THREE.CircleGeometry(610, 48).rotateX(-Math.PI / 2).translate(0, -0.9, 0), new THREE.MeshLambertMaterial({ color: strong('sea.sunlit') }));
   /* the mountains, blue with distance and white on top, all round but over the sea; a volcano behind the jungle; green hills in front */
-  const P = new Parts(), hills = new Parts(), peak = strong(S.peaks), snow = strong('earth.snow').clone().lerp(peak, 0.15);
+  const P = new Parts(), hills = new Parts(), peak = strong('night.dusk'), snow = strong('earth.snow').clone().lerp(peak, 0.15);
   const angle = (k, n) => -Math.PI * 0.32 + (k + 0.5) / n * Math.PI * 1.64;                          /* (the sea is at -PI / 2) */
   const at = (a, r) => ({ x: Math.cos(a) * r, z: Math.sin(a) * r });
   for (let k = 0; k < 22; k++){ const a = angle(k, 22) + (rand() - 0.5) * 0.08, h = 60 + rand() * 75, r = h * (0.62 + rand() * 0.2), o = at(a, 330 + (k % 3) * 40), ry = rand() * 6;
@@ -73,9 +69,8 @@ export function buildLand(world, scene, lights, flat, mood){
     [[-0.4, 0.55], [0.35, 0.8], [0.05, 0.42]].forEach(([q, h], i) => P.add(shapes.cyl(s * 0.05, s * 0.07, s * h, 7), strong('outer.stalk'), { x: o.x + q * s, z: o.z + q * s * 0.5, y: y + s * (0.18 + h / 2) }).add(shapes.sphere(s * 0.26, 10, 6), strong(i % 2 ? 'outer.coral' : 'touch.cherry'), { x: o.x + q * s, z: o.z + q * s * 0.5, y: y + s * (0.18 + h), sy: 0.55 }));
   }
   add(P.build(), far); add(hills.build(), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }));
-  /* the sun or the moon, and the stars */
-  const orb = new Parts().add(new THREE.CircleGeometry(26, 40), strong(S.orb).clone().lerp(strong('earth.snow'), 0.35), {}); add(orb.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), -8).position.set(-330, 190, -400); world.children.at(-1).lookAt(0, 0, 0);
-  if (S.stars){ const p = []; for (let k = 0; k < 260; k++){ const a = rand() * 6.283, e = 0.12 + rand() * 1.1; p.push(Math.cos(a) * Math.cos(e) * 560, Math.sin(e) * 560, Math.sin(a) * Math.cos(e) * 560); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); world.add(new THREE.Points(g, new THREE.PointsMaterial({ color: strong('night.star'), size: 3.4, sizeAttenuation: false, fog: false }))); }
+  /* the sun */
+  const orb = new Parts().add(new THREE.CircleGeometry(26, 40), strong('touch.sunflower').clone().lerp(strong('earth.snow'), 0.35), {}); add(orb.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), -8).position.set(-330, 190, -400); world.children.at(-1).lookAt(0, 0, 0);
   /* balloons, striped, in a ring that turns */
   const air = new Parts();
   for (let k = 0; k < 9; k++){ const a = k * 0.698 + (k % 2) * 0.2, o = { ...at(a, 118 + (k * 37) % 60), y: 34 + (k * 23) % 30 }, s = 6 + k % 3 * 1.6;
