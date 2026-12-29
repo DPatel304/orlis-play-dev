@@ -1,4 +1,4 @@
-/* Stills and clips of Turbo Cubo on its own page (tools/turbo-cubo-stills.html), with vite running on DRAW_URL:
+/* Stills and clips of Cubo Kart on its own page (tools/turbo-cubo-stills.html), with vite running on DRAW_URL:
      node tools/turbo-cubo-stills.mjs out.jpg 4m 20            a still 20 s in (line-up, time)
      node tools/turbo-cubo-stills.mjs out.mp4 4m 20 32         a clip from 20 s to 32 s, 30 frames a second */
 import { writeFileSync } from 'node:fs';

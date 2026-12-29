@@ -68,7 +68,7 @@ import { makerFace } from '../create/maker.js';
 import { homeTheme } from './home-theme.js';
 import { introArrive } from './intro.js';
 import { seasonReady, seasonPicture } from './home-season.js';
-import { seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } from './season-games.js';
+import { BIG_PICK, seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } from './season-games.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
@@ -214,7 +214,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
     /* (the first row: Continue playing, then the owner's picks (0286), the new games, newest first, then the family's own: the owner, 2026-12-17) */
     const newGames = pool.filter(g => g && newIds.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
-    const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, challenge: challengeNow(), surprise: true, fresh: newGames.map(g => g.id) });   /* (the box: two picks, the week's Family challenge, Surprise me: the owner, 2026-12-16 and 2026-12-24) */
+    const box = bentoItems({ play, featured: featuredGames(season, pool), pin: BIG_PICK, wide: BOARD, keepCont: false, challenge: challengeNow(), surprise: true, fresh: newGames.map(g => g.id) });   /* (the box: two picks, the week's Family challenge, Surprise me: the owner, 2026-12-16 and 2026-12-24) */
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
     const jump = jumpBackIn({ cont, pool: pool.concat(madeGames, shared), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox, picks: rowPicks(pool), fresh: newGames, max: 10 + newGames.length });
     /* (Favorites, the owner, 2026-12-16: "The favorites button should be at the end of the first row": a tile after that row's games that goes down to a Favorites row, the last row) */

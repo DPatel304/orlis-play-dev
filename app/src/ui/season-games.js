@@ -19,6 +19,8 @@ export const SEASON_FEATURED = {
   summer: ['keep-it-up', 'big-swing'],                          /* (the owner, 2026-12-16: "summer: keep it up, big swing") */
   autumn: ['pop-party', 'sky-painter', 'white-water']
 };
+/* The game in the box's big spot, whatever the season, also when it is the game last played (the owner, 2026-12-29, 0287); the season's Featured games follow it. null gives them the spot back. */
+export const BIG_PICK = 'turbo-cubo';
 /* The owner's picks for the featured row, the one under Home's box: they lead it in this order, after Continue playing, whatever the season. Now the games for the playtest with
    friends on 2026-12-30, in playing order, then the spares (the owner, 2026-12-29, 0286). An empty list gives the row back to the family's own games. */
 export const ROW_PICKS = ['pop-party', 'robot-rope', 'telephone-dance', 'two-headed-cubo', 'turbo-cubo',
@@ -26,9 +28,9 @@ export const ROW_PICKS = ['pop-party', 'robot-rope', 'telephone-dance', 'two-hea
 /* the family's games among `ids`, in that order, each once */
 const listed = (ids, pool) => [...new Set(ids)].map(id => pool.find(g => g && g.id === id)).filter(Boolean);
 export const rowPicks = (pool = []) => listed(ROW_PICKS, pool);
-/* the family's games among the season's Featured three, in order (none for no season) */
+/* the family's games among the big pick and the season's Featured three, in order (none for no season) */
 export function featuredGames(season, pool = []){
-  return SEASONS.includes(season) ? listed(SEASON_FEATURED[season] || [], pool) : [];
+  return SEASONS.includes(season) ? listed([BIG_PICK, ...(SEASON_FEATURED[season] || [])], pool) : [];
 }
 export const SEASON_TITLES = { winter: 'Winter games', spring: 'Spring games', summer: 'Summer games', autumn: 'Autumn games' };
 

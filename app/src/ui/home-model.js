@@ -104,7 +104,7 @@ export const BENTO_SLOTS = ['big', 'top', 'm1', 'mw', 'f1', 'd1', 'd2', 'd3', 'd
 export const BOX_COLS = 60;
 /* The big tiles are the owner's Featured picks (the owner, 2026-12-17: "The big bento tiles should be reserved for featured games that I select"): the family's other games
    fill a spot only when too few Featured games are on this PC, and a new game (`fresh`: ids) never does: it is in the first row under the box. */
-export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false, surprise = false, fresh = [] } = {}){
+export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false, surprise = false, fresh = [], pin = null } = {}){
   const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
   if (!games.length) return [];
   const out = [], used = new Set();
@@ -114,7 +114,7 @@ export function bentoItems({ play = [], featured = [], wide = null, challenge = 
   /* (keepCont false: Continue playing leads the row under the box instead, homeGroups' cont; the box is then the Featured games only) */
   const cont = keepCont && games[0].again && games.length > 1 ? games[0] : null;
   if (cont) take({ kind: 'game', g: cont.g, cont: true }, 'big');
-  if (!keepCont && games[0].again && games.length > 1) used.add(games[0].g.id);   /* (it is in the row under the box: not twice on one screen) */
+  if (!keepCont && games[0].again && games.length > 1 && games[0].g.id !== pin) used.add(games[0].g.id);   /* (it is in the row under the box: not twice on one screen, except `pin`, the owner's big pick, 0287) */
   const byId = new Map(games.map(i => [i.g.id, i]));
   const isNew = new Set(fresh), picked = new Set(featured.filter(Boolean).map(g => g.id));
   const next = () => [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games.filter(i => !isNew.has(i.g.id) || picked.has(i.g.id))].find(i => !used.has(i.g.id)) || null;

@@ -1,4 +1,4 @@
-/* Turbo Cubo: a kart race with a part of the screen for each child. The plan meets the pacing rules; hands out go and hands down roll; a lean steers; whoever steers beats whoever does not,
+/* Cubo Kart: a kart race with a part of the screen for each child. The plan meets the pacing rules; hands out go and hands down roll; a lean steers; whoever steers beats whoever does not,
    and nobody is ever stuck; what a rainbow cube gave is used with both arms up and does what it says; whoever is behind drives faster; running on the spot in the countdown gives a boost at GO; three laps, and the first over the line wins. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
