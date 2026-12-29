@@ -60,7 +60,7 @@ export function waveAt(k, t){
   return KING[k % KING.length];
 }
 export const SPEC = {
-  id: 'paint-plane', name: 'Cosmic Cubo', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
+  id: 'paint-plane', name: 'Cosmic Cubo', moods: ['move', 'versus'], unit: 'splats', bestId: 'cosmic-cubo-harder', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
   zones: ZONES,
   beats: { first: 2, every: 4, last: 174, skip: calm },
   busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'mini' })),
