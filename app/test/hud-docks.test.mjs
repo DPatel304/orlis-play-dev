@@ -62,6 +62,8 @@ test('the hint words are top middle (row 0), goal or not; the goal bar stands up
     assert.ok(Math.abs(goal.y + goal.h / 2 - H / 2) < C * 0.6, `in the middle from top to bottom at ${W}x${H}`);
     const alone = layoutDocks(W, H, { right: { icon: 'rocket', fill: 0.5 } }, {}).find(p => p.kind === 'meter').rect;
     assert.ok(Math.abs(alone.x - goal.x) < 1 && Math.abs(alone.h - goal.h) < 1, `a right meter alone takes the goal bar's spot at ${W}x${H}`);
+    const [l, r] = layoutDocks(W, H, { left: { icon: 'rocket', fill: 0.5 }, right: { icon: 'rocket', fill: 0.5 } }, {}).filter(p => p.kind === 'meter').map(p => p.rect);
+    assert.ok(Math.abs(l.y - r.y) < 1 && Math.abs(l.h - r.h) < 1, `two meters are the same size at ${W}x${H}`);
     const both = layoutDocks(W, H, { goal: 0.2, right: { icon: 'rocket', fill: 0.5 } }, {}), m = both.find(p => p.kind === 'meter').rect, g = both.find(p => p.kind === 'goal').rect;
     assert.ok(!overlap(m, g) && m.x < g.x, `with both, the meter stands beside the goal bar at ${W}x${H}`);
   }
