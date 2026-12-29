@@ -31,6 +31,7 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
+  'turbo-cubo': 'Hold an imaginary wheel and race your kart through mushroom land!',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
   'pop-party': 'Reach up and pop the balloons before they float away',
   'last-known-position': 'Run, jump and explore a strange planet',
@@ -65,6 +66,7 @@ export const BLURB = {
    a simple white picture on it. */
 export const ICONS = {
   'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
+  'turbo-cubo': { cols: [color('outer.coral'), color('dusk.high')], glyph: 'sprint' },
   'puff-up': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'balloon' },
   'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },
   'last-known-position': { cols: ['#7fb8c9', '#b4c79a'], glyph: 'rocket' },

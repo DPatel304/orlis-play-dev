@@ -1493,6 +1493,15 @@ export const BRAINS = {
       (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
     }
   },
+  /* ------------------------------------------------------------ Turbo Cubo: both hands on a wheel, turned to where the road goes (a child looks less far ahead); arms up for a present */
+  'turbo-cubo': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;
+      if (k.item && k.held > (p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
+      const want = g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * 0.75, r = p.armLen * p.k * 0.42, x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.45;
+      p.L.goal(x - Math.cos(want) * r / A, y - Math.sin(want) * r, now); p.R.goal(x + Math.cos(want) * r / A, y + Math.sin(want) * r, now);
+    }
+  },
   'move-train': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, ask = g.asks(seat, p.delay + (p.isChild ? 0.35 : 0.5)); m.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';

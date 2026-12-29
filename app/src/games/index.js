@@ -44,6 +44,7 @@ export const SOURCES = {
   'goalie-rush': () => import('./goalie-rush/game.js'),
   'puff-up': () => import('./puff-up/game.js'),
   'basketball-shootout': () => import('./basketball-shootout/game.js'),
+  'turbo-cubo': () => import('./turbo-cubo/game.js'),
   'cubo-board': () => import('./cubo-board/game.js'),
   'cubo-board-3d': () => import('./cubo-board/game3d.js')
 };
@@ -84,7 +85,8 @@ export const GAMES = [
 /* (Puff Up, a balloon pumping race (docs/puff-up/README.md): squat to pump, a full balloon lifts its Cubo; a test game until the owner has played it, 2026-12-24) */
 /* (Goalie Rush, block the balls the bears keep kicking at you, in first person (docs/goalie-rush/README.md); a test game until the owner has played it, 2026-12-27) */
 /* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); on Home for the playtest with friends, 2026-12-28, 0276) */
-export const LABS = ['robot-rope', 'puff-up', 'ice-hop', 'goalie-rush'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276). game ids, as in GAMES: new test games join here until the owner promotes them.) */
+/* (Turbo Cubo, a split-screen kart race (docs/turbo-cubo/README.md); a test game until the owner has played it, 2026-12-28) */
+export const LABS = ['robot-rope', 'puff-up', 'ice-hop', 'goalie-rush', 'turbo-cubo'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276). game ids, as in GAMES: new test games join here until the owner promotes them.) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
