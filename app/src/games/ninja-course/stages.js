@@ -6,7 +6,7 @@
    and wood. Nothing can be fallen off: every gap has a net under it. Everything that repeats is baked once and copied (docs/draw-speed.md); the moving things are a few shapes each.
 
    A runner is RUNNER x k tall, the walkway runs at 0.72 of the height, and k (ZOOM) is how near the camera is: 0.6 for one runner, 0.55 for two to four (0178: big enough on a TV). */
-import { color, alpha, sprite, crew, body, CUBO, themeOn, drawLayer, THEMES, drawPic, drawSun, clamp, sfx } from '../../../kit/index.js';
+import { PLAYER_COLORS, awaySign, unseen, color, alpha, sprite, crew, body, CUBO, themeOn, drawLayer, THEMES, drawPic, drawSun, clamp, sfx } from '../../../kit/index.js';
 import { drawSide } from './figure-side.js';
 import * as A from './art.js';
 import { HOLD } from './track.js';
@@ -359,7 +359,8 @@ function figure(c, G, who, M, { x, base, lean = 0, dir = 1 }, { pose, p, t }, a 
 }
 function runner(c, G, i, M, pl, look){
   if (look.pose === 'cheer') return body(c, pl.x, pl.base, M.S, crew.lookOf(i), look.t, 'cheer');
-  figure(c, G, lookOf(G, i), M, pl, look, look.away ? 0.4 : 1);
+  figure(c, G, lookOf(G, i), M, pl, look);
+  if (unseen(i)) awaySign(c, pl.x, pl.base - M.S * 1.1, M.S * 0.34, PLAYER_COLORS[i]);
 }
 
 /* ---------- the picture ---------- */

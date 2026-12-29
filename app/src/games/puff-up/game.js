@@ -4,7 +4,7 @@
 
    THE MOVE is read by the existing squat detector only (DuckWatch): one puff each time a child goes down, and the pump's handle and the Cubo's knees follow
    how low they are. With the MOUSE there are no body points: a click is a squat. */
-import { color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, DuckWatch } from '../../../kit/index.js';
+import { shown, color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, DuckWatch } from '../../../kit/index.js';
 import { layout, scene, visitors, pump, hose, balloon, cubo } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
@@ -164,7 +164,7 @@ class PuffUp {
     for (const i of seats){
       const k = this.kids[i], b = this._balloon(k), lift = this._lift(k);
       if (!k.popped || k.fly < 0) balloon(c, b, k.look, { rainbow: this.rainbow && k.fly < 0, t, string: k.fly >= 0 ? L.cubo * 0.3 : 0, giant: k.giant });
-      if (!this.hidePlayers && (this._here(i) || !this.order.length)) cubo(c, L, i, k, lift, t);
+      if (!this.hidePlayers && (shown(i) || !this.order.length)) cubo(c, L, i, k, lift, t);
     }
     this.fx?.draw(c); this.j.draw(c, H);
   }

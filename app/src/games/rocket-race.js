@@ -43,6 +43,8 @@ import { SONG_DATA } from '../audio/songs/data.js';
 import { beatAt, pulseOf, secsPerBeat, SOFT } from '../audio/beat.js';
 import { createFx } from '../ui/juice.js';
 import { crew } from '../ui/crew.js';
+import { awaySign } from '../ui/avatar-art.js';
+import { seatColour, unseen } from '../tracking/away.js';
 import { FAVS } from '../ui/look.js';
 import { assets } from './assets/index.js';
 import { rocketWorld, WORLD, rocket, smokeTrail, sputter, engineSteam, coolPuff, flagPole, firework, FIREWORK_COLORS, bird, plane, satellite, ringedPlanet } from '../kit2d/rocket.js';
@@ -622,7 +624,8 @@ class RocketRace {
       }
     }
     const hot = this.heat[i];
-    rocket(c, x, y, s, PLAYER_COLORS[i], { flame: q.landed ? 0 : q.flame, t: t + i * 0.37, tilt: q.tilt, heat: hot });
+    rocket(c, x, y, s, seatColour(i), { flame: q.landed ? 0 : q.flame, t: t + i * 0.37, tilt: q.tilt, heat: hot });
+    if (unseen(i)) awaySign(c, x, y - s * 0.6, H * 0.075, PLAYER_COLORS[i]);
     if (hot > 0.04) engineSteam(c, x, y, s, hot, t, i + 1);
     if (this.puffK[i] > 0) coolPuff(c, x, y, s, this.puffK[i]);
     if (this.sput[i] > 0) sputter(c, x, y, s, this.sput[i] / SPUTTER_LEN);

@@ -14,7 +14,7 @@
    and fills by itself after HELP_AT; the wave meter fills by itself after HELP_AT.
    THE MOVES are read by the existing detectors only (0116): JumpWatch (HOP), LeanWatch, WaveWatch (one a child). A whole-body game: no hand orbs (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean, wiggling the pointer waves. */
-import {
+import {shown, 
   color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, crew, body, slot, JumpWatch, HOP, LeanWatch, WaveWatch, handsFrom,
   PAGE_S
 } from '../../../kit/index.js';
@@ -121,6 +121,8 @@ class SnowmanRescue {
   /* (only a child who is there earns: the die rolls itself and the help picks the way in an empty room too, and nobody earns for that) */
   _give(i, v = 1){ if (i < 0 || i >= MAX_PLAYERS || !(pose.players[i] && pose.players[i].present)) return; this.score[i] += v; this.total += v; }
   /* the seats in the game (here now, else everyone who has been, else seat 0) */
+  /* everyone to draw: a child the camera has lost still stands with the team */
+  _drawn(){ const s = Array.from({ length: this.players }, (_, i) => i).filter(shown); return s.length ? s : this._seats(); }
   _seats(){ const p = this.present; if (p.length) return p; const s = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this.seen[i]) s.push(i); return s.length ? s : [0]; }
   _nextTurn(first = false){
     const seats = this._seats();
@@ -271,7 +273,7 @@ class SnowmanRescue {
   _draw3D(c, W, H, t){
     if (this.flat || this.view.broken) return false;
     const b = this.b, n = SPACES.length, u = H / 1080, wrap = (i) => (i % n + n) % n, hopping = this.phase === 'hop', j = Math.floor(this.hopK), f = this.hopK - j, choosing = this.phase === 'choose', need = b.next;
-    const flying = this.fly.filter(q => q.slot && q.k < 1).length, seats = this.hidePlayers ? [] : this._seats(), end = this.scene === 'board' ? null : this.scene;
+    const flying = this.fly.filter(q => q.slot && q.k < 1).length, seats = this.hidePlayers ? [] : this._drawn(), end = this.scene === 'board' ? null : this.scene;
     const ways = choosing ? [b.landing(this.hops, 1), b.landing(this.hops, -1)] : [];
     const ok = this.view.draw(c, W, H, {
       t, end, u: end === 'melt' ? ease(this.pt / 1.6) : 0, parts: end === 'melt' ? PARTS.length : b.parts - flying, ways,
@@ -321,7 +323,7 @@ class SnowmanRescue {
     /* the team: on its space, or walking along the board */
     let sp = spaceAt(B, b.at);
     if (this.phase === 'hop' && !old){ const j = Math.floor(this.hopK), f = this.hopK - j, a = spaceAt(B, ((this.from + this.dir * j) % n + n) % n), z = spaceAt(B, ((this.from + this.dir * (j + 1)) % n + n) % n); sp = { x: a.x + (z.x - a.x) * f, y: a.y + (z.y - a.y) * f }; if (Math.abs(z.x - a.x) > 1) this.side = Math.sign(z.x - a.x); }
-    const seats = this._seats(), looks = [this.active, ...seats.filter(s => s !== this.active)].map(lookOf);
+    const seats = this._drawn(), looks = [this.active, ...seats.filter(s => s !== this.active)].map(lookOf);
     team(c, sp.x, sp.y, u, looks, { walks: this.phase === 'hop' && !old, side: this.side, t, lean: choosing ? this.leaning : 0, pose: this.phase === 'land' && this.landed.put.length ? 'cheer' : 'stand' });
     if (this.phase === 'land' && this.landed && this.landed.kind === 'puddle' && !old){ const k = clamp((this.t - this.splash) / 0.8, 0, 1), p = spaceAt(B, b.at); c.save(); c.globalAlpha *= 1 - k; c.fillStyle = color('sea.sunlit'); c.strokeStyle = color('shade.ink'); c.lineWidth = 4 * u; for (let q = 0; q < 8; q++){ const a = Math.PI * (1.05 + q * 0.12), d = (60 + k * 90) * u; c.beginPath(); c.ellipse(p.x + Math.cos(a) * d, p.y - 30 * u + Math.sin(a) * d * 0.9, 10 * u, 16 * u, a + Math.PI / 2, 0, Math.PI * 2); c.fill(); c.stroke(); } c.restore(); }
     if (this.phase === 'again' && !old) snowfall(c, W, H, t, 60, 1 - this.pt / AGAIN_SECS);
@@ -361,7 +363,7 @@ class SnowmanRescue {
     village(c, W, H, 0.58);
     c.save(); c.globalAlpha *= 0.5; sun(c, W * 0.86, H * 0.2, 70 * u, { face: 'sleepy' }); c.restore(); cloudPuff(c, W * 0.83, H * 0.24, 100 * u, { face: 'smile' });
     snowman(c, W * 0.5, H * 0.95, 700 * u, PARTS.length, { alive: true, dance: 1, face: 'joy', ghost: false, t });
-    if (!this.hidePlayers) this._seats().forEach((s, k) => body(c, W * [0.27, 0.73, 0.11, 0.89][k], H * 0.95, 290 * u, lookOf(s), t + k * 0.4, 'cheer'));
+    if (!this.hidePlayers) this._drawn().forEach((s, k) => body(c, W * [0.27, 0.73, 0.11, 0.89][k], H * 0.95, 290 * u, lookOf(s), t + k * 0.4, 'cheer'));
     snowfall(c, W, H, t, 40);
   }
   _drawMelt(c, W, H, t, old){
