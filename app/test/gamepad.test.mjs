@@ -143,5 +143,5 @@ test('the keys it sends are the remote\'s: A presses the lit button, B is Back, 
   assert.equal(backs, 1, 'the Micro\'s B (bottom button) went back');
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /e\.key === 'GamepadStart' && mode === 'play'/, 'Start pauses a game');
-  assert.match(main, /installGamepad\(\{ allow: \(\) => !\(mode === 'play' && !paused && !lost\) \}\)/, 'and in play nothing else passes');
+  assert.match(main, /installGamepad\(\{ allow: \(\) => !\(mode === 'play' && !paused && !lost\) \|\| !!\(join && !join\.done\) \}\)/, 'and in play nothing else passes, but for "start now" while players join (0285)');
 });

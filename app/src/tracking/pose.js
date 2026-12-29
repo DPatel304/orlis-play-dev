@@ -19,6 +19,7 @@ import { shapeOf, learnShape, shapeDistance, shapeCost, bestAssignment, Hold, SH
 
 /* (the names of the body's points, the skeleton, and the players' colours:
    in pose-shared.js, which games can carry without the camera engine) */
+import { handUp } from './arms-up.js';
 import { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS, headOf, sizeOf } from './pose-shared.js';
 export { L, BONES, MAX_PLAYERS, PLAYING, PLAYER_COLORS, headOf, sizeOf };
 
@@ -217,6 +218,17 @@ export const pose = {
   players:Array.from({ length: MAX_PLAYERS }, (_, i) => blank(i)),
   cap:PLAYING,               /* how many places can fill (see PLAYING) */
   admit:null,                /* null: any free place may fill. A Set of places (seats) once a round has begun: only those may fill (the children who were there at GO; a later arrival waits for the next round, 0091) */
+  door:null,                 /* (0285) hands up to play: while a number, the places start empty, only somebody with a hand up takes one, and this many can */
+  /* everyone is let go, and the tracker looks for a few more people than can play: the ones with their hands up may stand among many */
+  openDoor(room){
+    for (const p of this.players){ p.present = false; p.lm = p.at = p.head = p.goneAt = null; p.lostFor = 99; }
+    this._cands = []; this._hold = []; this.admit = null; this.door = Math.min(room, this.cap);
+    this.wanted = SEEN_MAX + 2; this._setPoses(this.wanted);
+  },
+  /* who has joined: somebody the camera loses keeps their place for `grace` seconds */
+  joined(grace = 3){ return new Set(this.players.flatMap((p, i) => p.present || p.goneAt != null && this.clock() - p.goneAt < grace * 1000 ? [i] : [])); },
+  /* seats: who plays (nobody else can come in), or null: whoever is in view, as without a door */
+  closeDoor(seats = null){ this.door = null; this.admit = seats && new Set(seats); this.look(this.cap); },
   personCount:0,             /* players: people in the game */
   seenCount:0,               /* everyone the camera can see, watchers too */
   /* Measured, not declared. "Will it run on a Pi" is a question about these
@@ -1092,7 +1104,7 @@ export const pose = {
       x: (lm[L.L_HIP].x + lm[L.R_HIP].x) / 2, y: (lm[L.L_HIP].y + lm[L.R_HIP].y) / 2,
       playing: !seated(lm) && sizeOf(lm) >= STAY_CLOSE * biggest,
       close: sizeOf(lm) >= STAY_CLOSE * biggest,
-      joinable: !seated(lm) && !legsHidden(lm) && sizeOf(lm) >= JOIN_CLOSE * biggest,
+      joinable: !seated(lm) && (this.door ? handUp(lm) : !legsHidden(lm)) && sizeOf(lm) >= JOIN_CLOSE * biggest,
       face: faceSeen(lm), head: headOf(lm), size: sizeOf(lm), up: upper(lm), sat: seated(lm)
     }));
 
@@ -1147,7 +1159,7 @@ export const pose = {
     /* A player not found where their hips were heading - they moved fast,
        or the hips were misread - picks up a body left over by its head. In a round so does one just lost, without the newcomer's
        wait or the look at their legs: close to a laptop's camera a desk hides them, and that player could never come back. */
-    const back = (p, i) => !!this.admit && this.admit.has(i) && p.goneAt != null && now - p.goneAt <= BACK_MS;
+    const back = (p, i) => (!!this.door || !!this.admit && this.admit.has(i)) && p.goneAt != null && now - p.goneAt <= BACK_MS;
     this.players.forEach((p, i) => {
       if (matched.has(i) || !p.head || !(p.present || back(p, i))) return;
       let best = null, bd = REFIND;
@@ -1198,7 +1210,7 @@ export const pose = {
     for (const c of cands) if (!c.hit) c.miss += dt;
     this._cands = cands.filter(c => c.miss < 0.25);
     /* (late joiners wait, 0091: once a round's GO has happened `admit` names the places that may fill; a stranger who walks in takes none and is not a player until the next round) */
-    const free = this.players.filter((p, i) => !p.present && i < this.cap && (!this.admit || this.admit.has(i)));
+    const free = this.players.filter((p, i) => !p.present && i < (this.door || this.cap) && (!this.admit || this.admit.has(i)));
     const joiners = this._cands.filter(c => c.hit && c.seen >= JOIN_AFTER).map(c => c.hit).sort((a, b) => a.x - b.x);
     for (const d of joiners) this._cands = this._cands.filter(c => c.hit !== d);
     /* Someone who left a moment ago and is back (their clothes the same) gets their own place, and colour, back. With Tell players apart
@@ -1228,7 +1240,7 @@ export const pose = {
     }
     const rest = joiners.filter(d => ![...slots.values()].includes(d));
     /* the others take the other free places, left to right - those kept for someone who left a moment ago last */
-    const kept = (p) => known(p);
+    const kept = (p) => known(p) || !!this.door && p.goneAt != null;
     const order = [...slots.keys(), ...free.filter(p => !slots.has(p) && !kept(p)), ...free.filter(p => !slots.has(p) && kept(p))];
     for (const p of order){
       const d = slots.get(p) || rest.shift();

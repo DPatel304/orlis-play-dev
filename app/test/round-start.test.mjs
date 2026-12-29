@@ -220,7 +220,7 @@ test('main.js wiring (0230): every fresh round takes the window over from the pa
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker && !playAgain\) launch\.begin\(\{ g: game, under: launch\.snapshot\(\), sting: false \}\);\s*const art = viaPicker \|\| playAgain \? null : launch\.takeCover\(\);/);
   assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
-  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), blurred: playAgain, steps: hw\.steps \? hw\.steps\.length : 1 \}\)/);
+  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), blurred: playAgain, steps: hw\.steps \? hw\.steps\.length : 1, wait: !keep && joins\(\) \}\)/);
   assert.match(startRound, /show = art \? new WindowShow\(\{ start, art, preview: demo, fresh: \(\) => \(demo \? newRound\(\) : inst\) \}\) : null;/, 'the round that is played is a fresh one, never the one the preview used');
   assert.match(main, /show\.draw\(c, W, H, startEnv\(\)\)\)\{\s*if \(launch\.el\) launch\.release\(true\);/);
 });

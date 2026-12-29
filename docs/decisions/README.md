@@ -299,3 +299,4 @@ Date: YYYY-MM-DD
 | 0282 | No game reads a controller during a round: Cubo in the Crowd's spotter points with one hand and tags with the other above the head (supersedes 0278) | Accepted |
 | 0283 | On Ninja Course one long duck may go under two stars in a row (amends 0266) | Accepted by Claude; the owner has not seen it yet |
 | 0284 | The Wednesday playtest's games leave LABS for Home | Accepted |
+| 0285 | Hands up to play: a hand up on the loading screen takes a place, and the round starts by itself with however many joined (amends 0091, 0200, 0230) | Accepted |

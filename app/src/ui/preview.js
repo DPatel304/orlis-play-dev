@@ -19,7 +19,7 @@ const DT = 1 / 30;
 
 export function preview(game, inst){
   const brain = BRAINS[game.id]; if (!brain || game.passive) return null;
-  const fake = Object.assign(Object.create(pose), { players: fakePlayers(), mouse: { active: false, x: 0.5, y: 0.5, clicks: 0 }, admit: null });
+  const fake = Object.assign(Object.create(pose), { players: fakePlayers(), mouse: { active: false, x: 0.5, y: 0.5, clicks: 0 }, admit: null, door: null });
   resetPose(fake);
   const world = makeWorld('4c', 1), feeder = new Feeder(fake, lib, { assist: true }), ctx = { inst, world, game };
   world.noLapse = true;

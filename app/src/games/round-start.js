@@ -72,11 +72,14 @@ export const stepAt = (t, n) => clamp(Math.floor((t - START.lineAt) / START.step
 /* ---------- the clock of a start, and its sounds ---------- */
 /* sound: { whoosh, readyBeep(n 1..3), goHorn }: sfx has them all; a test passes a recorder. */
 export class StartRun {
-  constructor({ how = true, own = false, sound = null, steps = 1, blurred = false } = {}){
+  /* wait: the clock stands (just before the window's last picture, or before Ready...) until open(): hands up to play, 0285 */
+  constructor({ how = true, own = false, sound = null, steps = 1, blurred = false, wait = false } = {}){
     this.how = how; this.own = own; this.sound = sound || {};
     this.blurred = blurred;                                            /* (the world is blurred from the first frame: the end of the last round is still fading away over it) */
     this.times = timesFor({ how, own, steps });
-    this.t = 0; this.fired = new Set();
+    this.waited = wait;                                                /* (a game with its own countdown stands blurred while it waits) */
+    this.waitAt = wait ? (how ? this.times.still : this.times.ready) - 0.001 : null;
+    this.t = wait ? Math.min(0, this.waitAt) : 0; this.age = 0; this.fired = new Set();
     this.hw = { move: null, text: null };                              /* what How to play shows (the shell keeps it up to date until GO) */
   }
   /* GO has happened: from here the game's clock runs, its song and music play, and nobody can join */
@@ -87,7 +90,7 @@ export class StartRun {
   /* advance by dt (a paused game never calls this). Returns true on the frame GO happens. */
   step(dt){
     const was = this.went, T = this.times;
-    this.t += dt;
+    this.age += dt; this.t = Math.min(this.t + dt, this.waitAt ?? Infinity);
     if (this.how && this.t >= T.zoom) this.say('whoosh');           /* (the window grows) */
     if (!this.own){
       if (this.t >= T.ready) this.say('ready', 1);
@@ -96,14 +99,15 @@ export class StartRun {
     }
     return !was && this.went;
   }
+  open(){ if (this.waitAt != null){ this.t = Math.max(this.t, this.waitAt); this.waitAt = null; } }
   /* sounds by their sfx names */
   static soundOf(sfx){
     return { whoosh: () => sfx.whoosh?.(), ready: (n) => sfx.readyBeep?.(n), set: (n) => sfx.readyBeep?.(n), go: (n) => sfx.readyBeep?.(n), horn: () => sfx.goHorn?.() };
   }
   /* the world's blur and wash (0..1) behind Ready, Set, GO!: in over againReady, gently out from GO. None after the window: it has landed on the game itself */
   get veil(){
-    if (this.how || this.own) return 0;
-    return (this.blurred ? 1 : easeOut(this.t / START.againReady)) * (1 - smooth((this.t - this.times.go) / START.coverOut));
+    if (this.how || this.own && !this.waited) return 0;
+    return (this.blurred ? 1 : easeOut(this.t / START.againReady)) * (1 - smooth((this.t - this.times.go) / (this.own ? START.clear : START.coverOut)));
   }
   /* the HUD (clock, faces) comes in as the world clears */
   get hudAlpha(){ return this.t < this.times.go ? 0 : easeOut((this.t - this.times.go) / START.clear); }

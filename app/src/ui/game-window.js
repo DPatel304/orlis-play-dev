@@ -40,7 +40,7 @@ function fill(c, pic, r){
 const box = (c, r, by = 0) => { c.beginPath(); if (c.roundRect) c.roundRect(r.x - by, r.y - by, r.w + 2 * by, r.h + 2 * by, r.r + by); else c.rect(r.x - by, r.y - by, r.w + 2 * by, r.h + 2 * by); };
 
 /* one plain line of words, white with the ink edge the name tags have (it reads over any picture), made smaller if it is too long */
-function plainLine(c, text, x, y, size, maxW){
+export function plainLine(c, text, x, y, size, maxW){
   c.save(); c.font = `800 ${size}px ${FONT}`;
   const w = c.measureText(text).width; if (w > maxW) size = Math.floor(size * maxW / w);
   c.font = `800 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
@@ -50,7 +50,7 @@ function plainLine(c, text, x, y, size, maxW){
   c.restore();
 }
 /* words in a white pill with a soft shadow: how many play */
-function pill(c, text, x, y, size){
+export function pill(c, text, x, y, size){
   c.save(); c.font = `800 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
   const w = c.measureText(text).width + size * 1.5, h = size * 1.7;
   c.shadowColor = palAlpha('shade.ink', 0.18); c.shadowBlur = size * 0.5; c.shadowOffsetY = size * 0.14;
@@ -71,7 +71,8 @@ export function drawWindow(c, W, H, s){
   c.restore();
   const mid = (win.x + win.w / 2 - ox) / k;
   c.globalAlpha = words;
-  if (s.players) pill(c, s.players, cb.x, cb.base + WHO.under, WHO.s);
+  if (s.join) s.join.draw(c, cb.x, cb.base + WHO.under);
+  else if (s.players) pill(c, s.players, cb.x, cb.base + WHO.under, WHO.s);
   plainLine(c, s.name || '', mid, NAME.y, NAME.s, BOX.w);
   if (how.text){ c.globalAlpha = words * clamp(s.lineA ?? 1); plainLine(c, how.text, mid, LINE.y, LINE.s, BOX.w); }
   c.restore();
@@ -128,7 +129,7 @@ export class WindowShow {
     if (zoom >= 1) return false;
     if (this.preview && this.shown > 0) this.live = this.paintLive(W, H, (cc) => this.preview.draw(cc, W, H));
     if (this.world && !(this.still && zoom > 0)) this.still = this.paintStill(W, H, (cc) => this.world.draw(cc, W, H));
-    drawWindow(c, W, H, { ...art, zoom, t: (art.t || 0) + start.t, name: env.name, players: env.players, how: env.step, calm: env.calm, lineA: (start.t - START.lineAt) / 0.35,
+    drawWindow(c, W, H, { ...art, zoom, t: (art.t || 0) + start.age, name: env.name, players: env.players, join: env.join, how: env.step, calm: env.calm, lineA: (start.t - START.lineAt) / 0.35,
       live: this.live, liveA: this.shown / 0.4, still: this.still, stillA: (start.t - T.still) / 0.4 });
     return true;
   }

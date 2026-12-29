@@ -6,7 +6,7 @@ import { appMode } from './mode.js';
 import { icon, homeButton } from './brand.js';
 import { faceOf } from './avatar-maker.js';
 import { HANDS, handsMode, setHandsMode } from './handshow.js';
-import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, shortRoundsOn, setShortRounds, SHORT_ROUND_SECS } from './testing.js';
+import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, shortRoundsOn, setShortRounds, handsUpOn, setHandsUp, SHORT_ROUND_SECS } from './testing.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
 import { toast } from './toast.js';
@@ -473,6 +473,13 @@ function settings(onRecalibrate){
     rmark();
     hint = `Every round lasts about ${SHORT_ROUND_SECS} seconds, for a quick playtest. Games with no clock end after ${SHORT_ROUND_SECS} seconds of play.`;
     row('Short rounds', rseg);
+    /* Hands up to play (0285): off, whoever stands in view plays */
+    const useg = h('div', 'seg'), HU = [[false, 'Off'], [true, 'On']];
+    const umark = () => HU.forEach(([v], i) => useg.children[i].classList.toggle('chosen', handsUpOn() === v));
+    for (const [v, name] of HU) useg.appendChild(small(name, () => { if (handsUpOn() === v) return; sfx.select?.(); setHandsUp(v); umark(); }, 'hands'));
+    umark();
+    hint = 'Players put a hand up on the loading screen to join a round. Off: whoever stands in view plays.';
+    row('Hands up to play', useg);
     /* the guided first game of Create (0243), which a family sees once: have it again */
     hint = 'The next time you open Create, Cubo guides you as if it were your first game. It needs a free slot.';
     row('Guided first game', small('Show it again', () => { sfx.select?.(); creations.setFirst(true); toast('Open Create to see it'); }, 'hands'));
