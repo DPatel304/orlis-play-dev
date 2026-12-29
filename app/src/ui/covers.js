@@ -21,7 +21,7 @@ try { FILES = import.meta.glob('../art/covers/*.webp', { eager: true, query: '?u
 const file = (name) => FILES[`../art/covers/${name}.webp`] || null;
 /* does the game have cover art of its own (a recipe in cover-art.js)? */
 export const hasArt = (id) => PICS.ids.includes(id);
-/* its pictures: { square (the tile's close-up, 0174), vacant (the same without its pop-out piece, or null), big (the same close-up at the box's big spot's shape, 920 x 740),
+/* its pictures: { square (the tile's close-up, 0174), vacant (the same without its pop-out piece, or null), big (the same close-up at the box's big spot's shape, 916 x 1104),
    wide (the whole scene, 16:9) }, or null when
    there are none to use (in Node, or the Art picker is showing other versions than the pictures were drawn with): the cover is then drawn here (liveArt) */
 export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), vacant: file(id + '-vacant'), big: file(id + '-big'), wide: file(id + '-wide') } : null);

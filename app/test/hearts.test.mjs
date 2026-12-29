@@ -1,5 +1,5 @@
 /* Hearts (the owner, 2026-12-16: "the ability to 'favorite' a game and perhaps track number of plays"): a heart kept on this TV, pressed on the results
-   (Love it, next to Play again) or clicked on a Home tile; hearted games near the front of Jump back in; a play count on Home's info line. */
+   (Love it, next to Play again) or clicked on a Home tile; hearted games near the front of the trending games; a play count on Home's info line. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 const { hearted, heartedIds, setHeart, toggleHeart, onHeart } = await import('../src/ui/hearts.js');
-const { jumpBackIn, playsLine } = await import('../src/ui/home-model.js');
+const { trendingGames, playsLine } = await import('../src/ui/home-model.js');
 const { planFrom } = await import('../src/games/results-stage.js');
 const { resultsStage } = await import('../src/ui/screens.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -31,15 +31,14 @@ test('a heart is kept on this TV, the latest hearted first, and listeners hear e
   localStorage.removeItem('orlis.hearts');
 });
 
-test('Jump back in: Continue playing, then up to four hearted games, then the recent ones, then the other hearts', () => {
+test('trending games: up to four hearted games, then the recent ones, then the other hearts', () => {
   const g = (id) => ({ id, name: id });
   const pool = ['a', 'b', 'c', 'd', 'e', 'f', 'h1', 'h2', 'h3', 'h4', 'h5'].map(g);
   const by = (id) => pool.find(x => x.id === id);
-  const row = jumpBackIn({ cont: by('a'), pool, played: { a: 9, b: 8, c: 7 }, hearts: ['h1', 'h2', 'h3', 'h4', 'h5', 'a'], fav: [by('d')], fallback: [by('e')], max: 12 });
-  assert.deepEqual(row.map(i => i.g.id), ['a', 'h1', 'h2', 'h3', 'h4', 'b', 'c', 'h5', 'd', 'e']);
-  assert.ok(row[0].cont, 'Continue playing stays first');
-  assert.deepEqual(jumpBackIn({ pool, hearts: ['gone', 'b'], max: 3 }).map(i => i.g.id), ['b'], 'a hearted game no longer here is left out');
-  assert.deepEqual(jumpBackIn({ pool, hearts: ['b'], skip: ['b'], fallback: [by('c')] }).map(i => i.g.id), ['c'], 'nor one in the box');
+  const row = trendingGames({ pool, played: { a: 9, b: 8, c: 7 }, hearts: ['h1', 'h2', 'h3', 'h4', 'h5', 'a'], fav: [by('d')], fallback: [by('e')], max: 12 });
+  assert.deepEqual(row.map(i => i.g.id), ['h1', 'h2', 'h3', 'h4', 'a', 'b', 'c', 'h5', 'd', 'e']);
+  assert.deepEqual(trendingGames({ pool, hearts: ['gone', 'b'], max: 3 }).map(i => i.g.id), ['b'], 'a hearted game no longer here is left out');
+  assert.deepEqual(trendingGames({ pool, hearts: ['b'], skip: ['b'], fallback: [by('c')] }).map(i => i.g.id), ['c'], 'nor the big one');
 });
 
 test('the play count on Home: none for a game never played, "1 play", "12 plays"', () => {

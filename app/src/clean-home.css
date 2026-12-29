@@ -431,32 +431,12 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hcubo{ position:absolute; left:calc(var(--u)*1); top:calc(var(--u)*34); width:calc(var(--u)*34); height:calc(var(--u)*50); z-index:2; pointer-events:none; transition:opacity .3s var(--ease); }
 .home.bentohome .hcubocv{ display:block; width:100%; height:100%; }
 .home.bentohome.deep .hcubo{ opacity:0; }
-/* the box: a grid of fixed spots */
-/* (a tenth bigger since 2026-12-15, the owner: Cubo's face top right is gone, so the box grows into the room it leaves; home.js BENTO_Y) */
-.home.bentohome:not(.discover) .hsec[data-row="bento"]{ left:calc(var(--u)*29.8); height:calc(var(--u)*82.4); }
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ display:grid; grid-template-columns:repeat(4,calc(var(--u)*33)); grid-template-rows:repeat(3,calc(var(--u)*26.4)); gap:calc(var(--u)*1.6); scale:1; opacity:1; padding:0; margin:0; }
+/* the box (0289; home-model.js bentoItems): the big game, then the trending games two high, going on past the screen's right edge. A column is a 36-unit tile and its gap;
+   the box, and Cubo with it, slide left --pan columns (home.js slide) */
+.home.bentohome:not(.discover) .hsec[data-row="bento"]{ left:calc(var(--u)*29.8); height:calc(var(--u)*73.6); }
+.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ display:grid; grid-template:repeat(2,calc(var(--u)*36)) / calc(var(--u)*61); grid-auto-columns:calc(var(--u)*36); gap:calc(var(--u)*1.6); scale:1; opacity:1; padding:0; margin:0;
+  transform:translateX(calc(var(--u)*-37.6*var(--pan,0))); transition:transform .45s var(--ease); }
 .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile{ width:auto; height:auto; aspect-ratio:auto; }
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile.on{ transform:translateY(calc(var(--u)*-.6)) scale(1.05); }
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile[data-slot="big"].on{ transform:translateY(calc(var(--u)*-.6)) scale(1.03); }
-/* (four columns since 2026-12-14, the owner: "get rid of the middle column"; home-model.js bentoItems) */
-.htile[data-slot="big"]{ grid-column:1 / 3; grid-row:1 / 3; }
-.htile[data-slot="top"]{ grid-column:3; grid-row:1; } .htile[data-slot="f1"]{ grid-column:3; grid-row:2; }
-.htile[data-slot="tall"]{ grid-column:4; grid-row:1 / 3; }
-.htile[data-slot="m1"]{ grid-column:1; grid-row:3; } .htile[data-slot="m2"]{ grid-column:2; grid-row:3; }
-.htile[data-slot="wide"]{ grid-column:3 / 5; grid-row:3; }
-/* Play again, bigger */
-.home.bentohome .htile[data-slot="big"] .getpill.again{ font-size:calc(var(--u)*3); }
-/* Surprise me: a big question mark */
-.btn.htile.surprise{ background:linear-gradient(160deg,#8a6bff,#3d8be8); }
-.htile.surprise .qm{ position:absolute; left:0; right:0; top:22%; text-align:center; font:900 calc(var(--u)*16)/1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.6) 0 rgba(42,36,64,.25); }
-.home:not(.discover) .htile.surprise .hname{ left:50%; right:auto; bottom:calc(var(--u)*3); translate:-50% 0; padding:calc(var(--u)*1.1) calc(var(--u)*2.8); border-radius:var(--pill); background:#ffcf3f; color:#2a2440; font:800 calc(var(--u)*3)/1 var(--ui); white-space:nowrap; }
-/* Get more games and Make a game in the box: the name top left */
-.home.bentohome .hsec[data-row="bento"] .htile.disc .hname, .home.bentohome .hsec[data-row="bento"] .htile.slot .hname{ left:calc(var(--u)*2.6); right:auto; top:calc(var(--u)*2.4); bottom:auto; text-align:left; font-size:calc(var(--u)*3.8); }
-.home.bentohome .hsec[data-row="bento"] .btn.htile.disc{ background:linear-gradient(160deg,#ff9a4d,#f2702a); }
-/* a Get more games tile one spot wide (with fewer games in the box): its name takes two lines, so the two squares go bottom right, as Make a game's plus (the overnight playtest, 2026-12-14) */
-.home.bentohome .hsec[data-row="bento"] .htile.disc.one .dm{ top:auto; bottom:calc(var(--u)*2.4); right:calc(var(--u)*2.4); width:calc(var(--u)*7); height:calc(var(--u)*7); }
-.home.bentohome .hsec[data-row="bento"] .btn.htile.slot{ background:rgba(30,24,60,.38); }
-.home.bentohome .hsec[data-row="bento"] .htile.slot .plus{ left:auto; right:calc(var(--u)*3); top:auto; bottom:calc(var(--u)*3); transform:none; }
 
 /* ---------- "more below" (the owner, 2026-12-14, mockup option A) ----------
    The row under the focused one no longer peeks in at the bottom edge (it keeps its place, so it still slides up when the focus moves down, but it is see-through until then).
@@ -578,35 +558,12 @@ body.remote .home .hcats .btn.hcat.kfocus:not(.tvtile), body:not(.remote) .home 
 .home.bentohome .hsec[data-row="bento"] .htile.allg .agrid i{ border-radius:calc(var(--u)*1.2); }
 .home.bentohome .hsec[data-row="bento"] .htile.allg .hname{ left:calc(var(--u)*2.6); right:auto; bottom:calc(var(--u)*2.4); top:auto; font:800 calc(var(--u)*3.8)/1 var(--ui); color:#fff; }
 
-/* Continue playing (2026-12-15): the game last played, in the box's bottom-left spot, with a white pill top left */
-.home.bentohome .htile .hcont{ position:absolute; left:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; display:inline-flex; align-items:center; gap:calc(var(--u)*.6); padding:calc(var(--u)*.5) calc(var(--u)*1.3) calc(var(--u)*.5) calc(var(--u)*1); border-radius:var(--pill); background:#fff; color:#2a2350; font:800 calc(var(--u)*2.2)/1 var(--ui); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(0,0,0,.25); pointer-events:none; }
-.home.bentohome .htile .hcont svg{ width:calc(var(--u)*2); height:calc(var(--u)*2); }
-.home.bentohome .htile.cont .pbadge{ display:none; }
-
-/* The Family challenge (2026-12-15; ui/family-challenge.js): the box's long bottom-right spot. A warm tile: "Family challenge" small on top, the goal big, how far
-   and the days left, a white bar along the bottom; the challenge's game's cover on the right */
-.btn.htile.chal{ background:linear-gradient(135deg,#ff9a3c,#e8436b); }
-.htile.chal .chk{ position:absolute; left:calc(var(--u)*2.4); top:calc(var(--u)*1.9); font:800 calc(var(--u)*1.6)/1 var(--ui); letter-spacing:.08em; text-transform:uppercase; color:#fff; opacity:.9; }
-.home:not(.discover) .htile.chal .hname, .htile.chal .hname{ position:absolute; left:calc(var(--u)*2.4); right:auto; top:calc(var(--u)*4.4); bottom:auto; max-width:60%; font-size:calc(var(--u)*4.2); line-height:1.05; text-align:left; }
-.htile.chal .chn{ position:absolute; left:calc(var(--u)*2.4); bottom:calc(var(--u)*5.4); font:700 calc(var(--u)*2.2)/1 var(--ui); color:#fff; }
-.htile.chal .chbar{ position:absolute; left:calc(var(--u)*2.4); right:calc(var(--u)*2.4); bottom:calc(var(--u)*2.2); height:calc(var(--u)*2.2); border-radius:99px; background:rgba(255,255,255,.3); overflow:hidden; }
-.htile.chal .chbar i{ display:block; height:100%; min-width:calc(var(--u)*2.2); border-radius:99px; background:#fff; }
-.htile.chal .chcov{ position:absolute; right:calc(var(--u)*2.4); top:calc(var(--u)*1.9); width:calc(var(--u)*10); height:calc(var(--u)*10); border-radius:calc(var(--u)*1.6); background:rgba(255,255,255,.2) center/cover no-repeat; box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.2) rgba(0,0,0,.25); }
-.htile.chal .chcov.star{ display:grid; place-items:center; box-shadow:none; } .htile.chal .chcov.star .i{ width:70%; height:70%; fill:#fff; }
-.htile.chal.done .chbar i{ background:#ffe066; }
-
 /* ---------- a Home world door's page (2026-12-15): All games with one group; its name is the title, so no mood buttons and no heading ---------- */
 .allgames.one .agchips, .allgames.one .agsec h2{ display:none; }
 .allgames.one .aginner{ padding-top:calc(var(--u)*22); }
 
 /* ---------- the doors Home (the owner, 2026-12-15, "option 5" with Cubo on the left; home-model.js bentoItems) ----------
    The box is 60 narrow columns: the big games in the top two rows, the world doors sharing the bottom row. Cubo stands to the left of the big games, his name under him. */
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ grid-template-columns:repeat(60,1fr); width:calc(var(--u)*136.8); column-gap:calc(var(--u)*1.6); }
-.home.bentohome .hsec[data-row="bento"] .htile[data-slot="big"]{ grid-column:1 / 31; grid-row:1 / 3; }
-.home.bentohome .hsec[data-row="bento"] .htile[data-slot="top"]{ grid-column:31 / 61; grid-row:1; }
-.home.bentohome .hsec[data-row="bento"] .htile[data-slot="m1"]{ grid-column:31 / 46; grid-row:2; }
-.home.bentohome .hsec[data-row="bento"] .htile[data-slot="f1"]{ grid-column:46 / 61; grid-row:2; }
-.home.bentohome .hsec[data-row="bento"] .htile[data-slot="mw"]{ grid-column:31 / 61; grid-row:2; }   /* (the box of two games: the second, wide, under the wide spot) */
 .home.bentohome .hsec[data-row="bento"] .htile.door{ grid-row:3; background:var(--m); overflow:hidden; }
 /* (2026-12-16, the owner: "cubo should be lower on the left side": he stands level with the big games and the doors, not up by the top edge) */
 .home.bentohome .hcubo{ top:calc(var(--u)*30); height:calc(var(--u)*50); }
@@ -643,13 +600,8 @@ body.remote .home .hcats .btn.hcat.kfocus:not(.tvtile), body:not(.remote) .home 
 @keyframes duskaway{ 0%,35%{ opacity:1; } 100%{ opacity:0; } }
 .allgames.below .aghead{ background:linear-gradient(180deg, #1a1730 0, #1a1730 80%, rgba(26,23,48,0) 100%); }
 
-/* Section rows Home (the owner, 2026-12-16, "section rows"): the box is the big games' two rows only; each group of games is a row under it, a title over its games, and the first
-   peeks under the box. Cubo stands beside the box. (2026-12-29, 0288: the box a little shorter, 54.4 to 50 units, for row tiles 1.5 times the size, 22 to 33) */
-.home.bentohome:not(.discover) .hsec[data-row="bento"]{ height:calc(var(--u)*50); }
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .hrow{ grid-template-rows:repeat(2,calc(var(--u)*24.2)); }
-/* the rows: a title (its group's colour bar) over the group's games, every tile in full colour with its name, the lit one a little bigger with the focus ring; on the box the first
-   row lines up with the box, below it the rows sit on the night blue (as All games) */
-.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]){ left:calc(var(--u)*29.8); transition:top .35s var(--ease), left .35s var(--ease), opacity .3s var(--ease); }
+/* Section rows Home (the owner, 2026-12-16, "section rows"): below the box, reached by the down arrow (0289), each group of games is a row, a title over its games. */
+/* the rows: a title (its group's colour bar) over the group's games, every tile in full colour with its name, the lit one a little bigger with the focus ring */
 .home.bentohome.grows.hgrid:not(.discover) .hrows{ left:calc(var(--u)*5); }
 .home.bentohome.grows:not(.discover) .hsec .hrow, .home.bentohome.grows:not(.discover) .hsec.cur .hrow{ scale:1; opacity:1; gap:calc(var(--u)*1.6); }
 .home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .btn.htile{ width:calc(var(--u)*33); height:calc(var(--u)*33); aspect-ratio:1; }
@@ -661,10 +613,6 @@ body.remote .home .hcats .btn.hcat.kfocus:not(.tvtile), body:not(.remote) .home 
 .home.bentohome.grows:not(.discover) .htile:not(.on) .hname, .home.bentohome.grows:not(.discover) .htile.covered:not(.on)::before{ opacity:1; }
 .home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on{ transform:none; scale:1.08; transform-origin:50% 50%; z-index:5; }
 .home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on ~ .htile{ translate:0 0; }
-/* (on the box the first row has no title: it is just the season's games, the owner, 2026-12-16: "'Spring games' looks busy on the home page. Perhaps the row on the
-   home page doesn't need to have a title?"; the title shows only on the rows screen) */
-.home.bentohome.grows:not(.hgrid):not(.discover) .hsec .hlab{ opacity:0; }
-
 /* Below the box with the section rows (the owner, 2026-12-16: "the background should be the same but blurred"): the season's land stays, blurred (home.js blurLand) and a little
    dimmed so the rows read, in place of the night blue; on the box it is the land, sharp. */
 .hblur{ display:none; }
@@ -675,47 +623,24 @@ body.remote .home .hcats .btn.hcat.kfocus:not(.tvtile), body:not(.remote) .home 
 .home.bentohome.calm.grows .hblur{ transition:opacity var(--t-fast) var(--ease); }
 /* (the owner, 2026-12-16: a lit tile "covers a tile next to it", most of all the big one): on Home a lit tile no longer grows, it only rises a little with the focus ring, so it
    never reaches over its neighbours */
-.home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile.on, .home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile[data-slot="big"].on{ transform:translateY(calc(var(--u)*-.6)); }
+.home.bentohome:not(.discover) .hsec[data-row="bento"] .btn.htile.on{ transform:translateY(calc(var(--u)*-.6)); }
 .home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on{ scale:1; transform:translateY(calc(var(--u)*-.6)); }
 .home.bentohome.calm:not(.discover) .hsec .btn.htile.on{ transform:none; }
 
 /* ---------- Favorites and polish (the owner, 2026-12-16: "swap 'made by us' with favorites", "do all of your suggestions") ---------- */
-/* the Favorites tile in the box: not a game, so it does not look like one (no cover): a soft pink tile, a big heart, its name bottom left */
-.home.bentohome .hsec[data-row="bento"] .btn.htile.favt{ background:linear-gradient(150deg,#ff8fbf,#e0508f); }
-.htile.favt .fheart{ position:absolute; right:calc(var(--u)*2.6); top:50%; width:calc(var(--u)*11); height:calc(var(--u)*11); transform:translateY(-55%); color:#fff; opacity:.95; filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(120,20,60,.35)); }
-.htile.favt .fheart svg{ width:100%; height:100%; display:block; }
-.home.bentohome .hsec[data-row="bento"] .htile.favt .hname{ left:calc(var(--u)*2.4); right:auto; bottom:calc(var(--u)*2.2); top:auto; font:800 calc(var(--u)*3.6)/1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(120,20,60,.4); }
 /* names on the rows' tiles wrap to a second line instead of being cut off with "..." */
-.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.covered .hname{ white-space:normal; text-overflow:clip; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; font-size:calc(var(--u)*3.9); line-height:1.08; }
-.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.covered.hlong .hname{ font-size:calc(var(--u)*3.6); }
-/* a soft fade along the right edge under the box, so a row that goes on past the screen shows there is more */
-.home.bentohome.grows:not(.discover) .hbox::after{ content:''; position:absolute; right:0; top:calc(var(--u)*57); bottom:0; width:calc(var(--u)*10); z-index:6; pointer-events:none; background:linear-gradient(90deg, rgba(20,16,44,0), rgba(20,16,44,.55)); transition:top .35s var(--ease); }
-.home.bentohome.grows.hgrid:not(.discover) .hbox::after{ top:0; }
+.home.bentohome.grows:not(.discover) .htile.covered:not([data-slot="big"]) .hname{ white-space:normal; text-overflow:clip; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; font-size:calc(var(--u)*3.9); line-height:1.08; }
+.home.bentohome.grows:not(.discover) .htile.covered:not([data-slot="big"]).hlong .hname{ font-size:calc(var(--u)*3.6); }
+/* a soft fade along the right edge, so a row that goes on past the screen shows there is more */
+.home.bentohome.grows:not(.discover) .hbox::after{ content:''; position:absolute; right:0; top:0; bottom:0; width:calc(var(--u)*10); z-index:6; pointer-events:none; background:linear-gradient(90deg, rgba(20,16,44,0), rgba(20,16,44,.55)); }
 /* no pale frosted panel behind Cubo (the button's own frosted look blurred the land behind him) */
 .home.bentohome .btn.hcubo{ -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
 
-/* One scroll from the box to the rows (the owner, 2026-12-16, "the transition is more seamless"): the rows keep their place across (lined up with the box), the box and every row
-   slide up together (home.js layout: one lift for all), and Cubo rides up with the box as he fades */
+/* One scroll from the box to the rows (the owner, 2026-12-16, "the transition is more seamless"): the box, Cubo and every row slide up together (home.js layout: one lift for all), and the
+   rows use the whole width. Cubo stands beside the box and slides left with it (--pan) */
 .home.bentohome.grows:not(.discover) .hsec{ transition:top .45s var(--ease), opacity .35s var(--ease); }
-.home.bentohome.grows .hcubo{ transition:opacity .35s var(--ease), translate .45s var(--ease); }
-.home.bentohome.grows.deep .hcubo{ translate:0 calc(var(--u)*-58); }
-/* Below the box the rows use the whole width (the owner, 2026-12-16: "wasted space on the left"), and the move there stays one smooth camera move: the box, Cubo and the rows glide
-   up and to the left together, on the same timing, so nothing jumps */
-.home.bentohome.grows:not(.discover) .hsec{ transition:top .45s var(--ease), left .45s var(--ease), opacity .35s var(--ease); }
-.home.bentohome.grows.hgrid:not(.discover) .hsec:not([data-row="bento"]), .home.bentohome.grows.hgrid:not(.discover) .hsec[data-row="bento"]{ left:0; }
-.home.bentohome.grows.deep .hcubo{ translate:calc(var(--u)*-29.8) calc(var(--u)*-58); }
-
-/* Home's first row across the whole screen (the owner, 2026-12-16: "the first row takes up the entire width ... Cubo is positioned on top of that first row"): every row starts at the
-   left edge, on Home and below it, so the rows never move sideways; the box stays where it is and only glides up; Cubo stands above the first row, beside the box */
-.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]), .home.bentohome.grows.hgrid:not(.discover) .hsec:not([data-row="bento"]){ left:0; }
-.home.bentohome.grows.hgrid:not(.discover) .hsec[data-row="bento"]{ left:calc(var(--u)*29.8); }
-.home.bentohome.grows .hcubo{ top:calc(var(--u)*3.5); height:calc(var(--u)*52); }
-.home.bentohome.grows.deep .hcubo{ translate:0 calc(var(--u)*-62); }
-
-/* the Favorites tile at the end of the row under the box (the owner, 2026-12-16): the same pink and heart, sized for a row tile */
-.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .btn.htile.favt{ background:linear-gradient(150deg,#ff8fbf,#e0508f); }
-.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .fheart{ left:50%; right:auto; top:42%; width:calc(var(--u)*13.5); height:calc(var(--u)*13.5); transform:translate(-50%,-50%); }
-.home.bentohome.grows:not(.discover) .hsec:not([data-row="bento"]) .htile.favt .hname{ color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(120,20,60,.4); }
+.home.bentohome.grows .hcubo{ top:calc(var(--u)*20); height:calc(var(--u)*52); translate:calc(var(--u)*-37.6*var(--pan,0)) 0; transition:opacity .35s var(--ease), translate .45s var(--ease); }
+.home.bentohome.grows.deep .hcubo{ translate:0 calc(var(--u)*-94); }
 
 /* the heart on a game's tile (ui/hearts.js, 2026-12-16): a red heart on a white disc, top right, on a hearted game; with a mouse a faint one shows on the tile under the pointer (a click hearts it) */
 .htile .hheart{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); border-radius:50%; background:#fff; color:#e84855;
