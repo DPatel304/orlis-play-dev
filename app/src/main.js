@@ -12,7 +12,7 @@ try { localStorage.removeItem('orlis_calmer_motion'); } catch {}
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
 import { shortRound, handsUpOn } from './ui/testing.js';
-import { JoinIn, HANDS_UP } from './ui/join-in.js';
+import { JoinIn } from './ui/join-in.js';
 import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
 import { shown, unseen } from './tracking/away.js';
@@ -164,8 +164,6 @@ function stepJoin(dt){
   if (!join.step(dt, start.waitAt == null ? 0 : start.waitAt - start.t)) return;
   inRound = join.seats; start.open();
 }
-/* nobody has put a hand up by the end of How to play: the big line asks */
-const asking = () => !!join && !join.done && !join.here.size && start.t >= start.waitAt;
 let pickAfterHow = false;   /* (this round shows How to play, then the song picker, then Ready, Set, GO!: owner 2026-12-17, "I meant how to play before the song") */
 let fromPicker = false;     /* (this round's way in came through the song picker: How to play goes straight over the game's own world, owner 2026-12-17) */
 function go(next, build){
@@ -573,7 +571,7 @@ function beginPlay(){
   giftRun = gift ? new GiftRun({ gift, onShow: () => { sfx.giftIn && sfx.giftIn(); }, onPop: (info) => { giftPop = { item: info.item, seat: info.seat, n: info.n }; unlock(info.item, game.id); sfx.giftPop && sfx.giftPop(); } }) : null;
 }
 /* what the window on the game says: the game's name, how many play, and what to do now (0197: each step in turn) */
-const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), join, step: { ...(start.hw.steps ? start.hw.steps[stepAt(start.t, start.hw.steps.length)] : start.hw), ...(asking() ? { text: HANDS_UP } : {}) } });
+const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), join, step: start.hw.steps ? start.hw.steps[stepAt(start.t, start.hw.steps.length)] : start.hw });
 
 /* A game can end on a moment of its own before the scores - Pop Party's
    bouquets - and the shell runs it until it says it's done. */
@@ -1096,7 +1094,7 @@ function frame(now){
   remote.sync();
   drawHUD(dt);
   if (starting && start && !paused) drawStartOver(c, W, H, start);      /* (Ready, Set, GO!, over the HUD) */
-  if (join && !show && !paused) join.drawBig(c, W, H, dt);
+  if (join && !show && !paused) join.draw(c, W, H);
   const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
   ovDirty = cursor.rings.length > 0;
   over.hidden = ovStill;      /* (a blank sheet over the whole screen still costs the graphics chip) */
