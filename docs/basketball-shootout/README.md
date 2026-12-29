@@ -2,7 +2,7 @@
 
 Everyone has a hoop and a ball of their own and shoots as fast as they can for 90 seconds.
 
-**In LABS** (Settings > Testing > Test games) until the owner has played it. Asked for by the owner on 2026-12-27 ("Let's create basketball shootout"), from the one-line idea
+**On Home** since 2026-12-28 (0276), for the owner's playtest with friends. Asked for by the owner on 2026-12-27 ("Let's create basketball shootout"), from the one-line idea
 "everyone shoots at once against the clock". Built on Puff Up's shape (a place each, everyone at once, the most points wins). The idea is the arcade hoop machine; ours has no machine, no
 lost balls and no waiting: a beach, a gliding hoop to time, and golden balls.
 
