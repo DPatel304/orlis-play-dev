@@ -394,7 +394,8 @@ export const pose = {
   zoomOn(){ return switchOn('zoom'); },
   infoOn(){ return switchOn('info'); },
   bandsOn(){ return switchOn('bands'); },
-  handsOn(){ return switchOn('hands'); },
+  palms: false,      /* (a game that follows the palms, `palms: true` in its metadata, has exact hands while it is played, whatever the switch: main.js) */
+  handsOn(){ return this.palms || switchOn('hands'); },
   async _open(deviceId, exact, size = this._size()){
     this._want = true;
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -580,7 +581,7 @@ export const pose = {
       try { const z = this._zoom(v, res, ms, wall); if (z){ res = z.res; ms += z.ms; spent = z.ms; } } catch (e){ this._zoomFailed(wall); }
     }
     /* Exact hands (hands.js; off unless the owner switched it on): hand-model looks at a couple of wrists; any failure leaves the hands as they were. */
-    if (switchOn('hands')){
+    if (this.handsOn()){
       try { ms += this._hands(v, fullMs, wall, spent); } catch (e){ this._handsFailed(wall); }
     }
     this._took(ms, res, step);
@@ -706,7 +707,7 @@ export const pose = {
       if (this.zoomOn()){
         try { const z = this._zoom(v, res, ms, wall); if (z){ res = z.res; ms += z.ms; spent = z.ms; } } catch (e){ this._zoomFailed(wall); }
       }
-      if (switchOn('hands')){
+      if (this.handsOn()){
         try { ms += this._hands(v, fullMs, wall, spent); } catch (e){ this._handsFailed(wall); }
       }
     }
@@ -1599,7 +1600,7 @@ export const pose = {
         calmSample(c, lm, now / 1000, lm.calmIn || null);
         /* Exact hands: the palm's offset from the calmed wrist and elbow and the shown palm offset is calmed as a point of its own */
         let palmIn = null;
-        if (switchOn('hands') && p.palm){
+        if (this.handsOn() && p.palm){
           palmIn = [0, 1].map(side => {
             const fit = p.palm[side], wi = side ? L.R_WRIST : L.L_WRIST, ei = side ? L.R_ELBOW : L.L_ELBOW, w = calmHeld(c, wi), pt = fit && fit.runs ? palmFrom(w, { ...calmHeld(c, ei), v: lm[ei].v }, ease(fit, now, 0)) : null;
             return pt ? { x: pt.x - w.x, y: pt.y - w.y } : null;
@@ -1672,7 +1673,7 @@ export const pose = {
     p.scale  = Math.max(0.08, Math.hypot(hip.x - sh.x, hip.y - sh.y) * 2.4);
 
     /* Exact hands (hands.js; off unless the owner switched it on): the hand is where its palm is, the wrist plus the offset the hand model found */
-    if (switchOn('hands')){
+    if (this.handsOn()){
       try {
         const now = this.clock();
         for (const [h, side] of [[p.hands.left, 0], [p.hands.right, 1]]){
