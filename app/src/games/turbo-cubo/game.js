@@ -21,7 +21,7 @@ export const COUNT = 6, GRID = 2.5, ROW = 4.6, LANE = 2.3;                      
 const REV = 0.27, REV_BOOST = 2.6;                                               /* how much of a full rev a second of hard running gives, and how long a full one boosts */
 const POINTS = [10, 8, 7, 6, 5, 4, 3, 2];                                            /* what each place is worth */
 const DASH = 270;                                                                /* the last dash: this many metres before the first child is home */
-const LATE = 15, LONGEST = 130;                                                  /* the race ends this long after the first child is home, and never lasts longer than that */
+export const LATE = 15, LONGEST = 130;                                                  /* the race ends this long after the first child is home, and never lasts longer than that */
 export const SPEED = 17, TURBO = 1.45, GRASS = 0.65, WOBBLE = 0.4;                 /* a kart's speed, and how much of it with a turbo, on the grass, in a wobble */
 const SIDEWAYS = 8, PUSH = 0.55, PUSH_MAX = 5, HOME = 2;                        /* how fast full steering moves a kart across, how hard a bend pushes it out, and how fast the grass rolls it back to the road */
 const CATCH_UP = 0.12, CATCH_FAR = 60;                                           /* the furthest behind drive so much faster (all of it when so far behind) */

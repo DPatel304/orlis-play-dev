@@ -1,0 +1,80 @@
+{
+ "note": "Turbo Cubo's music (owner, 2026-12-29: \"let's come up with something more fitting for the racing game\"): 160 bpm, brass and slap bass, no words. A bar is 1.5 s, so its four quiet bars are the 6 s countdown and the tune drops in at GO. One 30 s take of the chunks below (ElevenLabs' music_v2_5; the credits ran out before a full-length one), which turbo-cubo-assemble.py arranges into 138 s, as long as a race can last, climbing to a higher key every 36 s. Master: audio/turbo-cubo.mp3.",
+ "prompt": "160 bpm; made from the chunks below, not from this line",
+ "music_length_ms": 138000,
+ "model_id": "music_v2_5",
+ "chunks": [
+  {
+   "text": "[Starting line]",
+   "duration_ms": 6000,
+   "positive_styles": [
+    "original kart racing game music",
+    "160 bpm",
+    "4/4",
+    "major key",
+    "joyful, cheeky, exciting",
+    "bold catchy melody",
+    "crisp, wide, polished studio production",
+    "instrumental",
+    "slap bass racing along",
+    "punchy brass section stabs",
+    "fast tight funk drum kit",
+    "clean rhythm guitar",
+    "squealing organ",
+    "revving build-up",
+    "snare roll and rising bass, no melody yet"
+   ],
+   "negative_styles": [
+    "vocals",
+    "voices",
+    "chants",
+    "choir",
+    "fade out",
+    "slow tempo",
+    "tempo change",
+    "dark",
+    "scary",
+    "harsh",
+    "muddy",
+    "lo-fi"
+   ],
+   "context_adherence": "high"
+  },
+  {
+   "text": "[Race theme]",
+   "duration_ms": 24000,
+   "positive_styles": [
+    "original kart racing game music",
+    "160 bpm",
+    "4/4",
+    "major key",
+    "joyful, cheeky, exciting",
+    "bold catchy melody",
+    "crisp, wide, polished studio production",
+    "instrumental",
+    "slap bass racing along",
+    "punchy brass section stabs",
+    "fast tight funk drum kit",
+    "clean rhythm guitar",
+    "squealing organ",
+    "explodes in at full energy on the first beat",
+    "main tune, instantly hummable"
+   ],
+   "negative_styles": [
+    "vocals",
+    "voices",
+    "chants",
+    "choir",
+    "fade out",
+    "slow tempo",
+    "tempo change",
+    "dark",
+    "scary",
+    "harsh",
+    "muddy",
+    "lo-fi"
+   ],
+   "context_adherence": "high"
+  }
+ ]
+}
