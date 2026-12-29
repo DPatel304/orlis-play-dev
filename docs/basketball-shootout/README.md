@@ -36,7 +36,7 @@ basketball physics. No Cubo is drawn: each player sees two see-through hands in 
   where the hoop will be, is the child's level.
 - **The ball** then follows only physics (`court.js`): gravity, the rim, the backboard, the net and the sand, in fixed steps.
 - **What is drawn** is steadied: the tracker's calmed points, easing between seen and unseen and between palm and wrist, so nothing twitches up close to the camera. The throw is read from the honest ones.
-- A player the camera loses keeps their hoop, hands and ball on the screen.
+- A player the camera loses keeps their hoop, hands and ball on the screen; after 3 seconds the hands come to rest and go grey under a crossed-out camera.
 
 ## Where it is
 - In `app/src/games/basketball-shootout/`: `game.js` the rules, `court.js` the sizes and the ball's physics, `view3d.js` the picture, `art.js` a flat one for a computer with no 3D. The tests are
