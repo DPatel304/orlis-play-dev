@@ -1,11 +1,10 @@
 /* Turbo Cubo: a kart race with a part of the screen for each child. The plan meets the pacing rules; hands out go and hands down roll; a lean steers; whoever steers beats whoever does not,
-   and nobody is ever stuck; what a rainbow cube gave is used with both arms up and does what it says; whoever is behind drives faster; the furthest wins. */
+   and nobody is ever stuck; what a rainbow cube gave is used with both arms up and does what it says; whoever is behind drives faster; running on the spot in the countdown gives a boost at GO; three laps, and the first over the line wins. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { ROUND, SPEED, timeline, handsOut } from '../src/games/turbo-cubo/game.js';
-import { ahead, HALF, LAP, placeAt, nearest, CUBES, ROAD } from '../src/games/turbo-cubo/track.js';
-import { LANDS, landAt } from '../src/games/turbo-cubo/level.js';
+import game, { COUNT, KARTS, ROUND, SPEED, timeline, handsOut } from '../src/games/turbo-cubo/game.js';
+import { ahead, CRATER, EDGE, HALF, LAP, LAPS, overGap, placeAt, nearest, CUBES, ROAD, roadAt, VOLCANO } from '../src/games/turbo-cubo/track.js';
 import { HOVER, panesFor } from '../src/games/turbo-cubo/view3d.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
@@ -20,7 +19,7 @@ function stand(i, n, { lean = 0, hands = 'out' } = {}){
   const hand = (k) => ({ ...lm[k], vx: 0, vy: 0, speed: 0 });
   Object.assign(p, { present: true, centre: { x, y: 0.5 }, scale: 0.3, lm, clm: null, hands: { left: hand(15), right: hand(16) } });
 }
-function make(n){ pose.mouse.active = false; pose.players.forEach(p => { p.present = false; }); for (let i = 0; i < n; i++) stand(i, n); return game.create(n); }
+function make(n){ pose.mouse.active = false; pose.players.forEach(p => { p.present = false; }); for (let i = 0; i < n; i++) stand(i, n); const g = game.create(n); g.count = 0; return g; }
 const run = (g, until, each = () => {}) => { while (g.t < until - 1e-9){ each(g); g.step(DT, W, H); } return g; };
 const driver = (i, n) => (g) => stand(i, n, { lean: g.wantFor(i, 0.2) });
 
@@ -51,7 +50,7 @@ test('a lean steers the way it goes', () => {
 
 test('whoever steers beats whoever does not, who still gets round', () => {
   const g = run(make(2), ROUND, driver(0, 2));
-  assert.ok(g.score[0] > g.score[1], g.score.join(' ')); assert.equal(g.winner(), 0); assert.ok(g.score[1] > SPEED * ROUND * 0.6, `${g.score[1]} m`);
+  assert.ok(g.score[0] > g.score[1], g.score.join(' ')); assert.equal(g.winner(), 0); assert.ok(g.karts[1].d > SPEED * ROUND * 0.6, `${g.karts[1].d} m`);
 });
 
 test('both arms up uses what the cube gave, once', () => {
@@ -67,8 +66,8 @@ test('each child has a part of the screen, as big as the others, that together f
 });
 
 test('only the children who are here race, with cubs in the places left; whoever comes later starts beside the last one', () => {
-  make(1); const g = run(game.create(4), 20);
-  assert.equal(g.all.filter(k => !k.bear).length, 1); assert.equal(g.all.length, 4); assert.equal(g.panes(W, H).length, 1);
+  make(1); const g = game.create(4); g.count = 0; run(g, 20);
+  assert.equal(g.all.filter(k => !k.bear).length, 1); assert.equal(g.all.length, 8); assert.equal(g.panes(W, H).length, 1);
   stand(1, 2); g.step(DT, W, H); assert.equal(g.all.filter(k => !k.bear).length, 2); assert.ok(Math.abs(g.karts[1].d - g.karts[0].d) < 2);
 });
 
@@ -106,7 +105,30 @@ test('two karts that touch slide apart without a jump, side by side or from behi
   }
 });
 
-test('four lands in one lap, and few mushrooms', () => {
-  assert.equal(new Set(Array.from({ length: 50 }, (_, n) => landAt(n / 50 * LAP).name)).size, 4);
-  assert.ok(LANDS.flatMap(l => l.things).filter(([list]) => list.some(([slot]) => slot.includes('mushroom'))).reduce((n, [, many]) => n + many, 0) < 30);
+test('the volcano: the road climbs it and has a gap over the crater, and every kart gets across, even one that only rolls or was just hit', () => {
+  assert.ok(roadAt(CRATER - VOLCANO.rim).Y > 9 && roadAt(CRATER - 60).Y < 6 && ROAD.every(r => Math.abs(r.s) < 0.6 && Math.abs(r.k) * EDGE < 0.8));
+  for (const change of [{}, { v: 3 }, { v: 1, wobble: 1.5, spin: 1.5 }, { v: SPEED * 1.45, turbo: 2 }]) for (const x of [-EDGE, 0, EDGE]){
+    const g = make(1), k = g.karts[0]; g.step(DT, W, H); g.bears.forEach(b => { b.d = CRATER + 200; }); Object.assign(k, { d: CRATER - VOLCANO.rim - 1.2, x, rest: 9, ...change }); let high = 0;
+    for (let n = 0; n < 240 && k.d < CRATER + VOLCANO.rim + 1; n++){ stand(0, 1, { hands: 'down' }); g.step(DT, W, H); high = Math.max(high, k.up); if (overGap(k.d)) assert.ok(k.up > 0 || k.vy > 0, `in the lava at ${ahead(CRATER, k.d)}`); }
+    assert.ok(k.d > CRATER + VOLCANO.rim && high > 1.5, `${k.d - CRATER} ${high}`);
+  }
+});
+
+test('eight on the grid, two in a row, the cubs in front and the children behind them', () => {
+  for (const n of [1, 2, 4]){ make(n); const g = game.create(n); g.step(DT, W, H); assert.equal(g.all.length, KARTS); assert.equal(KARTS, 8); assert.equal(g.bears.length, 8 - n);
+    const rows = new Map(); for (const k of g.all) rows.set(k.d, (rows.get(k.d) || 0) + 1); assert.ok(rows.size === 4 && [...rows.values()].every(v => v === 2)); assert.ok(Math.max(...g._seats().map(i => g.karts[i].d)) <= Math.min(...g.bears.map(k => k.d))); }
+});
+
+test('the countdown: everybody waits behind the line, and running on the spot (not standing) revs the engine for a boost at GO', () => {
+  make(2); const g = game.create(2); let at = 0; assert.ok(game.ownStart && g.card() === 'run');
+  while (g.count > 0){ at += DT; assert.ok(at < COUNT + 0.1 && g.t === 0); stand(0, 2); stand(1, 2); const lm = pose.players[0].lm, up = Math.sin(at * 9) * 0.05; lm[25] = { x: lm[23].x, y: 0.76 - Math.max(0, up) * 1.6, v: 1 }; lm[26] = { x: lm[24].x, y: 0.76 - Math.max(0, -up) * 1.6, v: 1 }; g.step(DT, W, H); assert.ok(g.all.every(k => k.d < 0)); }
+  const [runs, stands] = g.karts; assert.ok(runs.rev > 0.5 && stands.rev < 0.1, `${runs.rev} ${stands.rev}`); assert.ok(runs.turbo > 1 && !stands.turbo);
+});
+
+test('three laps: the first over the line wins, whatever happens after, and the race ends when every child is home or a while later', () => {
+  assert.equal(LAPS, 3); assert.equal(game.finishLine, true);
+  const g = make(2), end = LAPS * LAP, go = (secs) => run(g, g.t + secs, () => { stand(0, 2); stand(1, 2); }); g.step(DT, W, H);
+  const [a, b] = g.karts; assert.equal(g.lapOf(a), 1); a.d = LAP + 5; assert.equal(g.lapOf(a), 2);
+  a.d = end - 1; b.d = end - 60; go(0.5); assert.ok(a.home && !b.home && !g.over); b.d = end + 90; go(0.1); assert.equal(g.winner(), 0); assert.ok(g.score[0] > g.score[1] && !g.over); go(3); assert.ok(g.over);
+  const h = make(2); h.step(DT, W, H); h.karts[0].d = end; while (!h.over && h.t < 40){ stand(0, 2); stand(1, 2, { hands: 'down' }); h.step(DT, W, H); } assert.ok(h.over && h.t < 20 && !h.karts[1].home); assert.equal(h.winner(), 0);
 });
