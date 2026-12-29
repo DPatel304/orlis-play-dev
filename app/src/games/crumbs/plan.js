@@ -3,9 +3,9 @@ export const ROUND = 90, FINALE = 75, BURP = 87.5;
 /* the giants come one at a time: when each sets off across the room, s it walks; with n of them at the table, crumbs a second for each child; s between one giant's bites */
 export const COMES = [-9, 21, 43.5, 70], WALK = 5, RATES = [0, 1.5, 2.5, 3.4, 3.9], BITE = 2.4;
 /* what happens, when, and which giant (in the order they come). `lands`: s from its start until the children have to have done something about it */
-export const LANDS = { sneeze: 2.4, slam: 1.6, dunk: 1.3, notice: 2.4 };
+export const LANDS = { sneeze: 2.4, slam: 1.6, notice: 2.4 };
 export const EVENTS = [
-  { at: 11, kind: 'chips', who: 0 }, { at: 18, kind: 'sneeze', who: 0 }, { at: 29, kind: 'dunk', who: 1 }, { at: 36, kind: 'cookie', who: 0 },
+  { at: 11, kind: 'chips', who: 0 }, { at: 18, kind: 'sneeze', who: 0 }, { at: 29, kind: 'chips', who: 1 }, { at: 36, kind: 'cookie', who: 0 },
   { at: 48.5, kind: 'notice', who: 1 }, { at: 58, kind: 'slam', who: 2 }, { at: 66, kind: 'sneeze', who: 1 },
   { at: FINALE, kind: 'cake', who: 3 }, { at: 80, kind: 'slice', who: 3 }, { at: BURP, kind: 'burp', who: 0 }
 ];
