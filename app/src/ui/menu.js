@@ -31,6 +31,7 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
+  'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
   'turbo-cubo': 'Hold an imaginary wheel and race your kart through mushroom land!',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
   'pop-party': 'Reach up and pop the balloons before they float away',
@@ -60,12 +61,13 @@ export const BLURB = {
   'tumble-town': 'Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town',
   'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!',
   'ice-hop': 'Step to the ice with the matching picture before the rest goes splash!',
-  'basketball-shootout': 'Throw your hands up to shoot, and score all the baskets you can in 90 seconds!'
+  'basketball-shootout': 'Hold the ball in both hands, push it up at the hoop, and score all the baskets you can!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
 export const ICONS = {
   'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
+  'telephone-dance': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'pose' },
   'turbo-cubo': { cols: [color('outer.coral'), color('dusk.high')], glyph: 'sprint' },
   'puff-up': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'balloon' },
   'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },

@@ -7,14 +7,23 @@
 </style></head>
 <body><canvas id="c" width="1280" height="720"></canvas>
 <script type="module">
-/* One round of ?game=<id> (Robot Rope with none), stepped by tools/robot-rope-video.mjs: __to(t) plays on to second t (12 or later: the preview starts there) and gives the picture (a jpeg data URL). */
+/* One round of ?game=<id> (Robot Rope with none, played by a cast of its own), stepped by tools/robot-rope-video.mjs: __to(t) plays on to second t (a preview starts at 12 or so) and gives the picture (a jpeg data URL). */
 import { drawShellHud, PLAYER_COLORS, crew, installPaperCut } from '../kit/index.js';
 import { preview } from '../src/ui/preview.js';
 import { byId, loadGame } from '../src/games/index.js';
 const game = await loadGame(byId(new URLSearchParams(location.search).get('game') || 'robot-rope'));
 const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
 installPaperCut();
-const g = game.create(4), p = preview(game, g);
+const g = game.create(4, 3), p = game.id === 'robot-rope' ? cast() : preview(game, g);
+/* Robot Rope's own cast: they jump every rope, until the one that catches each of them (OUT: the turn, for each child; the blue one gets to the end) */
+function cast(){
+  const OUT = [99, 7, 12, 19], all = [0, 1, 2, 3]; g._here = () => true; g.watch.step = () => []; g.order = all;
+  return { draw: (c, W, H) => g.draw(c, W, H), step(dt, W, H){
+    const b = g.turns[g.next];
+    if (b) for (const i of all){ const k = g.kids[i]; if (!k.fly && k.jumped == null && !g.done.has(i) && g.next !== OUT[i] && g.t > b.t - 0.22 - 0.05 * i){ k.jumped = g.t; g._hop(k, b, true); } }
+    if (!g.over) g.step(dt, W, H); else g.t += dt;
+  } };
+}
 await document.fonts.load('700 20px Outfit'); await new Promise(r => setTimeout(r, 2500));
 window.__to = (t) => {
   while (g.t < t - 1e-6) p.step(1 / 30, W, H);

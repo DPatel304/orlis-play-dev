@@ -11,9 +11,9 @@ import { color as pal } from '../games/assets/palette.js';
 
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
 /* the round is this many seconds in when it is first seen, so there is something going on (a game's own good moment, else AHEAD)... */
-const AHEAD = 12, FROM = { 'pop-party': 20, 'pips-way-home': 17, 'sandcastle-guard': 18,
+const AHEAD = 12, FROM = { 'pop-party': 20, 'pips-way-home': 17, 'sandcastle-guard': 18, 'robot-rope': 2,
   /* (as a turn begins, so the move is seen; and with more than one rule, each is played as it is named: roll then lean, dance then copy) */
-  'tumble-town': g => g.shot.phase === 'crank', 'mirror-me': 9, 'cubo-board': g => g.phase === 'roll', 'snowman-rescue': g => g.phase === 'roll' && g.turn > 0 && g.pt > 0.8 };
+  'tumble-town': g => g.shot.phase === 'crank', 'mirror-me': 9, 'telephone-dance': 2.5, 'cubo-board': g => g.phase === 'roll', 'snowman-rescue': g => g.phase === 'roll' && g.turn > 0 && g.pt > 0.8 };
 const SLICE = 9;             /* ...and gets there this many milliseconds a frame, behind the cover */
 const DT = 1 / 30;
 

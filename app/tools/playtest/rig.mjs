@@ -15,6 +15,7 @@
    UNITS. Picture positions are fractions of the picture (x of the width, y of the height), as the games use them. Where a
    distance matters (reach, speed) it is in "H" units (picture heights; 1 W = 16/9 H) and metres are mapped with the person's
    own picture scale (picture height of the person / real height). */
+import { pace } from '../../src/games/robot-rope/turns.js';
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
 import { danceAt } from '../../src/games/mirror-me/round.js';
@@ -1470,8 +1471,12 @@ export const BRAINS = {
       const out = now < m.rrUp ? 1.2 : 0.15, far = p.armLen * p.k * 1.3;
       for (const [hand, sh, way] of [[p.L, p.J.lSh, -1], [p.R, p.J.rSh, 1]]) hand.goal(sh.x + way * Math.sin(out) * far / A, sh.y + Math.cos(out) * far, now);
       if (left == null) return;
-      if (m.rrBeat !== g.next){ m.rrBeat = g.next; m.rrAt = p.rng() < (p.isChild ? 0.12 : 0.04) ? (p.rng() < 0.5 ? -9 : 1.2) : 0.3 + (p.rng() - 0.5) * (p.isChild ? 0.5 : 0.25); }      /* (they know the beat: they set off a reaction early) */
-      if (left < p.delay + m.rrAt){ m.rrAt = -9; m.rrUp = now + 0.7; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
+      /* a plain rope they time well enough; a trick now and then fools them into jumping where a plain one would have come, else they wait and go when they see it really drop */
+      if (m.rrBeat !== g.next){
+        const b = g.turns[m.rrBeat = g.next], r = p.rng(), wild = (p.rng() - 0.5) * (p.isChild ? 0.45 : 0.2); m.rrWent = false;
+        m.rrAt = b.kind === 'plain' ? (r < (p.isChild ? 0.12 : 0.04) ? Infinity : b.t - 0.3 + wild) : r < (p.isChild ? 0.35 : 0.15) ? b.from + pace(b.from) - 0.3 : Math.max(b.t - 0.3, b.drop + 0.25) + wild / 2;
+      }
+      if (!m.rrWent && g.t > m.rrAt - p.delay){ m.rrWent = true; m.rrUp = now + 0.7; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
     }
   },
 
@@ -1536,6 +1541,17 @@ function makePose(p, P, now){
   if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
   if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
 }
+/* ------------------------------------------------------------ Telephone Dance: on their turn, what they saw, from memory (a move now and then swapped for one they make up); everyone at the party */
+BRAINS['telephone-dance'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, f = g.ask(p.slot >= 0 ? p.slot : p.idx), m = p.mem; p.cmd.hold = false; p.cmd.lean = p.cmd.kl = p.cmd.kr = p.cmd.crouch = 0;
+    if (!f){ p.state = 'wait'; p.releaseHands(now); return; }
+    const beat = Math.floor(g.t); p.state = 'on';                                 /* (a move is a second) */
+    if (m.tdBeat !== beat){ m.tdBeat = beat; m.tdOwn = p.rng() < (p.isChild ? 0.3 : 0.15) ? { armL: [-170 * p.rng(), -170 * p.rng()], armR: [170 * p.rng(), 170 * p.rng()], lean: 0, up: 0 } : null; }
+    const want = m.tdOwn || f; makePose(p, want, now);
+    if (want.up > 0.2) p.hop(p.kind.hopM); else p.cmd.crouch = Math.max(0, -want.up) * 0.9;
+  }
+};
 /* ------------------------------------------------------------ Dance Like Cubo: dance as he does, then the cut-out's shape, a moment after it is held up */
 BRAINS['mirror-me'] = {
   act(ctx, p, now){
@@ -1567,14 +1583,14 @@ BRAINS['ice-hop'] = {
     p.state = 'on'; p.walkTo(m.ihHome + m.ihTo * Math.abs(p.J.rSh.x - p.J.lSh.x) * 1.15);
   }
 };
-/* ------------------------------------------------------------ Basketball Shootout: hands up to shoot, down for the next ball. They wait until the gliding hoop will be over them as the
-   ball comes down (g.hoopX at that time), and misjudge when that is: a grown-up a little, a child a lot; and a child often just shoots */
+/* ------------------------------------------------------------ Basketball Shootout: both hands hold the ball at the chest, push it up over the head to shoot, and come down for the next.
+   They wait until the gliding hoop will be ahead of them as the ball comes down (g.hoopX at that time), and misjudge when that is: a grown-up a little, a child a lot; and a child often just shoots */
 BRAINS['basketball-shootout'] = {
   act(ctx, p, now){
-    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, k = g.kids[seat]; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = 'on';
-    if (m.bsUp && g.shots[seat] !== m.bsShots){ m.bsUp = false; m.bsNext = now + (p.isChild ? 0.7 : 0.6) + p.rng() * 0.5; m.bsErr = (p.rng() + p.rng() - 1) * (p.isChild ? 0.8 : 0.3); m.bsHasty = p.rng() < (p.isChild ? 0.5 : 0.1); }      /* (it has left their hands, or a new round began) */
-    if (!m.bsUp && now >= (m.bsNext || 0) && (m.bsHasty || Math.abs(g.hoopX(seat, g.t + p.delay + 1.15 + (m.bsErr || 0)) - k.x) < 0.03 * g.H)){ m.bsUp = true; m.bsShots = g.shots[seat]; }
-    for (const [hand, sh, way] of [[p.L, p.J.lSh, -1], [p.R, p.J.rSh, 1]]) hand.goal(sh.x - way * 0.01, p.J.shY + p.armLen * p.k * (m.bsUp ? -1.2 : 0.35), now);
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = 'on';
+    if (m.bsUp && g.shots[seat] !== m.bsShots){ m.bsUp = false; m.bsNext = now + (p.isChild ? 0.8 : 0.7) + p.rng() * 0.5; m.bsErr = (p.rng() + p.rng() - 1) * (p.isChild ? 0.8 : 0.3); m.bsHasty = p.rng() < (p.isChild ? 0.5 : 0.1); m.bsSide = (p.rng() + p.rng() - 1) * (p.isChild ? 0.03 : 0.012); }      /* (it has left their hands, or a new round began) */
+    if (!m.bsUp && now >= (m.bsNext || 0) && (m.bsHasty || Math.abs(g.hoopX(seat, g.t + p.delay + 1.2 + (m.bsErr || 0))) < 0.1)){ m.bsUp = true; m.bsShots = g.shots[seat]; }
+    for (const [hand, sh, way] of [[p.L, p.J.lSh, 1], [p.R, p.J.rSh, -1]]) hand.goal(sh.x + way * 0.01 + (m.bsSide || 0), p.J.shY + p.armLen * p.k * (m.bsUp ? -1.2 : 0.3), now);
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */

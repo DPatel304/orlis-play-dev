@@ -8,7 +8,7 @@
    mock-up (docs/round-end/mock/ending.mjs), which has the same drawing and the same timings, with real players and live avatars.
    Time `t` is in seconds since the stage began (the end of the "Finished!" hold); all sizes are in a 1920 x 1080 picture, scaled to the window. */
 import { color as pal, alpha as palAlpha, tone } from './assets/palette.js';
-import { body, blinkAt, figure } from '../ui/avatar-art.js';
+import { body, blinkAt, figure, bodyFrame } from '../ui/avatar-art.js';
 import { hatHeight } from '../ui/accessories.js';
 
 export const FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
@@ -43,7 +43,7 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   unitS: 32,                 /* (0195) what the number counts, under it */
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
-export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' };
+export const WORDS = { winner: 'Winner!', winners: 'Winners!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' };
 
 /* ---------- who stands, and which ending ---------- */
 /* Everything the shell knows when a round has ended, in one place, so the choice can be tested.
@@ -86,12 +86,14 @@ function planOf({ kids = [], total = 0, team = false, story = false, winner = nu
   const max = Math.max(...entries.map(e => e.value));
   if (max <= 0) return teamEnding();                       /* nobody scored: everyone did it together */
   const top = entries.map((e, i) => (e.value === max ? i : -1)).filter(i => i >= 0);
-  let winners = top;
+  /* the seats of a pair that won together, when winner() gives a list */
+  const pair = Array.isArray(winner) ? entries.flatMap((e, i) => winner.includes(e.seat) ? [i] : []) : [];
+  let winners = pair.length ? pair : top;
   if (Number.isInteger(winner) && winner >= 0){
     const i = entries.findIndex(e => e.seat === winner);
     if (i >= 0) winners = [i];                              /* the game's own winner() (Rocket Race decides by exact miles) */
   } else if (winner === -1 && top.length < 2) return teamEnding();      /* "no contest" with nobody level at the top: a team game */
-  return { kind: 'players', entries, winners, words: winners.length > 1 ? WORDS.tie : WORDS.winner, total: 0, numbers: true };
+  return { kind: 'players', entries, winners, words: winners.length < 2 ? WORDS.winner : pair.length ? WORDS.winners : WORDS.tie, total: 0, numbers: true };
 }
 
 /* a time as it is written on a stand: 72.4 seconds is 1:12.4, 8.04 is 0:08.0 */
@@ -289,17 +291,9 @@ function confetti(c, W, H, t0, t, cols, bx, by){
    lowest foot on `floorY` (a jump stays on the stand). lm: the camera's landmarks (0..1); (W, H): the picture; S: the avatar's size.
    Returns landmarks for figure() in the same picture, or null when there is not enough of the child to copy (no shoulders). */
 export function standLandmarks(lm, W, H, x, floorY, S){
-  if (!lm || !lm[11] || !lm[12]) return null;
-  const seen = (i) => lm[i] && (lm[i].v ?? lm[i].visibility ?? 1) > 0.3, P = (i) => [lm[i].x * W, lm[i].y * H];
-  const ls = P(11), rs = P(12), sw = Math.hypot(ls[0] - rs[0], ls[1] - rs[1]);
-  if (!(sw > 6)) return null;
-  const ms = [(ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2];
-  const hipOf = (i, sh) => (seen(i) ? P(i) : [sh[0], sh[1] + sw * 1.5]);
-  const lh = hipOf(23, ls), rh = hipOf(24, rs), mh = [(lh[0] + rh[0]) / 2, (lh[1] + rh[1]) / 2];
-  const nose = seen(0) ? P(0) : [ms[0], ms[1] - sw * 0.8];
-  const D = Math.max(sw * 1.6, Math.min(sw * 4, Math.hypot(nose[0] - mh[0], nose[1] - mh[1])));
-  const k = 0.475 * S / D;
-  const ank = [27, 28].filter(seen).map(i => P(i)[1]), floor = ank.length ? Math.max(...ank) : mh[1] + D * 1.1;
+  const f = bodyFrame(lm, W, H);
+  if (!f) return null;
+  const { mh, floor } = f, k = 0.475 * S / f.D;
   return Array.from({ length: Math.max(lm.length, 33) }, (_, i) => {
     const p = lm[i]; if (!p) return { x: 0, y: 0, v: 0 };
     return { x: (x + (p.x * W - mh[0]) * k) / W, y: (floorY + (p.y * H - floor) * k) / H, v: p.v ?? p.visibility ?? 1 };

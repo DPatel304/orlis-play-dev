@@ -79,9 +79,9 @@ export function pterry(c, x, y, span, H, rot = 0){
    Any shape: the hero is 16:9, the Discover banner and the old tiles 16:10, and Home's and All games' tiles are square (0100). Each is drawn from H (and W) so the composition holds in a square.
    `o.vacant` (0100): the cover without the piece that steps out of it on a lit tile (the game's `popout` recipe, below): Rocket Race without its big rocket, Sky Painter without its hot-air balloon,
    Keep It Up without its big ball (its shadow stays), Pterry Flight without Pterry. */
-const BOARD = byId('cubo-board'), ROPE = byId('robot-rope'), GOALIE = byId('goalie-rush'), TOWN = byId('tumble-town'), KARTS = byId('turbo-cubo');
+const BOARD = byId('cubo-board'), ROPE = byId('robot-rope'), GOALIE = byId('goalie-rush'), PHONE = byId('telephone-dance'), TOWN = byId('tumble-town'), KARTS = byId('turbo-cubo');
 /* wait for this before drawing a cover: the board's, the rope's and the candy town's code come with their games */
-export const ready = Promise.all([BOARD, ROPE, GOALIE, TOWN, KARTS].map(loadGame));
+export const ready = Promise.all([BOARD, ROPE, GOALIE, PHONE, TOWN, KARTS].map(loadGame));
 export const ART = {
   'pop-party': (c, W, H) => {
     poster({ id: 'pop-party' })(c, W, H, 1.2);
@@ -203,6 +203,8 @@ export const ART = {
   'robot-rope': (c, W, H) => ROPE.cover(c, W, H, (i, x, y, h) => charBody(c, x, y, h, { ...GENERIC_LOOK(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, 0.2, 'jump')),
   /* Goalie Rush: a cub has just kicked, and two gloves are on the ball */
   'goalie-rush': (c, W, H) => GOALIE.cover(c, W, H, PLAYER_COLORS[0]),
+  /* Telephone Dance: Cubo's dance passed along the beach, a little more wrong each time */
+  'telephone-dance': (c, W, H) => PHONE.cover(c, W, H),
   /* Turbo Cubo: four karts and a cub coming at you, in the game's own 3D */
   'turbo-cubo': (c, W, H) => KARTS.cover(c, W, H),
   /* Tumble Town: the candy town mid-tumble: a row of towers tipping like dominoes, a volcano erupting, the peppermint ball with the child's band bowling in, a gold cupcake bursting */
@@ -297,12 +299,11 @@ export const ART = {
     drawPic(c, 'pump-handle', px, H * 0.86, H * 0.24); drawRecoloured(c, 'pump', PLAYER_COLORS[3], px, H * 0.83, H * 0.24);
     charBody(c, x2, H * 0.95, H * 0.27, GENERIC_LOOK(3), 1, 'squat');
   },
-  /* Basketball Shootout: a ball dropping through the hoop, two Cubos cheering under it on the beach */
+  /* Basketball Shootout: your own two hands on the ball, the hoop ahead on the beach */
   'basketball-shootout': (c, W, H) => {
     drawTheme(c, W, H, 'summer', { t: 0 });
-    const x = W / 2, h = H * 1.02, y = H * 0.45, ball = (bx, by, r) => { c.save(); c.translate(bx, by); assets.draw(c, 'basketball', 0, 0, r * 2.3); c.restore(); };
-    drawPic(c, 'hoop-front', x, y, h); ball(x, H * 0.33, H * 0.07); drawPic(c, 'hoop-front-net', x, y, h);
-    charBody(c, x - H * 0.24, H * 0.95, H * 0.36, GENERIC_LOOK(0), 0, 'cheer'); charBody(c, x + H * 0.24, H * 0.95, H * 0.36, GENERIC_LOOK(3), 0.4, 'cheer');
+    for (const part of ['hoop-front', 'hoop-front-net']) drawPic(c, part, W / 2, H * 0.4, H * 0.8);
+    drawPic(c, 'basketball-hands', W / 2, H * 0.78, H * 0.62);
   },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {
@@ -444,7 +445,7 @@ const CLOSE = {
   'sky-painter': [0.06, 0.04, 0.88], 'keep-it-up': [0.2, 0.08, 0.62], 'ptero-flight': [0.08, 0.12, 0.8], 'save-the-harvest': [0.06, 0.22, 0.6], 'last-known-position': [0.12, 0.3, 0.6],
   'tiny-dash': [0.1, 0.35, 0.65], 'ninja-course': [0.15, 0.08, 0.5], 'glow-beats': [0.15, 0.1, 0.7], 'big-swing': [0.2, 0.25, 0.75], 'paint-plane': [0.05, 0.06, 0.9],
   'strike-a-pose': [0.1, 0.1, 0.8], 'mirror-me': [0.05, 0.2, 0.75], 'move-train': [0.4, 0.25, 0.6], 'robot-rope': [0.05, 0.1, 0.9], 'apple-catch': [0.18, 0.3, 0.6], 'lost-alien-ship': [0.05, 0.15, 0.7],
-  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9], 'puff-up': [0.05, 0.02, 0.95], 'ice-hop': [0.04, 0.02, 0.92], 'goalie-rush': [0.02, 0.04, 0.96], 'basketball-shootout': [0.06, 0.03, 0.9], 'turbo-cubo': [0.03, 0.06, 0.94]
+  'pips-way-home': [0.1, 0.3, 0.7], 'tumble-town': [0.0, 0.25, 0.7], 'snowman-rescue': [0.25, 0.15, 0.7], 'hedgehog-hollow': [0.15, 0.2, 0.7], 'garden-grow': [0.05, 0.3, 0.7], 'sandcastle-guard': [0.05, 0.1, 0.9], 'puff-up': [0.05, 0.02, 0.95], 'ice-hop': [0.04, 0.02, 0.92], 'goalie-rush': [0.02, 0.04, 0.96], 'telephone-dance': [0.02, 0.04, 0.96], 'basketball-shootout': [0.06, 0.03, 0.9], 'turbo-cubo': [0.03, 0.06, 0.94]
 };
 export const closeOf = (id) => (ART[id] && CLOSE[id]) || null;
 /* a pop-out pose given on the whole cover, moved to where that spot is on the close-up (x, y as fractions of the tile, scale grown with the art) */
