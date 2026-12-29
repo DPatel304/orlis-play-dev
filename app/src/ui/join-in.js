@@ -12,8 +12,8 @@ import { standLandmarks, DESIGN_W, DESIGN_H } from '../games/results-stage.js';
 import { pill, plainLine } from './game-window.js';
 import { color as pal } from '../games/assets/palette.js';
 
-/* seconds: from the last one to join until the start; the same with every place taken; and with nobody (or too few) joining, until it starts with whoever is in view */
-export const JOIN = { wait: 4, full: 0.8, nobody: 30 };
+/* seconds: from the last one to join until the start (count: the last of them, shown as a countdown); the same with every place taken; and with nobody (or too few) joining, until it starts with whoever is in view */
+export const JOIN = { wait: 10, count: 5, full: 0.8, nobody: 30 };
 export const HANDS_UP = 'Hands up to play!';
 const HANDS = { of: 'wave', arms: [[-165], [165]] }, EMPTY = { colour: 'grey', away: 'grey' };          /* (an empty place: both hands up, what to do) */
 const FADE = 0.25;
@@ -36,7 +36,10 @@ export class JoinIn {
     this.pose.closeDoor(this.seats);
     return true;
   }
-  get words(){ return this.here.size < this.need ? HANDS_UP : `Starting in ${Math.max(1, Math.ceil(this.left))}`; }
+  get words(){
+    if (this.here.size >= this.need && this.left <= JOIN.count) return `Starting in ${Math.max(1, Math.ceil(this.left))}`;
+    return this.here.size >= this.room ? "Everyone's in!" : HANDS_UP;
+  }
   /* the places in rows of `row`, each s high, the first row standing on y */
   places(c, x, y, s, row){
     for (let i = 0; i < this.room; i++){

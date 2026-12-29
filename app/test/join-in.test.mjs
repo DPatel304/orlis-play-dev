@@ -28,8 +28,9 @@ test('standing in view joins nobody; a hand up does, one place each, and the rou
     const r = room(t, '4c'); assert.equal(r.was, 4, 'all four were let in before');
     r.run(3); assert.equal(r.here(), 0); assert.equal(r.join.words, HANDS_UP);
     for (let i = 0; i < n; i++) r.up.add(i);
-    r.run(2); assert.deepEqual([...r.join.here], [...Array(n).keys()], `${n} up`); assert.match(r.join.words, /^Starting in [34]$/);
-    const took = r.run(9); assert.ok(r.join.done && took < JOIN.wait, 'it starts'); assert.equal(r.join.seats.size, n); assert.equal(r.log.length, n);
+    r.run(2); assert.deepEqual([...r.join.here], [...Array(n).keys()], `${n} up`); assert.equal(r.join.words, HANDS_UP, 'no countdown yet');
+    let took = r.run(4); assert.equal(r.join.words, HANDS_UP); took += r.run(2.5); assert.match(r.join.words, /^Starting in [1-5]$/);
+    took += r.run(9); assert.ok(r.join.done && took < JOIN.wait && took > JOIN.wait - 2.5, 'it starts'); assert.equal(r.join.seats.size, n); assert.equal(r.log.length, n);
     r.up.add(3); r.idle(3); assert.equal(r.here(), n, 'too late: the next round');
   }
 });
@@ -41,7 +42,7 @@ test('with every place taken it starts almost at once, and a hand can come down 
 });
 
 test('each new one gives the others time again, and How to play is never cut short', (t) => {
-  const r = room(t, '4c'); r.up.add(0); r.run(4); assert.ok(!r.join.done); r.up.add(1); r.run(2.5); assert.ok(!r.join.done, 'the wait began again'); r.run(4); assert.equal(r.join.seats.size, 2);
+  const r = room(t, '4c'); r.up.add(0); r.run(9); assert.ok(!r.join.done); r.up.add(1); r.run(6); assert.ok(!r.join.done, 'the wait began again'); r.run(6); assert.equal(r.join.seats.size, 2);
   const j = new JoinIn({ pose, room: 2 }); pose.players.slice(0, 2).forEach(p => { p.present = true; });
   for (let i = 0; i < 60; i++) assert.equal(j.step(DT, 1), false); assert.equal(j.step(DT, 0), true);
 });
@@ -49,11 +50,11 @@ test('each new one gives the others time again, and How to play is never cut sho
 test('nobody joins: after a while, or with OK, it starts with whoever is in view, as before; too few for the game is the same', (t) => {
   const r = room(t, '4c'); assert.ok(Math.abs(r.run(60) - JOIN.nobody) < 0.1); assert.equal(r.join.seats, null); r.idle(2); assert.equal(r.here(), 4);
   const s = room(t, '2m'); s.join.start(); assert.ok(s.run(1) < DT); assert.equal(s.join.seats, null);
-  const u = room(t, '2m', { need: 2, room: 2 }); u.up.add(0); u.run(8); assert.ok(!u.join.done); assert.equal(u.join.words, HANDS_UP); u.up.add(1); u.run(5); assert.equal(u.join.seats.size, 2);
+  const u = room(t, '2m', { need: 2, room: 2 }); u.up.add(0); u.run(8); assert.ok(!u.join.done); assert.equal(u.join.words, HANDS_UP); u.up.add(1); u.run(12); assert.equal(u.join.seats.size, 2);
 });
 
 test('people on the sofa and walking by take no place, and a game for two has two', (t) => {
-  const r = room(t, '4m+sp'); r.up.add(1); r.run(9); assert.equal(r.join.seats.size, 1); r.idle(3); assert.equal(r.here(), 1);
+  const r = room(t, '4m+sp'); r.up.add(1); r.run(12); assert.equal(r.join.seats.size, 1); r.idle(3); assert.equal(r.here(), 1);
   const s = room(t, '4m', { room: 2 }); [0, 1, 2, 3].forEach(i => s.up.add(i)); s.run(9); assert.deepEqual([...s.join.seats].sort(), [0, 1]);
 });
 
