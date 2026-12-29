@@ -1532,6 +1532,17 @@ function makePose(p, P, now){
   if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
   if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
 }
+/* ------------------------------------------------------------ Telephone Dance: on their turn, what they saw, from memory (a move now and then swapped for one they make up); everyone at the party */
+BRAINS['telephone-dance'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, f = g.ask(p.slot >= 0 ? p.slot : p.idx), m = p.mem; p.cmd.hold = false; p.cmd.lean = p.cmd.kl = p.cmd.kr = p.cmd.crouch = 0;
+    if (!f){ p.state = 'wait'; p.releaseHands(now); return; }
+    const beat = Math.floor(g.t); p.state = 'on';                                 /* (a move is a second) */
+    if (m.tdBeat !== beat){ m.tdBeat = beat; m.tdOwn = p.rng() < (p.isChild ? 0.3 : 0.15) ? { armL: [-170 * p.rng(), -170 * p.rng()], armR: [170 * p.rng(), 170 * p.rng()], lean: 0, up: 0 } : null; }
+    const want = m.tdOwn || f; makePose(p, want, now);
+    if (want.up > 0.2) p.hop(p.kind.hopM); else p.cmd.crouch = Math.max(0, -want.up) * 0.9;
+  }
+};
 /* ------------------------------------------------------------ Dance Like Cubo: dance as he does, then the cut-out's shape, a moment after it is held up */
 BRAINS['mirror-me'] = {
   act(ctx, p, now){
@@ -1571,6 +1582,27 @@ BRAINS['basketball-shootout'] = {
     if (m.bsUp && g.shots[seat] !== m.bsShots){ m.bsUp = false; m.bsNext = now + (p.isChild ? 0.8 : 0.7) + p.rng() * 0.5; m.bsErr = (p.rng() + p.rng() - 1) * (p.isChild ? 0.8 : 0.3); m.bsHasty = p.rng() < (p.isChild ? 0.5 : 0.1); m.bsSide = (p.rng() + p.rng() - 1) * (p.isChild ? 0.03 : 0.012); }      /* (it has left their hands, or a new round began) */
     if (!m.bsUp && now >= (m.bsNext || 0) && (m.bsHasty || Math.abs(g.hoopX(seat, g.t + p.delay + 1.2 + (m.bsErr || 0))) < 0.1)){ m.bsUp = true; m.bsShots = g.shots[seat]; }
     for (const [hand, sh, way] of [[p.L, p.J.lSh, 1], [p.R, p.J.rSh, -1]]) hand.goal(sh.x + way * 0.01 + (m.bsSide || 0), p.J.shY + p.armLen * p.k * (m.bsUp ? -1.2 : 0.3), now);
+  }
+};
+/* ------------------------------------------------------------ Cubo in the Crowd: a hider leans toward the nearest cupcake and copies the crowd's dance a moment late (a child forgets it more often); the
+   spotter doesn't know who is who: they watch, then hold a hand on somebody standing near the last cupcake that went, or just on somebody */
+BRAINS['crowd-cubo'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, h = g.hiders.find(o => o.seat === seat), T = p.armLen * p.k; Object.assign(p.cmd, { hold: false, lean: 0 }); p.state = 'on';
+    if (g.phase !== 'hunt') return p.releaseHands(now);
+    if (h){
+      const to = g.nearest(h.me), dx = to ? to.x - h.me.x : 0, n = Math.floor((g.t - 0.6) / 3.4);
+      if (n !== m.ccN){ m.ccN = n; m.ccArms = p.rng() < (p.isChild ? 0.3 : 0.1) ? [0, 0] : g.dance(0.6); }
+      p.cmd.lean = Math.abs(dx) > 0.02 ? Math.sign(dx) * 0.95 : 0;
+      const at = (hand, sh, way, lv) => hand.goal(sh.x + way * [0.05, 0.95, 0.15][lv] * T / A, p.J.shY + [0.9, 0, -1][lv] * T, now);
+      at(p.L, p.J.lSh, -1, m.ccArms[0]); at(p.R, p.J.rSh, 1, m.ccArms[1]);
+      return;
+    }
+    const near = g.ate && g.t - g.ate.t < 4 && p.rng() < 0.97 ? g.ate : null;
+    if (!m.ccOn || now > m.ccTill){ const pool = near ? g.crowd.filter(w => Math.abs(w.x - near.x) < 0.09 && Math.abs(w.d - near.d) < 0.35) : g.crowd; m.ccOn = pool.length ? pool[Math.floor(p.rng() * pool.length)] : null; m.ccFrom = now + (near ? 0.3 : 1.2 + p.rng()); m.ccTill = m.ccFrom + 2.6; }
+    if (!m.ccOn || now < m.ccFrom) return p.releaseHands(now);
+    const q = g._at(m.ccOn), x = q.x / g.W, y = (q.y - q.s * 0.45) / g.H, tor = p.torso(), cx = (p.J.lSh.x + p.J.rSh.x) / 2, side = x < 0.5;
+    (side ? p.R : p.L).release(now); (side ? p.L : p.R).goal(cx + (x - 0.5) / 0.4 * tor / A, p.J.shY + (y - 0.55) / 0.5 * tor, now);
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
