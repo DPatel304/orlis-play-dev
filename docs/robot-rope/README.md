@@ -15,7 +15,7 @@ them. Jumping a turning rope is a playground game, and Mario Party has a minigam
   screen, one of three ways in turn (`fly.js`): up to the stars, splat against the glass, or round the planet. The child keeps their stars, and the round ends when nobody is left. A jump up to `LATE`
   after the rope still saves them.
 - **The rope is a new plan every round** (`turns.js`): plain at first, quicker all the way, and from 0:18 some turns hang high and drop, slow down just before the feet, or change direction.
-- **One child alone** plays the same round. A Cubo stays on screen all round: while the camera cannot see a child, theirs hops along by itself and cannot be hit.
+- **One child alone** plays the same round. A Cubo stays on screen all round: while the camera cannot see a child, theirs hops along by itself, then rests in grey (0279), and cannot be hit until a second after they are seen again.
   A child unseen for 10 s is no longer waited for once everybody else is out.
 - **Pieces:** the robots are Block Bots and the little aliens are Gumdrops, new pictures in the Cubos' own style, picked by the owner from four looks each (2026-12-24: "I don't like the look for the
   robot or the alien creature"). The looks and how a pick becomes a picture: `app/tools/robot-rope-looks.mjs`. Lost Alien Ship and Cosmic Cubo wear them too (his yes, the same day). Only the rope is
