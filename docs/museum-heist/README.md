@@ -9,7 +9,8 @@ until both players have jumped enough to secure it." The closest Orlis games are
 ## The Game Brief
 - **Players:** 1-4. Three or four: two pairs, left to right, who take turns in the same museum. One or two: one run. A pair of one skates with Cubo, who copies them;
   so does a partner the camera has lost.
-- **A run:** 420 m, about a minute. A clean pair gets faster (7 to 8.8 m/s).
+- **A run:** 420 m, about a minute. A pair gets faster every second until they slip (7 up to 12 m/s), and a pair with no crack yet by half way
+  finds a beam and two gates more ahead. Pairs that struggle never meet these.
 - **The slip:** a bump, a beam, leaning apart for 0.9 s, or moving in front of the guard. Each player fills half of the ring, four jumps each, fewer when they jump together. Every 5.5 s without a catch the
   vase comes down on something soft with one more crack (six at most). After 10 s it is let into their hands. It never breaks and nobody is out.
 - **Turns:** a "Your turn!" with the pair's faces for three seconds, then their run. Both pairs meet the same museum with the same two traps, new every round and never two alike: puddles, a sleeping bear cub or
@@ -39,9 +40,11 @@ Three rounds each, with children who are slow and now and then miss something:
 | | Runs | Cracks a run | A catch takes |
 |---|---|---|---|
 | One child | 69-76 s | 1-2 | 3-9 s |
-| A grown-up and a child | 54-61 s | 0-1 | 3-9 s |
-| Two and two | 50-78 s | 0-2 | 3-9 s |
-| Four children | 54-80 s | 0-4 | 3-11 s |
+| A grown-up and a child | 60-73 s | 0-2 | 3-9 s |
+| Two and two | 59-73 s | 0-2 | 3-9 s |
+| Four children | 59-81 s | 1-3 | 3-11 s |
+
+Two pairs of grown-ups, 30 games: about 3 slips a run, vases of $600,000 to $900,000, no draw and no perfect run.
 
 ## Not checked yet
 - Real people and a real camera, above all whether two children side by side can hold still enough for the guard.

@@ -9,7 +9,7 @@
 
    heist.js: the numbers and the course. view3d.js: the picture (three.js). art.js: what is drawn over it, the cover, and a flat picture for a machine with no WebGL. */
 import { clamp, color, createFx, DuckWatch, HOP, JumpWatch, LeanWatch, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
-import { AWAY, bumps, CRACKS, EDGE, FALL, FASTER, freeX, fresh, GRACE, HELP, JUMPS, LEN, LOOK, MOVING, newCourse, NEXT, SLOW, SPEED, STEER, timeline, TOGETHER, TUG, WARN, worth } from './heist.js';
+import { AWAY, bumps, CRACKS, EDGE, FALL, FASTER, freeX, fresh, GRACE, harder, HARDER, HELP, JUMPS, LEN, LOOK, MOVING, newCourse, NEXT, SLOW, SPEED, STEER, timeline, TOGETHER, TUG, WARN, worth } from './heist.js';
 import { flat, next, rescue } from './art.js';
 import { picture } from './view3d.js';
 
@@ -63,7 +63,7 @@ class MuseumHeist {
   }
   step(dt, W, H){
     dt = Math.min(dt, 0.1);
-    if (!this.started){ this.started = true; this._pairUp(); this._to(this.pairs.length > 1 ? 'next' : 'run'); }
+    if (!this.started){ this.started = true; this._pairUp(); this._to(this.pairs.length > 1 ? 'next' : 'run'); if (this.phase === 'next') this.pt = -1; }      /* (the shell's GO! lifts first) */
     this.t += dt; this.pt += dt; this._read(dt); this._scene(dt, W, H);
     if (this.phase === 'next'){ if (this.pt >= NEXT) this._to('run'); } else if (this.phase === 'run') this._run(dt); else this._leave(dt);
   }
@@ -80,12 +80,13 @@ class MuseumHeist {
   }
 
   /* ---------- the run ---------- */
-  get speed(){ return (SPEED + Math.min(FASTER, this.clean * 0.08)) * (this.drop ? SLOW : 1); }
+  get speed(){ return (SPEED + FASTER * this.clean) * (this.drop ? SLOW : 1); }
   get statues(){ return !!this.guard && this.guard.t > WARN; }
   _run(dt){
     this.runT += dt; this.clean = this.drop ? 0 : this.clean + dt; this.grace = Math.max(0, this.grace - dt);
     const was = this.z, two = [0, 1].map(k => this.skater(k)), seen = two.every(Boolean), next = this.items.find(o => o.at > this.z - 1 && o.kind !== 'guard' && o.kind !== 'beam');
     this.z += this.speed * dt;
+    if (was < HARDER && this.z >= HARDER && !this.cracks) this.items = harder(this.items);
     /* they steer together; as statues, while the vase is up or with nobody in view they roll through the nearest gap by themselves */
     const want = this.statues || this.drop || !seen ? (next && next.at - this.z < 12 ? clamp((freeX(next, this.x) - this.x) * 4, -STEER, STEER) : 0) : (two[0].lean + two[1].lean) / 2 * STEER;
     this.vx = lerp(this.vx, want, 1 - Math.exp(-dt * 9)); this.x = clamp(this.x + this.vx * dt, -EDGE, EDGE);
@@ -148,7 +149,7 @@ class MuseumHeist {
   }
   draw(c, W, H){
     this.W = W; this.H = H; const view = picture(c, W, H, this) || flat(c, W, H, this);
-    if (this.phase === 'next') next(c, W, H, this);
+    if (this.phase === 'next' && this.pt > 0) next(c, W, H, this);
     if (this.phase === 'run' && this.drop) rescue(c, view(this.x, 1.95, 0), H, this);
     this.fx?.draw(c);
   }
