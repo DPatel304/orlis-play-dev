@@ -69,7 +69,7 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
 test('the category menu (2026-12-27): Home first, then a line per row below in its group\'s colour, Settings last; Home goes to the box, from Cubo too', () => {
   const { s, page } = build();
   try {
-    const cats = [...qa(s, '.hcat')], below = page.rows.filter(r => r.id !== 'bento' && r.group !== 'jump');
+    const cats = [...qa(s, '.hcat')], below = page.rows.filter(r => r.id !== 'bento');
     assert.deepEqual(cats.map(b => q(b, '.lbl').textContent), ['Home', ...below.map(r => r.title), 'Settings']);
     assert.equal(cats[1 + below.findIndex(r => r.group === 'move')].style.getPropertyValue('--m'), color('touch.tangerine'), 'Get moving is orange, as its row');
     page.focusAt({ row: 3, col: 0 }, { remote: true });
@@ -386,18 +386,18 @@ test('Down from the box goes to the group rows; the rows are the whole library: 
   } finally { page.leave(); }
 });
 
-test('Home is the box and the first row under it (the owner, 2026-12-16): left and right in that row stay on Home; Down from it is the rows below', () => {
-  const { s, page } = build();
+test('Home is the box alone (0289): right goes on through the trending games, sliding the box; Down is all the games, Up comes back to the same tile', () => {
+  const { s, page } = build(), pan = () => Number(s.style.getPropertyValue('--pan'));
   try {
-    page.focusAt({ row: 1, col: 0 }, { remote: true });
-    assert.ok(page.rows[1].group, 'the first row is a group');
-    assert.ok(!s.classList.contains('deep') && !s.classList.contains('hgrid'), 'on the first row: still Home (the box and Cubo in view)');
-    press('ArrowRight');
-    assert.ok(!s.classList.contains('deep'), 'moving along it: still Home');
-    if (page.rows.length > 2){
-      press('ArrowDown');
-      assert.equal(page.pos.row, 2);
-      assert.ok(s.classList.contains('deep') && s.classList.contains('hgrid'), 'Down: the rows below, the next row at the top');
-    }
+    page.focusAt({ row: 0, col: 2 }, { remote: true });
+    assert.equal(pan(), 0);
+    press('ArrowRight'); press('ArrowRight');
+    assert.deepEqual([page.pos.col, pan()], [6, 2]);
+    assert.ok(!s.classList.contains('deep'), 'still Home');
+    press('ArrowDown'); press('ArrowDown');
+    assert.equal(page.pos.row, 1);
+    assert.ok(s.classList.contains('deep') && s.classList.contains('hgrid'), 'Down: all the games');
+    press('ArrowUp');
+    assert.deepEqual(page.pos, { row: 0, col: 8 });
   } finally { page.leave(); }
 });

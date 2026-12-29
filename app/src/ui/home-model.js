@@ -24,7 +24,7 @@
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
-export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Trending', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
 /* the fixed order of Home's rows (0098) */
 export const ROW_ORDER = ['gifts', 'play', 'ways', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
@@ -47,7 +47,7 @@ export const LAYOUT = { band: 9.5, text: 3, lift: 0.93, grow: 2.67, ring: 0.46, 
   get reach(){ return this.lift + this.grow + this.ring + this.bob; },
   get clearance(){ return this.band - this.reach - this.text; } };
 /* does the row show its title on Home (0100)? The first row, Play, has none: it is simply the first thing there. Every other row keeps a small title above its tiles. */
-export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts' && row.id !== 'ways' && row.id !== 'bento';
+export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts' && row.id !== 'ways';
 export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
@@ -80,77 +80,28 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
   return games.map((g, i) => (lead && i === 0 ? { kind: 'game', g, again: true } : { kind: 'game', g }));
 }
 
-/* The bento box (0156; the owner, 2026-12-13: "Bento should fill the screen", picked from mock-ups, no All games tile, tiles of fixed shapes so a child always finds the same spot).
-   The owner, 2026-12-14: "bento looks a bit busy, I think we can get rid of the middle column" (mock-up option A), with "Find new games" at the top of the third column.
-   A fixed template of four columns and three rows; what is in each spot changes, the spots never do:
-       big  big  top  tall       big   the game last played (Play again), else the first of the family's games
-       big  big  f1   tall       top, f1  featured: the season's games (the first of `featured` is top), then the family's other games in the Play row's order; Home passes discover: false
-                                 (2026-12-14, no store), but with discover the top spot is a Find new games tile
-       m1   m2   wide wide       tall  Surprise me (a game picked at random);  m1, m2  more of the family's games, the latest played first
-                                 wide  `wide` (a game: Cubo's Board Game, the owner, 2026-12-14: "Change make a game with the board game"), else Make a game for a
-                                       player who may make one, else one more of the family's games
-                                       (`challenge`, this week's Family challenge, takes the wide spot before either)
-   Every game is also in the grid below the box (home.js, gridY).
-     play      playItems() (the first may be Play again);  featured  the season's games (game objects);  discover, make: are there those pages;  wide  a game for the wide spot, or null */
-/* The doors Home (the owner, 2026-12-15, picked from five mock-ups: "option 5" with Cubo on the left, mock-up A; docs/home/doors/): the box keeps its big games up top and its bottom row
-   is a row of world doors, one per group of games (all-games-model.js doorItems), in place of the rows you scrolled down to and the All games tile. The box is 60 narrow columns
-   (so 4, 5 or 6 doors share the bottom row evenly) and three rows:
-       big  big  top  top        big   the first Featured game (the season's, season-games.js), else the family's next game
-       big  big  m1   f1         top   this week's Family challenge, else `wide` (Cubo's Board Game), else the next Featured game
-       d1   d2   d3 ... dN       m1    Continue playing (the game last played), else the next game;  f1  the next Featured game
-                                 d1..dN  the doors (`doors`), each 60 / N columns wide
-     play  playItems() (the first may be Play again);  featured  the season's games (game objects);  wide  a game for the top spot, or null;  challenge  the Family challenge, or null */
-export const BENTO_SLOTS = ['big', 'top', 'm1', 'mw', 'f1', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
-export const BOX_COLS = 60;
-/* The big tiles are the owner's Featured picks (the owner, 2026-12-17: "The big bento tiles should be reserved for featured games that I select"): the family's other games
-   fill a spot only when too few Featured games are on this PC, and a new game (`fresh`: ids) never does: it is in the first row under the box. */
-export function bentoItems({ play = [], featured = [], wide = null, challenge = null, doors = [], fav = null, keepCont = true, two = false, surprise = false, fresh = [], pin = null } = {}){
-  const games = play.filter(i => i && i.kind === 'game' && i.g && !(wide && !challenge && i.g.id === wide.id));
-  if (!games.length) return [];
-  const out = [], used = new Set();
-  const take = (item, slot, more = {}) => { out.push({ ...item, slot, ...more }); if (item.g) used.add(item.g.id); };
-  /* Continue playing: the game last played, tagged (the owner, 2026-12-15), in the big spot (the owner, 2026-12-16: "the big one should be the 'continue playing' tile");
-     the first Featured game then sits under the wide spot */
-  /* (keepCont false: Continue playing leads the row under the box instead, homeGroups' cont; the box is then the Featured games only) */
-  const cont = keepCont && games[0].again && games.length > 1 ? games[0] : null;
-  if (cont) take({ kind: 'game', g: cont.g, cont: true }, 'big');
-  if (!keepCont && games[0].again && games.length > 1 && games[0].g.id !== pin) used.add(games[0].g.id);   /* (it is in the row under the box: not twice on one screen, except `pin`, the owner's big pick, 0287) */
-  const byId = new Map(games.map(i => [i.g.id, i]));
-  const isNew = new Set(fresh), picked = new Set(featured.filter(Boolean).map(g => g.id));
-  const next = () => [...featured.map(g => g && byId.get(g.id)).filter(Boolean), ...games.filter(i => !isNew.has(i.g.id) || picked.has(i.g.id))].find(i => !used.has(i.g.id)) || null;
-  const first = next(); if (first) take({ kind: 'game', g: first.g, ...(first.again && keepCont ? { again: true } : {}) }, cont ? 'm1' : 'big');
-  if (challenge) out.push({ kind: 'challenge', slot: 'top', ch: challenge });
-  else if (wide) take({ kind: 'game', g: wide }, 'top');
-  else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'top'); }
-  /* (two: the box is two games, the second wide under the wide spot, and no fourth tile: the owner, 2026-12-16, "two games") */
-  if (!cont){ const n = next(); if (n) take({ kind: 'game', g: n.g }, two ? 'mw' : 'm1'); }
-  if (two) return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
-  /* Favorites (the owner, 2026-12-16): a tile of its own under the wide spot, while the family has any; it goes down to the Favorites row */
-  /* (Surprise me under the wide spot, where Favorites was: the owner, 2026-12-16, "the favorites becomes 'surprise me' and opens a random game") */
-  if (surprise) out.push({ kind: 'surprise', slot: 'f1' });
-  else if (fav && fav.length) out.push({ kind: 'fav', slot: 'f1', games: fav.slice(0, 4) });
-  else { const n = next(); if (n) take({ kind: 'game', g: n.g }, 'f1'); }
-  /* the doors, sharing the bottom row evenly */
-  const ds = doors.slice(0, 6), span = ds.length ? Math.floor(BOX_COLS / ds.length) : 0;
-  ds.forEach((d, k) => out.push({ ...d, kind: 'door', slot: 'd' + (k + 1), cells: [k * span + 1, (k + 1) * span, 3, 3] }));
-  return out.sort((a, b) => BENTO_SLOTS.indexOf(a.slot) - BENTO_SLOTS.indexOf(b.slot));
+/* The bento box (0156), since 2026-12-29 (0289): one big game, then the trending games in 2 x 2 blocks that go on to the right, one block after another:
+       big  t1  t2 | t5  t6 | ...
+       big  t3  t4 | t7  t8 | ...
+   `cells` is a tile's place: [first column, last column, first row, last row].  big  a game or null (no box);  trending  trendingGames()'s tiles */
+export function bentoItems({ big = null, trending = [] } = {}){
+  if (!big) return [];
+  return [{ kind: 'game', g: big, slot: 'big', cells: [1, 1, 1, 2] }, ...trending.map((it, i) => {
+    const c = 2 + 2 * Math.floor(i / 4) + i % 2, r = i % 4 < 2 ? 1 : 2;
+    return { ...it, slot: 't' + (i + 1), cells: [c, c, r, r] };
+  })];
 }
+/* how many columns the box has slid left for a tile to be on screen (the big game and two columns fit beside Cubo) */
+export const bentoPan = (item) => Math.max(0, item.cells[1] - 3);
 
-/* The spots of the box on its grid (60 columns, rows 1-3; as clean-home.css places them), and moving the highlight there with the remote: one cell over from the lit tile's edge, on the
-   column (or row) it came in on when the tile is wider (or taller) than one. Returns the index of the tile there, or null at the box's edge (down from its bottom row: the rows below; up: nothing;
-   left: Cubo). */
-const SPOT = { big: [1, 30, 1, 2], top: [31, 60, 1, 1], m1: [31, 45, 2, 2], mw: [31, 60, 2, 2], f1: [46, 60, 2, 2] };
-export function bentoCells(item){
-  if (item && item.cells) return item.cells;
-  const s = item && SPOT[item.slot];
-  return s || null;
-}
+/* Moving the highlight in the box with the remote: one cell over from the lit tile's edge, on the row it came in on when the tile is taller than one. Returns the index of the tile there,
+   or null at the box's edge (down from its bottom row: the rows below; up: nothing; left: Cubo). */
 export function bentoMove(items, at, dir, anchor = null){
-  const cur = bentoCells(items[at]); if (!cur) return null;
+  const cur = items[at] && items[at].cells; if (!cur) return null;
   const [c0, c1, r0, r1] = cur, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const col = clamp(anchor && anchor.c != null ? anchor.c : c0, c0, c1), row = clamp(anchor && anchor.r != null ? anchor.r : r0, r0, r1);
   const [c, r] = dir === 'down' ? [col, r1 + 1] : dir === 'up' ? [col, r0 - 1] : dir === 'left' ? [c0 - 1, row] : [c1 + 1, row];
-  const k = items.findIndex(it => { const x = bentoCells(it); return x && c >= x[0] && c <= x[1] && r >= x[2] && r <= x[3]; });
+  const k = items.findIndex(it => { const x = it.cells; return c >= x[0] && c <= x[1] && r >= x[2] && r <= x[3]; });
   return k >= 0 ? { idx: k, anchor: dir === 'up' || dir === 'down' ? { c, r: null } : { c: null, r } } : null;
 }
 
@@ -246,33 +197,27 @@ export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10, h
     .slice(0, max);
 }
 
-/* "Jump back in" (the owner, 2026-12-16, "one job each": the box is the owner's hand-picked games, the row under it the family's own, filled by itself, the rows below every
-   game by mood): Continue playing first, then the games played most recently, then the family's favourites (most played), then `fallback` (the season's games, for a family
-   with little or no history), each once, none that is in the box (`skip`), at most `max`.
-     cont  the game last played or null;  played { id: when };  fav  favouriteGames()'s list;  fallback  games;  skip  ids in the box;  hearts  hearted ids, latest first */
-/* New games (the owner, 2026-12-17: "in the first row, it should be 'continue playing' in the first position, then any new games, followed by commonly played family games"):
-   `fresh`, the games new on this TV (newMarks), come right after Continue playing, before the family's own.
-   `picks`, the owner's own (season-games.js ROW_PICKS, 0286), come before those, on top of `max`, and stay in the row when the box shows them too. */
-export function jumpBackIn({ cont = null, pool = [], played = {}, fav = [], fallback = [], skip = [], max = 10, recent = 4, hearts = [], pinned = 4, fresh = [], picks = [] } = {}){
-  const out = [], seen = new Set(skip.filter(id => !picks.some(g => g.id === id)));
-  const add = (g, more = {}) => { if (g && !g.discover && !seen.has(g.id) && out.length < max + picks.length){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}), ...more }); } };
-  /* hearted games (ui/hearts.js, 2026-12-16: "hearted games pinned near the front"): up to `pinned` right after Continue playing, the rest after the recent ones */
+/* The trending games in Home's box (0289), each once, none in `skip` (the big game), at most `max`: the owner's `picks` (season-games.js ROW_PICKS), then the games new on this TV
+   (`fresh`), the hearted ones, those played most recently, the family's favourites (most played), then `fallback` (the season's games, for a family with little or no history).
+     played { id: when };  fav  favouriteGames()'s list;  hearts  hearted ids, latest first */
+export function trendingGames({ pool = [], played = {}, fav = [], fallback = [], skip = [], max = 12, recent = 4, hearts = [], pinned = 4, fresh = [], picks = [] } = {}){
+  const out = [], seen = new Set(skip);
+  const add = (g) => { if (g && !g.discover && !seen.has(g.id) && out.length < max){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}) }); } };
+  /* hearted games (ui/hearts.js, 2026-12-16: "hearted games pinned near the front"): up to `pinned`, the rest after the recent ones */
   const loved = hearts.map(id => pool.find(g => g && g.id === id)).filter(Boolean);
-  if (cont) add(cont, { cont: true });
-  picks.forEach(g => add(g));
-  fresh.forEach(g => add(g, { fresh: true }));
-  loved.slice(0, pinned).forEach(g => add(g));
-  pool.filter(g => g && played[g.id] > 0).sort((a, b) => played[b.id] - played[a.id]).slice(0, recent).forEach(g => add(g));
-  loved.slice(pinned).forEach(g => add(g));
-  fav.forEach(g => add(g));
-  fallback.forEach(g => add(g));
+  [...picks, ...fresh].forEach(add);
+  loved.slice(0, pinned).forEach(add);
+  pool.filter(g => g && played[g.id] > 0).sort((a, b) => played[b.id] - played[a.id]).slice(0, recent).forEach(add);
+  loved.slice(pinned).forEach(add);
+  fav.forEach(add);
+  fallback.forEach(add);
   return out;
 }
 
 /* Home's section rows (the owner, 2026-12-16): the season's games, a row per mood, Favorites (in Made by us's old place), then each world. Each game is in only one of the group rows
    (the season and the worlds keep theirs; the moods share the rest, moodItems' unique), so the rows are every game once; Favorites may repeat a game, as it is the family's own shortcut.
      season { title, games } or null;  worlds [{ id, title, games }];  pool, played, last: for the mood rows;  fav: favouriteGames()'s list;  titles: { moodId: title } */
-export function homeGroups({ season = null, worlds = [], pool = [], played = {}, last = null, fav = [], titles = {}, favTitle = 'Favorites', cont = null } = {}){
+export function homeGroups({ season = null, worlds = [], pool = [], played = {}, last = null, fav = [], titles = {}, favTitle = 'Favorites' } = {}){
   const out = [], claimed = new Set(), game = (g) => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) });
   if (season && season.games && season.games.length){ out.push({ key: 'season', title: season.title, items: season.games.map(game) }); season.games.forEach(g => claimed.add(g.id)); }
   const ws = worlds.filter(w => w && w.games && w.games.length).map(w => { const gs = w.games.filter(g => !claimed.has(g.id)); gs.forEach(g => claimed.add(g.id)); return { key: 'world:' + w.id, title: w.title, items: gs.map(game) }; });
@@ -280,9 +225,6 @@ export function homeGroups({ season = null, worlds = [], pool = [], played = {},
   for (const m of MOODS) if (moods[m] && moods[m].length) out.push({ key: m, title: titles[m] || TITLES[m] || m, items: moods[m] });
   if (fav.length) out.push({ key: 'fav', title: favTitle, items: fav.map(game) });
   for (const w of ws) if (w.items.length) out.push(w);
-  /* Continue playing leads the first row, the one on Home under the box (the owner, 2026-12-16: "Make the first tile in that row 'continue playing' and then the rest
-     will be featured games I will pick"): the game last played, tagged, then that row's own games (season-games.js SEASON_GAMES) without it */
-  if (cont && out.length) out[0] = { ...out[0], items: [{ kind: 'game', g: cont, cont: true }, ...out[0].items.filter(i => !(i.g && i.g.id === cont.id))] };
   return out;
 }
 
@@ -303,10 +245,10 @@ export function waysItems({ season = null, games = [], gifts = 0, all = false, m
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
 export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null, groups = [], settings = false } = {}){
   const rows = [];
-  /* the bento Home (0156): the box first (its doors open each group of games), then only what is not a group: the gifts while any is left, Testing, and the Grown-ups row */
+  /* the bento Home (0156): the box first (0289: the big game and the trending ones), then only what is not a group: the gifts while any is left, Testing, and the Grown-ups row */
   if (bento && bento.length){
     rows.push({ id: 'bento', title: TITLES.bento, items: bento });
-    /* the groups of games as rows under the box, each a title over its games (the owner picked "section rows", 2026-12-16: a group must not look like a game, so no group tiles) */
+    /* the groups of games as rows below the box, each a title over its games (the owner picked "section rows", 2026-12-16: a group must not look like a game, so no group tiles) */
     for (const g of groups) if (g && g.items && g.items.length) rows.push({ id: 'grp:' + g.key, title: g.title, items: g.items, group: g.key });
     if (gifts.length) rows.push({ id: 'gifts', title: 'Gifts', items: gifts });
     if (testing.length) rows.push({ id: 'testing', title: TITLES.testing, items: testing.map(d => ({ kind: 'test', d })) });
@@ -389,7 +331,6 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
     return { name: g.name, line: `${by ? `Sent by ${by}. ` : ''}${g.discover && g.discover.note ? `${g.discover.note}. ` : ''}Play it for 20 seconds with Try it, then approve it on the management page.`, players: null, cta: { label: 'Try it', icon: 'play' } };
   }
   if (item.kind === 'gift' && item.any) return { name: 'Any game', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
-  if (item.kind === 'fav') return { name: 'Favorites', line: 'The games your family plays most', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'game' || item.kind === 'get' || item.kind === 'gift'){
     const g = item.g, lo = Math.min(g.minPlayers || 1, cap), hi = Math.min(g.maxPlayers || 4, cap);
     const players = g.passive ? null : { lo, hi };
@@ -398,8 +339,6 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   if (item.kind === 'slot' && item.full) return { name: 'Slots full', line: 'Remove a game in Create to make a new one.', players: null, cta: { label: 'Open Create', icon: 'pencil' } };
   if (item.kind === 'slot') return { name: 'Make a game', line: 'Pick a few things, and your family can play it on the big screen.', players: null, cta: { label: 'Make a game', icon: 'pencil' } };
   if (item.kind === 'season') return { name: SEASON_TITLES[item.season] || 'Season games', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
-  if (item.kind === 'challenge') return { name: 'Family challenge', line: item.ch.text, players: null, cta: { label: 'Play', icon: 'play' } };
-  if (item.kind === 'surprise') return { name: 'Surprise me', line: 'Cubo picks a game', players: null, cta: { label: 'Play', icon: 'play' } };
   if (item.kind === 'giftbox') return { name: item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`, line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'door') return { name: item.title, line: item.make ? 'Make your own game' : (item.n === 1 ? '1 game' : `${item.n} games`), players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };

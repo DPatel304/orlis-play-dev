@@ -119,12 +119,16 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     const box = qa(secs[0], '.htile');
     assert.ok(box.length >= 3 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
-    assert.ok(box.some(t => t.classList.contains('surprise') && t.getAttribute('data-slot') === 'f1'), 'Surprise me under the wide spot (the owner, 2026-12-16: "the favorites becomes \'surprise me\'")');
-    assert.ok(box.some(t => t.classList.contains('chal') && t.getAttribute('data-slot') === 'top'), 'the week\'s Family challenge in the wide spot (the owner, 2026-12-24, 0246)');
+    assert.ok(box.length > 5 && box.every(t => t.classList.contains('game')), 'only games in it: the trending ones after the big one, more than one block (the owner, 2026-12-29, 0289)');
+    assert.equal(q(secs[0], '.hlab').textContent, 'Trending', 'a title over them (0290)');
+    assert.equal(q(s, '.hmore').textContent, 'All games', 'the way down says where it leads');
+    page.focusAt({ row: 1, col: 0 }, { remote: true }); assert.equal(q(s, '.hmore').textContent, '', 'below the box: just the arrow');
+    page.focusAt({ row: 0, col: 0 }, { remote: true });
+    assert.ok(!page.rows.some(r => r.group === 'jump'), 'no row of games on Home under the box');
     assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile: the doors open each group (the owner, 2026-12-15, "option 5")');
     assert.ok(!box.some(t => t.classList.contains('door')), 'no group tiles in the box: a group must not look like a game (the owner, 2026-12-16, "section rows")');
     const groups = page.rows.filter(r => r.group);
-    assert.ok(groups.length >= 2 && page.rows[1].group, 'the groups are the rows right under the box');
+    assert.ok(groups.length >= 2 && page.rows[1].group, 'the groups are the rows below the box');
     assert.ok(groups.every(r => r.title && r.items.length && r.items.every(it => it.kind === 'game' || it.kind === 'slot')), 'each a title over its games');
     assert.ok(s.classList.contains('grows'));
     assert.ok(q(s, '.hblur'), 'below the box, the same land blurred (the owner, 2026-12-16)');
@@ -139,16 +143,13 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
   try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo')); } finally { page.leave(); }
 });
 
-test('Favorites (the owner, 2026-12-16): no tile in the box; a Favorites tile at the end of the row under the box, and a Favorites row last, while the family has favourites', () => {
+test('Favorites (the owner, 2026-12-16): no tile on Home; a Favorites row last, while the family has favourites', () => {
   const ui = resetDom(); El.prototype.getContext = () => null;
   localStorage.setItem('orlis.plays', JSON.stringify({ 'pop-party': 5, 'sky-painter': 2 }));
   setHomeLook('winter');
   const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
   const s = q(ui, '.home'), secs = qa(s, '.hsec');
   try {
-  assert.ok(!qa(secs[0], '.htile').some(t => t.classList.contains('favt')), 'no Favorites tile in the box');
-  const first = qa(secs[1], '.htile');
-  assert.ok(first[first.length - 1].classList.contains('favt'), 'the first row ends with the Favorites tile');
   assert.equal(secs[secs.length - 1].getAttribute('data-row'), 'grp:fav', 'the Favorites row is last');
   } finally { page.leave(); localStorage.removeItem('orlis.plays'); }
 });

@@ -1,5 +1,5 @@
-/* The season's games (0150): a short, hand-picked list for each season. They are the row on Home under the box, after the Continue playing tile (the owner, 2026-12-16:
-   "the rest will be featured games I will pick"), in this order: change a list here to change that row.
+/* The season's games (0150): a short, hand-picked list for each season. They fill Home's trending games (home-model.js trendingGames) when the family
+   has played too little to fill them, in this order.
    Only the family's games show (what is on this PC, hidden ones left out), so the lists can name games still in LABS: they show once those reach Home.
    The owner can change a list here at any time; a game can be in more than one season. */
 import { SEASONS } from './home-theme.js';
@@ -11,7 +11,7 @@ export const SEASON_GAMES = {
   autumn: ['leaf-pile', 'save-the-harvest', 'apple-catch', 'tumble-town', 'pop-party']
 };
 /* The three Featured games for each season (the owner, 2026-12-15: "pop party, sky painter, and rapid riders can be featured games. I'll pick 3 featured games for each
-   theme"): Home's box shows the first two, in this order: the big spot and the wide one under the Family challenge (the owner, 2026-12-16, "two games"); a third is used only when one of the two is not on this PC. Change a list here to change what Home features. Spring and Summer are the owner's picks; the other seasons have the
+   theme"): the first one on this PC is Home's big game when BIG_PICK is not here. Change a list here to change what Home features. Spring and Summer are the owner's picks; the other seasons have the
    same three until the owner picks theirs. */
 export const SEASON_FEATURED = {
   winter: ['pop-party', 'sky-painter', 'white-water'],
@@ -21,8 +21,10 @@ export const SEASON_FEATURED = {
 };
 /* The game in the box's big spot, whatever the season, also when it is the game last played (the owner, 2026-12-29, 0287); the season's Featured games follow it. null gives them the spot back. */
 export const BIG_PICK = 'turbo-cubo';
-/* The owner's picks for the featured row, the one under Home's box: they lead it in this order, after Continue playing, whatever the season. Now the games for the playtest with
-   friends on 2026-12-30, in playing order, then the spares (the owner, 2026-12-29, 0286). An empty list gives the row back to the family's own games. */
+/* the games that can have the big spot: only these have a big cover picture (after a change here run tools/cover-pictures.mjs) */
+export const BIG_GAMES = [...new Set([BIG_PICK, ...Object.values(SEASON_FEATURED).flat()])].filter(Boolean);
+/* The owner's picks for Home's trending games (0289): they lead them in this order, whatever the season (the big game is left out). Now the games for the playtest with
+   friends on 2026-12-30, in playing order, then the spares (the owner, 2026-12-29, 0286). An empty list leaves them to the family's own games. */
 export const ROW_PICKS = ['pop-party', 'robot-rope', 'telephone-dance', 'two-headed-cubo', 'turbo-cubo',
   'crowd-cubo', 'museum-heist', 'paint-plane', 'crumbs', 'sandcastle-guard', 'glow-beats'];
 /* the family's games among `ids`, in that order, each once */

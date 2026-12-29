@@ -7,19 +7,20 @@ Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
 await import('../src/ui/paper-cut.js');
 const { ART, ready, closeOf, popoutOf, drawCover } = await import('../src/ui/cover-art.js');
 await ready;
+const { BIG_GAMES } = await import('../src/ui/season-games.js');
 const { SLOTS, DERIVED, aiOn } = await import('../src/ui/art-slots.js');
 const slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)];
 for (let t = 0; t < 600 && !slots.every(s => aiOn(s)); t++) await new Promise(r => setTimeout(r, 100));
 /* (a cover in 3D is false until its models are there) */
 for (const id of ['turbo-cubo', 'museum-heist', 'two-headed-cubo-3d']) for (let t = 0; t < 400 && !ART[id](document.createElement('canvas').getContext('2d'), 300, 150); t++) await new Promise(r => setTimeout(r, 50));
-const SQUARE = 576, WIDE = [960, 540], BIG = [920, 740];
+const SQUARE = 576, WIDE = [960, 540], BIG = [916, 1104];
 const webp = (cv, q = 0.78) => cv.toDataURL('image/webp', q);
 /* id -> { name: data URL }: the square close-up, the same without its pop-out piece (when it has one), the whole wide scene */
 window.__draw = (id) => {
   const g = { id, name: '' }, close = closeOf(id), out = {};
   out[id] = webp(drawCover(g, { w: SQUARE, h: SQUARE, close }).art);
   if (popoutOf(id).vacate) out[id + '-vacant'] = webp(drawCover(g, { w: SQUARE, h: SQUARE, close, vacant: true }).art);
-  out[id + '-big'] = webp(drawCover(g, { w: BIG[0], h: BIG[1], close }).art);     /* (the box's big spot, at its own shape: the owner, 2026-12-21, "large, same close-up") */
+  if (BIG_GAMES.includes(id)) out[id + '-big'] = webp(drawCover(g, { w: BIG[0], h: BIG[1], close }).art);     /* (the box's big spot, at its own shape: the owner, 2026-12-21, "large, same close-up") */
   out[id + '-wide'] = webp(drawCover(g, { w: WIDE[0], h: WIDE[1] }).art, 0.75);     /* (shown blurred behind Home's and All games' pages, or small) */
   return out;
 };

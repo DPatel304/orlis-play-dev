@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { challengeNow, countRound, weekStart, daysLeft, CHALLENGES } from '../src/ui/family-challenge.js';
-import { bentoItems } from '../src/ui/home-model.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)) }; };
 const LIST = [{ id: 'apples', game: 'apple-catch', goal: 500, text: 'Catch 500 apples together' }, { id: 'rounds', rounds: true, goal: 3, text: 'Play 3 games together' }];
@@ -40,13 +39,4 @@ test('a rounds challenge counts any game, and a week whose game is not here is a
   countRound({ gameId: 'pop-party', total: 0, now: WED, list: LIST, has, store });
   assert.equal(challengeNow({ now: WED, list: LIST, has, store }).n, 1);
   assert.ok(CHALLENGES.length >= 4);
-});
-
-test('the challenge takes the box\'s top spot', () => {
-  const play = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ kind: 'game', g: { id, name: id } }));
-  const ch = challengeNow({ now: WED, list: LIST, store: mem() });
-  const out = bentoItems({ play, wide: { id: 'board', name: 'Board' }, challenge: ch });
-  assert.equal(out.find(o => o.slot === 'top').kind, 'challenge');
-  assert.ok(!out.some(o => o.g && o.g.id === 'board'));
-  assert.equal(out.length, 4);
 });

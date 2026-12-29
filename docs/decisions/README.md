@@ -303,3 +303,5 @@ Date: YYYY-MM-DD
 | 0286 | The Wednesday playtest's games lead Home's featured row, after Continue playing | Accepted |
 | 0287 | Turbo Cubo is called Cubo Kart, and has Home's large tile in every season | Accepted |
 | 0288 | Home's row tiles are 1.5 times bigger (five across), the box on top a little shorter | Accepted |
+| 0289 | Home is the big game and scrolling 2 x 2 blocks of trending games; the rows of all games are one press down (amends 0156, 0286, 0288; replaces 0246 point 1) | Accepted |
+| 0290 | Home says "Trending" over the trending games and "All games" on the down arrow (amends 0289) | Accepted |
