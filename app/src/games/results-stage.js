@@ -43,7 +43,7 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   unitS: 32,                 /* (0195) what the number counts, under it */
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
-export const WORDS = { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' };
+export const WORDS = { winner: 'Winner!', winners: 'Winners!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' };
 
 /* ---------- who stands, and which ending ---------- */
 /* Everything the shell knows when a round has ended, in one place, so the choice can be tested.
@@ -86,12 +86,14 @@ function planOf({ kids = [], total = 0, team = false, story = false, winner = nu
   const max = Math.max(...entries.map(e => e.value));
   if (max <= 0) return teamEnding();                       /* nobody scored: everyone did it together */
   const top = entries.map((e, i) => (e.value === max ? i : -1)).filter(i => i >= 0);
-  let winners = top;
+  /* the seats of a pair that won together, when winner() gives a list */
+  const pair = Array.isArray(winner) ? entries.flatMap((e, i) => winner.includes(e.seat) ? [i] : []) : [];
+  let winners = pair.length ? pair : top;
   if (Number.isInteger(winner) && winner >= 0){
     const i = entries.findIndex(e => e.seat === winner);
     if (i >= 0) winners = [i];                              /* the game's own winner() (Rocket Race decides by exact miles) */
   } else if (winner === -1 && top.length < 2) return teamEnding();      /* "no contest" with nobody level at the top: a team game */
-  return { kind: 'players', entries, winners, words: winners.length > 1 ? WORDS.tie : WORDS.winner, total: 0, numbers: true };
+  return { kind: 'players', entries, winners, words: winners.length < 2 ? WORDS.winner : pair.length ? WORDS.winners : WORDS.tie, total: 0, numbers: true };
 }
 
 /* a time as it is written on a stand: 72.4 seconds is 1:12.4, 8.04 is 0:08.0 */
