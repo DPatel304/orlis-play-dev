@@ -12,10 +12,13 @@ well-known kind of game; what is ours is the steering with the whole body, Cubo 
 - **Move:** both hands out and the kart goes, a lean steers (the owner, 2026-12-28: "Stick out both hands to accelerate and then lean to stear"; until then an imaginary wheel). In front or to the sides, either counts.
   Hands down and it slows to a roll, a quarter of its speed; a drop of half a second changes nothing. No hand dots (`noHands`). With the mouse it goes, its side of the screen steers and a click uses what a cube gave.
 - **Extra move:** both arms up uses what a rainbow cube gave. The move card covers part of a child's view, so it shows only until it has been learned: the lean at the start, arms up until each child has done it once, hands out for somebody who only rolls.
+- **The camera** (the owner, 2026-12-29: "Camera should follow behind kart better") is always straight behind the kart, which stays in the middle, and turns into a bend just before the kart does.
 - **The screen:** one child has all of it, two have a half each, three or four a quarter each, in the order they stand. With three, the fourth quarter shows the race from above.
-- **Rainbow cubes** (the kit's; the owner: "Change presents with the rainbow rubiks cube. Take out the puddles"): a strawberry (a burst of speed) or a beach ball (rolls up the road at the next kart). A bump is a wobble of a moment and nothing more.
+- **Rainbow cubes** (the kit's; the owner: "Change presents with the rainbow rubiks cube. Take out the puddles"): a rocket (two on the kart, a burst of speed) or a beach ball (rolls up the road at the next kart). A cone is a wobble of a moment; a ball is a hop and two turns on the spot (1.2 s), and nothing is lost but the time.
+- **Big moments** (after the first clip of them looked too quiet, 2026-12-29): a picked-up cube hovers over the driver's head for 1.8 s, spinning faster and faster, then bursts into rainbow pieces and shows what it gave (only then can it be used); a boost leaves a rainbow behind the kart, with coloured wind and a wider view; the ball is half as big again, and its hit bursts too.
+- **Slides** (the owner, 2026-12-29: "skids/smoke coming out on turns and make it more exciting like Mario kart"): a hard turn swings the kart's back out, with smoke and skid marks; after 0.9 s come rainbow sparks, and coming out of the turn is then a short boost. Dust on the grass, a ring of smoke on landing, and the view tips a little into a turn (not with reduced motion).
 - **Bends:** a bend pushes a kart outwards, so it has to be steered round. The grass is slow and rolls a kart gently back to the road, so nobody is ever stuck.
-- **Fair:** whoever is behind drives up to 12% faster and finds more strawberries. The cubs stay near the child who leads.
+- **Fair:** whoever is behind drives up to 12% faster and finds more rockets. The cubs stay near the child who leads.
 - **Score:** whoever has driven the furthest wins; a tie is a tie. No numbers show during the race.
 
 | Time | Stage | What happens |

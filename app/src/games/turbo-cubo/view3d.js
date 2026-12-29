@@ -4,15 +4,17 @@
 import * as THREE from 'three';
 import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, strong } from '../../../kit/3d.js';
 import { alpha, clamp, color, crew, lerp, PLAYER_COLORS } from '../../../kit/index.js';
-import { EDGE, HALF, LAP, nearest, placeAt, CUBES, RAMPS } from './track.js';
+import { ahead, EDGE, HALF, LAP, nearest, placeAt, CUBES, RAMPS } from './track.js';
 
 /* mushroom land (the owner, 2026-12-28, over a meadow and a beach): colours by palette name; far: the big things that stand off the road, near: the small ones beside it, few: here and there, [model, size] each */
 const PLACE = { sky: ['touch.skyBlue', 'autumn.straw'], ground: ['outer.mint', 'outer.stalk', 'outer.teal'], hills: ['outer.coral', 'outer.coralRim', 'outer.rust'], road: 'dusk.deep', line: 'ui.gold', kerbs: ['toy.yellow', 'toy.purple'],
   far: [['pterry-mushroom-coral', 0.9], ['pterry-mushroom-teal', 0.95], ['pterry-mushroom-coral', 0.55]], near: [['pterry-mushroom-teal', 0.22], ['pterry-mushroom-coral', 0.2], ['pterry-bush', 0.6], ['summer-rock', 1.8]], few: [['pterry-mushroom-coral', 1.7]] };
 const KART = 1.8, KID = 1.55, BEAR = 1.6, STRETCHES = 24, SEE = [120, 80];          /* sizes; the lap in so many pieces; how far a view looks for them (one or two views, more) */
 const BEAR_KARTS = ['toy.orange', 'toy.purple', 'toy.cream'];
-const THINGS = { strawberry: 'spring-strawberry', ball: 'base-ball', cone: 'base-cone' };
-const SIZE = { strawberry: 0.9, ball: 1.7, cone: 1.8, cube: 2.7 };
+const THINGS = { ball: 'base-ball', cone: 'base-cone' };
+export const HOVER = 1.8;                                                        /* how long a cube hovers over a driver's head before it bursts (s) */
+export const RAINBOW = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.lagoon', 'touch.grape'];
+const SIZE = { rocket: 1.5, ball: 2.6, cone: 1.8, cube: 2.7 };
 
 /* each child's part of the screen: all of it, two halves, or quarters (the fourth is the race from above when three play) */
 export function panesFor(n, W, H){
@@ -42,6 +44,15 @@ function cubeMesh(){
     const g = o.geometry.clone().applyMatrix4(at.premultiply(o.matrixWorld)); g.deleteAttribute('uv'); if (g.attributes.color) parts.append(g); else parts.add(g, 'earth.snow');
   } });
   return parts.build();
+}
+
+/* a rocket, nose up the road and a little raised */
+function rocketMesh(){
+  const parts = new Parts(), red = strong('touch.cherry'), lie = { rx: -Math.PI / 2 };
+  parts.add(shapes.cyl(0.26, 0.26, 0.8, 14), col('earth.snow'), lie).add(shapes.cone(0.26, 0.46, 14), red, { ...lie, z: -0.63 }).add(shapes.cyl(0.27, 0.27, 0.12, 14), strong('touch.lagoon'), { ...lie, z: -0.12 })
+    .add(shapes.cyl(0.16, 0.24, 0.18, 12), strong('toy.yellow'), { ...lie, z: 0.48 });
+  for (let k = 0; k < 3; k++){ const a = k * Math.PI * 2 / 3 + Math.PI / 2; parts.add(shapes.box(0.32, 0.08, 0.34), red, { x: Math.cos(a) * 0.36, y: Math.sin(a) * 0.36, z: 0.3, rz: a }); }
+  return parts.build().rotateX(0.2);
 }
 
 class RaceView extends Board3D {
@@ -104,6 +115,12 @@ class RaceView extends Board3D {
     const pool = (g, mat, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.frustumCulled = false; world.add(m); return m; };
     this.pools = Object.fromEntries(Object.entries(THINGS).map(([kind, slot]) => [kind, pool(geo[slot] || shapes.sphere(0.4), this.lit, 40)]));
     this.pools.cube = pool(cubeMesh(), this.flat, 40);
+    this.pools.rocket = pool(rocketMesh(), this.flat, 20);
+    /* what flies, the rainbow behind a turbo and the skid marks: each piece its own colour */
+    this.tints = {}; const plain = new THREE.MeshBasicMaterial();
+    this.pools.puff = pool(shapes.sphere(0.36, 10, 7), new THREE.MeshLambertMaterial(), 300);
+    this.pools.skid = pool(new THREE.PlaneGeometry(0.3, 1.8).rotateX(-Math.PI / 2), glassMaterial(col('shade.ink'), 0.45, { offset: true }), 600);
+    this.pools.bit = pool(shapes.box(0.3, 0.3, 0.3), plain, 160); this.pools.stripe = pool(shapes.box(0.24, 0.05, 1.9), plain, 420);
     const chevron = new THREE.Shape([[-1.3, -0.5], [0, 0.6], [1.3, -0.5], [1.3, 0.2], [0, 1.3], [-1.3, 0.2]].map(p => new THREE.Vector2(...p)));
     this.pools.arrow = pool(new THREE.ShapeGeometry(chevron).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: strong('toy.yellow') }), 40);
     this.pools.shadow = pool(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), glassMaterial(col('shade.shadow'), 0.4, { map: blobTexture(true), offset: true }), 60);
@@ -139,8 +156,9 @@ class RaceView extends Board3D {
 
   /* ---------- every frame ---------- */
   groundY(){ return 0; }
-  _put(kind, p, up = 0, size = 1, turn = 0){
+  _put(kind, p, up = 0, size = 1, turn = 0, tint = null){
     const m = this.pools[kind]; if (m.count >= m.instanceMatrix.count) return;
+    if (tint) m.setColorAt(m.count, tint);
     m.setMatrixAt(m.count++, this._m.compose(this._v.set(p.X, p.Y + up, p.Z), this._q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.turn + turn), this._s.setScalar(size)));
   }
   frame({ race }, t){
@@ -152,21 +170,32 @@ class RaceView extends Board3D {
     if (race.open('cubes')) CUBES.forEach(([at, x], n) => { const age = race.t - race.taken[n]; if (age > 2 && near(at * LAP)){ const p = placeAt(at * LAP, x); this._put('cube', p, 1.45 + bob, SIZE.cube * clamp((age - 2) * 4, 0, 1), t); this._put('shadow', p, 0.1, 0.8); } });
     if (race.open('ramps')) for (const at of RAMPS) this._put('ramp', placeAt(at * LAP - 1.2));
     for (const o of race.loose){ const p = placeAt(o.d, o.x); this._put(o.kind, p, o.kind === 'ball' ? Math.abs(Math.sin(o.age * 5)) * 0.5 : 0.08, SIZE[o.kind], o.age * 3 * (o.kind === 'ball')); this._put('shadow', p, 0.1, 0.9); }
+    for (const b of race.bits) this._put(b.kind, placeAt(b.d, b.x), b.up, b.size * Math.min(1, (b.life - b.age) * 4, 0.4 + b.age * 5), b.age * 9 + b.life * 40, this._tint(b.c));
+    for (const s of race.skids) this._put('skid', placeAt(s.d, s.x), 0.07, 1, s.turn);
     for (const m of this.drivers.values()) m.visible = false;
     for (const k of race.all) this._driver(k, t);
-    for (const m of Object.values(this.pools)) m.instanceMatrix.needsUpdate = true;
+    for (const m of Object.values(this.pools)){ m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
-  /* which way a kart points: along the road, and into its steering; round and round in a wobble */
-  _turn(k){ return -Math.atan2(k.vx, Math.max(6, k.v)) * 0.8 + (k.wobble ? Math.sin(k.wobble * 14) * 0.6 : 0); }
+  _tint(name){ return this.tints[name] ||= strong(name); }
+  /* which way a kart points: along the road, and into its steering, its back swung out in a slide; side to side in a wobble, twice round from a ball (fast, then slower) */
+  _turn(k){ return -Math.atan2(k.vx, Math.max(6, k.v)) * (0.8 + k.tail) + (k.spin ? k.spin ** 2 * 8.7 : k.wobble ? Math.sin(k.wobble * 14) * 0.6 : 0); }
   _driver(k, t){
+    const { race } = this;
     let m = this.drivers.get(k);
     if (!m){ m = new THREE.Group(); m.add(this.kart(k.bear ? strong(BEAR_KARTS[k.i % 4 % 3]) : new THREE.Color(PLAYER_COLORS[k.i]))); m.children[0].rotation.y = Math.PI / 2; m.children[0].scale.setScalar(KART);
       if (k.bear){ const b = this.bear(); b.rotation.y = Math.PI; b.scale.setScalar(BEAR); b.position.set(0, 0.45, -0.1); m.add(b); } m.rotation.order = 'YXZ'; this.world.add(m); this.drivers.set(k, m); }
     m.visible = true; const p = placeAt(k.d, k.x), slope = (placeAt(k.d + 1).Y - placeAt(k.d - 1).Y) / 2;
     m.position.set(p.X, p.Y + k.up + 0.02 + Math.abs(Math.sin(t * 17 + k.i)) * 0.03, p.Z); m.rotation.set(Math.atan(slope) + clamp(k.vy * 0.04, -0.2, 0.3) * +(k.up > 0), p.turn + this._turn(k), k.vx * -0.012);
-    this._put('shadow', p, 0.1, 1.5 / (1 + k.up * 0.3)); if (k.item) this._put(k.item, p, k.up + 3 + Math.sin(t * 4) * 0.08, SIZE[k.item] * 0.42, t * 1.5);
+    this._put('shadow', p, 0.1, 1.5 / (1 + k.up * 0.3)); 
+    k.trail.forEach(([d, x, up]) => RAINBOW.forEach((c, q) => this._put('stripe', placeAt(d - 1.6, x + (q - 2.5) * 0.24), up + 0.35, 1, 0, this._tint(c))));
+    if (k.rocket) for (const s of [-1, 1]) this._put('rocket', placeAt(k.d - 0.3, k.x + s * 0.85), k.up + 1.05, 1.15, this._turn(k));
+    /* its cube flies up over its head and spins, faster and faster and shaking, until it bursts; what was in it pops out big and settles */
+    if (!k.item) return;
+    const age = k.held + HOVER, room = clamp(Math.min(...race._seats().map(i => race.karts[i]).map(o => Math.hypot(ahead(k.d, o.d - 5.6), k.x - o.x))) / 2 - 0.8, 0, 1);          /* (it shrinks where it would fill a child's camera) */
+    if (k.held < 0) this._put('cube', placeAt(k.d, k.x + Math.sin(t * 50) * 0.1 * clamp(age - 1, 0, 1)), k.up + lerp(1.4, 3.2, clamp(age * 3, 0, 1)), room * SIZE.cube * (0.62 + 0.25 * clamp(-k.held < 0.25 ? 1 + k.held * 4 : 0, 0, 1)), age ** 2 * 5);
+    else this._put(k.item, p, k.up + 3 + Math.sin(t * 4) * 0.08, room * SIZE[k.item] * (0.5 + 0.5 * Math.exp(-k.held * 5) * Math.min(1, k.held * 12)), t * 1.5);
   }
-  /* the cameras: behind each kart, a little wide of the road's middle; the one from above circles the child in front */
+  /* the cameras: straight behind each kart; the one from above circles the child in front */
   _aim(W, H){
     const { race, A } = this; if (!race || !A) return;
     const seats = race._seats(), panes = race.panes(W, H), k0 = A.pw / W, frustum = this._f ||= new THREE.Frustum(), pv = this._pv ||= new THREE.Matrix4();
@@ -176,9 +205,10 @@ class RaceView extends Board3D {
       v.viewport.set(p.x * k0, (H - p.y - p.h) * k0, p.w * k0, p.h * k0);
       if (k){
         const kick = this.kick ||= {}; kick[n] = lerp(kick[n] || 0, k.turbo ? 1 : 0, 0.08);
-        const from = placeAt(k.d - 5.6, k.x * 0.85), to = placeAt(k.d + 7, k.x * 0.55), mid = placeAt(k.d, k.x);
-        v.position.set(from.X, Math.max(from.Y, mid.Y) + 3.1 + k.up * 0.6, from.Z); v.lookAt(to.X, to.Y + 0.9 + k.up * 0.5, to.Z);
-        v.fov = (aspect < 1 ? 74 : 56) + kick[n] * 12;
+        /* straight behind the kart, which stays in the middle, turning with the road a moment before it does and a little with the steering */
+        const at = placeAt(k.d, k.x), turn = placeAt(k.d + 3).turn - Math.atan2(k.vx, Math.max(6, k.v)) * 0.35, sin = Math.sin(turn), cos = Math.cos(turn), slope = (placeAt(k.d + 3).Y - placeAt(k.d - 3).Y) / 6;
+        v.position.set(at.X + sin * 5.6, at.Y + 3.1 + k.up * 0.6 - Math.min(0, slope) * 5.6, at.Z + cos * 5.6); v.lookAt(at.X - sin * 7, at.Y + 0.9 + k.up * 0.5 + slope * 7, at.Z - cos * 7); if (!race.reduced) v.rotateZ(k.vx * -0.007);
+        v.fov = (aspect < 1 ? 74 : 56) + kick[n] * 20;
       } else if (race.poster){                                                     /* the cover: from in front of them, low */
         const from = placeAt(race.poster + 8.6, -2.6), to = placeAt(race.poster - 1, 0.2);
         v.position.set(from.X, from.Y + 2, from.Z); v.lookAt(to.X, to.Y + 1.8, to.Z); v.fov = aspect > 1.2 ? 34 : 42;
@@ -208,8 +238,8 @@ export function drawRace(c, W, H, race, hide = false){
   c.save(); c.lineCap = 'round';
   panes.forEach((p, n) => {
     const k = race.karts[seats[n]]; if (!k || k.turbo < 0.1 || race.poster) return;
-    c.save(); c.beginPath(); c.rect(p.x, p.y, p.w, p.h); c.clip(); c.strokeStyle = alpha('earth.snow', 0.5 * clamp(k.turbo * 3, 0, 1)); c.lineWidth = p.h * 0.006;
-    for (let i = 0; i < 16; i++){ const a = i * 2.4 + 0.3, r = 0.42 + ((t * 2.2 + i * 0.37) % 1) * 0.4, [x, y] = [p.x + p.w / 2, p.y + p.h * 0.5]; c.beginPath(); c.moveTo(x + Math.cos(a) * r * p.w * 0.8, y + Math.sin(a) * r * p.h); c.lineTo(x + Math.cos(a) * (r + 0.09) * p.w * 0.8, y + Math.sin(a) * (r + 0.09) * p.h); c.stroke(); }
+    c.save(); c.beginPath(); c.rect(p.x, p.y, p.w, p.h); c.clip(); c.lineWidth = p.h * 0.011;
+    for (let i = 0; i < 24; i++){ c.strokeStyle = alpha(i % 2 ? 'earth.snow' : RAINBOW[i / 2 % 6], 0.75 * clamp(k.turbo * 3, 0, 1)); const a = i * 2.4 + 0.3, r = 0.42 + ((t * 2.2 + i * 0.37) % 1) * 0.4, [x, y] = [p.x + p.w / 2, p.y + p.h * 0.5]; c.beginPath(); c.moveTo(x + Math.cos(a) * r * p.w * 0.8, y + Math.sin(a) * r * p.h); c.lineTo(x + Math.cos(a) * (r + 0.09) * p.w * 0.8, y + Math.sin(a) * (r + 0.09) * p.h); c.stroke(); }
     c.restore();
   });
   c.fillStyle = color('shade.paper'); const bar = H * 0.012;
