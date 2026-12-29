@@ -81,7 +81,7 @@ export function normalizeLook(v){
   else {
     const f = v.face && typeof v.face === 'object' ? v.face : {};
     out = {
-      colour: favOf(v.colour),
+      colour: v.away ? 'grey' : favOf(v.colour),      /* (a player the camera can't see, crew.lookOf) */
       face: { eyes: one(PARTS.eyes, f.eyes, CUBO.face.eyes), mouth: one(PARTS.mouth, f.mouth, CUBO.face.mouth) },
       top: one(PARTS.top, v.top, 'none'),
       outfit: one(PARTS.outfit, v.outfit, 'plain'),

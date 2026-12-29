@@ -1,4 +1,4 @@
-import { layoutDocks, clamp, scores, fxState, pose, L, PLAYER_COLORS, sfx, crew, JumpWatch, ClapWatch, HugWatch } from '../../../kit/index.js';
+import { awaySign, unseen, layoutDocks, clamp, scores, fxState, pose, L, PLAYER_COLORS, sfx, crew, JumpWatch, ClapWatch, HugWatch } from '../../../kit/index.js';
 import { FaceCam } from './faces.js';
 import { footprint, creek, worldStraightOn, worldTrail, worldFallen, turn, resetView, tree, worldLog, glow, CLEAR as CLEARINGS, ROAD, roadHalf, PATH_HALF, SKY } from './world.js';
 import { Zip, worldZipStart, hangY, ZIP_SPEED, RIDE, LAND, DROP, COUNT, CABLE } from './zip.js';
@@ -1743,6 +1743,7 @@ class LastKnownPosition {
     if (bub) p = { ...p, y: p.y - H * (0.1 + 0.015 * Math.sin(this.t * 2 + i)) - (this.zip ? this.zip.drop * H * 0.38 : 0) };
     drawCrew(c, p.x, p.y, h, this.t + i * 0.37, crew.lookOf(i),
       { side: at && at.side != null ? at.side : !!this.wing, facing: !!(at && at.facing), air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean, hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (this.depot && this.depot.holding(i) ? 'hang' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
+    if (unseen(i)) awaySign(c, p.x, p.y - h * 1.1, h * 0.34, PLAYER_COLORS[i]);
     /* The rescue bubble round them, and how many claps it's had. */
     if (bub){
       const cx = p.x, cy = p.y - h * 0.5, r = h * 0.66;

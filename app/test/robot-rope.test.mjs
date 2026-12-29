@@ -119,6 +119,12 @@ test('the Cubo of a child the camera cannot see stays, hops along by itself, and
   pose.players.forEach(p => { p.present = false; }); to(g, 56); assert.ok(g.over, 'nobody is there any more');
 });
 
+test('a child away for more than a moment rests in grey: their Cubo stands still, and a rope just as they are seen again spares them', () => {
+  players(1); pose.admit = new Set([0]); const g = to(make(1), BEATS[1].t - 0.5, jumper(0)), p = pose.players[0]; Object.assign(p, { present: false, goneAt: pose.clock() - 5000, lostFor: 0 });
+  to(g, BEATS[1].t + 1); assert.equal(g._lift(0), 0); to(g, BEATS[2].t - 0.2); assert.equal(g.kids[0].fly, null);
+  p.present = true; to(g, BEATS[2].t + 1); assert.equal(g.kids[0].fly, null); to(g, BEATS[3].t + 1); assert.ok(g.kids[0].fly, 'and is caught by the next one'); pose.admit = null;
+});
+
 test('arms and legs are never read: the same Cubo whatever the hands do', () => {
   players(1); const g = to(make(1), 2), still = JSON.stringify(g._cubo(0, 0.28)); for (const a of [13, 14, 15, 16, 25, 26]) pose.players[0].lm[a] = { x: 0.1, y: 0.1, v: 1 };
   g.step(DT, W, H); assert.equal(JSON.stringify(g._cubo(0, 0.28)), still);

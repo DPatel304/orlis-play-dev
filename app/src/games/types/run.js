@@ -29,6 +29,7 @@ import { DuckWatch } from '../../tracking/duck.js';
 import { StepWatch } from '../../tracking/side-step.js';
 import { Juice, clamp } from '../common.js';
 import { Avatars } from '../../ui/avatars.js';
+import { unseen } from '../../tracking/away.js';
 import { body } from '../../ui/avatar-art.js';
 import { crew } from '../../ui/crew.js';
 import { sfx } from '../../audio/sound.js';
@@ -461,12 +462,12 @@ class RunGame {
     else if (Math.abs(p.off) > 0.35 && (this.zone.steer === 'free' || this._stepTarget(i) != null)){ pose_ = 'side'; tt = 0.5 + Math.abs(p.off) * 0.2; }
     else if (!q.present || (q.steps || 0) < 0.5 && !this.auto){ pose_ = 'run'; rate = 0.4; }
     const wob = p.bump > 0 ? Math.sin(p.bump * 28) * 0.1 * (p.bump / 0.7) * LANE : 0;      /* (a shake to the side: nothing turns the canvas, which would make every frame a slow cut) */
-    const away = !q.present && !this.auto;
-    if (away) c.globalAlpha *= 0.35;
+    const away = this._ghost(i);
+    if (away) c.globalAlpha *= 0.75;
     this.art.runner(c, P, x + wob, Z, look, tt * rate, pose_, air + p.air, scale);
-    if (away) c.globalAlpha /= 0.35;
+    if (away) c.globalAlpha /= 0.75;
   }
-  _ghost(i){ return !this.inp[i].present && !this.auto; }
+  _ghost(i){ return unseen(i) && !this.auto; }
 
   /* ---------- the shell's questions ---------- */
   tally(){

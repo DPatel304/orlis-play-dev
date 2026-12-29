@@ -236,7 +236,7 @@ export const poseRunner = poseCharacter;
 
 /* the runner's ghost (the camera has lost them): faded */
 export function setGhost(R, on){
-  R.root.traverse((o) => { if (o.isMesh){ const mt = o.material; if (mt.userData.ghostable){ mt.opacity = on ? 0.35 : 1; mt.transparent = on; } } });
+  R.root.traverse((o) => { if (o.isMesh){ const mt = o.material; if (mt.userData.ghostable){ mt.opacity = on ? 0.75 : 1; mt.transparent = on; } } });
 }
 
 /* free a character (its geometries, and its material when it made it itself) */

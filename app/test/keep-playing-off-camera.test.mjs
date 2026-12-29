@@ -15,5 +15,5 @@ test('an empty room no longer brings up the "where did everyone go" card: the ga
 
 test('the HUD keeps every player who joined, and greys the face of anyone the camera cannot see', () => {
   assert.match(main, /ids = \[\.\.\.joined\]/, 'players who joined stay in the row');
-  assert.match(main, /present: \(i\) => !!\(pose\.players\[i\] && pose\.players\[i\]\.present\)/, 'the HUD is told who is in view');
+  assert.match(main, /present: \(i\) => shown\(i\) && !unseen\(i\)/, 'the HUD is told who is in view');
 });

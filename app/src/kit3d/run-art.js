@@ -52,7 +52,7 @@ export function createArt(look){
 
   /* the start's tumble (a runner turning over out of the crayon box) and the finish's leap: runners the stage places itself */
   function special(game, i, u){
-    const id = game.zone.id, n = game.players, lane = game._lane(i), t = game.t, away = game._ghost(i), alpha = away ? 0.35 : 1;
+    const id = game.zone.id, n = game.players, lane = game._lane(i), t = game.t, away = game._ghost(i), alpha = away ? 0.75 : 1;
     if (id === 'start' && t < TUMBLE.t0 + TUMBLE.per + TUMBLE.stagger * (n - 1) + 0.05){
       const s = (t - TUMBLE.t0 - i * TUMBLE.stagger) / TUMBLE.per;
       if (s < 0) return 'hide';
