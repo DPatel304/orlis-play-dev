@@ -1498,19 +1498,15 @@ export const BRAINS = {
       (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
     }
   },
-  /* one child is the arms, the other the legs (a child alone is both): the game says what is needed, each does their part a moment later */
+  /* each child is one arm (both hands together, where the game says) and one leg (a jump); they do their part a moment after they see it is their turn */
   'two-headed-cubo': {
-    act(ctx, p, now, dt){
-      const m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx; p.cmd.hold = false; p.state = 'on';
-      if (now >= (m.thAt || 0)){ m.thAt = now + (p.isChild ? 0.35 : 0.2) + p.rng() * 0.15; m.th = ctx.inst.help(seat); }
-      const { hand, step } = m.th || {}, T = p.torso();
-      if (hand){ const right = hand.side > 0; (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal((p.J.lSh.x + p.J.rSh.x) / 2 + hand.x * T / A, p.J.shY + hand.y * T, now); }
-      else p.releaseHands(now);
-      /* a knee up and down for each step, in turns on the path */
-      m.thPh = (m.thPh || 0) + dt / 0.75;
-      if (m.thPh >= 1){ m.thPh = 0; m.thLeg = step === 'march' ? -(m.thLeg || 1) : step || 0; }
-      const up = m.thPh < 0.5 ? p.amp.march : 0;
-      p.cmd.kl = m.thLeg < 0 ? up : 0; p.cmd.kr = m.thLeg > 0 ? up : 0;
+    act(ctx, p, now){
+      const m = p.mem, { hand, jump } = ctx.inst.help(p.slot >= 0 ? p.slot : p.idx), T = p.torso(); p.cmd.hold = false; p.state = 'on';
+      if (!!hand !== !!m.thHand){ m.thHand = hand; m.thAt = now + p.delay; }
+      if (hand && now >= m.thAt){ const x = (p.J.lSh.x + p.J.rSh.x) / 2 + hand.x * T / A, y = p.J.shY + hand.y * T; p.L.goal(x - 0.004, y, now); p.R.goal(x + 0.004, y, now); }
+      else if (!hand) p.releaseHands(now);
+      if (!jump) m.thHop = null; else m.thHop ??= Math.max(now + p.delay, m.thNext || 0) + p.rng() * 0.2;
+      if (jump && now >= m.thHop){ p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); m.thNext = now + (p.isChild ? 0.9 : 0.75); m.thHop = null; }
     }
   },
   /* ------------------------------------------------------------ Turbo Cubo: both hands on a wheel, turned to where the road goes (a child looks less far ahead); arms up for a present */

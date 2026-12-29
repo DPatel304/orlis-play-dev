@@ -1,37 +1,35 @@
-/* Two-Headed Cubo: two children share one Cubo, one the arms and one the legs, and race another pair to the car. The plan meets the pacing rules; the arms are only the arms child's and the
-   steps only the legs child's; hands are sticky and let go where a thing belongs; a foot goes into its boot and stamps up the toast; a thing in the way holds them up and costs nothing;
-   a child with no partner is both; the pair that is away first wins together; with one Cubo there is no race; the mouse can play. */
+/* Two-Headed Cubo: two children share one Cubo, each one arm and one leg of it, and race another pair to the car. The plan meets the pacing rules; an arm moves only while its own child's hands
+   are together and a leg only when its own child jumps; to walk, the legs take turns; three jobs in each stage, each with a half for each side, before they walk on; nothing is lost; a child with
+   no partner is both sides; the pair that is away first wins together; with one Cubo there is no race; the mouse can play. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { L, pose } from '../src/tracking/pose.js';
-import game, { timeline, FIRST, GRAB, JOBS, POP, REACH, ROUND, STAGES } from '../src/games/two-headed-cubo/game.js';
-import { PEDAL } from '../src/games/two-headed-cubo/art.js';
+import game, { timeline, FIRST, HALL, JOBS, POP, REACH, ROUND, STAGES } from '../src/games/two-headed-cubo/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SIZE = 0.15;
-/* child i: hand { side, x, y } held out (torso lengths from the middle of the shoulders), knee -1 or 1 up */
-function stand(i, n, { hand = null, knee = 0, size = SIZE } = {}){
-  const p = pose.players[i], x = (i + 0.5) / n, at = (dx, dy) => ({ x: x + dx * size * H / W, y: 0.45 + dy * size, v: 1 }), lm = Array.from({ length: 33 }, () => at(0, 0));
-  for (const [s, sh, hip, kn, an] of [[-1, L.L_SHOULDER, L.L_HIP, L.L_KNEE, L.L_ANKLE], [1, L.R_SHOULDER, L.R_HIP, L.R_KNEE, L.R_ANKLE]]){
-    const up = knee === s ? 0.45 : 0; lm[sh] = at(s * 0.34, 0); lm[hip] = at(s * 0.25, 1); lm[kn] = at(s * 0.25, 1.8 - up); lm[an] = at(s * 0.25, 2.6 - up);
-  }
-  const put = (s) => hand && hand.side === +(s > 0) ? at(hand.x, hand.y) : at(s * 0.45, 0.95);
-  Object.assign(p, { present: true, centre: { x, y: 0.5 }, scale: size * 2.4, lm, clm: null, hands: { left: put(-1), right: put(1) } });
+/* child i: hand { x, y } both hands held there together (torso lengths from the middle of the shoulders; else they hang), up: how high a jump is (body sizes) */
+function stand(i, n, { hand = null, up = 0, size = SIZE } = {}){
+  const p = pose.players[i], x = (i + 0.5) / n, at = (dx, dy) => ({ x: x + dx * size * H / W, y: 0.45 + (dy - up * 2.4) * size, v: 1 }), lm = Array.from({ length: 33 }, () => at(0, 0));
+  for (const [s, ...ids] of [[-1, L.L_SHOULDER, L.L_HIP, L.L_KNEE, L.L_ANKLE], [1, L.R_SHOULDER, L.R_HIP, L.R_KNEE, L.R_ANKLE]]) ids.forEach((id, k) => { lm[id] = at(s * 0.3, [0, 1, 1.8, 2.6][k]); });
+  const put = (s) => hand ? at(hand.x + s * 0.08, hand.y) : at(s * 0.45, 0.95);
+  Object.assign(p, { present: true, centre: { x, y: 0.5 - up * 2.4 * size }, scale: size * 2.4, lm, clm: null, hands: { left: put(-1), right: put(1) } });
 }
 function players(n){ pose.mouse.active = false; pose.players.forEach(p => { p.present = false; }); for (let i = 0; i < n; i++) stand(i, n); }
 const steps = (g, secs, each = () => {}) => { for (let k = 0; k < secs / DT - 1e-6; k++){ each(k * DT); g.step(DT, W, H); } return g; };
-/* child i does what the game needs of them, a knee up and down every 0.6 s */
-const helper = (i, n) => (g) => { const { hand, step } = g.help(i), u = (g.t % 0.6) / 0.6, turn = Math.floor(g.t / 0.6) % 2 ? 1 : -1; stand(i, n, { hand, knee: u < 0.5 ? (step === 'march' ? turn : step || 0) : 0 }); };
+/* child i does what the game needs of them: the hands, and a jump (0.4 s in the air, then 0.4 s down) */
+const air = Array(4).fill(-9), helper = (i, n) => (g) => { const { hand, jump } = g.help(i); if (g.t < air[i]) air[i] = -9; if (jump && g.t - air[i] > 0.8) air[i] = g.t; const u = (g.t - air[i]) / 0.4; stand(i, n, { hand, up: u < 1 ? Math.sin(u * Math.PI) * 0.15 : 0 }); };
 const play = (g, n, who, until = ROUND) => { while (!g.over && g.t < until){ for (const i of who) helper(i, n)(g); g.step(DT, W, H); } return g; };
-/* one knee up and down */
-const lift = (g, i, n, knee) => { steps(g, 0.3, () => stand(i, n, { knee })); steps(g, 0.3, () => stand(i, n)); };
+/* the children in `who` jump together */
+const hop = (g, n, ...who) => { const t = g.t; steps(g, 0.9, () => who.forEach(i => { const u = (g.t - t) / 0.4; stand(i, n, { up: u < 1 ? Math.sin(u * Math.PI) * 0.15 : 0 }); })); };
 const start = (n) => { players(n); return steps(game.create(n), 1); };
 
 test('a test game: 90 s, the whole body, no words or move card in play, both rules in How to play', () => {
   assert.ok(LABS.some(g => g.id === game.id) && !GAMES.some(g => g.id === game.id));
   assert.equal(game.secs, ROUND); assert.equal(ROUND, 90); assert.equal(game.noHands, true);
-  const g = game.create(4); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['reach', 'march']);
+  const g = game.create(4); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['clap', 'jump']);
+  assert.ok(STAGES.length === 3 && STAGES.every(s => s.length === 3));
 });
 
 test('the plan meets every pacing rule', () => {
@@ -39,47 +37,43 @@ test('the plan meets every pacing rule', () => {
   assert.ok(r.ok && !r.fails, JSON.stringify(r.rules.filter(x => x.status === 'fail')));
 });
 
-test('pairs are made left to right, and a child with no partner is both the arms and the legs', () => {
+test('pairs are made left to right, and a child with no partner is both sides', () => {
   const pairs = (n) => { const g = start(n); return g.pairs.map((p, k) => g._who(k)); };
-  assert.deepEqual(pairs(4), [{ arms: 0, legs: 1 }, { arms: 2, legs: 3 }]);
-  assert.deepEqual(pairs(3), [{ arms: 0, legs: 1 }, { arms: 2, legs: 2 }]);
-  assert.deepEqual(pairs(2), [{ arms: 0, legs: 1 }]); assert.deepEqual(pairs(1), [{ arms: 0, legs: 0 }]);
-  const g = start(4); pose.players[1].present = false; assert.deepEqual(g._who(0), { arms: 0, legs: 0 });
+  assert.deepEqual(pairs(4), [[0, 1], [2, 3]]); assert.deepEqual(pairs(3), [[0, 1], [2, 2]]); assert.deepEqual(pairs(2), [[0, 1]]); assert.deepEqual(pairs(1), [[0, 0]]);
+  const g = start(4); pose.players[1].present = false; assert.deepEqual(g._who(0), [0, 0]);
 });
 
-test('the arms are the arms child\'s alone and the steps the legs child\'s alone', () => {
-  const g = start(2), b = g.pairs[0].b, hand = { side: 1, x: 1, y: -0.8 };
-  lift(g, 0, 2, 1); assert.equal(b.to, 0);
-  lift(g, 1, 2, 1); assert.ok(b.to > 0); lift(g, 1, 2, -1); assert.ok(Math.abs(b.to) < 1e-9);
-  const y = b.hands[1].y; steps(g, 1, () => stand(1, 2, { hand })); assert.ok(Math.abs(b.hands[1].y - y) < 0.05);
-  steps(g, 1, () => stand(0, 2, { hand })); assert.ok(b.hands[1].y < y - 0.2);
+test('an arm moves only while its own child holds both hands together', () => {
+  const g = start(2), { hands } = g.pairs[0].b, y = () => hands.map(h => h.y), [l, r] = y();
+  steps(g, 1, () => stand(1, 2, { hand: { x: 0.5, y: -0.4 } })); assert.ok(y()[1] < r - 0.2 && Math.abs(y()[0] - l) < 0.05);
+  steps(g, 1, () => { stand(1, 2); Object.assign(pose.players[1].hands, { left: { x: 0.6, y: 0.35 }, right: { x: 0.9, y: 0.35 } }); });      /* (both up, but apart) */
+  assert.ok(Math.abs(y()[1] - r) < 0.05);
 });
 
-test('a small child\'s arms reach as far as a grown-up\'s', () => {
-  const far = [0.09, 0.2].map(size => { players(1); const g = game.create(1); steps(g, 3, () => stand(0, 1, { size, hand: { side: 1, x: 1, y: 0.4 } })); return g.pairs[0].b.hands[1].x; });
-  assert.ok(Math.abs(far[0] - far[1]) < 0.01 && Math.abs(far[0] - REACH) < 0.03, far.join());
+test('a small child\'s arm reaches as far as a grown-up\'s', () => {
+  const far = [0.09, 0.2].map(size => { players(2); const g = game.create(2); steps(g, 3, () => stand(1, 2, { size, hand: { x: 0.7, y: 0.2 } })); return g.pairs[0].b.hands[1].x; });
+  assert.ok(Math.abs(far[0] - far[1]) < 0.01 && Math.abs(far[0] - REACH * 0.7) < 0.03, far.join());
 });
 
-test('a hand sticks to the shirt and lets go of it on the body; a foot goes into its boot', () => {
-  const g = start(1), p = g.pairs[0], shirt = p.things[0];
-  while (shirt.state !== 'held'){ const s = g.help(0).hand; stand(0, 1, { hand: s, knee: g.t % 0.6 < 0.3 ? g.help(0).step : 0 }); g.step(DT, W, H); assert.ok(g.t < 15); }
-  assert.ok(p.b.hands.some(h => h.hold === shirt)); assert.equal(p.b.shirt, false);
-  play(g, 1, [0], g.t + 4); assert.equal(shirt.state, 'done'); assert.equal(p.b.shirt, true);
-  play(g, 1, [0], 45); assert.ok(p.stage >= 1); assert.ok(p.b.boots.every(Boolean) && p.b.hats.every(Boolean));
+test('three jobs, one after another, each with a half for each side; then they walk on', () => {
+  const g = start(2), p = g.pairs[0];
+  play(g, 2, [0], g.t + 4); assert.deepEqual(p.jobs[0].half, [true, false]); assert.equal(p.score, 0); assert.equal(p.b.shirt, false);
+  play(g, 2, [1], g.t + 2); assert.equal(p.b.shirt, true); assert.ok(p.job >= 1 && p.stage === 0);
+  while (p.stage === 0){ play(g, 2, [0, 1], g.t + DT); assert.ok(g.t < 40); }
+  assert.ok(p.b.boots.every(Boolean) && p.b.hats.every(Boolean)); assert.equal(p.score, 3); assert.equal(p.left, HALL); assert.equal(p.slide, 0);
 });
 
-test('a stamp on the pedal throws up a slice of toast; one nobody catches drops back and can be thrown again', () => {
-  const g = start(1), p = g.pairs[0]; p.stage = 1; p.things = g._things(1); p.b.to = p.b.x = PEDAL - 0.07;
-  const up = () => p.things.filter(o => o.state === 'fly').length, was = p.score;
-  g._land(p, 0); assert.equal(up(), 0, 'a foot beside the pedal'); g._land(p, 1); assert.equal(up(), 1); g._land(p, 1); assert.equal(up(), 1, 'one at a time');
-  steps(g, POP + 0.1, () => stand(0, 1)); assert.equal(up(), 0); assert.equal(p.score, was); assert.equal(p.things.filter(o => o.kind === 'toast' && o.state === 'wait').length, 2);
+test('to walk the legs take turns: the same leg again only wobbles, and both at once sit the Cubo down', () => {
+  const g = start(2), p = g.pairs[0]; Object.assign(p, { stage: 1, jobs: g._jobs(1), left: HALL, slide: 0, slideTo: 0 });
+  hop(g, 2, 1); assert.equal(p.left, HALL - 1); hop(g, 2, 1); assert.equal(p.left, HALL - 1); hop(g, 2, 0); assert.equal(p.left, HALL - 2);
+  hop(g, 2, 0, 1); assert.equal(p.left, HALL - 2); assert.ok(p.sit > g.t - 1); steps(g, 1);
+  for (let k = 0; p.left; k++) hop(g, 2, p.leg === 0 ? 1 : 0); steps(g, 1); assert.equal(p.slide, 1);
 });
 
-test('a thing on the path holds the Cubo up until the arms knock it away', () => {
-  const g = start(2), p = g.pairs[0]; p.stage = 2; p.things = g._things(2); steps(g, 0.5);
-  for (let k = 0; k < 20; k++) lift(g, 1, 2, k % 2 ? 1 : -1);
-  const at = p.walked; assert.ok(at > 0 && at < STAGES[2][0].at); assert.equal(p.score, 0);
-  play(g, 2, [0, 1], g.t + 6); assert.ok(p.walked > at && p.score > 0);
+test('a jump throws the toast up on the other side; a slice nobody catches drops back', () => {
+  const g = start(2), p = g.pairs[0]; Object.assign(p, { stage: 1, jobs: g._jobs(1), job: 1 }); const [l, r] = p.jobs[1].things;
+  hop(g, 2, 0); assert.equal(r.state, 'fly'); assert.equal(l.state, 'wait'); steps(g, POP); assert.equal(r.state, 'wait'); assert.equal(p.score, 0);
+  play(g, 2, [0, 1], g.t + 8); assert.ok(p.score >= 1);
 });
 
 test('one, two, three and four who all help get to the car in time, and the round ends once everybody is away', () => {
@@ -100,9 +94,9 @@ test('one Cubo is no race: everybody did it together', () => {
   players(2); const g = play(game.create(2), 2, [0, 1]); assert.equal(g.winner(), null); assert.equal(g.teamTotal(), JOBS);
 });
 
-test('the mouse is a hand, and a click a step towards it', () => {
-  players(1); const m = pose.mouse, g = game.create(1), b = g.pairs[0].b; Object.assign(m, { active: true, x: 0.6, y: 0.5 }); steps(g, 1);
-  assert.ok(Math.hypot(b.hands[1].x - 0.1 * W / H, b.hands[1].y - 0.5) < GRAB); m.clicks = (m.clicks || 0) + 1; steps(g, 0.5); assert.ok(b.to > 0); m.active = false;
+test('the mouse is the joined hands, and a click a jump', () => {
+  players(1); const m = pose.mouse, g = game.create(1), p = g.pairs[0]; Object.assign(m, { active: true, x: 0.6, y: 0.5 }); steps(g, 1);
+  assert.ok(Math.hypot(p.b.hands[1].x - 0.1 * W / H, p.b.hands[1].y - 0.5) < 0.07); p.job = 2; m.clicks = (m.clicks || 0) + 1; steps(g, 0.1); assert.deepEqual(p.b.boots, [true, true]); m.active = false;
 });
 
 test('it draws at every stage with the save stack balanced, before the first step too', () => {
