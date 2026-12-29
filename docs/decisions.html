@@ -18,7 +18,7 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
 <main><h1>Orlis decisions</h1>
 <p class="sub">What is in force today, then every live decision in plain words, newest first. Green: decided. Amber: proposed, waiting for you. Blue: open question. Replaced records are folded away at the bottom. Built from <code>docs/decisions/</code> on 2026-12-29.</p>
 <h2>Where we stand</h2>
-<section class="stand"><p class="sub">The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0273).</p>
+<section class="stand"><p class="sub">The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0278).</p>
 <h3>What Orlis is and the business</h3>
 <ul>
 <li>Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. (<a href="#r0004">0004</a>)</li>
@@ -204,6 +204,7 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
 <li>Cubo's face on Home does a small idle face every 12 to 25 s (none with reduced motion). (<a href="#r0086">0086</a>)</li>
 <li>Home is driven by remote, keyboard, game controller and mouse only. (<a href="#r0049">0049</a>, <a href="#r0101">0101</a>)</li>
 <li>A game controller (the 8BitDo Micro, any Gamepad-API pad) drives the menus like the remote: D-pad and left stick move, A is OK and B is Back by the button's label (Nintendo-layout pads told by id; unknown = standard; no swap setting), Start pauses a game, Select opens the profile, L and R jump a row on Home and a section on All games. During play only Start and B count. (<a href="#r0101">0101</a>)</li>
+<li>One exception during play: a game may let one player steer with a controller (Cubo in the Crowd's spotter), and pointing always works too. (<a href="#r0278">0278</a>)</li>
 <li>Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. (<a href="#r0052">0052</a>, <a href="#r0054">0054</a>)</li>
 <li>The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. (<a href="#r0008">0008</a>, <a href="#r0012">0012</a>)</li>
 <li>One Family challenge a week, for the whole family together, in Home's wide spot (no stats, no minutes); finishing it boosts Cubo's level (<a href="#r0246">0246</a>). No other weekly challenges. The weekly gifts (accessories) are built but hidden behind <code>FLAGS.GIFTS</code> until Phase 2: no gifts row, no presents, no unwrap; Customise Cubo shows only the colour row. (<a href="#r0109">0109</a>, <a href="#r0106">0106</a>)</li>
@@ -307,6 +308,11 @@ ul{ margin:8px 0; padding-left:20px; } li{ margin:3px 0; } .note,.up{ color:var(
   <ul><li>No game on Home wears a "New" tag. This changes that one line of 0187; the rest of it stands.</li><li>A new game still comes right after Continue playing in the first row for its first week, until it is played, and the short "New game" toast stays.</li></ul>
   
   <p class="src"><a href="https://github.com/DPatel304/orlis-play-dev/blob/main/docs/decisions/0280-no-new-tags.md">The full record on GitHub</a></p></details>
+<details class="rec ok" id="r0278" open><summary><span class="n">0278</span><span class="t">One player may steer with a game controller during a round</span><span class="st">Accepted</span></summary>
+  <p class="note">Accepted (the owner, 2026-12-28, who said yes to a pitch where the spotter catches people "using a controller or by pointing"); an exception to the body-only rule in [0116](0116-the-rules-for-making-a-new-game.md) and to "only Start and B count during play" in [0101](0101-controllers-drive-the-menus.md)</p>
+  <ul><li>1. <b>A game may read a controller for one player's part</b>, through the kit's <code>padNow()</code>: a direction, and whether A is down.</li><li>2. <b>It is never needed.</b> The same part can always be played by pointing, so a family with no controller misses nothing. The game takes the controller only once somebody uses it.</li><li>3. <b>Start and B stay the shell's</b> (pause and back), in every game.</li><li>4. Every other game stays body tracking only until the owner asks.</li></ul>
+  
+  <p class="src"><a href="https://github.com/DPatel304/orlis-play-dev/blob/main/docs/decisions/0278-a-controller-for-one-player-in-a-round.md">The full record on GitHub</a></p></details>
 <details class="rec ok" id="r0277" open><summary><span class="n">0277</span><span class="t">Basketball Shootout is in 3D and first person, and follows the palms</span><span class="st">Accepted</span></summary>
   <p class="note">Accepted (owner, 2026-12-29)</p>
   <ul><li><b>First person, in 3D.</b> No Cubo in play: each player has two see-through hands in their colour, a ball and a hoop, all on one beach.</li><li><b>A game may follow the palms.</b> With <code>palms: true</code> in its metadata the tracker finds the palms while that game is played, whatever the switch says. It uses where the palms are, never fingers or hand shapes, and falls back to the wrists. This adds to 0116; other games stay as they were.</li><li><b>Real physics.</b> Once the ball leaves the hands, only gravity, the rim, the backboard and the net move it. The help for small children is in the aim, whole on the first level and less on each one above.</li></ul>
