@@ -189,7 +189,7 @@ function quad(c, im, a, b, d, sx = 0, sw = im.width){
 const PANEL_H = 3.6;
 const SLICES = 8;      /* each panel in narrow upright slices, so its rails follow the curve and meet the next panel's */
 function paintedFence(c, v){
-  const im = pic('fence-panel-bunting'), a1 = FOUL + 0.35, n = SLICES * Math.max(2, Math.round(2 * a1 * FENCE / (PANEL_H * im.width / im.height))), da = 2 * a1 / n, sw = im.width / SLICES;
+  const im = pic('fence-panel-bunting'), a1 = FOUL + 0.8, n = SLICES * Math.max(2, Math.round(2 * a1 * FENCE / (PANEL_H * im.width / im.height))), da = 2 * a1 / n, sw = im.width / SLICES;
   const at = (k, y) => { const an = -a1 + k * da; return project(v, [Math.sin(an) * FENCE, y, Math.cos(an) * FENCE]); };
   for (let k = 0; k < n; k++){
     const A = at(k, PANEL_H), B = at(k + 1, PANEL_H), D0 = at(k, 0); if (!A || !B || !D0 || Math.max(A.x, B.x) < -v.W * 0.2 || Math.min(A.x, B.x) > v.W * 1.2) continue;      /* (a slice right beside the camera would smear across the picture) */
@@ -199,7 +199,7 @@ function paintedFence(c, v){
 /* the fence with its planks and bunting (no star boards: the owner, 2026-12-21) */
 function fence(c, v, t){
   if (aiOn('fence-panel-bunting')) return paintedFence(c, v);
-  const n = 30, a0 = -FOUL - 0.35, a1 = FOUL + 0.35;
+  const n = 30, a0 = -FOUL - 0.8, a1 = FOUL + 0.8;
   const bottom = arcPts(FENCE, a0, a1, n), top = arcPts(FENCE, a0, a1, n, 0, 0, FENCE_H);
   for (let k = 0; k < n; k++){
     fill(c, v, [bottom[k], bottom[k + 1], top[k + 1], top[k]], color(k % 2 ? 'room.wood' : 'room.woodLight'));
