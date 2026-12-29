@@ -294,3 +294,4 @@ Date: YYYY-MM-DD
 | 0277 | Basketball Shootout is in 3D and first person: see-through hands on a real ball, following the palms (adds to 0116) | Accepted |
 | 0278 | One player may steer with a game controller during a round (Cubo in the Crowd's spotter), never needed: pointing always works too; Start and B stay the shell's | Accepted |
 | 0280 | No "New" tags on games; a new game still comes early in the first row (amends 0187) | Accepted |
+| 0281 | More games show the best score to beat: Cosmic Cubo, Sandcastle Guard, Big Swing, Robot Rope and Telephone Dance (extends 0272) | Accepted by Claude; the owner has not seen it yet |

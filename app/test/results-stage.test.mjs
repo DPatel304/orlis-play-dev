@@ -416,12 +416,12 @@ test('0195: Play again by gesture, never by itself: everyone seen holds both han
   assert.ok(document.querySelector('.rcorner') && document.querySelector('.ragain').querySelector('.go'), 'Home in the corner, Play again on its own');
 });
 
-test('Pop Party shows the best score on the stage once the words are up: what to beat, or that this is the new best (0272); no other game does', () => {
+test('the games you play again to do better show the best score on the stage once the words are up: what to beat, or that this is the new best (0272, 0281); no other game does', () => {
   const written = (plan, dt) => { const log = []; const st = new ResultsStage(plan); st.t = timesOf(plan).lettering + dt; draw(fakeCanvas(log), 1920, 1080, st, {}); return JSON.stringify(log); };
   const plan = planFrom({ kids: three });
   assert.doesNotMatch(written(plan, 1), /best|Best/, 'a game without one says nothing');
   assert.match(written({ ...plan, best: { value: 1234, isNew: false } }, 1), /Best to beat: 1,234/);
   assert.match(written({ ...plan, best: { value: 1234, isNew: true } }, 1), /New best: 1,234/);
   assert.doesNotMatch(written({ ...plan, best: { value: 1234, isNew: false } }, -0.2), /1,234/, 'not before the winner is told');
-  assert.deepEqual(GAMES.filter(g => g.bestId).map(g => g.id), ['pop-party']);
+  assert.deepEqual(GAMES.filter(g => g.bestId).map(g => g.id).sort(), ['big-swing', 'paint-plane', 'pop-party', 'sandcastle-guard']);
 });
