@@ -47,6 +47,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Two games with one idea: "move train and mirror me still seem too similar to me" (2026-12-23), after each had its own place and colours. A new look does not set games apart when both are "one leads, everyone copies"; he picked a new way to play (Move Train became a ride).
 - Too easy or scripted: Tumble Town "too scripted and easy" and "almost too easy to cause so much chaos" (2026-12-09).
 - Too gentle for grown-ups: "I like challenging games", picking games for friends to try (2026-12-29). A round starts easy and gets tougher for those who do well (Glow Beats' heat, `docs/glow-beats/README.md`).
+- Popping everything: "make pop party more challenging so that you don't necessarily pop all balloons ... This gives people a reason to keep playing and try and get higher scores" (Pop Party, 2026-12-29, 0271). Some of it should get away, and aiming should beat waving.
 - Enemies and power-ups that don't read: "Enemies should die and disappear when shot ... power ups should look more positive and be clear they are power ups" (Paint Plane, 2026-12-09, 0134).
 - A bar or a number that means nothing in that game: "the progress bar doesn't make sense for apple catch, please remove it" (2026-12-11); Glow Beats lost its goal bar, hint words, captions and rating words (2026-12-08) and its move card.
 - Scores during play: "remove the scores during the game ... so people don't find out until the end who really won" (now 0088).

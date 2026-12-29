@@ -34,7 +34,7 @@ test('a perfect run goes on and on; doing nothing is over in seconds, with a tim
   for (const n of [1, 4]){
     const g = play(make(n, 'idle'));
     assert.ok(g.over && g.t < 30, `over at ${g.t}`); assert.equal(g.tally().length, n);
-    assert.ok(g.tally().every(r => r.value > 0)); assert.ok(g.mile.filter(m => m.i === 0).length === 1 && g.mile.every(m => !m.ok));
+    assert.ok(g.tally().every(r => r.value > 0)); assert.equal(g.winner(), n === 1 ? null : -1, 'missing the same thing is a tie, wherever they run in the line'); assert.ok(g.mile.filter(m => m.i === 0).length === 1 && g.mile.every(m => !m.ok));
   }
 });
 

@@ -59,6 +59,8 @@ export function between(a, b, before, iv, since){
 /* The hand that drives the cursor only changes when the other one is
    clearly better seen - not back and forth every frame. */
 const HAND_SWAP = 0.2;
+/* the raised hand points: a hand this much higher (picture heights) than the other takes over, however well each is seen */
+const HAND_RAISED = 0.1;
 let LEAD_OFF = false;                 /* (a test turns the drawn lead off, to show hits and scores do not depend on it) */
 export const setLead = (on) => { LEAD_OFF = !on; };
 const calmReduced = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };   /* (Calm hands' lead stays off then: no motion that is not the hand's) */
@@ -1724,14 +1726,16 @@ export const pose = {
     this.personCount = 1;
   },
 
-  /* The cursor hand. Right wrist by default, but a hand that has gone missing
-     should not drag the cursor into a corner, so fall back to the other. */
+  /* The cursor hand: the raised one, when both are seen (someone waving one hand has the other at their side). Otherwise the right
+     wrist by default, but a hand that has gone missing should not drag the cursor into a corner, so fall back to the other. */
   cursorHand(p){
     const r = p.lm ? p.lm[L.R_WRIST] : null, l = p.lm ? p.lm[L.L_WRIST] : null;
     if (this.mouse.active) return p.hands.right;
     if (r && l){
       const rv = r.v ?? 1, lv = l.v ?? 1;
-      if (p.cursorSide === 'left' ? rv > lv + HAND_SWAP : p.cursorSide === 'right' ? lv > rv + HAND_SWAP : true) p.cursorSide = rv >= lv ? 'right' : 'left';
+      const up = p.hands.left.y - p.hands.right.y;      /* (above 0: the right hand is the higher) */
+      if (Math.min(rv, lv) > 0.5 && Math.abs(up) > HAND_RAISED) p.cursorSide = up > 0 ? 'right' : 'left';
+      else if (p.cursorSide === 'left' ? rv > lv + HAND_SWAP : p.cursorSide === 'right' ? lv > rv + HAND_SWAP : true) p.cursorSide = rv >= lv ? 'right' : 'left';
       return p.cursorSide === 'left' ? p.hands.left : p.hands.right;
     }
     return p.hands.right;

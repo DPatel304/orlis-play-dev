@@ -40,10 +40,15 @@ const LEVEL = 150;                    /* one level of the walkway up, in pixels 
    Up and down it follows the walkway a little behind, looking a little ahead. */
 const LEAD_X = 0.28, MORE_X = 0.062, PAN = 105;   /* (PAN: pixels a second in the 1920 x 1080 picture) */
 function camera(G, dt = 0){
-  const at = (x) => G.track.levelAt(x), h = 0.35 * (at(G.x) + at(G.tail)) + 0.3 * at(G.x + 2), more = G.seatList().length - 1, cam = G._cam || (G._cam = { h, back: 0 });
+  const at = (x) => G.track.levelAt(x);
+  let h = 0.35 * (at(G.x) + at(G.tail)) + 0.3 * at(G.x + 2);
+  const more = G.seatList().length - 1, cam = G._cam || (G._cam = { h, back: 0 });
   cam.A = G.sxShare || LEAD_X + MORE_X * more;
   if (G.endT != null) cam.back = Math.min(1920 * Math.max(0, 0.5 + 0.04 * more - cam.A), cam.back + PAN * dt);
-  cam.x = G.x - cam.back / metrics(G, 1920, 1080).px;
+  const { k, px } = metrics(G, 1920, 1080);
+  cam.x = G.x - cam.back / px;
+  /* (somebody who fell between the walls stands far below his friends: low enough to have him in the picture too) */
+  if (G.endT != null) for (const i of G.seatList()){ const s = G.track.segAt(G.R[i].at); if (s.kind === 'wall') h = Math.min(h, at(s.x0) + 0.2 * 1080 / (LEVEL * k)); }
   cam.h += (h - cam.h) * Math.min(1, dt * 6);
   return cam;
 }
@@ -326,12 +331,12 @@ function warmList(){ const out = []; for (const [pose, n] of [['run', 8], ['stan
 const CUBO_BLUE = 'fav.' + CUBO.colour, NINJA_LOOK = { ninja: { suit: ['night.hills', 'night.sky'], skin: CUBO_BLUE, band: 'thing.scarlet' } };
 const [NINJA, MARK, LIT] = [NINJA_LOOK, { ...NINJA_LOOK, tint: 'earth.snow' }, { ...NINJA_LOOK, tint: 'ui.gold' }].map(look => ({ look, key: lookKey(look) }));
 
-/* between the walls: from the edge on to the far wall, back to the near one, over the top; feet on each wall for a moment before the next jump. Where, which way he faces, and how he leans */
+/* between the walls: from the edge on to the far wall, back to the near one, over the top; feet on each wall for a moment before the next jump; a fall is down to the deck, each to a spot of his own. Where, which way he faces, and how he leans */
 const NEAR = 0.5, LEAN = [0, -62, 62, 0], AIR = 0.8;       /* (u from the edge to the near wall; degrees; the share of each jump in the air) */
 function wallPlace(M, { seg, u, fall }){
   const n = Math.min(2, Math.floor(u * 3)), f = smooth(clamp((u * 3 - n) / AIR, 0, 1)), foot = M.Y(seg.x0), rise = foot - M.Y(seg.x1);
   const xs = [M.X(seg.x0), M.X(seg.x1), M.X(seg.x0 + NEAR), M.X(seg.x1) + 0.1 * M.S], x = xs[n] + (xs[n + 1] - xs[n]) * f, y = foot - rise * (n + f) / 3 - Math.sin(Math.PI * f) * 0.35 * M.S;
-  const lean = LEAN[n] * (1 - smooth(f * 2)) + LEAN[n + 1] * smooth(f * 2 - 1), s = smooth(fall), low = (xs[1] + xs[2]) / 2;
+  const lean = LEAN[n] * (1 - smooth(f * 2)) + LEAN[n + 1] * smooth(f * 2 - 1), s = smooth(fall), low = M.X(seg.x0 + (seg.x1 - seg.x0) * clamp(u, 0.12, 0.88));
   return { x: x + (low - x) * s, base: y + (foot - y) * s, lean: lean * (1 - s), dir: n === 1 && !fall ? -1 : 1 };
 }
 /* where a runner is drawn: { x, base (the feet), lean, dir, hand: where the hands hold a vine } */
