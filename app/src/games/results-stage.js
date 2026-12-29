@@ -8,7 +8,7 @@
    mock-up (docs/round-end/mock/ending.mjs), which has the same drawing and the same timings, with real players and live avatars.
    Time `t` is in seconds since the stage began (the end of the "Finished!" hold); all sizes are in a 1920 x 1080 picture, scaled to the window. */
 import { color as pal, alpha as palAlpha, tone } from './assets/palette.js';
-import { body, blinkAt, figure } from '../ui/avatar-art.js';
+import { body, blinkAt, figure, bodyFrame } from '../ui/avatar-art.js';
 import { hatHeight } from '../ui/accessories.js';
 
 export const FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
@@ -289,17 +289,9 @@ function confetti(c, W, H, t0, t, cols, bx, by){
    lowest foot on `floorY` (a jump stays on the stand). lm: the camera's landmarks (0..1); (W, H): the picture; S: the avatar's size.
    Returns landmarks for figure() in the same picture, or null when there is not enough of the child to copy (no shoulders). */
 export function standLandmarks(lm, W, H, x, floorY, S){
-  if (!lm || !lm[11] || !lm[12]) return null;
-  const seen = (i) => lm[i] && (lm[i].v ?? lm[i].visibility ?? 1) > 0.3, P = (i) => [lm[i].x * W, lm[i].y * H];
-  const ls = P(11), rs = P(12), sw = Math.hypot(ls[0] - rs[0], ls[1] - rs[1]);
-  if (!(sw > 6)) return null;
-  const ms = [(ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2];
-  const hipOf = (i, sh) => (seen(i) ? P(i) : [sh[0], sh[1] + sw * 1.5]);
-  const lh = hipOf(23, ls), rh = hipOf(24, rs), mh = [(lh[0] + rh[0]) / 2, (lh[1] + rh[1]) / 2];
-  const nose = seen(0) ? P(0) : [ms[0], ms[1] - sw * 0.8];
-  const D = Math.max(sw * 1.6, Math.min(sw * 4, Math.hypot(nose[0] - mh[0], nose[1] - mh[1])));
-  const k = 0.475 * S / D;
-  const ank = [27, 28].filter(seen).map(i => P(i)[1]), floor = ank.length ? Math.max(...ank) : mh[1] + D * 1.1;
+  const f = bodyFrame(lm, W, H);
+  if (!f) return null;
+  const { mh, floor } = f, k = 0.475 * S / f.D;
   return Array.from({ length: Math.max(lm.length, 33) }, (_, i) => {
     const p = lm[i]; if (!p) return { x: 0, y: 0, v: 0 };
     return { x: (x + (p.x * W - mh[0]) * k) / W, y: (floorY + (p.y * H - floor) * k) / H, v: p.v ?? p.visibility ?? 1 };
