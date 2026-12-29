@@ -156,10 +156,10 @@ class RaceView extends Board3D {
 
   /* ---------- every frame ---------- */
   groundY(){ return 0; }
-  _put(kind, p, up = 0, size = 1, turn = 0, tint = null){
+  _put(kind, p, up = 0, size = 1, turn = 0, tint = null, tall = 1){
     const m = this.pools[kind]; if (m.count >= m.instanceMatrix.count) return;
     if (tint) m.setColorAt(m.count, tint);
-    m.setMatrixAt(m.count++, this._m.compose(this._v.set(p.X, p.Y + up, p.Z), this._q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.turn + turn), this._s.setScalar(size)));
+    m.setMatrixAt(m.count++, this._m.compose(this._v.set(p.X, p.Y + up, p.Z), this._q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.turn + turn), this._s.set(size, size * tall, size)));
   }
   frame({ race }, t){
     this._m ||= new THREE.Matrix4(); this._v ||= new THREE.Vector3(); this._q ||= new THREE.Quaternion(); this._s ||= new THREE.Vector3(); this.race = race;
@@ -189,10 +189,14 @@ class RaceView extends Board3D {
     this._put('shadow', p, 0.1, 1.5 / (1 + k.up * 0.3)); 
     k.trail.forEach(([d, x, up]) => RAINBOW.forEach((c, q) => this._put('stripe', placeAt(d - 1.6, x + (q - 2.5) * 0.24), up + 0.35, 1, 0, this._tint(c))));
     if (k.rocket) for (const s of [-1, 1]) this._put('rocket', placeAt(k.d - 0.3, k.x + s * 0.85), k.up + 1.05, 1.15, this._turn(k));
-    /* its cube flies up over its head and spins, faster and faster and shaking, until it bursts; what was in it pops out big and settles */
+    /* its cube hops off the road in an arc, bounces on its head and hovers there, spinning faster and faster and shaking, until it bursts; what was in it pops out big and settles */
     if (!k.item) return;
     const age = k.held + HOVER, room = clamp(Math.min(...race._seats().map(i => race.karts[i]).map(o => Math.hypot(ahead(k.d, o.d - 5.6), k.x - o.x))) / 2 - 0.8, 0, 1);          /* (it shrinks where it would fill a child's camera) */
-    if (k.held < 0) this._put('cube', placeAt(k.d, k.x + Math.sin(t * 50) * 0.1 * clamp(age - 1, 0, 1)), k.up + lerp(1.4, 3.2, clamp(age * 3, 0, 1)), room * SIZE.cube * (0.62 + 0.25 * clamp(-k.held < 0.25 ? 1 + k.held * 4 : 0, 0, 1)), age ** 2 * 5);
+    if (k.held < 0){
+      const hop = clamp(age / 0.4, 0, 1), after = Math.max(0, age - 0.4), fade = Math.exp(-after * 5), jump = Math.abs(Math.sin(after * 11)) * fade;
+      const up = k.up + lerp(1.45, 2.4 + 0.6 * (1 - fade), hop) + Math.sin(hop * Math.PI) * 1.3 + jump * 0.8, squash = hop < 1 ? 1.1 : 1 - 0.35 * fade * Math.abs(Math.cos(after * 11));
+      this._put('cube', placeAt(k.d + k.from[0] * (1 - hop), lerp(k.from[1], k.x, hop) + Math.sin(t * 50) * 0.1 * clamp(age - 1, 0, 1)), up, room * SIZE.cube * (lerp(1, 0.62, hop) + 0.25 * clamp(1 + k.held * 4, 0, 1)), age ** 2 * 5, null, squash);
+    }
     else this._put(k.item, p, k.up + 3 + Math.sin(t * 4) * 0.08, room * SIZE[k.item] * (0.5 + 0.5 * Math.exp(-k.held * 5) * Math.min(1, k.held * 12)), t * 1.5);
   }
   /* the cameras: straight behind each kart; the one from above circles the child in front */

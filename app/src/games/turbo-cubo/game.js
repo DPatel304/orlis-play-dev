@@ -64,8 +64,8 @@ let poster = null;
 class TurboCubo {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = rng(7);
-    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, trail: [], safe: 0, item: null, held: 0, rest: 9, lean: {} });
-    /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), rest how long since the hands were out; spin: seconds left of a spin from a ball; trail: where it just was in a turbo;
+    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, trail: [], safe: 0, item: null, held: 0, from: [0, 0], rest: 9, lean: {} });
+    /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out; spin: seconds left of a spin from a ball; trail: where it just was in a turbo;
        drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo */
     this.karts = Array.from({ length: this.players }, (_, i) => kart(i, false));
     this.cubs = Array.from({ length: BEARS }, (_, i) => kart(MAX_PLAYERS + i, true));
@@ -136,7 +136,8 @@ class TurboCubo {
     if (k.vy || k.up){ k.vy -= 14 * dt; k.up += k.vy * dt; if (k.up <= 0){ k.up = k.vy = 0; if (!k.bear) sfx.thump?.(0.5); for (let n = 0; n < 10; n++) this._fly({ d: k.d, x: k.x, up: 0.3, vd: k.v + Math.cos(n * 0.63) * 5, vx: Math.sin(n * 0.63) * 5, vy: 1, size: 1.3 }); } }
     this._tyres(k, dt);
     if (k.item){
-      const hidden = k.held < 0; k.held += dt;
+      const was = k.held, hidden = was < 0; k.held += dt;
+      if (!k.bear && was < 0.4 - HOVER && k.held >= 0.4 - HOVER) sfx.boing?.(0.4);          /* (it lands on the head) */
       if (hidden && k.held >= 0){ this._burst(k.d, k.x, 1, k.up + 3.2); if (!k.bear){ sfx.giftPop?.(); this._sparkle(k, 'ui.gold', 10); } }
       if (k.held > (k.bear ? 2.5 : KEEP)) this._use(k);
     }
@@ -180,7 +181,7 @@ class TurboCubo {
   _things(dt){
     for (const k of this.all){
       if (!k.wobble && k.turbo < 0.7 && this.arrows().some(([at, x]) => this._on(k, at * LAP, x, 1.8))) this._turbo(k, 1.1);
-      if (this.open('cubes') && !k.item) CUBES.forEach(([at, x], n) => { if (!k.item && this.t - this.taken[n] > 2 && this._on(k, at * LAP, x)){ this.taken[n] = this.t; this._give(k); } });
+      if (this.open('cubes') && !k.item) CUBES.forEach(([at, x], n) => { if (!k.item && this.t - this.taken[n] > 2 && this._on(k, at * LAP, x)){ this.taken[n] = this.t; this._give(k, at * LAP, x); } });
     }
     for (const o of this.loose){
       o.age += dt; o.d += o.v * dt;
@@ -202,9 +203,9 @@ class TurboCubo {
       this._fly({ kind: 'bit', d, x, up, vd: SPEED * 1.25 + Math.cos(a) * r, vx: Math.sin(a) * r, vy: 5 + n % 4 * 1.6, g: 16, size: size * (0.7 + n % 3 * 0.25), c: RAINBOW[n % 6], life: 0.6 + n % 5 * 0.08 });
     }
   }
-  _give(k){
+  _give(k, d = k.d, x = k.x){
     const last = this.lead - k.d > 12, r = this.rand();
-    k.item = this.t >= FINALE || r < (last ? 0.8 : 0.5) ? 'rocket' : 'ball'; k.held = -HOVER; if (!k.bear) sfx.gather?.(2);
+    k.item = this.t >= FINALE || r < (last ? 0.8 : 0.5) ? 'rocket' : 'ball'; k.held = -HOVER; k.from = [ahead(k.d, d), x]; if (!k.bear) sfx.gather?.(2);
   }
   _use(k){
     const kind = k.item; k.item = null;
