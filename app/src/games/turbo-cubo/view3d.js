@@ -3,13 +3,13 @@
    The land is level.js, the kart kart.js; here are the cameras and everything that moves. */
 import * as THREE from 'three';
 import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, starGeo, strong } from '../../../kit/3d.js';
-import { alpha, clamp, color, crew, lerp, PLAYER_COLORS } from '../../../kit/index.js';
+import { alpha, clamp, color, crew, lerp, MAX_PLAYERS, PLAYER_COLORS } from '../../../kit/index.js';
 import { racer } from './kart.js';
-import { buildLand, LANDS, paintRoad, sceneryOf } from './level.js';
-import { ahead, EDGE, HALF, LAP, LAPS, placeAt, CUBES, RAMPS } from './track.js';
+import { buildLand, MODELS, paintRoad, sceneryOf } from './level.js';
+import { ahead, CRATER, EDGE, HALF, LAP, LAPS, overGap, placeAt, CUBES, RAMPS, VOLCANO } from './track.js';
 
 const KID = 1.55, BEAR = 1.6, STRETCHES = 24, SEE = [120, 80];          /* sizes; the lap in so many pieces; how far a view looks for them (one or two views, more) */
-const BEAR_KARTS = ['toy.orange', 'toy.purple', 'toy.cream'];
+const BEAR_KARTS = ['toy.orange', 'toy.purple', 'toy.cream', 'thing.teal', 'outer.coral', 'shade.ink', 'earth.bark'];
 const THINGS = { ball: 'base-ball', cone: 'base-cone' };
 export const HOVER = 1.8;                                                        /* how long a cube hovers over a driver's head before it bursts (s) */
 const SIZE = { rocket: 1.5, ball: 2.6, cone: 1.8, cube: 2.7 };
@@ -30,7 +30,7 @@ function raceSigns(c, p, race, k){
     return;
   }
   if (race.t < 0.9) return bigWord(c, 'GO!', x, p.y + u * 0.3, size * 1.6, race.t, 'touch.sunflower');
-  if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th'][k.place - 1], x, p.y + u * 0.24, size * 1.3, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
+  if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * 0.24, size * 1.3, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
   const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; if (lap > 1 && since < 1.6) bigWord(c, lap === LAPS ? 'Last lap!' : `Lap ${lap}`, x, p.y + u * 0.26, size * 0.8, since);
   for (let n = 0; n < LAPS; n++){                                               /* a flag for each lap: chequered once it is driven */
     const s = u * 0.045, fx = p.x + u * 0.04 + n * s * 1.5, fy = p.y + u * 0.94; c.fillStyle = color('earth.snow'); c.strokeStyle = color('shade.ink'); c.lineWidth = s * 0.12; c.globalAlpha = n < lap ? 1 : 0.4; c.fillRect(fx, fy - s / 2, s * 1.2, s * 0.8); c.strokeRect(fx, fy - s / 2, s * 1.2, s * 0.8);
@@ -98,14 +98,14 @@ class RaceView extends Board3D {
     world.add(on.mesh(this.flat));
     const gate = new Parts();
     for (const s of [-1, 1]) gate.add(shapes.cyl(0.3, 0.35, 6.4, 12), strong('toy.yellow'), { x: s * (EDGE + 0.4), y: 3.2 });
-    for (let r = 0; r < 2; r++) for (let q = 0; q < 16; q++) gate.add(shapes.box(1, 0.8, 0.3), (r + q) % 2 ? dark : pale, { x: q - 7.5, y: 5.6 + r * 0.8 });
+    for (let r = 0; r < 2; r++) for (let q = 0; q < EDGE * 2 + 2; q++) gate.add(shapes.box(1, 0.8, 0.3), (r + q) % 2 ? dark : pale, { x: q - EDGE - 0.5, y: 5.6 + r * 0.8 });
     const g = new THREE.Mesh(gate.build(), this.flat); this._stand(g, 1.2); world.add(g);
   }
   _stand(mesh, d, x = 0, up = 0, turn = 0){ const p = placeAt(d, x); mesh.position.set(p.X, p.Y + up, p.Z); mesh.rotation.y = p.turn + turn; return p; }
 
   /* ---------- what waits for the models ---------- */
   stand(){
-    const slots = [...new Set(LANDS.flatMap(l => l.things.flatMap(t => t[0].map(m => m[0]))).concat(Object.values(THINGS), 'base-bear', 'spring-cloud-a'))], geo = Object.fromEntries(slots.map(s => [s, model(s)]));
+    const slots = [...new Set(MODELS.concat(Object.values(THINGS), 'base-bear', 'spring-cloud-a'))], geo = Object.fromEntries(slots.map(s => [s, model(s)]));
     if (modelsOn() && slots.some(s => !geo[s])) return false;
     for (const g of Object.values(geo)) if (g && !g.attributes.normal) g.computeVertexNormals();       /* (a model with baked light comes without) */
     const { world } = this;
@@ -131,7 +131,7 @@ class RaceView extends Board3D {
     /* a ramp: a wedge right across the road, striped */
     const wedge = new Parts();
     for (let q = 0; q < HALF * 2; q++) wedge.add(shapes.box(1, 0.16, 3.4), strong(q % 2 ? 'toy.orange' : 'earth.snow'), { x: q - HALF + 0.5, y: 0.45, rx: 0.3 });
-    this.pools.ramp = pool(wedge.build(), this.lit, 4);
+    this.pools.ramp = pool(wedge.build(), this.lit, 5);
     /* the karts, each in its driver's colour, and the cubs */
     this.kart = (paint) => new THREE.Mesh(racer(paint), this.lit);
     this.bear = () => new THREE.Mesh(geo['base-bear'], this.lit); this.drivers = new Map();
@@ -142,15 +142,16 @@ class RaceView extends Board3D {
   _put(kind, p, up = 0, size = 1, turn = 0, tint = null, tall = 1){
     const m = this.pools[kind]; if (m.count >= m.instanceMatrix.count) return;
     if (tint) m.setColorAt(m.count, tint);
-    m.setMatrixAt(m.count++, this._m.compose(this._v.set(p.X, p.Y + up, p.Z), this._q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.turn + turn), this._s.set(size, size * tall, size)));
+    m.setMatrixAt(m.count++, this._m.compose(this._v.set(p.X, p.Y + up, p.Z), this._q.setFromEuler(this._e.set(p.tilt, p.turn, 0, 'YXZ')).multiply(this._r.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn)), this._s.set(size, size * tall, size)));
   }
   frame({ race }, t){
-    this._m ||= new THREE.Matrix4(); this._v ||= new THREE.Vector3(); this._q ||= new THREE.Quaternion(); this._s ||= new THREE.Vector3(); this.race = race;
+    this._m ||= new THREE.Matrix4(); this._v ||= new THREE.Vector3(); this._q ||= new THREE.Quaternion(); this._s ||= new THREE.Vector3(); this._e ||= new THREE.Euler(); this._r ||= new THREE.Quaternion(); this.race = race;
     for (const m of Object.values(this.pools)) m.count = 0;
     const bob = Math.sin(t * 3) * 0.12; this.air.rotation.y = t * 0.012; this.air.position.y = Math.sin(t * 0.5) * 1.5;
     for (const [at, x] of race.arrows()) for (const k of [0, 1, 2]) this._put('arrow', placeAt(at * LAP + k * 1.5 - 1.5, x), 0.09 + (Math.floor(t * 6) % 3 === k ? 0.05 : 0), Math.floor(t * 6) % 3 === k ? 1.15 : 0.95);
     const near = (d) => race.karts.some(k => { const gap = (d - k.d % LAP + LAP) % LAP; return gap < SEE[0] || gap > LAP - 8; });          /* (nobody sees the ones further on) */
     if (race.open('cubes')) CUBES.forEach(([at, x], n) => { const age = race.t - race.taken[n]; if (age > 2 && near(at * LAP)){ const p = placeAt(at * LAP, x); this._put('cube', p, 1.45 + bob, SIZE.cube * clamp((age - 2) * 4, 0, 1), t); this._put('shadow', p, 0.1, 0.8); } });
+    this._put('ramp', placeAt(CRATER - VOLCANO.rim - 1.6));
     if (race.open('ramps')) for (const at of RAMPS) this._put('ramp', placeAt(at * LAP - 1.2));
     for (const o of race.loose){ const p = placeAt(o.d, o.x); this._put(o.kind, p, o.kind === 'ball' ? Math.abs(Math.sin(o.age * 5)) * 0.5 : 0.08, SIZE[o.kind], o.age * 3 * (o.kind === 'ball')); this._put('shadow', p, 0.1, 0.9); }
     for (const b of race.bits) this._put(b.kind, placeAt(b.d, b.x), b.up, b.size * Math.min(1, (b.life - b.age) * 4, 0.4 + b.age * 5), b.age * 9 + b.life * 40, this._tint(b.c));
@@ -165,11 +166,11 @@ class RaceView extends Board3D {
   _driver(k, t){
     const { race } = this;
     let m = this.drivers.get(k);
-    if (!m){ m = new THREE.Group(); m.add(this.kart(k.bear ? strong(BEAR_KARTS[k.i % 4 % 3]) : new THREE.Color(PLAYER_COLORS[k.i])));
+    if (!m){ m = new THREE.Group(); m.add(this.kart(k.bear ? strong(BEAR_KARTS[k.i - MAX_PLAYERS]) : new THREE.Color(PLAYER_COLORS[k.i])));
       if (k.bear){ const b = this.bear(); b.rotation.y = Math.PI; b.scale.setScalar(BEAR); b.position.set(0, 0.45, -0.1); m.add(b); } m.rotation.order = 'YXZ'; this.world.add(m); this.drivers.set(k, m); }
-    m.visible = true; const p = placeAt(k.d, k.x), slope = (placeAt(k.d + 1).Y - placeAt(k.d - 1).Y) / 2, turn = this._turn(k);
-    m.position.set(p.X, p.Y + k.up + 0.02 + Math.abs(Math.sin(t * (17 + k.rev * 40) + k.i)) * (0.03 + (race.count > 0) * k.rev * 0.07), p.Z); m.rotation.set(Math.atan(slope) + clamp(k.vy * 0.04, -0.2, 0.3) * +(k.up > 0), p.turn + turn, k.vx * -0.012 - (k.rock ? k.tip * Math.sin((0.45 - k.rock) * 14) * k.rock * 0.45 : 0));
-    this._put('shadow', p, 0.1, 1.5 / (1 + k.up * 0.3));
+    m.visible = true; const p = placeAt(k.d, k.x), slope = Math.tan(p.tilt), turn = this._turn(k);
+    m.position.set(p.X, p.Y + k.up + 0.02 + Math.abs(Math.sin(t * (17 + k.rev * 40) + k.i)) * (0.03 + (race.count > 0) * k.rev * 0.07), p.Z); m.rotation.set(k.up ? clamp(Math.atan(slope + k.vy / Math.max(8, k.v)), -0.4, 0.5) : p.tilt, p.turn + turn, k.vx * -0.012 - (k.rock ? k.tip * Math.sin((0.45 - k.rock) * 14) * k.rock * 0.45 : 0));
+    if (!overGap(k.d)) this._put('shadow', p, 0.1, 1.5 / (1 + k.up * 0.3));
     /* dizzy after a ball: stars going round its head */
     if (k.spin) for (let q = 0; q < 4; q++){ const a = t * 5 + q * Math.PI / 2; this._put('star', placeAt(k.d + Math.sin(a) * 0.9, k.x + Math.cos(a) * 0.9), k.up + 2.75 + Math.sin(a * 2) * 0.1, Math.min(1, k.spin * 4, (1.8 - k.spin) * 4), t * 4); }
     /* a turbo burns: big flames from the rockets, small ones from the exhausts */
@@ -201,7 +202,7 @@ class RaceView extends Board3D {
         /* (before the start it comes round from in front of the driver, over the others' heads, and once home it goes back there; not with reduced motion) */
         const ease = (u) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); }, round = race.reduced ? 0 : race.count > 0 ? ease((race.count - 3.4) / 1.8) : k.home ? ease((race.t - k.home) / 1.4) : 0, ahead7 = 7 - round * 6;
         const at = placeAt(k.d, k.x), turn = placeAt(k.d + 3).turn - Math.atan2(k.vx, Math.max(6, k.v)) * 0.35 + round * 2.7, sin = Math.sin(turn), cos = Math.cos(turn), slope = (placeAt(k.d + 3).Y - placeAt(k.d - 3).Y) / 6;
-        v.position.set(at.X + sin * 5.6, at.Y + 3.1 + Math.sin(round * Math.PI) * 2.6 + k.up * 0.6 - Math.min(0, slope) * 5.6, at.Z + cos * 5.6); v.lookAt(at.X - sin * ahead7, at.Y + 0.9 + k.up * 0.5 + slope * ahead7 * (1 - round), at.Z - cos * ahead7); if (!race.reduced) v.rotateZ(k.vx * -0.007);
+        v.position.set(at.X + sin * 5.6, at.Y + 3.1 + Math.sin(round * Math.PI) * 2.6 + k.up * 0.6 - slope * (slope > 0 ? 4 : 5.6), at.Z + cos * 5.6); v.lookAt(at.X - sin * ahead7, at.Y + 0.9 + k.up * 0.5 + slope * ahead7 * (1 - round), at.Z - cos * ahead7); if (!race.reduced) v.rotateZ(k.vx * -0.007);
         v.fov = (aspect < 1 ? 74 : 56) + kick[n] * 20;
       } else if (race.poster){                                                     /* the cover: from in front of them, low */
         const from = placeAt(race.poster + 8.6, -2.6), to = placeAt(race.poster - 1, 0.2);
