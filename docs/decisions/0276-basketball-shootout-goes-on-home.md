@@ -1,4 +1,4 @@
-# 0275: Basketball Shootout goes on Home
+# 0276: Basketball Shootout goes on Home
 Status: Accepted (owner, 2026-12-28)
 Date: 2026-12-28
 

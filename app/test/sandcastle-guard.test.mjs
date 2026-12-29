@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, AWAY, DIG, TIDE, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
+import game, { AHEAD, CHEER, WAVE, WAVES, KING, CRABS, COST, FULL, FIRE, AWAY, DIG, TIDE, HELP, PLACES, SandcastleGuard, reachOf, toughOf } from '../src/games/sandcastle-guard/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, SEATS = [0, 1, 2, 3];
@@ -103,6 +103,26 @@ test('a wiggle shakes the crab off and saves the block; with none on their own t
   only(0); const c = seat(g, 's', a), d = seat(g, 's', b); run(g, CRABS.s.shake + 0.1);
   assert.equal(c.mood, 'dig'); assert.equal(d.mood, 'sit'); assert.equal(a.level, 1); assert.equal(g.score[0], 1); assert.ok(g.freed);
   run(g, CRABS.s.shake / HELP - 0.3); assert.equal(d.mood, 'sit'); run(g, 0.5); assert.equal(d.mood, 'dig'); assert.equal(b.level, 1);
+});
+
+test('the further the turrets are ahead of a first try, the more, bigger and tougher the crabs; a castle that is knocked down is left more in peace', () => {
+  const g = start(0, 1), all = (level) => { for (const tw of g.turrets) tw.level = level; return g.ahead; };
+  assert.equal(all(1), 0); assert.equal(all(AHEAD.par), 0); assert.ok(all(AHEAD.par + AHEAD.full) > 0.99); assert.equal(all(FULL), 1);
+  const crab = (level) => { all(level); return g.spawn('b', g.turrets[0]); }; assert.ok(crab(FULL).hp > crab(1).hp * 1.4);
+  const many = (level) => { g.t = 0; g.crabs = []; g.sent = 0; g.nextCrab = 0; let grown = 0; for (; g.t < WAVE.rush; g.t += 1 / 30){ all(level); g._waves(W, H); grown += g.crabs.filter(c => c.kind !== 's').length; g.crabs = []; } return [g.sent, grown]; };
+  const [few, plain] = many(1), [lots, bigger] = many(FULL); assert.ok(lots > few * 1.8, `${lots} against ${few}`); assert.equal(plain, 0); assert.ok(bigger > 0);
+});
+
+test('crabs waiting at a tower stand beside each other, never in one heap', () => {
+  const g = start(0), tw = g.turrets[0]; tw.level = 5; seat(g, 'b', tw); g._shoot = g._waves = () => {};
+  const l = [0, 1, 2, 3].map(k => Object.assign(g.spawn('m', tw), { x: tw.x, y: 0.55 + k * 0.01 })); run(g, 6);
+  for (const a of l) for (const b of l) if (a !== b) assert.ok(Math.hypot((a.x - b.x) * 16 / 9, a.y - b.y) > 0.08, 'room between them');
+});
+
+test('no more than six are ever on their way to one tower, and the rest wait in the sea', () => {
+  const g = start(0, 1); g._crab = () => {}; for (let k = 0; k < 20; k++){ const to = g._next(); if (to) g.spawn('s', to); }
+  for (const tw of g.turrets) assert.equal(g.crabs.filter(c => c.to === tw).length, 6); assert.equal(g._next(), undefined);
+  const { sent } = g; g.nextCrab = 0; g.t = 10; g._waves(W, H); assert.equal(g.sent, sent);
 });
 
 test('a starfish rolls in twice as fast as a crab and digs in; a seagull walks, and flies away when it has had enough, is wiggled off or takes its levels', () => {
