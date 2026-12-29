@@ -31,6 +31,7 @@ export { RunWatch } from '../src/tracking/run-in-place.js';
 export { StepWatch } from '../src/tracking/side-step.js';
 export { ClimbWatch } from '../src/tracking/climb.js';
 export { ClapWatch, CrankWatch, HugWatch, MarchWatch, MoveWatch } from '../src/tracking/gestures.js';
+export { padNow } from '../src/ui/gamepad.js';                               /* a game controller, for a game one player may steer with it (0278) */
 export { Reach, reaches, measure } from '../src/games/reach.js';             /* how far each child can reach, from their own body */
 
 /* ---------- 3. Sound and music ---------- */

@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Turbo Cubo stills</title><style>body{margin:0}canvas{display:block}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+/* Turbo Cubo played by the playtest's bodies, any number of them; tools/turbo-cubo-stills.mjs drives it. window.__start(lineup), window.__to(t), window.__shot(quality) */
+import game from '/src/games/turbo-cubo/game.js';
+import { makeWorld, Feeder, resetPose, BRAINS } from '/tools/playtest/rig.mjs';
+import { pose, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '/src/tracking/pose.js';
+const cv = document.getElementById('c'), c = cv.getContext('2d'), DT = 1 / 30, W = cv.width, H = cv.height;
+let g, world, feeder;
+window.__start = async (lineup) => {
+  resetPose(pose); world = makeWorld(lineup, 1, {}); feeder = new Feeder(pose, { sizeOf, seated, CLOSE, WATCH_AFTER, headOf }, { assist: true, cap: 4 });
+  for (let i = 0; i < 40; i++){ world.step(DT, null, null); feeder.step(world, DT); }
+  g?.view?.dispose(); g = window.__g = game.create(world.people?.length || +lineup[0]); g.startStep(DT, W, H);
+  for (let i = 0; i < 400 && !g.view?.ready; i++){ g.draw(c, W, H); await new Promise(r => setTimeout(r, 25)); }
+  return g.view.ready;
+};
+window.__to = (t) => { while (g.t < t - 1e-6){ world.step(DT, BRAINS['turbo-cubo'], { inst: g, world, game }); feeder.step(world, DT); g.step(DT, W, H); } g.draw(c, W, H); g.draw(c, W, H); };
+window.__shot = (q = 0.9) => cv.toDataURL('image/jpeg', q);
+window.__info = () => { const i = g.view.A.renderer.info.render; return { calls: i.calls, triangles: i.triangles, tier: g.view.A.gov.tier }; };
+window.__ready = true;
+</script>

@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0273).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0278).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -177,6 +177,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Cubo's face on Home does a small idle face every 12 to 25 s (none with reduced motion). ([0086](0086-home-art-hero-and-launch-sequence.md))
 - Home is driven by remote, keyboard, game controller and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md), [0101](0101-controllers-drive-the-menus.md))
 - A game controller (the 8BitDo Micro, any Gamepad-API pad) drives the menus like the remote: D-pad and left stick move, A is OK and B is Back by the button's label (Nintendo-layout pads told by id; unknown = standard; no swap setting), Start pauses a game, Select opens the profile, L and R jump a row on Home and a section on All games. During play only Start and B count. ([0101](0101-controllers-drive-the-menus.md))
+- One exception during play: a game may let one player steer with a controller (Cubo in the Crowd's spotter), and pointing always works too. ([0278](0278-a-controller-for-one-player-in-a-round.md))
 - Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
 - The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. ([0008](0008-publishing.md), [0012](0012-two-ways-games-are-made.md))
 - One Family challenge a week, for the whole family together, in Home's wide spot (no stats, no minutes); finishing it boosts Cubo's level ([0246](0246-family-challenge-back-on-home.md)). No other weekly challenges. The weekly gifts (accessories) are built but hidden behind `FLAGS.GIFTS` until Phase 2: no gifts row, no presents, no unwrap; Customise Cubo shows only the colour row. ([0109](0109-gifts-hidden-and-the-move-card-after-go.md), [0106](0106-weekly-gifts-unlock-cubo-accessories.md))
@@ -245,7 +246,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - The iPad and iPhone app, with Apple's developer account, waits for Phase 2. Until then phones use the browser page. ([0018](0018-apple-support-in-phase-2.md), [0019](0019-browser-pads-first.md))
 - Every change lands on main by pull request. The app and server tests must pass, and a passing PR merges itself. For now no PR waits for the owner's OK: the Owner OK check always passes and only lists big or risky changes for information. ([0139](0139-changes-land-by-pull-request.md), [0141](0141-owner-ok-paused.md))
 - A `stable` tag marks the last build the owner played on the TV; the TV rolls back by building from it. ([0139](0139-changes-land-by-pull-request.md))
-- Games arrive on Home with no restart. CI publishes every Home game that packs (never LABS) to a signed games feed, and the family's server takes new and changed ones and tells the TV. The TV installs them in the background after Home is up, never at start-up: new games come tagged New, and a built-in game's changed copy plays in its spot. App updates are only for the app itself (shell, Home, kit). In development the games in your own folder always play. ([0187](0187-games-arrive-on-home-with-no-restart.md))
+- Games arrive on Home with no restart. CI publishes every Home game that packs (never LABS) to a signed games feed, and the family's server takes new and changed ones and tells the TV. The TV installs them in the background after Home is up, never at start-up: new games come early in the first row, with no "New" tag ([0280](0280-no-new-tags.md)), and a built-in game's changed copy plays in its spot. App updates are only for the app itself (shell, Home, kit). In development the games in your own folder always play. ([0187](0187-games-arrive-on-home-with-no-restart.md))
 - 3D games come through the feed too, packed with their own three.js and run sealed on WebGL; the app hands them their pictures, models and fonts. The built-in copy plays if the TV's sealed worker cannot draw in 3D, or if a round runs under 25 frames a second there. ([0190](0190-3d-games-on-live-delivery.md))
 
 ## The beta
