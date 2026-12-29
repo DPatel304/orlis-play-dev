@@ -1,10 +1,11 @@
 /* Two-Headed Cubo: two children share one Cubo, each one arm and one leg of it, and race another pair to the car. The plan meets the pacing rules; an arm moves only while its own child's hands
-   are together and a leg only when its own child jumps; to walk, the legs take turns; three jobs in each stage, each with a half for each side, before they walk on; nothing is lost; a child with
+   are together and a leg only when its own child jumps; to walk, the legs take turns; three jobs in each room, each with a half for each side, then through the door; what is dropped or missed lies a little way off until they fetch it; a child with
    no partner is both sides; the pair that is away first wins together; with one Cubo there is no race; the mouse can play. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { L, pose } from '../src/tracking/pose.js';
-import game, { timeline, FIRST, HALL, JOBS, POP, REACH, ROUND, STAGES } from '../src/games/two-headed-cubo/game.js';
+import game, { timeline, ENTRY, FAR, FIRST, JOBS, PAN, POP, REACH, ROUND, SLIP, STAGES, STATIONS, TUMBLE } from '../src/games/two-headed-cubo/game.js';
+import { ROOM } from '../src/games/two-headed-cubo/art.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -51,29 +52,40 @@ test('an arm moves only while its own child holds both hands together', () => {
 });
 
 test('a small child\'s arm reaches as far as a grown-up\'s', () => {
-  const far = [0.09, 0.2].map(size => { players(2); const g = game.create(2); steps(g, 3, () => stand(1, 2, { size, hand: { x: 0.7, y: 0.2 } })); return g.pairs[0].b.hands[1].x; });
+  const far = [0.09, 0.2].map(size => { players(2); const g = game.create(2); steps(g, 3, () => stand(1, 2, { size, hand: { x: 0.7, y: 0.2 } })); return g.pairs[0].b.hands[1].x - STATIONS[0]; });
   assert.ok(Math.abs(far[0] - far[1]) < 0.01 && Math.abs(far[0] - REACH * 0.7) < 0.03, far.join());
 });
 
-test('three jobs, one after another, each with a half for each side; then they walk on', () => {
+test('three jobs, one after another, each with a half for each side; then out through the door, a pause, and the camera follows', () => {
   const g = start(2), p = g.pairs[0];
-  play(g, 2, [0], g.t + 4); assert.deepEqual(p.jobs[0].half, [true, false]); assert.equal(p.score, 0); assert.equal(p.b.shirt, false);
+  play(g, 2, [0], g.t + 3); assert.deepEqual(p.jobs[0].half, [true, false]); assert.equal(p.score, 0); assert.equal(p.b.shirt, false);
   play(g, 2, [1], g.t + 2); assert.equal(p.b.shirt, true); assert.ok(p.job >= 1 && p.stage === 0);
   while (p.stage === 0){ play(g, 2, [0, 1], g.t + DT); assert.ok(g.t < 40); }
-  assert.ok(p.b.boots.every(Boolean) && p.b.hats.every(Boolean)); assert.equal(p.score, 3); assert.equal(p.left, HALL); assert.equal(p.slide, 0);
+  assert.ok(p.b.boots.every(Boolean) && p.b.hats.every(Boolean)); assert.equal(p.score, 3); assert.equal(p.b.to, ROOM + ENTRY);
+  assert.ok(g._cam(p) < ROOM, 'the camera waits'); hop(g, 2, 0); hop(g, 2, 1); assert.equal(p.b.to, ROOM + ENTRY, 'and so do they'); steps(g, PAN); assert.ok(g._cam(p) > ROOM);
 });
 
-test('to walk the legs take turns: the same leg again only wobbles, and both at once sit the Cubo down', () => {
-  const g = start(2), p = g.pairs[0]; Object.assign(p, { stage: 1, jobs: g._jobs(1), left: HALL, slide: 0, slideTo: 0 });
-  hop(g, 2, 1); assert.equal(p.left, HALL - 1); hop(g, 2, 1); assert.equal(p.left, HALL - 1); hop(g, 2, 0); assert.equal(p.left, HALL - 2);
-  hop(g, 2, 0, 1); assert.equal(p.left, HALL - 2); assert.ok(p.sit > g.t - 1); steps(g, 1);
-  for (let k = 0; p.left; k++) hop(g, 2, p.leg === 0 ? 1 : 0); steps(g, 1); assert.equal(p.slide, 1);
+const place = (g, stage, job, x = stage * ROOM + STATIONS[job]) => { const p = g.pairs[0]; Object.assign(p, { stage, job, jobs: g._jobs(stage) }); p.b.to = p.b.x = x; steps(g, 1); return p; };
+
+test('to walk the legs take turns: the same leg again only wobbles, and both at once sit the Cubo down and it drops what it holds', () => {
+  const g = start(2), p = place(g, 1, 0, ROOM + 4.5), far = g._left(p); assert.ok(far >= 2);
+  hop(g, 2, 1); assert.equal(g._left(p), far - 1); hop(g, 2, 1); assert.equal(g._left(p), far - 1);
+  const o = p.b.hands[0].hold = { ...p.jobs[0].things[0], state: 'held' }; p.jobs[0].things[0] = o; pose.players[0].hands = {};
+  hop(g, 2, 0, 1); assert.ok(p.sit > g.t - 1); assert.equal(p.b.hands[0].hold, null); assert.ok(o.state === 'drop' || o.state === 'floor');
 });
 
-test('a jump throws the toast up on the other side; a slice nobody catches drops back', () => {
-  const g = start(2), p = g.pairs[0]; Object.assign(p, { stage: 1, jobs: g._jobs(1), job: 1 }); const [l, r] = p.jobs[1].things;
-  hop(g, 2, 0); assert.equal(r.state, 'fly'); assert.equal(l.state, 'wait'); steps(g, POP); assert.equal(r.state, 'wait'); assert.equal(p.score, 0);
-  play(g, 2, [0, 1], g.t + 8); assert.ok(p.score >= 1);
+test('hands that come apart drop the thing; they hop there in turns, pick it up and carry on', () => {
+  const g = start(2), p = place(g, 0, 1), hat = p.jobs[1].things[0];
+  while (hat.state !== 'held'){ helper(0, 2)(g); stand(1, 2); g.step(DT, W, H); assert.ok(g.t < 9); }
+  steps(g, SLIP / 2, () => stand(0, 2)); assert.equal(hat.state, 'held', 'a moment is forgiven');
+  steps(g, SLIP + TUMBLE + 0.1, () => stand(0, 2)); assert.equal(hat.state, 'floor'); assert.ok(Math.abs(hat.x - p.b.x) > FAR / 2); assert.ok(g._left(p) >= 1);
+  play(g, 2, [0, 1], g.t + 8); assert.ok(p.b.hats[0]); assert.ok(p.score >= 1);
+});
+
+test('a jump throws the toast up on the other side; a slice nobody catches falls on the floor and can still be fetched', () => {
+  const g = start(2), p = place(g, 1, 1), [l, r] = p.jobs[1].things;
+  hop(g, 2, 0); assert.equal(r.state, 'fly'); assert.equal(l.state, 'wait'); steps(g, POP + TUMBLE); assert.equal(r.state, 'floor'); assert.equal(p.score, 0);
+  play(g, 2, [0, 1], g.t + 12); assert.ok(p.score >= 1);
 });
 
 test('one, two, three and four who all help get to the car in time, and the round ends once everybody is away', () => {
@@ -95,8 +107,8 @@ test('one Cubo is no race: everybody did it together', () => {
 });
 
 test('the mouse is the joined hands, and a click a jump', () => {
-  players(1); const m = pose.mouse, g = game.create(1), p = g.pairs[0]; Object.assign(m, { active: true, x: 0.6, y: 0.5 }); steps(g, 1);
-  assert.ok(Math.hypot(p.b.hands[1].x - 0.1 * W / H, p.b.hands[1].y - 0.5) < 0.07); p.job = 2; m.clicks = (m.clicks || 0) + 1; steps(g, 0.1); assert.deepEqual(p.b.boots, [true, true]); m.active = false;
+  players(1); const m = pose.mouse, g = game.create(1), p = place(g, 0, 2); Object.assign(m, { active: true, x: (g._px(p, p.b.x) + 100) / W, y: 0.75 }); steps(g, 1);
+  assert.ok(Math.hypot(g._px(p, p.b.hands[1].x) - m.x * W, g._py(p, p.b.hands[1].y) - m.y * H) < 25); m.clicks = (m.clicks || 0) + 1; steps(g, 0.1); assert.deepEqual(p.b.boots, [true, true]); m.active = false;
 });
 
 test('it draws at every stage with the save stack balanced, before the first step too', () => {

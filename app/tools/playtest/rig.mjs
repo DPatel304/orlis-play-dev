@@ -1502,9 +1502,11 @@ export const BRAINS = {
   'two-headed-cubo': {
     act(ctx, p, now){
       const m = p.mem, { hand, jump } = ctx.inst.help(p.slot >= 0 ? p.slot : p.idx), T = p.torso(); p.cmd.hold = false; p.state = 'on';
-      if (!!hand !== !!m.thHand){ m.thHand = hand; m.thAt = now + p.delay; }
+      /* (hands that are together stay so a moment longer, in case there is more to do) */
+      if (hand && !(now < m.thEnd)) m.thAt = now + p.delay;
+      if (hand) m.thEnd = now + 0.6;
       if (hand && now >= m.thAt){ const x = (p.J.lSh.x + p.J.rSh.x) / 2 + hand.x * T / A, y = p.J.shY + hand.y * T; p.L.goal(x - 0.004, y, now); p.R.goal(x + 0.004, y, now); }
-      else if (!hand) p.releaseHands(now);
+      else if (!(now < m.thEnd)) p.releaseHands(now);
       if (!jump) m.thHop = null; else m.thHop ??= Math.max(now + p.delay, m.thNext || 0) + p.rng() * 0.2;
       if (jump && now >= m.thHop){ p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); m.thNext = now + (p.isChild ? 0.9 : 0.75); m.thHop = null; }
     }
