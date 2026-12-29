@@ -38,7 +38,7 @@ test('the shell: a finishLine game keeps "Finished!" and its hold, hides the clo
   assert.match(main, /ticks: game\.lastTicks !== false && !game\.finishLine/);
   assert.match(main, /roundEndFrame\(roundEnd, \{ over: !!inst\.over, left: roundLeft, dt, finishLine: !!game\.finishLine \}\)/, 'the finish line, not the clock, ends the round (roundEndFrame)');
   assert.match(main, /format: game\.resultFormat/);
-  assert.deepEqual(GAMES.filter(g => g.finishLine).map(g => g.id).sort(), ['ninja-course', 'paint-plane'], 'the two finish-line games');
+  assert.deepEqual(GAMES.filter(g => g.finishLine).map(g => g.id).sort(), ['crowd-cubo', 'museum-heist', 'ninja-course', 'paint-plane'], 'the finish-line games');
   assert.match(main, /pauseOverlay\(game, game\.endless \|\| game\.finishLine \? null : roundLeft/, 'no "time left" on the pause card');
   assert.equal(ninja.finishLine, true); assert.equal(ninja.lastTicks, false); assert.equal(ninja.resultFormat, 'time');
   const inst = ninja.create(1);

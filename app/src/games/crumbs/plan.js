@@ -1,26 +1,23 @@
-/* The round's plan (Crumbs, docs/crumbs/README.md): how thick the crumbs fall, and what the giants get up to when. */
-export const ROUND = 90, FINALE = 75, BURP = 87.5;
-/* the giants come one at a time: when each sets off across the room, s it walks; with n of them at the table, crumbs a second for each child; s between one giant's bites */
-export const COMES = [-9, 21, 43.5, 70], WALK = 5, RATES = [0, 1.5, 2.5, 3.4, 3.9], BITE = 2.4;
-/* what happens, when, and which giant (in the order they come). `lands`: s from its start until the children have to have done something about it */
-export const LANDS = { sneeze: 2.4, slam: 1.6, notice: 2.4 };
-export const EVENTS = [
-  { at: 11, kind: 'chips', who: 0 }, { at: 18, kind: 'sneeze', who: 0 }, { at: 29, kind: 'chips', who: 1 }, { at: 36, kind: 'cookie', who: 0 },
-  { at: 48.5, kind: 'notice', who: 1 }, { at: 58, kind: 'slam', who: 2 }, { at: 66, kind: 'sneeze', who: 1 },
-  { at: FINALE, kind: 'cake', who: 3 }, { at: 80, kind: 'slice', who: 3 }, { at: BURP, kind: 'burp', who: 0 }
-];
+/* The round's plan (Crumbs, docs/crumbs/README.md): who comes by when, with what on their plate, and how thick the crumbs fall. There is no last second: it gets harder until the crumbs win. */
+/* the first giant is there from the start; the others come by in turn: the first sets off at FIRST, and then one every GAP s. WALK and LEAVE: s it takes them to come and to go; SET: s to put a plate down */
+export const FIRST = 7, GAP = 14, WALK = 5, LEAVE = 3, SET = 0.5, BITE = 2.4;
+export const DISHES = ['cookie', 'pizza', 'popcorn', 'cupcake', 'watermelon'];
+/* visit n: which giant (1..3), what is on the plate (an index into DISHES), when they set off, when the plate lands and when they go (they stay longer and longer) */
+export function visit(n){
+  const at = FIRST + n * GAP, lands = at + WALK + SET;
+  return { n, who: 1 + n % 3, dish: 1 + n % (DISHES.length - 1), at, lands, leaves: lands + Math.min(8 + 3 * n, 3 * GAP - WALK - LEAVE - SET - 1) };
+}
+/* crumbs a second for each child, t s into the round with n giants eating */
+export const rate = (t, n) => (1.1 + 0.045 * t) * (1 + 0.25 * (n - 1));
 
-/* the pacing checker's timeline (src/games/pacing.js): sweeping all the way through, with a duck for the sneezes and a freeze when a giant looks */
+/* the pacing checker's timeline (src/games/pacing.js): the first 90 s, sweeping all the way through, with a new plate every GAP s */
 export function timeline(){
-  const acts = [], cue = (t, move) => acts.push({ t, move, kind: 'action' });
-  const asks = EVENTS.filter(e => e.kind === 'sneeze' || e.kind === 'notice').map(e => ({ t: e.at + LANDS[e.kind], move: e.kind === 'sneeze' ? 'duck' : 'freeze' }));
-  for (let t = 3; t < BURP; t += 3) if (!asks.some(a => Math.abs(a.t - t) < 2)) cue(t, 'sweep');
-  asks.forEach(a => cue(a.t, a.move)); acts.sort((a, b) => a.t - b.t);
+  const secs = 90, sweeps = [], plates = [];
+  for (let t = 3; t < secs; t += 3) sweeps.push({ t, move: 'sweep', kind: 'action' });
+  for (let n = 0; visit(n).lands < secs; n++) plates.push({ t: visit(n).lands, move: 'plate', kind: 'surprise' });
   return {
-    secs: ROUND, short: true,
-    zones: [['polite', 0, 25, 'warm'], ['messy', 25, 50, 'build'], ['greedy', 50, FINALE, 'peak'], ['cake', FINALE, ROUND, 'finale']].map(([id, t0, t1, energy]) => ({ id, t0, t1, kind: energy === 'finale' ? 'finale' : 'zone', energy })),
-    moments: [...acts, ...EVENTS.map(e => ({ t: e.at, move: e.kind === 'burp' ? 'celebrate' : e.kind, kind: 'surprise' }))].sort((a, b) => a.t - b.t),
-    moves: { main: 'sweep', extra: ['duck', 'freeze'] },
-    cues: acts.map(({ t, move }) => ({ t: t - 2, move }))
+    secs, short: true,
+    zones: [['one', 0, 25, 'warm'], ['more', 25, 50, 'build'], ['many', 50, 75, 'peak'], ['too many', 75, secs, 'finale']].map(([id, t0, t1, energy]) => ({ id, t0, t1, kind: energy === 'finale' ? 'finale' : 'zone', energy })),
+    moments: [...sweeps, ...plates].sort((a, b) => a.t - b.t), moves: { main: 'sweep', extra: [] }, cues: sweeps.map(({ t, move }) => ({ t: t - 2, move }))
   };
 }

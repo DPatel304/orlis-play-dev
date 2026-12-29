@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { JumpWatch } from '../src/tracking/jump.js';
+import { HOP, JumpWatch } from '../src/tracking/jump.js';
 import { L } from '../src/tracking/pose.js';
 
 const DT = 1 / 30;
@@ -48,4 +48,26 @@ test('feet out of view: the body alone decides', () => {
   const w = new JumpWatch({ rise: 0.045, speed: 0.35, feet: true }), p = player(0.5, null);
   settle(w, p);
   assert.equal(move(w, p, -0.06, 0.15), 1);
+});
+
+/* A hop that rises by `up` and comes down `back` higher in the picture than it left (a step further back), then stands for a moment. */
+const hop = (w, p, up, back = 0, secs = 0.25) => move(w, p, -up, secs, -up) + move(w, p, up - back, secs, up - back) + settle(w, p, 0.6);
+
+test('landing a step further back: that hop is one hop, and the next ones still count', () => {
+  const w = new JumpWatch(HOP), p = player();
+  settle(w, p);
+  assert.equal(hop(w, p, 0.06, 0.03), 1);
+  for (let i = 0; i < 5; i++) assert.equal(hop(w, p, 0.06), 1, `hop ${i + 2}`);
+});
+
+test('a very high jump, nearly a second in the air, is one jump, and so is the next', () => {
+  const w = new JumpWatch(HOP), p = player();
+  settle(w, p);
+  for (const back of [0, 0.03, 0]) assert.equal(hop(w, p, 0.3, back, 0.45), 1);
+});
+
+test('standing still after a step back is no jump', () => {
+  const w = new JumpWatch(HOP), p = player();
+  settle(w, p); hop(w, p, 0.06, 0.03);
+  assert.equal(settle(w, p, 5), 0);
 });

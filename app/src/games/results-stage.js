@@ -144,7 +144,7 @@ export const buttonsOpacity = (plan, t) => easeOut((t - timesOf(plan).buttons) /
 export const numText = (v) => { const n = Math.max(0, Math.round(v)); return n >= 1000 ? n.toLocaleString('en-US') : String(n); };
 
 /* (0272) the best score's line: what to beat, or that this round is the new best */
-export const bestText = ({ value, isNew }) => `${isNew ? 'New best' : 'Best to beat'}: ${numText(value)}`;
+export const bestText = ({ value, isNew }, format) => `${isNew ? 'New best' : 'Best to beat'}: ${format === 'time' ? timeText(value) : numText(value)}`;
 
 /* ---------- the clock of the stage, and its sounds ---------- */
 /* A tick of the count-up every this-many seconds (sfx.drumHit: a soft plink climbing a pentatonic scale, 0120; it was a noise drumroll); faster with two left (the ticks get louder and closer). */
@@ -422,7 +422,7 @@ export function draw(c, W, H, stage, env = {}){
     /* (0272) the best score, for a game that shows its own: glowing when this round set it */
     if (reveal >= T.lettersAt && plan.best && plan.best.value > 0){
       c.globalAlpha *= clamp((reveal - T.lettersAt) / 0.3);
-      bigNumber(c, bestText(plan.best), SIZE.bestX, plan.words.length > 14 ? SIZE.bestYLong : SIZE.bestY, SIZE.bestS, 480, 1, plan.best.isNew ? 1 : 0);
+      bigNumber(c, bestText(plan.best, plan.format), SIZE.bestX, plan.words.length > 14 ? SIZE.bestYLong : SIZE.bestY, SIZE.bestS, 480, 1, plan.best.isNew ? 1 : 0);
     }
     c.restore();
   }
