@@ -3,9 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { COUNT, KARTS, ROUND, SPEED, timeline, handsOut } from '../src/games/turbo-cubo/game.js';
+import game, { COUNT, KARTS, LONGEST, ROUND, SPEED, timeline, handsOut } from '../src/games/turbo-cubo/game.js';
 import { ahead, CRATER, EDGE, HALF, LAP, LAPS, overGap, placeAt, nearest, CUBES, ROAD, roadAt, VOLCANO } from '../src/games/turbo-cubo/track.js';
 import { HOVER, panesFor } from '../src/games/turbo-cubo/view3d.js';
+import { songFor } from '../src/audio/songs.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -123,6 +124,10 @@ test('the countdown: everybody waits behind the line, and running on the spot (n
   make(2); const g = game.create(2); let at = 0; assert.ok(game.ownStart && g.cardFor(g.karts[0]) === 'run' && g.card() === null);
   while (g.count > 0){ at += DT; assert.ok(at < COUNT + 0.1 && g.t === 0); stand(0, 2); stand(1, 2); const lm = pose.players[0].lm, up = Math.sin(at * 9) * 0.05; lm[25] = { x: lm[23].x, y: 0.76 - Math.max(0, up) * 1.6, v: 1 }; lm[26] = { x: lm[24].x, y: 0.76 - Math.max(0, -up) * 1.6, v: 1 }; g.step(DT, W, H); assert.ok(g.all.every(k => k.d < 0)); }
   const [runs, stands] = g.karts; assert.ok(runs.rev > 0.5 && stands.rev < 0.1, `${runs.rev} ${stands.rev}`); assert.ok(runs.turbo > 1 && !stands.turbo);
+});
+
+test('its song: the quiet start is as long as the countdown, whole bars of it, and it lasts as long as the longest race', () => {
+  const song = songFor('turbo-cubo', 'spring'); assert.ok(song.src.includes('turbo-cubo') && !song.loop && Math.abs(song.bpm - 160) < 0.5); assert.equal(COUNT % 1.5, 0); assert.ok(song.secs >= COUNT + LONGEST);
 });
 
 test('three laps: the first over the line wins, whatever happens after, and the race ends when every child is home or a while later', () => {

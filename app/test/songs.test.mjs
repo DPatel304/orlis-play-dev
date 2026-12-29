@@ -99,7 +99,7 @@ test('Pop Party follows the song: its round is the song, and its stages and surp
 
 test('a song already in place wins, and every other game with a theme plays its theme\'s default song (the owner, 2026-12-12)', () => {
   assert.equal(hasSong('pop-party'), true);
-  const OWN = ['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter', 'leaf-pile', 'glow-beats', 'ninja-course'];
+  const OWN = ['pop-party', 'keep-it-up', 'rocket-race', 'sky-painter', 'leaf-pile', 'glow-beats', 'ninja-course', 'turbo-cubo'];
   const all = [...GAMES, ...LABS];
   for (const g of all){
     if (OWN.includes(g.id)) assert.equal(songFor(g.id, g.theme), SONGS[g.id], `${g.id} keeps its own song`);
