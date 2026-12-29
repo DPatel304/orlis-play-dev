@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Basketball hands</title><canvas id="c"></canvas>
+<script type="module">
+/* Basketball Shootout's hands and ball as one flat picture for its cover, the game's own 3D models, on nothing. window.__pic is the
+   picture, saved as src/art/pilot/basketball-hands.webp. */
+import * as THREE from 'three';
+import '../src/ui/paper-cut.js';
+import { PLAYER_COLORS } from '../kit/index.js';
+import { litMaterial, LOOK, model, smoothed } from '../kit/3d.js';
+const S = 900, slots = ['hoops-ball', 'hoops-hand']; while (!slots.every(model)) await new Promise(r => setTimeout(r, 100));
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(S, S); r.setClearColor(0, 0);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20), sun = new THREE.DirectionalLight('white', 2.2); cam.position.set(0, -0.35, 6.2); sun.position.set(-3, 5, 4);
+scene.add(sun, new THREE.AmbientLight('white', 1.3));
+const ball = new THREE.Mesh(smoothed(model('hoops-ball')), litMaterial(LOOK)); ball.rotation.set(0.35, 0.5, 0); scene.add(ball);
+const skin = litMaterial(LOOK); skin.color.set(PLAYER_COLORS[0]); Object.assign(skin, { transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+for (const side of [-1, 1]) [new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), skin].forEach((m, k) => { const h = new THREE.Mesh(smoothed(model('hoops-hand')), m); h.scale.x = side; h.renderOrder = 20 + k; scene.add(h); });
+r.render(scene, cam); window.__pic = r.domElement.toDataURL('image/webp', 0.9);
+</script>

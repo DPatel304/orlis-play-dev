@@ -1,0 +1,54 @@
+/* Telephone Dance: the drawing. The Summer beach, and the kit's cube kids dancing on it, each in a ring of their own colour. Nothing here reads the camera: it is given dances. */
+import { alpha, clamp, color, drawPic, startTheme, CubeKid } from '../../../kit/index.js';
+import { LOW } from './dance.js';
+const { kidBody, REACH, BODY, drawKid, star } = CubeKid;
+
+const PLACES = new Map(), placeOf = (name) => PLACES.get(name) || PLACES.set(name, startTheme(name, 'side')).get(name);
+export function scene(c, W, H, t, place = 'summer'){
+  const bg = placeOf(place);
+  if (!bg.draw(c, W, H, { t })){ c.fillStyle = color(bg.palette.sky); c.fillRect(0, 0, W, H); c.fillStyle = color(bg.palette.ground); c.fillRect(0, H * 0.6, W, H); }
+}
+
+/* places for n dancers side by side: { x, foot, T: a torso (px), rx: half their ring } */
+export function row(W, H, n, most = 0.15){
+  const T = Math.min(H * most, W * 0.96 / n / (REACH.across * 0.86));
+  return Array.from({ length: n }, (_, i) => ({ x: W * (0.02 + 0.96 * (i + 0.5) / n), foot: H * 0.9, T, rx: Math.min(T * 1.75, W * 0.45 / n) }));
+}
+
+/* a dancer at place m in a frame of the dance, in colour col. A jump lifts them, a step moves them, and a crouch bends their knees by as much of their legs as the child's hips went down */
+const LEGS = 1.6;      /* (a real leg, in torsos) */
+export function dancer(c, m, f, col){
+  const T = m.T, up = Math.max(0, f.up - 0.05), low = f.up < -LOW ? Math.acos(1 - Math.min(0.6, -f.up / LEGS * 1.5)) * 180 / Math.PI : 0;
+  c.fillStyle = alpha('shade.shadow', 0.22); c.beginPath(); c.ellipse(m.x + f.x * T, m.foot, T * (0.95 - up * 0.5), T * 0.14, 0, 0, 7); c.fill();
+  drawKid(c, kidBody(low ? { ...f, legL: [-low, low], legR: [low, -low] } : f, T, m.x + f.x * T, m.foot - up * T * 1.5), col);
+}
+/* the ring a dancer stands in; left: how much of the dance is still to come (1..0), drawn in white round it */
+export function ring(c, m, col, left = null){
+  const { rx } = m, ry = rx * 0.17;
+  c.save(); c.globalAlpha *= 0.55; c.fillStyle = col; c.beginPath(); c.ellipse(m.x, m.foot, rx, ry, 0, 0, 7); c.fill(); c.restore();
+  if (left > 0){ c.strokeStyle = color('earth.snow'); c.lineWidth = m.T * 0.09; c.lineCap = 'round'; c.beginPath(); c.ellipse(m.x, m.foot, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); c.stroke(); }
+}
+export const headTop = (m) => m.foot - m.T * (BODY.thigh + BODY.shin + BODY.trunk + BODY.headH);
+
+/* the passer-by, k 0..1 of the way across, in front of the dance */
+export function passer(c, W, H, kind, k, t){
+  const x = W * (1.08 - k * 1.16), hop = Math.abs(Math.sin(k * Math.PI * 4));
+  if (kind === 'crab') drawPic(c, 'crab', x, H * 0.9 - hop * H * 0.01, H * 0.13, { rot: Math.sin(t * 16) * 0.05 });
+  if (kind === 'ball') drawPic(c, 'toy-ball', x, H * (0.84 - hop * 0.3), H * 0.15, { rot: -k * 14 });
+  if (kind === 'gull') drawPic(c, 'seagull', x, H * (0.45 + Math.sin(k * 6) * 0.05), H * 0.16);
+  if (kind === 'butterfly') drawPic(c, 'butterfly', x, H * (0.5 + Math.sin(k * 14) * 0.08), H * 0.1, { sx: 0.35 + 0.65 * Math.abs(Math.cos(t * 12)) });
+}
+
+/* a word in the game's lettering ("Pink's turn!"), k 0..1 popped in */
+export function words(c, text, x, y, size, fill, k = 1){
+  c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size * (0.6 + 0.4 * k))}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineJoin = 'round'; c.lineWidth = size * 0.16; c.strokeStyle = color('shade.ink'); c.strokeText(text, x, y); c.fillStyle = fill; c.fillText(text, x, y); c.restore();
+}
+/* what floats over a head in the row: a gold star over Cubo's own dance, the crown over the funniest change; k 0..1 dropped in */
+export function topper(c, kind, m, k){
+  const s = m.T * 0.5, y = headTop(m) - s * (0.9 + (1 - k) * 3);
+  c.save(); c.globalAlpha *= clamp(k * 2, 0, 1); c.translate(m.x, y); c.fillStyle = color('ui.gold'); c.strokeStyle = color('shade.ink'); c.lineWidth = s * 0.12; c.lineJoin = 'round';
+  if (kind === 'star') star(c, 0, 0, s * 0.8);
+  else { c.beginPath(); for (const [x, up] of [[-1, -0.5], [-1, 0.5], [-0.5, 0], [0, 0.75], [0.5, 0], [1, 0.5], [1, -0.5]]) c.lineTo(x * s, -up * s); c.closePath(); c.fill(); }
+  c.stroke(); c.restore();
+}

@@ -33,6 +33,7 @@ export const BLURB = {
   'crumbs': 'Two giants are eating cookies right over you: sweep the crumbs before they bury you!',
   'crumb-clash': 'Sweep your crumbs over to the other side, and keep your half the cleanest!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
+  'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
   'pop-party': 'Reach up and pop the balloons before they float away',
   'last-known-position': 'Run, jump and explore a strange planet',
@@ -61,7 +62,7 @@ export const BLURB = {
   'tumble-town': 'Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town',
   'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!',
   'ice-hop': 'Step to the ice with the matching picture before the rest goes splash!',
-  'basketball-shootout': 'Throw your hands up to shoot, and score all the baskets you can in 90 seconds!'
+  'basketball-shootout': 'Hold the ball in both hands, push it up at the hoop, and score all the baskets you can!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
@@ -69,6 +70,7 @@ export const ICONS = {
   'crumbs': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'pose' },
   'crumb-clash': { cols: [color('thing.orange'), color('thing.scarlet')], glyph: 'pose' },
   'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
+  'telephone-dance': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'pose' },
   'puff-up': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'balloon' },
   'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },
   'last-known-position': { cols: ['#7fb8c9', '#b4c79a'], glyph: 'rocket' },
