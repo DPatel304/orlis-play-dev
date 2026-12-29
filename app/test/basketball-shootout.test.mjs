@@ -24,8 +24,8 @@ const at = (n, t, level = 0) => { players(n); const g = game.create(n); for (con
 /* a child who shoots once a second */
 const steady = (i) => (g) => hands(i, g.t % 1 < 0.4);
 
-test('a test game: 90 s, one move, the whole body, no move card or words in play', () => {
-  assert.ok(LABS.some(g => g.id === 'basketball-shootout') && !GAMES.some(g => g.id === 'basketball-shootout'));
+test('on Home (0275): 90 s, one move, the whole body, no move card or words in play', () => {
+  assert.ok(GAMES.some(g => g.id === 'basketball-shootout') && !LABS.some(g => g.id === 'basketball-shootout'));
   assert.equal(game.secs, 90); assert.deepEqual(game.moves, ['lift']); assert.equal(game.noHands, true);
   const g = game.create(2); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.equal(g.howTo().move, 'lift');
 });

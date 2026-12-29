@@ -60,7 +60,7 @@ const entry = (id) => ({ ...(DATA[id] || { id }) });
 export const GAMES = [
   'pop-party', 'white-water', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'big-swing', 'apple-catch',
   'strike-a-pose', 'last-known-position', 'tiny-dash', 'ninja-course', 'glow-beats', 'paint-plane', 'mirror-me', 'move-train', 'lost-alien-ship', 'pips-way-home',
-  'tumble-town', 'snowman-rescue', 'hedgehog-hollow', 'garden-grow', 'cubo-board', 'sandcastle-guard'
+  'tumble-town', 'snowman-rescue', 'hedgehog-hollow', 'garden-grow', 'cubo-board', 'sandcastle-guard', 'basketball-shootout'
 ].map(entry);
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -83,8 +83,8 @@ export const GAMES = [
 /* (Robot Rope, a team jump-rope game (docs/robot-rope/README.md): two robots turn one long rope and everybody jumps it together; the owner's pick, 2026-12-24; a test game until the owner has played it) */
 /* (Puff Up, a balloon pumping race (docs/puff-up/README.md): squat to pump, a full balloon lifts its Cubo; a test game until the owner has played it, 2026-12-24) */
 /* (Goalie Rush, block the balls the bears keep kicking at you, in first person (docs/goalie-rush/README.md); a test game until the owner has played it, 2026-12-27) */
-/* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); a test game until the owner has played it, 2026-12-27) */
-export const LABS = ['robot-rope', 'puff-up', 'ice-hop', 'goalie-rush', 'basketball-shootout'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222). game ids, as in GAMES: new test games join here until the owner promotes them.) */
+/* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); on Home for the playtest with friends, 2026-12-28, 0275) */
+export const LABS = ['robot-rope', 'puff-up', 'ice-hop', 'goalie-rush'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0275). game ids, as in GAMES: new test games join here until the owner promotes them.) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */
