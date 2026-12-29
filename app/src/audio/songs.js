@@ -31,7 +31,7 @@ export const SONGS = {
      Sky High: euphoric piano house, a female lead. Moon Bounce: bouncy electro house, a male lead (docs/songs/glow-*.plan.json). They play only when picked in Glow Beats' song picker. */
   'glow-sky-high': { src: new URL('./songs/glow-sky-high.ogg', import.meta.url).href, ...SONG_DATA['glow-sky-high'] },
   'glow-moon-bounce': { src: new URL('./songs/glow-moon-bounce.ogg', import.meta.url).href, ...SONG_DATA['glow-moon-bounce'] },
-  /* Ninja Course's: three minutes of ninja drums, no words, no sections, no beat sync (as Leaf Pile, 0084). The course has no end, so it loops, and `seamless` plays it with no gap (loop-audio.js) */
+  /* Ninja Course's: three minutes of jungle drums and marimba, no words, no sections, no beat sync (as Leaf Pile, 0084). The course has no end, so it loops, and `seamless` plays it with no gap (loop-audio.js) */
   'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'], loop: true, seamless: true },
   /* The themes' own songs (below): cozy instrumentals, no lyrics, no sections, no beat sync (as Leaf Pile, 0084) */
   'theme-summer': { src: new URL('./songs/theme-summer.ogg', import.meta.url).href, ...SONG_DATA['theme-summer'] },
