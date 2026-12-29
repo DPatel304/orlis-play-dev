@@ -1498,6 +1498,15 @@ export const BRAINS = {
       (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
     }
   },
+  /* ------------------------------------------------------------ Turbo Cubo: both hands on a wheel, turned to where the road goes (a child looks less far ahead); arms up for a present */
+  'turbo-cubo': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;
+      if (k.item && k.held > (p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
+      const want = g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * 0.75, r = p.armLen * p.k * 0.42, x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.45;
+      p.L.goal(x - Math.cos(want) * r / A, y - Math.sin(want) * r, now); p.R.goal(x + Math.cos(want) * r / A, y + Math.sin(want) * r, now);
+    }
+  },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side; down for a sneeze, still while a giant looks; a child is slower to both and now and then forgets */
   'crumbs': {
     act(ctx, p, now){
@@ -1509,13 +1518,6 @@ export const BRAINS = {
       if (does === 'duck') return p.releaseHands(now);
       const s = Math.sin(now * Math.PI * (p.isChild ? 1.5 : 1.9) + p.idx), far = p.armLen * p.k * 0.95, x = (p.J.lSh.x + p.J.rSh.x) / 2;
       for (const h of [p.L, p.R]) h.goal(x + s * far / A, p.J.shY + p.armLen * p.k * 0.45, now);
-  /* ------------------------------------------------------------ Turbo Cubo: both hands on a wheel, turned to where the road goes (a child looks less far ahead); arms up for a present */
-  'turbo-cubo': {
-    act(ctx, p, now, dt){
-      const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;
-      if (k.item && k.held > (p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
-      const want = g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * 0.75, r = p.armLen * p.k * 0.42, x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.45;
-      p.L.goal(x - Math.cos(want) * r / A, y - Math.sin(want) * r, now); p.R.goal(x + Math.cos(want) * r / A, y + Math.sin(want) * r, now);
     }
   },
   'move-train': {
