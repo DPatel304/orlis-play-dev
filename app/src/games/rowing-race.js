@@ -32,6 +32,8 @@ import { MomentSlot } from './moments.js';
 import { sfx } from '../audio/sound.js';
 import { createFx } from '../ui/juice.js';
 import { crew } from '../ui/crew.js';
+import { awaySign } from '../ui/avatar-art.js';
+import { seatColour, unseen } from '../tracking/away.js';
 import { FAVS } from '../ui/look.js';
 import { flagPole } from '../kit2d/rocket.js';
 import { riverWorld, boat, bladeAt, wake, bowWave, splash, ripple, duck, frog, whale, fishJump, bridge, dock, mist, rainbow, sunset, riverLine, finishMark, lilyPad } from '../kit2d/rowing.js';
@@ -487,7 +489,8 @@ class RowingRace {
         c.save(); c.strokeStyle = alpha('earth.snow', 0.25 + 0.55 * u); c.lineWidth = Math.max(3, H * 0.006); c.beginPath(); c.ellipse(x, y, r * 0.7, r, 0, 0, TAU); c.stroke(); c.restore();
       }
     }
-    boat(c, x, y, s, PLAYER_COLORS[i], { paddle: this.ang[i], tilt: q.tilt, t: t + i, lean: this.swing[i] > 0 ? 1 : -1 });
+    boat(c, x, y, s, seatColour(i), { paddle: this.ang[i], tilt: q.tilt, t: t + i, lean: this.swing[i] > 0 ? 1 : -1 });
+    if (unseen(i)) awaySign(c, x, y - s * 0.6, H * 0.075, PLAYER_COLORS[i]);
     for (const sp of this.splashes[i]){
       const b = bladeAt(sp.side), bx = sp.side < 0 ? b.lx : b.rx, by = sp.side < 0 ? b.ly : b.ry;
       splash(c, x + bx * s, y + by * s, s * 0.9, sp.k, sp.side);

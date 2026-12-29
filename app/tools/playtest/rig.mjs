@@ -1516,8 +1516,10 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;
       if (k.item && k.held > (p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
-      const want = g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * 0.75, r = p.armLen * p.k * 0.42, x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.45;
-      p.L.goal(x - Math.cos(want) * r / A, y - Math.sin(want) * r, now); p.R.goal(x + Math.cos(want) * r / A, y + Math.sin(want) * r, now);
+      /* hands out in front, a little apart, and a lean the way the road goes */
+      const x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.3, r = p.armLen * p.k * 0.4 / A;
+      p.L.goal(x - r, y, now); p.R.goal(x + r, y, now);
+      m.leanNow = (m.leanNow || 0) + (g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * LEAN_SIGN - (m.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.leanNow * p.amp.lean;
     }
   },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side; down for a sneeze, still while a giant looks; a child is slower to both and now and then forgets */

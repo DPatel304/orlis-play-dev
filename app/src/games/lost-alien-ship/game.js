@@ -16,7 +16,7 @@
    the tank and the gauge fill slowly on their own), and a plug nobody can reach plugs itself in (AUTO_AT). No words in play; no score numbers while two or more play (0088).
    THE MOVES are read by the existing detectors only (0116): hands from the tracker (any hand of anyone lights any plug), JumpWatch with the light HOP settings, LeanWatch.
    With the MOUSE: the pointer is a hand, a click is a jump, and the pointer's distance from the middle is the lean. */
-import {
+import {shown, 
   color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, Avatars, crew, body, blinkAt, figure, standLandmarks, JumpWatch,
   HOP, LeanWatch, measure, PAGE_S
 } from '../../../kit/index.js';
@@ -445,7 +445,7 @@ class LostAlienShip {
   _drawKids(c, W, H, t){
     if (this.roomName === 'fuel' && !this.fade) this._drawPumps(c, W, H, t);
     const u = H / 1080;
-    for (const i of this.present){
+    for (let i = 0; i < this.players; i++) if (shown(i)){
       const f = this.fig[i], p = pose.players[i], x = this._figX(i), base = this._floor(i), S = f.S;
       const h = this.t - f.hopAt, air = h >= 0 && h < HOP_SECS ? Math.sin(Math.PI * h / HOP_SECS) : 0, land = h >= HOP_SECS && h < HOP_SECS + SQUASH_SECS ? Math.sin(Math.PI * (h - HOP_SECS) / SQUASH_SECS) : 0;
       const lift = this.reduced ? 0 : air * S * 0.22, sy = this.reduced ? 1 : 1 + air * 0.07 - land * 0.14, sx = this.reduced ? 1 : 1 - air * 0.04 + land * 0.12;
@@ -454,7 +454,7 @@ class LostAlienShip {
       c.translate(x, base - lift); if (f.tilt) c.rotate(f.tilt); c.scale(sx, sy); c.translate(-x, -base);
       const look = this._look(i);
       let drawn = false;
-      if (f.ok){ const m = standLandmarks(p.clm || p.lm, W, H, x, base, S); if (m){ try { figure(c, m, W, H, look, t + i * 1.7); drawn = true; } catch (e){ drawn = false; } } }
+      if (f.ok && p.present){ const m = standLandmarks(p.clm || p.lm, W, H, x, base, S); if (m){ try { figure(c, m, W, H, look, t + i * 1.7); drawn = true; } catch (e){ drawn = false; } } }
       if (!drawn) body(c, x, base, S, look, t + i * 1.7, 'stand', { face: { blink: blinkAt(t + i * 1.3), look: null } });
       c.restore();
       void u;

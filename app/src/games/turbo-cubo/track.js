@@ -42,5 +42,5 @@ export function nearest(X, Z){
 
 /* where things are on the road: shares of the lap, and metres right of the middle */
 export const ARROWS = [[0.05, -2.5], [0.27, 2.5], [0.52, -3], [0.66, 2], [0.93, 0]], GOLD_ARROWS = [[0.12, 2.5], [0.4, -2], [0.59, 2.5], [0.8, -2.5]];
-export const PRESENTS = [0.15, 0.34, 0.56, 0.75, 0.97].flatMap(at => [-3, 0, 3].map(x => [at, x]));
+export const CUBES = [0.15, 0.34, 0.56, 0.75, 0.97].flatMap(at => [-3, 0, 3].map(x => [at, x]));
 export const RAMPS = [0.21, 0.7], CONES = [[0.1, 1], [0.3, -1.5], [0.44, 2], [0.62, -2], [0.83, 1]];

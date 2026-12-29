@@ -36,7 +36,7 @@ export const BLURB = {
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
   'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
   'crowd-cubo': 'Hide in a crowd of dancing Cubos, or find out who is hiding',
-  'turbo-cubo': 'Hold an imaginary wheel and race your kart through mushroom land!',
+  'turbo-cubo': 'Stick your hands out to go and lean to steer your kart through mushroom land!',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
   'pop-party': 'Reach up and pop the balloons before they float away',
   'last-known-position': 'Run, jump and explore a strange planet',

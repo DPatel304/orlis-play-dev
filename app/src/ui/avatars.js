@@ -1,3 +1,4 @@
+import { shown } from '../tracking/away.js';
 import { pose, L, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { figure, body, blinkAt } from './avatar-art.js';
 import { handsMode } from './handsmode.js';
@@ -151,10 +152,10 @@ export class Avatars {
     const S = size * H, kids = [];
     for (let i = 0; i < Math.min(players, MAX_PLAYERS); i++){
       const p = pose.players[i];
-      if (!p || !p.present) { this.row.x[i] = null; continue; }
-      const lm = p.clm || p.lm;
+      if (!shown(i)) { this.row.x[i] = null; continue; }
+      const lm = p.present && (p.clm || p.lm);      /* (a child the camera has lost stands where they were) */
       /* where they are across the picture: the middle of their hips (the landmarks are mirrored, as the picture is), else their centre */
-      const hx = spotOf ? spotOf(i) : lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : p.centre ? p.centre.x : (i + 0.5) / Math.max(1, players);
+      const hx = spotOf ? spotOf(i) : lm && lm[23] && lm[24] ? (lm[23].x + lm[24].x) / 2 : p.present && p.centre ? p.centre.x : this.row.x[i] != null ? this.row.x[i] / W : (i + 0.5) / Math.max(1, players);
       kids.push({ i, lm, want: Math.max(0, Math.min(1, hx)) * W });
     }
     if (!kids.length) return;

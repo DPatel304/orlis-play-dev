@@ -39,6 +39,8 @@ import { L } from '../../tracking/pose-shared.js';
 import { MomentSlot } from '../moments.js';
 import { sfx } from '../../audio/sound.js';
 import { createFx } from '../../ui/juice.js';
+import { awaySign } from '../../ui/avatar-art.js';
+import { shown, unseen } from '../../tracking/away.js';
 
 const TAU = Math.PI * 2;
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -575,13 +577,14 @@ class ScrollGame {
     for (const g of this.gifts) art.gift(c, g.x * W, g.y * H, GIFT.r * H, g.kind, g.t);
     for (const s of this.shots) art.shot(c, s.x * W, s.y * H, this.shotR * H, PLAYER_COLORS[s.seat], s.rot);
     if (!this.hidePlayers){
-      for (const i of this._present()){
+      for (let i = 0; i < this.players; i++) if (shown(i)){
         const pd = this.pods[i], b = pd.bump > 0 ? Math.sin((1 - pd.bump / BUMP.secs) * Math.PI) : 0;
         if (pd.out > 0 && pd.out > 0.45) continue;
         const inY = pd.out > 0 ? (pd.out / 0.45) * k * 1.6 : 0;
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) { c.save(); c.globalAlpha *= 0.35; }
         art.pod(c, pd.x * W, this.pod.y * H + b * k * 0.12 + inY, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, power: pd.power, lives: this.lives ? pd.lives : null, maxLives: pd.solo ? this.soloLives : this.lives, t: this.t });
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) c.restore();
+        if (unseen(i)) awaySign(c, pd.x * W, this.pod.y * H - k * 0.55, H * 0.07, PLAYER_COLORS[i]);
         if (pd.buddy > 0) art.buddy(c, (pd.x * W) + k * 0.9, this.pod.y * H - k * 0.5 + Math.sin(this.t * 4) * k * 0.06, k * 0.22, this.t);
       }
     }
