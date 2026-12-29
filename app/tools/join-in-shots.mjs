@@ -22,7 +22,7 @@ const shot = async (n) => { await p.screenshot({ path: `${OUT}/${GAME}-${n}.jpg`
 const until = (f, a) => p.waitForFunction(f, a, { timeout: 45000 });
 async function round(tag){
   await until(() => window.__join() && window.__join().t > 1);
-  await p.waitForTimeout(tag ? 1200 : 9000); await shot(tag + '1-hands-up');
+  await p.waitForTimeout(tag ? 1200 : 11000); await shot(tag + '1-hands-up');
   await p.evaluate((n) => { for (let i = 0; i < n; i++) window.__up.add(i); }, UP);
   await until((n) => { const j = window.__join(); return !j || j.here.size >= n; }, UP); await p.waitForTimeout(700); await shot(tag + '2-joined');
   await p.evaluate(() => window.__up.clear());
