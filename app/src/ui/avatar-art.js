@@ -13,7 +13,7 @@
      surprise(rand)                         a random look
    `look` may be any look that was ever stored (look.js carries old ones over) or null (Cubo). */
 import { color, alpha, tone } from '../games/assets/palette.js';
-import { PARTS, CUBO, normalizeLook, surprise as randomLook } from './look.js';
+import { PARTS, CUBO, isPaletteName, normalizeLook, surprise as randomLook } from './look.js';
 import { POSES, FRAMES, frameAt } from '../games/figure.js';
 import { wornOf, hatRoom, drawBackLayer, drawTorsoFront, drawHeadFront } from './accessories.js';
 
@@ -30,10 +30,11 @@ const cache = new WeakMap();
 function resolve(look){
   const key = look && typeof look === 'object' ? look : null;
   const hit = key && cache.get(key); if (hit) return hit;
-  const L = normalizeLook(look), c = color('fav.' + L.colour), c2 = color(L.outfitColour), white = L.outfitColour === 'shade.card';
+  /* (paint: any palette colour, for a Cubo who is nobody's player, so never in a child's colour: the giants in Crumbs) */
+  const L = normalizeLook(look), base = isPaletteName(look && look.paint) ? look.paint : 'fav.' + L.colour, c = color(base), c2 = color(L.outfitColour), white = L.outfitColour === 'shade.card';
   const a = {
     c, c2, c2n: L.outfitColour, t2n: white ? 'ui.go' : L.outfitColour, white, brow: BROWS.has(look && look.face && look.face.brow) ? look.face.brow : null, eyes: L.face.eyes, mouth: STORY_MOUTH.has(look && look.face && look.face.mouth) ? look.face.mouth : L.face.mouth, top: L.top, fit: L.outfit, extra: L.extra,
-    shade: color('fav.' + L.colour, 'shade'), light: color('fav.' + L.colour, 'light'),
+    shade: color(base, 'shade'), light: color(base, 'light'),
     /* the second colour for things that must not vanish into a white body (hats, a scarf, a cape) */
     t2: white ? color('ui.go') : c2
   };

@@ -492,6 +492,9 @@ PROBES['tumble-town'] = (ctx) => {
 /* Robot Rope: the share of ropes jumped, the longest run of turns nobody was caught in, stars per seat */
 PROBES['robot-rope'] = (ctx) => ({ frame(){}, finish(){ const g = ctx.inst; return { tries: g.tries, cleared: g.cleared, clearShare: r2(g.cleared / Math.max(1, g.tries)), bestRun: g.best, perSeat: g.score.map((x, i) => g.seen[i] ? x : null), team: g.teamTotal() }; } });
 
+/* Crumbs: strokes, who was blown away or hid, who moved while a giant looked, how full the table was (average, most), whether they were buried and when */
+PROBES.crumbs = PROBES['crumb-clash'] = (ctx) => { let sum = 0, n = 0, top = 0; return { frame(){ const m = Math.max(...ctx.inst.mess); sum += m; n++; top = Math.max(top, m); }, finish(){ const g = ctx.inst; return { perSeat: g.score.map((x, i) => g.seen[i] ? x : null), swept: g.value(), strokes: g.strokes, blown: g.blown, hid: g.hidden, caught: g.caught, mess: r2(sum / n), most: r2(top), heat: r2(g.heat), buried: g.buried && r2(g.buried) }; } }; };
+
 /* Basketball Shootout: shots, the share that went in, each seat's own share, average level and points */
 PROBES['basketball-shootout'] = (ctx) => ({ frame(dt){ for (const k of ctx.inst.kids) k.levels = (k.levels || 0) + k.level / 30; }, finish(){ const g = ctx.inst, sum = (a) => a.reduce((x, y) => x + y, 0); return { tries: sum(g.shots), cleared: sum(g.made), clearShare: r2(sum(g.made) / Math.max(1, sum(g.shots))), share: g.shots.map((n, i) => g.seen[i] ? r2(g.made[i] / Math.max(1, n)) : null), level: g.kids.map((k, i) => g.seen[i] ? r2(k.levels / g.t) : null), perSeat: g.score.map((x, i) => g.seen[i] ? x : null) }; } });
 

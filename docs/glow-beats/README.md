@@ -2,6 +2,25 @@
 
 **Pitch.** "A glow party where your body is the drum kit, and everyone dances the same dance." A night-time glow party on a glowing road that carries you forward with the song, completely straight and flat: tiles flowing toward you one row on every beat, posts of light and light arches going by, string lights across the sky. Orange hex pads fly in down the road from its far end and stop dead on one of eight fixed spots exactly on a beat of the song; a hand that touches the spot on the beat scores. Everybody plays the same pads (one child, or up to four), the points go into one team goal bar with three stars. Nothing is ever lost (a pad nobody touched just fades away softly). The game follows an original kids' dance-pop song made for it (`docs/songs/glow-beats.plan.json`), so the build-ups, the drop, the quiet part and the finale of the song are the build-ups, the drop, the quiet part and the finale of the round.
 
+## The routines: the dance comes round with the song (2026-12-29)
+The owner said yes to keeping his opening, then short routines that return with each chorus, with a big move on every drop. `DANCE` is now built from two routines:
+
+- **BUILD** (16 beats): up up, down down, hold up for 4 beats, down... It leads into both drops, so the arms are thrown **UP exactly on the drop** (0:30 and 1:06), and that hit's burst is 1.6 times as big (`DROP_BIG`).
+- **CHORUS** (20 beats): up x4, down x3, a breath, left left. The first time it ends rest, right right; the second time a hold (1:17), right right.
+
+| Time | Section | Dance |
+|---|---|---|
+| 0:02 | Intro, hook | the owner's opening: up x4, down x4, up x2, down x2, hold up (0:15), sides x4 |
+| 0:22 | Build | BUILD (hold at 0:26) |
+| 0:30 | Drop | CHORUS, right right |
+| 0:44 | Breakdown | left, up, right, up, sides: a sway every 4 beats; a low hold (0:54), sides |
+| 0:58 | Build 2 | BUILD (hold at 1:02) |
+| 1:06 | Final drop | CHORUS, hold up (1:17), right right |
+| 1:22 | Ending | sides x2, down x2, up x2: arms up into the celebration (1:27) |
+
+**The owner's nine phrases are still there in order**; his last two (up x4, down x3) are the start of the chorus. What moved: his second hold lands at 0:26, not 0:29, and the filler before it lost its sides x3, so that a move and not
+a standing-still hold meets the drop. For pacing, a hold that leads into a drop counts as one surprise with it (`timeline`), and the drop is a paced surprise again. The section below is the older dance, kept for the pads and his words.
+
 ## In time: the party dances back (2026-12-29)
 The owner: "I want glow beats to feel like you're dancing to the beat". A Good hit is the same small pop as before; a hit in time is an event:
 
@@ -14,7 +33,7 @@ The owner: "I want glow beats to feel like you're dancing to the beat". A Good h
 Not counted yet: swaying, bouncing and stepping (hips and feet). Not checked: how the drums sound with the songs on the TV.
 
 ## The heat: tougher as the team does well (2026-12-29)
-For a playtest with grown-ups (the owner: "I like challenging games"). The dance below is the easy round, unchanged, and all a beginner ever gets. From 0:15, after every 12 pads
+For a playtest with grown-ups (the owner: "I like challenging games"). The dance is the easy round, and all a beginner ever gets. From 0:15, after every 12 pads
 (`HEAT` in `game.js`), a team that lit 70 % of them on the beat goes up a step (a flash, a whoosh, a brighter road); 35 % or less goes down one. A Good counts half, and with more playing it
 takes about half of them to light a pad whole. The steps add pads in the middle of the gaps between the dance's moves (`extrasOf`, `extraSpots`):
 
