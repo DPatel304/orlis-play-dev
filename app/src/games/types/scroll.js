@@ -93,8 +93,8 @@ export function createScrollGame(spec){
 
 /* the beats: a wave reaches the flyers' sky every `every` seconds from `first` to `last` */
 export const beatsOf = (spec) => { const out = []; for (let t = spec.beats.first; t <= spec.beats.last + 1e-9; t += spec.beats.every) if (!(spec.beats.skip && spec.beats.skip(t))) out.push(+t.toFixed(3)); return out; };
-/* the calm stretches' drifting things (spec.busy: [{ t0, t1, every, kind }]): when each one arrives (they ask for no move) */
-export const busyOf = (spec) => { const out = []; for (const b of spec.busy || []) for (let t = b.t0 + b.every; t < b.t1 - 0.5; t += b.every) out.push({ t: +t.toFixed(3), kind: b.kind }); return out; };
+/* the calm stretches' drifting things (spec.busy: [{ t0, t1, every, kind, each? (one for each flyer) }]): when each one arrives (they ask for no move) */
+export const busyOf = (spec) => { const out = []; for (const b of spec.busy || []) for (let t = b.t0 + b.every; t < b.t1 - 0.5; t += b.every) out.push({ t: +t.toFixed(3), kind: b.kind, each: b.each }); return out; };
 /* the Super Star's asks for the pacing checker: when a child who lands their stars at the usual rate has it charged (superStar.plan, measured
    with the playtest rig), each moved onto the nearest beat */
 export const superAsks = (spec) => { const out = [], b = beatsOf(spec); for (const t of spec.superStar.plan){ const near = b.reduce((a, x) => Math.abs(x - t) < Math.abs(a - t) ? x : a, b[0]); if (!out.includes(near)) out.push(near); } return out; };
@@ -295,8 +295,9 @@ class ScrollGame {
       const k = sp.kinds[b.kind], lead = (ARRIVE.y - ARRIVE.top) / k.vy;
       if (this.t < b.t - lead) return;
       this.fired.add('b' + n);
-      const seats = here.length ? here : [0], i = seats[n % seats.length];
-      this._thing(b.kind, clamp(this.pods[i].x + (this.rand() - 0.5) * 0.2, 0.08, 0.92), b.t, 0, k);
+      const seats = here.length ? here : [0];
+      /* (one for each flyer in Cosmic Cubo's calm stretches: shared, a child of four waited half a minute for theirs) */
+      for (const i of b.each ? seats : [seats[n % seats.length]]) this._thing(b.kind, clamp(this.pods[i].x + (this.rand() - 0.5) * 0.3, 0.08, 0.92), b.t, 0, k);
     });
     if (this.t >= sp.celebrate && this.celebrated == null && this.boss?.state !== 'away'){
       this.celebrated = this.t;
@@ -323,8 +324,8 @@ class ScrollGame {
       const kind = sp.kinds[w.kind], lead = (ARRIVE.y - ARRIVE.top) / kind.vy;
       if (this.t < at - lead) return;
       this.waved.add(k);
-      /* past the warm-up, a wave for each flyer, spread over the beat: four would clear one before anybody saw it */
-      const waves = this.spec.heat && at >= this.fireBack.from && w.shape !== 'pair' ? Math.max(1, here.length) : 1;
+      /* a wave for each flyer (one for two in the warm-up), spread over the beat: four would clear one before anybody saw it */
+      const waves = this.spec.heat && w.shape !== 'pair' ? Math.max(1, Math.ceil(here.length / (at < this.fireBack.from ? 2 : 1))) : 1;
       for (let i = 0; i < waves; i++) this._wave(w, here, at + i * this.spec.beats.every / waves, A);
     });
   }
