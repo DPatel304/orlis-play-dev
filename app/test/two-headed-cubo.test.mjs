@@ -26,7 +26,7 @@ const play = (g, n, who, until = ROUND) => { while (!g.over && g.t < until){ for
 const hop = (g, n, ...who) => { const t = g.t; steps(g, 0.9, () => who.forEach(i => { const u = (g.t - t) / 0.4; stand(i, n, { up: u < 1 ? Math.sin(u * Math.PI) * 0.15 : 0 }); })); };
 const start = (n) => { players(n); return steps(game.create(n), 1); };
 
-test('a test game: 90 s, the whole body, no words or move card in play, both rules in How to play', () => {
+test('on Home (0284): 90 s, the whole body, no words or move card in play, both rules in How to play', () => {
   assert.ok(GAMES.some(g => g.id === game.id) && !LABS.some(g => g.id === game.id));
   assert.equal(game.secs, ROUND); assert.equal(ROUND, 90); assert.equal(game.noHands, true);
   const g = game.create(4); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['clap', 'jump']);
