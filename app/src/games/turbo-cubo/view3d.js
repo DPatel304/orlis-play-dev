@@ -1,4 +1,4 @@
-/* Turbo Cubo's picture: one 3D race seen by a camera behind each child's kart, all drawn in one go (an ArrayCamera), so four views share one trip through the polish. With three children the
+/* Cubo Kart's picture: one 3D race seen by a camera behind each child's kart, all drawn in one go (an ArrayCamera), so four views share one trip through the polish. With three children the
    fourth part of the screen follows the race from above. What stands still is one mesh for each stretch of the lap, and a view draws only the stretches it can see (its layer).
    The land is level.js, the kart kart.js; here are the cameras and everything that moves. */
 import * as THREE from 'three';

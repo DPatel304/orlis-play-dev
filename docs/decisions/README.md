@@ -300,3 +300,5 @@ Date: YYYY-MM-DD
 | 0283 | On Ninja Course one long duck may go under two stars in a row (amends 0266) | Accepted by Claude; the owner has not seen it yet |
 | 0284 | The Wednesday playtest's games leave LABS for Home | Accepted |
 | 0285 | Hands up to play: a hand up on the loading screen takes a place, and the round starts by itself with however many joined (amends 0091, 0200, 0230) | Accepted |
+| 0286 | The Wednesday playtest's games lead Home's featured row, after Continue playing | Accepted |
+| 0287 | Turbo Cubo is called Cubo Kart, and has Home's large tile in every season | Accepted |

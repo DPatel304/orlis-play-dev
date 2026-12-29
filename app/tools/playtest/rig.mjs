@@ -1511,7 +1511,7 @@ export const BRAINS = {
       if (jump && now >= m.thHop){ p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); m.thNext = now + (p.isChild ? 0.9 : 0.75); m.thHop = null; }
     }
   },
-  /* ------------------------------------------------------------ Turbo Cubo: both hands on a wheel, turned to where the road goes (a child looks less far ahead); arms up for a present */
+  /* ------------------------------------------------------------ Cubo Kart: both hands on a wheel, turned to where the road goes (a child looks less far ahead); arms up for a present */
   'turbo-cubo': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;

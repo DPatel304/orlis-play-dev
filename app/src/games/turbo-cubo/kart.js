@@ -1,4 +1,4 @@
-/* Turbo Cubo's kart: a little racing car made of simple shapes, in the driver's colour. Metres, its nose towards -Z. */
+/* Cubo Kart's kart: a little racing car made of simple shapes, in the driver's colour. Metres, its nose towards -Z. */
 import { col, Parts, shapes, strong } from '../../../kit/3d.js';
 
 export function racer(paint){

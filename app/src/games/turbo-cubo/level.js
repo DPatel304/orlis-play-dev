@@ -1,4 +1,4 @@
-/* Turbo Cubo's level: a dinosaur jungle by the sea. The road goes through a dinosaur's ribs, up a volcano and over its crater, past a nest of eggs and through a hollow log; far off behind it all are
+/* Cubo Kart's level: a dinosaur jungle by the sea. The road goes through a dinosaur's ribs, up a volcano and over its crater, past a nest of eggs and through a hollow log; far off behind it all are
    mountains, the sea, islands in the air, balloons. Made once; what is near the road goes into the stretch of the lap it stands on, so a view draws only what it can see. */
 import * as THREE from 'three';
 import { col, Parts, shapes, strong } from '../../../kit/3d.js';
