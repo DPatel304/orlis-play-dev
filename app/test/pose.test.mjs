@@ -451,6 +451,14 @@ test('the cursor stays on one hand when both are about as clearly seen', () => {
   assert.equal(pose.cursorHand(p), p.hands.left, 'one clearly better seen: that one');
 });
 
+test('the raised hand points, whichever it is; with the hands level it stays with the one it had', () => {
+  const p = freshPlayer(); p.lm[L.R_WRIST].v = 0.9; p.lm[L.L_WRIST].v = 0.95;
+  const at = (left, right) => { p.hands.left = { x: 0.4, y: left }; p.hands.right = { x: 0.6, y: right }; return pose.cursorHand(p) === p.hands.left ? 'left' : 'right'; };
+  assert.equal(at(0.8, 0.5), 'right', 'the left hand hangs at the side');
+  assert.equal(at(0.5, 0.55), 'right', 'both up: no change');
+  assert.equal(at(0.5, 0.8), 'left');
+});
+
 test('four can play; capped at two, a third person waits; opened up, they join', () => {
   resetPose();
   for (const p of pose.players){ p.present = false; p.lm = null; p.lostFor = 99; }
