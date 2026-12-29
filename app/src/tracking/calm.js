@@ -53,6 +53,7 @@ export const CALM = {
   dtMin: 0.004, dtMax: 0.25,
   delayK: 1.0, delayMax: 0.12,   /* D = the usual gap + delayK times its spread, at most this */
   delaySlew: 0.04,               /* D may change by this share of elapsed time (it never makes the drawing speed up or slow down by more) */
+  visTau: 0.25,                  /* a drawn landmark's visibility follows the camera's this slowly (seconds): it flickers for a joint half in view, and what is drawn from it must not */
   offTau: 0.08,                  /* a landmark's offset (from a new sample landing) fades with this time constant */
   carry: 0.03,                   /* a late sample: the last speed is carried on for at most this long */
   leadS: 0.04, leadLo: 0.15, leadHi: 0.45, leadCap: 0.02,   /* Steadier hands' lead: seconds ahead, faded in over these speeds (heights a second); never more than leadCap heights */
@@ -201,6 +202,7 @@ export function newCalm(n = 33){
 /* One tracked point gets a new sample at second `now`: its noise, filter and dead zone, then the new line of the drawn path from where it is drawn now */
 function pushLm(c, s, x, y, vis, now, dt){
   const tmp = c.tmp;
+  s.v = s.n ? s.v + (vis - s.v) * (1 - Math.exp(-dt / CALM.visTau)) : vis;
   let before = null;
   if (s.m > 0){ const f = Math.exp(-(now - s.tOff) / CALM.offTau); lineAt(s, now - c.D, tmp); before = { x: tmp.x + s.offx * f, y: tmp.y + s.offy * f }; }
   sampleLm(s, x * A, y, dt, vis);
@@ -282,7 +284,7 @@ export function calmDraw(c, now, from, into, lead = 0){
   for (let i = 0; i < n; i++){
     calmPoint(c, i, now, pt, 0);
     const k = into[i] || (into[i] = {});
-    k.x = pt.x; k.y = pt.y; k.z = from[i].z; k.v = from[i].v; if (from[i].visibility !== undefined) k.visibility = from[i].visibility;
+    k.x = pt.x; k.y = pt.y; k.z = from[i].z; k.v = c.lms[i].v;
   }
 }
 
