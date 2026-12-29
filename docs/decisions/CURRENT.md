@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0273).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0278).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -71,7 +71,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 ## Music
 - The computer's voice (Windows text-to-speech) is never used anywhere in Orlis, store games included. Only recorded audio may speak: so far Cubo's How to play line and Nova in Last Known Position. ([0082](0082-no-computer-voice.md))
 - Stepping out of the camera's view never stops a game: the round plays on and that player's face goes grey. ([0083](0083-pop-party-score-and-off-camera.md))
-- A player the camera loses stays on screen in colour for 3 seconds, then rests in grey, eyes closed, with a crossed-out camera over them, and is back in colour as soon as they are seen. ([0278](0278-a-player-the-camera-cant-see-rests.md))
+- A player the camera loses stays on screen in colour for 3 seconds, then rests in grey, eyes closed, with a crossed-out camera over them, and is back in colour as soon as they are seen. ([0279](0279-a-player-the-camera-cant-see-rests.md))
 - No per-player score numbers in play when two or more children play: the corner pills are faces only (a child alone keeps their number; a game's own count, rockets' places and pop-ups stay). The numbers come at the end. ([0088](0088-the-results-stage.md), supersedes 0083's numbered score)
 - A game may have its own sound; the Orlis sound stays the default. Rocket Race's is a fast arcade breakbeat with a high, cheerful male voice. ([0084](0084-rocket-race-own-sound.md))
 - Cubo may speak short recorded cues where a song can't carry them: Rocket Race's countdown from 10 and FREEZE!. Everything else is sung. ([0085](0085-cubo-recorded-cues.md))
@@ -178,6 +178,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Cubo's face on Home does a small idle face every 12 to 25 s (none with reduced motion). ([0086](0086-home-art-hero-and-launch-sequence.md))
 - Home is driven by remote, keyboard, game controller and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md), [0101](0101-controllers-drive-the-menus.md))
 - A game controller (the 8BitDo Micro, any Gamepad-API pad) drives the menus like the remote: D-pad and left stick move, A is OK and B is Back by the button's label (Nintendo-layout pads told by id; unknown = standard; no swap setting), Start pauses a game, Select opens the profile, L and R jump a row on Home and a section on All games. During play only Start and B count. ([0101](0101-controllers-drive-the-menus.md))
+- One exception during play: a game may let one player steer with a controller (Cubo in the Crowd's spotter), and pointing always works too. ([0278](0278-a-controller-for-one-player-in-a-round.md))
 - Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
 - The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. ([0008](0008-publishing.md), [0012](0012-two-ways-games-are-made.md))
 - One Family challenge a week, for the whole family together, in Home's wide spot (no stats, no minutes); finishing it boosts Cubo's level ([0246](0246-family-challenge-back-on-home.md)). No other weekly challenges. The weekly gifts (accessories) are built but hidden behind `FLAGS.GIFTS` until Phase 2: no gifts row, no presents, no unwrap; Customise Cubo shows only the colour row. ([0109](0109-gifts-hidden-and-the-move-card-after-go.md), [0106](0106-weekly-gifts-unlock-cubo-accessories.md))

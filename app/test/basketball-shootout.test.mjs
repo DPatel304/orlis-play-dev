@@ -143,3 +143,12 @@ test('it draws at every stage with the save stack balanced', () => {
   for (const t of [2, 14, 27, 35, 47, 76, 88]){ run(g, t - g.t, steady(1)); g.draw(c, W, H); }
   g.resultsView(true); g.draw(c, W, H); assert.deepEqual(st, { depth: 0, min: 0 });
 });
+
+test('what is drawn never twitches: a hand the camera is unsure of from picture to picture, or a palm found and lost, moves the drawn ball only a little at a time', () => {
+  const g = at(1, 1), p = pose.players[0]; hold(0, 0.1); p.lm[13].y += 0.05; p.lm[14].y += 0.05; run(g, 1); let was = g.ballAt(0), most = 0;
+  for (let k = 0; k < 90; k++){
+    p.lm[15].v = p.lm[14].v = k % 2; p.hands.right = k % 6 < 3 ? { palmConf: 0.9, x: p.lm[16].x, y: p.lm[16].y - 0.03, cx: p.lm[16].x, cy: p.lm[16].y } : {}; p.scale = T * 2.4 * (k % 2 ? 1.05 : 0.95);
+    g.step(DT, W, H); const b = g.ballAt(0); most = Math.max(most, Math.hypot(b.x - was.x, b.y - was.y)); was = b;
+  }
+  assert.ok(most < 0.004, `${most.toFixed(4)} m in one step`); assert.equal(g.shots[0], 0);
+});

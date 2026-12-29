@@ -1,4 +1,4 @@
-/* A player the camera loses mid-round (0278): nothing changes for 3 seconds, then grey and resting, then their own look the moment they are seen. Outside a round nobody is away. */
+/* A player the camera loses mid-round (0279): nothing changes for 3 seconds, then grey and resting, then their own look the moment they are seen. Outside a round nobody is away. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';

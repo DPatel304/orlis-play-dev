@@ -56,25 +56,25 @@ export default {
   timeline
 };
 
-/* a child's two hands from the middle of their shoulders, in their torso lengths: [[across, up], [across, up]], left first; null for one the camera can't see, and null for both with no body */
-function handsOf(p){
-  const lm = p && p.present && p.lm; if (!lm) return null;
-  const mid = (k) => (lm[POINT.L_SHOULDER][k] + lm[POINT.R_SHOULDER][k]) / 2, size = Math.max(0.05, (p.scale || 0.3) / 2.4);      /* (the tracker's scale is 2.4 torsos) */
-  return [[p.hands?.left, POINT.L_WRIST, POINT.L_ELBOW], [p.hands?.right, POINT.R_WRIST, POINT.R_ELBOW]].map(([h, wr, el]) => {
-    const w = lm[wr], e = lm[el]; if (visOf(w) < SEEN) return null;
-    const past = visOf(e) < SEEN ? 0 : 0.35, at = h?.palmConf ? h : { x: w.x + (w.x - e.x) * past, y: w.y + (w.y - e.y) * past };      /* (the palm, or about where it is past the wrist) */
-    return [(at.x - mid('x')) * 16 / 9 / size, (mid('y') - at.y) / size];
-  });
+/* a child's two hands from the middle of their shoulders, in their torso lengths: [[across, up], [across, up]], left first. at(n): hand n in the picture */
+const SIDES = [['left', POINT.L_WRIST, POINT.L_ELBOW], ['right', POINT.R_WRIST, POINT.R_ELBOW]], PALM = 0.35;      /* (PALM: how far past the wrist the palm is, in forearms) */
+function fromShoulders(lm, size, at){
+  const mid = (a) => (lm[POINT.L_SHOULDER][a] + lm[POINT.R_SHOULDER][a]) / 2;
+  return SIDES.map((_, n) => { const { x, y } = at(n); return [(x - mid('x')) * 16 / 9 / size, (mid('y') - y) / size]; });
 }
+const onward = (lm, n, by, from) => { const w = lm[SIDES[n][1]], e = lm[SIDES[n][2]]; return { x: from.x + (w.x - e.x) * by, y: from.y + (w.y - e.y) * by }; };
+const ease = (v, to, by) => lerp(v, to, Math.min(1, by));
+/* how high the ball is with the hands there: between them, or, when they are far apart, with the higher one (a shot with one hand is a shot too) */
+const height = ([[, l], [, r]]) => (l + r) / 2 + Math.abs(l - r) / 2 * clamp((Math.abs(l - r) - 0.5) / 0.4, 0, 1);
 
 class BasketballShootout {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS);
     const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.shots = each(() => 0); this.made = each(() => 0);
-    /* a child: hands where theirs are ([across, up], eased), up and v how high the ball is held and how fast it goes up (torso lengths, a second), peak the push so far, usual how hard they push,
+    /* a child: hands where theirs are ([across, up]), to read the throw from, and shown where they are drawn, steadied (size, trust and past: their body, whether each hand can be seen and how far past its wrist it is, all eased so nothing drawn jumps), up and v how high the ball is held and how fast it goes up (torso lengths, a second), peak the push so far, usual how hard they push,
        ready whether their hands came down since the last shot, low for how long (s), reload until the next ball, held how far it has come into their hands, run baskets in a row, level how hard their hoop is, sway how far it glides (m, eased), swish their net's billow */
-    this.kids = each(() => ({ hands: REST.map(h => [...h]), up: -0.35, v: 0, peak: 0, usual: 0, ready: true, low: 0, reload: 0, held: 1, run: 0, level: 0, sway: null, swish: 0, click: 0 }));
+    this.kids = each(() => ({ hands: REST, shown: REST, size: 0, trust: [1, 1], past: [PALM, PALM], up: -0.35, v: 0, peak: 0, usual: 0, ready: true, low: 0, reload: 0, held: 1, run: 0, level: 0, sway: null, swish: 0, click: 0 }));
     this.balls = []; this.order = []; this.clicks = pose.mouse.clicks || 0;
     this.t = 0; this.idle = 0; this.lead = 0; this.over = this.fin = this.hidePlayers = false; this.next = 0;
     this.W = 1920; this.H = 1080; this.C = court(this.players); this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
@@ -86,8 +86,8 @@ class BasketballShootout {
   hoopX(i, t = this.t){ return glideAt(t) * (this.kids[i].sway ?? swayOf(this.C, 0)); }
   /* the ball in their hands (m), and how it is turned */
   ballAt(i){
-    const k = this.kids[i], [l, r] = k.hands, side = this.C.side;
-    return { x: clamp((l[0] + r[0]) / 2 * 0.36, -side, side), y: clamp(1.5 + 0.28 * k.up, 1.42, 1.85), z: this.C.hold + 0.1 * clamp(k.up, 0, 1), tilt: clamp(Math.atan2(r[1] - l[1], Math.max(0.3, r[0] - l[0])), -0.6, 0.6) };
+    const k = this.kids[i], [l, r] = k.shown, side = this.C.side, up = height(k.shown);
+    return { x: clamp((l[0] + r[0]) / 2 * 0.36, -side, side), y: clamp(1.5 + 0.28 * up, 1.42, 1.85), z: this.C.hold + 0.1 * clamp(up, 0, 1), tilt: clamp(Math.atan2(r[1] - l[1], Math.max(0.3, r[0] - l[0])), -0.6, 0.6) };
   }
 
   step(dt, W, H){
@@ -112,11 +112,11 @@ class BasketballShootout {
     for (const i of this._seats()){
       const k = this.kids[i];
       k.click = clicked ? 0.2 : Math.max(0, k.click - dt); k.reload = Math.max(0, k.reload - dt);
-      const here = this._here(i), seen = mouse && here ? REST.map(([x, y]) => [x, k.click ? 1.1 : y]) : handsOf(pose.players[i]);
-      const to = seen ? seen.map((h, n) => h || (seen[1 - n] ? [-seen[1 - n][0], seen[1 - n][1]] : k.hands[n])) : here ? k.hands : REST;      /* (one hand out of sight goes with the other; nobody there: the hands wait) */
-      k.hands = k.hands.map((h, n) => h.map((v, a) => lerp(v, to[n][a], Math.min(1, dt * (seen ? 30 : 4)))));
-      /* (a shot with one hand is a shot too: hands far apart, the higher one has the ball) */
-      const [l, r] = k.hands, was = k.up; k.up = Math.abs(l[1] - r[1]) > 0.7 ? Math.max(l[1], r[1]) : (l[1] + r[1]) / 2;
+      const p = pose.players[i], clicking = mouse && this._here(i) && REST.map(([x, y]) => [x, k.click ? 1.1 : y]), sees = !clicking && this._here(i) && this._hands(p, k, dt);
+      const [read, drawn] = clicking ? [clicking, clicking] : sees || (this._here(i) ? [k.hands, k.shown] : [REST, REST]), seen = clicking || sees;      /* (nobody there: the hands wait) */
+      const move = (from, to, by) => from.map((h, n) => h.map((v, a) => ease(v, to[n][a], dt * by)));
+      k.hands = move(k.hands, read, seen ? 30 : 4); k.shown = move(k.shown, drawn, seen ? 24 : 4);
+      const was = k.up; k.up = height(k.hands);
       if (!seen || !dt){ k.v = 0; continue; }
       k.v = lerp(k.v, (k.up - was) / dt, Math.min(1, dt * 25));
       k.low = k.up < LOW ? k.low + dt : 0;
@@ -124,6 +124,18 @@ class BasketballShootout {
       k.peak = k.up < LOW && k.v < 0.3 ? 0 : Math.max(k.peak, k.v);
       if (playing && k.ready && k.held > 0.6 && (k.up > HIGH || (k.up > LOW && k.peak > FLICK && k.v < k.peak * 0.6))) this._shoot(i);
     }
+  }
+  /* where a child's hands are, [to read, to draw], or nothing if neither can be seen; a hand out of sight goes with the other. The throw is read from the tracker's honest points. What is drawn comes from
+     its calmed ones, and passes smoothly between seen and unseen, palm and wrist */
+  _hands(p, k, dt){
+    const lm = p.lm, calm = p.clm || lm, sure = lm && SIDES.map(([, wr]) => visOf(lm[wr]) >= SEEN); if (!sure || !sure.some(Boolean)) return null;
+    const size = Math.max(0.05, (p.scale || 0.3) / 2.4), palm = (n) => p.hands?.[SIDES[n][0]] || {}, mirrored = ([x, y]) => [-x, y];      /* (the tracker's scale is 2.4 torsos) */
+    k.size = k.size ? ease(k.size, size, dt * 3) : size;
+    const past = SIDES.map(([,, el], n) => palm(n).palmConf || visOf(lm[el]) < SEEN ? 0 : PALM);
+    k.past = k.past.map((v, n) => ease(v, past[n], dt * 5)); k.trust = k.trust.map((v, n) => ease(v, +sure[n], dt * 5));
+    const read = fromShoulders(lm, size, (n) => palm(n).palmConf ? palm(n) : onward(lm, n, past[n], lm[SIDES[n][1]]));
+    const drawn = fromShoulders(calm, k.size, (n) => { const h = palm(n), w = calm[SIDES[n][1]]; return onward(calm, n, k.past[n], { x: h.cx ?? w.x, y: h.cy ?? w.y }); });
+    return [read.map((h, n) => sure[n] ? h : mirrored(read[1 - n])), drawn.map((h, n) => { const m = mirrored(drawn[1 - n]); return h.map((v, a) => lerp(m[a], v, k.trust[n])); })];
   }
   /* The ball leaves the hands. Where it would come down if it were all theirs: as far to the side as their hands are, and further or shorter as they pushed harder or softer than they usually do.
      On the lower levels it is helped toward where the hoop will be by then; from there on it is only physics */
@@ -185,7 +197,7 @@ class BasketballShootout {
   draw(c, W, H){
     this.W = W; this.H = H; this._places();
     const since = (k) => this.t - SURPRISES[k].t, gull = this.t < 40 ? since(1) : since(5), crab = since(3);
-    const kids = this._seats().map(i => ({ i, yaw: this.yaw(i), hoopX: this.hoopX(i), swish: this.kids[i].swish, hands: this.hidePlayers && this.fin ? null : this.kids[i].hands, held: this.kids[i].held, ball: this.ballAt(i) }));
+    const kids = this._seats().map(i => ({ i, yaw: this.yaw(i), hoopX: this.hoopX(i), swish: this.kids[i].swish, hands: this.hidePlayers && this.fin ? null : this.kids[i].shown, held: this.kids[i].held, ball: this.ballAt(i) }));
     const shown = { t: this.now, C: this.C, gold: goldAt(this.t), gull, crab, kids, balls: this.balls.map(b => ({ ...b, yaw: this.yaw(b.i), fade: b.landed ? clamp((b.landed + 0.8 - this.now) / 0.4, 0, 1) : 1 })) };
     if (!picture(c, W, H, shown)) flat(c, W, H, shown);
     this.fx?.draw(c); this.j.draw(c, H);

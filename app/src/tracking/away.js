@@ -1,4 +1,4 @@
-/* A player the camera can't see during a round (Dharmesh, 2026-12-29, 0278): for GRACE seconds nothing changes on screen, then they are drawn grey and resting until they are seen again.
+/* A player the camera can't see during a round (Dharmesh, 2026-12-29, 0279): for GRACE seconds nothing changes on screen, then they are drawn grey and resting until they are seen again.
    This only decides what is drawn: who can score or miss is still `present`. Outside a round (pose.admit is null) nobody is away, only present or not. */
 import { pose } from './pose.js';
 import { PLAYER_COLORS } from './pose-shared.js';

@@ -284,7 +284,7 @@ function paper(c, box, S, draw, bare = false, again = true){
   flat(c);
 }
 
-/* ---------- the sign over a player the camera can't see (0278): a crossed-out camera in a bubble, its tail at (x, y), s tall, edged in their colour ---------- */
+/* ---------- the sign over a player the camera can't see (0279): a crossed-out camera in a bubble, its tail at (x, y), s tall, edged in their colour ---------- */
 export function awaySign(c, x, y, s, col){
   c.save(); c.translate(x, y - s * 0.75); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
   c.fillStyle = color('shade.card'); c.strokeStyle = col; c.lineWidth = 0.09;
@@ -709,48 +709,65 @@ export function jointed(c, j, col, { bare = false, t = 0 } = {}){
    lm: the pose landmarks (0..1, mirrored); lift: how far up to draw them (px). */
 const NOSE = 0, L_EYE = 2, R_EYE = 5, L_SH = 11, R_SH = 12, L_EL = 13, R_EL = 14,
   L_WR = 15, R_WR = 16, L_HIP = 23, R_HIP = 24, L_KN = 25, R_KN = 26, L_AN = 27, R_AN = 28;
-export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
-  if (!lm || !lm[L_SH] || !lm[R_SH]) return;
-  const P = (i) => [lm[i].x * W, lm[i].y * H - lift];
-  const seen = (i) => lm[i] && (lm[i].v ?? lm[i].visibility ?? 1) > 0.3;
+/* How much a joint is believed, 0 (a guess) to 1 (seen), by how sure the camera is of it. A share and never a yes or no: a joint that is
+   half in view would flip between the two many times a second, and the whole figure would twitch with it. */
+const sureOf = (k) => { const u = k ? Math.max(0, Math.min(1, ((k.v ?? k.visibility ?? 1) - 0.2) / 0.3)) : 0; return u * u * (3 - 2 * u); };
+const mix = (a, b, u) => a + (b - a) * u, mix2 = (p, q, u) => [mix(p[0], q[0], u), mix(p[1], q[1], u)];
+/* The body's frame in the picture (px): the shoulders, the hips (or a torso's length under the shoulders), the head-to-hip span D and the
+   floor line (the lower ankle, or a little under the hips where the camera can't see the feet). Null without shoulders. */
+export function bodyFrame(lm, W, H){
+  if (!lm || !lm[L_SH] || !lm[R_SH]) return null;
+  const P = (i) => [lm[i].x * W, lm[i].y * H], or = (i, fb) => { const u = sureOf(lm[i]); return u ? mix2(fb, P(i), u) : fb; };
   const ls = P(L_SH), rs = P(R_SH), sw = Math.hypot(ls[0] - rs[0], ls[1] - rs[1]);
-  if (sw < 6) return;
-  const ms = [(ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2];
-  /* their hips (or a torso's length under the shoulders) and how far their torso leans */
-  const hipOf = (i, sh) => (seen(i) ? P(i) : [sh[0], sh[1] + sw * 1.5]);
-  const lh = hipOf(L_HIP, ls), rh = hipOf(R_HIP, rs), mh = [(lh[0] + rh[0]) / 2, (lh[1] + rh[1]) / 2];
+  if (sw < 6) return null;
+  const ms = mix2(ls, rs, 0.5), lh = or(L_HIP, [ls[0], ls[1] + sw * 1.5]), rh = or(R_HIP, [rs[0], rs[1] + sw * 1.5]), mh = mix2(lh, rh, 0.5);
+  const nose = or(NOSE, [ms[0], ms[1] - sw * 0.8]);
+  const D = Math.max(sw * 1.6, Math.min(sw * 4, Math.hypot(nose[0] - mh[0], nose[1] - mh[1])));
+  const [up, low] = [L_AN, R_AN].map(i => [lm[i] ? P(i)[1] : 0, sureOf(lm[i])]).sort((a, b) => a[0] - b[0]);
+  return { ls, rs, ms, lh, rh, mh, D, floor: mix(mix(mh[1] + D * 1.1, up[0], up[1]), low[0], low[1]) };
+}
+export function figurePose(lm, W, H, lift = 0){
+  const f = bodyFrame(lm, W, H);
+  if (!f) return null;
+  const { ls, rs, ms, lh, rh, mh, D } = f, P = (i) => [lm[i].x * W, lm[i].y * H];
   const lean = Math.max(-0.5, Math.min(0.5, Math.atan2(-(mh[0] - ms[0]), mh[1] - ms[1])));
   /* the size: from their head-to-hip span (the character's head centre to the bottom of its torso is 0.475 of its head size) */
-  const nose = seen(NOSE) ? P(NOSE) : [ms[0], ms[1] - sw * 0.8];
-  const D = Math.max(sw * 1.6, Math.min(sw * 4, Math.hypot(nose[0] - mh[0], nose[1] - mh[1])));
-  const S = D / 0.475, { hh, bw, bh } = SIZE(S);
-  const a = resolve(look), wear = wornOf(look);
+  const S = D / 0.475, { bw, bh } = SIZE(S);
   /* which of their sides is on the left of the picture */
   const sl = ls[0] <= rs[0] ? -1 : 1;
   const cs = Math.cos(lean), sn = Math.sin(lean);
   const rot = (px, py) => [px * cs - py * sn, px * sn + py * cs];               /* the torso's own frame -> the picture (origin: the middle of the torso's bottom edge) */
-  const dir = (p, q, fb) => { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy); return d > 1e-6 ? [dx / d, dy / d] : fb; };
+  /* the way a limb points, from p to joint i, or `fb` as far as the joint is a guess or the limb points at the camera (too short in the picture to say which way) */
+  const dir = (p, i, fb) => {
+    const u = sureOf(lm[i]); if (!u) return fb;
+    const q = P(i), dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1, k = u * Math.min(1, d / (D * 0.12)), v = mix2(fb, [dx / d, dy / d], k), n = Math.hypot(...v);
+    return n > 1e-6 ? [v[0] / n, v[1] / n] : fb;
+  };
+  const second = (a, b, u) => { const k = sureOf(lm[a]); return k ? mix2(u, dir(P(a), b, u), k) : u; };      /* (a forearm or shin: it starts at a joint that may itself be a guess) */
   const ang = (u) => Math.atan2(u[0], u[1]) / DEG;
   /* the legs: two blocks each, pointing the way their thigh and shin do; the hips go where they must for the feet to be on the floor */
   const DOWN = [0, 1], LL = S * BODY.legLen, lw = S * (BODY.legGap + BODY.legW) / 2;
   const legs = [[L_HIP, L_KN, L_AN, lh, true], [R_HIP, R_KN, R_AN, rh, false]].map(([hi, ki, ai, h0, left]) => {
-    const side = left ? sl : -sl, j = rot(side * lw, 0), kn = seen(ki) ? P(ki) : null, an = seen(ai) ? P(ai) : null;
-    const u = kn ? dir(h0, kn, DOWN) : DOWN, v = kn && an ? dir(kn, an, u) : u, a1 = ang(u), a2 = ang(v);
+    const side = left ? sl : -sl, j = rot(side * lw, 0);
+    const u = dir(h0, ki, DOWN), v = second(ki, ai, u), a1 = ang(u), a2 = ang(v);
     return { j, a1, a2, left, foot: j[1] + (Math.cos(a1 * DEG) + Math.cos(a2 * DEG)) * LL / 2 };
   });
-  /* the floor line: their lower ankle (a little under their hips if the camera can't see their feet) */
-  const ank = [L_AN, R_AN].filter(seen).map(i => P(i)[1]);
-  const floor = ank.length ? Math.max(...ank) : mh[1] + D * 1.1;
-  const ox = mh[0], oy = floor - Math.max(legs[0].foot, legs[1].foot);
+  const ox = mh[0], oy = f.floor - lift - Math.max(legs[0].foot, legs[1].foot);
   /* the arms: an upper arm and a forearm along their angles, always the blocks' own length (the shoulder is at the top corner of the torso) */
   const sj = (side) => rot(side * (bw / 2 + S * (BODY.armGap + BODY.armW / 2)), -bh + S * BODY.armW / 2);
   const arms = [[L_SH, L_EL, L_WR, ls, true], [R_SH, R_EL, R_WR, rs, false]].map(([si, ei, wi, s0, left]) => {
-    const side = left ? sl : -sl, j = sj(side), el = seen(ei) ? P(ei) : null, wr = seen(wi) ? P(wi) : null;
-    const u = el ? dir(s0, el, DOWN) : wr ? dir(s0, wr, DOWN) : DOWN, v = el && wr ? dir(el, wr, u) : u;
+    const side = left ? sl : -sl, j = sj(side);
+    const u = dir(s0, ei, dir(s0, wi, DOWN)), v = second(ei, wi, u);
     return { j, a1: ang(u), a2: ang(v), left };
   });
-  const tilt = seen(L_EYE) && seen(R_EYE) ? Math.atan2(P(R_EYE)[1] - P(L_EYE)[1], P(R_EYE)[0] - P(L_EYE)[0]) : 0;
+  const eyes = Math.min(sureOf(lm[L_EYE]), sureOf(lm[R_EYE])), tilt = eyes ? Math.atan2(P(R_EYE)[1] - P(L_EYE)[1], P(R_EYE)[0] - P(L_EYE)[0]) : 0;
   const tip = Math.abs(tilt) > Math.PI / 2 ? tilt - Math.sign(tilt) * Math.PI : tilt;
+  return { S, ox, oy, lean, tip: tip * eyes, legs, arms };
+}
+export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
+  const at = figurePose(lm, W, H, lift);
+  if (!at) return;
+  const { S, ox, oy, lean, tip, legs, arms } = at, { hh, bw, bh } = SIZE(S), a = resolve(look), wear = wornOf(look);
   c.save(); c.translate(ox, oy);
   const room = hatRoom(wear) ? 0.4 : 0;
   paper(c, [-S, -S * (0.95 + room), S * 2, S * (1.4 + room)], S, (cc) => {

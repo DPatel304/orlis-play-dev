@@ -45,6 +45,8 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 - Move watchers, one per move, fed each frame: `JumpWatch` (with `HOP`), `LeanWatch`, `ArmsUpWatch` (and `armsUpOf`),
   `ArmsOutWatch`, `DuckWatch`, `WaveWatch` (and `handsFrom`), `RunWatch`, `StepWatch`, `ClimbWatch`, `ClapWatch`,
   `CrankWatch`, `HugWatch`, `MarchWatch`, `MoveWatch`.
+- `padNow`: what a game controller is asking for right now (`{ x, y, ok }`, or null with none), for a game one player may steer with it. Body tracking must
+  always be enough on its own ([0278](decisions/0278-a-controller-for-one-player-in-a-round.md)).
 - `Reach`, `reaches`, `measure`: how far each child can reach, from their own body.
 
 ## 3. Sound and music
@@ -67,7 +69,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 
 ## 5. Avatars and the screen around a game
 
-`shown`, `unseen`, `seatColour`, `awaySign` (a player the camera can't see, 0278: draw everyone `shown`; after 3 seconds `crew.lookOf` and `seatColour` turn grey and `body` puts the crossed-out camera over them, and a game that draws hands or a vehicle puts `awaySign` over it; rules still go by `present`), `Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `wornOf`, `drawBackLayer`, `drawTorsoFront`, `drawHeadFront`, `paintedLight`, `cuboLimb` (what a child wears, the light and the limbs, for a game that draws its own Cubo, as Ninja Course does: see docs/accessories.md), `handsMode`, `PAGE_S` (page transition time).
+`shown`, `unseen`, `seatColour`, `awaySign` (a player the camera can't see, 0279: draw everyone `shown`; after 3 seconds `crew.lookOf` and `seatColour` turn grey and `body` puts the crossed-out camera over them, and a game that draws hands or a vehicle puts `awaySign` over it; rules still go by `present`), `Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `wornOf`, `drawBackLayer`, `drawTorsoFront`, `drawHeadFront`, `paintedLight`, `cuboLimb` (what a child wears, the light and the limbs, for a game that draws its own Cubo, as Ninja Course does: see docs/accessories.md), `handsMode`, `PAGE_S` (page transition time).
 
 ## 6. Game types
 

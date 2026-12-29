@@ -31,6 +31,7 @@ export { RunWatch } from '../src/tracking/run-in-place.js';
 export { StepWatch } from '../src/tracking/side-step.js';
 export { ClimbWatch } from '../src/tracking/climb.js';
 export { ClapWatch, CrankWatch, HugWatch, MarchWatch, MoveWatch } from '../src/tracking/gestures.js';
+export { padNow } from '../src/ui/gamepad.js';                               /* a game controller, for a game one player may steer with it (0278) */
 export { Reach, reaches, measure } from '../src/games/reach.js';             /* how far each child can reach, from their own body */
 
 /* ---------- 3. Sound and music ---------- */
@@ -58,7 +59,7 @@ export { drawSun, sunPainted, SUN_EYES } from '../src/games/assets/props.js';   
 /* ---------- 5. Avatars and the screen around a game ---------- */
 export { Avatars } from '../src/ui/avatars.js';
 export { awaySign } from '../src/ui/avatar-art.js';
-export { shown, unseen, seatColour } from '../src/tracking/away.js';                /* a player the camera can't see: still on screen? grey yet? their colour (0278) */
+export { shown, unseen, seatColour } from '../src/tracking/away.js';                /* a player the camera can't see: still on screen? grey yet? their colour (0279) */
 export { KID_SKINS, drawKid } from '../src/ui/kids.js';
 export { hatHeight, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront } from '../src/ui/accessories.js';   /* what a child wears, for a game that draws its own Cubo (Ninja Course) */
 export { handsMode } from '../src/ui/handsmode.js';
