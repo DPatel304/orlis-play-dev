@@ -15,12 +15,12 @@
 
    THE SONG (an original kids' dance-pop song, 0080: audio/songs.js 'glow-beats', docs/songs/glow-beats.plan.json) is the master: the round is as long as the song, every stage and surprise starts on one of its
    sections, and the CHART (a pure function of the song's beat grid) puts every pad exactly on a beat of the grid (audio/beat.js).
-     0-30 s           the owner's opening (DANCE): up x4, down x4, up x2, down x2, (a 2-beat rest) hold up (both hands) at 15 s, sides x4, up x2, down x2, sides x3 (filler), hold up at 29 s, up x4, down x3; the lights come up at 4 s
-     Drop 30-44       the opening finishes (to 38 s), then left, left, right, right to the breakdown: a move every 2 beats (MOVE_GAP)
-     Breakdown 44-58  the breather (the moon): a move every 4 beats; a double hold at 54 s
-     Build 2 58-66    a tunnel of arches, the far pairs again, rising
-     Final drop 66-82 fireworks, sides, up, left, right, down and a double hold at 77 s
-     Ending 82-90     eight moves in a row (sides x4, up x2, down x2), the last lands at 87 s, the celebration
+     0-30 s           the owner's opening (DANCE): up x4, down x4, up x2, down x2, (a 2-beat rest) hold up (both hands) at 15 s, sides x4; then BUILD (22 s): up x2, down x2, hold up at 26 s, down
+     Drop 30-44       CHORUS: UP on the drop, up x4, down x3, a rest, left, left, (a rest) right, right: a move every 2 beats (MOVE_GAP)
+     Breakdown 44-58  the breather (the moon): swaying left, up, right, up, a move every 4 beats; a double hold low at 54 s
+     Build 2 58-66    a tunnel of arches; BUILD again
+     Final drop 66-82 fireworks; CHORUS again, UP on the drop, with a double hold at 77 s before right, right
+     Ending 82-90     sides x2, down x2, up x2: the last lands at 87 s, arms up into the celebration
    THE HEAT (2026-12-29, the playtest for grown-ups). The dance above is the easy round, and all a beginner ever gets. Each run of pads the team lights on the beat turns the heat up a step, and extra pads land between the dance's
    moves: one now and then, one between every two moves, a two-handed move there (a move on every beat), each hand in a different place, and with two or more playing two moves at once. A run of misses turns it down again (HEAT, extrasOf).
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
@@ -115,24 +115,23 @@ export function snakeAt(t, beatT, P = null){
 
    THE DANCE is written as PHRASES (owner, 2026-12-09, "what a dance should look like"): [name, how many times, beats between the moves (optional: MOVE_GAP)] or ['rest', beats]. The names:
      up (HIGH, both hands up)  down (LOW, both hands down)  left (FAR LEFT pair)  right (FAR RIGHT pair)  sides (one hand each side, arms out wide)
-     holdUp / holdDown (BOTH hands hold a snake, on the high pair / on the low pair, HOLD_BEATS beats; the next move lands HOLD_BEATS + MOVE_GAP after it)
-   The owner's opening is those nine phrases in that order, with a 2-beat rest before the first hold (15 s) and ONE filler (up x2, down x2, sides x3) between the sides x4 and the second hold (29 s), so the second hold lands later (owner: "Move the second hold later"). */
+     holdUp / holdDown (BOTH hands hold a snake, on the high pair / on the low pair, HOLD_BEATS beats; the next move lands HOLD_BEATS + MOVE_GAP after it) */
 export const MOVE_GAP = 2;                            /* beats between one move and the next (2 = a move a second at 120 bpm; set 1 for a move on every beat) */
 export const DANCE_START = 4;                         /* the beat the first move lands on (a pad flies FLIGHT_BEATS, so the first pads take off as the round starts) */
+/* THE ROUTINES (the owner, 2026-12-29: "I want glow beats to feel like you're dancing to the beat", and yes to short routines that return with each chorus, with a big move on every drop). The song goes
+   build, drop twice, and so does the dance: the same 16 beats lead into both drops (hold up, down... UP!, the arms thrown up exactly on the drop), and the same chorus follows. The chorus is the end of the owner's opening. */
+const BUILD = [['up', 2], ['down', 2], ['holdUp', 1], ['down', 1]];
+const CHORUS = [['up', 4], ['down', 3], ['rest', 2], ['left', 2]];
 export const DANCE = [
-  /* the owner's opening: "Both hands go up, up, up, up / then both hands go down, down, down, down / then up, up / down, down, / hold up for 4 beats / left+right (one hand each side) 4 times / hold up for 4 beats / up, up, up, up / down, down, down" */
-  ['up', 4], ['down', 4], ['up', 2], ['down', 2], ['rest', 2], ['holdUp', 1], ['sides', 4], ['up', 2], ['down', 2], ['sides', 3], ['holdUp', 1], ['up', 4], ['down', 3],
-  /* (owner, 2026-12-09: "Move the second hold later": the filler up x2, down x2, sides x3 between the sides x4 and the second hold, and a 2-beat rest (a breath) before the first hold, are the only additions: the holds land at 15 s and 29 s, 14 s apart, and 29 s to the moon at 44 s is 15 s) */
-  /* the drop's dance (38 s): the far pairs, left, left, (a beat pair of rest) right, right, to the breakdown at 44 s */
-  ['left', 2], ['rest', 2], ['right', 2],
-  /* the breakdown (44 s): calm, a move every 4 beats, then a hold (the moon) */
-  ['up', 2, 4], ['down', 2, 4], ['sides', 1, 4], ['holdDown', 1], ['up', 1],
-  /* build 2 (58 s): the same groups again, rising */
-  ['left', 2], ['rest', 2], ['right', 2], ['up', 2], ['down', 1],
-  /* the final drop (66 s) */
-  ['sides', 2], ['up', 2], ['left', 2], ['rest', 2], ['right', 2], ['down', 2], ['holdUp', 1],
-  /* the ending (82 s) and the finale: the liveliest phrase, eight moves in a row, sides x4, up, up, down, down to the last pad at 87 s */
-  ['sides', 4], ['up', 2], ['down', 2]
+  /* the owner's opening (2026-12-09): "Both hands go up, up, up, up / then both hands go down, down, down, down / then up, up / down, down, / hold up for 4 beats / left+right (one hand each side) 4 times / hold up for 4 beats / up, up, up, up / down, down, down".
+     Those nine phrases, in that order, run to 36 s; the 2-beat rest and the rest of BUILD (up x2, down x2 before the second hold, one down after it) are the only additions */
+  ['up', 4], ['down', 4], ['up', 2], ['down', 2], ['rest', 2], ['holdUp', 1], ['sides', 4],
+  ...BUILD,                                                        /* 22 s */
+  ...CHORUS, ['rest', 2], ['right', 2], ['rest', 2],               /* the drop, 30 s */
+  ['left', 1, 4], ['up', 1, 4], ['right', 1, 4], ['up', 1, 4], ['sides', 1, 4], ['holdDown', 1], ['sides', 1],   /* the breakdown, 44 s: swaying side to side, a move every 4 beats, then a low hold */
+  ...BUILD,                                                        /* 58 s */
+  ...CHORUS, ['rest', 2], ['holdUp', 1], ['right', 2],                 /* the final drop, 66 s: a hold where the chorus had its rest */
+  ['sides', 2], ['down', 2], ['up', 2]                             /* the ending, 82 s: arms up on the last pad, 87 s */
 ];
 const DANCE_MOVE = { up: 'high', down: 'low', left: 'farL', right: 'farR', sides: 'sides' };
 const DANCE_HOLD = { holdUp: 'high', holdDown: 'low' };
@@ -241,7 +240,7 @@ export const MAX_PER_CHILD = CHART.reduce((s, e) => s + (e.hold ? HOLD_POINTS : 
 const scheduleOf = (at, celebrateAt) => [
   { at: at(1) / 2, kind: 'lights' },                       /* the party starts: the road and the string lights come up */
   { at: at(2), kind: 'road', pace: false },            /* the road lights up ahead: the arches start */
-  { at: at(3), kind: 'drop', pace: false },                         /* the rush: confetti, a boom */
+  { at: at(3), kind: 'drop' },                         /* the rush: confetti, a boom */
   { at: at(4), kind: 'moon' },                         /* the moon and the stars come out */
   { at: at(5), kind: 'tunnel', pace: false },          /* a tunnel of arches */
   { at: at(6), kind: 'fireworks' },
@@ -272,7 +271,9 @@ export function timeline(songId){
   /* (times to the hundredth: a song's measured tempo is a hair off 120 bpm, and ten beats must still read as the 5 s they are) */
   for (const a of actions(chart)){ const t = +a.t.toFixed(2); moments.push({ t, move: a.move, kind: 'action' }); cues.push({ t: +(t - 2).toFixed(3), move: a.move }); }
   for (const s of sched) if (s.pace !== false) moments.push({ t: s.at, move: s.kind, kind: 'surprise' });
-  for (const e of chart) if (e.hold && e.spot === MOVES[e.move].spots[0]) moments.push({ t: e.beatTime, move: 'hold', kind: 'surprise' });   /* (a double hold is one surprise) */
+  /* (a hold just before a drop is that drop's wind-up: the two are one surprise, counted at the drop) */
+  const windUp = (e) => sched.some(s => (s.kind === 'drop' || s.kind === 'fireworks') && s.at > e.beatTime && s.at - e.beatTime < 5);
+  for (const e of chart) if (e.hold && e.spot === MOVES[e.move].spots[0] && !windUp(e)) moments.push({ t: e.beatTime, move: 'hold', kind: 'surprise' });   /* (a double hold is one surprise) */
   moments.sort((a, b) => a.t - b.t); cues.sort((a, b) => a.t - b.t);
   return { secs, short: true, zones: zones.map(z => ({ ...z })), moments, moves: { main: 'reach', extra: ['lean'] }, cues };
 }
@@ -283,8 +284,9 @@ export const GOAL_PER_CHILD = Math.round(MAX_PER_CHILD * 0.4 / 5) * 5;
 
 /* a touch in time is a drum hit, by where the pad is (LOW the big drum); any other is only the pop */
 const DRUMS = { high: () => { sfx.slice?.(); sfx.thump?.(0.7); }, low: () => sfx.drum?.(true) };
-/* how big a hit's burst is (none: the small one) */
-const BIG = { perfect: 1, great: 0.6 };
+/* how big a hit's burst is (0: the small one) */
+const BIG = { perfect: 1, great: 0.6, good: 0 };
+const DROP_BIG = 1.6;   /* (the move that lands on a drop: this much bigger) */
 /* the groove, 0..1: how well everyone is in time. Each lit pad adds by its rating, each missed one takes; the party glows with it */
 const GROOVE = { perfect: 0.1, great: 0.05, good: 0, miss: -0.08 };
 /* a Perfect sends a wave of light down the road in the hitter's colour, this many rows a second */
@@ -492,7 +494,7 @@ class GlowBeats {
     this.score[i] += pts; this.hits[i]++; this.total += pts; this._stars();
     if (rating === 'perfect' || rating === 'great'){ this.combo[i]++; if (rating === 'perfect') this.perfects[i]++; }
     const c = this.combo[i], level = c >= COMBO_AT[1] ? 3 : c >= COMBO_AT[0] ? 2 : 1, x = pad.x * W, y = pad.y * H, R = SPOT_R * H;
-    pad.bursts.push({ i, age: 0, size: BIG[rating] });
+    pad.bursts.push({ i, age: 0, size: BIG[rating] * (this._onDrop(pad) ? DROP_BIG : 1) });
     this._groove(rating);
     if (rating === 'perfect') this.waves.push({ z: 0.8, col: PLAYER_COLORS[i] });
     /* (one pop-up per child at a time, a little to the side of the others' when several children hit one pad, never up into the score pills and the clock at the top) */
@@ -501,6 +503,7 @@ class GlowBeats {
     const pop = this.j.pops[this.j.pops.length - 1]; if (pop) pop.who = i;
     if (this.t - this.sfxAt > 0.09){ this.sfxAt = this.t; sfx.pop?.(rating === 'perfect' ? 0.1 : 0.25, 0); if (rating === 'perfect') (DRUMS[pad.ev.move] || (() => sfx.thump?.()))(); }
   }
+  _onDrop(pad){ return [3, 6].some(k => Math.abs(pad.beatT - this.P.at(k)) < this.P.spb / 2); }
   _groove(what){ this.groove = clamp(this.groove + GROOVE[what], 0, 1); }
   /* the goal bar's three stars (a third, two thirds, full): a little celebration each time one lights */
   _stars(){
