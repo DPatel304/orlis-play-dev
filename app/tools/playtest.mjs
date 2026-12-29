@@ -56,6 +56,7 @@ const { underHud, hudZones } = await import('../src/games/hud.js');
 const underWhich = (W, H, x, y, spec) => { for (const [k, z] of Object.entries(hudZones(W, H, spec))) if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return k; return null; };
 const rig = await import('./playtest/rig.mjs');
 if (opt('practised')) rig.GUARD.skill = 'practised';      /* (Sandcastle Guard: a family that knows the game) */
+if (opt('keen')) rig.GUARD.skill = 'keen';                /* (...and fit grown-ups out to win: quick squats, no gazing about) */
 const jumpMod = await import('../src/tracking/jump.js');
 /* --jp rise,speed: try other hop thresholds (default: the games' HOP) */
 const JP = opt('jp') ? (([a, b]) => ({ rise: +a, speed: +b, feet: !opt('nofeet') }))(String(opt('jp')).split(',')) : null;
