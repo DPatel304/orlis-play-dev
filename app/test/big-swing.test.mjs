@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE, HAND } from '../src/games/big-swing/game.js';
+import game, { SWINGS, TURNS, SWINGS_MANY, swingsFor, turnsFor, BRISK, WINDUP, PITCH, distanceOf, powerOf, qualityOf, POWER, feetOf, BIG_ONE, HAND, LEVELS, TRICK } from '../src/games/big-swing/game.js';
 import { FENCE, HOME_CAM, MOUND_Z, view, project, inPond } from '../src/games/big-swing/ballfield.js';
 import { pawAt } from '../src/games/big-swing/animal-team.js';
 import { LABS, GAMES } from '../src/games/index.js';
@@ -19,6 +19,8 @@ function lmFor(cx, sw, off){
   return lm;
 }
 const SW = 0.12;
+/* (the same dice every time) */
+const create = (n) => game.create(n, { seed: 23 });
 function players(n){
   pose.mouse.active = false;
   pose.players.forEach((p, i) => {
@@ -53,14 +55,14 @@ test('a hit right on time goes over the fence; a late or early one goes less far
 });
 
 test('the bear winds up before every ball, and the ball comes about WINDUP + fly seconds after the wait', () => {
-  players(1); const g = game.create(1);
+  players(1); const g = create(1);
   run(g, 2.5); assert.equal(g.phase, 'windup');
   run(g, 2.5 + WINDUP); assert.ok(g.ball && g.ball.state === 'fly');
 });
 
 test('each child gets three turns of three balls (shorter turns of two balls with three or four children), in seat order; then the game ends by itself', () => {
   for (const n of [1, 2, 3, 4]){
-    players(n); const g = game.create(n), seq = [];
+    players(n); const g = create(n), seq = [];
     let last = null;
     while (!g.over && g.t < 900){ run(g, g.t + 0.5, atMine(g)); const b = g.ball; if (b && b !== last){ last = b; seq.push(b.i); } }
     assert.ok(g.over, `n=${n}: the game ended`);
@@ -72,13 +74,13 @@ test('each child gets three turns of three balls (shorter turns of two balls wit
 });
 
 test('nobody moving still ends the game (balls not hit are swings used, nothing more)', () => {
-  players(2); const g = game.create(2); run(g, 900, () => false, 60000);
+  players(2); const g = create(2); run(g, 900, () => false, 60000);
   assert.ok(g.over); assert.equal(g.score[0], 0); assert.equal(g.score[1], 0); assert.equal(g.misses[0], 9); assert.equal(g.misses[1], 9);
   assert.equal(g.winner(), -1);
 });
 
 test('a swing in the window hits; the score is the longest hit in feet, and the longest wins', () => {
-  players(2); const g = game.create(2);
+  players(2); const g = create(2);
   /* seat 0 right on time, seat 1 a little late */
   run(g, 900, (i, t) => atMine(g, () => true, i === 0 ? 0 : 0.35)(i, t), 60000);
   assert.ok(g.over);
@@ -89,13 +91,13 @@ test('a swing in the window hits; the score is the longest hit in feet, and the 
 });
 
 test('a swing far from the ball does not count', () => {
-  players(1); const g = game.create(1);
+  players(1); const g = create(1);
   run(g, 900, (i, t) => { const b = g.ball; return !!b && b.state === 'fly' && t > b.t0 && t < b.t0 + 0.2; }, 60000);
   assert.equal(g.hits[0], 0);
 });
 
 test('the camera follows a hit out and comes back to the plate', () => {
-  players(1); const g = game.create(1);
+  players(1); const g = create(1);
   let far = 0;
   while (!g.over && g.t < 40){ run(g, g.t + 0.1, atMine(g)); far = Math.max(far, g.cam.P[2]); }
   assert.ok(far > 5, `camera went out to z=${far.toFixed(1)}`);
@@ -103,7 +105,7 @@ test('the camera follows a hit out and comes back to the plate', () => {
 });
 
 test('a child who has stepped away when their turn comes is skipped', () => {
-  players(3); const g = game.create(3); run(g, 1);
+  players(3); const g = create(3); run(g, 1);
   pose.players[1].present = false;
   run(g, 900, atMine(g), 60000);
   assert.ok(g.over); assert.equal(g.hits[1] + g.misses[1], 0);
@@ -111,7 +113,7 @@ test('a child who has stepped away when their turn comes is skipped', () => {
 
 test('every phase draws for one to four players, and after the game', () => {
   for (const n of [1, 2, 3, 4]){
-    players(n); const g = game.create(n);
+    players(n); const g = create(n);
     for (const at of [0.5, 2.6, 4.2, 5.5, 7, 9, 14, 30]){ run(g, at, atMine(g)); g.draw(canvas(), W, H); assert.ok(g.hud()); }
     g.resultsView(true); g.holdStep(0.1); g.draw(canvas(), W, H); g.resultsView(false);
   }
@@ -130,7 +132,7 @@ test('a bigger, faster swing goes further; timing still matters most, and a gent
 });
 
 test('the world past the hedge shows only for a really big hit, and at most once per child a game', () => {
-  players(1); const g = game.create(1);
+  players(1); const g = create(1);
   const seen = [];
   /* right on time with a big swing every ball: nine huge hits, but only the first big one flies over the hedge with the camera */
   let cap = 60000;
@@ -143,12 +145,35 @@ test('the world past the hedge shows only for a really big hit, and at most once
   assert.ok(g.over); assert.equal(seen.length, 9);
   const big = seen.filter(b => b.reveal);
   assert.equal(big.length, 1); assert.ok(big[0].dist >= BIG_ONE);
-  for (const b of seen) if (!b.reveal) assert.ok(b.dist < BIG_ONE, `${b.dist} m without the reveal`);
+  assert.ok(seen.some(b => !b.reveal && b.dist > big[0].dist), 'a later hit can still beat it: the longest hit wins');
+});
+
+test('the bear pitches harder to whoever hits well, and easier again after misses (the owner, 2026-12-28: "I like challenging games")', () => {
+  for (let k = 1; k < LEVELS.length; k++) for (const key of ['fly', 'early', 'late']) assert.ok(LEVELS[k][key] < LEVELS[k - 1][key], `level ${k} ${key}`);
+  assert.deepEqual(LEVELS[0], { fly: PITCH.fly, early: PITCH.early, late: PITCH.late }, 'everyone starts at the gentle pitch');
+  players(2); const g = create(2), balls = [[], []]; let last = null;
+  /* seat 0 is always right on time; seat 1 never swings */
+  while (!g.over && g.t < 900){ run(g, g.t + DT, atMine(g, i => i === 0)); if (g.ball && g.ball !== last){ last = g.ball; balls[last.i].push(last); } }
+  assert.equal(balls[0][0].level, 0); assert.equal(g.level[0], LEVELS.length - 1); assert.equal(g.hits[0], 9, 'every ball can be hit');
+  assert.ok(balls[0].some(b => b.fly < PITCH.fly), 'fast balls');
+  g.batter = 0; const more = Array.from({ length: 60 }, () => g._pitch());
+  assert.ok(more.some(b => b.fly === TRICK.slow) && more.some(b => b.bend) && more.some(b => b.fly < PITCH.fly && !b.bend), 'and slow ones, curves and straight ones after the same wind-up');
+  assert.ok(balls[1].every(b => b.level === 0 && b.fly === PITCH.fly && !b.bend), 'a child who misses keeps the gentle pitch');
+  g._learn(0, -1); assert.equal(g.level[0], LEVELS.length - 2);
+});
+
+test('from level 1 only the first swing at a ball counts; at the gentle level a child can swing again', () => {
+  for (const level of [0, 1]){
+    players(1); const g = create(1); g.level[0] = level;
+    while (g.phase !== 'pitch') run(g, g.t + DT);
+    const b = g.ball; g._swung(1); assert.equal(b.state, 'fly', 'far too early: not a hit');
+    g.t = b.tA; g._swung(1); assert.equal(b.state, level ? 'fly' : 'air');
+  }
 });
 
 test('taking turns (2026-12-11): with four batting a child is back at the plate in under a minute, the wind-up and the camera flight unchanged; only the batter counts', () => {
   assert.ok(BRISK.gap < PITCH.gap && BRISK.afterStrike < PITCH.afterStrike && BRISK.afterLand < PITCH.afterLand && BRISK.back < PITCH.back);
-  players(4); const g = game.create(4); const spans = [[], [], [], []]; let cur = null, sawWindup = 0;
+  players(4); const g = create(4); const spans = [[], [], [], []]; let cur = null, sawWindup = 0;
   while (!g.over && g.t < 900){
     /* the batter swings on time; seat 3 swings along while waiting */
     run(g, g.t + DT, (i, t) => atMine(g)(i, t) || (i === 3 && g.batter !== 3 && !!g.ball && g.ball.state === 'fly' && Math.abs(t - g.ball.tA) < 0.15));
@@ -165,7 +190,7 @@ test('taking turns (2026-12-11): with four batting a child is back at the plate 
 test('the pitch leaves the raised paw and goes to the ring; a hit in the park is caught by a fielder who got there in time, and nobody throws it back (the owner, 2026-12-23)', () => {
   const v = view(HOME_CAM, W, H), feet = project(v, [0, 0, MOUND_Z]), hand = project(v, HAND), [px, py] = pawAt(1);
   assert.ok(Math.hypot(feet.x + px * 2.6 * feet.s - hand.x, feet.y + py * 2.6 * feet.s - hand.y) < 4, 'the ball starts in the drawn paw');
-  players(1); const g = game.create(1); let last = null, caught = 0;
+  players(1); const g = create(1); let last = null, caught = 0;
   while (!g.over && g.t < 200){
     run(g, g.t + DT, atMine(g, () => true, 0.35)); const b = g.ball;
     if (b && b !== last && b.state === 'down' && b.kind === 'hit'){
