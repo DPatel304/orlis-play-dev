@@ -1627,10 +1627,12 @@ BRAINS['crowd-cubo'] = {
     const near = g.ate && g.t - g.ate.t < 4 && p.rng() < 0.97 ? g.ate : null;
     if (!m.ccOn || now > m.ccTill){ const pool = near ? g.crowd.filter(w => Math.abs(w.x - near.x) < 0.09 && Math.abs(w.d - near.d) < 0.35) : g.crowd; m.ccOn = pool.length ? pool[Math.floor(p.rng() * pool.length)] : null; m.ccFrom = now + (near ? 0.3 : 3 + 3 * p.rng()); m.ccTill = m.ccFrom + 9; }
     if (!m.ccOn || now < m.ccFrom) return p.releaseHands(now);
-    /* the spotter: over to who they suspect, and a clap once that one has the ring */
-    go(m.ccOn, g.tagger, 0.03);
-    if (g.tagger.on !== m.ccOn || g.tagger.tagged > g.t - 1){ if (g.tagger.tagged > g.t - 1) m.ccOn = null; return p.releaseHands(now); }
-    p.cmd.lean = 0; doMove(p, 'clap', now, 1 / 30);
+    /* the spotter: one hand points at who they suspect, and once that one has had the ring for a moment the other goes above the head */
+    const q = g._at(m.ccOn), x = q.x / g.W, y = (q.y - q.s * 0.45) / g.H, tor = p.torso(), side = m.ccSide || (m.ccSide = x < 0.5 ? 'l' : 'r'), S = side === 'l' ? p.J.lSh : p.J.rSh, way = side === 'l' ? -1 : 1, [P, O] = side === 'l' ? [p.L, p.R] : [p.R, p.L];
+    if (g.glass.tagged > g.t - 0.5){ m.ccOn = m.ccSide = null; return p.releaseHands(now); }
+    if (g.glass.on !== m.ccOn) m.ccSure = now;
+    P.goal(S.x + ((x - 0.5) / 0.85 + way * 0.15) * tor / A, p.J.shY + (y - 0.71) / 0.68 * tor, now);
+    if (now - m.ccSure > 0.4) O.goal((side === 'l' ? p.J.rSh : p.J.lSh).x, p.J.topY - tor * 0.3, now); else O.release(now);
   }
 };
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */

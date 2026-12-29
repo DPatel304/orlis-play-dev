@@ -3,27 +3,27 @@
    THE CROWD: twenty Cubos who look exactly the same in the snow, and only ever do three things: walk left or right, jump (a hop up the snow, away from us) and duck (a step down it, towards us).
    Three of them are the hiders, and nobody is told which: you find out who you are by moving. A hider's Cubo never copies their body: the camera only picks which of those three things it
    does (STEADY, KEEP), so a shaky camera can't give anybody away.
-   A TURN: the hunt, then the hiders are shown (SHOW). A cupcake is eaten by a hider who stays beside it for EAT. The spotter is a Cubo in their own
-   colour who walks, jumps and ducks too (a little quicker). Whoever they stand by has a ring round them, and a clap tags that one: TRIES guesses to find all three. A clap only counts with somebody in
-   the ring for a moment already and the hands coming together in front of the chest (_clapped), so nobody loses a guess by accident. A hider who is found shows in their own colour and still walks
+   A TURN: the hunt, then the hiders are shown (SHOW). A cupcake is eaten by a hider who stays beside it for EAT. The spotter points with one hand and
+   puts the other above their head to tag: TRIES guesses to find all three. Whoever is pointed at has a ring round them, and as soon as the other hand starts up nothing can change who that is
+   (_hands), so nobody loses a guess by accident. A hider who is found shows in their own colour and still walks
    about, but eats no more; one who never is gets points for it. The turn is over early once all three are found or the guesses are gone, and the turns still to come share the time that is left.
    There are always three hiders: pretend ones fill in when fewer than four play, and one child alone is always the spotter.
 
-   With the MOUSE there are no body points: a player's Cubo makes for the pointer, and a click is the clap. */
-import { clamp, ClapWatch, color, createFx, crew, CubeKid, DuckWatch, HOP, Juice, JumpWatch, LeanWatch, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
-import { arrow, cover, CROWD_COLOUR, cubo, ring, scene, settle, spotOf, spotterSign, treat } from './art.js';
+   With the MOUSE there are no body points: a hider's Cubo makes for the pointer, or the spotter points with it, and a click tags. */
+import { clamp, color, createFx, crew, CubeKid, DuckWatch, HOP, Juice, JumpWatch, LeanWatch, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
+import { arrow, cover, CROWD_COLOUR, cubo, glass, ring, scene, settle, spotOf, spotterSign, treat } from './art.js';
 
 const { seededRandom } = CubeKid;
 
 /* ---------- the rules ---------- */
 export const ROUND = 90, SHOW = 1.8, CROWD = 20, HIDERS = 3, TRIES = 5;
-export const EAT = 0.6, SURE = 0.3, AGAIN_TAG = 0.8, LAST = 0.8;     /* s: beside a cupcake to eat it; somebody in the ring before a clap tags them; from one tag to the next; from the last guess to showing everybody */
+export const EAT = 0.6, SURE = 0.3, AGAIN_TAG = 0.8, LAST = 0.8;     /* s: beside a cupcake to eat it; somebody in the ring before a hand up tags them; from one tag to the next; from the last guess to showing everybody */
 export const POINTS = { treat: 1, gold: 3, found: 2, hidden: 2 };
-export const WALK = 0.09, HUNT = 0.17, BY = 0.075, STEP = 0.16, MOVE = 0.45, NEAR = { x: 0.035, d: 0.1 };     /* walking, a second (share of W), and the spotter leaning all the way; how near the spotter stands to somebody to tag them; how far up or down the snow a jump or a duck goes (share of it), and how long it takes; how near a cupcake counts */
+export const WALK = 0.09, STEP = 0.16, MOVE = 0.45, NEAR = { x: 0.035, d: 0.1 };     /* walking, a second (share of W); how far up or down the snow a jump or a duck goes (share of it), and how long it takes; how near a cupcake counts */
 export const STEADY = 0.12, KEEP = 0.4;                           /* s a lean is held before the Cubo walks, and s it then goes on at least */
 export const GOLD_AT = 9, RUSH = 6;                               /* s into the hunt a gold cupcake comes; the last seconds of it, with more cupcakes out */
 const TREATS = 4, RUSH_TREATS = 6, AGAIN = 1;                     /* cupcakes out at once; s until an eaten one comes back somewhere else */
-const EDGE = 0.07, APART = 0.095, DEEP = 0.33;     /* the snow's sides; how near two Cubos get (shares of W), and what the whole depth of the snow is in that measure */
+const EDGE = 0.07, APART = 0.095, DEEP = 0.33, AIM = 0.6, EASE = 6;     /* the snow's sides; how near two Cubos get (shares of W), and what the whole depth of the snow is in that measure */
 const COLOUR_WORD = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
 
 /* everybody is the spotter once; with one or two children there are four short turns too, so there is always someone new to find */
@@ -33,20 +33,20 @@ export const turnsOf = (n) => Array.from({ length: turnsFor(n) }, (_, k) => { co
 
 /* the pacing checker's timeline (src/games/pacing.js), for four (nobody is asked to jump or duck: they are two more ways to walk) */
 export function timeline(){
-  const turns = turnsOf(4), acts = Array.from({ length: 22 }, (_, k) => ({ t: 3 + k * 4, move: k > 3 && k % 2 ? 'clap' : 'lean', kind: 'action' }));
+  const turns = turnsOf(4), acts = Array.from({ length: 22 }, (_, k) => ({ t: 3 + k * 4, move: k > 3 && k % 2 ? 'reach' : 'lean', kind: 'action' }));
   const surprises = turns.flatMap(({ from }) => [[from, 'spotter'], [from + GOLD_AT, 'gold']]).filter(([t]) => t > 0);
   return {
     secs: ROUND, short: true,
     zones: [['first-hunt', 0, 25, 'warm'], ['more-hunts', 25, 50, 'build'], ['quick-hunts', 50, 75, 'peak'], ['last-hunt', 75, ROUND, 'finale']].map(([id, t0, t1, energy]) => ({ id, t0, t1, kind: energy === 'finale' ? 'finale' : 'zone', energy })),
     moments: [...acts, ...surprises.map(([t, move]) => ({ t, move, kind: 'surprise' })), { t: ROUND - SHOW, move: 'celebrate', kind: 'surprise' }].sort((a, b) => a.t - b.t),
-    moves: { main: 'lean', extra: ['clap'] },
+    moves: { main: 'lean', extra: ['reach'] },
     cues: acts.map(({ t, move }) => ({ t: t - 2, move }))
   };
 }
 
 export default {
   id: 'crowd-cubo', name: 'Cubo in the Crowd', moods: ['versus'], unit: 'points', stars: 1, accent: color('thing.teal'), secs: ROUND, noHands: true, finishLine: true,     /* (the last spotter can be done before the clock: then the round is over, with the shell's "Finished!") */
-  theme: 'winter', moves: ['lean', 'jump', 'duck', 'clap'],
+  theme: 'winter', moves: ['lean', 'jump', 'duck', 'reach'],
   create(n){ return new CrowdCubo(n); },
   timeline, cover
 };
@@ -56,7 +56,7 @@ class CrowdCubo {
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = seededRandom(seed);
     const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.asked = each(() => 0);     /* (asked: a jump, 1, or a duck, -1, its Cubo has still to do) */
-    this.lean = new LeanWatch(); this.jump = new JumpWatch(HOP); this.duck = new DuckWatch(); this.low = each(() => false); this.claps = each(() => new ClapWatch()); this.clicks = pose.mouse.clicks || 0;
+    this.lean = new LeanWatch(); this.jump = new JumpWatch(HOP); this.duck = new DuckWatch(); this.low = each(() => false); this.clicks = pose.mouse.clicks || 0;
     /* the crowd, spread out over the snow: rows of five, each shifted a little */
     this.crowd = Array.from({ length: CROWD }, (_, i) => ({ x: EDGE + ((i % 5) + 0.5 + (i % 10 < 5 ? -0.2 : 0.2) + this._between(-0.12, 0.12)) / 5 * (1 - 2 * EDGE), d: (Math.floor(i / 5) + this._between(0.35, 0.65)) / 4,
       dir: 0, until: this._between(0, 1.2), act: 0, at: -9, next: this._between(0.4, 3) }));
@@ -76,7 +76,7 @@ class CrowdCubo {
     const hiding = this._mix(this.crowd.filter(w => !old.includes(w))).slice(0, HIDERS), seats = Array.from({ length: this.players }, (_, i) => i).filter(i => i !== this.spotter);
     this.hiders = hiding.map((me, n) => ({ me, seat: seats[n] ?? null, beside: 0, found: false })); this.asked.fill(0);
     this.treats = []; for (let n = 0; n < TREATS; n++) this._treat(from + 0.3);
-    this.tagger = { x: 0.5, d: 0.6, dir: 0, act: 0, at: -9, on: null, since: 0, tagged: -9 }; this.tries = TRIES; this.golden = false;
+    this.glass = { x: 0.5, y: 0.55, up: false, hand: null, on: null, since: 0, tagged: -9, armed: false }; this.tries = TRIES; this.golden = false;
   }
   _mix(list){ return list.map(v => [this.rand(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v); }
   /* a cupcake, as far from the others and from the hiders as a few tries find */
@@ -119,10 +119,9 @@ class CrowdCubo {
   }
   /* what a child's Cubo does: [which way it walks, 1 a jump or -1 a duck], or null while the camera can't see them (it wanders on with the crowd) */
   _wish(h){
-    return h.seat == null || !this._here(h.seat) ? null : this._ask(h.seat, h.me); }
-  _ask(i, who){
-    const { mouse } = pose, dx = mouse.x - who.x, up = this._at(who).y / this.H - 0.08 - mouse.y;
-    return mouse.active ? [Math.abs(dx) > 0.02 ? Math.sign(dx) : 0, Math.abs(up) > 0.07 ? Math.sign(up) : 0] : [this.lean.out[i]?.dir || 0, this.asked[i]];
+    if (h.seat == null || !this._here(h.seat)) return null;
+    const { mouse } = pose, dx = mouse.x - h.me.x, up = this._at(h.me).y / this.H - 0.08 - mouse.y;
+    return mouse.active ? [Math.abs(dx) > 0.02 ? Math.sign(dx) : 0, Math.abs(up) > 0.07 ? Math.sign(up) : 0] : [this.lean.out[h.seat]?.dir || 0, this.asked[h.seat]];
   }
   /* a new way to walk, taken up once it has been wished for STEADY and the last one has been kept for KEEP: a flicker of the camera changes nothing */
   _steady(who, dir, dt){
@@ -131,14 +130,11 @@ class CrowdCubo {
     if (dir !== who.dir && s.secs >= STEADY && this.t - s.since >= KEEP){ who.dir = dir; s.since = this.t; }
   }
   _start(who, act){ who.act = act; who.at = this.t; }
-  _free(who){ return this.t - who.at >= MOVE + 0.1; }
-  /* a step of a walk at this speed, and of a jump up the snow or a duck down it */
-  _go(who, speed, dt){ who.x = clamp(who.x + who.dir * speed * dt, EDGE, 1 - EDGE); if (this.t - who.at < MOVE) who.d = clamp(who.d - who.act * STEP / MOVE * dt, 0, 1); }
   nearest(who){ return this.treats.filter(o => this.t >= o.at).sort((a, b) => Math.hypot(a.x - who.x, (a.d - who.d) * DEEP) - Math.hypot(b.x - who.x, (b.d - who.d) * DEEP))[0]; }
   _walk(dt){
     const mine = new Map(this.hiders.map(h => [h.me, h]));
     for (const who of this.crowd){
-      const h = mine.get(who), wish = h && this._wish(h), free = this._free(who);
+      const h = mine.get(who), wish = h && this._wish(h), free = this.t - who.at >= MOVE + 0.1;
       if (wish){ this._steady(who, wish[0], dt); if (wish[1] && free){ this._start(who, wish[1]); this.asked[h.seat] = 0; } }
       else {
         /* one of the crowd: off somewhere, or on the spot for a moment. A pretend hider mostly heads for a cupcake, and so do a few of the others, who only look at it */
@@ -151,7 +147,7 @@ class CrowdCubo {
         if (this.t >= who.next && free){ const dd = (who.to?.d ?? who.d) - who.d; this._start(who, Math.abs(dd) > STEP / 2 ? -Math.sign(dd) : this.rand() < 0.5 ? 1 : -1); who.next = this.t + this._between(1, 3.6); }
       }
       if (who.dir * (who.x - 0.5) >= 0.5 - EDGE - 1e-6) who.dir = 0;     /* (nobody walks on the spot at the side) */
-      this._go(who, WALK, dt);
+      who.x += who.dir * WALK * dt; if (this.t - who.at < MOVE) who.d -= who.act * STEP / MOVE * dt;
     }
     /* nobody stands on top of anybody: two who are too close both give way */
     this.crowd.forEach((a, i) => { for (const b of this.crowd.slice(i + 1)){
@@ -178,27 +174,35 @@ class CrowdCubo {
 
   /* ---------- the spotter ---------- */
   _hunt(dt){
-    const g = this.tagger, i = this.spotter, clapped = this._clapped(i, dt), here = this._here(i), { mouse } = pose;
-    const [dir, act] = here ? this._ask(i, g) : [0, 0]; g.dir = dir;
-    if (act && this._free(g)){ this._start(g, act); this.asked[i] = 0; }
-    /* (a small lean is a slow walk, to stop just where you want) */
-    this._go(g, HUNT * (mouse.active ? 1 : Math.max(0.4, Math.abs(this.lean.out[i]?.lean || 0))), dt);
-    /* the ring: whoever is nearest, and it stays with them until somebody else is clearly nearer */
-    const off = (who) => Math.hypot(who.x - g.x, (who.d - g.d) * DEEP) * (who === g.on ? 0.6 : 1), known = this.hiders.filter(h => h.found).map(h => h.me);
-    const best = this.crowd.filter(w => !known.includes(w)).reduce((a, b) => off(b) < off(a) ? b : a), on = this.tries && off(best) < BY ? best : null;
-    if (on !== g.on){ g.on = on; g.since = this.t; }
-    if (clapped && on && this._free(g) && this.t - g.since >= SURE && this.t - g.tagged >= AGAIN_TAG) this._guess(on);
+    const g = this.glass, tag = this._hands(this.spotter, dt);
+    if (g.held) { if (!this.crowd.includes(g.on)) g.on = null; }
+    else {
+      /* the ring: whoever is nearest the glass, and it stays with them until somebody else is clearly nearer */
+      const off = (who) => { const q = this._at(who); return Math.hypot(q.x - g.x * this.W, q.y - q.s * 0.45 - g.y * this.H) / q.s * (who === g.on ? 0.5 : 1); }, known = this.hiders.filter(h => h.found).map(h => h.me);
+      const best = this.crowd.filter(w => !known.includes(w)).reduce((a, b) => off(b) < off(a) ? b : a), on = g.up && this.tries && off(best) < AIM ? best : null;
+      if (on !== g.on){ g.on = on; g.since = this.t; }
+    }
+    if (tag && g.on && this.t - g.since >= SURE && this.t - g.tagged >= AGAIN_TAG) this._guess(g.on);
   }
-  /* a clap: the hands from apart to together, in front of the chest, and not in a duck */
-  _clapped(i, dt){
-    const p = pose.players[i], { mouse } = pose;
-    if (mouse.active){ const n = mouse.clicks || 0, was = this.clicks; this.clicks = n; return n > was; }
-    if (!this._here(i) || !p.lm || !this.claps[i].step(p, dt) || (this.duck.out[i]?.depth || 0) > 0.05) return false;
-    const y = (p.hands.left.y + p.hands.right.y) / 2, sh = (p.lm[11].y + p.lm[12].y) / 2, T = (p.lm[23].y + p.lm[24].y) / 2 - sh;
-    return y > sh - T * 0.6 && y < sh + T * 0.8;
+  /* The spotter's hands. The first one up (above the chest, the other hanging) points, and goes on pointing until it is down again; the other one tags, once each time it goes above the head.
+     g.held: it is on its way up, so the glass and the ring stay where they are. True when it tags. */
+  _hands(i, dt){
+    const g = this.glass, p = pose.players[i], { mouse } = pose;
+    if (mouse.active){ const n = mouse.clicks || 0, was = this.clicks; this.clicks = n; Object.assign(g, { x: mouse.x, y: mouse.y, up: true }); return n > was; }
+    if (!this._here(i) || !p.lm){ g.up = g.held = false; g.hand = null; return false; }
+    const { lm } = p, cy = (lm[11].y + lm[12].y) / 2, T = Math.max(0.05, p.scale / 2.4), low = (q) => (q.y - cy) / T;     /* (how far below the shoulders, in torsos) */
+    const { left, right } = p.hands, up = ['left', 'right'].filter(k => low(p.hands[k]) < 0.35);
+    if (g.hand && low(p.hands[g.hand]) > 0.6) g.hand = null;
+    if (!g.hand && up.length === 1 && low(up[0] === 'left' ? right : left) > 0.6){ g.hand = up[0]; g.armed = true; }
+    g.up = !!g.hand; if (!g.up){ g.held = false; return false; }
+    const h = p.hands[g.hand], other = low(g.hand === 'left' ? right : left), sh = lm[g.hand === 'left' ? 11 : 12], way = Math.sign(sh.x - lm[g.hand === 'left' ? 12 : 11].x);
+    g.held = other < 0.35; if (other > 0.6) g.armed = true;
+    if (!g.held){ const e = 1 - Math.exp(-dt * EASE); g.x = clamp(lerp(g.x, 0.5 + ((h.x - sh.x) * this.W / this.H / T - way * 0.15) * 0.85, e), 0.03, 0.97); g.y = clamp(lerp(g.y, 0.71 + low(h) * 0.68, e), 0.2, 0.95); }
+    if (!g.armed || lm[0].y - (g.hand === 'left' ? right : left).y < T * 0.35) return false;
+    g.armed = false; return true;
   }
   _guess(who){
-    const h = this.hiders.find(o => o.me === who); this.tagger.tagged = this.t; this.tries--;
+    const h = this.hiders.find(o => o.me === who); this.glass.tagged = this.t; this.tries--;
     if (h){ h.found = true; this._pop(h, 30); sfx.gold?.(); this._points(this.spotter, POINTS.found, this._at(who)); }
     else { who.oops = this.t; sfx.honk?.(); }
     if (!this.tries || this.hiders.every(o => o.found)){ const { turn } = this; turn.show = Math.min(turn.show, this.t + LAST); turn.to = turn.show + SHOW; }
@@ -213,28 +217,28 @@ class CrowdCubo {
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
-    this.W = W; this.H = H; const t = this.t + this.idle, { phase } = this, beat = Math.abs(Math.sin(t * Math.PI * 2)), g = this.tagger, col = PLAYER_COLORS[this.spotter];
+    this.W = W; this.H = H; const t = this.t + this.idle, { phase } = this, beat = Math.abs(Math.sin(t * Math.PI * 2)), g = this.glass, col = PLAYER_COLORS[this.spotter];
     const mine = new Map(this.hiders.map(h => [h.me, h])), out = (h) => h && (phase === 'show' || h.found);
     scene(c, W, H);
-    /* in front of everybody: a hider shown in their colour, then the spotter, then whoever is in the ring, so it is always clear who a clap would tag */
-    const front = (who) => !who ? 0 : who === g.on && phase === 'hunt' ? 3 : who === g ? 2 : out(mine.get(who)) ? 1 : 0;
-    /* (the results have the players' own Cubos) */
-    const things = [...(this.hidePlayers ? [] : [{ d: g.d + 0.01, who: g }]), ...this.crowd.map(who => ({ d: who.d, who })), ...this.treats.map(o => ({ d: o.d - 0.01, o }))]
+    /* in front of everybody: a hider shown in their colour, then whoever is in the ring, so it is always clear who would be tagged */
+    const front = (who) => !who ? 0 : who === g.on && phase === 'hunt' ? 2 : out(mine.get(who)) ? 1 : 0;
+    const things = [...this.crowd.map(who => ({ d: who.d, who })), ...this.treats.map(o => ({ d: o.d - 0.01, o }))]
       .sort((a, b) => front(a.who) - front(b.who) || a.d - b.d);
     for (const { who, o } of things){
       if (o){ treat(c, this._at(o), 'cupcake', settle((this.t - o.at) / 0.3), o.gold, t); continue; }
       if (who === g.on && phase === 'hunt') ring(c, this._at(who), col, t);
       const h = mine.get(who), show = out(h) && !(this.hidePlayers && phase === 'show'), p = this._at(who), k = (this.t - who.at) / MOVE, act = k < 1 ? Math.sin(k * Math.PI) * who.act : 0, party = show && phase === 'show';
-      cubo(c, p, who === g ? col : show ? this._colour(h) : color(CROWD_COLOUR), { walk: who.dir, duck: Math.max(0, -act), arms: party ? 2 : 0, clap: who === g && this.t - g.tagged < 0.35, hop: p.s * (party ? beat * 0.25 : Math.max(0, act) * 0.35), t, H });
+      cubo(c, p, show ? this._colour(h) : color(CROWD_COLOUR), { walk: who.dir, duck: Math.max(0, -act), arms: party ? 2 : 0, hop: p.s * (party ? beat * 0.25 : Math.max(0, act) * 0.35), t, H });
       if (who === g.on && phase === 'hunt') arrow(c, p, col, t);
       if (this.t - (who.oops ?? -9) < 1) CubeKid.dizzy(c, p.x, p.y - p.s * 0.95, p.s * 0.3, t, 1);
     }
     if (!this.hidePlayers) spotterSign(c, W, H, crew.lookOf(this.spotter), col, this.tries, TRIES, settle((this.t - this.turn.from) / 0.4), t);
+    if (phase === 'hunt' && g.up && !this.hidePlayers) glass(c, g.x * W, g.y * H, H * 0.05, col);
     this.fx?.draw(c); this.j.draw(c, H);
   }
 
   /* ---------- the shell's side ---------- (no words or move cards in play) */
-  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!' }, { move: 'clap', text: 'Stand by somebody and clap to tag!' }] }; }
+  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!' }, { move: 'reach', text: 'Point, then put your other hand up to tag!' }] }; }
   hud(){ return { score: this.score, showLives: false }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }
