@@ -2,7 +2,7 @@
 
 You are tiny, on a dining table. Behind you stand giants eating, so tall you cannot see their heads. Sweep, or be covered. How long can you last?
 
-**In LABS** (Settings > Testing > Test games) until the owner has played it. The owner, 2026-12-29: "Cubos are small, sitting on a dining table. There's a couple of giants behind them in the background eating
+**On Home** since 2026-12-29 (0284), for the owner's playtest with friends. The owner, 2026-12-29: "Cubos are small, sitting on a dining table. There's a couple of giants behind them in the background eating
 cookies and crumbs are falling on the table and cubos have to furiously sweep to keep the table clean." And after the first versions, the same day: "let's just have other giants occasionally come by and drop a plate of new stuff.
 Where there are too many crumbs, cubos get covered and then the team loses. The goal is to see how long you can last." So the sneeze, the stare, the fist, the birthday cake and the 90 s clock are gone.
 

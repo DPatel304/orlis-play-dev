@@ -22,6 +22,7 @@ test('every game has a unit that reads well at 1 and at 2', () => {
   for (const g of GAMES){
     if (g.id === 'last-known-position') continue;
     assert.ok(g.unit, `${g.id} has a unit`);
+    if (g.unit.startsWith('%')){ assert.equal(countText(64, g.unit), `64${g.unit}`); continue; }   /* (a share is said the same at 1 and at 2) */
     const one = countText(1, g.unit), many = countText(2, g.unit);
     assert.match(one, /^1 \S/, `${g.id}: ${one}`);
     if (g.unit !== 'fruit') assert.notEqual(one, many.replace('2', '1'), `${g.id}: "${one}" and "${many}" should differ (a plural unit)`);   /* (fruit is the same word either way) */

@@ -1,7 +1,7 @@
 # Museum Heist on Skates
 
 Two Cubos on roller skates carry a priceless vase out of a museum, and they never stop rolling. Lean together to steer, duck the red beams, stand still as statues when the guard looks. If the vase slips
-it pops into the air in slow motion, and both players have to jump until they have it again. Two pairs take turns, and the waiting pair just watches. In the test games (LABS) until the owner has played it, 2026-12-29.
+it pops into the air in slow motion, and both players have to jump until they have it again. Two pairs take turns, and the waiting pair just watches. On Home since 2026-12-29 (0284), for the owner's playtest with friends.
 
 The owner's idea: carrying something carefully, where a mistake only means another movement to put it right. His words: "jump to catch it. Both people need to jump a few times to grab it... It keeps bobbling
 until both players have jumped enough to secure it." The closest Orlis games are Ninja Course (a course with an end) and Sleepy Bear (standing still).

@@ -1,6 +1,6 @@
 # Telephone Dance
 
-The whisper game, danced (the owner, 2026-12-29, after the social media trend). In LABS until the owner has played it. Base game: Dance Like Cubo (the cube kids, reading a body as angles);
+The whisper game, danced (the owner, 2026-12-29, after the social media trend). On Home since 2026-12-29 (0284), for the owner's playtest with friends. Base game: Dance Like Cubo (the cube kids, reading a body as angles);
 this one is about remembering and passing on, not copying live, and it is a beach by day.
 
 **Pitch.** Everyone faces away. Cubo shows the first child a silly four-second dance, once. They dance it from memory, the next child is called, turns round and sees only that, and so on down

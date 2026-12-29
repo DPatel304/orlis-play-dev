@@ -30,8 +30,8 @@ const to = (g, t, each = () => {}) => { while (g.t < t - 1e-9){ each(g); g.step(
 const jumper = (i, before = 0.3) => (g) => { const b = BEATS.find(o => g.t < o.t - before + 0.6); hopping(i, g.t, b ? b.t - before : 999); };
 const SEEDS = Array.from({ length: 60 }, (_, k) => k * 7919 + 1);
 
-test('a test game: 90 s, whole body, one move, no words or move card in play', () => {
-  assert.ok(LABS.some(g => g.id === 'robot-rope') && !GAMES.some(g => g.id === 'robot-rope'));
+test('on Home (0284): 90 s, whole body, one move, no words or move card in play', () => {
+  assert.ok(GAMES.some(g => g.id === 'robot-rope') && !LABS.some(g => g.id === 'robot-rope'));
   assert.equal(game.secs, 90); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['jump']);
   const h = make(2).hud(); assert.equal(h.words, undefined); assert.equal(h.card, undefined); assert.equal(h.top.badges.length, 1); assert.equal(make(1).hud().top, null);
 });

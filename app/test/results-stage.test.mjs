@@ -423,5 +423,5 @@ test('the games you play again to do better show the best score on the stage onc
   assert.match(written({ ...plan, best: { value: 1234, isNew: false } }, 1), /Best to beat: 1,234/);
   assert.match(written({ ...plan, best: { value: 1234, isNew: true } }, 1), /New best: 1,234/);
   assert.doesNotMatch(written({ ...plan, best: { value: 1234, isNew: false } }, -0.2), /1,234/, 'not before the winner is told');
-  assert.deepEqual(GAMES.filter(g => g.bestId).map(g => g.id).sort(), ['big-swing', 'paint-plane', 'pop-party', 'sandcastle-guard']);
+  assert.deepEqual(GAMES.filter(g => g.bestId).map(g => g.id).sort(), ['big-swing', 'crumbs', 'museum-heist', 'paint-plane', 'pop-party', 'robot-rope', 'sandcastle-guard', 'telephone-dance']);
 });

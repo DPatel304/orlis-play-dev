@@ -651,7 +651,7 @@ function showResults(){
     if (head) plan.words = head;
     if (game.bestId) plan.best = { value: scores.best(bestId, n), isNew: isBest };
     /* (0195) what the number counts ("points", "apples") */
-    if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
+    if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ ?/, '');     /* (the game's own unit, which is what its numbers count) */
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null,

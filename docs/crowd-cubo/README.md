@@ -1,4 +1,4 @@
-# Cubo in the Crowd: three hide, one looks for them (LABS)
+# Cubo in the Crowd: three hide, one looks for them
 
 **Pitch.** Twenty Cubos who look exactly the same wander about in the snow. Three of them are children, and nobody is told which: you lean, jump and duck until you spot the Cubo that does what
 you do, without giving yourself away. The spotter points with one hand and puts the other above their head to tag, with five guesses to find all three. Then somebody else is the spotter.
@@ -20,7 +20,7 @@ takes turns and nobody is ever out; and the place, cupcakes, moves, scoring and 
   That was built, and then he asked what is "easy to read and acts as a click": "One hand to point, other hand above head to click?", and picked it over the clap (0282).
 
 ## The Game Brief
-- **Type:** party game, 2D, 1 to 4 players, always three hiders against one spotter (pretend hiders fill in; a child alone is always the spotter). **Moods:** versus. LABS only.
+- **Type:** party game, 2D, 1 to 4 players, always three hiders against one spotter (pretend hiders fill in; a child alone is always the spotter). **Moods:** versus. On Home since 2026-12-29 (0284).
 - **Moves:** lean to walk left or right, jump to go up the snow, duck to come down it; the spotter points, and tags with the other hand up. No words or move cards in play. `noHands: true`.
 - **Round:** 90 s in four turns (three with three players), so everybody is the spotter equally often. A turn is the hunt, then 1.8 s when the hiders are shown. It ends early once all three are found or the
   five guesses are gone; the turns still to come share the time that is left, and the round is over with the last one (`finishLine`). The winter theme's song plays.

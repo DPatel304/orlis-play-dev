@@ -21,8 +21,8 @@ const run = (g, until, max = 400) => { for (let t = 0; !until(g); t += DT){ asse
 const good = (i, g) => { const a = g.ask(i); return a ? { lean: a.dir || 0, duck: a.do === 'duck', jump: a.do === 'jump' && Math.floor(g.t * 2) !== Math.floor((g.t - DT) * 2) } : {}; };
 const skating = (n, act) => run(make(n, act), g => g.started && g.phase === 'run');
 
-test('a test game for the whole body that ends at the van, not at the clock', () => {
-  assert.ok(LABS.some(g => g.id === 'museum-heist') && !GAMES.some(g => g.id === 'museum-heist'));
+test('on Home (0284), for the whole body that ends at the van, not at the clock', () => {
+  assert.ok(GAMES.some(g => g.id === 'museum-heist') && !LABS.some(g => g.id === 'museum-heist'));
   assert.equal(game.noHands, true); assert.equal(game.finishLine, true); assert.equal(game.create(2).hud().hideClock, true); assert.equal(game.create(2).howTo().steps.length, 4);
 });
 

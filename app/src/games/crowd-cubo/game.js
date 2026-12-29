@@ -165,7 +165,7 @@ class CrowdCubo {
       const o = this.treats.find(q => t >= q.at && Math.abs(q.x - h.me.x) < NEAR.x && Math.abs(q.d - h.me.d) < NEAR.d);
       h.beside = o ? h.beside + dt : 0; if (h.beside < EAT) continue;
       h.beside = 0; this.treats.splice(this.treats.indexOf(o), 1); h.me.to = null; if (!o.gold) this._treat(t + AGAIN);
-      if (h.seat != null) this.score[h.seat] += o.gold ? POINTS.gold : POINTS.treat;
+      if (this._here(h.seat)) this.score[h.seat] += o.gold ? POINTS.gold : POINTS.treat;
       /* (the crumbs don't say who, only where) */
       const p = this._at(o); sfx.nibble?.(); this.j.burst(p.x, p.y - p.s * 0.2, color(o.gold ? 'ui.gold' : 'touch.bubblegum'), o.gold ? 24 : 12, 0.8);
       this.ate = { x: o.x, d: o.d, t };

@@ -301,7 +301,7 @@ class TurboCubo {
   card(){ const seats = this._seats(); return seats.length > 1 ? null : this.cardFor(this.karts[seats[0]]); }
   /* who is where in the race, cubs too: in the order they came home, then the furthest; and what each place is worth */
   get ranks(){ return this.all.sort((a, b) => (a.place || 9) - (b.place || 9) || b.d - a.d); }
-  _points(){ const ranks = this.ranks; return this.karts.map(k => POINTS[ranks.indexOf(k)] || 0); }
+  _points(){ const ranks = this.ranks; return this.karts.map(k => this.seen[k.i] && POINTS[ranks.indexOf(k)] || 0); }
   get score(){ return this.final || this._points(); }
   hud(){ return { score: this.score, showLives: false, hideScore: true, scoreStyle: 'faces', hideClock: true }; }
   pausable(){ return false; }

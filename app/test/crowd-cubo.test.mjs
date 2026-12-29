@@ -28,8 +28,8 @@ const point = (g, who, left = DOWN) => { const q = g._at(who); stand(g.spotter, 
 /* a crowd that stands still, with one of them on their own */
 const alone = (g, who) => { g._walk = () => {}; g.crowd.forEach((w, i) => { w.x = 0.1 + (i % 4) * 0.05; }); Object.assign(who, { x: 0.8, d: 0.5 }); };
 
-test('a test game: 90 s, the whole body, no words or move cards in play', () => {
-  assert.ok(LABS.some(g => g.id === 'crowd-cubo') && !GAMES.some(g => g.id === 'crowd-cubo'));
+test('on Home (0284): 90 s, the whole body, no words or move cards in play', () => {
+  assert.ok(GAMES.some(g => g.id === 'crowd-cubo') && !LABS.some(g => g.id === 'crowd-cubo'));
   assert.equal(game.secs, 90); assert.equal(game.noHands, true); assert.equal(game.says, undefined);
   const r = checkTimeline(timeline()); assert.ok(r.ok && !r.fails, JSON.stringify(r.rules.filter(x => x.status === 'fail')));
 });
