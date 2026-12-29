@@ -54,15 +54,15 @@ test('the dance goes left to right and round again, each child shown the one bef
   for (const n of [1, 2, 3, 4]){
     players(n); const g = run(game.create(n, { rnd: rnd() }), n, REVEAL + DT);
     assert.deepEqual(g.versions.map(v => v.who), [-1, ...Array.from({ length: PASSES }, (_, k) => k % n)]);
-    assert.ok(g.versions.every(v => v.track.length === FRAMES)); assert.ok(g.left > 90, `${n} perfect dancers keep it: ${g.left}`);
+    assert.ok(g.versions.every(v => v.track.length === FRAMES)); assert.ok(g.kept > 90, `${n} perfect dancers keep it: ${g.kept}`);
   }
 });
 
-test('a changed move is passed on, wears the crown, and costs some of the dance', () => {
+test('a changed move is passed on, wears the crown, and costs some of the score', () => {
   players(3); const wave = frame({ armL: [-20, -160], armR: [100, 10], legR: [40, 40] });
   const g = game.create(3, { rnd: rnd() }); run(g, 3, ROUND + DT, (i, f) => f && i === 1 && g.t < 2 * TURN ? wave : f);
-  assert.equal(g.funniest, 2); assert.ok(g.versions[2].kept < 0.5); assert.ok(g.versions[3].kept > 0.9, 'the next child danced what they saw'); assert.ok(g.left < 50 && g.left > 0);
-  assert.equal(g.over, true); assert.equal(g.winner(), null); assert.equal(g.teamTotal(), g.left); assert.match(g.summary(), /% of Cubo's dance/);
+  assert.equal(g.funniest, 2); assert.ok(g.versions[2].kept < 0.5); assert.ok(g.versions[3].kept > 0.9, 'the next child danced what they saw'); assert.ok(g.kept < 95 && g.kept > 60, `one of five turns went wrong: ${g.kept}`);
+  assert.equal(g.over, true); assert.equal(g.winner(), null); assert.equal(g.teamTotal(), g.kept); assert.match(g.summary(), /remembered \d+%/);
   assert.deepEqual(g.tally().map(r => [r.color, r.quiet]), [0, 1, 2].map(i => [PLAYER_COLORS[i], true]));
 });
 

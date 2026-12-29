@@ -1,7 +1,7 @@
 /* Telephone Dance (LABS; its brief: docs/telephone-dance/README.md): the whisper game, danced (the owner, 2026-12-29). Everyone faces away from the TV. Cubo shows the first child a
    silly four-second dance, once; they turn to the room and dance it from memory, and the camera keeps what they did. The next child is called, turns round, and sees only THAT, danced
    by a Cubo in the last child's colour. After five turns everybody looks: every version side by side, a crown for the change that was the funniest, and a party dancing
-   what is left of it. Nobody can lose: the family gets how much of Cubo's dance survived.
+   what is left of it. Nobody can lose: the family gets how much of what they saw they remembered, over all the turns.
 
    dance.js: the plan, the dances, reading a child, how alike two dances are. art.js: the drawing. The song is Glow Beats' Sky High, 120 bpm (audio/songs.js BORROWED). */
 import { clamp, color, createFx, crew, fxState, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
@@ -14,7 +14,7 @@ export const SEEN = 0.5;                /* a child must be in view this share of
 const CROSS = 2.4, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
 export default {
-  id: 'telephone-dance', name: 'Telephone Dance', moods: ['team', 'move'], unit: '% of the dance left', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
+  id: 'telephone-dance', name: 'Telephone Dance', moods: ['team', 'move'], unit: '% remembered', bestId: 'telephone-dance', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
   theme: 'summer', moves: ['dance'],
   create(n, o){ return new TelephoneDance(n, o); },
   timeline, cover
@@ -25,7 +25,7 @@ class TelephoneDance {
     this.players = clamp(players || 1, 1, MAX_PLAYERS);
     this.versions = [{ who: -1, track: newDance(rnd) }];      /* Cubo's dance, then each child's: { who, track, kept: how much of the one before is in it } */
     this.kids = Array.from({ length: MAX_PLAYERS }, () => ({ f: null, home: null, seen: false }));
-    this.order = []; this.who = -1; this.rec = null; this.funniest = 0; this.left = 0;
+    this.order = []; this.who = -1; this.rec = null; this.funniest = 0; this.kept = 0;
     this.t = 0; this.idle = 0; this.over = false; this.place = 'summer'; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present && !!p.lm; }
@@ -81,7 +81,7 @@ class TelephoneDance {
     if (this.versions.length <= PASSES) return;
     const mine = this.versions.filter(v => v.who >= 0 && !v.skipped);
     this.funniest = mine.length ? this.versions.indexOf(mine.reduce((a, b) => b.kept < a.kept ? b : a)) : 0;
-    this.left = mine.length ? Math.max(1, Math.round(survived(this.versions[0].track, track) * 100)) : 0;
+    this.kept = mine.length ? Math.max(1, Math.round(mine.reduce((sum, v) => sum + v.kept, 0) / mine.length * 100)) : 0;      /* (not the last dance against Cubo's: after five turns that was 1% however well they did) */
   }
 
   /* ---------- everything that only moves the picture ---------- */
@@ -149,9 +149,9 @@ class TelephoneDance {
   pausable(){ return false; }        /* (both arms up is part of a dance; Back on the remote still pauses) */
   tally(){ return this.kids.flatMap((k, i) => k.seen ? [{ label: `Player ${i + 1}`, value: 0, color: PLAYER_COLORS[i], quiet: true }] : []); }
   winner(){ return null; }
-  teamTotal(){ return this.left; }
-  summary(){ return this.left ? `${this.left}% of Cubo's dance made it!` : null; }
-  value(){ return this.left; }
+  teamTotal(){ return this.kept; }
+  summary(){ return this.kept ? `You remembered ${this.kept}% of what you saw!` : null; }
+  value(){ return this.kept; }
 
   /* for the playtest rig: the frame child i should be in now (what they saw, from memory), or null */
   ask(i){ return this.t >= PARTY ? this._loop(this.versions.at(-1), PARTY) : this.dancing && i === this.who ? at(this.versions[this.turn].track, this.s - GO) : null; }
