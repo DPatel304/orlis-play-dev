@@ -293,7 +293,7 @@ class TurboCubo {
   get ranks(){ return this.all.sort((a, b) => (a.place || 9) - (b.place || 9) || b.d - a.d); }
   _points(){ const ranks = this.ranks; return this.karts.map(k => POINTS[ranks.indexOf(k)] || 0); }
   get score(){ return this.final || this._points(); }
-  hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true }; }
+  hud(){ return { score: this.score, showLives: false, hideScore: true, scoreStyle: 'faces', hideClock: true }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => this.seen[i] || !this.order.length); }
   winner(){
