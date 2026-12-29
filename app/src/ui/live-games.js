@@ -3,7 +3,7 @@
 
    Orlis Play's own games come to the family's server from the games feed (server/src/games-feed.js), marked `auto` in the Store list. Here
    the TV takes them by itself:
-     - a new one is downloaded, checked and started in the sandbox (library.install), then it is on Home, tagged New (home-model.js
+     - a new one is downloaded, checked and started in the sandbox (library.install), then it is early in Home's first row (home-model.js
        newMarks), with a short "New game" toast;
      - a newer version of one it has is swapped in when nobody is playing it (library.autoUpdate, 0081);
      - one the owner took out of the Store is taken off this TV too (not while it is being played);

@@ -10,7 +10,7 @@ the line. Then everybody looks: every version side by side.
 - **Players:** 1-4. Always five turns, left to right and round again, so with four the first child finds out what became of their dance. Alone, a child whispers to themselves: they watch Cubo, then only their own last try.
 - **A dance:** four moves of a second each, one of each kind (`MOVES` in `dance.js`), new every round. Only shapes the camera reads well.
 - **Whose turn:** called aloud ("Pink's turn!", the board game's recorded voice), because they are facing away. The tap on the shoulder is theirs to do.
-- **Nothing lost:** no loser and no winner. The family gets how much of Cubo's dance is left; the turn that changed it most wears a crown. A child who is out of view when it is their go passes the dance on as it was.
+- **Nothing lost:** no loser and no winner. The family gets how much of what each child saw they remembered, averaged over the turns (it was how much of Cubo's dance is left at the end: with the rig's dancers that was 1% in 14 rounds of 15, grown-ups or children); the turn that changed it most wears a crown. A child who is out of view when it is their go passes the dance on as it was.
 - **Theme:** Summer, side view. **Song:** Glow Beats' Sky High (120 bpm). No new art, song or voice.
 
 | Time | What happens | Surprise |
