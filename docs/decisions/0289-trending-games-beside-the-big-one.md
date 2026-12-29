@@ -13,4 +13,4 @@ The owner wanted the three tiles right of the big one changed and Surprise me go
 
 ## Consequences
 - The Family challenge has no place on screen for now. Rounds still count toward it and finishing it still boosts Cubo's level.
-- The big covers are drawn at the big tile's new, taller shape (`BIG` in `app/tools/cover-pictures.html`).
+- The big covers are drawn at the big tile's new, taller shape (`BIG` in `app/tools/cover-pictures.html`), and only for the games that can have it (`BIG_GAMES`), so the app stays inside its size budget.

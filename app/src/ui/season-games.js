@@ -21,6 +21,8 @@ export const SEASON_FEATURED = {
 };
 /* The game in the box's big spot, whatever the season, also when it is the game last played (the owner, 2026-12-29, 0287); the season's Featured games follow it. null gives them the spot back. */
 export const BIG_PICK = 'turbo-cubo';
+/* the games that can have the big spot: only these have a big cover picture (after a change here run tools/cover-pictures.mjs) */
+export const BIG_GAMES = [...new Set([BIG_PICK, ...Object.values(SEASON_FEATURED).flat()])].filter(Boolean);
 /* The owner's picks for Home's trending games (0289): they lead them in this order, whatever the season (the big game is left out). Now the games for the playtest with
    friends on 2026-12-30, in playing order, then the spares (the owner, 2026-12-29, 0286). An empty list leaves them to the family's own games. */
 export const ROW_PICKS = ['pop-party', 'robot-rope', 'telephone-dance', 'two-headed-cubo', 'turbo-cubo',
