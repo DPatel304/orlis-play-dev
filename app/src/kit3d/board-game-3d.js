@@ -18,6 +18,7 @@ import { Governor, makeRenderer, makeCanvas, webglAvailable } from './gl.js';
 import { PROPORTIONS, buildCharacter, poseCharacter, faceTo, disposeCharacter } from './character.js';
 import { createPolish, POLISH_TIERS, pictureSize, dprOf } from './polish.js';
 import { SUNNY } from './sunny.js';
+import { inked, paint, PAINTED } from './painted.js';
 
 const PITCH = 0.85, FOV = 36, DIST = 34, ZOOM0 = 58;          /* the angle (about 49 degrees down), the lens, and the distance at zoom 58 */
 export const BOARD3D = { tileR: 0.62, tileTop: 0.2, zoom: ZOOM0, pitch: PITCH, free: [0.145, 0.21, 0.905, 0.94] };   /* a space's radius and the height of its top above the ground; the part of the screen for the board */
@@ -126,7 +127,7 @@ export class Board3D {
     for (const kd of list){
       const look = kd.look || crew.lookOf(kd.seat), key = JSON.stringify(look); seen.add(kd.seat);
       let k = this.kids.get(kd.seat);
-      if (!k || k.key !== key){ if (k){ A.scene.remove(k.R.root); disposeCharacter(k.R); } const R = buildCharacter(LOOK, look); faceTo(R, 'front'); R.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); A.scene.add(R.root); k = { R, key }; this.kids.set(kd.seat, k); }
+      if (!k || k.key !== key){ if (k){ A.scene.remove(k.R.root); disposeCharacter(k.R); } const R = buildCharacter(LOOK, look); faceTo(R, 'front'); R.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); if (PAINTED.on){ paint(R.m.body.material, { strength: 0, rim: 0.3 }); for (const m of Object.values(R.m)) if (m.isMesh && !m.isInk) inked(m); } A.scene.add(R.root); k = { R, key }; this.kids.set(kd.seat, k); }
       const jump = kd.pose === 'jump', pose = jump ? 'jump' : kd.pose || 'stand';
       /* feet on top of a space, never sunk into it (the owner, 2026-12-15: "cubos feet disappear into the pieces") */
       const onTile = !kd.aloft && (this.dry || []).some(sp => Math.hypot(sp.X - kd.X, sp.Z - kd.Z) < (this.onTile || 0.64)) ? BOARD3D.tileTop : 0;
@@ -140,7 +141,7 @@ export class Board3D {
   /* the world and its standing things, made as soon as they can be: true once draw() can show them (a game shows its 2D look until then) */
   load(c, W, H){
     if (this.built || this.broken) return this.ready;
-    try { if (!this._gl(W, H, dprOf(c))) this.broken = true; else this.built = this.stand(); } catch { this.broken = true; }
+    try { if (!this._gl(W, H, dprOf(c))) this.broken = true; else this.built = this.stand(); } catch (e) { if (PAINTED.on) console.error(e.stack); this.broken = true; }
     return this.ready;
   }
 
@@ -161,7 +162,7 @@ export class Board3D {
         c.save(); c.drawImage(A.renderer.domElement, 0, 0, W, H); c.restore();
         for (const kd of scene.kids || []) if (unseen(kd.seat)) awaySign(c, ...this.P(kd.X, kd.Z, this.groundY(kd.X, kd.Z) + (kd.air || 0) + (kd.scale || 1.2) * 1.1), H * 0.06, PLAYER_COLORS[kd.seat]);
         ok = true;
-      } catch { this.broken = true; }
+      } catch (e) { if (PAINTED.on) console.error(e.stack); this.broken = true; }
     }
     if (!ok){ c.save(); c.fillStyle = color(this.season.ground); c.fillRect(0, 0, W, H); c.restore(); }
     return ok;

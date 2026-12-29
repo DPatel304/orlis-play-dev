@@ -1,7 +1,7 @@
 /* Cubo Kart's level: a dinosaur jungle by the sea. The road goes through a dinosaur's ribs, up a volcano and over its crater, past a nest of eggs and through a hollow log; far off behind it all are
    mountains, the sea, islands in the air, balloons. Made once; what is near the road goes into the stretch of the lap it stands on, so a view draws only what it can see. */
 import * as THREE from 'three';
-import { col, Parts, shapes, strong } from '../../../kit/3d.js';
+import { col, paint as painted, PAINTED, Parts, shapes, sky, strong } from '../../../kit/3d.js';
 import { clamp, lerp } from '../../../kit/index.js';
 import { CRATER, EDGE, HALF, LAP, nearest, overGap, placeAt, VOLCANO } from './track.js';
 
@@ -32,19 +32,20 @@ function groundAt(x, z){
 
 /* the sky, the ground, the sea and all that is far off. Returns what moves: the balloons and clouds, going round slowly */
 export function buildLand(world, scene, lights, flat){
-  const [top, mid, low] = SKY.map(strong), rand = rng(5), far = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, flatShading: true });
+  const [top, mid, low] = SKY.map(strong), rand = rng(5), far = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, flatShading: true }); if (PAINTED.on) painted(far, { size: 60, strength: 0.8, rim: 0, extra: `diffuseColor.rgb = mix(vec3(1.0, 0.45, 0.35), diffuseColor.rgb, 0.45 + 0.55 * smoothstep(-5.0, 60.0, pAt.y));` });
   scene.background = low.clone(); scene.fog = new THREE.Fog(low.clone(), 60, 420);
   lights.hemi.intensity *= 0.85; for (const l of [lights.sun, lights.hemi]) l.color.lerp(low, 0.55);
   const dome = paint(new THREE.SphereGeometry(620, 32, 40), (at, i, c) => { const h = clamp(at.getY(i) / 620 * 2.4, 0, 1); c.copy(h < 0.3 ? low : mid).lerp(h < 0.3 ? mid : top, h < 0.3 ? h / 0.3 : (h - 0.3) / 0.7); });
   const add = (g, m, order = 0) => { const o = new THREE.Mesh(g, m); o.renderOrder = order; world.add(o); return o; };
-  add(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }), -9);
+  add(dome, PAINTED.on ? new THREE.MeshBasicMaterial({ map: sky(['toy.purple', 'outer.coral', 'earth.peach', 'earth.peach'], [0.14, 0.23]), side: THREE.BackSide, fog: false, depthWrite: false }) : new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }), -9);
   /* wide soft swells of light and shade on the ground */
   const [m, l, d] = ['touch.mint', 'outer.stalk', 'thing.teal'].map(n => col(n));
   const ground = paint(new THREE.PlaneGeometry(440, 440, 88, 88).rotateX(-Math.PI / 2), (at, i, c) => {
     const x = at.getX(i), z = at.getZ(i), f = Math.sin(z / 13 + 1.4 * Math.sin(x / 19)) * 0.6 + Math.sin(x / 16 - z / 23) * 0.4;
     at.setY(i, groundAt(x, z) - 6 * clamp((VOLCANO.reach - 4 - out(x, z)) / 6, 0, 1)); c.copy(m).lerp(f > 0 ? l : d, Math.abs(f) * 0.5);
   });
-  ground.computeVertexNormals(); add(ground, flat); volcano(add, flat, [m, l, d]);
+  const turf = PAINTED.on ? painted(new THREE.MeshLambertMaterial({ vertexColors: true }), { tile: 'grass', size: 6, by: 'world', strength: 0.95, rim: 0, top: 0, shade: new THREE.Color(0.3, 0.55, 0.62), light: new THREE.Color(1.0, 1.06, 0.8) }) : flat;
+  ground.computeVertexNormals(); add(ground, turf).receiveShadow = PAINTED.on; volcano(add, PAINTED.on ? painted(new THREE.MeshLambertMaterial({ vertexColors: true }), { size: 9, strength: 0.9, rim: 0 }) : flat, [m, l, d]);
   add(new THREE.CircleGeometry(610, 48).rotateX(-Math.PI / 2).translate(0, -0.9, 0), new THREE.MeshLambertMaterial({ color: strong('sea.sunlit') }));
   /* the mountains, blue with distance and white on top, all round but over the sea; green hills in front */
   const P = new Parts(), hills = new Parts(), peak = strong('night.dusk'), snow = strong('earth.snow').clone().lerp(peak, 0.15);
@@ -61,9 +62,9 @@ export function buildLand(world, scene, lights, flat){
     P.add(shapes.box(s * 0.34, s * 1.9, s * 0.12), strong('sky.bright'), { x: o.x + Math.sin(turn) * s * 0.98, z: o.z + Math.cos(turn) * s * 0.98, y: y - s * 0.78, ry: turn });
     [[-0.4, 0.55], [0.35, 0.8], [0.05, 0.42]].forEach(([q, h], i) => P.add(shapes.cyl(s * 0.05, s * 0.07, s * h, 7), strong('outer.stalk'), { x: o.x + q * s, z: o.z + q * s * 0.5, y: y + s * (0.18 + h / 2) }).add(shapes.sphere(s * 0.26, 10, 6), strong(i % 2 ? 'outer.coral' : 'touch.cherry'), { x: o.x + q * s, z: o.z + q * s * 0.5, y: y + s * (0.18 + h), sy: 0.55 }));
   }
-  add(P.build(), far); add(hills.build(), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }));
+  add(P.build(), far); add(hills.build(), PAINTED.on ? painted(new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), { size: 26, strength: 0.9 }) : new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }));
   /* the sun */
-  const orb = new Parts().add(new THREE.CircleGeometry(26, 40), strong('touch.sunflower').clone().lerp(strong('earth.snow'), 0.35), {}); add(orb.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), -8).position.set(-330, 190, -400); world.children.at(-1).lookAt(0, 0, 0);
+  if (!PAINTED.on){ const orb = new Parts().add(new THREE.CircleGeometry(26, 40), strong('touch.sunflower').clone().lerp(strong('earth.snow'), 0.35), {}); add(orb.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), -8).position.set(-330, 190, -400); world.children.at(-1).lookAt(0, 0, 0); }
   /* balloons, striped, in a ring that turns */
   const air = new Parts();
   for (let k = 0; k < 9; k++){ const a = k * 0.698 + (k % 2) * 0.2, o = { ...at(a, 118 + (k * 37) % 60), y: 34 + (k * 23) % 30 }, s = 6 + k % 3 * 1.6;
@@ -81,10 +82,10 @@ function volcano(add, flat, [green, light, deep]){
     at.setXYZ(i, x, groundAt(x, z) + 0.04, z);
     c.copy(green).lerp(light, 0.3 + 0.3 * Math.sin(a * 9)).lerp(rock, clamp(up * 2.2 - 0.35 + 0.15 * Math.sin(a * 13 + r), 0, 1)).lerp(deep, 0.12).lerp(hot, r < VOLCANO.rim + 1 ? 0.55 : lava).lerp(bright, lava * 0.35);
   });
-  g.computeVertexNormals(); const side = flat.clone(); side.side = THREE.DoubleSide; add(g, side);
+  g.computeVertexNormals(); const side = PAINTED.on ? flat : flat.clone(); side.side = THREE.DoubleSide; add(g, side);
   const lake = paint(new THREE.CircleGeometry(12, 40).rotateX(-Math.PI / 2), (at, i, c) => c.copy(hot).lerp(bright, i % 3 / 2)); add(lake, new THREE.MeshBasicMaterial({ vertexColors: true })).position.set(X, VOLCANO.high - 3.6, Z);
-  const smoke = new Parts(); for (let k = 0; k < 8; k++) smoke.add(shapes.sphere(2.6 + k * 0.9, 10, 7), strong('earth.snow').clone().lerp(strong('outer.coral'), 0.5 - k * 0.05 + k % 2 * 0.08), { x: X + 4 + k * 2.6 + k % 3 * 2, y: 17 + k * 3.8, z: Z - 12 - k * 1.8 });
-  add(smoke.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+  const smoke = new Parts(); for (let k = 0; k < 8; k++) smoke.add(shapes.sphere(2.6 + k * 0.9, PAINTED.on ? 24 : 10, PAINTED.on ? 16 : 7), strong('earth.snow').clone().lerp(strong('outer.coral'), 0.5 - k * 0.05 + k % 2 * 0.08), { x: X + 4 + k * 2.6 + k % 3 * 2, y: 17 + k * 3.8, z: Z - 12 - k * 1.8 });
+  add(smoke.build(), PAINTED.on ? painted(new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), { size: 16, strength: 0.7, shade: new THREE.Color(0.72, 0.6, 0.85), light: new THREE.Color(1.15, 1.05, 1), rim: 0.1 }) : new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
 }
 
 /* the road, with a gap over the crater: clay, and dark rock with glowing kerbs on the volcano; on() paints a flat piece of it */
