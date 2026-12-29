@@ -13,7 +13,7 @@ until both players have jumped enough to secure it." The closest Orlis games are
 - **The slip:** a bump, a beam, leaning apart for 0.9 s, or moving in front of the guard. Each player fills half of the ring, four jumps each, fewer when they jump together. Every 5.5 s without a catch the
   vase comes down on something soft with one more crack (six at most). After 10 s it is let into their hands. It never breaks and nobody is out.
 - **The other pair:** each picks a trap with a hand before the run (a puddle, a sleeping bear cub, a rolling dinosaur egg). Once in the run, both hold both hands up for a second to ring the guard's alarm.
-- **The end:** the vase is worth $1,000,000 at the van, less $100,000 a crack and $10,000 a second. The dearer vase wins, and both of its pair are winners.
+- **The end:** the vase is worth $1,000,000 at the van, less $100,000 a crack and $10,000 a second. The dearer vase wins, and both of its pair are winners. The results show the best to beat (0281).
 - **Theme:** its own hall in 3D from palette colours and the asset library's models. **Song:** Summer's. No new art or song: the bear cub stands in for a sleeping dog, the egg for a rolling dinosaur skull.
 
 It ends at the van and not on a clock (as Ninja Course does), so no 90 seconds: one run is 55 to 85 s, a whole game with two pairs about two and a half minutes.
