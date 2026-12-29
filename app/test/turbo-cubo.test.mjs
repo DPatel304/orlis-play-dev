@@ -78,7 +78,7 @@ test('the move card goes away: the lean at the start, arms up until it has been 
   hold('down', 4); assert.equal(g.card(), 'soar');
 });
 
-test('a cube hovers, then bursts into rainbow pieces that go away and shows what it gave, a ball spins the kart it hits, and a turbo leaves a trail that ends with it', () => {
+test('a cube hovers, then bursts into rainbow pieces that go away and shows what it gave, and a ball spins the kart it hits', () => {
   const g = run(make(1), 20, driver(0, 1)), k = g.karts[0], [at, x] = CUBES[3];
   g.loose = []; g.taken = g.taken.map(() => 0); Object.assign(k, { d: at * LAP - 0.5, x, up: 0, vy: 0, item: null }); g.step(DT, W, H);
   /* (hidden at first: arms up does nothing until the cube over the head has burst) */
@@ -86,8 +86,6 @@ test('a cube hovers, then bursts into rainbow pieces that go away and shows what
   let most = 0; run(g, g.t + HOVER * 0.4, () => { stand(0, 1); most = Math.max(most, g.bits.filter(b => b.kind === 'bit').length); }); assert.ok(k.held > 0 && most > 20);
   run(g, g.t + 1.6, driver(0, 1)); assert.ok(g.bits.every(b => b.age < b.life));
   Object.assign(k, { safe: 0, up: 0, vy: 0, turbo: 0 }); g._drop('ball', k.d + 1, k.x, 0, 5); g.step(DT, W, H); assert.ok(k.spin > 1 && k.wobble > 1);
-  k.item = null; k.wobble = 0; g._turbo(k, 0.5); run(g, g.t + 0.4, driver(0, 1)); assert.ok(k.trail.length > 3);
-  g.bears.forEach(b => { b.d = k.d + 200; }); k.turbo = 0; for (let n = 0; n < 15; n++) k.trail.pop(); assert.equal(k.trail.length, 0);
 });
 
 test('a hard turn slides: smoke and skid marks, and a long one gives a short boost when it ends; driving straight does none of it', () => {

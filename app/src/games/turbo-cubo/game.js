@@ -20,7 +20,7 @@ const SIDEWAYS = 8, PUSH = 0.55, PUSH_MAX = 5, HOME = 2;                        
 const CATCH_UP = 0.12, CATCH_FAR = 60;                                           /* the furthest behind drive so much faster (all of it when so far behind) */
 const FULL_LEAN = 0.7, DEAD_LEAN = 0.08;                                         /* a lean (shoulders past the hips, in shoulder widths) that is full steering, and one that is still straight */
 const ROLL = 0.25, REST = 0.5;                                                   /* how much of its speed a kart rolls at with the hands down, and how long they may drop (s) before it slows */
-const TRAIL = 12, SPIN = 1.2;                                                    /* how many metres long the rainbow behind a turbo is; how long a ball spins a kart (s) */
+const SPIN = 1.2;                                                                /* how long a ball spins a kart (s) */
 const SLIDE = 4, CHARGE = 0.9;                                                    /* how fast across the road (m/s) is a slide, and how long one lasts before it earns a boost */
 export const KEEP = 7, BEARS = 3, KARTS = 5;                                     /* what a cube gave is used by itself after so long; cubs, and karts at most */
 /* what joins the race when; each is on the road from then on */
@@ -64,8 +64,8 @@ let poster = null;
 class TurboCubo {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = rng(7);
-    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, trail: [], safe: 0, item: null, held: 0, from: [0, 0], rest: 9, lean: {} });
-    /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out; spin: seconds left of a spin from a ball; trail: where it just was in a turbo;
+    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, safe: 0, item: null, held: 0, from: [0, 0], rest: 9, lean: {} });
+    /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out; spin: seconds left of a spin from a ball;
        drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo */
     this.karts = Array.from({ length: this.players }, (_, i) => kart(i, false));
     this.cubs = Array.from({ length: BEARS }, (_, i) => kart(MAX_PLAYERS + i, true));
@@ -130,8 +130,6 @@ class TurboCubo {
     k.vx += (steer * SIDEWAYS * Math.min(1, k.v / SPEED) - k.vx) * Math.min(1, dt * 6);
     k.x = clamp(k.x + (k.vx - push) * dt, -EDGE, EDGE);
     const was = k.d; k.d += k.v * dt / (1 - bend * k.x);
-    if (!k.turbo) k.trail.pop(); else if (!k.trail.length || k.d - k.trail[0][0] > 1) k.trail.unshift([k.d, k.x, k.up]);
-    k.trail.length = Math.min(k.trail.length, TRAIL);
     if (this.open('ramps') && !k.up && RAMPS.some(r => ahead(was, r * LAP) > 0 && ahead(k.d, r * LAP) <= 0)){ k.vy = 7.5; if (!k.bear) sfx.spring?.(4); }
     if (k.vy || k.up){ k.vy -= 14 * dt; k.up += k.vy * dt; if (k.up <= 0){ k.up = k.vy = 0; if (!k.bear) sfx.thump?.(0.5); for (let n = 0; n < 10; n++) this._fly({ d: k.d, x: k.x, up: 0.3, vd: k.v + Math.cos(n * 0.63) * 5, vx: Math.sin(n * 0.63) * 5, vy: 1, size: 1.3 }); } }
     this._tyres(k, dt);
@@ -154,7 +152,6 @@ class TurboCubo {
       if (slide || dust) this._fly({ ...at, vd: k.v * 0.7, vx: s * r * 3 - k.vx * 0.3, vy: 0.8 + r * 2.4, size: 0.5 + (r * 7 % 1) * 0.6, life: 0.35 + r * 0.25, c: slide ? 'earth.snow' : 'outer.stalk' });
       if (slide) this.skids.push({ d: k.d - 0.8, x: at.x, turn: -Math.atan2(k.vx, k.v), age: 0 });
       if (k.drift > CHARGE) this._fly({ ...at, kind: 'bit', vd: k.v * 0.8, vx: s * (2 + n % 3), vy: 3 + n % 4, g: 16, size: 0.75, c: RAINBOW[n % 6], life: 0.4 });
-      if (k.rocket) this._fly({ ...at, up: k.up + 1.1, d: k.d - 1.3, vd: k.v * 0.6, vy: 0.4, size: 0.9, c: ['touch.cherry', 'touch.tangerine', 'touch.sunflower'][n % 3], life: 0.28 });
     }
   }
   /* two karts side by side push each other apart */
