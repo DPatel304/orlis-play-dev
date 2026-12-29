@@ -295,12 +295,11 @@ export const ART = {
     drawPic(c, 'pump-handle', px, H * 0.86, H * 0.24); drawRecoloured(c, 'pump', PLAYER_COLORS[3], px, H * 0.83, H * 0.24);
     charBody(c, x2, H * 0.95, H * 0.27, GENERIC_LOOK(3), 1, 'squat');
   },
-  /* Basketball Shootout: a ball dropping through the hoop, two Cubos cheering under it on the beach */
+  /* Basketball Shootout: your own two hands on the ball, the hoop ahead on the beach */
   'basketball-shootout': (c, W, H) => {
     drawTheme(c, W, H, 'summer', { t: 0 });
-    const x = W / 2, h = H * 1.02, y = H * 0.45, ball = (bx, by, r) => { c.save(); c.translate(bx, by); assets.draw(c, 'basketball', 0, 0, r * 2.3); c.restore(); };
-    drawPic(c, 'hoop-front', x, y, h); ball(x, H * 0.33, H * 0.07); drawPic(c, 'hoop-front-net', x, y, h);
-    charBody(c, x - H * 0.24, H * 0.95, H * 0.36, GENERIC_LOOK(0), 0, 'cheer'); charBody(c, x + H * 0.24, H * 0.95, H * 0.36, GENERIC_LOOK(3), 0.4, 'cheer');
+    for (const part of ['hoop-front', 'hoop-front-net']) drawPic(c, part, W / 2, H * 0.4, H * 0.8);
+    drawPic(c, 'basketball-hands', W / 2, H * 0.78, H * 0.62);
   },
   /* Garden Grow: a cloud raining on a row of flowers opening, the sun peeking out */
   'garden-grow': (c, W, H) => {

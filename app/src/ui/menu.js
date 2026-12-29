@@ -59,7 +59,7 @@ export const BLURB = {
   'tumble-town': 'Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town',
   'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!',
   'ice-hop': 'Step to the ice with the matching picture before the rest goes splash!',
-  'basketball-shootout': 'Throw your hands up to shoot, and score all the baskets you can in 90 seconds!'
+  'basketball-shootout': 'Hold the ball in both hands, push it up at the hoop, and score all the baskets you can!'
 };
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */

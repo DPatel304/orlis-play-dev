@@ -961,7 +961,7 @@ function frame(now){
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
   last = now;
 
-  pose.paused = !!paused;
+  pose.paused = !!paused; pose.palms = !!(game && game.palms);
   fxState.noHands = !!(game && game.noHands && mode === 'play');      /* (a whole-body game draws no hand orbs while it is played: 0110; the pause card's own cursor still shows) */
   fxState.hidden = !!paused;      /* (frozen bursts and "+1"s would hang over the pause card) */
   if (!away && (!CALM.has(mode) || BODY_PAGES.has(mode))) pose.update(now, dt);
