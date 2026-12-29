@@ -1599,5 +1599,26 @@ BRAINS['basketball-shootout'] = {
     for (const [hand, sh, way] of [[p.L, p.J.lSh, 1], [p.R, p.J.rSh, -1]]) hand.goal(sh.x + way * 0.01 + (m.bsSide || 0), p.J.shY + p.armLen * p.k * (m.bsUp ? -1.2 : 0.3), now);
   }
 };
+/* ------------------------------------------------------------ Cubo in the Crowd: a hider leans toward the nearest cupcake and copies the crowd's dance a moment late (a child forgets it more often); the
+   spotter doesn't know who is who: they watch, then hold a hand on somebody standing near the last cupcake that went, or just on somebody */
+BRAINS['crowd-cubo'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, h = g.hiders.find(o => o.seat === seat), T = p.armLen * p.k; Object.assign(p.cmd, { hold: false, lean: 0 }); p.state = 'on';
+    if (g.phase !== 'hunt') return p.releaseHands(now);
+    if (h){
+      const to = g.nearest(h.me), dx = to ? to.x - h.me.x : 0, n = Math.floor((g.t - 0.6) / 3.4);
+      if (n !== m.ccN){ m.ccN = n; m.ccArms = p.rng() < (p.isChild ? 0.3 : 0.1) ? [0, 0] : g.dance(0.6); }
+      p.cmd.lean = Math.abs(dx) > 0.02 ? Math.sign(dx) * 0.95 : 0;
+      const at = (hand, sh, way, lv) => hand.goal(sh.x + way * [0.05, 0.95, 0.15][lv] * T / A, p.J.shY + [0.9, 0, -1][lv] * T, now);
+      at(p.L, p.J.lSh, -1, m.ccArms[0]); at(p.R, p.J.rSh, 1, m.ccArms[1]);
+      return;
+    }
+    const near = g.ate && g.t - g.ate.t < 4 && p.rng() < 0.97 ? g.ate : null;
+    if (!m.ccOn || now > m.ccTill){ const pool = near ? g.crowd.filter(w => Math.abs(w.x - near.x) < 0.09 && Math.abs(w.d - near.d) < 0.35) : g.crowd; m.ccOn = pool.length ? pool[Math.floor(p.rng() * pool.length)] : null; m.ccFrom = now + (near ? 0.3 : 1.2 + p.rng()); m.ccTill = m.ccFrom + 2.6; }
+    if (!m.ccOn || now < m.ccFrom) return p.releaseHands(now);
+    const q = g._at(m.ccOn), x = q.x / g.W, y = (q.y - q.s * 0.45) / g.H, tor = p.torso(), cx = (p.J.lSh.x + p.J.rSh.x) / 2, side = x < 0.5;
+    (side ? p.R : p.L).release(now); (side ? p.L : p.R).goal(cx + (x - 0.5) / 0.4 * tor / A, p.J.shY + (y - 0.55) / 0.5 * tor, now);
+  }
+};
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
 BRAINS['pterry-sky'] = BRAINS['ptero-flight'];   /* (since 0136 the 3D game is 'ptero-flight' itself; the old id is kept for old commands) */
