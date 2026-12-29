@@ -45,7 +45,7 @@ export function timeline(){
 
 export default {
   id: 'basketball-shootout', name: 'Basketball Shootout', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
-  theme: 'summer', moves: ['lift'], lab: true,
+  theme: 'summer', moves: ['lift'],
   layoutAllow: [['hoop-front-net', 'hoop-front']],   /* (the net hangs on its hoop) */
   create(n){ return new BasketballShootout(n); },
   timeline
