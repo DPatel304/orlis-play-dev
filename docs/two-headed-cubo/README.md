@@ -54,7 +54,6 @@ The pretend players know what to do and only take a moment to react, so real chi
 
 ## Not checked yet
 Not played by real people or seen on the TV, and nobody has heard its sounds. The layout check stands nobody in front of the camera, so it only looks at the bedroom; the other stages were looked at in stills.
-The kit's jump watch can wait for ever for a child who lands further back than they took off (found with the rig); this game lets go after 0.7 s (`AIR`), other jumping games may want the same.
 Watch whether the camera keeps seeing two hands held together, and whether four people have room to jump side by side.
 
 ![Three looks for outside (pictures from round 1, before the zoom); A is built](three-looks.jpg)

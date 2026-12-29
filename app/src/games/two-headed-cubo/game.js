@@ -40,7 +40,7 @@ export const STAGES = [
 export const JOBS = STAGES.flat().length;
 export const SURPRISES = [[12, 'squirrel'], [24, 'bird'], [36, 'ball'], [48, 'squirrel'], [60, 'bird'], [FINALE, 'honk']];
 const SOUND = { squirrel: 'chitter', bird: 'chirp', ball: 'boing' }, VISIT = 4;
-const AIR = 0.7, CAR_X = 0.62, SIDES = [0, 1], sign = (s) => s ? 1 : -1;
+const CAR_X = 0.62, SIDES = [0, 1], sign = (s) => s ? 1 : -1;
 
 /* the pacing checker's timeline (src/games/pacing.js): a pair goes at its own speed; this is about where they are */
 export function timeline(){
@@ -71,7 +71,7 @@ class TwoHeaded {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS);
     this.seen = Array(MAX_PLAYERS).fill(false); this.order = [];
-    this.kids = this.seen.map(() => ({ size: null, hand: null, jumped: false, air: 0 }));
+    this.kids = this.seen.map(() => ({ size: null, hand: null, jumped: false }));
     this.pairs = Array.from({ length: this.players > 2 ? 2 : 1 }, (_, n) => this._pair(n));
     if (this.pairs.length < 2) this.teamTotal = () => this.pairs[0].score;      /* (one Cubo: everybody did it together) */
     this.watch = new JumpWatch(HOP);
@@ -131,8 +131,6 @@ class TwoHeaded {
     }
     const mouse = pose.mouse, clicked = mouse.active && (mouse.clicks || 0) > this.clicks, jumps = this.watch.step(dt, pose.players, this.players), A = this.W / this.H;
     this.clicks = mouse.clicks || 0;
-    /* (a child who lands further back stands higher in the picture for good, and the watch would wait for ever for them to come down: nobody is in the air this long) */
-    this.kids.forEach((k, i) => { k.air = this.watch.up[i] ? k.air + dt : 0; if (k.air > AIR){ this.watch.up[i] = false; this.watch.base[i] = this.watch.last[i]; } });
     this.kids.forEach((k, i) => {
       const p = pose.players[i], lm = p?.lm; k.jumped = this._here(i) && (mouse.active ? clicked : jumps.includes(i));
       if (!this._here(i) || (!lm && !mouse.active)){ k.hand = null; return; }
