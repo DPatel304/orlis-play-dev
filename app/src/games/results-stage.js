@@ -39,6 +39,7 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   standMin: 190, standGrow: 180,   /* a stand is at least standMin tall and grows up to standGrow more for the leader (0195: room for the number and what it counts) */
   avatar: 250,               /* the avatars' size (their height is 0.875 of it) */
   numberSize: 104, teamNumberSize: 190,
+  bestX: 1650, bestY: 92, bestS: 54,   /* (0272) the best score to beat, top right */
   unitS: 32,                 /* (0195) what the number counts, under it */
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
@@ -139,6 +140,9 @@ export const buttonsOpacity = (plan, t) => easeOut((t - timesOf(plan).buttons) /
 
 /* the numbers as written: whole, with a comma over a thousand (Rocket Race's miles) */
 export const numText = (v) => { const n = Math.max(0, Math.round(v)); return n >= 1000 ? n.toLocaleString('en-US') : String(n); };
+
+/* (0272) the best score's line: what to beat, or that this round is the new best */
+export const bestText = ({ value, isNew }) => `${isNew ? 'New best' : 'Best to beat'}: ${numText(value)}`;
 
 /* ---------- the clock of the stage, and its sounds ---------- */
 /* A tick of the count-up every this-many seconds (sfx.drumHit: a soft plink climbing a pentatonic scale, 0120; it was a noise drumroll); faster with two left (the ticks get louder and closer). */
@@ -421,6 +425,11 @@ export function draw(c, W, H, stage, env = {}){
     else confetti(c, DESIGN_W, DESIGN_H, tm.reveal + 0.3, t, cols, DESIGN_W / 2, SIZE.floor - 400);
     /* the big lettering, in the same style as "Finished!" */
     if (reveal >= T.lettersAt) lettering(c, DESIGN_W, DESIGN_H, reveal - T.lettersAt, plan.words, SIZE.lettersY, plan.words.length > 14 ? SIZE.lettersXLongK : plan.words.length > 9 ? SIZE.lettersLongK : SIZE.lettersK);
+    /* (0272) the best score, for a game that shows its own: glowing when this round set it */
+    if (reveal >= T.lettersAt && plan.best && plan.best.value > 0){
+      c.globalAlpha *= clamp((reveal - T.lettersAt) / 0.3);
+      bigNumber(c, bestText(plan.best), SIZE.bestX, SIZE.bestY, SIZE.bestS, 480, 1, plan.best.isNew ? 1 : 0);
+    }
     c.restore();
   }
 }

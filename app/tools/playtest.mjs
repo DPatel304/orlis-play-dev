@@ -466,7 +466,7 @@ PROBES['paint-plane'] = (ctx) => {
         r.fired = pd.supers; r.knocks = pd.knocks || 0; r.why = pd.why || {};
       }
     },
-    finish(){ const g = ctx.inst; for (const i in per) per[i].score = g.score[i]; return { perSlot: per, beamed: !!(g.boss && g.boss.state === 'happy'), beamAt: g.boss && g.boss.beamAt != null ? r2(g.boss.beamAt) : null }; }
+    finish(){ const g = ctx.inst; for (const i in per) per[i].score = g.score[i]; return { perSlot: per, bossHits: g.boss ? Math.round(g.cheer * g.boss.hits) : null, beamed: !!(g.boss && g.boss.state === 'happy'), beamAt: g.boss && g.boss.beamAt != null ? r2(g.boss.beamAt) : null }; }
   };
 };
 

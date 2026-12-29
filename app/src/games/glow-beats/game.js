@@ -21,6 +21,8 @@
      Build 2 58-66    a tunnel of arches, the far pairs again, rising
      Final drop 66-82 fireworks, sides, up, left, right, down and a double hold at 77 s
      Ending 82-90     eight moves in a row (sides x4, up x2, down x2), the last lands at 87 s, the celebration
+   THE HEAT (2026-12-29, the playtest for grown-ups). The dance above is the easy round, and all a beginner ever gets. Each run of pads the team lights on the beat turns the heat up a step, and extra pads land between the dance's
+   moves: one now and then, one between every two moves, a two-handed move there (a move on every beat), each hand in a different place, and with two or more playing two moves at once. A run of misses turns it down again (HEAT, extrasOf).
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
    Great (2), any other touch from EARLY s before the beat until 0.45 s after it Good (1). A hand scores when it ENTERS the pad's spot (or is on it at the beat), so a hand resting on a spot does not hand out a free Good. */
 import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songById, pickedSong, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars, reaches } from '../../../kit/index.js';
@@ -78,6 +80,8 @@ export const POINTS = { perfect: 3, great: 2, good: 1 };
 export const COMBO_AT = [8, 16];
 /* a hand this far down a child's own reach (0 its top, 1 its knees) or higher is up high enough for a HIGH pad (the playtest, 2026-12-16) */
 export const HIGH_REACH = 0.12;
+/* SIDES is wider than any one person's arms (0.8 of the picture; a grown-up's reach about 0.35), so a hand held out to that side, this many arm lengths from the body's middle and no lower than about the shoulders (this far down their reach), counts as on its far pad */
+export const WIDE_REACH = 1, SHOULDER = 0.45;
 export const HIT_K = 1.15;                            /* a touch counts this far from the spot's middle, in pad radii: generous for little hands, and never on two pads at once */
 export const MISS_FADE = 0.4;
 /* The tracker reports a hand later than it was there: the camera hands over a picture about every 33 ms and a look takes about 25 to 35 ms (docs/tracking-trial.md, docs/ir-pose-test.md), so the hand the
@@ -151,6 +155,30 @@ const CHART = layDance(DANCE, beatTime);
 export function buildChart(){ return CHART.map(e => ({ ...e })); }
 export const CELEBRATE_AT = 87.6;
 
+/* ---------- the heat: extra pads for a team that is doing well ----------
+   extrasOf(chart, bt): one entry for each gap between two moves of the dance, landing in its middle: { beat, beatTime, every, side, moves }. `moves` are the moves (one or two) that share no place with the move before or
+   the move after, so the hands have to leave and come back. Which of an entry's pads come is the heat's say as they take off (extraSpots). None beside a hold (both hands are busy, then a breath). */
+export const HEAT = { from: 15, run: 12, up: 0.7, down: 0.35, max: 4, crowd: 5 };   /* first judged at `from` s (the first 15 s teach the main move), then after every `run` pads: this share or more lit, up; this or less, down (_warm). `max` for one player, `crowd` for more */
+const BESIDE = { high: ['low', 'sides'], low: ['high', 'sides'], sides: ['high', 'low'], farL: ['high', 'low'], farR: ['high', 'low'] };
+export function extrasOf(chart, bt){
+  const moves = chart.filter((e, i) => !i || e.beat !== chart[i - 1].beat), out = [];
+  moves.slice(1).forEach((b, i) => {
+    const a = moves[i];
+    if (a.hold || b.hold || b.beat - a.beat < 2) return;
+    const beat = a.beat + Math.floor((b.beat - a.beat) / 2), n = out.length,
+      free = BESIDE[a.move].filter(m => BESIDE[b.move].includes(m));
+    out.push({ beat, beatTime: bt(beat), every: n % 2 === 0, side: (n >> 1) % 2, moves: n % 4 < 2 ? free : free.slice().reverse() });
+  });
+  return out;
+}
+/* the pads [move, spot] of an extra at this heat: 1 one pad at every other gap, 2 one pad at every gap, 3 a two-handed move, 4 each hand in a different move's place, 5 two whole moves at once (for two or more players) */
+export function extraSpots(x, heat){
+  const [a, b = a] = x.moves, one = (m, k) => [m, MOVES[m].spots[k]];
+  if (heat < 1 || heat < 2 && !x.every) return [];
+  if (heat < 3) return [one(a, x.side)];
+  return heat < 5 ? [one(a, 0), one(heat < 4 ? a : b, 1)] : x.moves.flatMap(m => [one(m, 0), one(m, 1)]);
+}
+
 /* ---------- the songs (the song picker, owner 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs") ----------
    The shell shows the picker (ui/song-picker.js) for a game that lists `songs`, and the game is made with the picked one (create(n, { song })). A song with Glow Beats' shape (eight sections, 120 bpm: 'glow-beats',
    'glow-sky-high', 'glow-moon-bounce') gets the owner's dance beat for beat, and its surprises on its own sections. Any other song (another game's or a theme's) gets the same chart SNAPPED to its own beat grid
@@ -194,7 +222,7 @@ export function planFor(songId = 'glow-beats'){
   const chart = id === 'glow-beats' ? CHART : shaped ? layDance(DANCE, bt) : snapChart(spb, song.firstBeat);
   const celebrateAt = id === 'glow-beats' ? CELEBRATE_AT : +(chart[chart.length - 1].beatTime + 0.6).toFixed(3);
   const maxPerChild = chart.reduce((s, e) => s + (e.hold ? HOLD_POINTS : POINTS.perfect), 0);
-  const plan = Object.freeze({ id, song, round: song.secs, spb, flightS: FLIGHT_BEATS * spb, holdS: HOLD_BEATS * spb, at, chart, celebrateAt, schedule: scheduleOf(at, celebrateAt), zones: zonesOf(at, song.secs),
+  const plan = Object.freeze({ id, song, round: song.secs, spb, flightS: FLIGHT_BEATS * spb, holdS: HOLD_BEATS * spb, at, chart, extras: extrasOf(chart, bt), celebrateAt, schedule: scheduleOf(at, celebrateAt), zones: zonesOf(at, song.secs),
     maxPerChild, goalPerChild: Math.round(maxPerChild * 0.4 / 5) * 5 });
   PLANS.set(id, plan);
   return plan;
@@ -272,7 +300,7 @@ class GlowBeats {
     this.P = planFor(songId); this.song = this.P.id;            /* (the picked song: its grid, chart and surprises) */
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.score = each(() => 0); this.combo = each(() => 0); this.hits = each(() => 0); this.perfects = each(() => 0); this.misses = each(() => 0);
-    this.chart = this.P.chart.map(e => ({ ...e })); this.ptr = 0;                          /* (one shared chart, one pointer: one set of pads for every child) */
+    this.chart = this.P.chart.map(e => ({ ...e })); this.ptr = 0; this.xptr = 0; this.heat = 0; this.form = [];                          /* (one shared chart, one pointer: one set of pads for every child) */
     this.pads = []; this.fw = [];
     this.total = 0; this.seen = each(() => false); this.stars = 0;
     this.t = 0; this.bt = 0; this.clock = new BeatClock(songPlayer);
@@ -337,13 +365,31 @@ class GlowBeats {
   _spawn(){
     const t = this.bt;
     while (this.ptr < this.chart.length && this.chart[this.ptr].beatTime - this.P.flightS <= t){
-      const ev = this.chart[this.ptr++];
-      if (this.fin || t > ev.beatTime + WINDOWS.good + (ev.hold ? this.P.holdS : 0)) continue;
-      const sp = SPOT[ev.spot], sx = spotX(ev.spot, this.W / this.H);
-      this.pads.push({ ev, spot: ev.spot, x: sx, y: sp.y, beatT: ev.beatTime, endT: ev.beatTime + (ev.hold ? this.P.holdS : 0), appearT: ev.beatTime - this.P.flightS,
-        hold: ev.hold, held: ev.hold ? Array.from({ length: MAX_PLAYERS }, () => 0) : null,
-        state: 'live', hitAt: null, age: 0, closed: false, armedNow: false, by: new Map(), bursts: [], was: new Set(), stay: new Set() });
+      this._pad(this.chart[this.ptr++], t);
     }
+    /* the extras: what the heat asks for as they take off */
+    const X = this.P.extras;
+    while (this.xptr < X.length && X[this.xptr].beatTime - this.P.flightS <= t){
+      const x = X[this.xptr++];
+      for (const [move, spot] of extraSpots(x, this.heat)) this._pad({ beat: x.beat, beatTime: x.beatTime, move, spot, pair: null, hold: false, beats: 0 }, t);
+    }
+  }
+  _pad(ev, t){
+    if (this.fin || t > ev.beatTime + WINDOWS.good + (ev.hold ? this.P.holdS : 0)) return;
+    const sp = SPOT[ev.spot], sx = spotX(ev.spot, this.W / this.H);
+    this.pads.push({ ev, spot: ev.spot, x: sx, y: sp.y, beatT: ev.beatTime, endT: ev.beatTime + (ev.hold ? this.P.holdS : 0), appearT: ev.beatTime - this.P.flightS,
+      hold: ev.hold, held: ev.hold ? Array.from({ length: MAX_PLAYERS }, () => 0) : null,
+      state: 'live', hitAt: null, age: 0, closed: false, armedNow: false, by: new Map(), bursts: [], was: new Set(), stay: new Set() });
+  }
+  /* how the last run of pads went turns the heat up or down a step (a pad counts whole when it was a Perfect or a Great, half when a Good; it takes about half of those playing); up is a small show: a flash, a whoosh, and the road stays brighter */
+  _warm(pad){
+    const team = this.seen.filter(Boolean).length, lit = [...pad.by.values()].reduce((sum, v) => sum + (v === 'good' ? 0.5 : 1), 0);
+    this.form.push(Math.min(1, lit / ((team + 1) / 2)));
+    if (this.form.length < HEAT.run || this.bt < HEAT.from) return;
+    const share = this.form.slice(-HEAT.run).reduce((a, b) => a + b, 0) / HEAT.run, top = team > 1 ? HEAT.crowd : HEAT.max;
+    this.form = [];
+    if (share >= HEAT.up && this.heat < top){ this.heat++; this.flashK = 0.4; this._kick(4); sfx.whoosh?.(); }
+    else if (share <= HEAT.down && this.heat > 0) this.heat--;
   }
   /* may a hand touch this pad yet? (from EARLY s before its beat) */
   _armed(p){ return this.bt - this._late() >= p.beatT - EARLY; }
@@ -354,8 +400,9 @@ class GlowBeats {
   _near(pad, h, W, H, i = -1){
     const d = Math.hypot((h.x - pad.x) * (W / H), h.y - pad.y), r = SPOT_R * HIT_K;
     if (d < r) return true;
-    const rc = i >= 0 && pad.ev && pad.ev.move === 'high' ? this.reach[i] : null;
+    const rc = i >= 0 && pad.ev && (pad.ev.move === 'high' || pad.ev.move === 'sides') ? this.reach[i] : null;
     if (!rc || !rc.ready) return false;
+    if (pad.ev.move === 'sides') return (h.x - rc.x) * Math.sign(pad.x - 0.5) * (W / H) >= WIDE_REACH * rc.arm && h.y <= Math.max(pad.y + r, rc.at(SHOULDER));
     const upTo = Math.max(pad.y, rc.at(HIGH_REACH));
     return h.y <= upTo && Math.abs(h.x - pad.x) * (W / H) < r;
   }
@@ -413,7 +460,7 @@ class GlowBeats {
   }
   /* the window is over: a pad nobody touched fades away softly; a child who did not touch a pad it was there for loses nothing (a streak quietly ends) */
   _close(pad){
-    pad.closed = true; pad.age = 0;
+    pad.closed = true; pad.age = 0; this._warm(pad);
     if (pad.state === 'live'){ pad.state = 'miss'; pad.hitAt = this.bt; }
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i) && !pad.by.has(i)){ this.misses[i]++; this.combo[i] = 0; }
   }
@@ -442,7 +489,7 @@ class GlowBeats {
     const t = this.bt, at = this.P.at, CELEBRATE_AT = this.P.celebrateAt, lerp = (cur, want, rate) => cur + (want - cur) * Math.min(1, rate * dt);
     const wild = t < at(2) ? 0 : t < at(3) ? 0.3 : t < at(4) ? 1 : t < at(5) ? 0 : t < at(6) ? 0.3 : t < at(7) ? 1 : t < CELEBRATE_AT ? 0.7 : 1;
     const calm = t < at(1) ? 0.6 : t >= at(4) && t < at(5) ? 0.8 : 0;
-    this.wild = lerp(this.wild, wild, 2); this.calm = lerp(this.calm, calm, 1.5);
+    this.wild = lerp(this.wild, Math.max(wild, this.heat / 4), 2); this.calm = lerp(this.calm, calm, 1.5);
     this.moonK = lerp(this.moonK, t >= at(4) ? 1 : 0, 0.7);
     this.flashK = Math.max(0, this.flashK - dt / 0.5);
     for (const f of this.fw) f.k += dt / 1.1; this.fw = this.fw.filter(f => f.k < 1);
@@ -537,15 +584,9 @@ class GlowBeats {
   }
   /* one team: nobody beats anybody */
   winner(){ return null; }
-  /* the stand counts pads lit, the same number the line says (the playtest, 2026-12-16: 468 points over "225 pads"); value() stays the points */
-  teamTotal(){ return this._lit(); }
+  /* the stand's number is the points, as the score in play: a Perfect is worth more than a pad just touched */
+  teamTotal(){ return this.value(); }
   value(){ return Math.round(this.total); }
-  _lit(){ return this.hits.slice(0, this.players).reduce((a, b) => a + b, 0); }
-  summary(n){
-    const hits = this._lit();
-    if (hits <= 0) return null;
-    return `${n > 1 ? 'Together you' : 'You'} lit up ${hits} ${hits === 1 ? 'pad' : 'pads'}!`;
-  }
 
   /* for the playtest rig and the tests: the pads that can still be hit (the same set for every child: the pads are shared) */
   padsFor(i){ return this.pads.filter(p => !p.closed && p.state !== 'miss'); }

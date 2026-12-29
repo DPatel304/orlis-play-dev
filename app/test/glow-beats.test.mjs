@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import game, { SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, HIT_K, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats/game.js';
+import game, { HEAT, extraSpots, SONG_LIST, planFor, SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, HIT_K, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats/game.js';
 import * as GB from '../src/games/glow-beats/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
@@ -293,7 +293,7 @@ test('ONE shared set of pads: 4 children, one pad each beat, any hand counts on 
   for (const i of [0, 1, 2, 3]) away(i);
   to(g, pad.beatT + TRACK_DELAY + 0.02 - DT); hand(3, 'left', pad.x, pad.y); hand(1, 'right', pad.x, pad.y); hand(0, 'right', pad.x, pad.y); g.step(DT, W, H);
   assert.deepEqual([...pad.by.keys()].sort(), [0, 1, 3]); assert.ok([...pad.by.values()].every(v => v === 'perfect'));
-  assert.deepEqual([0, 1, 2, 3].map(i => g.score[i]), [3, 3, 0, 3]); assert.equal(g.total, 9); assert.equal(g.teamTotal(), 3, 'the stand counts pads lit: one for each child who lit it');
+  assert.deepEqual([0, 1, 2, 3].map(i => g.score[i]), [3, 3, 0, 3]); assert.equal(g.total, 9); assert.equal(g.teamTotal(), 9, 'the stand shows the same points as the score in play');
   assert.deepEqual(pad.bursts.map(b => b.i).sort(), [0, 1, 3], 'one burst for each hitter, each in the hitter\'s own colour');
   /* the burst is drawn in the hitter's colour: the stroke colour is player i's */
   const cols = []; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 10 : f, set: (t, k, v) => { if (k === 'strokeStyle' || k === 'fillStyle') cols.push(v); return true; }, apply: () => p });
@@ -339,7 +339,7 @@ test('snake hold scoring (a double hold: two snakes, both hands): credit for the
   to(g, L + HOLD_S + TRACK_DELAY + 0.1);
   assert.ok(pa.closed && pa.state === 'hit' && pb.closed && pb.state === 'hit'); assert.deepEqual(pa.bursts.map(b => b.i).sort(), [0, 1], 'a small burst for each child who held it'); assert.deepEqual(pb.bursts.map(b => b.i), [0]);
   assert.ok(Math.abs(g.score[0] - 2 * HOLD_POINTS) < 0.5, 'two whole holds: ' + g.score[0]); assert.ok(Math.abs(g.score[1] - mid1) < 1e-9, 'a hand that left keeps what it earned');
-  assert.ok(Math.abs(g.total - (g.score[0] + g.score[1])) < 1e-9); assert.equal(g.teamTotal(), g.hits[0] + g.hits[1]);
+  assert.ok(Math.abs(g.total - (g.score[0] + g.score[1])) < 1e-9); assert.equal(g.teamTotal(), g.value());
   step(g, BURST_S + 0.1); assert.ok(pa.bursts.length === 0, 'the burst is over in 0.4 s');
   /* nobody on it, or a hand that was never there: nothing earned, nothing lost */
   players(1); g = game.create(1); to(g, L + HOLD_S + 0.5); assert.equal(g.score[0], 0); assert.ok(!g.over);
@@ -357,11 +357,10 @@ test('the team: one total and one goal bar with three stars; nothing is lost; wi
     for (let k = 0; k < 3; k++){ const pad = firstPad(g, q => q.beatT > g.bt); hitPad(g, pad, k === 0 ? [...Array(n).keys()] : [0]); }
     assert.equal(g.tally().length, n); assert.ok(g.tally().every(r => r.color && r.label && Number.isFinite(r.value)));
     assert.ok(g.score[0] > 0); assert.equal(g.winner(), null, 'a team: nobody beats anybody'); assert.ok(g.tally().every(r => r.quiet === true));
-    assert.equal(g.value(), Math.round(g.score.slice(0, n).reduce((a, b) => a + b, 0))); assert.equal(g.teamTotal(), g.hits.slice(0, n).reduce((a, b) => a + b, 0), 'the stand counts pads lit');
-    assert.ok(g.summary(n).includes(` ${g.teamTotal()} `), 'the line says the stand\'s number');
-    assert.ok(/lit up/.test(g.summary(n))); assert.equal(g.hud().goal, undefined, 'no goal bar in play (the owner)'); assert.equal(g.goal, GOAL_PER_CHILD * n);
+    assert.equal(g.value(), Math.round(g.score.slice(0, n).reduce((a, b) => a + b, 0))); assert.equal(g.teamTotal(), g.value(), 'the stand shows the points');
+    assert.equal(g.hud().goal, undefined, 'no goal bar in play (the owner)'); assert.equal(g.goal, GOAL_PER_CHILD * n);
   }
-  players(2); const t = game.create(2); to(t, 2); assert.equal(t.winner(), null); assert.equal(t.teamTotal(), 0); assert.equal(t.summary(2), null);
+  players(2); const t = game.create(2); to(t, 2); assert.equal(t.winner(), null); assert.equal(t.teamTotal(), 0);
   assert.ok(GOAL_PER_CHILD / MAX_PER_CHILD > 0.35 && GOAL_PER_CHILD / MAX_PER_CHILD < 0.45 && GOAL_PER_CHILD % 5 === 0);
   /* the stars: a third, two thirds and full */
   players(1); const g = game.create(1); const goal = g.goal; g.total = goal / 3 - 0.01; g._stars(); assert.equal(g.stars, 0); g.total = goal / 3; g._stars(); assert.equal(g.stars, 1);
@@ -394,7 +393,7 @@ test('the hud, the move card, the how-to and the shell hooks; no words in play',
   assert.deepEqual(g.howTo(), { move: 'reach', text: 'Tap the pads on the beat!' }); assert.equal(g.pausable(), false);
   for (const t of [12, 17, 30]){ to(g, t); assert.equal(g.card(), null); }
   assert.deepEqual(game.moves, ['reach', 'lean']);
-  for (const f of ['startStep', 'finish', 'holdStep', 'resultsView', 'tally', 'winner', 'value', 'summary', 'howTo', 'card', 'hud']) assert.equal(typeof g[f], 'function', f);
+  for (const f of ['startStep', 'finish', 'holdStep', 'resultsView', 'tally', 'winner', 'value', 'howTo', 'card', 'hud']) assert.equal(typeof g[f], 'function', f);
   const sc = g.score.slice(); g.finish(W, H); for (let k = 0; k < 40; k++) g.holdStep(DT, W, H); assert.deepEqual(g.score, sc);
   assert.doesNotThrow(() => g.draw(canvas(), W, H));
 });
@@ -542,4 +541,45 @@ test('a small child reaching up to the top of their own reach lights a HIGH pad;
   to(g2, p2.beatT + TRACK_DELAY + 0.02 - DT); hand(1, 'right', p2.x + 0.2, g2.reach[1].top); g2.step(DT, W, H);
   assert.ok(!p2.by.has(1));
   players(2);
+});
+
+/* a round of n people who put their hands on every pad on its beat (an ideal player), or on none (`miss`) from that second on */
+function ideal(n, until, miss = Infinity, g = game.create(n)){
+  while (g.t < until - 1e-9){
+    const due = g.bt < miss ? g.pads.filter(p => !p.closed && !p.hold && Math.abs(p.beatT + TRACK_DELAY - g.bt) < 0.06).sort((a, b) => a.x - b.x || a.y - b.y) : [];
+    for (let i = 0; i < n; i++){ away(i); const mine = due.slice(i % 2 ? 2 : 0).concat(due); if (due.length){ hand(i, 'left', mine[0].x, mine[0].y); hand(i, 'right', (mine[1] || mine[0]).x, (mine[1] || mine[0]).y); } }
+    g.step(DT, W, H);
+  }
+  return g;
+}
+
+test('the heat: a beginner gets exactly the owner\'s dance; a team that lights the pads gets extra pads between the moves, step by step; misses cool it down', () => {
+  players(1); const cold = game.create(1), seen = new Set(); while (!cold.over){ cold.step(DT, W, H); for (const p of cold.pads) seen.add(p.ev.beat + p.spot); }
+  assert.equal(cold.heat, 0); assert.deepEqual([...seen].sort(), buildChart().map(e => e.beat + e.spot).sort());
+  players(1); const early = ideal(1, 14.5); assert.equal(early.heat, 0, 'the first 15 s teach the main move'); assert.equal(early.xptr > 0 && early.pads.every(p => p.ev.beat % 2 === 0), true, 'no extra yet');
+  assert.equal(ideal(1, 60, Infinity, early).heat, HEAT.max);
+  players(2); assert.equal(ideal(2, 60).heat, HEAT.crowd, 'two or more get one step more');
+  players(1); const hot = ideal(1, 60, 45); assert.ok(hot.heat < HEAT.max, 'and it cools when the pads go by'); assert.ok(hot.score[0] > 0);
+});
+
+test('the extras, for every song: on the beat, between two moves, never beside a hold, never where the move before or after is', () => {
+  for (const { id } of SONG_LIST){
+    const { chart, extras, song, spb } = planFor(id); assert.ok(extras.length > 40, id);
+    for (const x of extras){
+      const k = (x.beatTime - song.firstBeat) / spb; assert.ok(Math.abs(k - Math.round(k)) < 1e-3);
+      const before = chart.filter(e => e.beat < x.beat).pop(), after = chart.find(e => e.beat > x.beat);
+      assert.ok(!before.hold && !after.hold && !chart.some(e => e.beat === x.beat));
+      const taken = [before, after].flatMap(e => MOVES[e.move].spots), counts = [0, 1, 2, 3, 4, 5].map(h => extraSpots(x, h));
+      assert.deepEqual(counts.map(c => c.length), [0, x.every ? 1 : 0, 1, 2, 2, x.moves.length * 2]);
+      for (const c of counts){ assert.equal(new Set(c.map(([, spot]) => spot)).size, c.length); assert.ok(c.every(([m, spot]) => MOVES[m].spots.includes(spot) && !taken.includes(spot))); }
+    }
+  }
+});
+
+test('SIDES is wider than one person\'s arms: arms held out wide light both pads, arms at the sides or only half out do not', () => {
+  const e = buildChart().find(q => q.move === 'sides'), lit = (reach, y) => {
+    players(1); const g = game.create(1); to(g, e.beatTime - 1); const pads = padsAt(g, e.beat), arm = g.reach[0].arm * H / W; to(g, e.beatTime + TRACK_DELAY - DT);
+    hand(0, 'left', 0.5 - reach * arm, y); hand(0, 'right', 0.5 + reach * arm, y); g.step(DT, W, H); return pads.filter(p => p.by.size).length;
+  };
+  assert.equal(lit(1.2, 0.4), 2); assert.equal(lit(0.6, 0.4), 0); assert.equal(lit(1.2, 0.75), 0);
 });

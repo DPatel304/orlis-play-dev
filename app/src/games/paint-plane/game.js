@@ -23,7 +23,7 @@ export const ZONES = [
   { id: 'fair', t0: 140, t1: 165, kind: 'zone', energy: 'peak' },
   { id: 'finale', t0: 165, t1: ROUND, kind: 'finale', energy: 'finale' }
 ];
-export const BOSS_AT = 144, BEAM_AT = 166;
+export const BOSS_AT = 144, LEAVE_AT = 175;
 /* the calm stretches: no waves, only gold stars drifting by now and then (hit them if you like) */
 const RESTS = ZONES.filter(z => z.kind === 'rest' || z.kind === 'setpiece');
 const calm = (t) => RESTS.some(z => t >= z.t0 && t < z.t1);
@@ -32,7 +32,7 @@ export const SCROLL = 0.2;
 /* level 1's aliens: hit points, points, size and speed. Minis (jellyfish) are quick and take one dot, an alien two, a chunky one three; a gold star is worth
    three. Hit, each pops into the painter's splat and is gone (owner: "Enemies should die and disappear when shot"). They move about as they come (owner: "move
    around more"): minis swoop, aliens zig-zag, chunky ones strafe right across, gold stars loop the loop, and some waves dive at you. The Giant Alien (big) is the
-   halfway boss: it stops mid-sky (hold) and sways, every dot that lands scores, a Rainbow Burst takes 10 of its 40 dots, after 20 s it flies off; it fires
+   halfway boss: it stops mid-sky (hold) and sways, every dot that lands scores, a Rainbow Burst takes 10 of its dots (40, and 30 more for each extra child), after 20 s it flies off; it fires
    three times as often */
 export const MID_AT = 88;
 export const KINDS = {
@@ -41,7 +41,7 @@ export const KINDS = {
   alien: { hp: 2, pts: 2, r: 0.055, vy: 0.19, move: 'zig' },
   chunky: { hp: 3, pts: 3, r: 0.068, vy: 0.14, move: 'strafe' },
   gold: { hp: 1, pts: 3, r: 0.052, vy: 0.18, move: 'loop' },
-  big: { hp: 40, pts: 10, r: 0.1, vy: 0.12, hold: { y: 0.28, secs: 20, burst: 10 }, fire: 3 }
+  big: { hp: [40, 70, 100, 130], pts: 10, r: 0.1, vy: 0.12, hold: { y: 0.28, secs: 20, burst: 10 }, fire: 3 }
 };
 /* the paint drops: smaller than the type's stars, so aiming matters (owner: "more challenging") */
 export const SHOT_R = 0.011;
@@ -69,9 +69,12 @@ export const SPEC = {
   /* the planes: low at the bottom of the screen (owner, 2026-12-08); 0.85 of Twinkle Sky's pods (half until the playtest, 2026-12-16, then 0.7: still small from the sofa, 2026-12-22, 0212),
      high enough for the hearts and the pips to sit under the tail, where no alien comes (it fades once it is past) */
   pod: { y: 0.85, k: [0.1275, 0.1275, 0.1105, 0.102], hit: 0.026 },   /* hit: his middle, not his arms (0138) */
-  /* the aliens fire back (owner, 2026-12-09): orange sparks aimed down at the nearest child, from 0:15 (the first 15 s teach the lean only);
-     a child hit by one, or flying into an alien, pops into confetti and is back 2 s later with its score kept (decision 0132) */
-  fireBack: { from: 30, every: [6, 9], max: 1, vy: 0.32, aim: 0.1 },
+  /* the aliens fire back (owner, 2026-12-09): orange sparks aimed down at the nearest child, from 0:30 (before that they learn the lean);
+     a child hit by one, or flying into an alien, pops into confetti and is back 2 s later with its score kept (decision 0132);
+     half as slow again for two, who have three lives each where one alone has five */
+  fireBack: { from: 30, every: [6, 9], ease: [1, 1.5, 1, 1], max: 1, vy: 0.32, aim: 0.1 },
+  /* it starts easy and gets tougher for a child who is doing well, easier again when they are popped (0274) */
+  heat: { secs: 70, drop: 0.4, speed: 0.5, more: 3, rate: 1.5, shots: 2, spark: 0.5 },
   knockOut: { secs: 2, safe: 3, touch: 0.2, drops: false },
   soloLives: SOLO_LIVES,                 /* a child playing alone: five (the playtest, 2026-12-11: with three a lone child was out at about 84 s of 180) */
   lives: LIVES,                           /* owner, 2026-12-09: "three lives and then the game is over" (0138) */
@@ -80,18 +83,20 @@ export const SPEC = {
   /* the Rainbow Burst (the type's Super Star): charged by the child's own landed paint (hits, by the number of players), counted from 0:15 */
   superStar: { from: 15, hits: [15, 13, 12, 10], bossWeight: 0.4, plan: [34, 58, 90, 104, 150, 170] },
   superWord: null, superHint: null, dropTint: 'space.dust', shotR: SHOT_R,
-  boss: { at: BOSS_AT, fullBy: BEAM_AT, perHit: 0.006, superPoints: 5, leave: true },
+  /* the Robot King has to be beaten: this many dots by how many are playing, or he gets away at LEAVE_AT (0274) */
+  boss: { at: BOSS_AT, hits: [60, 130, 360, 640], superPoints: 5, leave: true, fan: { every: [3, 1.6], spread: 0.13 } },
   shower: { gap: 0.45, kind: 'gold' },
   surprises: [
     { at: 11, kind: 'power' }, { at: 21, kind: 'golden', thing: 'gold' }, { at: 32, kind: 'snake', thing: 'mini' }, { at: 43, kind: 'power' },
-    { at: 54, kind: 'snake', shape: 'line', thing: 'chunky', n: 3 }, { at: 65, kind: 'meadow' }, { at: 76, kind: 'golden', thing: 'gold' },
-    { at: MID_AT, kind: 'snake', shape: 'line', thing: 'big', n: 1 }, { at: 99, kind: 'power' }, { at: 110, kind: 'festival' }, { at: 121, kind: 'river' }, { at: 132, kind: 'power' },
-    { at: BOSS_AT, kind: 'boss' }, { at: 155, kind: 'giggle' }, { at: BEAM_AT, kind: 'beam' }, { at: 177, kind: 'rainbow' }
+    { at: 53, kind: 'snake', shape: 'line', thing: 'chunky', n: 3 }, { at: 63, kind: 'refill' }, { at: 76, kind: 'golden', thing: 'gold' },
+    { at: MID_AT, kind: 'snake', shape: 'line', thing: 'big', n: 1 }, { at: 99, kind: 'power' }, { at: 110, kind: 'festival' }, { at: 121, kind: 'refill' }, { at: 132, kind: 'power' },
+    { at: BOSS_AT, kind: 'boss' }, { at: 155, kind: 'giggle' }, { at: 165, kind: 'giggle' }, { at: LEAVE_AT, kind: 'leave' }
   ],
   words: [],
   quiet: true,
   celebrate: 176.5,
   hint: () => 'Lean to steer!',
+  headline: (beaten) => beaten ? 'You beat the Robot King!' : 'The Robot King got away!',
   summary: (n) => n > 1 ? 'Together you splashed every alien' : 'You splashed every alien',
   art: {
     sky(g, c, W, H){ nightSky(c, W, H, g.t * SCROLL); },
