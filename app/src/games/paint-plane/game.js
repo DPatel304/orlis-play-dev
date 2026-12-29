@@ -60,10 +60,10 @@ export function waveAt(k, t){
   return KING[k % KING.length];
 }
 export const SPEC = {
-  id: 'paint-plane', name: 'Cosmic Cubo', moods: ['move', 'versus'], unit: 'splats', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
+  id: 'paint-plane', name: 'Cosmic Cubo', moods: ['move', 'versus'], unit: 'splats', bestId: 'cosmic-cubo-harder', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
   zones: ZONES,
   beats: { first: 2, every: 4, last: 174, skip: calm },
-  busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'mini' })),
+  busy: RESTS.map(z => ({ t0: z.t0, t1: z.t1, every: z.kind === 'rest' ? 2.5 : 1.2, kind: z.kind === 'rest' ? 'gold' : 'mini', each: z.kind === 'rest' })),
   waveAt,
   kinds: KINDS,
   /* the planes: low at the bottom of the screen (owner, 2026-12-08); 0.85 of Twinkle Sky's pods (half until the playtest, 2026-12-16, then 0.7: still small from the sofa, 2026-12-22, 0212),

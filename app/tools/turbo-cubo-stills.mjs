@@ -1,0 +1,18 @@
+/* Stills and clips of Turbo Cubo on its own page (tools/turbo-cubo-stills.html), with vite running on DRAW_URL:
+     node tools/turbo-cubo-stills.mjs out.jpg 4m 20            a still 20 s in (line-up, time)
+     node tools/turbo-cubo-stills.mjs out.mp4 4m 20 32         a clip from 20 s to 32 s, 30 frames a second */
+import { writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { launch, URL } from './draw-common.mjs';
+const [out, lineup, from, to] = process.argv.slice(2), b = await launch(), p = await b.newPage();
+p.on('pageerror', e => console.log('pageerror', e.message)); p.on('console', m => m.type() === 'error' && console.log(m.text()));
+await p.goto(URL + 'tools/turbo-cubo-stills.html'); await p.waitForFunction(() => window.__ready);
+if (!await p.evaluate((l) => window.__start(l), lineup)) throw new Error('the 3D place was not made');
+const at = async (t) => { await p.evaluate(t => window.__to(t), t); return Buffer.from((await p.evaluate(() => window.__shot())).split(',')[1], 'base64'); };
+if (!to){ writeFileSync(out, await at(+from)); console.log(out, await p.evaluate(() => window.__info())); }
+else {
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-r', '30', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+  for (let t = +from; t < +to; t += 1 / 30) ff.stdin.write(await at(t));
+  ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log(out);
+}
+await b.close();

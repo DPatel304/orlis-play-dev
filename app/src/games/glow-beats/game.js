@@ -26,7 +26,7 @@
    THE TIMING. dt is the touch's time from the pad's beat, less TRACK_DELAY (the tracker reports a hand about that long after it was there; none for the mouse): within 0.12 s Perfect (3), within 0.25 s
    Great (2), any other touch from EARLY s before the beat until 0.45 s after it Good (1). A hand scores when it ENTERS the pad's spot (or is on it at the beat), so a hand resting on a spot does not hand out a free Good. */
 import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songById, pickedSong, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars, reaches } from '../../../kit/index.js';
-import { party, firework, SPOT_R, FLY, BURST_S, flightE, flyPoint, drawSocket, drawSolidPad, drawHitPad, smallBurst, drawSnake } from './glow-party.js';
+import { party, firework, SPOT_R, FLY, BURST_S, flightE, flyPoint, drawSocket, drawSolidPad, drawHitPad, smallBurst, bigBurst, drawSnake } from './glow-party.js';
 
 const SONG = songById('glow-beats');
 const at = (section) => SONG.sections[section].t0;
@@ -87,6 +87,10 @@ export const MISS_FADE = 0.4;
 /* The tracker reports a hand later than it was there: the camera hands over a picture about every 33 ms and a look takes about 25 to 35 ms (docs/tracking-trial.md, docs/ir-pose-test.md), so the hand the
    game reads is about 70 to 80 ms old. A child who puts their hand on the pad exactly on the beat is read that much late, so every touch from a tracked hand is judged TRACK_DELAY earlier. The mouse has none. */
 export const TRACK_DELAY = 0.08;
+/* THE LEARNED DELAY. How late a hand is read depends on the camera, the computer and the TV's speakers, so TRACK_DELAY is only the first guess: after every LEARN.run touches the delay moves half-way to the middle one of
+   their times from the beat. It is one number for everyone (it is the room's, not a player's), kept from round to round while the app is open. Touches far from the beat (LEARN.near) teach nothing. */
+export const LEARN = { run: 16, near: 0.2, min: 0.03, max: 0.26 };
+export const delay = { s: TRACK_DELAY };
 
 /* the rating of a touch `dt` seconds from the pad's beat (negative: early), or null when it is too late (or, for a miss, never) */
 export function rate(dt){
@@ -277,8 +281,16 @@ export function timeline(songId){
 /* the team's goal bar fills at this many points for each child (its three stars at a third, two thirds and full: a child earns about 40 % of what a perfect round could earn) */
 export const GOAL_PER_CHILD = Math.round(MAX_PER_CHILD * 0.4 / 5) * 5;
 
+/* a touch in time is a drum hit, by where the pad is (LOW the big drum); any other is only the pop */
+const DRUMS = { high: () => { sfx.slice?.(); sfx.thump?.(0.7); }, low: () => sfx.drum?.(true) };
+/* how big a hit's burst is (none: the small one) */
+const BIG = { perfect: 1, great: 0.6 };
+/* the groove, 0..1: how well everyone is in time. Each lit pad adds by its rating, each missed one takes; the party glows with it */
+const GROOVE = { perfect: 0.1, great: 0.05, good: 0, miss: -0.08 };
+/* a Perfect sends a wave of light down the road in the hitter's colour, this many rows a second */
+const WAVE_SPEED = 14;
 /* the camera: a constant zoom (so a bob never shows the picture's edge) and the beat's dip */
-export const CAM = { zoom: 1.02, beat: 0.003, bob: 0.005 };
+export const CAM = { zoom: 1.02, beat: 0.003, bob: 0.005, groove: 1 };   /* (groove: the dip is this much deeper when everyone is in time) */
 const FW_COLS = ['ui.gold', 'dusk.rose', 'sea.sunlit', 'toy.pink', 'space.nebula'];
 /* the spot a pad lands on, in pixels */
 const spotPx = (id, W, H) => [W * spotX(id, W / H), H * SPOT[id].y];
@@ -300,7 +312,7 @@ class GlowBeats {
     this.P = planFor(songId); this.song = this.P.id;            /* (the picked song: its grid, chart and surprises) */
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.score = each(() => 0); this.combo = each(() => 0); this.hits = each(() => 0); this.perfects = each(() => 0); this.misses = each(() => 0);
-    this.chart = this.P.chart.map(e => ({ ...e })); this.ptr = 0; this.xptr = 0; this.heat = 0; this.form = [];                          /* (one shared chart, one pointer: one set of pads for every child) */
+    this.chart = this.P.chart.map(e => ({ ...e })); this.ptr = 0; this.xptr = 0; this.heat = 0; this.form = []; this.groove = 0; this.grooveK = 0; this.waves = []; this.touches = [];                          /* (one shared chart, one pointer: one set of pads for every child) */
     this.pads = []; this.fw = [];
     this.total = 0; this.seen = each(() => false); this.stars = 0;
     this.t = 0; this.bt = 0; this.clock = new BeatClock(songPlayer);
@@ -393,7 +405,15 @@ class GlowBeats {
   }
   /* may a hand touch this pad yet? (from EARLY s before its beat) */
   _armed(p){ return this.bt - this._late() >= p.beatT - EARLY; }
-  _late(){ return pose.mouse.active ? 0 : TRACK_DELAY; }
+  _late(){ return pose.mouse.active ? 0 : delay.s; }
+  /* a hand came onto a pad `off` seconds after its beat, as it was read */
+  _learn(off){
+    if (pose.mouse.active || Math.abs(off - delay.s) > LEARN.near) return;
+    this.touches.push(off);
+    if (this.touches.length < LEARN.run) return;
+    const mid = this.touches.sort((a, b) => a - b)[LEARN.run >> 1];
+    this.touches = []; delay.s = clamp((delay.s + mid) / 2, LEARN.min, LEARN.max);
+  }
   /* is a hand on this pad's spot? */
   /* (i: whose hand. A HIGH pad is at the top of the picture, out of a small child's reach (the playtest, 2026-12-16: kids lit 0 of 48 high pads): a hand raised
      to the top of the child's OWN reach (reach.js) counts as high enough; it still has to be under the pad, left to right) */
@@ -424,6 +444,7 @@ class GlowBeats {
           if (!inNow){ pad.stay.delete(key); pad.was.delete(key); continue; }
           const entered = !pad.was.has(key), onBeat = pad.stay.has(key) && Math.abs(te - pad.beatT) <= WINDOWS.perfect;
           pad.was.add(key);
+          if (entered && !pad.by.has(i)) this._learn(this.bt - pad.beatT);
           if ((entered || onBeat) && !pad.by.has(i)) this._hit(pad, i, rate(te - pad.beatT), W, H);
         }
       }
@@ -461,7 +482,7 @@ class GlowBeats {
   /* the window is over: a pad nobody touched fades away softly; a child who did not touch a pad it was there for loses nothing (a streak quietly ends) */
   _close(pad){
     pad.closed = true; pad.age = 0; this._warm(pad);
-    if (pad.state === 'live'){ pad.state = 'miss'; pad.hitAt = this.bt; }
+    if (pad.state === 'live'){ pad.state = 'miss'; pad.hitAt = this.bt; this._groove('miss'); }
     for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i) && !pad.by.has(i)){ this.misses[i]++; this.combo[i] = 0; }
   }
   _hit(pad, i, rating, W, H){
@@ -471,13 +492,16 @@ class GlowBeats {
     this.score[i] += pts; this.hits[i]++; this.total += pts; this._stars();
     if (rating === 'perfect' || rating === 'great'){ this.combo[i]++; if (rating === 'perfect') this.perfects[i]++; }
     const c = this.combo[i], level = c >= COMBO_AT[1] ? 3 : c >= COMBO_AT[0] ? 2 : 1, x = pad.x * W, y = pad.y * H, R = SPOT_R * H;
-    pad.bursts.push({ i, age: 0 });
+    pad.bursts.push({ i, age: 0, size: BIG[rating] });
+    this._groove(rating);
+    if (rating === 'perfect') this.waves.push({ z: 0.8, col: PLAYER_COLORS[i] });
     /* (one pop-up per child at a time, a little to the side of the others' when several children hit one pad, never up into the score pills and the clock at the top) */
     this.j.pops = this.j.pops.filter(q => q.who !== i);
     this.j.score(clamp(x + (i - 1.5) * R * 0.9, W * 0.05, W * 0.95), Math.max(y - R * 1.45, H * 0.15 + 100), pts, { color: PLAYER_COLORS[i], level });
     const pop = this.j.pops[this.j.pops.length - 1]; if (pop) pop.who = i;
-    if (this.t - this.sfxAt > 0.09){ this.sfxAt = this.t; sfx.pop?.(rating === 'perfect' ? 0.1 : 0.25, 0); }
+    if (this.t - this.sfxAt > 0.09){ this.sfxAt = this.t; sfx.pop?.(rating === 'perfect' ? 0.1 : 0.25, 0); if (rating === 'perfect') (DRUMS[pad.ev.move] || (() => sfx.thump?.()))(); }
   }
+  _groove(what){ this.groove = clamp(this.groove + GROOVE[what], 0, 1); }
   /* the goal bar's three stars (a third, two thirds, full): a little celebration each time one lights */
   _stars(){
     const n = Math.min(3, Math.floor(this.total / (this.goal / 3) + 1e-9));
@@ -489,7 +513,9 @@ class GlowBeats {
     const t = this.bt, at = this.P.at, CELEBRATE_AT = this.P.celebrateAt, lerp = (cur, want, rate) => cur + (want - cur) * Math.min(1, rate * dt);
     const wild = t < at(2) ? 0 : t < at(3) ? 0.3 : t < at(4) ? 1 : t < at(5) ? 0 : t < at(6) ? 0.3 : t < at(7) ? 1 : t < CELEBRATE_AT ? 0.7 : 1;
     const calm = t < at(1) ? 0.6 : t >= at(4) && t < at(5) ? 0.8 : 0;
-    this.wild = lerp(this.wild, Math.max(wild, this.heat / 4), 2); this.calm = lerp(this.calm, calm, 1.5);
+    this.grooveK = lerp(this.grooveK, this.groove, 3);
+    for (const w of this.waves) w.z += WAVE_SPEED * dt; this.waves = this.waves.filter(w => w.z < 14);
+    this.wild = lerp(this.wild, Math.max(wild, this.heat / 4, this.groove * 0.8), 2); this.calm = lerp(this.calm, calm, 1.5);
     this.moonK = lerp(this.moonK, t >= at(4) ? 1 : 0, 0.7);
     this.flashK = Math.max(0, this.flashK - dt / 0.5);
     for (const f of this.fw) f.k += dt / 1.1; this.fw = this.fw.filter(f => f.k < 1);
@@ -506,7 +532,7 @@ class GlowBeats {
     this.fin = true;
     for (const p of this.pads) if (!p.closed){ p.closed = true; p.age = 0; if (p.state === 'live'){ p.state = 'miss'; p.hitAt = this.bt; } }
     if (this.fx){ this.fx.confetti(W * 0.5, H * 0.3, 60, 1.6); this.fx.confetti(W * 0.2, H * 0.4, 30, 1.2); this.fx.confetti(W * 0.8, H * 0.4, 30, 1.2); }
-    this.flashK = 0.4;
+    this.flashK = 0.4; this.waves = [];
   }
   holdStep(dt, W, H){
     if (!this.fin) this.finish(W, H);
@@ -526,14 +552,15 @@ class GlowBeats {
   draw(c, W, H){
     const over = this.t >= this.P.round - 0.001, SONG = this.P.song, bt = this.bt, reduced = this.reduced;
     /* (before the round the road cruises on the intro's beat; the idle clock wraps at 8 s = 16 beats so it stays inside the intro) */
-    const st = { t: bt > 0 ? bt : this.idle % 8, grid: SONG, reduced, wild: this.wild, calm: over ? 0 : this.calm, moon: this.moonK };
+    const st = { t: bt > 0 ? bt : this.idle % 8, grid: SONG, reduced, wild: this.wild, calm: over ? 0 : this.calm, moon: this.moonK,
+      groove: this.grooveK, waves: reduced ? [] : this.waves.map(w => ({ ...w, a: 1 - w.z / 14 })) };
     /* THE CAMERA (the scenery only: the pads and the hands stay where they can be touched): a constant small zoom so its edges never show and a dip on every beat (a bar's first one deeper). The road is straight and
        flat, so there is no lean. Still when reduced motion is asked for. */
     const beat = reduced || bt <= 0 ? 0 : accentPulse(bt, SONG), cx = W / 2, cy = H * FLY.y;
     c.save();
     if (!reduced){
       const z = CAM.zoom + CAM.beat * beat;
-      c.translate(cx, cy + H * CAM.bob * beat); c.scale(z, z); c.translate(-cx, -cy);
+      c.translate(cx, cy + H * CAM.bob * (1 + CAM.groove * this.grooveK) * beat); c.scale(z, z); c.translate(-cx, -cy);
     }
     party(c, W, H, st);
     c.restore();
@@ -553,7 +580,7 @@ class GlowBeats {
       const [x, y] = spotPx(p.spot, W, H);
       if (p.state === 'hit'){ drawHitPad(c, x, y, R, clamp((bt - p.hitAt) / BURST_S, 0, 1)); }
       else if (p.state === 'miss') drawSolidPad(c, x, y, R, clamp((bt - p.hitAt) / MISS_FADE, 0, 0.999));
-      for (const b of p.bursts) smallBurst(c, x, y, R, PLAYER_COLORS[b.i], b.age / BURST_S);
+      for (const b of p.bursts) (b.size ? bigBurst : smallBurst)(c, x, y, R, PLAYER_COLORS[b.i], b.age / BURST_S, b.size);
     }
     this.j.draw(c, H);
     if (this.fx) this.fx.draw(c);
