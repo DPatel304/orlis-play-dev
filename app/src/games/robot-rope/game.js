@@ -94,7 +94,7 @@ class RobotRope {
     }
   }
   /* over the rope b (floating until it has gone by), or just a hop */
-  _hop(k, b, over){ k.hop = over ? { t: 0, secs: Math.max(HOP_SECS, b.t - this.t + (b.gold ? 1.3 : 0.4)), high: b.gold ? 0.38 : 0.13 + 0.012 * Math.min(8, this.run) } : { t: 0, secs: HOP_SECS, high: 0.08 }; }
+  _hop(k, b, over){ k.hop = over ? { t: 0, secs: Math.max(HOP_SECS, b.t - this.t + (b.gold ? 0.9 : 0.4)), high: b.gold ? 0.38 : 0.13 + 0.012 * Math.min(8, this.run) } : { t: 0, secs: HOP_SECS, high: 0.08 }; }
   /* the rope comes round: a jump is a star the moment the rope goes under it; whoever has not jumped LATE after that is flung */
   _turn(){
     const b = this.turns[this.next]; if (!b) return;
