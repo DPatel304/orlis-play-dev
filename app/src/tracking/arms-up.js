@@ -22,6 +22,14 @@ export function armsUpOf(p){
   return n.y - lw.y > need && n.y - rw.y > need;
 }
 
+/* A hand up to join a game (0285): one arm raised, its elbow above the shoulder and its wrist above the nose. A grown-up's raised hands may be out of the top of the picture, where the tracker is
+   unsure of them but still says where they went. */
+export function handUp(lm){
+  const n = seen(lm, L.NOSE); if (!n) return false;
+  return [[L.L_SHOULDER, L.L_ELBOW, L.L_WRIST], [L.R_SHOULDER, L.R_ELBOW, L.R_WRIST]].some(([s, e, w]) =>
+    seen(lm, e) && lm[e].y < lm[s].y && lm[w].y < n.y && (seen(lm, w) || lm[w].y < 0.05));
+}
+
 export class ArmsUpWatch {
   constructor(){ this.out = []; this.st = []; }
   step(dt, players, n = players.length){

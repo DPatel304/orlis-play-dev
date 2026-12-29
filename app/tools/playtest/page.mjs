@@ -36,7 +36,7 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
   /* (the game asked for, not the one on screen now: the Speed check plays one game after another in the same page) */
   const wanted = (await import('../../src/games/index.js')).byId(id);
   ctx = { inst: null, world, game: wanted || (window.__game ? window.__game() : null) };
-  pose.on = true; pose.ready = true;
+  pose.on = true; pose.ready = true; pose.scripted = true;      /* (these bodies never put a hand up to join: ui/join-in.js) */
   const passive = !!(ctx.game && ctx.game.passive);
   clearInterval(timer);
   /* until the round starts the people just stand in view (the line-up screen, the 3-2-1) */
@@ -150,4 +150,4 @@ export function live(dt, cheer = true){
   world.step(dt, cheer ? CHEER : null, ctx); feeder.step(world, dt);
 }
 /* everyone walks out of the picture */
-export function nobody(){ clearInterval(timer); resetPose(pose); pose.players.forEach(p => { p.present = false; }); }
+export function nobody(){ clearInterval(timer); pose.scripted = false; resetPose(pose); pose.players.forEach(p => { p.present = false; }); }

@@ -295,7 +295,8 @@ export function awaySign(c, x, y, s, col){
   c.restore();
 }
 /* (over a character S tall whose head's top is at y) */
-const signOver = (c, look, x, y, S) => { if (look?.away) awaySign(c, x, y - S * 0.05, S * 0.34, color('fav.' + look.away)); };
+/* (away: 'grey' is an empty place, nobody's: grey with no sign, ui/join-in.js) */
+const signOver = (c, look, x, y, S) => { if (look?.away && look.away !== 'grey') awaySign(c, x, y - S * 0.05, S * 0.34, color('fav.' + look.away)); };
 
 /* ---------- the head ---------- */
 /* opts.bare: no cream paper edge or shadow around it - just the black outline (the profile head on Home, owner 2026-11-23).

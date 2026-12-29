@@ -57,7 +57,7 @@ async function shots(g){
     await s.page.evaluate(() => window.__body.add(1, { x: 0.64, top: 0.38, span: 0.5 }));
     if (!(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
     await s.page.evaluate(async (id) => { const m = await import('/src/games/index.js'); window.__go.toGame(m.byId(id)); }, g.id);
-    const ok = await runUntil(s, () => { if (window.__mode() === 'songs'){ const sc = window.__scene(); if (sc && sc.pick) sc.pick(); } return window.__mode() === 'play' && !!window.__round() && !window.__start(); }, 60000);
+    const ok = await runUntil(s, () => { if (window.__mode() === 'songs'){ const sc = window.__scene(); if (sc && sc.pick) sc.pick(); } const st = window.__start(); if (st && st.t >= (st.waitAt ?? Infinity)) window.__join()?.start(); return window.__mode() === 'play' && !!window.__round() && !window.__start(); }, 60000);
     if (!ok) throw new Error('never reached play');
     let at = 0;
     for (let k = 0; k < MOMENTS.length; k++){

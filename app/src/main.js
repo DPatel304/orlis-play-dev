@@ -11,7 +11,8 @@ import { calmerMotion } from './ui/motion.js';
 try { localStorage.removeItem('orlis_calmer_motion'); } catch {}
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
 import { toast } from './ui/toast.js';
-import { shortRound } from './ui/testing.js';
+import { shortRound, handsUpOn } from './ui/testing.js';
+import { JoinIn, HANDS_UP } from './ui/join-in.js';
 import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
 import { shown, unseen } from './tracking/away.js';
@@ -154,11 +155,22 @@ const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
    with the song picked before (or the game's own), as with the camera check; ?songpick=1 shows it there too. */
 const NOSONGPICK = (NOFX || /[?&]game=/.test(location.search)) && !/[?&]songpick=1\b/.test(location.search);
 let songPicked = false;
+/* Hands up to play (0285): join is the places on the loading screen (null in a round without them), inRound who plays (a Set of places; null: whoever was in view). keepSeats: this round is played by the
+   same ones with no hands up: the Board Game and its games, after the song picker, and Play again while nobody has come or gone since the round ended (stayed). The rigs (as above) join nobody. */
+const NOJOIN = (NOFX || /[?&]game=/.test(location.search)) && !/[?&]join=1\b/.test(location.search);
+let join = null, inRound = null, keepSeats = false, stayed = false;
+const joins = () => !NOJOIN && handsUpOn() && pose.on && !pose.mouse.active && !pose.scripted && !game.passive && !usesPads(game);
+function stepJoin(dt){
+  if (!join.step(dt, start.waitAt == null ? 0 : start.waitAt - start.t)) return;
+  inRound = join.seats; start.open();
+}
+/* nobody has put a hand up by the end of How to play: the big line asks */
+const asking = () => !!join && !join.done && !join.here.size && start.t >= start.waitAt;
 let pickAfterHow = false;   /* (this round shows How to play, then the song picker, then Ready, Set, GO!: owner 2026-12-17, "I meant how to play before the song") */
 let fromPicker = false;     /* (this round's way in came through the song picker: How to play goes straight over the game's own world, owner 2026-12-17) */
 function go(next, build){
   /* (looking for everyone again, except in a round, which looks for its players) */
-  if (next !== 'play'){ pose.look(); pose.admit = null; start = show = null; opening = null; }      /* (a round's start and its doors close with the round, 0091) */
+  if (next !== 'play'){ pose.look(); pose.admit = null; start = show = null; opening = null; join = pose.door = null; }      /* (a round's start and its doors close with the round, 0091) */
   /* (a page with something to tidy away first - the Store's previews) */
   if (scene && scene.leave) scene.leave();
   if (next !== 'results'){ pendingUnwrap = null; if (unwrapUp) unwrapUp.close(); }
@@ -340,6 +352,7 @@ testingHooks.placeTwo = toPlaceTwo;
 function toGame(g){
   /* (the Creator app can't play games) */
   if (appMode.creator()) return;
+  keepSeats = !!g.fromBoard || !!game && game.fromBoard === g || againNext && stayed;
   game = g;
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
@@ -461,7 +474,7 @@ function crewTick(dt){
   }
   /* A family of several, no line-up (Phase 1, 0073): one person on camera is the child who picked "Who's playing?", so their stand says their name. With two or more on camera it cannot tell who is who
      (it never looks at the picture), so the others stay "Player N" until the line-up is back. */
-  else if (!crew.lined && !MAKING && crew.profiles.length > 1 && account.current && crew.playerOf(account.current.id) == null){
+  else if (!crew.lined && !MAKING && !pose.door && crew.profiles.length > 1 && account.current && crew.playerOf(account.current.id) == null){
     const here = pose.players.map((p, i) => p.present ? i : -1).filter(i => i >= 0);
     if (here.length === 1 && crew.of(here[0]) == null) crew.set(here[0], account.current.id);
   }
@@ -492,7 +505,10 @@ function startRound(){
   stillUp = false; idle.reset();
   hud.quiet = false;
   introLeft = 0; introN = 0;      /* (the old 3-2-1 is gone: the start is How to play and Ready, Set, GO!, 0091) */ moveCard.reset(); moments.reset(); hud.resetPieces(); hud.introText = null; hud.spoken = false;
-  joinLocked = false; pose.admit = null; opening = null;
+  joinLocked = false; opening = null; join = null;
+  const keep = keepSeats || fromPicker; keepSeats = false;
+  if (!keep) inRound = null;
+  pose.admit = inRound && joins() ? new Set(inRound) : null;
   giftRun = null; giftPop = null;
   crew.thawColours();                                  /* (How to play shows who is here now; the colours are frozen at GO, 0092) */
   if (roundPads){ roundPads.dispose(); roundPads = null; }
@@ -519,7 +535,11 @@ function startRound(){
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
   const hw = howOf(inst);
-  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), blurred: playAgain, steps: hw.steps ? hw.steps.length : 1 });
+  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), blurred: playAgain, steps: hw.steps ? hw.steps.length : 1, wait: !keep && joins() });
+  if (start.waited){
+    if (!crew.lined) crew.clear();                     /* (the first hand up is not the child who stood there last round) */
+    join = new JoinIn({ pose, need: game.minPlayers, room: game.maxPlayers, lookOf: (i) => crew.ownLook(i), onJoin: () => sfx.gold?.() });
+  }
   start.hw = hw;
   /* the game plays itself in the window first (not one with phones, nor one nobody has taught the pretend players), and then a fresh round takes its place, before the window grows */
   const demo = art && !roundPads && previewOf ? previewOf(game, inst) : null;
@@ -533,7 +553,8 @@ function startRound(){
 }
 /* GO (0091): the game's clock starts (the shell steps it from now), its music and its song begin, and the doors close: a child who comes in later waits for the next round. */
 function beginPlay(){
-  pose.players.forEach((p, i) => { if (p.present) joined.add(i); });
+  if (pose.admit) joined = new Set(pose.admit); else pose.players.forEach((p, i) => { if (p.present) joined.add(i); });
+  inRound = joined.size ? new Set(joined) : null;
   crew.freezeColours();                                /* (each child keeps one colour for the round, everywhere: the pill, the avatar, the orbs, the pop-ups, the stand: 0092) */
   joinLocked = true;
   if (joined.size) pose.admit = new Set([...joined]);       /* (with nobody there at GO the door stays open: a round with no players at all would be no round) */
@@ -552,7 +573,7 @@ function beginPlay(){
   giftRun = gift ? new GiftRun({ gift, onShow: () => { sfx.giftIn && sfx.giftIn(); }, onPop: (info) => { giftPop = { item: info.item, seat: info.seat, n: info.n }; unlock(info.item, game.id); sfx.giftPop && sfx.giftPop(); } }) : null;
 }
 /* what the window on the game says: the game's name, how many play, and what to do now (0197: each step in turn) */
-const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), step: start.hw.steps ? start.hw.steps[stepAt(start.t, start.hw.steps.length)] : start.hw });
+const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), join, step: { ...(start.hw.steps ? start.hw.steps[stepAt(start.t, start.hw.steps.length)] : start.hw), ...(asking() ? { text: HANDS_UP } : {}) } });
 
 /* A game can end on a moment of its own before the scores - Pop Party's
    bouquets - and the shell runs it until it says it's done. */
@@ -604,6 +625,7 @@ function openFromBoard(board, id){
 function showResults(){
   if (game && game.opensGames && inst && inst.next && inst.next.id){ const id = inst.next.id; inst.next = null; roundDone(); if (openFromBoard(game, id)) return; }
   roundDone();
+  stayed = !!inRound;
   if (giftRun){ giftRun.cancel(); giftRun = null; }      /* (a present still floating is not opened: it may come in another round) */
   if (giftPop){ pendingUnwrap = giftPop; giftPop = null; resultsT = 0; }
   askLevel = account.canMake && !game.passive && !game.trial;
@@ -754,7 +776,9 @@ remote.install(() => {
 /* A game controller (0101) presses the keys the remote does. Start pauses a game (and carries on from the pause card): the remote's Back, in a game only.
    While a round is being played (no pause card or still-there card up) the camera plays and only Start and B count: the sticks and the other buttons do nothing. */
 addEventListener('keydown', (e) => { if (e.key === 'GamepadStart' && mode === 'play' && !lost) remote.back && remote.back(); });
-installGamepad({ allow: () => !(mode === 'play' && !paused && !lost) });
+installGamepad({ allow: () => !(mode === 'play' && !paused && !lost) || !!(join && !join.done) });
+/* OK on the loading screen: start now, with whoever has joined (0285) */
+addEventListener('keydown', (e) => { if (join && !paused && !e.repeat && ['Enter', 'NumpadEnter', 'Select', 'Accept'].includes(e.key) && !typing(e)) join.start(); });
 /* OK skips the results stage too, while Play again and Home are not there yet (once they are, the remote presses the one it is on) */
 addEventListener('keydown', (e) => {
   if (mode === 'results' && !unwrapUp && scene && scene.skip && ['Enter', 'NumpadEnter', ' ', 'Select', 'Accept'].includes(e.key) && !typing(e)) scene.skip();
@@ -766,7 +790,7 @@ addEventListener('keydown', (e) => {
 function checkLost(dt){
   if (mode !== 'play' || game.passive){ empty = 0; stillUp = false; idle.reset(); if (lost){ lost.remove(); lost = null; } return; }
   if (!joinLocked || !pose.admit) pose.players.forEach((p, i) => { if (p.present) joined.add(i); });      /* (children who walk in after GO wait for the next round, 0091; but a room that was empty at GO has its door open in the tracker, and so here) */
-  const anyone = pose.mouse.active || pose.players.some(p => p.present);
+  const anyone = pose.mouse.active || pose.players.some(p => p.present) || !!pose.door && pose.seenCount > 0;
   if (anyone){ empty = 0; healed = false; } else empty += dt;
   checkStill(dt);
   if (!healed && empty > EMPTY_HEAL){ healed = true; pose.heal(); }
@@ -989,6 +1013,7 @@ function frame(now){
   if (mode === 'play' && inst && !paused && !lost && !padWait){
     crewTick(dt);
     /* the start (0091): its clock runs while the game's does not; GO starts the game's own */
+    if (join) stepJoin(dt);
     if (start && !start.done){ if (start.step(dt)) beginPlay(); }
     /* a game with a song picker (0193): the window first; when it has grown into the game's world, before Ready..., the picker comes up over it. After a pick the round starts again with the song, Ready, Set, GO! only */
     if (pickAfterHow && start && start.how && start.t >= start.times.ready - START.winRest / 2){ pickAfterHow = false; toSongs(); }
@@ -1037,7 +1062,8 @@ function frame(now){
     }
   }
   if (mode === 'outro' && inst && inst.outro(dt, W, H)) showResults();
-  if (start && start.done) start = show = null;
+  if (start && start.done) start = show = join = null;
+  if (mode === 'results') stayed = stayed && pose.players.every((p, i) => p.present === inRound.has(i));
   pauseVeil = mode === 'play' && (paused || stillUp) ? Math.min(1, pauseVeil + dt / OVERLAY_S) : Math.max(0, pauseVeil - dt / OVERLAY_S);
   const starting = mode === 'play' && inst && start;
   if (hold){ /* (the stage is as it was) */ }
@@ -1070,6 +1096,7 @@ function frame(now){
   remote.sync();
   drawHUD(dt);
   if (starting && start && !paused) drawStartOver(c, W, H, start);      /* (Ready, Set, GO!, over the HUD) */
+  if (join && !show && !paused) join.drawBig(c, W, H, dt);
   const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
   ovDirty = cursor.rings.length > 0;
   over.hidden = ovStill;      /* (a blank sheet over the whole screen still costs the graphics chip) */
@@ -1265,7 +1292,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   pose.setVideo(video, { forceMouse: debug });
   window.__pose = pose; window.__cursor = cursor; window.__music = music; window.__song = songPlayer;   /* handles for tests; harmless in play */
   window.__gift = () => ({ run: giftRun, pop: giftPop, pending: pendingUnwrap, unwrap: unwrapUp });   /* (a handle for tests and stills) */
-  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toAll, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause(), openStill: () => openStill() }; window.__round = () => inst; window.__start = () => start; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
+  window.__crew = crew; window.__scene = () => scene; window.__game = () => (mode === 'play' || mode === 'starting' || mode === 'lineup' ? game : null); window.__mode = () => mode; window.__week = week; window.__home = () => toMenu(false); window.__go = { toMenu, toStore, toAll, toCreate, toPro, toWho, toGame, toCalibration, showResults: () => showResults(), openPause: () => openPause(), openStill: () => openStill() }; window.__round = () => inst; window.__start = () => start; window.__join = () => join; window.__opening = () => opening; window.__finish = () => { roundLeft = 0; }; window.__library = library;
   holdScreen();
   /* (this week's data is fetched while the logo plays, so Home is ready the moment the doors open, with no wait after it) */
   const weekReady = account.signedIn ? Promise.race([week.refresh({ force: true }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();

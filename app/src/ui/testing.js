@@ -25,6 +25,11 @@ export function shortRoundsOn(){
 export function setShortRounds(on){
   try { localStorage.setItem(SHORT_KEY, on ? '1' : '0'); } catch (e){ /* (kept for this visit only: nothing to do) */ }
 }
+/* Hands up to play (0285; Settings > Testing): on unless turned off, kept on this PC. Off, whoever stands in view plays, as before */
+const HANDS_KEY = 'orlis_hands_up';
+export function handsUpOn(){ try { return localStorage.getItem(HANDS_KEY) !== '0'; } catch (e){ return true; } }
+export function setHandsUp(on){ try { localStorage.setItem(HANDS_KEY, on ? '1' : '0'); } catch (e){ /* (kept for this visit only: nothing to do) */ } }
+
 /* how a round runs with Short rounds on: { secs } for a timed game (its clock starts there), { cutAt } for a game with no clock (ended after that much play), null when off */
 export function shortRound(game, on = shortRoundsOn()){
   if (!on || !game || game.opensGames) return null;
