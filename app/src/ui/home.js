@@ -72,12 +72,12 @@ import { BIG_PICK, seasonGames, featuredGames, rowPicks, worldSections, SEASON_T
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
-const BENTO_Y = 6;                      /* where the bento box's top sits while it is in view (0156; units of the screen height) */
+const BENTO_Y = 5;                      /* where the bento box's top sits while it is in view (0156; units of the screen height) */
 const NO_POP = true;                   /* the pop-out is off on Home and Discover (0181, the owner, 2026-12-16); the recipes stay in cover-art.js */
 let pop = null;                         /* (its code, ui/popout.js, with the recipes it draws: loaded only when the pop-out is on) */
 if (!NO_POP) import('./popout.js').then(m => { pop = m; }, () => {});
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
-const GROW_UNDER = 70, GROW_TOP = 12, GROW_STEP = 31;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles under the box; below it, the lit row's tiles from the top, a row every 31 units (a 22-unit tile, its title and a gap) */
+const GROW_UNDER = 59.5, GROW_TOP = 12, GROW_STEP = 42;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles under the box; below it, the lit row's tiles from the top, a row every 42 units (a 33-unit tile, its title and a gap) */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
 
@@ -660,7 +660,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     tiles.forEach((rowTiles, k) => {
       const sec = rowTiles[0].sec;
       /* (below the box, the grid: every row small, three whole and a fourth partly in view; home-model.js gridY) */
-      /* (the section rows, 2026-12-16: on the box only the first row shows, under it; below the box each row a title over its games, three in view and a fourth peeking, the
+      /* (the section rows, 2026-12-16: on the box only the first row shows, under it; below the box each row a title over its games, two in view and a third peeking, the
          rows above gone up off the screen: GROW_*) */
       /* (the section rows scroll as one page, 2026-12-16, the owner: "the season row on the Home screen should be the first row, so the transition is seamless": the box, Cubo and
          every row move up together by the same distance, so the row under the box slides up into first place, where it was, not in from elsewhere) */

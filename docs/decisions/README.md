@@ -302,3 +302,4 @@ Date: YYYY-MM-DD
 | 0285 | Hands up to play: a hand up on the loading screen takes a place, and the round starts by itself with however many joined (amends 0091, 0200, 0230) | Accepted |
 | 0286 | The Wednesday playtest's games lead Home's featured row, after Continue playing | Accepted |
 | 0287 | Turbo Cubo is called Cubo Kart, and has Home's large tile in every season | Accepted |
+| 0288 | Home's row tiles are 1.5 times bigger (five across), the box on top a little shorter | Accepted |
