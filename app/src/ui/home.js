@@ -88,7 +88,7 @@ const LAST = 'orlis.lastGame';
 export const remembered = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 /* When each game was last played here ({ id: ms }), for the Play row's order (0097) and for what is new to the family; the game last played is kept apart too (LAST). */
 const PLAYED = 'orlis.played';
-const SEEN = 'orlis.seenGames';      /* (when each game first showed on this TV, for the NEW tags) */
+const SEEN = 'orlis.seenGames';      /* (when each game first showed on this TV, for the new games in the first row) */
 export const playedMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYED) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
 /* How many rounds of each game were started here ({ id: n }), for Favorites (2026-12-16) */
 const PLAYS = 'orlis.plays';
@@ -170,12 +170,12 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* may this player make a game (0098): anyone, kids too, unless the current profile's "Can make games" is off (default on) */
   const canMake = makers && !!nav.create && mayCreate({ waiting, creatorApp: appMode.creator(), modeTabs: appMode.tabs(), canMake: !(account.current && account.current.canMake === false) });
   const play = playItems({ pool, played, last: lastId });
-  /* NEW tags (the owner, 2026-12-15): a game new on this TV this week that nobody has played yet (home-model.js newMarks) */
-  let newTag = new Set(), seenAt = () => 0;
+  /* the games new on this TV this week that nobody has played yet (home-model.js newMarks): they come early in the first row, with no tag (0280) */
+  let newIds = new Set(), seenAt = () => 0;
   if (!waiting && !discovering){
     let seenRec = null; try { seenRec = JSON.parse(localStorage.getItem(SEEN) || 'null'); } catch {}
     const marks = newMarks({ ids: here.filter(g => !g.made).map(g => g.id), seen: seenRec, played });
-    newTag = marks.tag; seenRec = marks.seen; try { localStorage.setItem(SEEN, JSON.stringify(marks.seen)); } catch {}
+    newIds = marks.fresh; seenRec = marks.seen; try { localStorage.setItem(SEEN, JSON.stringify(marks.seen)); } catch {}
     seenAt = (id) => (seenRec && seenRec[id]) || 0;
   }
   const fresh = waiting || discovering ? [] : newForYou({
@@ -212,8 +212,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
        Favorites row is last, reached from the Favorites tile at the end of the first row) */
     const fav = favouriteGames({ pool: pool.concat(madeGames, shared), plays: playsMap(), played, hearts: heartedIds() });
     const cont = play[0] && play[0].again && play[0].g ? play[0].g : null;
-    /* (the first row: Continue playing, then the games tagged New, newest first, then the family's own: the owner, 2026-12-17) */
-    const newGames = pool.filter(g => g && newTag.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
+    /* (the first row: Continue playing, then the new games, newest first, then the family's own: the owner, 2026-12-17) */
+    const newGames = pool.filter(g => g && newIds.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
     const box = bentoItems({ play, featured: featuredGames(season, pool), wide: BOARD, keepCont: false, challenge: challengeNow(), surprise: true, fresh: newGames.map(g => g.id) });   /* (the box: two picks, the week's Family challenge, Surprise me: the owner, 2026-12-16 and 2026-12-24) */
     const inBox = box.filter(i => i.kind === 'game' && i.g).map(i => i.g.id);
     const jump = jumpBackIn({ cont, pool: pool.concat(madeGames, shared), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: inBox, fresh: newGames, max: 10 + newGames.length });
@@ -407,7 +407,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.querySelector('.hname').textContent = item.g.name;
       if (item.g.name.length > 15) el.classList.add('hlong');      /* (long names a touch smaller, so they never run to a third line) */
       paintTile(t);
-      if (item.kind === 'game' && newTag.has(item.g.id)) el.insertAdjacentHTML('beforeend', '<span class="newtag">New</span>');
       /* the heart (ui/hearts.js): shown on a hearted game; with a mouse, a faint one shows on the tile under the pointer and a click on it hearts the game without starting it */
       if (item.kind === 'game' && !item.g.discover){
         const hb = h('span', 'hheart'); hb.setAttribute('role', 'button'); hb.innerHTML = icon('heart');
@@ -440,11 +439,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       el.appendChild(presentEl({ n: 1 }));
     } else if (item.kind === 'door'){
       /* a world door (2026-12-15): its group's colour, ONE picture (the owner, 2026-12-16, "go with one picture": its lead game's cover; Made by us, the painted playroom),
-         its name, and how many are new. No count of its games (the owner: "I don't want to say '4 games'"). */
+         and its name. No count of its games (the owner: "I don't want to say '4 games'"). */
       el.classList.add('door'); el.style.setProperty('--m', color(SECTION_DOT[item.sec] || 'touch.lagoon')); el.querySelector('.hname').textContent = item.title;
       if (item.sec === 'made'){ el.classList.add('made'); el.appendChild(playroomDoor()); }
       else { const cl = h('span', 'dcl'); cl.setAttribute('aria-hidden', 'true'); cl.appendChild(h('i')); el.appendChild(cl); t.dcl = cl; fillDoor(t); }
-      if (item.fresh) el.insertAdjacentHTML('beforeend', `<span class="newtag">${item.fresh === 1 ? 'New' : `${item.fresh} new`}</span>`);
       el.setAttribute('aria-label', item.make ? `${item.title}: Make a game` : item.title);
     } else if (item.kind === 'all'){
       el.classList.add('allg'); if (item.wide) el.classList.add('bento', 'b15'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
