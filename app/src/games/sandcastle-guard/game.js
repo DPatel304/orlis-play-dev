@@ -306,9 +306,7 @@ export class SandcastleGuard {
     for (const b of this.shots){ c.beginPath(); c.arc(b.x * W, b.y * H, H * 0.012, 0, TAU); damp(c); c.stroke(); }
     for (const tw of this.turrets){
       const i = tw.seat, k = this.kids[i], move = this.phase === 'lost' ? 'dance' : k.down ? 'squat' : k.scoop || k.dumped < 0.4 ? 'reach' : k.wiggle ? 'wiggle' : k.roll ? 'scrub' : this.tide < 3 ? 'dance' : 'stand', x = px(tw);
-      c.globalAlpha = pose.players[i]?.present ? 1 : 0.45;
       body(c, x, H * 0.985, H * 0.142, crew.lookOf(i), t, move);
-      c.globalAlpha = 1;
       if (k.scoop) heap(c, x + (k.down ? H * 0.09 : 0), H * (k.down ? 0.98 : 0.83), H * 0.035);
     }
     this.fx?.draw(c);

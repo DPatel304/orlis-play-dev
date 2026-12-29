@@ -22,6 +22,8 @@ const ACCENTS = {
 const MIN_DE = 40;                      /* the old accents (a coral 14, a raspberry 10 from the orange runner and the pink) failed this by far; the new ones are 41 or more */
 const MIN_DL = 20;                      /* lightness (L*) between an accent and its floor: it stands out in greyscale */
 
+const { grey, ...FAV } = PALETTE.fav;      /* (grey is no player's colour: a player the camera can't see, 0276) */
+
 test('every zone accent is named in the palette, and every palette accent belongs to a zone here', () => {
   for (const [name, { accent }] of Object.entries(ACCENTS)) assert.ok(PALETTE.zone[accent], `${name}: ${accent}`);
   const named = new Set(Object.values(ACCENTS).map(a => a.accent));
@@ -29,7 +31,7 @@ test('every zone accent is named in the palette, and every palette accent belong
 });
 
 test('each zone accent is at least ' + MIN_DE + ' delta E from every player colour and every touchable', () => {
-  const others = { ...Object.fromEntries(Object.entries(PALETTE.fav).map(([k, v]) => ['fav.' + k, v])), ...Object.fromEntries(Object.entries(PALETTE.touch).map(([k, v]) => ['touch.' + k, v])) };
+  const others = { ...Object.fromEntries(Object.entries(FAV).map(([k, v]) => ['fav.' + k, v])), ...Object.fromEntries(Object.entries(PALETTE.touch).map(([k, v]) => ['touch.' + k, v])) };
   assert.equal(Object.keys(others).length, 16);
   for (const [name, { accent }] of Object.entries(ACCENTS)) for (const [k, v] of Object.entries(others)){
     const d = dE(PALETTE.zone[accent], v);
@@ -46,10 +48,10 @@ test('each zone accent stands out from the floor it lies on by at least ' + MIN_
 
 test('the runners are the boldest thing: every player colour is at least 25 delta E from every floor they run on (the rug, the wood, the bed\'s floor, the books) and more vivid than the rug and the wood', () => {
   const chroma = (h) => Math.hypot(...lab(h).slice(1));
-  for (const f of ['rugTeal', 'rugWood', 'rugWoodFar', 'bedFloor', 'bookSage', 'bookBlue', 'bookSand', 'bookRose']) for (const [k, v] of Object.entries(PALETTE.fav)){
+  for (const f of ['rugTeal', 'rugWood', 'rugWoodFar', 'bedFloor', 'bookSage', 'bookBlue', 'bookSand', 'bookRose']) for (const [k, v] of Object.entries(FAV)){
     const d = dE(PALETTE.zone[f], v); assert.ok(d >= 25, `${k} is only ${d.toFixed(1)} from ${f}`);
   }
-  for (const f of ['rugTeal', 'rugWood']) for (const [k, v] of Object.entries(PALETTE.fav)) assert.ok(chroma(v) > chroma(PALETTE.zone[f]) + 10, `${k} is not clearly more vivid than ${f}`);
+  for (const f of ['rugTeal', 'rugWood']) for (const [k, v] of Object.entries(FAV)) assert.ok(chroma(v) > chroma(PALETTE.zone[f]) + 10, `${k} is not clearly more vivid than ${f}`);
 });
 
 test('the touch colours and the ink edge are for the treats alone: no scenery, no obstacle wears them', () => {

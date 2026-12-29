@@ -284,6 +284,18 @@ function paper(c, box, S, draw, bare = false, again = true){
   flat(c);
 }
 
+/* ---------- the sign over a player the camera can't see (0276): a crossed-out camera in a bubble, its tail at (x, y), s tall, edged in their colour ---------- */
+export function awaySign(c, x, y, s, col){
+  c.save(); c.translate(x, y - s * 0.75); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
+  c.fillStyle = color('shade.card'); c.strokeStyle = col; c.lineWidth = 0.09;
+  c.beginPath(); c.roundRect(-0.68, -0.5, 1.36, 1, 0.3); c.moveTo(-0.16, 0.5); c.lineTo(0, 0.72); c.lineTo(0.16, 0.5); c.stroke(); c.fill();
+  c.fillStyle = INK(); c.beginPath(); c.roundRect(-0.42, -0.24, 0.56, 0.48, 0.1); c.moveTo(0.2, -0.04); c.lineTo(0.42, -0.2); c.lineTo(0.42, 0.2); c.lineTo(0.2, 0.04); c.fill();
+  for (const [name, w] of [['shade.card', 0.17], ['fav.red', 0.09]]){ c.strokeStyle = color(name); c.lineWidth = w; c.beginPath(); c.moveTo(-0.4, 0.33); c.lineTo(0.4, -0.33); c.stroke(); }
+  c.restore();
+}
+/* (over a character S tall whose head's top is at y) */
+const signOver = (c, look, x, y, S) => { if (look?.away) awaySign(c, x, y - S * 0.05, S * 0.34, color('fav.' + look.away)); };
+
 /* ---------- the head ---------- */
 /* opts.bare: no cream paper edge or shadow around it - just the black outline (the profile head on Home, owner 2026-11-23).
    opts.face: what is moving in the face right now, over the look's own: { blink, look: [x, y], eyes, mouth, brow } (see cubo-idle.js) */
@@ -611,6 +623,7 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
     cc.restore();
   });
   live = null;
+  signOver(c, look, 0, headTop, S);
   c.restore();
 }
 
@@ -671,6 +684,7 @@ export function portrait(c, x, y, s, look, t = 0, { tile = true, bare = false, f
    j: { S, lean, shoulderL, elbowL, wristL, hipL, kneeL, ankleL, ... } in pixels; col: any colour; bare: no paper edge or shadow (a shape to cut out or fill). */
 export function jointed(c, j, col, { bare = false, t = 0 } = {}){
   const S = j.S, { hh, bw, bh } = SIZE(S), a = { ...resolve(null), c: col, shade: tone(col, 'shade'), light: tone(col, 'light') };
+  if (col === color('fav.grey')) a.eyes = 'sleepy';      /* (a player the camera can't see) */
   const part = (cc, p, q, r, over, top, w, fill, end) => {
     const d1 = Math.hypot(q.x - p.x, q.y - p.y), d2 = Math.hypot(r.x - q.x, r.y - q.y);
     limb(cc, S, p.x - ox, p.y - oy, Math.atan2(q.x - p.x, q.y - p.y) / DEG, Math.atan2(r.x - q.x, r.y - q.y) / DEG, d1 + d2 + over, d1, top, w, fill, end);
