@@ -10,7 +10,9 @@
 
    Once a jump has counted, that player has to come back down near their
    standing height before another can, so one jump is one jump however much
-   they wriggle in the air.
+   they wriggle in the air. Landing a step further back leaves them higher
+   in the picture for good, so after AIR seconds (longer than a jump lasts)
+   the lowest they have been since the top is their new standing height.
 
    The camera's smoothing rounds a hop off: a 15 cm hop by a child reaches
    only a 10th of a body size in the smoothed picture, and the quickest
@@ -45,6 +47,7 @@ const FOLLOW = 0.7;         /* how fast standing height follows, per second */
 const FOLLOW_DOWN = 0.05;
 const SLOW = 0.3;           /* body sizes a second: slower than this, standing height follows the body; quicker, it stays put */
 const LANDED = 0.04;        /* body sizes from standing height that count as down again */
+const AIR = 0.7;            /* seconds: nobody is still in the air after this */
 /* With feet: how much of the body's rise the ankles must rise too. */
 const FEET = 0.5;
 const FEET_FOLLOW = 0.5;      /* the floor follows the ankles slower still, or a hop would carry it up with it */
@@ -59,7 +62,7 @@ function feetOf(p){
 export class JumpWatch {
   constructor({ rise = RISE, speed = SPEED, feet = false } = {}){
     this.rise = rise; this.speed = speed; this.feet = feet;
-    this.base = []; this.last = []; this.up = []; this.floor = []; this.unit = []; this.sinceRise = []; this.sinceFast = []; this.shape = []; this.unsure = [];
+    this.base = []; this.last = []; this.up = []; this.floor = []; this.unit = []; this.sinceRise = []; this.sinceFast = []; this.shape = []; this.unsure = []; this.air = [];
   }
 
   /* players: pose.players, n: how many are playing. Returns the list of
@@ -73,24 +76,28 @@ export class JumpWatch {
       if (this.base[i] == null){ this.base[i] = this.last[i] = y; this.unit[i] = this.shape[i] = sc; this.unsure[i] = 0; this.sinceRise[i] = this.sinceFast[i] = 9; continue; }
       /* the body-size unit: their standing size, up at once, down slowly */
       const u0 = this.unit[i], s = this.unit[i] = sc > u0 ? sc : u0 + (sc - u0) * Math.min(1, dt * UNIT_DOWN);
+      const f = this.feet ? feetOf(p) : null;
       /* is the torso changing size? */
       const sh = this.shape[i] += (sc - this.shape[i]) * Math.min(1, dt / 0.6);
       this.unsure[i] = Math.abs(sc / sh - 1) > SHAPE ? SETTLE : Math.max(0, this.unsure[i] - dt);
       const rise = (this.base[i] - y) / s, speed = (this.last[i] - y) / s / Math.max(dt, 1e-3);
       this.last[i] = y;
       if (this.up[i]){
+        const a = this.air[i]; a.t += dt;
+        if (y < a.top){ a.top = a.low = y; a.feet = f; }
+        else if (y > a.low){ a.low = y; a.feet = f; }
         if (rise < LANDED) this.up[i] = false;
+        else if (a.t > AIR && speed > -SLOW){ this.up[i] = false; this.base[i] = a.low; this.floor[i] = a.feet; }
         continue;
       }
       /* The floor: where the feet are while standing. */
-      const f = this.feet ? feetOf(p) : null;
       if (f == null) this.floor[i] = null;
       else if (this.floor[i] == null) this.floor[i] = f;
       const lifted = f == null || this.floor[i] == null || (this.floor[i] - f) / s > this.rise * FEET;
       const need = this.rise;
       this.sinceRise[i] = rise > need ? 0 : this.sinceRise[i] + dt;
       this.sinceFast[i] = speed > this.speed ? 0 : this.sinceFast[i] + dt;
-      if (this.sinceRise[i] < WINDOW && this.sinceFast[i] < WINDOW && rise > need * 0.5 && lifted && this.unsure[i] <= 0){ this.up[i] = true; this.sinceRise[i] = this.sinceFast[i] = 9; out.push(i); continue; }
+      if (this.sinceRise[i] < WINDOW && this.sinceFast[i] < WINDOW && rise > need * 0.5 && lifted && this.unsure[i] <= 0){ this.up[i] = true; this.air[i] = { t: 0, top: y, low: y, feet: f }; this.sinceRise[i] = this.sinceFast[i] = 9; out.push(i); continue; }
       /* standing height drifts with a slow change only: a quick move (down into a squat, up out of it, a hop) leaves it where it was */
       if (Math.abs(speed) < SLOW) this.base[i] += (y - this.base[i]) * Math.min(1, dt * (y > this.base[i] ? FOLLOW_DOWN : FOLLOW));
       if (f != null) this.floor[i] += (f - this.floor[i]) * Math.min(1, dt * FEET_FOLLOW);

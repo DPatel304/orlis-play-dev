@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { ROUND, SPEED, timeline, handsOut } from '../src/games/turbo-cubo/game.js';
 import { ahead, HALF, LAP, placeAt, nearest, CUBES, ROAD } from '../src/games/turbo-cubo/track.js';
+import { LANDS, landAt } from '../src/games/turbo-cubo/level.js';
 import { HOVER, panesFor } from '../src/games/turbo-cubo/view3d.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
@@ -86,6 +87,7 @@ test('a cube hovers, then bursts into rainbow pieces that go away and shows what
   let most = 0; run(g, g.t + HOVER * 0.4, () => { stand(0, 1); most = Math.max(most, g.bits.filter(b => b.kind === 'bit').length); }); assert.ok(k.held > 0 && most > 20);
   run(g, g.t + 1.6, driver(0, 1)); assert.ok(g.bits.every(b => b.age < b.life));
   Object.assign(k, { safe: 0, up: 0, vy: 0, turbo: 0 }); g._drop('ball', k.d + 1, k.x, 0, 5); g.step(DT, W, H); assert.ok(k.spin > 1 && k.wobble > 1);
+  run(g, g.t + 1.4, driver(0, 1)); assert.ok(k.v < 1, `it stands still: ${k.v}`); run(g, g.t + 2.5, driver(0, 1)); assert.ok(k.v > SPEED * 0.6);
 });
 
 test('a hard turn slides: smoke and skid marks, and a long one gives a short boost when it ends; driving straight does none of it', () => {
@@ -93,4 +95,18 @@ test('a hard turn slides: smoke and skid marks, and a long one gives a short boo
   k.rest = 0; steer(0, 3); assert.equal(g.skids.length, 0); assert.equal(k.drift, 0);
   k.x = -5; steer(1, 1.1); assert.ok(k.drift > 0.9 && g.skids.length > 10 && g.bits.length, `${k.drift}`); assert.equal(k.turbo, 0);
   steer(0, 0.3); assert.ok(k.turbo > 0 && !k.rocket); steer(0, 4); assert.equal(g.skids.length, 0);
+});
+
+test('two karts that touch slide apart without a jump, side by side or from behind', () => {
+  for (const [dx, dd, steer, faster] of [[2.6, 0, 1, 0], [0.4, 5, 0, 8]]){
+    const g = run(make(2), 5, () => { stand(0, 2); stand(1, 2); }), [a, b] = g.karts; g.bears.forEach(q => { q.d += 200; });
+    Object.assign(a, { x: -dx / 2, d: 100, v: SPEED + faster, vx: 0 }); Object.assign(b, { x: dx / 2, d: 100 + dd, v: SPEED, vx: 0 }); let most = 0, least = 9, touched = false;
+    for (let n = 0; n < 60; n++){ const was = [a.x, b.x, a.d]; a.steer = steer; b.steer = -steer; for (const k of [a, b]){ k.auto = false; k.rest = 0; g._drive(k, DT); } g._bumps(DT); touched ||= a.touch > 0; most = Math.max(most, Math.abs(a.x - was[0]), Math.abs(b.x - was[1]), was[2] - a.d); least = Math.min(least, Math.hypot(b.x - a.x, ahead(a.d, b.d) * 0.7)); }
+    assert.ok(touched && most < 0.4 && least > 1, `${most.toFixed(2)} m in one step, ${least.toFixed(2)} m apart`);
+  }
+});
+
+test('four lands in one lap, and few mushrooms', () => {
+  assert.equal(new Set(Array.from({ length: 50 }, (_, n) => landAt(n / 50 * LAP).name)).size, 4);
+  assert.ok(LANDS.flatMap(l => l.things).filter(([list]) => list.some(([slot]) => slot.includes('mushroom'))).reduce((n, [, many]) => n + many, 0) < 30);
 });
