@@ -59,7 +59,7 @@ ask the owner before building. A rule changes only by a new decision record.
    knees) with the existing detectors and move cards. No finger or hand-shape detection,
    no hand gestures; reaching and touching with a hand still counts. A whole-body game
    where nothing is touched sets `noHands: true` (0110). The camera picture is never
-   shown, kept or sent. One player may use a controller only when the owner asks, and never needs it (0278).
+   shown, kept or sent.
 8. **Results show colour only** (0112). The shell's results stage does the ending: the game
    gives `tally()`, `winner()` and, for a team game, `teamTotal()`. Never draw names or an
    ending of your own.
