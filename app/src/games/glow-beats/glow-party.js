@@ -194,6 +194,7 @@ function paintBack(g, W, H){
    The far and middle hills end at the road's horizon (the road is the near layer); the code sky and haze stay. Baked once like the old backdrop. */
 /* where the planet and the moon hang (shares of the screen): between the side pads and the top pads, clear of the badges and the clock */
 const PLANET = { x: 0.267, y: 0.29, r: 0.13 }, MOON = { x: 0.695, y: 0.2, r: 0.062 };
+const GROOVE_GLOWS = [[0.03, 0.27, 0.24, 'dusk.rose'], [0.765, 0.2, 0.28, 'dusk.rose'], [0.97, 0.33, 0.2, 'dusk.rose'], [PLANET.x, PLANET.y, 0.3, 'sea.sunlit']];   /* [x, y, r, colour]: the mushrooms' caps and the planet */
 const outerOn = () => themeOn('outer') && aiOn('planet-day') && aiOn('mushroom-tree');
 function dimmed(W, H, paint, veil){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const t = cv.getContext('2d');
@@ -265,6 +266,7 @@ function glowScaled(c, name, x, y, r, a){
 
 /* ---------------------------------------------------------------------------------------------------------------------------- the party
    st: { t, grid (the song: bpm, firstBeat, sections), reduced, wild 0..1 (the road goes bright), calm 0..1 (the breakdown: everything softer), moon 0..1 (the moon and the extra stars are out),
+         groove 0..1 (how well the players are in time: glowing mushrooms, brighter string lights), waves [{ z, col, a }] (rows of the road lit in a player's colour, z rows ahead),
          road (optional: a road of its own { D, s, arches: [{ z, kind, a, ci }], shape: (d, out) => { c, v } } instead of the song's, for a still picture or the cover) } */
 export function party(c, W, H, st){
   const t = st.t || 0, grid = st.grid, reduced = !!st.reduced, wild = clamp(st.wild || 0, 0, 1), calm = clamp(st.calm || 0, 0, 1);
@@ -293,6 +295,9 @@ export function party(c, W, H, st){
     }
     c.globalAlpha = 1;
   }
+  /* in time: the giant mushrooms and the planet glow on every beat */
+  const groove = clamp(st.groove || 0, 0, 1);
+  if (groove > 0.02) for (const [x, y, r, col] of GROOVE_GLOWS) glowScaled(c, col, W * x, H * y, H * r * (0.85 + 0.25 * acc), groove * (0.35 + 0.55 * acc));
   /* the road's shape for this view (its bends and rises ahead) */
   tabulate(rs.D, shape);
   const vx = W / 2 + W * sideAt(ROAD.zFar);
@@ -300,9 +305,9 @@ export function party(c, W, H, st){
   const fast = reduced ? 0 : clamp((rs.s - 1.4) / 0.8, 0, 1) * (1 - calm);
   if (fast > 0.02) streaks(c, W, H, rs.D, fast, vx);
   glowScaled(c, 'space.nebula', vx, sky, H * (0.3 + 0.1 * clamp(rs.s / 3, 0, 1)), (0.16 + 0.12 * clamp(rs.s / 3, 0, 1) + 0.1 * wild) * (1 - 0.4 * calm));
-  road(c, W, H, rs, b, pk, acc, wild, calm, reduced);
+  road(c, W, H, rs, b, pk, acc, wild, calm, reduced, st.waves);
   /* two strings of party lights across the top */
-  stringLights(c, W, H, t, b, reduced, calm);
+  stringLights(c, W, H, t, b, reduced, calm, groove);
   c.restore();
 }
 
@@ -310,7 +315,7 @@ export function party(c, W, H, st){
    are put down as the bands pass them (so a crest covers their feet and they peek over it). Rows of tiles follow the beat as before; the lane lines and the glowing edges follow the bends.
    A band whose far edge is LOWER on the screen than its near edge faces away (over a crest): it is not drawn (but the ground beside the road is, so the hill is solid). */
 const BZ = new Float32Array(48), BX = new Float32Array(48), BY = new Float32Array(48), BR = new Int32Array(48), BRB = new Uint8Array(48);
-function road(c, W, H, rs, b, pk, acc, wild, calm, reduced){
+function road(c, W, H, rs, b, pk, acc, wild, calm, reduced, waves = []){
   const sky = H * ROAD.y0, span = H - sky, HW = W * ROAD.half, cx = W / 2, cols = ROAD.cols, NR = ROAD.rows;
   const D = rs.D, fl = Math.floor(D), ph = D - fl, par = ((b.beat % 2) + 2) % 2, fastRows = clamp((rs.s - 1) / 2, 0, 1);
   const X = (z) => cx + W * sideAt(z);
@@ -374,6 +379,10 @@ function road(c, W, H, rs, b, pk, acc, wild, calm, reduced){
           if (a < 0.015) continue;
           c.globalAlpha = clamp(a, 0, 0.5); c.fillStyle = color(FLOOR_COLS[((k + R * 2) % FLOOR_COLS.length + FLOOR_COLS.length) % FLOOR_COLS.length]);
           c.beginPath(); c.moveTo(xf + f0 * 2 * wf, yf); c.lineTo(xf + f1 * 2 * wf, yf); c.lineTo(xn + f1 * 2 * wn, yn + 1); c.lineTo(xn + f0 * 2 * wn, yn + 1); c.closePath(); c.fill();
+        }
+        for (const w of waves) if (w.z >= zn && w.z < zf || w.z + 1 >= zn && w.z + 1 < zf){      /* (a wave is two rows deep, one half brighter) */
+          c.globalAlpha = w.a * fr * (w.z >= zn && w.z < zf ? 0.8 : 0.45); c.fillStyle = w.col;
+          c.beginPath(); c.moveTo(xf - wf, yf); c.lineTo(xf + wf, yf); c.lineTo(xn + wn, yn + 1); c.lineTo(xn - wn, yn + 1); c.closePath(); c.fill();
         }
         c.globalAlpha = 1;
       }
@@ -467,7 +476,7 @@ function streaks(c, W, H, D, k, cx = W / 2){
 }
 
 /* two strings of party lights, drooping across the top; the bulbs take turns to glow on the beat */
-function stringLights(c, W, H, t, b, reduced, calm){
+function stringLights(c, W, H, t, b, reduced, calm, groove = 0){
   const strands = [{ y: -0.03, sag: 0.07, n: 13, ph: 0 }, { y: -0.015, sag: 0.09, n: 12, ph: 1 }]     /* (above the badges and the clock) */;
   c.save();
   c.lineWidth = Math.max(1.5, H * 0.003); c.strokeStyle = alpha('night.shade', 0.9);
@@ -479,7 +488,7 @@ function stringLights(c, W, H, t, b, reduced, calm){
   for (const s of strands) for (let i = 0; i < s.n; i++){
     const u = (i + 0.5) / s.n, x = W * (-0.02 + 1.04 * u), y = H * (s.y + 4 * s.sag * u * (1 - u)) + H * 0.006, col = color(BULB_COLS[(i + s.ph * 2) % BULB_COLS.length]);
     const lit = reduced ? 0.5 : ((i + s.ph) % 2 === par ? 0.5 + 0.5 * pk : 0.35 + 0.25 * (1 - pk));
-    glowDot(c, 'bulb' + ((i + s.ph * 2) % BULB_COLS.length), x, y, H * 0.034, col, lit * (1 - 0.3 * calm));
+    glowDot(c, 'bulb' + ((i + s.ph * 2) % BULB_COLS.length), x, y, H * 0.034 * (1 + 0.8 * groove), col, lit * (1 - 0.3 * calm));
     c.fillStyle = col; c.beginPath(); c.arc(x, y, H * 0.0095, 0, TAU); c.fill();
     c.fillStyle = alpha('earth.snow', 0.6); c.beginPath(); c.arc(x - H * 0.003, y - H * 0.003, H * 0.0028, 0, TAU); c.fill();
   }
@@ -589,6 +598,20 @@ export function smallBurst(c, x, y, R, hex, k){
   for (let i = 0; i < 6; i++){
     const a = i / 6 * TAU + 0.5, d = R * (1.15 + 0.5 * e), s = R * 0.1 * (1 - 0.4 * k);
     c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.globalAlpha = 0.9 * al; c.beginPath(); hexPath(c, s, 1); c.fillStyle = i % 2 ? hex : color('toy.cream'); c.fill(); c.restore();
+  }
+  c.restore();
+}
+/* a hit in time: the small burst made big (size: 1 a Perfect, less a Great): the pad fills with the hitter's colour, a thick ring runs far out with a second one after it, and more, bigger hexes fly. k 0..1 */
+export function bigBurst(c, x, y, R, hex, k, size = 1){
+  if (k < 0 || k >= 1) return;
+  const e = 1 - (1 - k) * (1 - k), al = 1 - k, n = Math.round(14 * size);
+  c.save(); c.lineJoin = 'round'; c.translate(x, y);
+  c.globalAlpha = 0.75 * al * size; c.beginPath(); hexPath(c, R, 1 + 0.25 * e); c.fillStyle = hex; c.fill();
+  c.strokeStyle = hex; c.lineWidth = R * 0.18 * size * (1 - 0.5 * k); c.globalAlpha = 0.9 * al;
+  for (const late of [0, 0.35]){ c.beginPath(); hexPath(c, R, 1.05 + 1.1 * size * Math.max(0, e - late)); c.stroke(); }
+  for (let i = 0; i < n; i++){
+    const a = i / n * TAU + 0.5, d = R * (1.1 + 1.45 * size * e);
+    c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.beginPath(); hexPath(c, R * 0.18 * size * (1 - 0.4 * k), 1); c.fillStyle = i % 2 ? hex : color('toy.cream'); c.fill(); c.restore();
   }
   c.restore();
 }
