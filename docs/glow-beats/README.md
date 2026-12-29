@@ -2,6 +2,30 @@
 
 **Pitch.** "A glow party where your body is the drum kit, and everyone dances the same dance." A night-time glow party on a glowing road that carries you forward with the song, completely straight and flat: tiles flowing toward you one row on every beat, posts of light and light arches going by, string lights across the sky. Orange hex pads fly in down the road from its far end and stop dead on one of eight fixed spots exactly on a beat of the song; a hand that touches the spot on the beat scores. Everybody plays the same pads (one child, or up to four), the points go into one team goal bar with three stars. Nothing is ever lost (a pad nobody touched just fades away softly). The game follows an original kids' dance-pop song made for it (`docs/songs/glow-beats.plan.json`), so the build-ups, the drop, the quiet part and the finale of the song are the build-ups, the drop, the quiet part and the finale of the round.
 
+## The heat: tougher as the team does well (2026-12-29)
+For a playtest with grown-ups (the owner: "I like challenging games"). The dance below is the easy round, unchanged, and all a beginner ever gets. From 0:15, after every 12 pads
+(`HEAT` in `game.js`), a team that lit 70 % of them on the beat goes up a step (a flash, a whoosh, a brighter road); 35 % or less goes down one. A Good counts half, and with more playing it
+takes about half of them to light a pad whole. The steps add pads in the middle of the gaps between the dance's moves (`extrasOf`, `extraSpots`):
+
+| Heat | Between two moves |
+|---|---|
+| 0 | nothing: the owner's dance |
+| 1 | one pad, every other gap |
+| 2 | one pad, every gap |
+| 3 | a two-handed move, so a move on every beat |
+| 4 | a hand in each of two different places (the top for one player) |
+| 5 | two whole moves at once (two or more players) |
+
+An extra never lands where the move before or after it is, so hands have to leave and come back, and none lands beside a hold.
+
+**SIDES within reach.** The two far upper pads are 0.8 of the picture apart; a grown-up's arms span about 0.35, so nobody alone could light both. A hand held out to that side (`WIDE_REACH`,
+one arm length from the body's middle, no lower than about the shoulders) now counts, as a raised hand already did for HIGH. FAR LEFT and FAR RIGHT still ask for a step.
+
+**One number.** The end screen shows the points, as the score in play does (it counted pads but said "points": 230 in play, then 86).
+
+**Simulated players** (hands with a top speed and a timing wobble, no tiredness; pads offered, share lit, top heat): alone, a beginner 138, 56 %, 0; a casual player 207, 82 %, 4; a good one 221, 95 %, 4.
+Four good players: 259 pads, 5. Not checked: real people on the TV, above all whether heat 4 for the last minute is tiring or fun (`HEAT.up`, `HEAT.run` and `HEAT.max` are the numbers to turn).
+
 ## The owner's dance and the closer pads (owner, 2026-12-09, later)
 **Closer pads.** "For top and bottom can you put them as close together as right and left?" The HIGH pair and the LOW pair are now 0.24 of the screen's height apart (as the side pairs are), centred: x = 0.5 +- 0.12 H / W, computed from the screen's aspect (`spotX(id, aspect)`; 0.4325 and 0.5675 on 16:9); y stays 0.21 and 0.86. A pad is 0.13 H wide, so a pair never touches. They clear the string lights, the score faces (top left) and the clock (top right) in the stills.
 

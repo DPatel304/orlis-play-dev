@@ -608,9 +608,9 @@ function showResults(){
   if (giftPop){ pendingUnwrap = giftPop; giftPop = null; resultsT = 0; }
   askLevel = account.canMake && !game.passive && !game.trial;
   music.intensity(0.2);
-  /* Bests are still kept - the menu tiles show them - just not announced. */
-  const n = Math.max(1, joined.size), before = scores.best(game.id, n);
-  const isBest = !game.passive && scores.record(game.id, n, inst.value()) && before > 0;
+  /* Bests are kept for every game, by how many played; a game with a `bestId` keeps its own under that name and shows it on the results stage (0272) */
+  const bestId = game.bestId || game.id, n = Math.max(1, joined.size), before = scores.best(bestId, n);
+  const isBest = !game.passive && scores.record(bestId, n, inst.value()) && before > 0;
   hud.quiet = true;
   /* one friendly line: what everyone got together */
   /* (a game with ONE team number - Sky Painter's pictures - says it itself with teamTotal(), and its tally rows say `quiet: true`: no per-player number is shown) */
@@ -649,6 +649,7 @@ function showResults(){
     /* a game can give the stage its own big words (Dodge with nobody out: "Everybody made it!"): they take the place of "We did it!", and are not said a second time small */
     let head = null; try { head = inst.headline ? inst.headline(n, (i) => crew.nameOf(i) || `Player ${i + 1}`, isBest) : null; } catch {}
     if (head) plan.words = head;
+    if (game.bestId) plan.best = { value: scores.best(bestId, n), isNew: isBest };
     /* (0195) what the number counts ("points", "apples") */
     if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ /, '');     /* (the game's own unit, which is what its numbers count) */
     go('results', () => {

@@ -1,5 +1,5 @@
 {
- "pop-party": {"id":"pop-party","moods":["move","versus"],"unit":"points","name":"Pop Party","stars":1,"accent":"#ff5d8f","secs":90,"theme":"spring","moves":["reach"]},
+ "pop-party": {"id":"pop-party","moods":["move","versus"],"unit":"points","name":"Pop Party","stars":1,"accent":"#ff5d8f","secs":90,"theme":"spring","bestId":"pop-party-harder","moves":["reach"]},
  "last-known-position": {"id":"last-known-position","moods":["team","move"],"name":"Last Known Position","stars":4,"accent":"#3fd0ff","secs":1200,"endless":true,"moves":["lean","jump","duck","clap","hug"],"pauseHold":2.5,"idleAfter":60,"music":"action"},
  "sleepy-bear": {"id":"sleepy-bear","moods":["move","versus"],"unit":"stars","name":"Sleepy Bear","stars":1,"accent":"#8a5a3b","secs":90,"theme":"spring","moves":["dance"]},
  "leaf-pile": {"id":"leaf-pile","moods":["move","versus"],"unit":"leaves","name":"Leaf Pile","stars":1,"accent":"#e0893b","secs":90,"theme":"autumn","moves":["sweep","jump"]},
