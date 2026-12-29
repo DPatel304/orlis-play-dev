@@ -24,7 +24,7 @@ takes turns and nobody is ever out; and the place, cupcakes, moves, scoring and 
 - **Round:** 90 s in four turns (three with three players), so everybody is the spotter equally often. A turn is the hunt, then 1.8 s when the hiders are shown. It ends early once all three are found or the
   five guesses are gone; the turns still to come share the time that is left, and the round is over with the last one (`finishLine`). The winter theme's song plays.
 - **Score:** a cupcake 1, a golden one 3, a hider found 2, a hider never found 2. A hider who is found shows in their colour and still walks about, but eats no more. A wrong guess is a honk and a dizzy
-  glass for 1 s, and one guess less (the dots under the spotter's face at the top).
+  Cubo for 1 s, and one guess less (the dots under the spotter's face at the top).
 - **Art:** existing pieces only: the shared Cubo (`CubeKid`), the cupcake, `pine-snow`, `snow-cottage-a` and `-b`.
 
 | Time | Stage | What happens | Move |
@@ -51,7 +51,7 @@ minutes for hands held low; and one duck in 12 to 20 when the hands are brought 
 ## Where it is
 `app/src/games/crowd-cubo/` (`game.js`, `art.js`), `app/test/crowd-cubo.test.mjs`, the pretend players in `app/tools/playtest/rig.mjs`.
 
-Rig (seeds 1, 2, 3; points for each child, c a child and a an adult; the pretend hiders already know who they are): Rig (seeds 1, 2, 3; points for each child, c a child and a an adult; the pretend hiders already know who they are): 1c 17 / 16 / 12; 2m a18 c10 / a16 c13 / a15 c17; 3m a6 c11 a14 / a14 c14 a13 / a14 c15 a16;
+Rig (seeds 1, 2, 3; points for each child, c a child and a an adult; the pretend hiders already know who they are): 1c 17 / 16 / 12; 2m a18 c10 / a16 c13 / a15 c17; 3m a6 c11 a14 / a14 c14 a13 / a14 c15 a16;
 4c 12 15 11 13 / 12 16 12 17 / 13 14 20 11; 4m a8 c11 c19 a16 / a10 c23 c13 a12 / a6 c17 c11 a7.
 
 ## Not checked yet
