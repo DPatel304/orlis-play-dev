@@ -50,6 +50,7 @@ export const SOURCES = {
   'museum-heist': () => import('./museum-heist/game.js'),
   'basketball-shootout': () => import('./basketball-shootout/game.js'),
   'two-headed-cubo': () => import('./two-headed-cubo/game.js'),
+  'two-headed-cubo-3d': () => import('./two-headed-cubo/3d/game.js'),
   'turbo-cubo': () => import('./turbo-cubo/game.js'),
   'cubo-board': () => import('./cubo-board/game.js'),
   'cubo-board-3d': () => import('./cubo-board/game3d.js')
@@ -98,7 +99,7 @@ export const GAMES = [
 /* (Cubo Kart, a split-screen kart race (docs/turbo-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Cubo in the Crowd, three hide among twenty Cubos and one looks for them (docs/crowd-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Museum Heist on Skates, two pairs carry a vase out of a museum on roller skates (docs/museum-heist/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
-export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'crumb-clash'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276), the Wednesday playtest's on 2026-12-29 (the owner, 0284). game ids, as in GAMES: new test games join here until the owner promotes them.) */
+export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'crumb-clash', 'two-headed-cubo-3d'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276), the Wednesday playtest's on 2026-12-29 (the owner, 0284). game ids, as in GAMES: new test games join here until the owner promotes them.) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */

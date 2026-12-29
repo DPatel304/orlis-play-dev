@@ -26,7 +26,7 @@ const JSON_OUT = arg('json', null);
 const SHOTS = arg('shots', null);
 if (!first && !ALL){ console.error('usage: node tools/layout-check.mjs <id>[,<id>] | --all'); process.exit(2); }
 
-const in3d = (id) => { const d = path.join('src', 'games', id); return fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
+const in3d = (id) => { const d = path.join('src', 'games', id); return id.endsWith('-3d') || fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
 
 const rig = await startCuboRig();
 const results = [];

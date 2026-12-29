@@ -44,6 +44,19 @@ A squirrel, a bird or a ball goes by every 12 s, and the car honks at 1:15. A pa
 - Existing pieces: the rooms, furniture toys, fruit, tree, gate (a fence panel), pump, house, car, creatures and hats. Drawn in code as simple shapes: the shared body, shirt, boots, toast, toasters, bowls, doors, shelves and tables.
 - The results' "Winners!" for a pair is the shell's (`winner()` gives a list of seats).
 
+## In 3D
+**In LABS** as Two-Headed Cubo 3D (`two-headed-cubo-3d`), beside the painted one on Home. The owner, 2026-12-29: "Should 2 headed cubo be 3d and the view be from behind, and split screen is side by side?", then
+"Let's do a 3d version, but don't replace the 2d version".
+- Seen from behind and a little above, so a child's left is the Cubo's left and "walk on" is away from us, through the door at the end of the room. Two pairs play side by side.
+- The rules, the jobs and their times are the painted game's (`3d/game.js` extends `game.js`). Only two places differ: the gate is pushed with a hand on either side, and hands meet over the heads for the fruit,
+  where his back does not hide them. The heads look at each other to chat, and turn to us to be fed, so the faces are seen.
+- Whose is whose (the owner, 2026-12-29: "Can we make it so that it is obvious that each shoe needs to be on a specific foot and same with the hats?"): each boot and hat is in its owner's colour, and a see-through one
+  shows where it belongs, on that foot or that head, until it is on. A gold ring says "take this"; a ring in a child's colour says "here, on this one".
+- `3d/view.js` is the picture: the kit's Cubo heads and hats, the library's Spring models (trees, fences, hedges, cottage, kart, fruit, squirrel, ball, bluebird), and simple shapes for the house. It is out in Spring
+  because the library has 3D models for Spring and none for Autumn. With no WebGL it draws the painted picture.
+- Rig, in the car at (seeds 1 to 6): one child 53 to 61 s, two 67 to 83 s (one not), four (two of each) 60 to 82 s, four children 55 to 83 s (one not).
+- Not checked: how smoothly it runs on the TV's computer with two halves drawn, and whether children find things ahead of them easier or harder than things beside them.
+
 ## Playtest rig (seeds 1 to 6: the second each pair was in the car; "not": not within 90 s)
 | Line-up | |
 |---|---|

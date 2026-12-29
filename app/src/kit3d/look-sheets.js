@@ -10,6 +10,7 @@
      model:<slot>[@<turn>[,<lift>]]  a Blender model, drawn unlit with its baked light (as the sandboxes and the Summer place draw them); turn in radians, lift how high the camera is (3: from above)
      lit:<slot>[@<turn>]     a Blender model drawn with the kit's light (as Pterry Flight draws its herds)
      cubo3d:<pose>@<face>    Cubo in 3D (character.js); face: front, back, three
+     cover:<id>              a game's own cover picture (src/art/covers/), 2D or 3D: for somebody only that game draws
      place:<name>            the theme's 3D place from the game's camera (spring: the Blender meadow; summer: the beach)
    ok: true = reads as the same thing; false = a mismatch, said in `note` (what differs, and which side should change). */
 
@@ -30,6 +31,7 @@ export const LOOK_ROWS = [
   { sheet: 'cubo', id: 'cubo-jump', name: 'Cubo, jumping', two: ['cubo:jump'], three: ['cubo3d:jump@front', 'cubo3d:jump@three'], ok: true, note: 'Fixed 2026-12-13: at the top of the jump the 3D Cubo makes the 2D wow face (wide eyes, an open mouth).' },
   { sheet: 'cubo', id: 'cubo-duck', name: 'Cubo, ducking', two: ['cubo:crouch'], three: ['cubo3d:duck@front', 'cubo3d:duck@three'], ok: true, note: 'Fixed 2026-12-13: the 3D duck is the 2D crouch now: short legs with the knees out, a squash, the head sunk and both arms up by the head.' },
   { sheet: 'cubo', id: 'cubo-cheer', name: 'Cubo, cheering', two: ['cubo:cheer'], three: ['cubo3d:cheer@front', 'cubo3d:cheer@three'], ok: true, note: 'Arms up in a V, same face. Matches.' },
+  { sheet: 'cubo', id: 'cubo-two-heads', name: 'The Cubo with two heads', two: ['cover:two-headed-cubo'], three: ['cover:two-headed-cubo-3d'], ok: true, note: 'One wide teal shirt with a white stripe, a head, a floppy arm and a leg in each child\'s colour, the same two hats and boots. In 3D each hat and boot is in its owner\'s colour (the owner, 2026-12-29). 2D is out in Autumn, 3D in Spring (the themes the 3D models are made for).' },
 
   /* ---------- the dinosaurs (Pterry Flight's herds; the Strange Planet's painted dinosaurs) ---------- */
   { sheet: 'dinos', id: 'longneck', name: 'The long-neck', two: ['pic:dino-long'], three: ['lit:pterry-longneck@0', 'lit:pterry-longneck@-0.7'], ok: true, note: "One long-neck now: the 3D model (tools/blender/pterry-dinos.py, 2026-12-13) is the painted lilac one, with its back bumps, spots, pale belly and throat, and a face. (ptero-dinos.js's brown drawing is an unused mock-up.)" },

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { L, pose } from '../src/tracking/pose.js';
 import game, { timeline, ENTRY, FAR, FIRST, JOBS, PAN, POP, REACH, ROUND, SLIP, STAGES, STATIONS, TUMBLE } from '../src/games/two-headed-cubo/game.js';
 import { ROOM } from '../src/games/two-headed-cubo/art.js';
+import game3d, { STAGES_3D } from '../src/games/two-headed-cubo/3d/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -135,9 +136,16 @@ test('the mouse is the joined hands, and a click a jump', () => {
   point(0.3, 0.68); assert.ok(p.b.hands[1].hold); point(0.1, 0.84); m.clicks = (m.clicks || 0) + 1; steps(g, 0.1); assert.deepEqual(p.b.boots, [false, true]); m.active = false;
 });
 
+test('in 3D (LABS, beside the painted one): the same jobs and the same rules, two pairs side by side, and everybody gets home', () => {
+  assert.ok(LABS.some(g => g.id === game3d.id) && !GAMES.some(g => g.id === game3d.id)); assert.equal(game3d.noHands, true); assert.ok(game3d.timeline === game.timeline);
+  assert.deepEqual(STAGES_3D.map(s => s.map(j => j.icon)), STAGES.map(s => s.map(j => j.icon)));
+  for (const n of [1, 2, 3, 4]){ players(n); const g = play(game3d.create(n), n, [...Array(n).keys()]); assert.ok(g.pairs.every(p => p.home != null), `${n}: ${g.pairs.map(p => p.score)} of ${JOBS}`); }
+});
+
 test('it draws at every stage with the save stack balanced, before the first step too', () => {
   let depth = 0; const grad = { addColorStop(){} };
   const c = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; assert.ok(depth >= 0); } : /Gradient$/.test(k) ? () => grad : k === 'measureText' ? () => ({ width: 9 }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
-  for (const n of [1, 4]){ players(n); const g = game.create(n), who = [...Array(n).keys()]; g.draw(c, W, H); for (let t = 2; !g.over; t += 2){ play(g, n, who, t); g.draw(c, W, H); } g.holdStep(DT, W, H); g.resultsView(true); g.draw(c, W, H); }
-  game.cover(c, 600, 600); assert.equal(depth, 0);
+  for (const G of [game, game3d]) for (const n of [1, 4]){ players(n); const g = G.create(n), who = [...Array(n).keys()]; g.draw(c, W, H); for (let t = 2; !g.over; t += 2){ play(g, n, who, t); g.draw(c, W, H); } g.holdStep(DT, W, H); g.resultsView(true); g.draw(c, W, H); }
+  for (const G of [game, game3d]) G.cover(c, 600, 600);
+  assert.equal(depth, 0);
 });

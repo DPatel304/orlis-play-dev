@@ -37,6 +37,9 @@ if (modelsOn()) await wait(() => slots.every(s => model(s)));
 const picIds = [...new Set(rows.flatMap(r => r.two).filter(t => t.startsWith('pic:')).map(t => t.slice(4))), 'sun', 'cloud-puffy', 'cloud-long', 'cloud-small'];
 await wait(() => picIds.every(id => pic(id)), 10000);
 
+const covers = {}; await Promise.all(rows.flatMap(r => [...r.two, ...r.three]).filter(t => t.startsWith('cover:')).map(async t => { const im = covers[t] = new Image(); im.src = `/src/art/covers/${t.slice(6)}.webp`; await im.decode(); }));
+const cover = (tag, w, h) => { const [o, g] = tileCanvas(w, h), im = covers[tag], k = h / im.height; g.drawImage(im, (w - im.width * k) / 2, 0, im.width * k, h); return o; };
+
 const BG = 'shade.paper', TILE = 'sky.horizon';
 function label(x, y, text, size, weight = 600, fill = 'shade.ink', align = 'left'){ c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); }
 function wrap(text, x, y, w, size, lh, fill = 'shade.ink', weight = 500){
@@ -134,11 +137,11 @@ for (let i = 0; i < rows.length; i++){
   let x = TX;
   for (const [k, tag, fn] of tiles){
     const tw = tag && tag.startsWith('place:') || tag && tag.startsWith('code:theme:') ? Math.round(TH * 16 / 9) : TW;
-    const im = tag ? fn(tag, tw, TH) : null;
+    const im = tag ? (covers[tag] ? cover : fn)(tag, tw, TH) : null;
     if (im) c.drawImage(im, x, y + 14); else { c.fillStyle = color('shade.line'); c.fillRect(x, y + 14, tw, TH); label(x + tw / 2, y + 14 + TH / 2 + 8, tag ? 'not drawn' : 'no 2D version yet', 22, 600, 'shade.inkSoft', 'center'); }
     c.fillStyle = color(k === '2D' ? 'touch.skyBlue' : 'toy.purple'); c.beginPath(); c.roundRect(x + 8, y + 22, 46, 28, 10); c.fill();
     label(x + 31, y + 43, k, 18, 700, 'shade.card', 'center');
-    label(x + 4, y + TH + 40, tag ? tag.replace(/^(pic|code|model|lit|cubo3d|cubo|place):/, '').replace(/@.*/, '') : '', 16, 500, 'shade.inkSoft');
+    label(x + 4, y + TH + 40, tag ? tag.replace(/^(pic|code|model|lit|cubo3d|cubo|place|cover):/, '').replace(/@.*/, '') : '', 16, 500, 'shade.inkSoft');
     info[r.id] = (info[r.id] || 0) + (im ? 1 : 0);
     x += tw + GAP;
   }
