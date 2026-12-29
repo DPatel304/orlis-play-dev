@@ -113,6 +113,21 @@ test('one miss and a child is out; the next flag brings them back in, and the lo
   play(g, 60); assert.ok(g.over); assert.equal(g.winner(), 0); assert.equal(g.value(), Math.floor(g.t));
 });
 
+test('two stars close together: staying down under both is right, and so is getting up in between', () => {
+  /* (on the real trail: down early for the first of a pair, and up again only if not `stay`) */
+  const run = (stay) => {
+    let pair = null; const g = game.create(1);
+    manual(g, (g2, c, q) => {
+      const list = g2.track.obstacles, k = list.findIndex((o, n) => o.k === 'star' && list[n + 1]?.k === 'star' && list[n + 1].x - o.x < 3), a = list[k], b = list[k + 1];
+      right(c, q); if (!a || c.k !== 'star') return;
+      if (c.x === a.x) q.duck = c.dtA < 0.6;
+      if (c.x === b.x){ pair = b; q.duck ||= stay; }
+    }, () => pair?.s[0]);
+    return pair?.s[0];
+  };
+  assert.equal(run(true), 1); assert.equal(run(false), 1);
+});
+
 test('a child the camera loses for a moment is not out', () => {
   const g = make(1); manual(g, (g2, c, q) => { q.present = c.dtA > 0.5 || g2.mile.length > 0; if (g2.t > 8) right(c, q); }, g2 => g2.t > 4.2);
   assert.ok(!g.R[0].out && g.mile.every(m => m.ok));
