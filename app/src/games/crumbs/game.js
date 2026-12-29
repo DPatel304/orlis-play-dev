@@ -1,15 +1,15 @@
 /* Crumbs (LABS; its brief: docs/crumbs/README.md): the Cubos are tiny, on a dining table, and giants stand behind it eating cookies, so tall that their heads are off the screen. Everybody sweeps.
 
    SWEEPING: each child's Cubo has a broom that goes where their hands go, side to side, in their own part of the table. A stroke knocks what it passes over off the near edge, at most CARRY
-   things a stroke; a chocolate chip or spilt milk takes a few strokes, a whole cookie a lot of them from everybody. The mess on the table shows on the meter: full, and they are buried.
-   THE GIANTS (plan.js) come one at a time, their faces showing until they are at the table, and with each there are more crumbs. A SNEEZE blows away whoever is not ducking; a slammed fist bounces everybody; dunked cookies drip; and once, something swept lands on a giant, who leans in to
+   things a stroke; a chocolate chip takes a few strokes, a whole cookie a lot of them from everybody. The mess on the table shows on the meter: full, and they are buried.
+   THE GIANTS (plan.js) come one at a time, their faces showing until they are at the table, and with each there are more crumbs. A SNEEZE blows away whoever is not ducking; a slammed fist bounces everybody; and once, something swept lands on a giant, who leans in to
    look: whoever moves is flicked off, whoever stands still is a salt shaker. Nobody who is blown or flicked away is out: they drop back in a moment later.
    The crumbs come thicker while the table is clean and thinner while it is not (heat), so a good team is stretched and a small child is not swamped.
    CRUMB CLASH (versus): the table is cut in two, and what is swept lands on the other side. Nobody is buried; when the giants are done, the cleaner side wins.
 
    With the MOUSE there are no body points: the pointer is the broom, and low on the screen is ducking. */
 import { clamp, color, createFx, crew, DuckWatch, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
-import { broom, cake, cookie, cover, cubo, EDGE, food, FOOT, giantArm, giantBody, giantHead, GIANTS, glass, GLASSES, HIGH, holding, KINDS, plate, REST, room, shadow, shaker, STIFF, table, TABLE, TUMBLE } from './art.js';
+import { broom, cake, cookie, cover, cubo, EDGE, food, FOOT, giantArm, giantBody, giantHead, GIANTS, HIGH, holding, KINDS, plate, REST, room, shadow, shaker, STIFF, table, TABLE, TUMBLE } from './art.js';
 import { BITE, BURP, COMES, EVENTS, FINALE, LANDS, RATES, ROUND, timeline, WALK } from './plan.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
@@ -24,7 +24,7 @@ export const AWAY = 2.3, GONE = 4, STIR = 0.9;                    /* s a Cubo is
 export const NOTICE = { in: 1.2, look: [LANDS.notice, 5.4], secs: 6.4, wait: 3 };      /* leaning in, looking (a moment's grace first), done; s it waits for something to be swept at the giant */
 const SPAN = [0.5, 0.8, 0.9, 0.9], SIDES = [[0.06, 0.475], [0.525, 0.94]];              /* the part of the table played on (shares of W) */
 const STEP = 0.7, UP = 0.9;                              /* s a giant's step takes; s its hand takes up to its mouth, and down again */
-const SECS = { sneeze: 3.6, slam: 2.4, dunk: 2.8, notice: NOTICE.secs };
+const SECS = { sneeze: 3.6, slam: 2.4, notice: NOTICE.secs };
 
 export const crumbsMeta = (o = {}) => ({
   id: 'crumbs', name: 'Crumbs', moods: ['team', 'move'], unit: 'crumbs', done: ['crumbs', 'swept'], stars: 1, accent: color('thing.scarlet'), secs: ROUND, noHands: true,
@@ -133,12 +133,12 @@ class Crumbs {
     const [a, b] = this._area(s); return Object.assign(m, { state: 'fall', t: 0, x0: x, y0: y, x1: at ?? lerp(a + 0.015, b - 0.015, this.rand()), secs: 0.65 + 0.4 * this.rand(), hits: m.hits > 0 ? m.hits : this._hits(m.kind), z: this.rand(), by: null });
   }
   _hits(kind){ const K = KINDS[kind]; return K.each ? K.hits * Math.max(1, this._all().length) : K.hits; }
-  _add(kind, giant, n = 1, at = null, y = HIGH, x = GIANTS[giant]){
+  _add(kind, giant, n = 1, at = null, y = HIGH){
     for (; n >= 1; n--){
       /* (when there are sides, each gets as much for each child on it) */
       const s = this.sides && this.rand() < this._team(1).length / this._row().length ? 1 : 0;
       if (kind === 'crumb' && this.mess[s] > 1.4) continue;      /* (an empty side does not fill up for ever) */
-      this.things.push(Object.assign(this._drop({ kind, look: Math.floor(this.rand() * 90), size: kind === 'crumb' ? 0.8 + 0.5 * this.rand() : 1, spin: (this.rand() - 0.5) * 9, cake: !!this.party }, s, x, y, at), { t: -0.3 * this.rand() }));
+      this.things.push(Object.assign(this._drop({ kind, look: Math.floor(this.rand() * 90), size: kind === 'crumb' ? 0.8 + 0.5 * this.rand() : 1, spin: (this.rand() - 0.5) * 9, cake: !!this.party }, s, GIANTS[giant], y, at), { t: -0.3 * this.rand() }));
     }
   }
   _things(dt){
@@ -194,11 +194,10 @@ class Crumbs {
   /* the crumbs lying about jump up and come down somewhere else (near: close by) */
   _scatter(near){ for (const m of this.things) if (m.state === 'rest' && m.kind === 'crumb') this._drop(m, this.sides && m.x > 0.5 ? 1 : 0, m.x, this._y(m), near ? clamp(m.x + (this.rand() - 0.5) * 0.06, 0.05, 0.95) : null); }
   _sneeze({ who }, crew){
-    sfx.gust?.(); sfx.scrap?.(); this._scatter(false); this._add('crumb', who, 4 * crew, null, 0.4);
+    sfx.gust?.(); sfx.scrap?.(); this._scatter(false); this._add('crumb', who, 4 * crew, null, 0.3);
     for (const i of this._all()) if (this.kids[i].down) this.hidden++; else { this.blown++; this._fling(i, this._stands(i) < GIANTS[who] ? -1 : 1); }
   }
   _slam(a, crew){ sfx.boom?.(); this._scatter(true); for (const k of this.kids) k.hop = 0.8; this._add('chip', a.who, crew); }
-  _dunk({ who }, crew){ sfx.splash?.(); this._add('milk', who, crew + 1, null, 0.47, GLASSES[who]); }
   _notice(){}
   _looking(a, now){
     const [from, to] = NOTICE.look;
@@ -220,36 +219,35 @@ class Crumbs {
   _near(i, t = this.t){ return Math.min(clamp((t - COMES[i]) / WALK, 0, 1), this.buried == null ? clamp(1 - (t - BURP - 1) / 1.5, 0, 1) : 1); }
   /* giant i now, as art.js draws it: walking in from its side of the room, all of it to be seen, and up at the table only from the chest down; its head comes down (dip) for a sneeze, a look and the end */
   _giant(i, t){
-    const g = this.giants[i], a = this.act?.who === i ? this.act : null, near = this._near(i), at = GIANTS[i], sg = at < 0.5 ? 1 : -1, k = lerp(0.4, 1, near ** 1.7), walk = near < 1 ? 1 : 0, step = Math.sin(t * Math.PI / STEP);
-    const out = { i, near, k, in: sg, x: lerp(at < 0.5 ? -0.12 : 1.12, at, 1 - (1 - near) ** 2) * this.W + 0.012 * Math.sin(t * 0.7 + i * 2) * this.H * near, y: lerp(0.35, -0.03, near ** 1.7) - walk * 0.025 * k * Math.abs(step), rot: walk ? 0.03 * step : 0.012 * Math.sin(t * 0.8 + i), holds: null, by: 1 };
-    let dip = 0, down = 0.3, face = { blink: (t + i * 1.7) % 4 > 3.88, eyes: 'dot', mouth: 'smile', look: [sg * 0.6, 0.4] }, hx = 0, hk = 1, rot = out.rot;
+    const g = this.giants[i], a = this.act?.who === i ? this.act : null, near = this._near(i), at = GIANTS[i], sg = at < 0.5 ? 1 : -1, grow = near ** 2.2, k = lerp(0.38, 1, grow), walk = near < 1 ? 1 : 0, step = Math.sin(t * Math.PI / STEP);
+    const out = { i, near, k, in: sg, x: lerp(at < 0.5 ? -0.12 : 1.12, at, 1 - (1 - near) ** 2) * this.W + 0.012 * Math.sin(t * 0.7 + i * 2) * this.H * near, y: lerp(0.27, -0.16, grow) - walk * 0.025 * k * Math.abs(step), rot: walk ? 0.03 * step : 0.012 * Math.sin(t * 0.8 + i), holds: null };
+    let dip = 0, down = 0.19, face = { blink: (t + i * 1.7) % 4 > 3.88, eyes: 'dot', mouth: 'smile', look: [sg * 0.6, 0.4] }, hx = 0, hk = 1, rot = out.rot;
     /* (the outer hand lies on the table; the other takes the cookie slowly up to a mouth nobody can see, and down again) */
     const up = clamp(1 - g.bite / UP, 0, 1) || clamp(1 - (BITE - g.bite - 0.2) / UP, 0, 1), rise = up * up * (3 - 2 * up);
-    let left = [-sg * (i > 1 ? 0.13 : 0.12), 0.58], right = [lerp(sg * (i > 1 ? 0.1 : 0.14), sg * 0.05, rise), lerp(0.575, -0.12, rise)];
-    if (walk) [left, right] = [-1, 1].map(d => [d * sg * (i === 3 ? 0.1 : 0.2) * k, out.y + (i === 3 ? 0.27 : 0.4) * k + d * step * 0.02 * k]);
+    const rest = [sg * (i < 2 && this.party != null ? 0.05 : 0.12), 0.42]; let left = [-sg * 0.15, 0.41], right = [lerp(rest[0], sg * 0.04, rise), lerp(rest[1], -0.12, rise)];
+    if (walk) [left, right] = [-1, 1].map(d => [d * sg * (i === 3 ? 0.12 : 0.24) * k, out.y + (i === 3 ? 0.3 : 0.36) * k + d * step * 0.02 * k]);
     else out.holds = this.party != null ? 'slice' : 'cookie';
-    if (this.t >= BURP && !walk && this.buried == null){ const w = this.t - BURP; dip = clamp(w / 0.2, 0, 1) * clamp((1 - w) / 0.2, 0, 1); hk = 0.95; face = { eyes: 'happy', mouth: 'open' }; out.holds = null; right[1] = 0.575; }
+    if (this.t >= BURP && !walk && this.buried == null){ const w = this.t - BURP; dip = clamp(w / 0.2, 0, 1) * clamp((1 - w) / 0.2, 0, 1); hk = 0.95; face = { eyes: 'happy', mouth: 'open' }; out.holds = null; right = rest; }
     if (this.buried != null && !walk){ dip = clamp((t - this.buried) / 0.5, 0, 1); hk = 0.95; face = { eyes: 'wide', mouth: 'gasp', brow: 'up', look: [0, 1] }; }
     if (a?.kind === 'sneeze'){
       /* (its face comes down into the picture, sniffs, goes back up a bit, and out it comes) */
-      const w = clamp(a.t / LANDS.sneeze, 0, 1), blow = a.t - LANDS.sneeze; dip = clamp(a.t / 0.7, 0, 1) * clamp((SECS.sneeze - a.t) / 0.4, 0, 1); right = [sg * 0.14, 0.575];
-      if (blow < 0){ down = 0.3 - 0.1 * w * w; rot = -sg * 0.18 * w + 0.02 * w * Math.sin(a.t * 40); face = { eyes: 'sleepy', mouth: a.t % 0.8 < 0.45 ? 'gasp' : 'o', brow: 'up' }; }
-      else { const b = clamp(1 - blow / 0.8, 0, 1); down = 0.3 + 0.1 * b; hk = 1 + 0.2 * b; face = { eyes: 'happy', mouth: b ? 'open' : 'smile' }; }
+      const w = clamp(a.t / LANDS.sneeze, 0, 1), blow = a.t - LANDS.sneeze; dip = clamp(a.t / 0.7, 0, 1) * clamp((SECS.sneeze - a.t) / 0.4, 0, 1); right = rest;
+      if (blow < 0){ down = 0.2 - 0.08 * w * w; rot = -sg * 0.18 * w + 0.02 * w * Math.sin(a.t * 40); face = { eyes: 'sleepy', mouth: a.t % 0.8 < 0.45 ? 'gasp' : 'o', brow: 'up' }; }
+      else { const b = clamp(1 - blow / 0.8, 0, 1); down = 0.2 + 0.12 * b; hk = 1 + 0.2 * b; face = { eyes: 'happy', mouth: b ? 'open' : 'smile' }; }
     }
-    if (a?.kind === 'slam' && a.t < LANDS.slam){ const w = clamp(a.t / 1.1, 0, 1); left = [-sg * 0.2, lerp(0.58, -0.02, w * w * (3 - 2 * w))]; }
-    if (a?.kind === 'dunk'){ const w = clamp(a.t / 1.9, 0, 1), over = Math.sin(w * Math.PI); right = [sg * 0.14, 0.575]; left = [lerp(left[0], (GLASSES[i] - at) * this.W / this.H, over), 0.58 - 0.13 * Math.abs(Math.sin(w * Math.PI * 2))]; out.by = 0; }
+    if (a?.kind === 'slam' && a.t < LANDS.slam){ const w = clamp(a.t / 1.1, 0, 1); left = [-sg * 0.2, lerp(0.41, -0.1, w * w * (3 - 2 * w))]; }
     if (a?.kind === 'notice'){
-      const w = a.t, b = clamp(w / NOTICE.in, 0, 1) * clamp((NOTICE.secs - w) / 0.7, 0, 1), saw = a.saw != null && w - a.saw < 0.9; dip = b * b * (3 - 2 * b); right = [sg * 0.14, 0.575]; down = 0.41; hx = sg * 0.12 * dip; hk = 1.4;
+      const w = a.t, b = clamp(w / NOTICE.in, 0, 1) * clamp((NOTICE.secs - w) / 0.7, 0, 1), saw = a.saw != null && w - a.saw < 0.9; dip = b * b * (3 - 2 * b); right = rest; down = 0.33; hx = sg * 0.12 * dip; hk = 1.4;
       face = saw ? { eyes: 'wide', mouth: 'gasp', brow: 'up', look: [0, 1] } : w > NOTICE.look[1] ? { eyes: 'happy', mouth: a.saw == null ? 'o' : 'smile' } : { eyes: 'dot', mouth: 'smirk', brow: 'raise', look: [Math.round(Math.sin((w - 1.2) * 1.9) * 5) / 5, 1] };
     }
     out.hands = [left, right]; out.dip = dip; out.y += 0.1 * dip;
-    out.head = { x: hx, y: lerp(out.y - 0.19 * k, down, dip), k: k * lerp(1, hk, dip), rot, face, party: this.party != null || i === 3, messy: !walk && this.t > 8 };
+    out.head = { x: hx, y: lerp(out.y - 0.13 * k, down, dip), k: k * lerp(1, hk, dip), rot, face, party: this.party != null || i === 3, messy: !walk && this.t > 8 };
     return out;
   }
   /* the birthday cake: carried in by the last giant, then set down in the middle of the table */
   _cake(c, W, H, g, t){
     const u = this.party == null ? 0 : clamp((this.t - this.party) / 0.6, 0, 1), k = lerp(g ? g.k * 0.7 : 1, 1, u);
-    cake(c, H, lerp(g ? g.x : W / 2, W / 2, u), lerp(g ? (g.y + 0.3 * g.k) * H : 0.635 * H, 0.635 * H, u), k, t, clamp((this.t - FINALE) / 12, 0, 1));
+    cake(c, H, lerp(g ? g.x : W / 2, W / 2, u), lerp(g ? (g.y + 0.33 * g.k) * H : 0.56 * H, 0.56 * H, u), k, t, clamp((this.t - FINALE) / 12, 0, 1));
   }
   /* child i's Cubo: { x, y (px), rot, pose, face, broom } */
   _cubo(i, h){
@@ -268,25 +266,26 @@ class Crumbs {
 
   draw(c, W, H){
     this.W = W; this.H = H;
-    const t = this.t + this.idle, giants = COMES.map((_, i) => this._giant(i, t)).filter(g => g.near > 0), h = H * (this._row().length > 2 ? 0.225 : 0.26);
+    const t = this.t + this.idle, giants = COMES.map((_, i) => this._giant(i, t)).filter(g => g.near > 0), h = H * (this._row().length > 2 ? 0.205 : 0.235);
     room(c, W, H);
     /* (the furthest first; those still walking have their arms and faces behind the table too) */
     [...giants].sort((a, b) => a.near - b.near).forEach(g => { giantBody(c, H, g.i, g); if (g.near < 1){ if (g.i === 3 && this.party == null) this._cake(c, W, H, g, t); [0, 1].forEach(n => giantArm(c, H, g.i, g, n)); giantHead(c, H, g.i, g); } });
     table(c, W, H, this.sides);
     if (this.party == null) plate(c, W, H, 6 - this.eaten % 7); else this._cake(c, W, H, giants.find(g => g.i === 3), t);
-    GLASSES.forEach((x, i) => glass(c, H, x * W, H * 0.66, 0.7 - 0.2 * i));
     for (const g of giants) if (g.near === 1){
-      const [x, y] = g.hands[g.by], px = g.x + (x + (g.by ? g.in : -g.in) * 0.05) * H;
-      if (g.holds === 'slice') food(c, H, { kind: 'slice', size: 0.62 }, px, (y - 0.03) * H); else if (g.holds) cookie(c, px, (y - 0.05) * H, H * 0.078, this.giants[g.i].bites, x * 2);
+      const [x, y] = g.hands[1], px = g.x + (x + g.in * 0.055) * H;
+      if (g.holds === 'slice') food(c, H, { kind: 'slice', size: 0.62 }, px, (y - 0.02) * H); else if (g.holds) cookie(c, px, (y - 0.055) * H, H * 0.078, this.giants[g.i].bites, x * 2);
       [0, 1].forEach(n => giantArm(c, H, g.i, g, n)); if (g.dip) giantHead(c, H, g.i, g);
     }
+    /* (what lies behind the Cubos' feet, then the Cubos, then the rest) */
+    const lying = this.things.filter(m => m.state === 'rest').sort((a, b) => a.z - b.z), lie = (front) => { for (const m of lying) if (this._y(m) > FOOT === front) food(c, H, m, m.x * W, this._y(m) * H, m.look, m.bump); };
+    lie(false);
     const cubos = this.hidePlayers ? [] : this._row().map(i => [i, this._cubo(i, h)]);
     for (const [i, k] of cubos){
       if (this.kids[i].away || this.kids[i].hop) shadow(c, this._stands(i) * W, FOOT * H, h * 0.2, 0.14);
       cubo(c, k.x, k.y, h, crew.lookOf(i), t + i * 0.37, k.pose, k); if (k.salt) shaker(c, k.x, k.y, h);
     }
-    const lying = this.things.filter(m => m.state === 'rest').sort((a, b) => a.z - b.z);
-    for (const m of lying) food(c, H, m, m.x * W, this._y(m) * H, m.look, m.bump);
+    lie(true);
     for (const [i, k] of cubos) if (k.broom) broom(c, H, k.x, k.y, h, this.broomAt(i) * W, PLAYER_COLORS[i]);
     if (this.buried != null) this._heap(c, W, H);
     for (const m of this.things) if (m.state !== 'rest') this._flying(c, W, H, m);
@@ -296,7 +295,7 @@ class Crumbs {
     if (m.t < 0 && m.state === 'fall') return;                                             /* (its turn has not come: a handful does not fall in a row) */
     const spin = m.look + Math.max(0, m.t) * (m.spin || 4);
     if (m.state === 'go'){ const t = Math.max(0, m.t); return food(c, H, m, (m.x + m.dir * t * 0.16) * W, (this._y(m) - 0.45 * t + 1.5 * t * t) * H, spin); }
-    if (m.state === 'toss'){ const u = m.t / 0.6; return food(c, H, m, lerp(m.x0, GIANTS[this.look.who], u) * W, (lerp(m.y0, 0.3, u) - 0.12 * Math.sin(u * Math.PI)) * H, spin); }
+    if (m.state === 'toss'){ const u = m.t / 0.6; return food(c, H, m, lerp(m.x0, GIANTS[this.look.who], u) * W, (lerp(m.y0, 0.1, u) - 0.12 * Math.sin(u * Math.PI)) * H, spin); }
     const u = m.t / m.secs, y1 = this._y({ z: m.z }); food(c, H, m, lerp(m.x0, m.x1, u) * W, (lerp(m.y0, y1, u * u) - 0.16 * Math.sin(u * Math.PI) * (1 - u * 0.5)) * H, spin);
   }
   /* buried: a great heap of crumbs up to their eyes */

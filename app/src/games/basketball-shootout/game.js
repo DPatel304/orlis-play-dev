@@ -8,8 +8,8 @@
    THE MOVE is read from both hands (`palms`: where the palms are, when the tracker has time to look; else a little past the wrists), from the middle of the child's own shoulders
    and in their own size (torso lengths). How hard they push is how fast the ball goes up, against how hard they usually push, so it is the same game for a child and a grown-up.
    A child the camera loses keeps their hands and their ball. With the MOUSE a click is a shot. */
-import { color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, visOf, SEEN, L as POINT } from '../../../kit/index.js';
-import { aim, court, FAR, flightSecs, fly, goesIn, project, RIM_Y } from './court.js';
+import { awaySign, color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, visOf, SEEN, seatColour, unseen, L as POINT } from '../../../kit/index.js';
+import { aim, BALL, court, FAR, flightSecs, fly, goesIn, project, RIM_Y } from './court.js';
 import { flat } from './art.js';
 import { picture } from './view3d.js';
 
@@ -113,7 +113,7 @@ class BasketballShootout {
       const k = this.kids[i];
       k.click = clicked ? 0.2 : Math.max(0, k.click - dt); k.reload = Math.max(0, k.reload - dt);
       const p = pose.players[i], clicking = mouse && this._here(i) && REST.map(([x, y]) => [x, k.click ? 1.1 : y]), sees = !clicking && this._here(i) && this._hands(p, k, dt);
-      const [read, drawn] = clicking ? [clicking, clicking] : sees || (this._here(i) ? [k.hands, k.shown] : [REST, REST]), seen = clicking || sees;      /* (nobody there: the hands wait) */
+      const [read, drawn] = clicking ? [clicking, clicking] : sees || (unseen(i) ? [REST, REST] : [k.hands, k.shown]), seen = clicking || sees;      /* (out of sight: the hands stay where they were, then come to rest) */
       const move = (from, to, by) => from.map((h, n) => h.map((v, a) => ease(v, to[n][a], dt * by)));
       k.hands = move(k.hands, read, seen ? 30 : 4); k.shown = move(k.shown, drawn, seen ? 24 : 4);
       const was = k.up; k.up = height(k.hands);
@@ -197,9 +197,10 @@ class BasketballShootout {
   draw(c, W, H){
     this.W = W; this.H = H; this._places();
     const since = (k) => this.t - SURPRISES[k].t, gull = this.t < 40 ? since(1) : since(5), crab = since(3);
-    const kids = this._seats().map(i => ({ i, yaw: this.yaw(i), hoopX: this.hoopX(i), swish: this.kids[i].swish, hands: this.hidePlayers && this.fin ? null : this.kids[i].shown, held: this.kids[i].held, ball: this.ballAt(i) }));
+    const kids = this._seats().map(i => ({ i, col: seatColour(i), yaw: this.yaw(i), hoopX: this.hoopX(i), swish: this.kids[i].swish, hands: this.hidePlayers && this.fin ? null : this.kids[i].shown, held: this.kids[i].held, ball: this.ballAt(i) }));
     const shown = { t: this.now, C: this.C, gold: goldAt(this.t), gull, crab, kids, balls: this.balls.map(b => ({ ...b, yaw: this.yaw(b.i), fade: b.landed ? clamp((b.landed + 0.8 - this.now) / 0.4, 0, 1) : 1 })) };
     if (!picture(c, W, H, shown)) flat(c, W, H, shown);
+    for (const { i, yaw, hands, ball } of kids) if (hands && unseen(i)){ const p = project(W, H, yaw, ball.x, ball.y + BALL * 1.3, ball.z); awaySign(c, p.x, p.y, H * 0.075, PLAYER_COLORS[i]); }
     this.fx?.draw(c); this.j.draw(c, H);
   }
 
