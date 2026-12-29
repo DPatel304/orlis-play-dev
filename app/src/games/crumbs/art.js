@@ -1,6 +1,6 @@
 /* Crumbs' picture: a dining room seen from the table top. The room is the playroom's painted wall and window; the giants are Cubos, enormous, in colours no child plays in.
    Only the table, the food and the brooms are drawn here. Places are shares of the screen's height (x: px). */
-import { alpha, assets, body, clamp, color, cuboLimb, drawHeadFront, drawPic, head, lerp, paintedLight, pic, sprite, tone } from '../../../kit/index.js';
+import { alpha, assets, body, clamp, color, cuboLimb, drawHeadFront, drawPic, head, lerp, paintedLight, pic, PLAYER_COLORS, sprite, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2, INK = () => color('shade.ink');
 export const TABLE = 0.545, EDGE = 0.955, FOOT = 0.835;               /* the table's far edge and near edge, and where the Cubos stand */
@@ -170,6 +170,6 @@ export function cover(c, W, H, cuboAt, sides = false){
   room(c, W, H);
   at(() => { giantBody(c, W, H, 0); giantHead(c, W, H, 0, { x: 0, y: 0, k: 1.2, rot: -0.05, messy: true, face: { eyes: 'happy', mouth: 'open' } }); });
   table(c, W, H, sides); at(() => giantArm(c, W, H, 0, 1, 0.31, 0.47)); cookie(c, mid + H * 0.33, H * 0.42, H * 0.12, 2, 0.3);
-  for (const [i, d] of (sides ? [-1, 1] : [-0.4]).entries()){ const x = mid + d * H * 0.3, to = -Math.sign(d), bx = x + to * H * 0.13, h = H * 0.3; cuboAt(i, x, FOOT * H, h, holding(to * 0.75)); broom(c, H, x, FOOT * H, h, bx, color(i ? 'fav.pink' : 'fav.sky')); }
+  for (const [i, d] of (sides ? [-1, 1] : [-0.4]).entries()){ const x = mid + d * H * 0.3, to = -Math.sign(d), bx = x + to * H * 0.13, h = H * 0.3; cuboAt(i, x, FOOT * H, h, holding(to * 0.75)); broom(c, H, x, FOOT * H, h, bx, PLAYER_COLORS[i * 3]); }
   for (let k = 0; k < 26; k++){ const a = k * 2.4; food(c, H, { kind: k % 9 === 4 ? 'chip' : 'crumb', look: k, size: 1.4 }, mid + H * (sides ? 0 : 0.2) + H * 0.24 * Math.sin(a) * (k % 3 ? 1 : 0.6), H * (0.9 + 0.035 * Math.cos(a * 1.7)) - (k % 5) * H * 0.01, a); }
 }

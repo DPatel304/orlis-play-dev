@@ -137,7 +137,7 @@ class Crumbs {
       /* (when there are sides, each gets as much for each child on it) */
       const s = this.sides && this.rand() < this._team(1).length / this._row().length ? 1 : 0;
       if (kind === 'crumb' && this.mess[s] > 1.4) continue;      /* (an empty side does not fill up for ever) */
-      this.things.push(this._drop({ kind, look: Math.floor(this.rand() * 90), size: kind === 'crumb' ? 0.8 + 0.5 * this.rand() : 1, spin: (this.rand() - 0.5) * 9, cake: !!this.party }, s, x, y, at));
+      this.things.push(Object.assign(this._drop({ kind, look: Math.floor(this.rand() * 90), size: kind === 'crumb' ? 0.8 + 0.5 * this.rand() : 1, spin: (this.rand() - 0.5) * 9, cake: !!this.party }, s, x, y, at), { t: -0.3 * this.rand() }));
     }
   }
   _things(dt){
@@ -286,8 +286,9 @@ class Crumbs {
     this.fx?.draw(c); this.j.draw(c, H);
   }
   _flying(c, W, H, m){
-    const spin = m.look + m.t * (m.spin || 4);
-    if (m.state === 'go'){ if (m.t > 0) food(c, H, m, (m.x + m.dir * m.t * 0.16) * W, (this._y(m) - 0.45 * m.t + 1.5 * m.t * m.t) * H, spin); return; }
+    if (m.t < 0 && m.state === 'fall') return;                                             /* (its turn has not come: a handful does not fall in a row) */
+    const spin = m.look + Math.max(0, m.t) * (m.spin || 4);
+    if (m.state === 'go'){ const t = Math.max(0, m.t); return food(c, H, m, (m.x + m.dir * t * 0.16) * W, (this._y(m) - 0.45 * t + 1.5 * t * t) * H, spin); }
     if (m.state === 'toss'){ const u = m.t / 0.6; return food(c, H, m, lerp(m.x0, GIANTS[this.look.who], u) * W, (lerp(m.y0, 0.3, u) - 0.12 * Math.sin(u * Math.PI)) * H, spin); }
     const u = m.t / m.secs, y1 = this._y({ z: m.z }); food(c, H, m, lerp(m.x0, m.x1, u) * W, (lerp(m.y0, y1, u * u) - 0.16 * Math.sin(u * Math.PI) * (1 - u * 0.5)) * H, spin);
   }
