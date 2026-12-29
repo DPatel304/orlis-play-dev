@@ -14,7 +14,7 @@ Where there are too many crumbs, cubos get covered and then the team loses. The 
 - **Losing:** the meter on the right is how full the table is. Full for more than 1.2 s and the Cubos are covered up to their eyes. The crumbs get thicker all the time (`rate` in `plan.js`), so in the end they always win.
 - **The score** is how long the team lasted, counted top right, with the best to beat on the results.
 - **A child who walks off** leaves their part of the table to the others after 4 s.
-- **Crumb Clash:** the table is cut in two, and what you sweep lands on the other side (once: the second sweep has it off the table, and a bigger team sends over no more than a smaller one can take). The side that is covered first has lost. A child alone gets the whole table.
+- **Crumb Clash:** the table is cut in two, and what you sweep lands on the other side (once: the second sweep has it off the table, and a bigger team sends over no more than a smaller one can take). The side that is covered first has lost. The side that is behind is let off a little (`CATCH_UP`): fewer new crumbs, and fewer from the other side, so a grown-up against a child wins about two rounds in three, not every one. A child alone gets the whole table.
 
 `node tools/pacing-check.mjs crumbs crumb-clash` checks the first 90 s, and passes.
 
@@ -30,9 +30,9 @@ Where there are too many crumbs, cubos get covered and then the team loses. The 
 |---|---|---|
 | One child | 1:53, 1:54 | (as Crumbs) |
 | One grown-up | 2:18, 2:11 | (as Crumbs) |
-| Two children | 1:56, 1:53 | 1:25, 1:33 |
-| Four children | 1:44, 1:53 | 1:30, 0:57 |
-| Four grown-ups | 1:54, 1:53 | 1:40, 1:42 |
+| A grown-up and a child | 1:56, 1:53 | 2:08, 2:08 |
+| Four children | 1:44, 1:53 | 1:42, 1:28 |
+| Two grown-ups, two children | 1:54, 1:53 | 1:40, 1:53 |
 
 The rig never tires, so a real child will be covered sooner. Standing still, the table is full in 12 to 45 s (a test checks it).
 

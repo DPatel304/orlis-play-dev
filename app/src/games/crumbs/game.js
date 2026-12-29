@@ -17,6 +17,7 @@ const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(
 export const CARRY = 5, SWEEP = 1.1, BRUSH = 0.032;     /* things a stroke; how fast a broom has to go (its reach a second); half its width (share of W) */
 export const ROOM = 30;                                 /* the mess each child's part of the table holds before it buries them */
 export const BURY = 1.2, BURIED = 3.4;                  /* s it has to stay full; s of being covered before the round ends */
+export const CATCH_UP = 3;                              /* (Crumb Clash) how much the side that is behind is let off: fewer new crumbs, and fewer from the other side */
 export const GONE = 4, HOP = 0.8;                       /* s off camera before the others take over that part; s in the air when a plate lands */
 const SPAN = [0.5, 0.8, 0.9, 0.9], SIDES = [[0.06, 0.475], [0.525, 0.94]];              /* the part of the table played on (shares of W) */
 const STEP = 0.7, UP = 0.9;                              /* s a giant's step takes; s its hand takes up to its mouth, and down again */
@@ -110,7 +111,9 @@ class Crumbs {
   _off(m, i, dir){
     const { points } = KINDS[m.kind]; this.score[i] += points;
     if (points > 5){ sfx.cheer?.(); this.fx?.confetti(m.x * this.W, REST[0] * this.H, 24, 1); } else if (points > 1) sfx.gather?.(3);
-    if (this.sides && !m.over && this.rand() * this._team(this.side(i)).length < this._team(1 - this.side(i)).length) this._drop(Object.assign(m, { over: true, size: m.size * 0.8 }), 1 - this.side(i));
+    /* (ahead: how much fuller the other side is) */
+    const s = this.side(i), ahead = this.mess[1 - s] - this.mess[s];
+    if (this.sides && !m.over && this.rand() * this._team(s).length < this._team(1 - s).length * clamp(1 - CATCH_UP * ahead, 0.1, 1)) this._drop(Object.assign(m, { over: true, size: m.size * 0.8 }), 1 - s);
     else Object.assign(m, { state: 'go', t: 0, dir });
   }
 
@@ -124,8 +127,8 @@ class Crumbs {
   /* n of a kind off giant i's plate, falling from y */
   _add(kind, i, n = 1, y = HIGH){
     for (; n >= 1; n--){
-      /* (when there are sides, each gets as much for each child on it) */
-      const s = this.sides && this.rand() < this._team(1).length / this._row().length ? 1 : 0;
+      /* (when there are sides, each gets as much for each child on it, and the cleaner one some more: CATCH_UP) */
+      const s = this.sides && this.rand() < clamp(this._team(1).length / this._row().length + CATCH_UP * (this.mess[0] - this.mess[1]), 0.1, 0.9) ? 1 : 0;
       this.things.push(Object.assign(this._drop({ kind, dish: this._seat(i).dish, look: Math.floor(this.rand() * 90), size: kind === 'crumb' ? 0.8 + 0.5 * this.rand() : 1, spin: (this.rand() - 0.5) * 9 }, s, GIANTS[i], y), { t: -0.3 * this.rand() }));
     }
   }

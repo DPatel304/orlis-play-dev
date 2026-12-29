@@ -493,7 +493,7 @@ PROBES['tumble-town'] = (ctx) => {
 PROBES['robot-rope'] = (ctx) => ({ frame(){}, finish(){ const g = ctx.inst; return { tries: g.tries, cleared: g.cleared, clearShare: r2(g.cleared / Math.max(1, g.tries)), bestRun: g.best, perSeat: g.score.map((x, i) => g.seen[i] ? x : null), team: g.teamTotal() }; } });
 
 /* Crumbs: how long they lasted, and how full the table was (average, and by when it was half full) */
-PROBES.crumbs = PROBES['crumb-clash'] = (ctx) => { let sum = 0, n = 0, half = null; return { frame(){ const m = Math.max(...ctx.inst.mess); sum += m; n++; if (m > 0.5) half ??= r2(ctx.inst.t); }, finish(){ return { lasted: ctx.inst.lasted, covered: ctx.inst.buried != null, mess: r2(sum / Math.max(1, n)), half, swept: [...ctx.inst.score] }; } }; };
+PROBES.crumbs = PROBES['crumb-clash'] = (ctx) => { let sum = 0, n = 0, half = null; return { frame(){ const m = Math.max(...ctx.inst.mess); sum += m; n++; if (m > 0.5) half ??= r2(ctx.inst.t); }, finish(){ return { lasted: ctx.inst.lasted, lost: ctx.inst.lost, covered: ctx.inst.buried != null, mess: r2(sum / Math.max(1, n)), half, swept: [...ctx.inst.score] }; } }; };
 
 /* Basketball Shootout: shots, the share that went in, each seat's own share, average level and points */
 PROBES['basketball-shootout'] = (ctx) => ({ frame(dt){ for (const k of ctx.inst.kids) k.levels = (k.levels || 0) + k.level / 30; }, finish(){ const g = ctx.inst, sum = (a) => a.reduce((x, y) => x + y, 0); return { tries: sum(g.shots), cleared: sum(g.made), clearShare: r2(sum(g.made) / Math.max(1, sum(g.shots))), share: g.shots.map((n, i) => g.seen[i] ? r2(g.made[i] / Math.max(1, n)) : null), level: g.kids.map((k, i) => g.seen[i] ? r2(k.levels / g.t) : null), perSeat: g.score.map((x, i) => g.seen[i] ? x : null) }; } });
