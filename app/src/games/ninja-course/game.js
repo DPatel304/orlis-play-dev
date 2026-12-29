@@ -1,7 +1,7 @@
 /* Ninja Course (decision 0265): an endless run through the treetops that is over when nobody is left running. How long can you make it?
 
    THE RUN. Cubo runs by himself, and the trail gets faster and fuller for as long as anyone is on it (track.js). It starts on the grass with ropes to swing on over ponds, where a miss is only a splash (0270), and climbs up into giant trees. Three moves: leap over a hole, duck under a ninja star, reach up with both
-   arms to swing over a gap on a vine. Each has to begin just before the thing comes (`windowAt`, tighter as the run goes on): too early is a miss too. Two walls are three jumps in a row.
+   arms to swing over a gap on a vine. Each has to begin just before the thing comes (`windowAt`, tighter as the run goes on): too early is a miss too (but whoever is down under one star may stay down for another right behind it). Two walls are three jumps in a row.
 
    THE NINJA (0266). A ninja Cubo runs ahead and is never caught. Where he makes a move he leaves a see-through copy of himself in the pose, which lights up when it is time to copy it.
    For a duck he turns round and throws a big star back (`star`): it flies over everyone in turn.
@@ -29,6 +29,7 @@ const LIGHT = 0.3;                              /* a copy lights up this much be
 /* how long before the thing a move may begin, in seconds, at the trail's second T: 0.8 in the first world, down to 0.42. The arms and a crouch take longer than a hop */
 export const windowAt = (T, move) => 0.42 + 0.38 * easeAt(T) + (move === 'jump' ? 0 : 0.2);
 const PERFECT = [0.2, 0.7];                     /* (begun in this part of the window: a sparkle) */
+const PAIR = 4;                                 /* u: two stars nearer than this are one long duck */
 const NINJA = 2;                                /* u the ninja runs ahead of the front runner: always on the screen */
 const STAR = 0.35, STAR_UP = { fly: 1.06, held: 1.3 };        /* a star flies back this much as fast as the runners run; how high over the ground (his sizes) */
 const FAR = `ninja-course-${COURSE}`;             /* (what the furthest place is kept under) */
@@ -121,7 +122,7 @@ class NinjaCourse {
   _meet(i, o, d){
     const r = this.R[i], since = (t) => t == null ? Infinity : this.t - t;
     if (d > (o.move === 'duck' ? EARLY : 0)) return;
-    const began = since(o.move === 'jump' ? r.hopT : o.move === 'duck' ? r.duckT : r.upT), most = windowAt(this.T, o.move), ok = o.k === 'hole' ? r.leap?.o === o : began <= most;
+    const began = since(o.move === 'jump' ? r.hopT : o.move === 'duck' ? r.duckT : r.upT), most = windowAt(this.T, o.move), ok = o.k === 'hole' ? r.leap?.o === o : began <= most || r.duckT != null && this._second(i, o);
     if (!ok && d > -lateAt(this.T)) return;
     const safe = r.away > 0 && r.away < LOST;
     o.s[i] = ok || safe ? 1 : 2;
@@ -133,6 +134,8 @@ class NinjaCourse {
     if (ok){ if (o.move !== 'jump') sfx.whoosh(); }
     else if (!safe) this._miss(i, o);
   }
+  /* a second star right behind one runner i has just ducked under: staying down is right */
+  _second(i, o){ const list = this.track.obstacles, a = list[list.indexOf(o) - 1]; return o.k === 'star' && a?.k === 'star' && a.s[i] === 1 && o.x - a.x < PAIR; }
   _splash(i){ const p = art.screenOf(this, i); sfx.splash?.(); this.fx.dust(p.sx, p.gy, 0, 'sea.sunlit', 8); this.fx.dust(p.sx, p.gy, 0, 'earth.snow', 4); }
   _miss(i, o){
     const r = this.R[i], p = art.screenOf(this, i);
