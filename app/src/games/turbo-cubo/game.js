@@ -1,13 +1,14 @@
-/* Turbo Cubo (LABS; its brief: docs/turbo-cubo/README.md): a kart race for everybody at once, each child with a part of the screen of their own. 90 seconds, round and round one hilly
-   road; whoever has driven the furthest wins. The karts drive by themselves and the children steer. Bear cubs race too, always near the child who leads, so there is somebody to catch.
+/* Turbo Cubo (LABS; its brief: docs/turbo-cubo/README.md): a kart race for everybody at once, each child with a part of the screen of their own. Three laps of one hilly
+   road, about 90 seconds; whoever crosses the finish line first wins. The karts drive by themselves and the children steer. Bear cubs race too, always near the child who leads, so there is somebody to catch.
 
+   THE START: everybody on the line, a countdown, and RUNNING ON THE SPOT revs the engine: the more, the longer the boost at GO.
    BOTH HANDS OUT, in front or to the sides, and the kart goes; hands down and it slows to a roll. A LEAN steers. A bend pushes a kart outwards, so it has to be steered round; the inside is shorter, the
    grass is slow. A long hard turn slides: smoke, skid marks, then rainbow sparks, and coming out of it gives a short boost.
    A RAINBOW CUBE hovers over the driver's head, then bursts to show a rocket (a burst of speed) or a beach ball (rolls up the road at the next kart): both arms up uses it.
    A bump is a wobble and nothing more. Whoever is behind drives a little faster and finds more rockets.
    With the MOUSE the kart goes, its side of the screen steers and a click uses what the cube gave. */
-import { ArmsUpWatch, clamp, color, createFx, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, riderLeanOf, sfx, torsoLean, visOf, SEEN, L as POINT, fxState } from '../../../kit/index.js';
-import { ahead, ARROWS, CONES, EDGE, GOLD_ARROWS, HALF, LAP, CUBES, RAMPS, roadAt } from './track.js';
+import { ArmsUpWatch, RunWatch, clamp, color, createFx, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, riderLeanOf, sfx, torsoLean, visOf, SEEN, L as POINT, fxState } from '../../../kit/index.js';
+import { ahead, ARROWS, CONES, CRATER, EDGE, GOLD_ARROWS, HALF, LAP, LAPS, CUBES, RAMPS, roadAt, VOLCANO } from './track.js';
 import { RAINBOW } from './level.js';
 import { drawRace, HOVER, panesFor } from './view3d.js';
 
@@ -15,7 +16,12 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /* ---------- the rules ---------- (metres and seconds) */
-export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5;
+export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5;                 /* about how long a race (LAPS laps) lasts, and when its last part starts */
+export const COUNT = 6, GRID = 2.5, ROW = 4.6, LANE = 2.3;                                              /* the start: this long before GO; the first row this far behind the line, the next ones so far behind that, two in a row so far from the middle */
+const REV = 0.27, REV_BOOST = 2.6;                                               /* how much of a full rev a second of hard running gives, and how long a full one boosts */
+const POINTS = [10, 8, 7, 6, 5, 4, 3, 2];                                            /* what each place is worth */
+const DASH = 270;                                                                /* the last dash: this many metres before the first child is home */
+const LATE = 15, LONGEST = 130;                                                  /* the race ends this long after the first child is home, and never lasts longer than that */
 export const SPEED = 17, TURBO = 1.45, GRASS = 0.65, WOBBLE = 0.4;                 /* a kart's speed, and how much of it with a turbo, on the grass, in a wobble */
 const SIDEWAYS = 8, PUSH = 0.55, PUSH_MAX = 5, HOME = 2;                        /* how fast full steering moves a kart across, how hard a bend pushes it out, and how fast the grass rolls it back to the road */
 const CATCH_UP = 0.12, CATCH_FAR = 60;                                           /* the furthest behind drive so much faster (all of it when so far behind) */
@@ -24,7 +30,7 @@ const ROLL = 0.25, REST = 0.5;                                                  
 const STALL = 1.8;                                                               /* how long a ball stops a kart: it spins round, then stands there dizzy (s) */
 const WIDE = 2.1, LONG = 3, ROCK = 0.45;                                         /* a kart's width and length as far as bumping goes, and how long it rocks after a bump (s) */
 const SLIDE = 4, CHARGE = 0.9;                                                    /* how fast across the road (m/s) is a slide, and how long one lasts before it earns a boost */
-export const KEEP = 7, BEARS = 3, KARTS = 5;                                     /* what a cube gave is used by itself after so long; cubs, and karts at most */
+export const KEEP = 7, KARTS = 8;                                     /* what a cube gave is used by itself after so long; and how many karts race */
 /* what joins the race when; each is on the road from then on */
 export const SURPRISES = [[8, 'arrows'], [18, 'cubes'], [30, 'ramps'], [42, 'balls'], [54, 'cones'], [65, 'balls'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
 const from = (kind) => SURPRISES.find(s => s[1] === kind)[0];
@@ -42,8 +48,8 @@ export function timeline(){
 }
 
 export default {
-  id: 'turbo-cubo', name: 'Turbo Cubo', moods: ['move', 'versus'], unit: 'metres', stars: 1, accent: color('toy.red'), secs: ROUND, noHands: true,
-  theme: 'spring', moves: ['lean', 'lift'],
+  id: 'turbo-cubo', name: 'Turbo Cubo', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('toy.red'), secs: ROUND, finishLine: true, ownStart: true, lastTicks: false, noHands: true,
+  theme: 'spring', moves: ['run', 'lean', 'lift'],
   create(n){ return new TurboCubo(n); },
   /* the cover (ui/cover-art.js; tools/cover-pictures.html waits for its models first) */
   cover(c, W, H){ (poster ||= makePoster()).draw(c, W, H); return poster.view.ready; },
@@ -66,33 +72,56 @@ let poster = null;
 class TurboCubo {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = rng(7);
-    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: 9, lean: {} });
+    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rev: 0, home: 0, place: 0, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: 9, lean: {} });
     /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out; spin: seconds left of the stop from a ball; rock, tip: rocking after a bump, and which way; touch: just touched another kart;
-       drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo */
+       drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo; rev: how far the engine is revved up on the line (0..1); home, place: when it crossed the finish line, and as which */
     this.karts = Array.from({ length: this.players }, (_, i) => kart(i, false));
-    this.cubs = Array.from({ length: BEARS }, (_, i) => kart(MAX_PLAYERS + i, true));
+    this.cubs = Array.from({ length: KARTS - 1 }, (_, i) => kart(MAX_PLAYERS + i, true));
     this.seen = this.karts.map(() => false); this.order = []; this.used = this.karts.map(() => 0); this.clicks = pose.mouse.clicks || 0;
     this.taken = CUBES.map(() => -9); this.loose = []; this.bits = []; this.skids = []; this.arms = new ArmsUpWatch();      /* taken: when each cube was; loose: what lies or rolls on the road; bits: whatever flies (rainbow pieces, smoke, sparks), skids: marks on the road */
+    this.count = COUNT; this.running = new RunWatch(); this.homes = 0; this.dash = false;
     this.t = 0; this.idle = 0; this.next = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion();
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this._line();
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   /* the children, left to right as they stood when they came in: the order of their parts of the screen */
   _seats(){ return this.order.length ? this.order : this.karts.map(k => k.i); }
-  /* who races: the children who are here, and cubs in the places left */
+  /* who races: the children who are here, and cubs in the places left, always eight */
   get bears(){ return this.cubs.slice(0, KARTS - this._seats().length); }
   get all(){ return [...this._seats().map(i => this.karts[i]), ...this.bears]; }
-  _line(){ this.all.forEach((k, n, all) => { k.x = (n - (all.length - 1) / 2) * 2.1; }); }
+  /* the grid: two in a row, the cubs in front, so that everybody has somebody to catch */
+  _line(){ [...this.bears, ...this._seats().map(i => this.karts[i])].forEach((k, n) => { k.d = -GRID - (n >> 1) * ROW; k.x = n % 2 ? LANE : -LANE; }); }
   get lead(){ return Math.max(...this._seats().map(i => this.karts[i].d)); }
 
   step(dt, W, H){
-    dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt;
+    dt = Math.min(dt, 0.1); this.W = W; this.H = H; if (this.count > 0) return this._grid(dt); this.t += dt;
     while (this.next < SURPRISES.length && this.t >= SURPRISES[this.next][0]) this._surprise(SURPRISES[this.next++][1]);
+    if (!this.dash && this.lead > LAPS * LAP - DASH){ this.dash = true; sfx.fanfare?.(); }
     this._read(dt);
     for (const k of this.bears) this._bear(k);
     for (const k of this.all) this._drive(k, dt);
     this._bumps(dt); this._things(dt); this._scene(dt);
-    if (this.t >= ROUND) this.over = true;
+    this._finish();
+  }
+
+  /* ---------- the start and the finish ---------- */
+  /* on the line: 3, 2, 1, and whoever runs on the spot revs up; at GO the engine lets go */
+  _grid(dt){
+    const was = Math.ceil(this.count); this.count -= dt; this._read(dt); this._scene(dt);
+    const run = this.running.step(dt, pose.players, this.players), n = Math.ceil(this.count);
+    for (const k of this.all){
+      const hard = k.bear ? 0.35 : pose.mouse.active && !k.auto ? 0.8 : run[k.i]?.run || 0; k.rev = clamp(k.rev + (hard > 0.1 ? hard * REV : -0.12) * dt, 0, 1);
+      if ((k.puff -= dt * (0.4 + k.rev * 2)) <= 0){ k.puff = 0.22; for (const s of [-1, 1]) this._fly({ d: k.d - 1.5, x: k.x + s * 0.22, up: 0.6, vd: -2 - k.rev * 4, vy: 1.2, vx: s * 0.5, size: 0.4 + k.rev * 0.5 }); }
+    }
+    if (n < was && n > 0 && n <= 3) sfx.readyBeep?.(4 - n);
+    if (this.count <= 0){ sfx.goHorn?.(); for (const k of this.all) if (k.rev > 0.15) this._turbo(k, 0.4 + k.rev * REV_BOOST); }
+  }
+  lapOf(k){ return clamp(Math.floor(k.d / LAP) + 1, 1, LAPS); }
+  /* over the line for the last time: the kart rolls on by itself. The race is over when every child is home, or a while after the first */
+  _finish(){
+    for (const k of this.all) if (!k.home && k.d >= LAPS * LAP){ k.home = this.t; k.place = ++this.homes; if (!k.bear){ sfx.hooray?.(); const p = this.panes()[this._seats().indexOf(k.i)]; if (p) this.fx?.confetti(p.x + p.w / 2, p.y + p.h * 0.3, 40, 1.2); } }
+    const kids = this._seats().map(i => this.karts[i]), first = Math.min(...kids.map(k => k.home || Infinity)), last = Math.max(...kids.map(k => k.home || Infinity));
+    this.over = this.t > last + 2.5 || this.t > first + LATE || this.t > LONGEST;
   }
 
   /* ---------- the children ---------- */
@@ -109,16 +138,16 @@ class TurboCubo {
   _read(dt){
     this._come(); const up = this.arms.step(dt, pose.players, this.players), clicks = pose.mouse.clicks || 0, clicked = pose.mouse.active && clicks > this.clicks; this.clicks = clicks;
     for (const k of this.karts){
-      const p = pose.players[k.i], here = this._here(k.i), want = here ? steerOf(p, k.lean, dt) : 0, out = handsOut(p) ?? (pose.mouse.active || null);
+      const p = pose.players[k.i], here = this._here(k.i), want = here && !k.home ? steerOf(p, k.lean, dt) : 0, out = handsOut(p) ?? (pose.mouse.active || null);
       if (out != null) k.rest = out ? 0 : k.rest + dt;          /* (hands the camera loses for a moment stay as they were) */
-      k.auto = !here; k.steer += (want - k.steer) * Math.min(1, dt * 12);
+      k.auto = !here || !!k.home; k.steer += (want - k.steer) * Math.min(1, dt * 12);
       if (k.item && k.held >= 0 && (up[k.i].fired || clicked)){ this.used[k.i]++; this._use(k); }
     }
   }
   /* a cub keeps near the leading child, now in front and now behind, and weaves a little */
   _bear(k){
-    const n = k.i - MAX_PLAYERS, near = this.lead + 7 - n * 7 + 9 * Math.sin(this.t * 0.23 + n * 2);
-    k.pace = clamp((near - k.d) * 0.06, -0.3, 0.3); k.steer = clamp((Math.sin(this.t * 0.5 + n * 2.1) * 3.2 - k.x) * 0.5, -1, 1); k.auto = true;
+    const n = k.i - MAX_PLAYERS, near = this.lead + 9 - n * 5.5 + 8 * Math.sin(this.t * 0.23 + n * 2) - this.dash * 14;                  /* (on the last stretch they hang back a little: a child should be able to win) */
+    k.pace = clamp((near - k.d) * 0.06, -0.3, 0.3); k.steer = clamp((Math.sin(this.t * 0.5 + n * 2.1) * 3.8 - k.x) * 0.5, -1, 1); k.auto = true;
   }
 
   /* ---------- the driving ---------- */
@@ -131,8 +160,12 @@ class TurboCubo {
     const push = off ? Math.sign(k.x) * HOME : k.auto ? 0 : clamp(PUSH * bend * k.v * k.v, -PUSH_MAX, PUSH_MAX), steer = k.auto && !k.bear ? clamp(-k.x * 0.3, -1, 1) : k.steer;
     k.vx += (steer * SIDEWAYS * Math.min(1, k.v / SPEED) - k.vx) * Math.min(1, dt * 6);
     k.x = clamp(k.x + (k.vx - push) * dt, -EDGE, EDGE);
-    const was = k.d; k.d += k.v * dt / (1 - bend * k.x);
+    const was = k.d, lap = this.lapOf(k); k.d += k.v * dt / Math.max(0.4, 1 - bend * k.x); if (!k.bear && this.lapOf(k) > lap) sfx.twinkle?.();
     if (this.open('ramps') && !k.up && RAMPS.some(r => ahead(was, r * LAP) > 0 && ahead(k.d, r * LAP) <= 0)){ k.vy = 7.5; if (!k.bear) sfx.spring?.(4); }
+    /* the crater: whatever is wrong with a kart is over, and it is thrown right across */
+    const rim = CRATER - VOLCANO.rim - 0.5, slope = roadAt(k.d).s;
+    if (ahead(was, rim) > 0 && ahead(k.d, rim) <= 0) this._leap(k, slope);
+    else if (k.up) k.vy -= (slope - roadAt(was).s) * k.v;                            /* (in the air a kart does not follow the road) */
     if (k.vy || k.up){ k.vy -= 14 * dt; k.up += k.vy * dt; if (k.up <= 0){ k.up = k.vy = 0; if (!k.bear) sfx.thump?.(0.5); for (let n = 0; n < 10; n++) this._fly({ d: k.d, x: k.x, up: 0.3, vd: k.v + Math.cos(n * 0.63) * 5, vx: Math.sin(n * 0.63) * 5, vy: 1, size: 1.3 }); } }
     this._tyres(k, dt);
     if (k.item){
@@ -142,6 +175,12 @@ class TurboCubo {
       if (k.held > (k.bear ? 2.5 : KEEP)) this._use(k);
     }
   }
+  _leap(k, slope){
+    k.v = Math.max(k.v, SPEED); k.wobble = k.spin = 0; k.safe = Math.max(k.safe, 2); k.vy = Math.max(1.5, 8.5 - slope * k.v); this._turbo(k, 1.5);
+    if (!k.bear) sfx.spring?.(6); for (let n = 0; n < 22; n++) this._lava(n);
+  }
+  /* a lump of lava thrown up out of the crater */
+  _lava(n){ const a = n * 2.4; this._fly({ kind: 'bit', d: CRATER + Math.cos(a) * 5, x: Math.sin(a) * 5, vd: Math.cos(a) * 2, vx: Math.sin(a) * 3, vy: 7 + n * 7 % 6, g: 14, size: 1.2 + n % 3 * 0.5, c: ['touch.tangerine', 'touch.sunflower', 'touch.cherry'][n % 3], life: 1.1 }); }
   /* a hard turn slides: smoke and skid marks, after a while rainbow sparks, and then coming out of it is a short boost. The grass flies up in dust, and a rocket burns */
   _tyres(k, dt){
     const down = !k.up && !k.wobble, slide = down && k.v > SPEED * 0.6 && Math.abs(k.vx) > SLIDE * (k.drift ? 0.7 : 1), dust = down && Math.abs(k.x) > HALF && k.v > 4;
@@ -150,7 +189,7 @@ class TurboCubo {
     k.tail += (slide - k.tail) * Math.min(1, dt * 6); k.drift = slide ? k.drift + dt : 0; k.rocket &&= k.turbo > 0;
     if ((k.puff -= dt) > 0) return; k.puff = 0.04;
     for (const s of [-1, 1]){
-      const at = { d: k.d - 1, x: k.x + s * 0.75, up: k.up + 0.25 }, n = this.count = (this.count || 0) + 1, r = n * 0.618 % 1;          /* (r: no two puffs alike) */
+      const at = { d: k.d - 1, x: k.x + s * 0.75, up: k.up + 0.25 }, n = this.puffs = (this.puffs || 0) + 1, r = n * 0.618 % 1;          /* (r: no two puffs alike) */
       if (dust || slide && (n >> 1) % 2 === +(s > 0)) this._fly({ ...at, vd: k.v * 0.7, vx: s * r * 3 - k.vx * 0.3, vy: 0.8 + r * 2.4, size: 0.45 + (r * 7 % 1) * 0.45, life: 0.35 + r * 0.25, c: slide ? 'earth.snow' : 'outer.stalk' });
       if (slide) this.skids.push({ d: k.d - 0.8, x: at.x, turn: -Math.atan2(k.vx, k.v), age: 0 });
       if (k.drift > CHARGE) this._fly({ ...at, kind: 'bit', vd: k.v * 0.8, vx: s * (2 + n % 3), vy: 3 + n % 4, g: 16, size: 0.75, c: RAINBOW[n % 6], life: 0.4 });
@@ -180,12 +219,12 @@ class TurboCubo {
 
   /* ---------- what is on the road ---------- */
   open(kind){ return this.t >= from(kind); }
-  arrows(){ return !this.open('arrows') ? [] : this.t < FINALE ? ARROWS : [...ARROWS, ...GOLD_ARROWS]; }
+  arrows(){ return !this.open('arrows') ? [] : !this.dash ? ARROWS : [...ARROWS, ...GOLD_ARROWS]; }
   _on(k, d, x, wide = 1.4){ return k.up < 0.7 && Math.abs(ahead(k.d, d)) < 1.4 && Math.abs(k.x - x) < wide; }
   _things(dt){
     for (const k of this.all){
       if (!k.wobble && k.turbo < 0.7 && this.arrows().some(([at, x]) => this._on(k, at * LAP, x, 1.8))) this._turbo(k, 1.1);
-      if (this.open('cubes') && !k.item) CUBES.forEach(([at, x], n) => { if (!k.item && this.t - this.taken[n] > 2 && this._on(k, at * LAP, x)){ this.taken[n] = this.t; this._give(k, at * LAP, x); } });
+      if (this.open('cubes') && !k.item && !k.home) CUBES.forEach(([at, x], n) => { if (!k.item && this.t - this.taken[n] > 2 && this._on(k, at * LAP, x)){ this.taken[n] = this.t; this._give(k, at * LAP, x); } });
     }
     for (const o of this.loose){
       o.age += dt; o.d += o.v * dt;
@@ -209,7 +248,7 @@ class TurboCubo {
   }
   _give(k, d = k.d, x = k.x){
     const last = this.lead - k.d > 12, r = this.rand();
-    k.item = this.t >= FINALE || r < (last ? 0.8 : 0.5) ? 'rocket' : 'ball'; k.held = -HOVER; k.from = [ahead(k.d, d), x]; if (!k.bear) sfx.gather?.(2);
+    k.item = this.dash || r < (last ? 0.8 : 0.5) ? 'rocket' : 'ball'; k.held = -HOVER; k.from = [ahead(k.d, d), x]; if (!k.bear) sfx.gather?.(2);
   }
   _use(k){
     const kind = k.item; k.item = null;
@@ -224,8 +263,6 @@ class TurboCubo {
     /* big beach balls come rolling down the road */
     if (kind === 'balls'){ sfx.uhoh?.(); for (const i of this._seats()) for (const [far, x] of [[45, -2.5], [60, 2], [75, 0]]) this._drop('ball', this.karts[i].d + far, x, -5, 14); }
     if (kind === 'cones') CONES.forEach(([at, x]) => this._drop('cone', at * LAP, x, 0, ROUND));
-    if (kind === 'finale') sfx.fanfare?.();
-    if (kind === 'celebrate') this._party();
   }
 
   /* ---------- everything that moves the picture ---------- */
@@ -235,15 +272,16 @@ class TurboCubo {
   _scene(dt){
     this.idle += dt; this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 31, reduced: this.reduced }); this.fx.step(dt);
     for (const b of this.bits){ b.age += dt; b.vy -= b.g * dt; b.d += b.vd * dt; b.x += b.vx * dt; b.up = Math.max(0.15, b.up + b.vy * dt); }
+    if ((this.boil = (this.boil || 0) - dt) < 0){ this.boil = 0.12; this._lava(Math.floor(this.rand() * 40)); }
     for (const s of this.skids) s.age += dt;
     this.bits = this.bits.filter(b => b.age < b.life); this.skids = this.skids.filter(s => s.age < 3).slice(-300);
   }
   startStep(dt, W = this.W, H = this.H){ this.W = W; this.H = H; dt = Math.min(dt, 0.1); this._read(dt); this._scene(dt); }
-  finish(W, H){ this.W = W; this.H = H; this.fin = true; this._party(); }
+  finish(W, H){ this.W = W; this.H = H; this.fin = true; this.final = this._points(); this._party(); }
   /* the karts roll on over the line, and nothing counts any more */
   holdStep(dt, W, H){
     if (!this.fin) this.finish(W, H);
-    dt = Math.min(dt, 0.1); this.final ||= this._metres();
+    dt = Math.min(dt, 0.1); this.t += dt;
     for (const k of this.all){ k.auto = true; k.steer = 0; this._drive(k, dt); }
     this._scene(dt);
   }
@@ -256,15 +294,18 @@ class TurboCubo {
   }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ return { move: 'lean', text: 'Hands out to go, lean to steer!' }; }
+  howTo(){ return { move: 'soar', text: 'Hands out to go, lean to steer!', steps: [{ move: 'run', text: 'Run on the spot to rev up!' }, { move: 'soar', text: 'Hands out to go, lean to steer!' }] }; }
   /* it covers part of a child's own view, so only while there is something to learn: hands out while somebody only rolls, arms up until everybody holding something has done it once, the lean at the start */
   card(){
-    const here = this._seats().map(i => this.karts[i]);
+    if (this.count > 0) return 'run';
+    const here = this._seats().map(i => this.karts[i]).filter(k => !k.home);
     return here.some(k => !k.auto && k.rest > 2) ? 'soar' : here.some(k => k.item && k.held >= 0 && !this.used[k.i]) ? 'lift' : this.t < 8 ? 'lean' : null;
   }
-  _metres(){ return this.karts.map(k => Math.round(k.d)); }
-  get score(){ return this.final || this._metres(); }
-  hud(){ return { score: this.score, showLives: false, scoreStyle: 'face' }; }
+  /* who is where in the race, cubs too: in the order they came home, then the furthest; and what each place is worth */
+  get ranks(){ return this.all.sort((a, b) => (a.place || 9) - (b.place || 9) || b.d - a.d); }
+  _points(){ const ranks = this.ranks; return this.karts.map(k => POINTS[ranks.indexOf(k)] || 0); }
+  get score(){ return this.final || this._points(); }
+  hud(){ return { score: this.score, showLives: false, hideScore: true, scoreStyle: 'faces', hideClock: true }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => this.seen[i] || !this.order.length); }
   winner(){
@@ -280,8 +321,8 @@ class TurboCubo {
 /* the race as the cover shows it: everybody coming at you, a cub in the lead's way */
 function makePoster(){
   const g = new TurboCubo(4), at = g.poster = 0.06 * LAP;
-  g.order = [0, 1, 2, 3]; g.t = g.idle = 20;
+  g.order = [0, 1, 2, 3]; g.count = 0; g.t = g.idle = 20;
   [[0, -1.3], [-2.6, 1.6], [-6, -3], [-7, 3.7]].forEach(([d, x], i) => Object.assign(g.karts[i], { d: at + d, x, v: SPEED, turbo: i === 1 ? 1 : 0, steer: [0.4, 0, -0.5, 0.3][i] }));
-  Object.assign(g.bears[0], { d: at - 5, x: -0.4, v: SPEED });
+  g.bears.forEach((k, n) => Object.assign(k, { d: at - 5 - n * 9, x: -0.4, v: SPEED }));
   return g;
 }
