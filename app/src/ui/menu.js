@@ -30,8 +30,8 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 /* A line about each game. */
 export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
-  'crumbs': 'Two giants are eating cookies right over you: sweep the crumbs before they bury you!',
-  'crumb-clash': 'Sweep your crumbs over to the other side, and keep your half the cleanest!',
+  'crumbs': 'Giants are eating right over you: sweep up their crumbs before they cover you. How long can you last?',
+  'crumb-clash': 'Sweep your crumbs over to the other side, before they cover yours!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
   'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
   'crowd-cubo': 'Hide in a crowd of dancing Cubos, or find out who is hiding',
