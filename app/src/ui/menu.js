@@ -30,6 +30,8 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 /* A line about each game. */
 export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
+  'crumbs': 'Two giants are eating cookies right over you: sweep the crumbs before they bury you!',
+  'crumb-clash': 'Sweep your crumbs over to the other side, and keep your half the cleanest!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
   'pop-party': 'Reach up and pop the balloons before they float away',
@@ -64,6 +66,8 @@ export const BLURB = {
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
 export const ICONS = {
+  'crumbs': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'pose' },
+  'crumb-clash': { cols: [color('thing.orange'), color('thing.scarlet')], glyph: 'pose' },
   'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
   'puff-up': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'balloon' },
   'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },
