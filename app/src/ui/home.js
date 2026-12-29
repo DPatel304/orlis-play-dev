@@ -291,8 +291,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const head = h('div', 'hhead'), blurb = h('div', 'hblurb'), how = h('div', 'hhows'), meta = h('div', 'hmeta');
   info.append(head, blurb, how, meta);
   const rowsEl = h('div', 'hrows');
-  /* the down arrow (the owner, 2026-12-21: "add a down arrow to the main page so it's obvious we can move down"): bottom centre, while there are rows below the lit one */
+  /* the down arrow (the owner, 2026-12-21: "add a down arrow to the main page so it's obvious we can move down"): bottom centre, while there are rows below the lit one; on the box it is a button that says where it leads,
+     "All games" (the owner, 2026-12-29, 0290) */
   const more = h('i', 'hmore'); more.setAttribute('aria-hidden', 'true');
+  more.addEventListener('click', () => { if (!going && !sheet) focusAt({ row: shown + 1, col: 0 }, { remote: true }); });
   box.append(top, info, rowsEl, more);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
   let cuboT = null, cuboNow = null, cuboBtn = null, closet = null, cuboName = null;
@@ -463,7 +465,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     sec.setAttribute('data-row', r.id);
     /* below the bento box, each row's title has its group's colour and its count, as on the All games page (section-colours.js; drawn by the CSS, so the title's words stay the title) */
     const dot = SECTION_DOT[sectionOf(r)];   /* (a group row: its group's colour, a world's the worlds' one) */
-    if (bentoOn && dot){ sec.style.setProperty('--m', color(dot)); lab.setAttribute('data-n', String(r.items.filter(it => it.kind === 'game').length || r.items.length)); }
+    if (bentoOn){ if (dot) sec.style.setProperty('--m', color(dot)); lab.setAttribute('data-n', String(r.items.filter(it => it.kind === 'game').length || r.items.length)); }
     tiles[ri] = r.items.map((item, ci) => {
       const t = makeTile(item); t.row = ri; t.col = ci; t.sec = sec; t.rowEl = row;
       onPick(t.el, () => activate(t));
@@ -617,7 +619,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the bento Home (0156): on the box, the box fills the screen (at BENTO_Y), with an arrow down to the rows; below it the box is gone and the rows are as on today's Home, without Cubo */
     const onBox = bentoOn && rows[0].id === 'bento' && r === 0;
     if (bentoOn) s.classList.toggle('deep', !onBox);
-    more.classList.toggle('on', bentoOn && !discovering && r < rows.length - 1);
+    more.classList.toggle('on', bentoOn && !discovering && r < rows.length - 1); more.textContent = onBox ? 'All games' : '';
     const grid = bentoOn && rows[0].id === 'bento' && !onBox && !discovering;
     s.classList.toggle('hgrid', grid);
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);

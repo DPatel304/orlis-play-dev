@@ -120,6 +120,10 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.ok(box.length >= 3 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
     assert.ok(box.length > 5 && box.every(t => t.classList.contains('game')), 'only games in it: the trending ones after the big one, more than one block (the owner, 2026-12-29, 0289)');
+    assert.equal(q(secs[0], '.hlab').textContent, 'Trending', 'a title over them (0290)');
+    assert.equal(q(s, '.hmore').textContent, 'All games', 'the way down says where it leads');
+    page.focusAt({ row: 1, col: 0 }, { remote: true }); assert.equal(q(s, '.hmore').textContent, '', 'below the box: just the arrow');
+    page.focusAt({ row: 0, col: 0 }, { remote: true });
     assert.ok(!page.rows.some(r => r.group === 'jump'), 'no row of games on Home under the box');
     assert.ok(!box.some(t => t.classList.contains('allg')), 'no All games tile: the doors open each group (the owner, 2026-12-15, "option 5")');
     assert.ok(!box.some(t => t.classList.contains('door')), 'no group tiles in the box: a group must not look like a game (the owner, 2026-12-16, "section rows")');

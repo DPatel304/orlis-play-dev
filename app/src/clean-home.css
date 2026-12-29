@@ -613,6 +613,9 @@ body.remote .home .hcats .btn.hcat.kfocus:not(.tvtile), body:not(.remote) .home 
 .home.bentohome.grows:not(.discover) .htile:not(.on) .hname, .home.bentohome.grows:not(.discover) .htile.covered:not(.on)::before{ opacity:1; }
 .home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on{ transform:none; scale:1.08; transform-origin:50% 50%; z-index:5; }
 .home.bentohome.grows:not(.discover) .hsec.cur .btn.htile.on ~ .htile{ translate:0 0; }
+/* the box's title, Trending (0290): over the trending games; as the box slides left it goes with them as far as the screen's left edge and stays there */
+.home.bentohome.grows:not(.discover) .hsec[data-row="bento"]{ --m:#ff8a3c; }
+.home.bentohome.grows:not(.discover) .hsec[data-row="bento"] .hlab{ left:calc(var(--u)*62.6); translate:max(calc(var(--u)*-92.4), calc(var(--u)*-37.6*var(--pan,0))) 0; transition:translate .45s var(--ease); }
 /* Below the box with the section rows (the owner, 2026-12-16: "the background should be the same but blurred"): the season's land stays, blurred (home.js blurLand) and a little
    dimmed so the rows read, in place of the night blue; on the box it is the land, sharp. */
 .hblur{ display:none; }
@@ -657,6 +660,7 @@ body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
 .home.intro{ --cam:1.8s; --in-for:.55s; }   /* (Cubo and every tile together, none after another: the owner, 2026-12-17; ui/intro.js adds .open as the doors open, .rise when the camera is down and the covers are in) */
 .home.intro.quick{ --cam:1.1s; --in-for:.45s; }
 .home.intro:not(.rise) .hcubo,.home.intro:not(.rise) .hbox .htile{ opacity:0; }   /* (no Cubo waiting in the snow: the owner, 2026-12-24) */
+.home.intro:not(.rise) .hlab,.home.intro:not(.rise) .hmore{ visibility:hidden; }
 .home.intro .hbgwrap{ transform-origin:50% 0; scale:1.5; }
 .home.intro.open .hbgwrap{ animation:introsky var(--cam) cubic-bezier(.45,0,.2,1) backwards; scale:1; }
 .home.intro.rise .hcubo,.home.intro.rise .hbox .htile{ animation:introrise var(--in-for) cubic-bezier(.2,.9,.3,1.2) backwards; }
@@ -664,8 +668,8 @@ body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
 @keyframes introrise{ from{ translate:0 calc(var(--u)*45); opacity:0; } 40%{ opacity:1; } to{ translate:0 0; opacity:1; } }
 /* the down arrow (the owner, 2026-12-21): a small frosted disc at the bottom centre with a chevron, bobbing gently (home.js drift, not a CSS animation: see .hbg), while there are rows below the lit one */
 .home .hmore{ display:none; }
-.home .hmore.on{ display:block; position:absolute; left:50%; bottom:calc(var(--u)*.6); width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); margin-left:calc(var(--u)*-2.3); border-radius:50%;
-  background:rgba(20,24,48,.45); backdrop-filter:blur(6px); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.25); z-index:9; pointer-events:none; }
-.home .hmore.on::before{ content:''; position:absolute; left:50%; top:42%; width:calc(var(--u)*1.8); height:calc(var(--u)*1.8); border:solid #fff; border-width:0 calc(var(--u)*.55) calc(var(--u)*.55) 0;
-  border-radius:calc(var(--u)*.2); transform:translate(-50%, -50%) rotate(45deg); }
+.home .hmore.on{ display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*1.6); position:absolute; left:50%; bottom:calc(var(--u)*.6); min-width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); transform:translateX(-50%);
+  border-radius:var(--pill); background:rgba(29,27,46,.62); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.25); color:#fff; font:700 calc(var(--u)*3.2)/1 var(--ui); white-space:nowrap; z-index:9; cursor:pointer; }
+.home .hmore.on:not(:empty){ bottom:calc(var(--u)*2.6); height:calc(var(--u)*6.6); padding:0 calc(var(--u)*3); }
+.home .hmore.on::after{ content:''; width:calc(var(--u)*1.6); height:calc(var(--u)*1.6); border:solid #fff; border-width:0 calc(var(--u)*.55) calc(var(--u)*.55) 0; border-radius:calc(var(--u)*.2); transform:translateY(-22%) rotate(45deg); }
 .home.catsopen .hmore{ display:none; }
