@@ -30,11 +30,12 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 /* A line about each game. */
 export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
-  'crumbs': 'Two giants are eating cookies right over you: sweep the crumbs before they bury you!',
-  'crumb-clash': 'Sweep your crumbs over to the other side, and keep your half the cleanest!',
+  'crumbs': 'Giants are eating right over you: sweep up their crumbs before they cover you. How long can you last?',
+  'crumb-clash': 'Sweep your crumbs over to the other side, before they cover yours!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
   'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
   'turbo-cubo': 'Stick your hands out to go and lean to steer your kart through mushroom land!',
+  'museum-heist': 'Skate out with the vase together, and both jump to catch it if it slips!',
   'crowd-cubo': 'Hide in a crowd of Cubos, or find the three who are hiding',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
   'pop-party': 'Reach up and pop the balloons before they float away',
@@ -75,6 +76,7 @@ export const ICONS = {
   'telephone-dance': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'pose' },
   'crowd-cubo': { cols: [color('thing.teal'), color('sky.mid')], glyph: 'blocks' },
   'turbo-cubo': { cols: [color('outer.coral'), color('dusk.high')], glyph: 'sprint' },
+  'museum-heist': { cols: [color('sea.deep'), color('thing.scarlet')], glyph: 'sprint' },
   'puff-up': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'balloon' },
   'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },
   'last-known-position': { cols: ['#7fb8c9', '#b4c79a'], glyph: 'rocket' },

@@ -1509,15 +1509,10 @@ export const BRAINS = {
       m.leanNow = (m.leanNow || 0) + (g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * LEAN_SIGN - (m.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.leanNow * p.amp.lean;
     }
   },
-  /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side; down for a sneeze, still while a giant looks; a child is slower to both and now and then forgets */
+  /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */
   'crumbs': {
     act(ctx, p, now){
-      const m = p.mem, ask = ctx.inst.asks(); p.cmd.hold = false; p.state = 'on';
-      if (ask !== m.crAsk){ m.crAsk = ask; m.crAt = now + p.delay + (p.isChild ? 0.5 : 0.3) + p.rng() * 0.4; m.crMiss = p.rng() < (p.isChild ? 0.2 : 0.05); }
-      const does = m.crMiss || now < m.crAt ? 'sweep' : ask;
-      p.cmd.crouch = does === 'duck' ? 0.9 * p.amp.squat : 0;
-      if (does === 'freeze') return;                                     /* (the hands stay where they are) */
-      if (does === 'duck') return p.releaseHands(now);
+      p.cmd.hold = false; p.state = 'on';
       const s = Math.sin(now * Math.PI * (p.isChild ? 1.5 : 1.9) + p.idx), far = p.armLen * p.k * 0.95, x = (p.J.lSh.x + p.J.rSh.x) / 2;
       for (const h of [p.L, p.R]) h.goal(x + s * far / A, p.J.shY + p.armLen * p.k * 0.45, now);
     }
@@ -1577,6 +1572,19 @@ BRAINS['mirror-me'] = {
     if (g && g.cur && !g.frozen){ p.state = 'on'; makePose(p, danceAt(g.cur.dance, g.t * 2 + p.idx * 0.1), now); return; }
     if (!P || now < m.mmGo){ p.state = 'wait'; p.releaseHands(now); return; }
     p.state = 'on'; makePose(p, P, now);
+  }
+};
+/* ------------------------------------------------------------ Museum Heist on Skates: what the game asks of their seat, a moment late; now and then a child sleeps through a thing to steer round or duck, or fidgets at the guard */
+BRAINS['museum-heist'] = {
+  act(ctx, p, now, dt){
+    const g = ctx.inst, a = g.ask(p.slot >= 0 ? p.slot : p.idx), m = p.mem, key = a && a.do + (a.dir || ''); Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = a ? 'on' : 'wait';
+    if (m.mhKey !== key){ m.mhKey = key; m.mhAt = now + (p.isChild ? 0.25 : 0.15) + p.rng() * 0.25; m.mhMiss = p.rng() < (p.isChild ? 0.12 : 0.04); }
+    if (!a || now < m.mhAt || (m.mhMiss && /lean|duck|freeze/.test(a.do))){ p.releaseHands(now); if (m.mhMiss && a?.do === 'freeze') doMove(p, 'wiggle', now, dt); return; }
+    p.releaseHands(now);
+    if (a.do === 'freeze') p.cmd.hold = true;
+    if (a.do === 'lean') p.cmd.lean = 0.9 * a.dir * p.amp.lean;
+    if (a.do === 'duck') p.cmd.crouch = 0.9 * p.amp.squat;
+    if (a.do === 'jump' && now >= (m.mhHop || 0)){ m.mhHop = now + 0.9 + p.rng() * 0.3; p.hop(p.kind.jumpM * p.amp.jump); }
   }
 };
 /* ------------------------------------------------------------ Cubo's Board Game: hop when it is your roll (everyone at once for who goes first), a little late */
