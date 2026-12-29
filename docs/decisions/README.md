@@ -291,3 +291,4 @@ Date: YYYY-MM-DD
 | 0274 | Cosmic Cubo gets tougher for whoever is doing well (each child's own heat), brings a wave per player, gives a heart back in the calm stretches, and the Robot King gets away if he is not beaten (changes 0121, 0138; adds to 0132) | Accepted |
 | 0275 | Sandcastle Guard gets harder the better you do: more, bigger and tougher crabs the further ahead the turrets are, easing off when the castle is knocked down | Accepted |
 | 0276 | Basketball Shootout leaves LABS for Home | Accepted |
+| 0277 | A player the camera can't see waits 3 seconds in colour, then rests in grey with a crossed-out camera, in every game | Accepted |

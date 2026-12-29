@@ -67,7 +67,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
 
 ## 5. Avatars and the screen around a game
 
-`shown`, `unseen`, `seatColour`, `awaySign` (a player the camera can't see, 0276: draw everyone `shown`; after 3 seconds `crew.lookOf` and `seatColour` turn grey and `body` puts the crossed-out camera over them, and a game that draws hands or a vehicle puts `awaySign` over it; rules still go by `present`), `Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `wornOf`, `drawBackLayer`, `drawTorsoFront`, `drawHeadFront`, `paintedLight`, `cuboLimb` (what a child wears, the light and the limbs, for a game that draws its own Cubo, as Ninja Course does: see docs/accessories.md), `handsMode`, `PAGE_S` (page transition time).
+`shown`, `unseen`, `seatColour`, `awaySign` (a player the camera can't see, 0277: draw everyone `shown`; after 3 seconds `crew.lookOf` and `seatColour` turn grey and `body` puts the crossed-out camera over them, and a game that draws hands or a vehicle puts `awaySign` over it; rules still go by `present`), `Avatars`, `KID_SKINS`, `drawKid`, `hatHeight` (gifts worn on the head), `wornOf`, `drawBackLayer`, `drawTorsoFront`, `drawHeadFront`, `paintedLight`, `cuboLimb` (what a child wears, the light and the limbs, for a game that draws its own Cubo, as Ninja Course does: see docs/accessories.md), `handsMode`, `PAGE_S` (page transition time).
 
 ## 6. Game types
 

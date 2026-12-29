@@ -22,7 +22,7 @@ const ACCENTS = {
 const MIN_DE = 40;                      /* the old accents (a coral 14, a raspberry 10 from the orange runner and the pink) failed this by far; the new ones are 41 or more */
 const MIN_DL = 20;                      /* lightness (L*) between an accent and its floor: it stands out in greyscale */
 
-const { grey, ...FAV } = PALETTE.fav;      /* (grey is no player's colour: a player the camera can't see, 0276) */
+const { grey, ...FAV } = PALETTE.fav;      /* (grey is no player's colour: a player the camera can't see, 0277) */
 
 test('every zone accent is named in the palette, and every palette accent belongs to a zone here', () => {
   for (const [name, { accent }] of Object.entries(ACCENTS)) assert.ok(PALETTE.zone[accent], `${name}: ${accent}`);
