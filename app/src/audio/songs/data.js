@@ -362,5 +362,12 @@ export const SONG_DATA = {
     "secs": 8
    }
   ]
+ },
+ "turbo-cubo": {
+  "secs": 138,
+  "bpm": 160.01,
+  "firstBeat": 0.036,
+  "lastHit": 137.28,
+  "sections": []
  }
 };

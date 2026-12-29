@@ -33,6 +33,8 @@ export const SONGS = {
   'glow-moon-bounce': { src: new URL('./songs/glow-moon-bounce.ogg', import.meta.url).href, ...SONG_DATA['glow-moon-bounce'] },
   /* Ninja Course's: three minutes of jungle drums and marimba, no words, no sections, no beat sync (as Leaf Pile, 0084). The course has no end, so it loops, and `seamless` plays it with no gap (loop-audio.js) */
   'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'], loop: true, seamless: true },
+  /* Turbo Cubo's: racing brass and slap bass, no words, no sections. Its first 6 s are the game's countdown and it lasts as long as the longest race */
+  'turbo-cubo': { src: new URL('./songs/turbo-cubo.ogg', import.meta.url).href, ...SONG_DATA['turbo-cubo'] },
   /* The themes' own songs (below): cozy instrumentals, no lyrics, no sections, no beat sync (as Leaf Pile, 0084) */
   'theme-summer': { src: new URL('./songs/theme-summer.ogg', import.meta.url).href, ...SONG_DATA['theme-summer'] },
   'theme-winter': { src: new URL('./songs/theme-winter.ogg', import.meta.url).href, ...SONG_DATA['theme-winter'] },
