@@ -1532,6 +1532,17 @@ function makePose(p, P, now){
   if (P.legL && Math.abs(P.legL[0]) > 20) p.cmd.kl = 0.6;
   if (P.legR && Math.abs(P.legR[0]) > 20) p.cmd.kr = 0.6;
 }
+/* ------------------------------------------------------------ Telephone Dance: on their turn, what they saw, from memory (a move now and then swapped for one they make up); everyone at the party */
+BRAINS['telephone-dance'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, f = g.ask(p.slot >= 0 ? p.slot : p.idx), m = p.mem; p.cmd.hold = false; p.cmd.lean = p.cmd.kl = p.cmd.kr = p.cmd.crouch = 0;
+    if (!f){ p.state = 'wait'; p.releaseHands(now); return; }
+    const beat = Math.floor(g.t); p.state = 'on';                                 /* (a move is a second) */
+    if (m.tdBeat !== beat){ m.tdBeat = beat; m.tdOwn = p.rng() < (p.isChild ? 0.3 : 0.15) ? { armL: [-170 * p.rng(), -170 * p.rng()], armR: [170 * p.rng(), 170 * p.rng()], lean: 0, up: 0 } : null; }
+    const want = m.tdOwn || f; makePose(p, want, now);
+    if (want.up > 0.2) p.hop(p.kind.hopM); else p.cmd.crouch = Math.max(0, -want.up) * 0.9;
+  }
+};
 /* ------------------------------------------------------------ Dance Like Cubo: dance as he does, then the cut-out's shape, a moment after it is held up */
 BRAINS['mirror-me'] = {
   act(ctx, p, now){
