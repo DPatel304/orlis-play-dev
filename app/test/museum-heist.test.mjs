@@ -1,24 +1,24 @@
-/* Museum Heist on Skates: two pairs take turns to skate out with a vase. Steering is the two together; a slip never ends the run, and only both jumping catches the vase; the other pair picks the traps
-   and pulls the alarm; the dearer vase wins for both of its pair; a child alone and a child the camera loses are never stuck. */
+/* Museum Heist on Skates: two pairs take turns to skate out with a vase. Steering is the two together; a slip never ends the run, and only both jumping catches the vase; the waiting
+   pair only waits; the dearer vase wins for both of its pair; a child alone and a child the camera loses are never stuck. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game from '../src/games/museum-heist/game.js';
-import { BELL, bumps, CRACKS, freeX, HELP, JUMPS, LEN, newCourse, PICK, spots, TRAPS, withTraps, worth } from '../src/games/museum-heist/heist.js';
+import { bumps, CRACKS, freeX, HELP, JUMPS, newCourse, NEXT, spots, TRAPS, worth } from '../src/games/museum-heist/heist.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 function players(n){ pose.players.forEach((p, i) => Object.assign(p, { present: i < n, centre: { x: (i + 0.5) / n, y: 0.5 }, scale: 0.3, lm: null, hands: { left: { x: -1, y: 1 }, right: { x: -1, y: 1 } } })); }
-/* a game whose watchers are told what each child does ({ lean, duck, up, jump, move }), so the rules are tested without a body */
+/* a game whose watchers are told what each child does ({ lean, duck, jump, move }), so the rules are tested without a body */
 function make(n, act = () => ({}), rnd = seeded()){
   players(n); const g = game.create(n, { rnd });
-  g._read = () => { g.hops = []; g.kids.forEach((k, i) => { const a = act(i, g) || {}; Object.assign(k, { lean: a.lean || 0, duck: !!a.duck, up: !!a.up, move: a.move || 0 }); if (a.jump){ g.hops.push(i); k.hop = g.t; } }); };
+  g._read = () => { g.hops = []; g.kids.forEach((k, i) => { const a = act(i, g) || {}; Object.assign(k, { lean: a.lean || 0, duck: !!a.duck, move: a.move || 0 }); if (a.jump){ g.hops.push(i); k.hop = g.t; } }); };
   return g;
 }
 const run = (g, until, max = 400) => { for (let t = 0; !until(g); t += DT){ assert.ok(t < max, 'took too long'); g.step(DT, W, H); } return g; };
 /* a good player: does what the game asks, jumping twice a second */
-const good = (i, g) => { const a = g.ask(i); return a ? { lean: a.dir || 0, duck: a.do === 'duck', up: a.do === 'ring', jump: a.do === 'jump' && Math.floor(g.t * 2) !== Math.floor((g.t - DT) * 2) } : {}; };
+const good = (i, g) => { const a = g.ask(i); return a ? { lean: a.dir || 0, duck: a.do === 'duck', jump: a.do === 'jump' && Math.floor(g.t * 2) !== Math.floor((g.t - DT) * 2) } : {}; };
 const skating = (n, act) => run(make(n, act), g => g.started && g.phase === 'run');
 
 test('a test game for the whole body that ends at the van, not at the clock', () => {
@@ -29,7 +29,10 @@ test('a test game for the whole body that ends at the van, not at the clock', ()
 test('a run meets every pacing rule', () => { const r = checkTimeline(game.timeline()); assert.ok(r.ok && !r.fails, JSON.stringify(r.rules.filter(x => x.status === 'fail'))); });
 
 test('whatever the course and the traps, there is always a way through', () => {
-  for (let s = 1; s < 60; s++) for (const a of TRAPS) for (const b of TRAPS) for (const o of withTraps(newCourse(seeded(s)), [a, b])) assert.ok(!bumps(o, freeX(o, 0)), `${o.kind} ${o.open} ${spots(o)}`);
+  for (let s = 1; s < 60; s++) {
+    const course = newCourse(seeded(s)), traps = course.filter(o => TRAPS.includes(o.kind)); assert.equal(new Set(traps.map(o => o.kind)).size, 2);
+    for (const o of course) assert.ok(!bumps(o, freeX(o, 0)), `${o.kind} ${o.open} ${spots(o)}`);
+  }
 });
 
 test('two pairs, left to right, each with a run through the same museum; every run gets to the van', () => {
@@ -59,16 +62,11 @@ test('the guard: statues are left alone, a wriggle makes the vase slip', () => {
   const wriggle = skating(2, (i) => ({ move: i ? 1 : 0 })); wriggle._alert(); run(wriggle, g => g.drop); assert.equal(wriggle.guard.caught, true);
 });
 
-test('the other pair pull the alarm once, and only both with their hands up', () => {
-  const at = (act) => { const g = skating(4, act); g.items = []; g.z = LEN * 0.4; return g; };
-  const one = run(at((i) => ({ up: i === 2 })), g => g.runT > BELL * 3); assert.equal(one.guard, null);
-  const two = at((i) => ({ up: i > 1 })); run(two, g => g.guard); run(two, g => !g.guard); run(two, g => g.runT > 12); assert.equal(two.guard, null); assert.equal(two.bell.used, true);
-});
-
-test('a hand held on a card chooses that trap; nobody choosing holds nothing up', () => {
-  const g = make(4); g.step(DT, W, H); assert.equal(g.phase, 'pick');
-  pose.players.slice(2).forEach(p => { p.hands.right = { ...g.cardAt(2) }; }); run(g, g => g.phase === 'run', 4); assert.deepEqual(g.traps, [TRAPS[2], TRAPS[2]]);
-  run(make(4), g => g.phase === 'run', PICK + 3);
+test('the waiting pair only waits: nothing they do changes the run, and both pairs meet the same things', () => {
+  const g = make(4, (i, g) => g.pair.includes(i) ? good(i, g) : { lean: 1, duck: true, jump: true, move: 1 }); g.step(DT, W, H); assert.equal(g.phase, 'next');
+  run(g, g => g.phase === 'run', NEXT + 0.2); const met = () => g.items.map(o => o.kind + o.open).join(), first = met();
+  run(g, g => g.phase === 'away'); assert.ok(g.worths[0] > 700); run(g, g => g.go === 1 && g.phase === 'run', 9); assert.equal(met(), first);
+  for (const i of [0, 1]) assert.equal(g.ask(i), null);
 });
 
 test('the dearer vase wins for both of its pair, a tie is a tie, and cracks and seconds both cost', () => {

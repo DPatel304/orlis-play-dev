@@ -9,7 +9,7 @@ installPaperCut(); await document.fonts.load('800 40px Outfit');
 const W = 1920, H = 1080, cv = document.body.appendChild(document.createElement('canvas')), c = cv.getContext('2d'); cv.width = W; cv.height = H;
 const seat = (n) => pose.players.forEach((p, i) => Object.assign(p, { present: i < n, centre: { x: (i + 0.5) / n, y: 0.5 }, lm: null, scale: 0.3 }));
 const rnd = () => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
-const make = (n, traps = ['puddle', 'egg']) => { seat(n); const g = game.create(n, { rnd: rnd() }); g.started = true; g._pairUp(); g.traps = traps; g._to('run'); g._scene(0.5, W, H); return g; };
+const make = (n, traps = ['puddle', 'egg']) => { seat(n); const g = game.create(n, { rnd: rnd() }); g.started = true; g._pairUp(); g._to('run'); g.items.filter(o => ['puddle', 'bear', 'egg'].includes(o.kind)).forEach((o, i) => { o.kind = traps[i]; o.open ||= 1; }); g._scene(0.5, W, H); return g; };
 const at = (g, kind, before) => { const o = g.items.find(o => o.kind === kind); g.z = o.at - before; return o; };
 const SHOTS = {
   start: () => { const g = make(4); g.z = 14; return g; },
@@ -20,10 +20,9 @@ const SHOTS = {
   duck: () => { const g = make(4); at(g, 'beam', 1.6); g.kids[0].duck = g.kids[1].duck = true; return g; },
   slip: () => { const g = make(4); g.z = 120; g.cracks = 3; g.drop = { t: 1.05, fall: 1.05, fill: [0.66, 0.34], last: [-9, -9] }; return g; },
   freeze: () => { const g = make(4); g.z = 215; g._alert(); g.guard.t = 2.6; g.z += 10; return g; },
-  bell: () => { const g = make(4); g.z = 160; g.cracks = 1; g.bell.hold = 0.6; g.kids[2].up = g.kids[3].up = true; return g; },
   van: () => { const g = make(4); g.z = 398; return g; },
   away: () => { const g = make(4); g.z = 431; g.runT = 60; g._to('away'); g.z = 431; return g; },
-  pick: () => { const g = make(4); g._to('pick'); g.pt = 2; g.picks[0].trap = 'bear'; g.picks[1].on = 2; g.picks[1].held = 0.5; Object.assign(pose.players[3].hands.right, { x: 0.76, y: 0.5 }); return g; }
+  next: () => { const g = make(4); g._to('next'); g.pt = 1.5; return g; }
 };
 window.__shot = async (name) => {
   const g = SHOTS[name](); for (let i = 0; i < 3 || !window.__modelsReady() && i < 200; i++){ g.draw(c, W, H); await new Promise(r => setTimeout(r, 40)); }

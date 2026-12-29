@@ -1569,8 +1569,6 @@ BRAINS['museum-heist'] = {
     const g = ctx.inst, a = g.ask(p.slot >= 0 ? p.slot : p.idx), m = p.mem, key = a && a.do + (a.dir || ''); Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = a ? 'on' : 'wait';
     if (m.mhKey !== key){ m.mhKey = key; m.mhAt = now + (p.isChild ? 0.25 : 0.15) + p.rng() * 0.25; m.mhMiss = p.rng() < (p.isChild ? 0.12 : 0.04); }
     if (!a || now < m.mhAt || (m.mhMiss && /lean|duck|freeze/.test(a.do))){ p.releaseHands(now); if (m.mhMiss && a?.do === 'freeze') doMove(p, 'wiggle', now, dt); return; }
-    if (a.do === 'pick'){ const to = [0, 1, 2].map(g.cardAt).sort((s, t) => Math.abs(s.x - p.sx) - Math.abs(t.x - p.sx))[0]; (to.x > p.sx ? p.R : p.L).goal(to.x, to.y, now); return; }
-    if (a.do === 'ring') return doMove(p, 'armsup', now, dt);
     p.releaseHands(now);
     if (a.do === 'freeze') p.cmd.hold = true;
     if (a.do === 'lean') p.cmd.lean = 0.9 * a.dir * p.amp.lean;

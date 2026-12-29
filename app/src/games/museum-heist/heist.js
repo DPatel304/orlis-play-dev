@@ -8,22 +8,19 @@ export const STEER = 5.5, TUG = 0.9;                                      /* m/s
 export const SLOW = 0.3, JUMPS = 4, TOGETHER = 0.45, FALL = 5.5, HELP = 10, GRACE = 1.6, CRACKS = 6;
 /* the guard: the time to stop in, the time he looks, and how much is moving (screen widths a second, as Sleepy Bear's wobble) */
 export const WARN = 1.6, LOOK = 2.6, MOVING = 0.2;
-export const BELL = 1, BELL_FROM = 0.1, BELL_TO = 0.86;                    /* seconds both hold their hands up; the part of the way it can ring in */
-export const PICK = 12, DWELL = 0.9, AWAY = 4;                            /* the longest a pair takes to choose, how long a hand stays on a card, and the getaway */
+export const NEXT = 3, AWAY = 4;                                          /* seconds: whose turn it is, and the getaway */
 
 export const TRAPS = ['puddle', 'bear', 'egg'];
-/* seconds into a run at SPEED: what comes. A gate leaves one side of the hall open; a beam is ducked under; the trap places are for the other pair's traps */
+/* seconds into a run at SPEED: what comes. A gate leaves one side of the hall open; a beam is ducked under; at a trap place stands one of TRAPS, never the same one twice */
 const PLAN = [[5, 'gate'], [9, 'gate'], [13, 'gate'], [17, 'beam'], [21, 'trap'], [25, 'gate'], [29, 'beam'], [33, 'trap'], [37, 'gate'], [41, 'beam'], [47, 'guard'], [53, 'gate'], [56.5, 'beam']];
 
 /* the museum's own course: { at (m), kind, open: the side that is free, -1 0 1 } */
 export function newCourse(rnd = Math.random){
-  let open = rnd() < 0.5 ? -1 : 1;
-  return PLAN.map(([t, kind], i) => { open = i > 2 && open && rnd() < 0.25 ? 0 : -open || (rnd() < 0.5 ? -1 : 1); return { at: t * SPEED, kind, open }; });
+  let open = rnd() < 0.5 ? -1 : 1, first = Math.floor(rnd() * TRAPS.length); const traps = [first, first + 1 + Math.floor(rnd() * (TRAPS.length - 1))].map(n => TRAPS[n % TRAPS.length]);
+  return PLAN.map(([t, kind], i) => { open = i > 2 && open && rnd() < 0.25 ? 0 : -open || (rnd() < 0.5 ? -1 : 1); return { at: t * SPEED, kind: kind === 'trap' ? traps.shift() : kind, open }; });
 }
-/* the course with a pair's two traps in it, fresh for a run */
-export function withTraps(course, traps){
-  let n = 0; return course.map(o => ({ ...o, kind: o.kind === 'trap' ? traps[n++ % traps.length] : o.kind, done: false, hit: false }));
-}
+/* the course, fresh for a run */
+export const fresh = (course) => course.map(o => ({ ...o, done: false, hit: false }));
 /* where the things to steer round stand when the pair is d metres away; the egg rolls from wall to wall */
 export const spots = (o, d = 0) => o.kind === 'gate' || o.kind === 'puddle' ? [-1, 0, 1].filter(s => s !== o.open).map(s => s * LANE)
   : o.kind === 'bear' ? [0] : o.kind === 'egg' ? [LANE * (o.open || 1) * Math.cos(d * 0.15)] : [];

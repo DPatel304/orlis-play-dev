@@ -3,14 +3,14 @@
    A RUN is about a minute and one pair's own. They never stop rolling: the two lean together to steer, duck under the red beams, and stand as statues while a guard looks.
    THE SLIP. A bump, a beam in the face, leaning apart or moving in front of the guard, and the vase pops into the air, everything slow. It bobbles over them until BOTH have jumped enough
    (half the ring is each one's; jumping together fills it faster). Too slow and it comes down on something soft with a new crack. It never breaks, and nobody is ever out.
-   THE OTHER PAIR causes the trouble: before the run each picks a trap with a hand, and once in the run both hold their hands up to pull the guard's alarm. Then they swap, in the same museum.
-   The dearest vase at the getaway van wins: a crack and every second cost. With one or two children there is one run, the museum sets the traps, and they beat their own best.
+   TURNS. Three or four children are two pairs, who skate one after the other through the same museum with the same traps in it; the waiting pair watches (the owner, 2026-12-28).
+   The dearest vase at the getaway van wins: a crack and every second cost. With one or two children there is one run, and they beat their own best.
    A pair of one skates with Cubo, who does what they do; so does a partner the camera has lost.
 
    heist.js: the numbers and the course. view3d.js: the picture (three.js). art.js: what is drawn over it, the cover, and a flat picture for a machine with no WebGL. */
-import { ArmsUpWatch, clamp, color, createFx, DuckWatch, HOP, JumpWatch, LeanWatch, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
-import { AWAY, BELL, BELL_FROM, BELL_TO, bumps, CRACKS, DWELL, EDGE, FALL, FASTER, freeX, GRACE, HELP, JUMPS, LEN, LOOK, MOVING, newCourse, PICK, SLOW, SPEED, STEER, timeline, TOGETHER, TRAPS, TUG, WARN, withTraps, worth } from './heist.js';
-import { bell, cardAt, cardSpot, flat, picking, rescue } from './art.js';
+import { clamp, color, createFx, DuckWatch, HOP, JumpWatch, LeanWatch, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
+import { AWAY, bumps, CRACKS, EDGE, FALL, FASTER, freeX, fresh, GRACE, HELP, JUMPS, LEN, LOOK, MOVING, newCourse, NEXT, SLOW, SPEED, STEER, timeline, TOGETHER, TUG, WARN, worth } from './heist.js';
+import { flat, next, rescue } from './art.js';
 import { picture } from './view3d.js';
 
 const BODY = [0, 11, 12, 15, 16, 23, 24], DUCK_LATE = 0.18, HOP_SECS = 0.45;
@@ -32,14 +32,12 @@ export default {
 class MuseumHeist {
   constructor(players, { rnd = Math.random } = {}){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rnd = rnd; this.course = newCourse(rnd);
-    this.lean = new LeanWatch(); this.jump = new JumpWatch(HOP); this.duck = new DuckWatch(); this.arms = new ArmsUpWatch();
-    this.kids = each(() => ({ lean: 0, duck: false, up: false, hop: -9, move: 0, last: null }));
-    this.pairs = [[0, 1]]; this.worths = []; this.go = 0; this.phase = 'run'; this.pt = 0; this.traps = [];
+    this.lean = new LeanWatch(); this.jump = new JumpWatch(HOP); this.duck = new DuckWatch();
+    this.kids = each(() => ({ lean: 0, duck: false, hop: -9, move: 0, last: null }));
+    this.pairs = [[0, 1]]; this.worths = []; this.go = 0; this.phase = 'run'; this.pt = 0;
     this.t = 0; this.idle = 0; this.over = false; this.W = 1920; this.H = 1080; this.fx = null; this.started = false; this.shown = new Set(); this._ready();
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
-
-  handsOf(i){ return this._here(i) ? [pose.players[i].hands.left, pose.players[i].hands.right].filter(Boolean) : []; }
 
   /* ---------- who skates with whom ---------- */
   /* side by side in the room is side by side on skates: left to right, two and two */
@@ -49,51 +47,36 @@ class MuseumHeist {
     this.pairs = on.length > 2 ? [on.slice(0, 2), on.slice(2)] : [on];
   }
   get pair(){ return this.pairs[this.go]; }
-  get rivals(){ return this.pairs[1 - this.go] || []; }
   /* the child whose moves skater k makes: their own, or their partner's when there is none or the camera has lost them */
   who(k){ const [a, b] = [this.pair[k], this.pair[1 - k]]; return this._here(a) ? a : this._here(b) ? b : null; }
   skater(k){ const i = this.who(k); return i == null ? null : this.kids[i]; }
 
   /* ---------- the round ---------- */
   _ready(){
-    Object.assign(this, { z: 0, x: 0, vx: 0, clean: 0, runT: 0, cracks: 0, tug: 0, drop: null, grace: 0, guard: null, saved: -9, items: withTraps(this.course, this.traps.length ? this.traps : [0, 1].map(() => this._any())),
-      bell: { hold: 0, used: !this.rivals.length, rung: -9 }, ducks: [-9, -9] });
+    Object.assign(this, { z: 0, x: 0, vx: 0, clean: 0, runT: 0, cracks: 0, tug: 0, drop: null, grace: 0, guard: null, saved: -9, items: fresh(this.course), ducks: [-9, -9] });
   }
-  _any(){ return TRAPS[Math.floor(this.rnd() * TRAPS.length)]; }
   _to(phase){
     this.phase = phase; this.pt = 0;
-    if (phase === 'pick'){ this.traps = []; this._ready(); this.picks = this.rivals.map(seat => ({ seat, trap: null, on: null, held: 0 })); sfx.whoosh(); }
+    if (phase === 'next'){ this._ready(); sfx.whoosh(); }
     if (phase === 'run'){ this._ready(); sfx.goHorn?.(); }
     if (phase === 'away'){ this.worths[this.go] = worth(this.cracks, this.runT); this.drop = this.guard = null; sfx.fanfare(); sfx.cheer(); this._confetti(40); }
   }
   step(dt, W, H){
     dt = Math.min(dt, 0.1);
-    if (!this.started){ this.started = true; this._pairUp(); this._to(this.rivals.length ? 'pick' : 'run'); }
+    if (!this.started){ this.started = true; this._pairUp(); this._to(this.pairs.length > 1 ? 'next' : 'run'); }
     this.t += dt; this.pt += dt; this._read(dt); this._scene(dt, W, H);
-    if (this.phase === 'pick') this._pick(dt); else if (this.phase === 'run') this._run(dt); else this._leave(dt);
+    if (this.phase === 'next'){ if (this.pt >= NEXT) this._to('run'); } else if (this.phase === 'run') this._run(dt); else this._leave(dt);
   }
   _read(dt){
-    const P = pose.players, n = this.players, lean = this.lean.step(dt, P, n), duck = this.duck.step(dt, P, n), up = this.arms.step(dt, P, n), hop = this.jump.step(dt, P, n);
+    const P = pose.players, n = this.players, lean = this.lean.step(dt, P, n), duck = this.duck.step(dt, P, n), hop = this.jump.step(dt, P, n);
     this.hops = hop;
     for (let i = 0; i < n; i++){
       const k = this.kids[i], lm = this._here(i) ? P[i].lm : null;
-      Object.assign(k, { lean: lean[i].lean, duck: duck[i].down, up: up[i].up }); if (hop.includes(i)) k.hop = this.t;
+      Object.assign(k, { lean: lean[i].lean, duck: duck[i].down }); if (hop.includes(i)) k.hop = this.t;
       /* how much they are moving: the two quickest points of the body, as Sleepy Bear reads it */
       const v = lm && k.last ? BODY.map(b => lm[b] && k.last[b] ? Math.hypot(lm[b].x - k.last[b].x, lm[b].y - k.last[b].y) / Math.max(dt, 1 / 120) : 0).sort((a, b) => b - a) : [0, 0];
       k.move += ((v[0] + v[1]) / 2 - k.move) * Math.min(1, dt * 6); k.last = lm && lm.map(p => ({ x: p.x, y: p.y }));
     }
-  }
-
-  /* ---------- the traps ---------- */
-  _pick(dt){
-    for (const p of this.picks) if (!p.trap){
-      const on = this.handsOf(p.seat).map(h => cardAt(h.x, h.y)).find(n => n != null) ?? null;
-      p.held = on != null && on === p.on ? p.held + dt : 0; p.on = on;
-      if (p.held >= DWELL || this.pt >= PICK){ p.trap = TRAPS[on] || this._any(); sfx.select(); }
-    }
-    /* (a moment to see what was chosen) */
-    this.chosen = this.picks.every(p => p.trap) ? this.chosen + dt : 0;
-    if (this.chosen > 1.1){ this.traps = [...this.picks.map(p => p.trap), this._any()].slice(0, 2); this._to('run'); }
   }
 
   /* ---------- the run ---------- */
@@ -120,7 +103,6 @@ class MuseumHeist {
     }
     if (this.drop) this._catch(dt);
     if (this.guard) this._look(dt);
-    this._ring(dt);
     if (this.z >= LEN && was < LEN) this._to('away');
   }
   _slip(o){
@@ -146,18 +128,10 @@ class MuseumHeist {
     if (g.t > WARN + 0.35 && g.t < WARN + LOOK && !this.drop && this.pair.some(i => this._here(i) && this.kids[i].move > MOVING)){ g.caught = true; sfx.siren(true); this._slip(); g.t = WARN + LOOK; }
     if (g.t >= WARN + LOOK + 0.8) this.guard = null;
   }
-  /* the alarm bell: every one of the other pair with both hands up, held */
-  get canRing(){ const u = this.z / LEN; return !this.bell.used && u > BELL_FROM && u < BELL_TO && !this.guard && !this.drop && !this.grace && !this.items.some(o => o.kind === 'guard' && Math.abs(o.at - this.z) < 25); }
-  _ring(dt){
-    const b = this.bell; if (b.used) return;
-    const up = this.rivals.every(i => this._here(i) && this.kids[i].up);
-    b.hold = clamp(b.hold + (up && this.canRing ? dt : -dt * 2), 0, BELL);
-    if (b.hold >= BELL){ b.used = true; b.rung = this.t; sfx.klaxon(); this._alert(); }
-  }
   _leave(dt){
     this.z += SPEED * dt; this.x = lerp(this.x, 0, 1 - Math.exp(-dt * 5));
     if (this.pt < AWAY) return;
-    if (this.go + 1 < this.pairs.length){ this.go++; this._to('pick'); } else this.over = true;
+    if (this.go + 1 < this.pairs.length){ this.go++; this._to('next'); } else this.over = true;
   }
 
   /* ---------- everything that only moves the picture ---------- */
@@ -174,8 +148,8 @@ class MuseumHeist {
   }
   draw(c, W, H){
     this.W = W; this.H = H; const view = picture(c, W, H, this) || flat(c, W, H, this);
-    if (this.phase === 'pick') picking(c, W, H, this);
-    if (this.phase === 'run'){ if (this.drop) rescue(c, view(this.x, 1.95, 0), H, this); bell(c, W, H, this); }
+    if (this.phase === 'next') next(c, W, H, this);
+    if (this.phase === 'run' && this.drop) rescue(c, view(this.x, 1.95, 0), H, this);
     this.fx?.draw(c);
   }
 
@@ -189,7 +163,7 @@ class MuseumHeist {
     const o = this.items.find(q => !q.done); return o && o.kind === 'beam' && o === this.items.find(q => q.kind === 'beam') && o.at - this.z < 20 ? 'duck' : null;
   }
   hud(){ return { score: Array(MAX_PLAYERS).fill(0), scoreStyle: 'faces', showLives: false, hideClock: true }; }
-  pausable(){ return false; }        /* (both arms up is the alarm; Back on the remote still pauses) */
+  pausable(){ return false; }        /* (arms go up as they scramble for the vase; Back on the remote still pauses) */
   tally(){ return this.pairs.flatMap((p, n) => p.map(i => ({ label: `Player ${i + 1}`, value: this.worths[n] || 0, color: PLAYER_COLORS[i] }))).sort((a, b) => a.label < b.label ? -1 : 1); }
   /* (two children, one vase: a team, with one number; there is nobody to beat) */
   get teamTotal(){ return this.pairs.length < 2 && this.pair.length > 1 ? () => this.worths[0] || 0 : undefined; }
@@ -197,12 +171,9 @@ class MuseumHeist {
   winner(){ const [a, b] = this.worths; return this.pairs.length < 2 ? null : a === b ? -1 : this.pairs[a > b ? 0 : 1]; }
   value(){ return Math.max(0, ...this.worths.filter(Number.isFinite)); }
 
-  /* for the playtest rig: what seat i should be doing now: { do: 'pick' | 'lean' (dir) | 'duck' | 'freeze' | 'jump' | 'ring' }, or null */
-  cardAt(n){ return cardSpot(n); }
+  /* for the playtest rig: what seat i should be doing now: { do: 'lean' (dir) | 'duck' | 'freeze' | 'jump' }, or null */
   ask(i){
-    if (this.phase === 'pick') return this.rivals.includes(i) && !this.picks.find(p => p.seat === i).trap ? { do: 'pick' } : null;
-    if (this.phase !== 'run') return null;
-    if (this.rivals.includes(i)) return this.canRing && this.z / LEN > 0.55 ? { do: 'ring' } : null;
+    if (this.phase !== 'run' || !this.pair.includes(i)) return null;
     if (this.drop) return { do: 'jump' };
     if (this.guard) return this.guard.t < WARN + LOOK ? { do: 'freeze' } : null;
     const o = this.items.find(q => !q.done && q.kind !== 'guard'), d = o ? (o.at - this.z) / this.speed : 9;

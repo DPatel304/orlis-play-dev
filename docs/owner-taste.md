@@ -170,3 +170,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - On Cubo in the Crowd's motion: "cubo acts jerky when he is tracking players. How can we avoid that" (2026-12-29): where a twitch would matter, the camera picks a ready-made move and Cubo plays it smoothly; he never copies the body.
 - "cubo acts jerky when he is tracking players" (Robot Rope and Basketball Shootout on a laptop, 2026-12-29): a Cubo that copies a child stays calm when the camera only half sees them, never twitching between a seen and a guessed leg.
 - On where the karts of Turbo Cubo race: picked mushroom land over the meadow, the beach and "all three, a new one each round" (2026-12-28): one place with a look of its own beats several ordinary ones.
+- On Museum Heist's screen where the waiting pair picked traps for the others: "Eliminate this option, the waiting pair has to just wait" (2026-12-28): in a game of turns, waiting is just watching, with no extra screen or job.

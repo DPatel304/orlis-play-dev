@@ -151,7 +151,7 @@ class Hall extends Board3D {
     this._pair(g, t, dt); this._guard(g, t);
   }
   _pair(g, t, dt){
-    const ride = clamp(g.z - LEN - VAN + 1, 0, 1) * 0.62, roll = g.phase === 'pick' ? 0 : 1, used = [0, 1].flatMap(k => g.pair[k] == null ? [] : [crew.lookOf(g.pair[k]).colour]);
+    const ride = clamp(g.z - LEN - VAN + 1, 0, 1) * 0.62, roll = g.phase === 'next' ? 0 : 1, used = [0, 1].flatMap(k => g.pair[k] == null ? [] : [crew.lookOf(g.pair[k]).colour]);
     for (const k of [0, 1]){
       const s = g.skater3(k), side = k ? 1 : -1, look = s.seat == null ? { ...CUBO, colour: FAVS.find(f => ['sky', 'green', 'yellow', 'pink'].includes(f) && !used.includes(f)) || 'sky' } : crew.lookOf(s.seat), key = lookKey(look);
       let b = this.two[k];
