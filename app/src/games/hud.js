@@ -9,7 +9,7 @@
      corner  (1,0,6,4)    score pills (2 to a row), then chips and bars         hud().corner  [{ icon, value } | { icon, fill, color }]
      top     (13,1,7,3)   up to three badges (ending under the clock, col 19), or one portrait with a notice    hud().top     { badges: [{ icon, value, cells? }] } | { portrait, pose, notice }
      left    (0,4,1,3)    one tall meter                                         hud().left    { icon, fill, color }
-     right   (19,3,1,5)   one tall meter, in the goal bar's spot (18,3,1,5 beside it when a game has both)   hud().right   { icon, fill, color }
+     right   (19,3,1,5)   one tall meter, in the goal bar's spot (18,3,1,5 beside it when a game has both; 19,4,1,3 with a left meter, to match it)   hud().right   { icon, fill, color }
      bottom  (5,10,10,1)  one wide bar, or the players' faces                    hud().bottom  { icon, fill, color } | { faces: true }
      badge   (14,9,5,1)   one badge, as wide as its contents                    hud().badge   { icon, value, bump }
    Also: hud().score (per player; the shell draws the pills), scoreStyle ('face' | 'big' | 'faces'), hideScore, hideClock, nightClock (white numbers, for a dark sky), words { icon, text, t, until }.
@@ -393,7 +393,7 @@ export function clockPill(c, W, H, secsLeft, total = 0, soft = false, night = fa
 export const DOCKS = {
   clock: SLOTS.clock, goal: SLOTS.goal, words: SLOTS.words, card: SLOTS.card,
   corner: [1, 0, 6, 4], top: [13, 1, 7, 3],   /* (the top dock starts a row down: the clock is above it) */
-  left: [0, 4, 1, 3], right: SLOTS.goal, beside: [18, 3, 1, 5], bottom: [5, 10, 10, 1], badge: SLOTS.badge,
+  left: [0, 4, 1, 3], right: SLOTS.goal, beside: [18, 3, 1, 5], pair: [19, 4, 1, 3], bottom: [5, 10, 10, 1], badge: SLOTS.badge,
 };
 /* what each dock holds, at most */
 export const CAPS = { scores: 4, cornerRows: PANEL_ROWS, badges: 3, rail: 1, bottom: 1, badge: 1, goal: 1 };
@@ -444,7 +444,7 @@ export function layoutDocks(W, H, spec, env = {}){
     let right = 7;                                          /* (they end where the clock and the meter do; `cells` is how wide one is) */
     t.badges.slice(0, CAPS.badges).forEach((b, i) => { const n = b.cells || 2; out.push({ key: 'tb' + i, kind: 'chip', ...b, rect: at(W, H, 'top', right -= n, 0, n, 1) }); });
   }
-  for (const side of ['left', 'right']) if (s[side]) out.push({ key: side, kind: 'meter', ...s[side], rect: at(W, H, side === 'right' && s.goal != null && s.goal !== false ? 'beside' : side) });   /* (a game with a goal and a right meter: the meter stands beside the goal bar) */
+  for (const side of ['left', 'right']) if (s[side]) out.push({ key: side, kind: 'meter', ...s[side], rect: at(W, H, side === 'left' ? 'left' : s.goal != null && s.goal !== false ? 'beside' : s.left ? 'pair' : 'right') });   /* (a right meter stands beside a goal bar; two meters, one for each side, are the same size) */
   if (s.bottom){
     if (s.bottom.faces) ids.forEach((id, i) => out.push({ key: 'bf' + id, kind: 'face', player: id, rect: at(W, H, 'bottom', 3 + i * 1.5, 0, 1, 1) }));
     else out.push({ key: 'bottom', kind: 'bar', ...s.bottom, rect: at(W, H, 'bottom') });

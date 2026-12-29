@@ -292,9 +292,10 @@ Date: YYYY-MM-DD
 | 0275 | Sandcastle Guard gets harder the better you do: more, bigger and tougher crabs the further ahead the turrets are, easing off when the castle is knocked down | Accepted |
 | 0276 | Basketball Shootout leaves LABS for Home | Accepted |
 | 0277 | Basketball Shootout is in 3D and first person: see-through hands on a real ball, following the palms (adds to 0116) | Accepted |
-| 0278 | One player may steer with a game controller during a round (Cubo in the Crowd's spotter), never needed: pointing always works too; Start and B stay the shell's | Accepted |
+| 0278 | One player may steer with a game controller during a round (Cubo in the Crowd's spotter), never needed: pointing always works too; Start and B stay the shell's | Superseded by 0282 |
 | 0279 | A player the camera can't see waits 3 seconds in colour, then rests in grey with a crossed-out camera, in every game | Accepted |
 | 0280 | No "New" tags on games; a new game still comes early in the first row (amends 0187) | Accepted |
 | 0281 | More games show the best score to beat: Cosmic Cubo, Sandcastle Guard, Big Swing, Robot Rope and Telephone Dance (extends 0272) | Accepted by Claude; the owner has not seen it yet |
+| 0282 | No game reads a controller during a round: Cubo in the Crowd's spotter points with one hand and tags with the other above the head (supersedes 0278) | Accepted |
 | 0283 | On Ninja Course one long duck may go under two stars in a row (amends 0266) | Accepted by Claude; the owner has not seen it yet |
 | 0284 | The Wednesday playtest's games leave LABS for Home | Accepted |
