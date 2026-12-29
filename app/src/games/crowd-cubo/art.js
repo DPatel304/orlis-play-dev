@@ -30,12 +30,12 @@ export function scene(c, W, H){
 }
 
 const HEADS = 3.12;      /* (a Cubo is that many torsos tall, the unit kidBody draws in) */
-/* a Cubo with its feet at (x, y), s tall, in a colour. walk: -1, 0, 1 the way it goes, t moves its feet; duck: 0..1 how low; hop: how high; arms: 0 down .. 2 up */
-export function cubo(c, { x, y, s }, col, { arms = 0, walk = 0, duck = 0, hop = 0, t = 0, H = 1080 } = {}){
+/* a Cubo with its feet at (x, y), s tall, in a colour. walk: -1, 0, 1 the way it goes, t moves its feet; duck: 0..1 how low; hop: how high; arms: 0 down .. 2 up; clap: its hands together */
+export function cubo(c, { x, y, s }, col, { arms = 0, clap = false, walk = 0, duck = 0, hop = 0, t = 0, H = 1080 } = {}){
   const low = Math.round(duck * 3) / 3, step = walk && !low ? (Math.floor(t * 8) % 2 * 2 - 1) * 16 : 0, size = H * TALL, w = size * 1.5, h = size * 1.4, up = 8 + arms * 67, knee = low * 68;
-  const paint = (g) => drawKid(g, kidBody({ armL: [-up, -up], armR: [up, up], legL: [step - knee, step + knee], legR: [knee - step, -knee - step], lean: walk * 7 }, size / HEADS, w / 2, h * 0.95), col);
+  const paint = (g) => drawKid(g, kidBody({ armL: clap ? [-25, 72] : [-up, -up], armR: clap ? [25, -72] : [up, up], legL: [step - knee, step + knee], legR: [knee - step, -knee - step], lean: walk * 7 }, size / HEADS, w / 2, h * 0.95), col);
   c.fillStyle = alpha('shade.shadow', 0.2); ellipse(c, x, y, s * 0.28); c.fill();
-  const cv = sprite(`crowd-cubo:${col}:${arms}:${walk}:${step}:${low}:${Math.round(size)}`, w, h, paint), k = s / size;
+  const cv = sprite(`crowd-cubo:${col}:${clap ? 'clap' : arms}:${walk}:${step}:${low}:${Math.round(size)}`, w, h, paint), k = s / size;
   c.save(); c.translate(x - w / 2 * k, y - hop - h * 0.95 * k); c.translate(w / 2 * k, h * 0.95 * k); c.scale(k * (1 + low * 0.08), k * (1 - low * 0.18)); c.translate(-w / 2, -h * 0.95); if (cv) c.drawImage(cv, 0, 0); else paint(c); c.restore();
 }
 
@@ -47,17 +47,16 @@ export function treat(c, { x, y, s }, kind, k, gold, t){
   assets.draw(c, kind, x, up, h);
 }
 
-/* the spotter's magnifying glass: how long it has been held on somebody (0..1) fills its rim; dizzy: it guessed wrong a moment ago */
-export function glass(c, x, y, r, col, hold, dizzy, t){
-  c.save(); c.translate(x + (dizzy ? Math.sin(t * 40) * r * 0.05 : 0), y); c.lineCap = 'round'; c.globalAlpha = dizzy ? 0.55 : 1;
-  const line = (w, st) => { c.lineWidth = r * w; c.strokeStyle = st; };
-  const handle = () => { c.beginPath(); c.moveTo(r * 0.78, r * 0.78); c.lineTo(r * 1.4, r * 1.4); c.stroke(); };
-  line(0.42, color('shade.ink')); handle(); line(0.28, col); handle();
-  c.fillStyle = alpha('earth.snow', 0.16); ellipse(c, 0, 0, r, r); c.fill();
-  line(0.26, color('shade.ink')); c.stroke(); line(0.16, col); c.stroke();
-  if (hold > 0){ line(0.16, color('earth.snow')); c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + hold * TAU); c.stroke(); }
-  c.restore();
-  if (dizzy) CubeKid.dizzy(c, x, y - r * 0.9, r * 0.7, t, 1);
+/* who a clap would tag: a ring round their feet and a bouncing arrow over their head, in the spotter's colour */
+export function ring(c, { x, y, s }, col, t){
+  const r = s * (0.5 + 0.03 * Math.sin(t * 8));
+  for (const [w, st] of [[0.17, color('shade.ink')], [0.1, col]]){ ellipse(c, x, y, r, r * 0.42); c.lineWidth = s * w; c.strokeStyle = st; c.stroke(); }
+}
+
+export function arrow(c, at, col, t){
+  const s = at.s * 0.2, y = at.y - at.s * 1.3 - Math.abs(Math.sin(t * 4)) * s;
+  c.beginPath(); c.moveTo(at.x, y + s); c.lineTo(at.x - s, y); c.lineTo(at.x + s, y); c.closePath(); c.lineJoin = 'round';
+  c.lineWidth = s * 0.5; c.strokeStyle = color('shade.ink'); c.stroke(); c.fillStyle = col; c.fill();
 }
 
 /* whose turn it is to look: the spotter's face at the top, and under it a dot for each guess left; k: 0..1 as it comes down */
