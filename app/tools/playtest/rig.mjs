@@ -1021,7 +1021,7 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const g = ctx.inst, slot = p.slot, m = p.mem; m.now = now;
       if (slot < 0 || slot >= g.players){ p.state = 'idle'; p.releaseHands(now); return; }
-      p.state = 'on'; m.dec = m.dec || new Map();
+      p.state = 'on'; if (m.round !== g){ m.round = g; m.dec = new Map(); }        /* (the practice round has the same trail: decided afresh) */
       const ch = p.isChild, cue = g.cueFor(slot).filter(c => c.dtA > -0.3 && c.x - g.R[slot].at < 2.6);      /* (2.6 u: the edge of the screen) */
       const dec = (c) => { if (!m.dec.has(c.x)) m.dec.set(c.x, { go: p.rng() < (ch ? 0.9 : 0.97), off: (p.rng() - 0.5) * (ch ? 0.3 : 0.2) }); return m.dec.get(c.x); };
       /* (seen coming, so each move is meant early enough for the body's own delay) */

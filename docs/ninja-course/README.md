@@ -60,7 +60,7 @@ Course flow for the brief: six obstacles with a stretch between each, about 60 t
 - **The ghost** is the same character at 40% opacity, in the same pose family, so it needs no new art. The split sign has a small see-through cube as its icon.
 - **No-fail comedy:** the pink stumble in n2 (tipped back, puff, stars) and the pool under the beam carry the "fumble costs time, never ends the run" rule.
 - **Four lanes with their own cameras** (n2): a player's lane scrolls with that player, so a quick player is not held up by a slow one and the lanes stay readable. The runners sit in a column; the obstacles come at different distances.
-- **Per-player numbers:** the HUD shows faces only (a child alone would normally see a number, 0088), because a course is scored in time, not points.
+- **Per-player numbers:** the HUD shows faces only (a child alone would normally see a number, 0088), because a course is scored in time, not points. Everyone who misses the same thing gets the same time, wherever they run in the line: a tie.
 
 ## Open questions for the owner
 
