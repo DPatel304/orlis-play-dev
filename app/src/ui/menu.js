@@ -32,6 +32,7 @@ export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
   'two-headed-cubo': 'One is the arms, one is the legs: get dressed, eat and get to the car!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
+  'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
   'pop-party': 'Reach up and pop the balloons before they float away',
   'last-known-position': 'Run, jump and explore a strange planet',
@@ -67,6 +68,7 @@ export const BLURB = {
 export const ICONS = {
   'two-headed-cubo': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'ball' },
   'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
+  'telephone-dance': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'pose' },
   'puff-up': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'balloon' },
   'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },
   'last-known-position': { cols: ['#7fb8c9', '#b4c79a'], glyph: 'rocket' },
