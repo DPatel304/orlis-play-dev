@@ -131,11 +131,12 @@ class NinjaCourse {
     if (o.k === 'pond' && !ok) return this._splash(i);
     if (o.k === 'wall') r.hopT = null;                                        /* (feet on the wall: ready for the next jump at once) */
     if (ok){ if (o.move !== 'jump') sfx.whoosh(); }
-    else if (!safe) this._miss(i);
+    else if (!safe) this._miss(i, o);
   }
   _splash(i){ const p = art.screenOf(this, i); sfx.splash?.(); this.fx.dust(p.sx, p.gy, 0, 'sea.sunlit', 8); this.fx.dust(p.sx, p.gy, 0, 'earth.snow', 4); }
-  _miss(i){
+  _miss(i, o){
     const r = this.R[i], p = art.screenOf(this, i);
+    r.time -= this.t - (o.lost ??= this.t);                                   /* (everyone who misses the same thing is out at the same second, wherever they run in the line: a tie) */
     r.out = true; r.stumbleT = this.t; r.hopT = r.leap = null;
     sfx.boing(0.3); sfx.thump(); this.fx.dust(p.sx - 40, p.gy, -1, 'earth.snow', 4); this.fx.sparkle(p.sx, p.gy - 200 * p.k, 'ui.gold', 6);
     if (this.seats.some(s => !this.R[s].out)) return;
@@ -230,9 +231,9 @@ class NinjaCourse {
     c.save(); c.scale(W / 1920, H / 1080); this.fx.draw(c); c.restore();
     this.avatars.drawMitts(c, W, H, this.players);
   }
-  /* the shell's: How to play and Ready Set (the clouds drift, the runners' pictures are made), the hold under "Finished!", and the round's numbers */
+  /* the shell's: How to play and Ready Set (the clouds drift, the runners' pictures are made), the hold under "Finished!" (a star in the air flies on), and the round's numbers */
   startStep(dt){ this.idle += dt; this.seatList().forEach((i, j) => { this.R[i].at = -j * SLOT; }); art.step(this, dt); art.warmStep(this, 1); }
-  holdStep(dt){ this.idle += dt; this.fx.step(dt); art.step(this, dt); for (const i of this.seatList()) this.R[i].clk += dt; }
+  holdStep(dt){ this.idle += dt; this.endT += dt; this.fx.step(dt); art.step(this, dt); for (const i of this.seatList()) this.R[i].clk += dt; }
   tally(){ return this.seatList().map(i => ({ label: `Player ${i + 1}`, value: Math.round(this.R[i].time * 10) / 10, color: PLAYER_COLORS[i] })); }
   winner(){
     const rows = this.tally(), best = Math.max(...rows.map(r => r.value)), top = this.seatList().filter((_, k) => rows[k].value === best);

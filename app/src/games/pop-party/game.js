@@ -22,8 +22,9 @@ export const OPENING = 12;
 /* The song's first section (14 s; 0079 says the warm-up is about 15) is just balloons: nothing but reaching. */
 export const WARM = at(1);
 /* How many balloons, against the first version: the sky holds this many times as many at every moment, and refills that much faster when they
-   are popped. (1.5 from 2026-12-08, for the pacing; the owner, 2026-12-24: "increase number of balloons by 2x", 0247. More players get more: PER_PLAYER.) */
-export const MORE = 3;
+   are popped. (1.5 from 2026-12-08, for the pacing; the owner, 2026-12-24: "increase number of balloons by 2x", 0247; the owner, 2026-12-29: "make it
+   hard to pop multiple at a time", 0271: at 3 a round was 500 pops, half of them several at once. More players get more: PER_PLAYER.) */
+export const MORE = 1.8;
 /* ...and the shared sky holds this much more for each player after the first, and refills that much quicker too. It was a quarter (the
    owner, 2026-12-08); the playtest of 2026-12-16 found four players' eight hands emptied that sky (players waited 9-12 s for a point, against
    about 3 s alone), so it is a half now (the owner's yes, 2026-12-16): four players get 2.5 times a child alone's. */
@@ -54,8 +55,11 @@ export const SIZES = [
   { w:0.05, r:[0.011, 0.014], rise:[0.13, 0.18], worth:10 },
   { w:0.20, r:[0.034, 0.046], rise:[0.16, 0.23], worth:3 },
   { w:0.45, r:[0.056, 0.076], rise:[0.11, 0.17], worth:1 },
-  { w:0.30, r:[0.088, 0.125], rise:[0.07, 0.11], worth:1 }
+  { w:0.30, r:[0.088, 0.125], rise:[0.07, 0.11], worth:6 }
 ];
+/* The big ones (the last size) are tough (the owner, 2026-12-29): this many separate hits, each one a boing that swells the balloon and knocks it away. */
+export const BIG_HITS = 3, BIG_SWELL = 0.09;
+const KNOCK = 0.7;
 
 /* Big enough to cover a quarter of a 16:9 screen: this balloon shape has an
    area of 2.46 r², which is a quarter of the screen at r = 0.425 - about 85%
@@ -65,14 +69,15 @@ export const GIANT_R = 0.425;
    anyone had seen it. Instead it takes slaps - separate ones, so a hand
    resting on it counts once - each one answered with a wobble and a boing
    a step higher. However many it gets, it cannot pop until the whole
-   balloon is on screen, and once it is, it slows to hover there a while. */
-export const GIANT_SLAPS = 6;
+   balloon is on screen, and once it is, it slows to hover there a while.
+   Each player after the first makes it GIANT_MORE slaps tougher (0271). */
+export const GIANT_SLAPS = 8, GIANT_MORE = 3;
 /* ...and every slap shows: the giant swells this much more (a share of its size) with each one, up to GIANT_SLAPS, and quivers harder,
    so a child can see it getting ready to burst (the playtest, 2026-12-16: with only the boing to tell them, the giant often floated off) */
-export const GIANT_SWELL = 0.04;
+export const GIANT_SWELL = 0.025;
 /* Fully on screen this long (seconds) with nobody popping it, the giant floats up and away, so it never hangs about for the rest of
    the round (owner, 2026-12-01). It rises GIANT_AWAY times its normal speed as it goes; it can still be popped on the way. */
-export const GIANT_STAY = 12;
+export const GIANT_STAY = 10;
 export const GIANT_AWAY = 3;
 
 /* Teeny balloons are tiny to look at but not to catch: a hand that lands
@@ -87,6 +92,9 @@ export const HOVER = 0.3, AWAY = 12, APPROACH = 10, STEP_X = 0.45;
 /* ...but only in the upper part of the band (0 the top, 1 the knees): lower than that is a stoop, and a short player's stooping
    would be a tall player's hovering - balloons wait where they're a reach, not where they're a bend */
 export const COMFY = 0.6;
+/* ...and it only waits so long (the owner, 2026-12-29: balloons "can float away without being popped"): STAY seconds in reach, down to STAY_END by the end
+   of the round, and then it floats up and away at LEAVE times its own speed. It can still be popped on the way. */
+export const STAY = 4, STAY_END = 2.5, LEAVE = 3;
 /* ...and never up beside the clock and the faces (screen heights from the top): a balloon that high floats on out */
 const CLOCK_Y = 0.18;
 /* ...and balloons come up to that part at speed, but slow down in good time: this far (screen heights) of ordinary speed before it */
@@ -109,8 +117,8 @@ export const AWAY_X = 0.1, LEADER_X = 0.25;
 export const SLICE = 1.1, LEAP = 0.4;
 /* SWEEP or more balloons in one swipe (each within SWEEP_GAP seconds of the one before) earn a point more for each. */
 export const SWEEP = 3, SWEEP_GAP = 0.2;
-/* a pop shoves the balloons within SHOVE_R (screen heights), at up to SHOVE screen heights a second */
-const SHOVE_R = 0.24, SHOVE = 0.4;
+/* a pop blows the balloons within SHOVE_R (screen heights) away, at up to SHOVE screen heights a second, so the next one has to be chased */
+const SHOVE_R = 0.3, SHOVE = 1.6;
 
 const tri = (x) => { const f = x - Math.floor(x); return f < 0.5 ? f * 4 - 1 : 3 - f * 4; };
 
@@ -270,13 +278,13 @@ export class PopParty {
       }
       if (b.giant){
         /* slapped enough on its way up: it bursts the moment all of it is on screen, for whoever slapped it last */
-        if (b.slaps >= GIANT_SLAPS && this._giantUp(b) && !b.dead){ this._hit(b, b.by_ ?? 0, W, H); continue; }
+        if (b.slaps >= b.need && this._giantUp(b) && !b.dead){ this._hit(b, b.by_ ?? 0, W, H); continue; }
         if (this._giantUp(b)) b.upT += sdt;
         const want = b.upT >= GIANT_STAY ? GIANT_AWAY : this._giantUp(b) ? 0.45 : 1;
         /* (leaving, it speeds up gently rather than shooting off) */
         b.sp = want > b.sp ? b.sp + (want - b.sp) * Math.min(1, dt * 1.5) : want;
       }
-      else { const want = this._rise(b); b.sp += (want - b.sp) * Math.min(1, dt * (want < b.sp ? 10 : 4)); }
+      else { const want = this._rise(b); if (want === HOVER) b.upT += sdt; b.sp += (want - b.sp) * Math.min(1, dt * (want < b.sp ? 10 : 4)); }
       b.by -= b.rise * lift * sdt * b.sp * this.k.rise;
       b.wx += this.wind * sdt;
       if (b.kx || b.ky){ const k = Math.pow(0.004, sdt); b.wx += b.kx * sdt * H / W; b.by += b.ky * sdt; b.kx *= k; b.ky *= k; }
@@ -308,11 +316,11 @@ export class PopParty {
         for (const b of this.balloons){
           if (b.dead) continue;
           const d = pathDist(b, sw, hand, W / H);
-          if (b.giant){
-            if (d < b.r * 0.85){
-              if (!b.inside.has(key)){ b.inside.add(key); this._slap(b, i, W, H); }
+          if (this._need(b) > 1){
+            if (d < b.r * (b.giant ? 0.85 : 1)){
+              if (!b.inside.has(key)){ b.inside.add(key); this._slap(b, i, W, H, sw, hand); }
             } else b.inside.delete(key);
-          } else if (d < Math.max(b.r * 1.15, MIN_REACH)){
+          } else if (d < Math.max(b.r, MIN_REACH)){
             if (sw.cut != null){ if (!sw.n++) sfx.slash(); sw.t = SWEEP_GAP; sw.bx = b.x; sw.by = b.y; if (sw.n === SWEEP) this.hs.trigger(60); }
             this._hit(b, i, W, H, sw.cut);
           }
@@ -390,7 +398,7 @@ export class PopParty {
       r, rise: rand(size.rise), worth: rainbow ? 5 : size.worth,
       look: randomLook(),
       motion, dir, f: 1.2 + Math.random() * 1.4, ph: Math.random() * 6.28,
-      kind: rainbow ? 'rainbow' : 'normal', age: 0, dead: false, str: [], sp: 1
+      kind: rainbow ? 'rainbow' : 'normal', age: 0, dead: false, str: [], sp: 1, slaps: 0, inside: new Set(), upT: 0
     };
   }
 
@@ -443,6 +451,7 @@ export class PopParty {
      everyone's head, and as it is the rest of the way up */
   _rise(b){
     if (b.x == null) return 1;
+    const off = b.upT >= STAY + (STAY_END - STAY) * Math.min(1, this.t / ROUND);
     let top = 9, near = null;
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i], r = this.reach[i];
@@ -451,6 +460,7 @@ export class PopParty {
       if (!near || Math.abs(b.x - r.x) < Math.abs(b.x - near.x)) near = r;
     }
     if (!near) return 1;
+    if (off && b.y >= top - 0.02) return LEAVE;
     /* it waits for the player it's nearest, not for everyone who could get there */
     if (Math.abs(b.x - near.x) < STEP_X){
       if (b.y >= Math.max(near.top, CLOCK_Y) && b.y <= near.at(COMFY)) return HOVER;
@@ -511,19 +521,28 @@ export class PopParty {
     const b = this._make(0.5 + (Math.random() - 0.5) * 0.2);
     Object.assign(b, { giant: true, kind: 'normal', look: { c: 3, p: 'stripes', c2: 0 }, r: GIANT_R, rise: 0.075, worth: 25,
                        motion: 'float', f: 0.5, by: 1.05 + GIANT_R,
-                       slaps: 0, inside: new Set(), wob: 0, upT: 0, sp: 1 });
+                       wob: 0, need: GIANT_SLAPS + GIANT_MORE * (this._people() - 1) });
     return b;
   }
+
+  /* how many separate hits pop it */
+  _need(b){ return b.need ?? (b.r >= SIZES[3].r[0] * this.k.size ? BIG_HITS : 1); }
 
   /* The whole balloon on screen, bottom edge and all. */
   _giantUp(b){ return b.y != null && b.y + b.r <= 0.98; }
 
-  _slap(b, who, W, H){
+  _slap(b, who, W, H, sw, hand){
     b.slaps++; b.wob = 1; b.by_ = who;
     this.avatars.hit(b.x, b.y, who);
-    if (b.slaps >= GIANT_SLAPS && this._giantUp(b)) return this._hit(b, who, W, H);
-    sfx.boing(Math.min(b.slaps, GIANT_SLAPS));
-    this.j.kick(6);
+    const need = this._need(b);
+    if (b.slaps >= need && (!b.giant || this._giantUp(b))) return this._hit(b, who, W, H, b.giant ? null : sw.cut);
+    sfx.boing(Math.min(6, Math.ceil(b.slaps * 6 / need)));
+    if (b.giant) this.j.kick(6);
+    else {
+      this.comboT[who] = Math.max(this.comboT[who], 1);      /* (a streak lives on through the hits) */
+      const dx = (b.x - hand.x) * W / H, dy = b.y - hand.y, d = Math.hypot(dx, dy) || 1;
+      b.kx = dx / d * KNOCK; b.ky = dy / d * KNOCK * 0.6;
+    }
     this.fx.push({ k:'ring', x:b.x * W, y:b.y * H, r:b.r * H * 0.5, age:0, life:0.3 });
   }
 
@@ -843,7 +862,7 @@ export class PopParty {
 
   /* near: 0..1, how close a hand is - the balloon grows up to 8% and glows (only drawn so; what pops it is unchanged) */
   /* how much bigger than its size a balloon is drawn: only the giant, swelling a little with every slap (GIANT_SWELL); what touches it is unchanged */
-  _swell(b){ return b.giant ? 1 + GIANT_SWELL * Math.min(b.slaps || 0, GIANT_SLAPS) : 1; }
+  _swell(b){ return 1 + (b.giant ? GIANT_SWELL : BIG_SWELL) * Math.min(b.slaps || 0, this._need(b)); }
 
   _balloon(c, b, W, H, near = 0){
     const x = b.x * W, y = b.y * H, r = b.r * this._swell(b) * H;
@@ -857,7 +876,7 @@ export class PopParty {
     /* on the beat: a small squash (a little wider, a little shorter) and a tiny tilt either way, out of step between balloons */
     const bt = this.bt, sq = bt.on ? 0.028 * bt.accent : 0, wob = bt.on ? Math.sin(bt.n * Math.PI + b.ph) * 0.035 : 0;
     /* a giant that has been slapped quivers, harder with every slap, as if it could burst any moment */
-    const shiver = b.giant && b.slaps ? Math.sin(this.t * 41 + b.ph) * 0.006 * Math.min(b.slaps, GIANT_SLAPS) : 0;
+    const shiver = b.slaps ? Math.sin(this.t * 41 + b.ph) * 0.036 * Math.min(1, b.slaps / this._need(b)) : 0;
     c.save(); c.translate(x, y); c.rotate(b.tilt + wob + shiver); c.scale(br * (1 + 0.08 * near) * (1 + sq), (2 - br) * (1 + 0.08 * near) * (1 - sq));
 
     /* (the knot, the body, its shading and shine, and its pattern: balloon-look.js; the rainbow one moves, so it is painted fresh, the others are stamped from a sprite. b.col: only the asset library
@@ -988,7 +1007,7 @@ export class PopParty {
    `timeline()` (for the pacing checker) is made from it too.
      0:00  the hook: just balloons, nothing but reaching (the warm-up, the song's first section)
      0:14  "wave": a balloon animal walks across the lower sky
-     0:26  "giant", ZONE 2 (noon), TWIST: a giant balloon rises (slap it six times)
+     0:26  "giant", ZONE 2 (noon), TWIST: a giant balloon rises (slap it again and again)
      0:38  "hook again": a rainbow balloon (changes colour, sparkles, worth 5)
      0:52  "sides", ZONE 3 (dusk), TWIST: the rainbow parade marches across
      1:04  "build": a second balloon animal

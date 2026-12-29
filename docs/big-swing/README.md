@@ -52,7 +52,7 @@ red barns and silos, a striped field, the windmill, a water tower with a star, d
 mountains, hot-air balloons, and distance boards and chalk arcs every 100 ft from 400 ft. A big hit flies on past the farms (`distanceOf`: about 100 m at q 0.8, 170 m at 0.9, 260 m at 1). The camera follows a hit as a chase camera,
 behind the ball on its line from home and a little below it, looking ahead between the ball and where it will land; things it flies past fade out.
 
-**The bear pitches harder to whoever hits well (the owner, 2026-12-28: "I like challenging games", record [0271](../decisions/0271-big-swing-pitches-get-harder.md)).** Each child has a
+**The bear pitches harder to whoever hits well (the owner, 2026-12-28: "I like challenging games", record [0273](../decisions/0273-big-swing-pitches-get-harder.md)).** Each child has a
 level of their own (`LEVELS`), from the gentle first pitch up: a home run is two steps up, a well-timed hit one, a miss one down. Higher levels are faster balls, a smaller window and
 stricter timing; some balls curve (from level 1) and some are slow ones after the same wind-up (from level 2). From level 1 only the first swing at a ball counts. A faster ball flies further
 (`TRICK.push`), so being good is never a handicap. The bear's ring of sparks has more sparks the harder it will throw. A new batter gets a chime, a burst in their colour and a second to get ready.
@@ -100,7 +100,7 @@ that hide what is happening behind ... I don't want to really see what is going 
 a game to a player at most (rare)". A tall, even hedge (7.5 m, `HEDGE` in `kit2d/ballfield.js`) curves round just behind the fence, taller than the home
 camera, and the world past it (river, farms, animals) is not drawn at all unless the ball in play is a big one. A big one is a hit of at least `BIG_ONE` (150 m,
 about 490 ft: right on time and a big swing); it flies over the hedge with the chase camera and shows the world. Each child gets at most one a game: a later
-one is seen from inside the park like an ordinary home run (it counts its full feet since 0271). An ordinary home run sails over the fence and drops behind the hedge; the camera stays inside
+one is seen from inside the park like an ordinary home run (it counts its full feet since 0273). An ordinary home run sails over the fence and drops behind the hedge; the camera stays inside
 the park (held at the fence, not too high) and the big moment shows its distance. How to play: Cubo's sweep is drawn without its autumn leaves for this game
 (`howTo().leaves === false`, passed through `round-start.js` to `cuboFigure`); it had shown leaves.
 

@@ -1,4 +1,4 @@
-# 0271: Big Swing: the bear pitches harder to whoever hits well
+# 0273: Big Swing: the bear pitches harder to whoever hits well
 Status: Accepted (owner, 2026-12-28); adds to [0129](0129-big-swing-turns-of-three-swings-and-no-clock.md)
 Date: 2026-12-28
 
