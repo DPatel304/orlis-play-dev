@@ -46,6 +46,14 @@ export function rope(c, W, H, angle, { gold = false, a = 1 } = {}){
   c.restore();
 }
 
+/* a glint far up in the sky, r from its middle to its points */
+export function twinkle(c, x, y, r, t){
+  if (r <= 0) return;
+  c.save(); c.translate(x, y); c.rotate(t * 2); c.beginPath();
+  for (let k = 0; k < 4; k++){ const a = k * Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); c.quadraticCurveTo(0, 0, Math.cos(a + Math.PI / 2) * r, Math.sin(a + Math.PI / 2) * r); }
+  c.fillStyle = color('earth.snow'); c.fill(); c.lineWidth = r * 0.1; c.lineJoin = 'round'; c.strokeStyle = color('ui.gold'); c.stroke(); c.restore();
+}
+
 /* the cover: four Cubos in the air over the rope */
 export function cover(c, W, H, drawKid){
   scene(c, W, H, 1); robots(c, W, H, 0);
