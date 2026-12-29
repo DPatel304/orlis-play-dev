@@ -1,0 +1,13 @@
+# 0283: The Wednesday playtest's games go on Home
+Status: Accepted (owner, 2026-12-29)
+Date: 2026-12-29
+
+## Context
+The owner plays with friends on 2026-12-30 (six adults and four children, 6 PM, one hour) and named the games to have ready: Pop Party, Robot Rope, Glow Beats, Sandcastle Guard, Cosmic Cubo and "all the
+new games we created today". Asked whether Wednesday's games could move to Home on Tuesday, the owner said yes. Pop Party, Glow Beats, Sandcastle Guard and Cosmic Cubo were already there.
+
+## Decision
+**Robot Rope**, **Telephone Dance**, **Turbo Cubo** and **Cubo in the Crowd** leave LABS for Home, last in the catalogue, and join the server's built-in list. The other LABS games stay where they are.
+
+## Consequences
+- They have not been played by real people, with a camera or on the TV yet; the TV test on Tuesday evening is the first time. A game that flops there can go back to LABS.

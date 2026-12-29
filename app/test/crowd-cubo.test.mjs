@@ -26,8 +26,8 @@ const hiderOf = (g, seat) => g.hiders.find(h => h.seat === seat);
 /* the spotter's hand held out toward a Cubo of the crowd */
 const pointAt = (g, who) => { const q = g._at(who); stand(g.spotter, { hand: [(q.x / W - 0.5) / 0.4, ((q.y - q.s * 0.45) / H - 0.55) / 0.5] }); };
 
-test('a test game: 90 s, the whole body, no words or move cards in play', () => {
-  assert.ok(LABS.some(g => g.id === 'crowd-cubo') && !GAMES.some(g => g.id === 'crowd-cubo'));
+test('on Home (0283): 90 s, the whole body, no words or move cards in play', () => {
+  assert.ok(GAMES.some(g => g.id === 'crowd-cubo') && !LABS.some(g => g.id === 'crowd-cubo'));
   assert.equal(game.secs, 90); assert.equal(game.noHands, true); assert.equal(game.says, undefined);
   const r = checkTimeline(timeline()); assert.ok(r.ok && !r.fails, JSON.stringify(r.rules.filter(x => x.status === 'fail')));
 });

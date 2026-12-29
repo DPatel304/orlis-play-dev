@@ -12,10 +12,10 @@ export function singular(unit){
   if (/s$/.test(u)) return u.slice(0, -1);
   return u;
 }
-/* a number and its unit, the right way round: countText(1, 'balloons') is "1 balloon" */
+/* a number and its unit, the right way round: countText(1, 'balloons') is "1 balloon", and 64 '% remembered' is "64% remembered" */
 export function countText(n, unit){
   const k = Math.round(Number(n) || 0);
-  return `${k} ${k === 1 ? singular(unit) : (unit || 'points')}`;
+  return `${k}${/^%/.test(unit) ? '' : ' '}${k === 1 ? singular(unit) : (unit || 'points')}`;
 }
 
 /* The words under the big number on the results card: "balloons popped", "leaves swept"... (a game without its own says its unit).

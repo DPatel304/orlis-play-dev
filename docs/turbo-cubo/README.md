@@ -2,7 +2,7 @@
 
 Stick both hands out to go, lean to steer, and race a kart through mushroom land, each child in a part of the screen of their own.
 
-**In LABS** (Settings > Testing > Test games) until the owner has played it. The owner, 2026-12-28: "can we make a kart style racing game with split screen?" Made in one-shot mode. Kart racing is a
+**On Home** since 2026-12-29 (0283), for the owner's playtest with friends. The owner, 2026-12-28: "can we make a kart style racing game with split screen?" Made in one-shot mode. Kart racing is a
 well-known kind of game; what is ours is the steering with the whole body, Cubo and the bear cubs, the rainbow cubes, and a road where a small child who never steers still gets round.
 
 ![One, two, three and four children](stills.jpg)

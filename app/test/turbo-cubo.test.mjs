@@ -23,8 +23,8 @@ function make(n){ pose.mouse.active = false; pose.players.forEach(p => { p.prese
 const run = (g, until, each = () => {}) => { while (g.t < until - 1e-9){ each(g); g.step(DT, W, H); } return g; };
 const driver = (i, n) => (g) => stand(i, n, { lean: g.wantFor(i, 0.2) });
 
-test('a test game: 90 s, the whole body, and the plan meets every pacing rule', () => {
-  assert.ok(LABS.some(g => g.id === 'turbo-cubo') && !GAMES.some(g => g.id === 'turbo-cubo'));
+test('on Home (0283): 90 s, the whole body, and the plan meets every pacing rule', () => {
+  assert.ok(GAMES.some(g => g.id === 'turbo-cubo') && !LABS.some(g => g.id === 'turbo-cubo'));
   assert.equal(game.secs, ROUND); assert.equal(ROUND, 90); assert.equal(game.noHands, true);
   const r = checkTimeline(timeline()); assert.ok(r.ok && !r.fails, JSON.stringify(r.rules.filter(x => x.status === 'fail')));
 });

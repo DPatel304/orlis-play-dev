@@ -255,7 +255,7 @@ class TurboCubo {
     const here = this._seats().map(i => this.karts[i]);
     return here.some(k => !k.auto && k.rest > 2) ? 'soar' : here.some(k => k.item && k.held >= 0 && !this.used[k.i]) ? 'lift' : this.t < 8 ? 'lean' : null;
   }
-  _metres(){ return this.karts.map(k => Math.round(k.d)); }
+  _metres(){ return this.karts.map(k => this.seen[k.i] ? Math.round(k.d) : 0); }
   get score(){ return this.final || this._metres(); }
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face' }; }
   pausable(){ return false; }

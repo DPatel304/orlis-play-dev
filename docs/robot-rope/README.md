@@ -8,7 +8,7 @@ them. Jumping a turning rope is a playground game, and Mario Party has a minigam
 "the higher the team's run, the higher we float" are new.
 
 ## The Game Brief
-- **Type:** a fixed side view, 2D kit, Outer World theme and its song. **Moods:** move, team. **Players:** 1 to 4 at once, side by side. In LABS (test games).
+- **Type:** a fixed side view, 2D kit, Outer World theme and its song. **Moods:** move, team. **Players:** 1 to 4 at once, side by side. On Home since 2026-12-29 (0283).
 - **Move (body tracking only):** jump. `noHands: true`. No words and no move card in play: the rope is the cue. The Cubos follow jumps and nothing else, never arms or legs (the owner, 2026-12-29).
 - **Score:** a star a rope, three for a golden one. A team total (`teamTotal`, quiet rows), no winner. Every 5 ropes the whole team clears in a row is a cheer, and each clean one floats them higher.
 - **A miss: one hit and you're out** until the next round (the owner, 2026-12-29: "they are completely out once they get hit"; this game's exception to "nobody is out"). The Cubo flies right off the
