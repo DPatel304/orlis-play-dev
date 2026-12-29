@@ -609,13 +609,13 @@ function showResults(){
   if (giftPop){ pendingUnwrap = giftPop; giftPop = null; resultsT = 0; }
   askLevel = account.canMake && !game.passive && !game.trial;
   music.intensity(0.2);
-  /* Bests are kept for every game, by how many played; a game with a `bestId` keeps its own under that name and shows it on the results stage (0272) */
-  const bestId = game.bestId || game.id, n = Math.max(1, joined.size), before = scores.best(bestId, n);
-  const isBest = !game.passive && scores.record(bestId, n, inst.value()) && before > 0;
   hud.quiet = true;
   /* one friendly line: what everyone got together */
   /* (a game with ONE team number - Sky Painter's pictures - says it itself with teamTotal(), and its tally rows say `quiet: true`: no per-player number is shown) */
   const total = (() => { try { return typeof inst.teamTotal === 'function' ? Number(inst.teamTotal()) || 0 : inst.tally().reduce((a, r) => a + (Number(r.value) || 0), 0); } catch { return 0; } })();
+  /* Bests are kept for every game, by how many played; a game with a `bestId` keeps its own under that name and shows it on the results stage: the number on the stand, so a team's is the team's (0272, 0278) */
+  const bestId = game.bestId || game.id, n = Math.max(1, joined.size), before = scores.best(bestId, n);
+  const isBest = !game.passive && scores.record(bestId, n, game.bestId && inst.teamTotal ? total : inst.value()) && before > 0;
   const own = inst.summary ? inst.summary(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null;      /* (a game can say it its own way) */
   let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, game.unit)}`, best: isBest } : null;
   lastReport = makeReport();
