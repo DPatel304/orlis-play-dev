@@ -4,10 +4,10 @@ import { color, alpha, startTheme, drawPic, popBehind, sprite, assets, figure, b
 
 const bg = startTheme('summer', 'side');
 
-/* where things are (px): x(slot) a child's place, foot the Cubos' ground, hoop the hoop picture's height, base its ground; rim and net the heights of the rim and the net's end; half: half the rim's width; sway how far a hoop glides */
+/* where things are (px): x(slot) a child's place, foot the Cubos' ground, hoop the hoop picture's height, board its width, base its ground; rim and net the heights of the rim and the net's end; half: half the rim's width; sway how far a hoop glides at most (so that one gliding wide never touches one standing still) */
 export function layout(W, H, n){
-  const lane = n > 3 ? Math.min(W / n, H * 0.41) : Math.min(W / n, H * 0.55), hoop = H * 0.76, base = H * 0.88, top = base - hoop * 0.953;
-  return { W, H, x: (slot) => W / 2 + (slot - (n - 1) / 2) * lane, foot: H * 0.955, cubo: H * 0.235, hoop, base, mid: top + hoop / 2, rim: top + hoop * 0.353, net: top + hoop * 0.54, half: hoop * 0.125, sway: H * 0.12, ball: H * 0.043 };
+  const lane = Math.min(W / n, H * (n > 3 ? 0.42 : 0.55)), hoop = H * (n > 2 ? 0.68 : 0.76), board = hoop * 0.46, base = H * 0.88, top = base - hoop * 0.953;
+  return { W, H, x: (slot) => W / 2 + (slot - (n - 1) / 2) * lane, foot: H * 0.955, cubo: H * 0.235, hoop, board, base, mid: top + hoop / 2, rim: top + hoop * 0.353, net: top + hoop * 0.54, half: hoop * 0.125, sway: Math.min(H * 0.17, lane - board - H * 0.005), ball: H * 0.043 };
 }
 export function scene(c, W, H, t){ if (!bg.draw(c, W, H, { t })){ c.fillStyle = color('beach.sand'); c.fillRect(0, H * 0.6, W, H); } }
 
