@@ -285,3 +285,4 @@ Date: YYYY-MM-DD
 | 0268 | Ninja Course: one mistake and you're out (no hearts; a flag still brings friends back in), and every duck is a big ninja star the ninja throws back (changes 0265, adds to 0266, 0267) | Accepted |
 | 0269 | Ninja Course's trail is the same every time, to be learnt; a gold flag at the furthest place reached, for each number of players; a faster start (changes 0265) | Accepted |
 | 0270 | Ninja Course starts on the grass with ropes over ponds (a miss is a splash) and climbs through worlds that last longer and longer (30 s to 5 minutes), forgiving at first: ponds, giant trees, autumn treetops, clouds, night sky, space, and a cube planet almost nobody reaches; trunks five times wider (changes 0265, 0266) | Accepted |
+| 0271 | Big Swing: the bear pitches harder to whoever hits well: faster balls, curves and slow ones, a level for each child that drops after a miss; every hit counts its full distance (adds to 0129) | Accepted |
