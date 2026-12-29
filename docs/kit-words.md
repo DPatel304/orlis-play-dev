@@ -401,7 +401,7 @@ Colours come from the Orlis master palette, **by name**, never as a code. In the
 the checks turn a game with a colour code back. The palette is one list, so it can be tuned later and every game follows.
 
 - `touch`: `touch.cherry`, `touch.tangerine`, `touch.sunflower`, `touch.mint`, `touch.lagoon`, `touch.skyBlue`, `touch.grape`, `touch.bubblegum`
-- `fav`: `fav.sky`, `fav.orange`, `fav.green`, `fav.purple`, `fav.pink`, `fav.yellow`, `fav.teal`, `fav.red`
+- `fav`: `fav.sky`, `fav.orange`, `fav.green`, `fav.purple`, `fav.pink`, `fav.yellow`, `fav.teal`, `fav.red`, `fav.grey`
 - `thing`: `thing.orange`, `thing.teal`, `thing.cocoa`, `thing.scarlet`
 - `sky`: `sky.clear`, `sky.bright`, `sky.high`, `sky.mid`, `sky.low`, `sky.horizon`, `sky.mist`, `sky.sun`, `sky.sunGlow`, `sky.sunFace`
 - `dusk`: `dusk.high`, `dusk.deep`, `dusk.rose`

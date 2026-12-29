@@ -13,7 +13,7 @@
    time; golden tests; a faster finale. A fit is a star and a part (a golden test two). The most stars wins; one child alone keeps their count (0088).
    Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the factory, the testers, the toy). The shapes and the
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
-import { color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
+import { awaySign, CubeKid, seatColour, shown, unseen, color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
 import { ROUND, DANCE, APPROACH, CUE, anglesOf, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
 import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './art.js';
 
@@ -122,7 +122,7 @@ class StrikeAPose {
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
       if (p && p.present && p.lm){ this.seenAt[i] = this.t; if (p.centre) this.lastX[i] = p.centre.x; }
-      if (this.t - this.seenAt[i] <= LANE_GRACE) xs.push([i, this.lastX[i]]);
+      if (this.t - this.seenAt[i] <= LANE_GRACE || (shown(i) && this.seenAt[i] >= 0)) xs.push([i, this.lastX[i]]);
       else this.laneOf[i] = -1;
     }
     xs.sort((a, b) => a[1] - b[1] || a[0] - b[0]).forEach(([i], k) => { this.laneOf[i] = k; });
@@ -267,17 +267,17 @@ class StrikeAPose {
   }
   _seatInLane(k){ for (let i = 0; i < this.players; i++) if (this.laneOf[i] === k) return i; return null; }
   _drawChild(c, W, H, L, i){
-    const b = this.bodies[i];
-    if (!b || this.laneOf[i] < 0) return;
+    if (this.laneOf[i] < 0) return;
     const x = laneX(W, this.lanes, this.laneOf[i]);
-    const lm = kidBody(b.draw, L.torso, x, L.floor - L.torso * FEET);
+    const lm = kidBody(this.bodies[i]?.draw || CubeKid.STAND, L.torso, x, L.floor - L.torso * FEET);      /* (a child the camera has lost stands and waits) */
     c.save();
     /* their shadow on the path */
     c.fillStyle = alpha('shade.shadow', 0.18);
     c.beginPath(); c.ellipse(x, L.floor - L.torso * 0.05, L.torso * 0.9, L.torso * 0.13, 0, 0, Math.PI * 2); c.fill();
     if (this.squash[i] > 0){ const q = Math.sin(this.squash[i] * Math.PI) * 0.1; c.translate(x, L.floor); c.scale(1 + q, 1 - q); c.translate(-x, -L.floor); }
-    drawToy(c, lm, PLAYER_COLORS[i], this.parts[i]);
+    drawToy(c, lm, seatColour(i), this.parts[i]);
     c.restore();
+    if (unseen(i)) awaySign(c, x, L.floor - L.torso * 3.6, H * 0.075, PLAYER_COLORS[i]);
   }
   /* the arm by each belt (folded beside a lone child; it swings in when it has a part to add), the gold stamp on a finished toy, and the build tray under the belt */
   _drawFactory(c, W, H, L, i){

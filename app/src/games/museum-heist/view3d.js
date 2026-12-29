@@ -2,7 +2,7 @@
    picture(c, W, H, game) draws the game as it is and gives back view(X, Y, Z), where a point of the hall is on the screen; null with no WebGL (art.js then draws a flat one).
    The pair is at z = 0 and the hall comes towards us: a thing `at` metres down the course is at z = game.z - at. The renderer, the polish and the light are the kit's (Board3D).
    The creatures and exhibits are the asset library's models; the vase, the skates and the building are simple shapes in palette colours. */
-import { clamp, color, crew, CUBO, drawPic, FAVS, fxState, lerp, newCanvas, pic } from '../../../kit/index.js';
+import { awaySign, clamp, color, crew, CUBO, drawPic, FAVS, fxState, lerp, newCanvas, pic, PLAYER_COLORS, unseen } from '../../../kit/index.js';
 import { blobTexture, Board3D, buildCharacter, disposeCharacter, litMaterial, LOOK, lookKey, LP, model, poseCharacter, PROPORTIONS, smoothed, strong } from '../../../kit/3d.js';
 import * as THREE from 'three';
 import { CRACKS, FALL, LEN, LOOK as LOOKS, spots, WARN } from './heist.js';
@@ -18,6 +18,7 @@ export function picture(c, W, H, game){
   if (broken || typeof document === 'undefined') return null;
   hall ||= new Hall();
   if (!hall.draw(c, W, H, { t: game.idle, game })){ broken = hall.broken; return null; }
+  if (!fxState.hidePlayers) game.pair.forEach((seat, k) => { if (unseen(seat)) awaySign(c, ...hall.P(game.x + (k ? APART : -APART), 0, 1.4), H * 0.06, PLAYER_COLORS[seat]); });      /* (0279) */
   return (X, Y, Z) => hall.P(X, Z, Y);
 }
 
@@ -151,7 +152,7 @@ class Hall extends Board3D {
     this._pair(g, t, dt); this._guard(g, t);
   }
   _pair(g, t, dt){
-    const ride = clamp(g.z - LEN - VAN + 1, 0, 1) * 0.62, roll = g.phase === 'next' ? 0 : 1, used = [0, 1].flatMap(k => g.pair[k] == null ? [] : [crew.lookOf(g.pair[k]).colour]);
+    const ride = clamp(g.z - LEN - VAN + 1, 0, 1) * 0.62, roll = g.phase === 'next' ? 0 : 1, used = [0, 1].flatMap(k => g.pair[k] == null ? [] : [crew.ownLook(g.pair[k]).colour]);
     for (const k of [0, 1]){
       const s = g.skater3(k), side = k ? 1 : -1, look = s.seat == null ? { ...CUBO, colour: FAVS.find(f => ['sky', 'green', 'yellow', 'pink'].includes(f) && !used.includes(f)) || 'sky' } : crew.lookOf(s.seat), key = lookKey(look);
       let b = this.two[k];

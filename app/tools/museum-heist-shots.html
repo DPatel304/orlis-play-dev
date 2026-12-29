@@ -22,6 +22,7 @@ const SHOTS = {
   freeze: () => { const g = make(4); g.z = 215; g._alert(); g.guard.t = 2.6; g.z += 10; return g; },
   van: () => { const g = make(4); g.z = 398; return g; },
   away: () => { const g = make(4); g.z = 431; g.runT = 60; g._to('away'); g.z = 431; return g; },
+  lost: () => { const g = make(4); g.z = 100; pose.admit = new Set([0, 1, 2, 3]); Object.assign(pose.players[1], { present: false, goneAt: null }); return g; },
   next: () => { const g = make(4); g._to('next'); g.pt = 1.5; return g; }
 };
 window.__shot = async (name) => {

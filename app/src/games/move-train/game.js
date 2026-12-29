@@ -8,7 +8,7 @@
 
    THE MOVES are read by the existing detectors only: arm rolls (CrankWatch), a duck held (DuckWatch) and both arms up (ArmsUpWatch).
    With the MOUSE there are no body points: a quick sweep is a roll, a click is a duck and a reach for a moment. */
-import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, CrankWatch, DuckWatch, ArmsUpWatch, crew, body } from '../../../kit/index.js';
+import { shown, color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, CrankWatch, DuckWatch, ArmsUpWatch, crew, body } from '../../../kit/index.js';
 import { scenery, engine, carriage, posts, over, halfOf, bridge, cow, speedLines, layout, KID } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
@@ -188,7 +188,7 @@ class MoveTrain {
     for (const q of this.things) posts(c, q.kind, q.at - this.dist, L);
     this._riders().forEach((i, slot) => {
       const k = this.kids[i];
-      if (this._here(i) && !this.hidePlayers){
+      if (shown(i) && !this.hidePlayers){
         /* (a held move is drawn as one still, so it does not pump) */
         const [what, at] = k.low > 0.4 ? ['duck', 1] : k.reach ? [ARMS_UP, 1] : [k.roll ? 'scrub' : 'stand', t * (k.roll ? 1.6 : 1) + i * 0.7];
         body(c, L.kidX(slot), L.rim + (KID.in + KID.duck * k.low) * tu, KID.h * tu, crew.lookOf(i), at, what);

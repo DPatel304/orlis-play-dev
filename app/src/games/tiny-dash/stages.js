@@ -49,7 +49,7 @@ function leap(g, st, c, P, i, u){
     else { air = BOX.stand + 0.1 * Math.abs(Math.sin((u + i * 0.3) * 6)); pose_ = 'cheer'; tt = (Math.floor((u + i * 0.2) * 5) % 4 + 0.5) / 5; }
   }
   /* (they get bigger and smaller as they go to the box, and a figure cut at a new size every frame costs 6 ms: so each pose is cut ONCE, at the runners' own size, and the picture is scaled as it is laid down) */
-  st.push(Zr, () => { if (away) c.globalAlpha *= 0.35; A.groundShadow(c, P, X, Zr, 1); A.tumbler(c, P, X, Zr, air, 0, look, tt, { pose: pose_, pivot: 0 }); if (away) c.globalAlpha /= 0.35; });
+  st.push(Zr, () => { if (away) c.globalAlpha *= 0.75; A.groundShadow(c, P, X, Zr, 1); A.tumbler(c, P, X, Zr, air, 0, look, tt, { pose: pose_, pivot: 0 }); if (away) c.globalAlpha /= 0.75; });
 }
 
 /* under the bed */
@@ -67,7 +67,7 @@ function drawShelf(g, c, W, H){
   for (let i = 0; i < n; i++){
     if (z.id === 'slide' && u >= 0.45){
       const look = crew.lookOf(i), X = g._lane(i) + Math.sin(u * 4 + i * 1.3) * 0.12, away = g._ghost(i);
-      st.push(0, () => { if (away) c.globalAlpha *= 0.35; A.runner(c, P, X, 0, look, (Math.floor((t + i * 0.2) * 5) % 4 + 0.5) / 5, 'cheer', 0.05 * Math.abs(Math.sin(u * 7 + i))); if (away) c.globalAlpha /= 0.35; });
+      st.push(0, () => { if (away) c.globalAlpha *= 0.75; A.runner(c, P, X, 0, look, (Math.floor((t + i * 0.2) * 5) % 4 + 0.5) / 5, 'cheer', 0.05 * Math.abs(Math.sin(u * 7 + i))); if (away) c.globalAlpha /= 0.75; });
     } else st.push(0, () => g._drawRunner(c, P, i, { air: -g.pl[i].dip * (g.pl[i].dip > 0 ? 1.5 : 0) }));
   }
   st.run(c);
@@ -92,12 +92,12 @@ function drawTrain(g, c, W, H){
   for (let i = 0; i < n; i++){
     const p = g.pl[i], look = crew.lookOf(i), X = g._lane(i) * WAGON.lane + p.off, away = g._ghost(i), tilt = clamp(p.off / Math.max(0.2, range), -1, 1) * 0.3;
     st.push(0.2, () => {
-      if (away) c.globalAlpha *= 0.35;
+      if (away) c.globalAlpha *= 0.75;
       c.save(); c.translate(0, bob);
       if (out > 0.02){ const hf = out; A.runner(c, P, X * (1 - 0.3 * hf), 0, look, (Math.min(3, Math.floor(hf * 4)) + 0.5) / 5, 'hop', 0.6 * (1 - hf) + 2.0 * Math.sin(Math.PI * hf)); }
       else A.tumbler(c, P, X, 0, 0.6, tilt, look, 0.3, { pose: 'stand', pivot: 0, qrot: 0.1 });
       c.restore();
-      if (away) c.globalAlpha /= 0.35;
+      if (away) c.globalAlpha /= 0.75;
     });
   }
   st.run(c);
@@ -125,12 +125,12 @@ function drawFloat(g, c, W, H){
     const p = g.pl[i], look = crew.lookOf(i), X = g._lane(i) * WAGON.lane + p.off, away = g._ghost(i), tilt = clamp(p.off / Math.max(0.2, range), -1, 1) * 0.3;
     const air = 0.7 * lift + 0.06 * lift * Math.sin(t * 1.6 + i * 1.7), sway = Math.sin(t * 0.9 + i * 2.1) * 0.12 * lift;
     st.push(0.2, () => {
-      if (away) c.globalAlpha *= 0.35;
+      if (away) c.globalAlpha *= 0.75;
       if (u < 3.6) A.groundShadow(c, P, X, 0, 1 - lift);
       /* the runner: arms up on the string (cheer) while they float, standing when they have landed or not yet lifted */
       const holding = lift > 0.05 || gone > 0.02, po = holding ? 'cheer' : 'stand';
       A.tumbler(c, P, X + sway, 0, air, tilt * lift, look, 0.3, { pose: po, pivot: 0, qrot: 0.1 });
-      if (away) c.globalAlpha /= 0.35;
+      if (away) c.globalAlpha /= 0.75;
       /* the balloon: their own colour (it is theirs), a flat fill with its shade and a soft highlight, a thin string down to the hands; it swells as they grab it and floats off as they land */
       const k = 1, hx = P.cx + (X + sway) * rp, hy = syP(P, air + 0.95 * (1 - gone * 0.3), k), a = grab * (1 - smooth((gone - 0.8) / 0.2));
       if (a > 0.02){
