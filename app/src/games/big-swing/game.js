@@ -72,7 +72,7 @@ const PITCHER_H = 2.6, FIELDER_H = 2.4, reach = (h) => pawAt(1).map(k => Math.ab
 export const BATTER = [1.0, 0, -0.6], BATTER_H = 1.9, RING = [-0.15, 0.95, 0.05], HAND = [...reach(PITCHER_H), MOUND_Z];
 
 export default {
-  id: 'big-swing', moods: ['move', 'versus'], unit: 'feet', name: 'Big Swing', stars: 1, accent: color('thing.orange'),
+  id: 'big-swing', moods: ['move', 'versus'], unit: 'feet', bestId: 'big-swing-harder', name: 'Big Swing', stars: 1, accent: color('thing.orange'),
   theme: 'summer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: 150, endless: true, hideClock: true, moves: ['sweep'], noHands: true,
   create(n, { seed = Math.random() * 2 ** 32 } = {}){ return new BigSwing(n, seed); }

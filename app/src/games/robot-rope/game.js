@@ -44,7 +44,7 @@ export function timeline(turns = plan(1)){
 }
 
 export default {
-  id: 'robot-rope', name: 'Robot Rope', moods: ['move', 'team'], unit: 'stars', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
+  id: 'robot-rope', name: 'Robot Rope', moods: ['move', 'team'], unit: 'stars', bestId: 'robot-rope-one-hit', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
   theme: 'outer', moves: ['jump'],
   create(n, seed){ return new RobotRope(n, seed); },
   timeline, cover

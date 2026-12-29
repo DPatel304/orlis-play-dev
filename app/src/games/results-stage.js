@@ -39,7 +39,7 @@ export const SIZE = {        /* the 1920 x 1080 picture */
   standMin: 190, standGrow: 180,   /* a stand is at least standMin tall and grows up to standGrow more for the leader (0195: room for the number and what it counts) */
   avatar: 250,               /* the avatars' size (their height is 0.875 of it) */
   numberSize: 104, teamNumberSize: 190,
-  bestX: 1650, bestY: 92, bestS: 54,   /* (0272) the best score to beat, top right */
+  bestX: 1650, bestY: 92, bestYLong: 215, bestS: 54,   /* (0272) the best score to beat, top right (below big words long enough to reach it) */
   unitS: 32,                 /* (0195) what the number counts, under it */
   lettersY: 110, lettersK: 0.66, lettersLongK: 0.56, lettersXLongK: 0.44   /* "Winner!" is drawn at 66 % of "Finished!"'s size so it clears the crown */
 };
@@ -422,7 +422,7 @@ export function draw(c, W, H, stage, env = {}){
     /* (0272) the best score, for a game that shows its own: glowing when this round set it */
     if (reveal >= T.lettersAt && plan.best && plan.best.value > 0){
       c.globalAlpha *= clamp((reveal - T.lettersAt) / 0.3);
-      bigNumber(c, bestText(plan.best), SIZE.bestX, SIZE.bestY, SIZE.bestS, 480, 1, plan.best.isNew ? 1 : 0);
+      bigNumber(c, bestText(plan.best), SIZE.bestX, plan.words.length > 14 ? SIZE.bestYLong : SIZE.bestY, SIZE.bestS, 480, 1, plan.best.isNew ? 1 : 0);
     }
     c.restore();
   }
