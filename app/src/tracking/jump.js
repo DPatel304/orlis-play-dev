@@ -45,6 +45,8 @@ const FOLLOW = 0.7;         /* how fast standing height follows, per second */
 /* ...but only slowly downward, so after a crouch or a squat, standing up
    again is back to standing height, not a jump above it. */
 const FOLLOW_DOWN = 0.05;
+/* Lower with straight legs is no crouch: they came nearer the camera, or standing height crept up over many small hops. It follows at full speed then. */
+const STRAIGHT = 0.02;      /* body sizes the legs may be shorter than their longest lately */
 const SLOW = 0.3;           /* body sizes a second: slower than this, standing height follows the body; quicker, it stays put */
 const LANDED = 0.04;        /* body sizes from standing height that count as down again */
 const AIR = 0.7;            /* seconds: nobody is still in the air after this */
@@ -62,7 +64,7 @@ function feetOf(p){
 export class JumpWatch {
   constructor({ rise = RISE, speed = SPEED, feet = false } = {}){
     this.rise = rise; this.speed = speed; this.feet = feet;
-    this.base = []; this.last = []; this.up = []; this.floor = []; this.unit = []; this.sinceRise = []; this.sinceFast = []; this.shape = []; this.unsure = []; this.air = [];
+    this.base = []; this.last = []; this.up = []; this.floor = []; this.unit = []; this.sinceRise = []; this.sinceFast = []; this.shape = []; this.unsure = []; this.air = []; this.leg = [];
   }
 
   /* players: pose.players, n: how many are playing. Returns the list of
@@ -71,12 +73,15 @@ export class JumpWatch {
     const out = [];
     for (let i = 0; i < n; i++){
       const p = players[i];
-      if (!p || !p.present || !p.centre){ this.base[i] = this.last[i] = this.floor[i] = this.unit[i] = this.shape[i] = null; this.up[i] = false; continue; }
+      if (!p || !p.present || !p.centre){ this.base[i] = this.last[i] = this.floor[i] = this.leg[i] = this.unit[i] = this.shape[i] = null; this.up[i] = false; continue; }
       const y = p.centre.y, sc = p.scale || 0.3;
       if (this.base[i] == null){ this.base[i] = this.last[i] = y; this.unit[i] = this.shape[i] = sc; this.unsure[i] = 0; this.sinceRise[i] = this.sinceFast[i] = 9; continue; }
       /* the body-size unit: their standing size, up at once, down slowly */
       const u0 = this.unit[i], s = this.unit[i] = sc > u0 ? sc : u0 + (sc - u0) * Math.min(1, dt * UNIT_DOWN);
       const f = this.feet ? feetOf(p) : null;
+      const leg = f == null ? 0 : f - y, l0 = this.leg[i] ?? leg;
+      this.leg[i] = leg > l0 ? leg : l0 + (leg - l0) * Math.min(1, dt * UNIT_DOWN);
+      const straight = leg > 0 && this.leg[i] - leg < STRAIGHT * s;
       /* is the torso changing size? */
       const sh = this.shape[i] += (sc - this.shape[i]) * Math.min(1, dt / 0.6);
       this.unsure[i] = Math.abs(sc / sh - 1) > SHAPE ? SETTLE : Math.max(0, this.unsure[i] - dt);
@@ -99,7 +104,7 @@ export class JumpWatch {
       this.sinceFast[i] = speed > this.speed ? 0 : this.sinceFast[i] + dt;
       if (this.sinceRise[i] < WINDOW && this.sinceFast[i] < WINDOW && rise > need * 0.5 && lifted && this.unsure[i] <= 0){ this.up[i] = true; this.air[i] = { t: 0, top: y, low: y, feet: f }; this.sinceRise[i] = this.sinceFast[i] = 9; out.push(i); continue; }
       /* standing height drifts with a slow change only: a quick move (down into a squat, up out of it, a hop) leaves it where it was */
-      if (Math.abs(speed) < SLOW) this.base[i] += (y - this.base[i]) * Math.min(1, dt * (y > this.base[i] ? FOLLOW_DOWN : FOLLOW));
+      if (Math.abs(speed) < SLOW) this.base[i] += (y - this.base[i]) * Math.min(1, dt * (y > this.base[i] && !straight ? FOLLOW_DOWN : FOLLOW));
       if (f != null) this.floor[i] += (f - this.floor[i]) * Math.min(1, dt * FEET_FOLLOW);
     }
     return out;
