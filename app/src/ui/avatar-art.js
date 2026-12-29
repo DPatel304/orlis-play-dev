@@ -284,7 +284,7 @@ function paper(c, box, S, draw, bare = false, again = true){
   flat(c);
 }
 
-/* ---------- the sign over a player the camera can't see (0277): a crossed-out camera in a bubble, its tail at (x, y), s tall, edged in their colour ---------- */
+/* ---------- the sign over a player the camera can't see (0278): a crossed-out camera in a bubble, its tail at (x, y), s tall, edged in their colour ---------- */
 export function awaySign(c, x, y, s, col){
   c.save(); c.translate(x, y - s * 0.75); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
   c.fillStyle = color('shade.card'); c.strokeStyle = col; c.lineWidth = 0.09;

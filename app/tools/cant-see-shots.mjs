@@ -1,4 +1,4 @@
-/* A player the camera can't see (0277), in the games: each game 2 and 4 seconds after player 3 is lost.   cd app && node tools/cant-see-shots.mjs <folder> <game id> ... */
+/* A player the camera can't see (0278), in the games: each game 2 and 4 seconds after player 3 is lost.   cd app && node tools/cant-see-shots.mjs <folder> <game id> ... */
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';

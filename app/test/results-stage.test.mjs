@@ -42,7 +42,7 @@ test('a competitive round: the leader wins ("Winner!", never a name or a colour)
   assert.equal(plan.entries.length, 3);
   assert.deepEqual(plan.winners, [1]);
   assert.equal(plan.words, 'Winner!');
-  assert.deepEqual(WORDS, { winner: 'Winner!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' });
+  assert.deepEqual(WORDS, { winner: 'Winner!', winners: 'Winners!', tie: "It's a tie!", team: 'We did it!', solo: 'Great job!', tried: 'Good try!' });
   for (const w of Object.values(WORDS)) assert.ok(!plan.entries.some(e => w.includes(e.name)), 'the words never carry a name');
 });
 
@@ -53,6 +53,12 @@ test('a tie: each tied player gets a spotlight and a crown, and the words are "I
   assert.equal(plan.words, "It's a tie!");
   /* (the game's winner() said nothing - null - the counts still say who is level at the top) */
   assert.deepEqual(planFrom({ kids: [kid(0, 'A', 5), kid(1, 'B', 5)], winner: null }).winners, [0, 1]);
+});
+
+test('a pair that won together: the game names both seats, and the words are "Winners!"', () => {
+  const kids = [kid(0, 'Maya', 14), kid(1, 'Leo', 14), kid(2, 'Ava', 18), kid(3, 'Sam', 18)], plan = planFrom({ kids, winner: [2, 3] });
+  assert.deepEqual([plan.winners, plan.words], [[2, 3], 'Winners!']);
+  assert.equal(planFrom({ kids: kids.slice(0, 3), winner: [2] }).words, 'Winner!');
 });
 
 test('the game\'s own winner() decides when it names one (Rocket Race: exact miles)', () => {

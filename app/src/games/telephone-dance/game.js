@@ -1,0 +1,166 @@
+/* Telephone Dance (LABS; its brief: docs/telephone-dance/README.md): the whisper game, danced (the owner, 2026-12-29). Everyone faces away from the TV. Cubo shows the first child a
+   silly four-second dance, once; they turn to the room and dance it from memory, and the camera keeps what they did. The next child is called, turns round, and sees only THAT, danced
+   by a Cubo in the last child's colour. After five turns everybody looks: every version side by side, a crown for the change that was the funniest, and a party dancing
+   what is left of it. Nobody can lose: the family gets how much of Cubo's dance survived.
+
+   dance.js: the plan, the dances, reading a child, how alike two dances are. art.js: the drawing. The song is Glow Beats' Sky High, 120 bpm (audio/songs.js BORROWED). */
+import { clamp, color, createFx, crew, fxState, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
+import { ROUND, PASSES, TURN, WATCH, READY, GO, DANCE, REVEAL, ROW, CROWN, PAIR, PARTY, CELEBRATE, PASSERS, PASS_AT, RATE, FRAMES, timeline, frame, at, mix, newDance, hipsOf, read, survived } from './dance.js';
+import { scene, row, dancer, ring, passer, words, topper } from './art.js';
+
+const COLOUR = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
+export const turnLine = (i) => { const n = COLOUR[crew.colourNames()[i]]; return n ? `${n}'s turn!` : 'Your turn!'; };
+export const SEEN = 0.5;                /* a child must be in view this share of their dance for it to count; else the dance is passed on as it was */
+const CROSS = 2.4, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+
+export default {
+  id: 'telephone-dance', name: 'Telephone Dance', moods: ['team', 'move'], unit: '% of the dance left', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
+  theme: 'summer', moves: ['dance'],
+  create(n, o){ return new TelephoneDance(n, o); },
+  timeline, cover
+};
+
+class TelephoneDance {
+  constructor(players, { rnd } = {}){
+    this.players = clamp(players || 1, 1, MAX_PLAYERS);
+    this.versions = [{ who: -1, track: newDance(rnd) }];      /* Cubo's dance, then each child's: { who, track, kept: how much of the one before is in it } */
+    this.kids = Array.from({ length: MAX_PLAYERS }, () => ({ f: null, home: null, seen: false }));
+    this.order = []; this.who = -1; this.rec = null; this.funniest = 0; this.left = 0;
+    this.t = 0; this.idle = 0; this.over = false; this.place = 'summer'; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
+  }
+  _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present && !!p.lm; }
+  get turn(){ return Math.min(PASSES - 1, Math.floor(this.t / TURN)); }
+  get s(){ return this.t - this.turn * TURN; }                /* seconds into the turn */
+  get dancing(){ return this.t < REVEAL && this.s >= GO; }
+
+  step(dt, W, H){
+    dt = Math.min(dt, 0.1); const was = this.t; this.t += dt;
+    this._read(dt); this._scene(dt, W, H);
+    const on = (at) => was < at && this.t >= at, k = this.turn, t0 = k * TURN;
+    if (this.rec && this.t >= this.rec.end) this._keep();
+    if (this.t < REVEAL){
+      if (this.who < 0 || on(t0)) this._call(k);
+      if (on(t0 + PASS_AT)) ({ ball: sfx.boing, gull: sfx.chirp, crab: sfx.chitter, butterfly: sfx.chime })[PASSERS[k]]?.(1);
+      for (const b of [0, 0.5]) if (on(t0 + READY + b)) sfx.readyBeep?.(b ? 2 : 1);
+      if (on(t0 + GO)){ sfx.goHorn?.(); this.rec = { track: [], seen: 0, end: t0 + GO + DANCE }; }
+      if (this.rec) this._record(this.t - t0 - GO);
+    }
+    if (on(REVEAL)){ sfx.fanfare?.(); this._confetti(20); }
+    if (on(CROWN)){ sfx.crownLand?.(); sfx.cheer?.(); }
+    if (on(PARTY)){ sfx.hooray?.(); this._confetti(30); }
+    if (on(CELEBRATE)){ sfx.cheer?.(); this._confetti(40); }
+    if (this.t >= ROUND) this.over = true;
+  }
+
+  /* ---------- the children ---------- */
+  _read(dt){
+    for (let i = 0; i < this.players; i++){
+      const k = this.kids[i]; if (!this._here(i)){ k.live = false; continue; }
+      const p = pose.players[i], lm = p.clm || p.lm, h = hipsOf(lm), first = !k.seen;
+      if (first){ k.seen = true; this.order.push(i); this.order.sort((a, b) => pose.players[a].centre.x - pose.players[b].centre.x || a - b); }
+      /* where they stand: followed closely until they dance, then left alone, so a jump, a crouch or a step can be seen */
+      const free = !(this.dancing && i === this.who) && this.t < PARTY, ease = 1 - Math.exp(-dt / 0.5);
+      k.home = !k.home || !k.live ? h : free ? { x: lerp(k.home.x, h.x, ease), y: lerp(k.home.y, h.y, ease), T: lerp(k.home.T, h.T, ease) } : k.home;
+      k.f = read(lm, k.home, k.f || frame()); k.live = true;
+    }
+  }
+  /* the next child, left to right as they stood, round and round; one who has gone is passed over */
+  _call(k){
+    const n = this.order.length, from = this.order.indexOf(this.who);
+    this.who = Array.from({ length: n }, (_, j) => this.order[(from + 1 + j) % n]).find(i => this._here(i)) ?? (this.who < 0 ? 0 : this.who);
+    sfx.boing?.(1); if (this.order.length > 1) voice.say(turnLine(this.who), 'nova');       /* (said aloud: they are facing away) */
+  }
+  _record(t){
+    const k = this.kids[this.who], f = k.live && k.f, upto = Math.min(FRAMES, Math.floor(t * RATE) + 1);
+    while (this.rec.track.length < upto){ this.rec.track.push(f || this.rec.track.at(-1) || frame()); if (f) this.rec.seen++; }
+  }
+  _keep(){
+    this._record(DANCE);
+    const { track, seen } = this.rec, last = this.versions.at(-1).track, ok = seen >= FRAMES * SEEN; this.rec = null;
+    this.versions.push(ok ? { who: this.who, track, kept: survived(last, track) } : { who: this.who, track: last, kept: 1, skipped: true });
+    if (this.versions.length <= PASSES) return;
+    const mine = this.versions.filter(v => v.who >= 0 && !v.skipped);
+    this.funniest = mine.length ? this.versions.indexOf(mine.reduce((a, b) => b.kept < a.kept ? b : a)) : 0;
+    this.left = mine.length ? Math.max(1, Math.round(survived(this.versions[0].track, track) * 100)) : 0;
+  }
+
+  /* ---------- everything that only moves the picture ---------- */
+  _scene(dt, W = this.W, H = this.H){
+    this.W = W; this.H = H; this.idle += dt; this.j.step(dt); this.fx ||= createFx({ scale: H / 1080, seed: 29 }); this.fx.step(dt);
+  }
+  _confetti(n){ for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(this.W * x, this.H * 0.3, n, 1.2); }
+  startStep(dt, W, H){ this._read(dt); this._scene(dt, W, H); }
+  holdStep(dt, W, H){ this.startStep(dt, W, H); }
+
+  /* ---------- drawing ---------- */
+  draw(c, W, H){
+    scene(c, W, H, this.idle, this.place);
+    if (!fxState.hidePlayers){ if (this.t < REVEAL) this._drawTurn(c, W, H); else if (this.t < PAIR) this._drawRow(c, W, H); else if (this.t < PARTY) this._drawPair(c, W, H); else this._drawParty(c, W, H); }
+    this.fx?.draw(c); this.j.draw(c, H);
+  }
+  _col(v){ return v.who < 0 ? color('fav.sky') : PLAYER_COLORS[v.who]; }
+  /* a kept dance, over and over from `from` */
+  _loop(v, from){ return at(v.track, Math.max(0, this.t - from) % DANCE); }
+  _version(c, m, v, f){ ring(c, m, this._col(v)); dancer(c, m, f, this._col(v)); }
+
+  /* a turn: on the left whoever shows the dance, on the right the child it is for, who has the stage to themselves when they dance; they are next turn's shower, so they move over to the left */
+  _drawTurn(c, W, H){
+    const { s, turn: k } = this, [L, R] = row(W, H, 2, 0.18), mid = { ...L, x: W / 2 }, show = this.versions[Math.min(k, this.versions.length - 1)], kid = this.kids[Math.max(0, this.who)], col = PLAYER_COLORS[Math.max(0, this.who)];
+    const away = ease((s - READY) / 0.8), to = ease(s / 0.8), from = k ? mid.x : -W * 0.2;
+    const step = Math.sin(to * Math.PI) * 0.12 + Math.sin(away * Math.PI) * 0.12, still = mix(frame(), show.track[0], ease((s - WATCH + 0.4) / 0.4));
+    if (away < 1){
+      const f = s < WATCH ? still : at(show.track, s - WATCH), m = { ...L, x: lerp(lerp(from, L.x, to), -W * 0.2, away) };
+      this._version(c, m, show, { ...f, up: f.up + (s < WATCH || away ? step : 0) }); if (!k) topper(c, 'star', m, 1);      /* (the star is Cubo's: a child may be blue too) */
+    }
+    const me = { ...R, x: lerp(lerp(W * 1.2, R.x, ease((s - 0.5) / 0.8)), mid.x, away) };
+    ring(c, me, col, s >= GO ? 1 - (s - GO) / DANCE : null); if (kid.f) dancer(c, me, kid.f, col);
+    const u = (s - PASS_AT) / CROSS; if (u > 0 && u < 1) passer(c, W, H, PASSERS[k], u, this.t);
+    if (this.order.length > 1 && s < WATCH) words(c, turnLine(this.who), W / 2, H * 0.17, H * 0.14, col, Math.min(ease(s / 0.35), ease((WATCH - s) / 0.3)));
+  }
+  /* the reveal: Cubo's dance and every child's after it, together */
+  _drawRow(c, W, H){
+    const drop = (from) => ease((this.t - from) / 0.4);
+    row(W, H, this.versions.length).forEach((m, i) => {
+      const v = this.versions[i], f = this._loop(v, ROW), come = ease((this.t - REVEAL - i * 0.12) / 0.4);
+      this._version(c, { ...m, foot: lerp(H * 1.5, m.foot, come) }, v, f);
+      if (!i) topper(c, 'star', m, drop(ROW)); else if (i === this.funniest) topper(c, 'crown', m, drop(CROWN - 0.4));
+    });
+  }
+  /* the funniest change close up: what they saw, and what they made of it */
+  _drawPair(c, W, H){
+    const i = this.funniest, pair = i ? [this.versions[i - 1], this.versions[i]] : [this.versions[0]];
+    row(W, H, pair.length, 0.18).forEach((m, n) => { this._version(c, m, pair[n], this._loop(pair[n], PAIR + 0.5)); if (i && n) topper(c, 'crown', m, 1); });
+  }
+  /* everyone dances what is left of it, live, with the last version leading in the middle */
+  _drawParty(c, W, H){
+    const here = this.order.filter(i => this.kids[i].live), lead = Math.ceil(here.length / 2), all = [...here.slice(0, lead), -1, ...here.slice(lead)], v = this.versions.at(-1);
+    row(W, H, all.length).forEach((m, n) => {
+      const i = all[n]; if (i < 0){ topper(c, 'star', m, 1); this._version(c, m, { who: -1 }, this._loop(v, PARTY)); return; }
+      ring(c, m, PLAYER_COLORS[i]); dancer(c, m, this.kids[i].f, PLAYER_COLORS[i]);
+    });
+  }
+
+  /* ---------- the shell's side ---------- */
+  howTo(){
+    const steps = this.players > 1 ? ['Turn around, no peeking!', 'Your turn? Watch the dance!', 'Now dance it for the next player!'] : ['Watch the dance!', 'Now dance it from memory!'];
+    return { move: 'dance', text: steps[0], steps: steps.map(text => ({ move: 'dance', text })) };
+  }
+  hud(){ return { score: Array(MAX_PLAYERS).fill(0), showLives: false }; }
+  pausable(){ return false; }        /* (both arms up is part of a dance; Back on the remote still pauses) */
+  tally(){ return this.kids.flatMap((k, i) => k.seen ? [{ label: `Player ${i + 1}`, value: 0, color: PLAYER_COLORS[i], quiet: true }] : []); }
+  winner(){ return null; }
+  teamTotal(){ return this.left; }
+  summary(){ return this.left ? `${this.left}% of Cubo's dance made it!` : null; }
+  value(){ return this.left; }
+
+  /* for the playtest rig: the frame child i should be in now (what they saw, from memory), or null */
+  ask(i){ return this.t >= PARTY ? this._loop(this.versions.at(-1), PARTY) : this.dancing && i === this.who ? at(this.versions[this.turn].track, this.s - GO) : null; }
+}
+
+/* the cover: Cubo's dance passed along the beach, a little more wrong each time */
+function cover(c, W, H){
+  const kick = { armL: [-90, -90], armR: [90, 90], legL: [-45, -45] }, wide = W / H > 1.3;
+  scene(c, W, H, 0);
+  const line = [[color('fav.sky'), kick], [PLAYER_COLORS[1], { ...kick, armR: [140, 160], legL: [-30, -30], lean: 6 }], [PLAYER_COLORS[3], { armL: [-160, -150], armR: [60, 170], legR: [48, 40], lean: 14 }]];
+  row(W, H, 3, wide ? 0.17 : 0.2).forEach((m, i) => { ring(c, m, line[i][0]); dancer(c, m, frame(line[i][1]), line[i][0]); if (!i) topper(c, 'star', m, 1); });
+}

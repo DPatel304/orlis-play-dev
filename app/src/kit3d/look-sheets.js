@@ -97,6 +97,8 @@ export const LOOK_ROWS = [
   { sheet: 'play', id: 'play-cone', name: 'Cone', two: ['pic:cone'], three: ['model:base-cone@0', 'model:base-cone@-0.6'], ok: true, note: 'Orange cone with a white band on a square base.' },
   { sheet: 'play', id: 'play-stump', name: 'Stump', two: ['pic:stump'], three: ['model:base-stump@0', 'model:base-stump@-0.6'], ok: true, note: 'Warm brown bark flaring into roots, a pale top with rings. 2D has deeper bark grooves.' },
   { sheet: 'play', id: 'play-hoop', name: 'Hoop', two: ['pic:hoop'], three: ['model:base-hoop@0', 'model:base-hoop@-0.6'], ok: true, note: 'White board with a lilac edge and an orange square, orange rim and net, lilac pole on a square foot.' },
+  { sheet: 'play', id: 'hoops-hoop', name: 'Basketball Shootout hoop', two: ['pic:hoop-front'], three: ['model:hoops-hoop@0', 'model:hoops-net@0'], ok: true, note: 'White board with a lilac edge, an orange square and ring on a purple post. The net is a model of its own, so it can billow.' },
+  { sheet: 'play', id: 'hoops-ball', name: 'Basketball', two: ['pic:basketball-hands'], three: ['model:hoops-ball@0', 'model:hoops-ball@-0.6'], ok: true, note: 'The same orange with ink seams (the flat picture is the model held in the hands, for the cover). Drawn here without the light the game gives it.' },
   { sheet: 'play', id: 'play-goal', name: 'Goal', two: ['pic:goal'], three: ['model:base-goal@0', 'model:base-goal@-0.6'], ok: true, note: 'Blue frame with a pale blue net sloping back.' },
   { sheet: 'play', id: 'play-bucket', name: 'Pail', two: ['pic:bucket'], three: ['model:base-bucket@0', 'model:base-bucket@-0.6'], ok: true, note: 'Aqua pail with a deep-sea inside and foot band and a purple handle.' },
   { sheet: 'play', id: 'play-target', name: 'Target', two: ['pic:target'], three: ['model:base-target@0', 'model:base-target@-0.6'], ok: true, note: 'Red and white rings on a wooden easel.' },
@@ -107,7 +109,7 @@ export const LOOK_ROWS = [
 ];
 
 /* model slots that are places or parts, not a creature or thing of their own: no row needed (a part shows in its whole's row) */
-export const NO_ROW = ['spring-meadow', 'summer-beach', 'spring-butterfly-wing', 'spring-bluebird-wing', 'pterry-cloud', 'pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-longneck-far', 'pterry-trike-far'];
+export const NO_ROW = ['spring-meadow', 'summer-beach', 'spring-butterfly-wing', 'spring-bluebird-wing', 'pterry-cloud', 'pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-longneck-far', 'pterry-trike-far', 'hoops-hand'];
 
 /* the model slots a sheet's rows draw */
 export function slotsOf(rows = LOOK_ROWS){

@@ -1,4 +1,4 @@
-# 0277: A player the camera can't see waits 3 seconds, then rests in grey
+# 0278: A player the camera can't see waits 3 seconds, then rests in grey
 Status: Accepted (2026-12-29; the owner picked "Grey and resting" from three looks; the 3 seconds are ours); adds to [0083](0083-pop-party-score-and-off-camera.md)
 Date: 2026-12-29
 
