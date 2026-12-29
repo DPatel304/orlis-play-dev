@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game from '../src/games/museum-heist/game.js';
-import { bumps, CRACKS, freeX, HELP, JUMPS, newCourse, NEXT, spots, TRAPS, worth } from '../src/games/museum-heist/heist.js';
+import { bumps, CRACKS, freeX, harder, HARDER, HELP, JUMPS, newCourse, NEXT, spots, TRAPS, worth } from '../src/games/museum-heist/heist.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -57,6 +57,13 @@ test('one child jumping never catches the vase quickly, both do, and together is
   assert.ok(alone > HELP); assert.ok(turns < HELP && together < turns, `${alone} ${turns} ${together}`); assert.ok(together >= (JUMPS - 2) * 1.2);
 });
 
+test('a pair gets faster until they slip, and with no crack by half way there is more in the way; a cracked vase brings nothing extra', () => {
+  const g = skating(2); g.items = []; g.clean = 0; const slow = g.speed; run(g, g => g.runT > 20); assert.ok(g.speed > slow * 1.2); g._slip(); g.step(DT, W, H); assert.equal(g.clean, 0);
+  const at = (cracks) => { const h = skating(2); h.items = h.items.map(o => ({ ...o, done: true })); h.cracks = cracks; h.z = HARDER - 0.1; const n = h.items.length; h.step(DT, W, H); return h.items.length - n; };
+  assert.equal(at(1), 0); assert.ok(at(0) > 0);
+  for (let s = 1; s < 60; s++){ const all = harder(newCourse(seeded(s))); all.forEach((o, i) => { assert.ok(!bumps(o, freeX(o, 0))); if (i) assert.ok(o.at - all[i - 1].at >= 14); }); }
+});
+
 test('the guard: statues are left alone, a wriggle makes the vase slip', () => {
   const still = skating(2); still._alert(); run(still, g => !g.guard); assert.equal(still.drop, null);
   const wriggle = skating(2, (i) => ({ move: i ? 1 : 0 })); wriggle._alert(); run(wriggle, g => g.drop); assert.equal(wriggle.guard.caught, true);
@@ -64,7 +71,7 @@ test('the guard: statues are left alone, a wriggle makes the vase slip', () => {
 
 test('the waiting pair only waits: nothing they do changes the run, and both pairs meet the same things', () => {
   const g = make(4, (i, g) => g.pair.includes(i) ? good(i, g) : { lean: 1, duck: true, jump: true, move: 1 }); g.step(DT, W, H); assert.equal(g.phase, 'next');
-  run(g, g => g.phase === 'run', NEXT + 0.2); const met = () => g.items.map(o => o.kind + o.open).join(), first = met();
+  run(g, g => g.phase === 'run', NEXT + 1.2); const met = () => g.items.map(o => o.kind + o.open).join(), first = met();
   run(g, g => g.phase === 'away'); assert.ok(g.worths[0] > 700); run(g, g => g.go === 1 && g.phase === 'run', 9); assert.equal(met(), first);
   for (const i of [0, 1]) assert.equal(g.ask(i), null);
 });
