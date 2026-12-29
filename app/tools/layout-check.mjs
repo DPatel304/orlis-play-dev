@@ -13,7 +13,7 @@
    A pair a game overlaps on purpose goes in its metadata: layoutAllow: [['bear-peek', 'stump']] (prefixes of the pictures' names). */
 import fs from 'node:fs';
 import path from 'node:path';
-import { startCuboRig } from '../test/harness/cubo-rig.mjs';
+import { in3d, startCuboRig } from '../test/harness/cubo-rig.mjs';
 import { checkLayout, hudShares } from '../src/ui/layout-check.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -26,7 +26,6 @@ const JSON_OUT = arg('json', null);
 const SHOTS = arg('shots', null);
 if (!first && !ALL){ console.error('usage: node tools/layout-check.mjs <id>[,<id>] | --all'); process.exit(2); }
 
-const in3d = (id) => { const d = path.join('src', 'games', id); return id.endsWith('-3d') || fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
 
 const rig = await startCuboRig();
 const results = [];

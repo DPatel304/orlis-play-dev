@@ -149,7 +149,7 @@ export class House extends Board3D {
     /* where a boot or a hat belongs, a see-through one in its colour until it is on */
     this.ghost = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
     /* arms and legs: short round pieces along a curve, one draw for them all */
-    this.limb = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+    this.limb = new THREE.MeshStandardMaterial({ roughness: 0.7 }); if (this.painted) paint(this.limb, { strength: 0, rim: 0.25 });   /* (one for every pair: painted once) */
   }
   stand(){
     if (modelsOn() && MODELS.map(model).some(g => !g)) return false;
@@ -207,7 +207,7 @@ export class House extends Board3D {
       hands: SIDES.map(s => { const m = this.mesh(shapes.sphere(0.03 * K, 16, 12), new THREE.MeshStandardMaterial({ color: new THREE.Color(tone(PLAYER_COLORS[who[s]], 'light')), roughness: 0.7 })); root.add(m); return m; }),
       limbs: new THREE.InstancedMesh(shapes.capsule(1, 3, 6, 14), this.limb, SEGS * 4) };
     r.limbs.castShadow = true; r.limbs.frustumCulled = false; root.add(r.limbs);
-    if (this.painted){ paint(this.limb, { strength: 0, rim: 0.25 }); const all = []; root.traverse(o => { if (o.isMesh && !o.isInk) all.push(o); }); all.forEach(o => inked(o, { far: 10 })); r.heads.forEach(({ R }) => paint(R.m.head.material, { strength: 0, rim: 0.25 })); }
+    if (this.painted){ const all = []; root.traverse(o => { if (o.isMesh && !o.isInk) all.push(o); }); all.forEach(o => inked(o, { far: 10 })); r.heads.forEach(({ R }) => paint(R.m.head.material, { strength: 0, rim: 0.25 })); }
     for (let i = 0; i < SEGS * 4; i++) r.limbs.setColorAt(i, new THREE.Color(PLAYER_COLORS[who[i < SEGS * 2 ? +(i >= SEGS) : +(i >= SEGS * 3)]]));
     return r;
   }
