@@ -11,3 +11,4 @@ new games we created today". Asked whether Wednesday's games could move to Home 
 
 ## Consequences
 - They have not been played by real people, with a camera or on the TV yet; the TV test on Tuesday evening is the first time. A game that flops there can go back to LABS.
+- The app's size budget goes from 30 MB to 32 MB (`app/budget.json`; Claude's pick, the owner has not seen it yet): it was already at 29.9 MB and the new games take it just over 30. Trimming unused or oversized files is still worth doing after Wednesday.
