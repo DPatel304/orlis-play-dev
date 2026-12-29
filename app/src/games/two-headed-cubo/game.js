@@ -10,6 +10,8 @@
    DROPPED: hands that come apart let go of what the arm held, a sit-down throws it, and what nobody catches falls too. It tumbles a little way off, and they have to hop there together to pick it up.
    Nothing is lost: it waits on the floor.
 
+   In 3D, seen from behind: 3d/game.js (the same rules; only the places of a few things differ).
+
    With the MOUSE there are no body points: the pointer is the joined hands and a click is a jump. */
 import { clamp, color, createFx, HOP, Juice, JumpWatch, L, lerp, MAX_PLAYERS, PAGE_S, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
 import { arms, backdrop, BOWL, CAR, car, checklist, cover, cubo, divider, door, FLOOR, furniture, gate, headTop, HIP, HOSE, leaf, mouth, onBody, pump, ROOM, rooms, SHOULDER, shirt, STOOL, thing, TOASTER, visitor, WIDE } from './art.js';
@@ -69,7 +71,7 @@ const follow = (o, to, k, damp, dt) => { for (const a of ['x', 'y']) [o[a], o['v
 const ease = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-dt * rate));
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
 
-class TwoHeaded {
+export class TwoHeaded {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS);
     this.seen = Array(MAX_PLAYERS).fill(false); this.order = [];
@@ -88,8 +90,9 @@ class TwoHeaded {
         feet: SIDES.map(s => ({ x: STATIONS[0] + sign(s) * 0.07, up: 0, since: 9 })), hands: SIDES.map(s => ({ ...rest(s), bend: rest(s), hold: null, slip: 0 })) } };
   }
   /* a room's three jobs, where they are along the house */
+  get stages(){ return STAGES; }
   _jobs(stage){
-    return STAGES[stage].map((o, n) => { const x = stage * ROOM + STATIONS[n]; return { ...o, x, half: [false, false], held: [false, false], jumps: [0, 0], since: 0, bump: 0, things: SIDES.map(s => { const q = o.each?.(sign(s)); return q && { ...q, x: x + q.x, state: 'wait', since: 0, rot: 0 }; }) }; });
+    return this.stages[stage].map((o, n) => { const x = stage * ROOM + STATIONS[n]; return { ...o, x, half: [false, false], held: [false, false], jumps: [0, 0], since: 0, bump: 0, things: SIDES.map(s => { const q = o.each?.(sign(s)); return q && { ...q, x: x + q.x, state: 'wait', since: 0, rot: 0 }; }) }; });
   }
   /* where they have to stand now: at the thing they dropped, at the job, at the door; and how many hops away that is */
   _place(p){
@@ -207,9 +210,10 @@ class TwoHeaded {
   /* where side s takes what it holds: the other one's head, mouth or foot (its own, for a child alone); fruit goes to the middle to be swapped, and then into its own bowl */
   _goal(p, s){
     const { b } = p, job = p.jobs[p.job], m = this._mate(p, s);
-    if (job.to === 'bowl') return job.swapped ? { x: job.x + sign(s) * BOWL.x, y: BOWL.y - 0.05 } : onBody(b, 0, 0.1);
+    if (job.to === 'bowl') return job.swapped ? { x: job.x + sign(s) * BOWL.x, y: BOWL.y - 0.05 } : this._meet(b);
     return job.to === 'head' ? headTop(b, m) : job.to === 'mouth' ? mouth(b, m) : { x: b.x + sign(m) * 0.1, y: FLOOR - 0.06 };
   }
+  _meet(b){ return onBody(b, 0, 0.1); }
   /* side s lets go: the thing tumbles off to where they can stand and pick it up */
   _drop(p, s){
     const h = p.b.hands[s], o = h.hold; if (!o) return;

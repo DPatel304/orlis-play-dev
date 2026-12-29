@@ -94,7 +94,7 @@ try {
   /* (games drawn in 3D take far longest in a headless browser, which has no graphics card. They are played ONE AT A TIME on a lane of their own,
      the other games share the remaining lanes: a 3D game's time then never depends on which other heavy games happen to be running beside it,
      so a game added to or removed from the catalogue cannot make another 3D game look slower (2026-12-15: Pop Party 3D's removal did, to Summer Sandbox)) */
-  const in3d = (id) => { const d = path.join('src', 'games', id); return fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
+  const in3d = (id) => { const d = path.join('src', 'games', id); return id.endsWith('-3d') || fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); };
   for (const t of targets) t.in3d = in3d(t.id);
   const heavy = targets.filter(t => t.in3d), light = targets.filter(t => !t.in3d);
   const lane = async (q) => { while (q.length){ const t = q.shift(); report.targets.push(await one(t)); } };

@@ -28,11 +28,11 @@ test('every row is complete: a sheet, 3D tiles, a verdict, a note for a mismatch
     if (!r.ok) assert.ok(r.note && r.note.length > 10, `${r.id}: a mismatch needs a note saying what differs`);
     if (!r.two.length) assert.equal(r.ok, false, `${r.id}: no 2D version is a mismatch`);
     for (const t of r.two){
-      assert.match(t, /^(pic:|code:(ball|umbrella|dino:\w+|theme:\w+)$|cubo:\w+$)/, `${r.id}: 2D tile ${t}`);
+      assert.match(t, /^(pic:|code:(ball|umbrella|dino:\w+|theme:\w+)$|cubo:\w+$|cover:[\w-]+$)/, `${r.id}: 2D tile ${t}`);
       if (t.startsWith('pic:')) assert.ok(PICS.has(t.slice(4)), `${r.id}: no picture ${t}`);
     }
     for (const t of r.three){
-      assert.match(t, /^((model|lit):[\w-]+(@[-\d.,]+)?|cubo3d:\w+@(front|back|three)|place:(spring|summer))$/, `${r.id}: 3D tile ${t}`);
+      assert.match(t, /^((model|lit):[\w-]+(@[-\d.,]+)?|cubo3d:\w+@(front|back|three)|place:(spring|summer)|cover:[\w-]+)$/, `${r.id}: 3D tile ${t}`);
       const m = /^(?:model|lit):([\w-]+)/.exec(t); if (m) assert.ok(MODELS.includes(m[1]), `${r.id}: no model ${m[1]}`);
     }
   }

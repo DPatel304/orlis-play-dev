@@ -79,9 +79,9 @@ export function pterry(c, x, y, span, H, rot = 0){
    Any shape: the hero is 16:9, the Discover banner and the old tiles 16:10, and Home's and All games' tiles are square (0100). Each is drawn from H (and W) so the composition holds in a square.
    `o.vacant` (0100): the cover without the piece that steps out of it on a lit tile (the game's `popout` recipe, below): Rocket Race without its big rocket, Sky Painter without its hot-air balloon,
    Keep It Up without its big ball (its shadow stays), Pterry Flight without Pterry. */
-const BOARD = byId('cubo-board'), ROPE = byId('robot-rope'), GOALIE = byId('goalie-rush'), PHONE = byId('telephone-dance'), CROWD = byId('crowd-cubo'), TWO_HEADS = byId('two-headed-cubo'), TOWN = byId('tumble-town'), KARTS = byId('turbo-cubo'), HEIST = byId('museum-heist'), CRUMBS = ['crumbs', 'crumb-clash'].map(byId);
+const BOARD = byId('cubo-board'), ROPE = byId('robot-rope'), GOALIE = byId('goalie-rush'), PHONE = byId('telephone-dance'), CROWD = byId('crowd-cubo'), TWO_HEADS = ['two-headed-cubo', 'two-headed-cubo-3d'].map(byId), TOWN = byId('tumble-town'), KARTS = byId('turbo-cubo'), HEIST = byId('museum-heist'), CRUMBS = ['crumbs', 'crumb-clash'].map(byId);
 /* wait for this before drawing a cover: the board's, the rope's and the candy town's code come with their games */
-export const ready = Promise.all([BOARD, ROPE, GOALIE, PHONE, CROWD, TWO_HEADS, TOWN, KARTS, HEIST, ...CRUMBS].map(loadGame));
+export const ready = Promise.all([BOARD, ROPE, GOALIE, PHONE, CROWD, ...TWO_HEADS, TOWN, KARTS, HEIST, ...CRUMBS].map(loadGame));
 export const ART = {
   'pop-party': (c, W, H) => {
     poster({ id: 'pop-party' })(c, W, H, 1.2);
@@ -205,8 +205,8 @@ export const ART = {
   ...Object.fromEntries(CRUMBS.map(g => [g.id, (c, W, H) => g.cover(c, W, H, (i, x, y, h, pose) => charBody(c, x, y, h, { ...GENERIC_LOOK(i), colour: ['sky', 'pink'][i] }, 0.2, pose))])),
   /* Goalie Rush: a cub has just kicked, and two gloves are on the ball */
   'goalie-rush': (c, W, H) => GOALIE.cover(c, W, H, PLAYER_COLORS[0]),
-  /* Two-Headed Cubo: the shared Cubo and his two heads */
-  'two-headed-cubo': (c, W, H) => TWO_HEADS.cover(c, W, H),
+  /* Two-Headed Cubo: the shared Cubo and his two heads, painted and in 3D */
+  ...Object.fromEntries(TWO_HEADS.map(g => [g.id, (c, W, H) => g.cover(c, W, H)])),
   /* Telephone Dance: Cubo's dance passed along the beach, a little more wrong each time */
   'telephone-dance': (c, W, H) => PHONE.cover(c, W, H),
   /* Cubo in the Crowd: the crowd with their arms up, and one of them not quite the same */
