@@ -99,6 +99,7 @@ export const CLOSE = JOIN_CLOSE;    /* (the old name: what it takes to count as 
 export const SEATED = 0.45;         /* knee drop below the hips, in torso lengths, under which you're sitting */
 const STEADY = 0.4;                 /* torso lengths a joiner may wander while they wait the JOIN_AFTER seconds */
 export const WATCH_AFTER = 4;       /* seconds sitting or back before a player becomes a watcher */
+const BACK_MS = 10000;              /* in a round, a player lost this lately has their place back the moment they are seen again near it */
 const REFIND_SIZE = 1.8;            /* a body picked up again by its head is within this factor of the player's own size */
 /* Following a player from frame to frame is nearest hips, but with costs added (picture heights of distance) so that a body walking past
    behind them, or sitting behind them, doesn't take over their place when it crosses their hips: */
@@ -175,7 +176,7 @@ export function faceSeen(lm){
    counts as standing - a child up close often has their legs out of frame. */
 export function seated(lm){
   const vis = (k) => (lm[k].v ?? lm[k].visibility ?? 1) > 0.5;
-  const knees = [L.L_KNEE, L.R_KNEE].filter(vis);
+  const knees = [L.L_KNEE, L.R_KNEE].filter(k => vis(k) && lm[k].y < 1);      /* (below the picture is a guess, however sure) */
   if (!knees.length) return false;
   const hipY = (lm[L.L_HIP].y + lm[L.R_HIP].y) / 2;
   const drop = knees.reduce((a, k) => a + lm[k].y, 0) / knees.length - hipY;
@@ -1144,17 +1145,22 @@ export const pose = {
       if (p.watching > WATCH_AFTER){ p.present = false; p.lm = null; p.watching = 0; p.goneAt = now; }
     }
     /* A player not found where their hips were heading - they moved fast,
-       or the hips were misread - picks up a body left over by its head. */
+       or the hips were misread - picks up a body left over by its head. In a round so does one just lost, without the newcomer's
+       wait or the look at their legs: close to a laptop's camera a desk hides them, and that player could never come back. */
+    const back = (p, i) => !!this.admit && this.admit.has(i) && p.goneAt != null && now - p.goneAt <= BACK_MS;
     this.players.forEach((p, i) => {
-      if (matched.has(i) || !p.present || !p.head) return;
+      if (matched.has(i) || !p.head || !(p.present || back(p, i))) return;
       let best = null, bd = REFIND;
       for (const d of dets){
-        if (d.taken) continue;
+        if (d.taken || (!p.present && !d.playing)) continue;
         if (p.at && p.at.size && (d.size > p.at.size * REFIND_SIZE || d.size * REFIND_SIZE < p.at.size)) continue;   /* (not someone twice or half their size) */
-        const dist = apart(d.head, p.head); if (dist < bd){ bd = dist; best = d; }
+        const dist = apart(d.head, p.head);
+        if (!p.present && this.players.some((q, k) => k !== i && !matched.has(k) && q.head && (q.present || back(q, k)) && apart(d.head, q.head) < dist)) continue;      /* (another missing player was nearer) */
+        if (dist < bd){ bd = dist; best = d; }
       }
       if (!best) return;
       matched.add(i); best.taken = true; p.head = best.head; got.set(i, best);
+      if (!p.present){ p.present = true; p.lm = null; p.watching = 0; p.goneAt = null; }
       this._apply(p, best.lm, dt); p.at = null; this._track(p, best, dt);
       p.lostFor = 0;
     });

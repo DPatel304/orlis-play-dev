@@ -44,7 +44,7 @@ test('each model: palette names only, no textures, on the ground, inside its bud
     assert.deepEqual(Object.keys(g.attributes).sort(), want, slot);
     /* the base play pieces (tools/blender/play-pieces.py, 2026-12-14): small things drawn unlit, a few on screen at once, 4,500 triangles at most each */
     assert.ok(tris <= (BUDGET[slot] || (slot.startsWith('base-') ? 4500 : 1000)), `${slot}: ${tris} triangles`);
-    assert.ok(g.boundingBox.min.y > -3 && g.boundingBox.min.y < 1, `${slot} stands on the ground (${g.boundingBox.min.y})`);
+    if (slot !== 'hoops-hand') assert.ok(g.boundingBox.min.y > -3 && g.boundingBox.min.y < 1, `${slot} stands on the ground (${g.boundingBox.min.y})`);      /* (hands hold a ball, their arms going down out of the picture) */
     g.dispose();
   }
 });

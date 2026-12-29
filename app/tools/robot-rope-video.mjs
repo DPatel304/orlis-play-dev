@@ -1,5 +1,5 @@
 /* Robot Rope on film: tools/robot-rope-video.html stepped frame by frame, three stretches at once, 30 pictures a second, joined with ffmpeg (no sound).
-     cd app && node tools/robot-rope-video.mjs out.mp4            the round from 0:12 to the end
+     cd app && node tools/robot-rope-video.mjs out.mp4            the whole round (another game: from 0:12)
      cd app && node tools/robot-rope-video.mjs dir --stills 14,26,...   just these seconds, as jpegs
      GAME=<id> before either: another game, played by the same pretend children */
 import { spawn, execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch } from './draw-common.mjs';
 
-const [OUT, flag, list] = process.argv.slice(2), PORT = 6461, BASE = `http://127.0.0.1:${PORT}/`, FPS = 30, FROM = 12, TO = 90, PARTS = 3;
+const [OUT, flag, list] = process.argv.slice(2), PORT = 6461, BASE = `http://127.0.0.1:${PORT}/`, FPS = 30, FROM = process.env.GAME ? 12 : 0, TO = 90, PARTS = 3;
 const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 process.on('exit', () => { try { process.kill(-vite.pid); } catch { /* gone */ } });
 for (let i = 0; ; i++){ try { if ((await fetch(BASE)).ok) break; } catch { /* not up */ } if (i > 120) throw new Error('vite did not start'); await new Promise(r => setTimeout(r, 500)); }
