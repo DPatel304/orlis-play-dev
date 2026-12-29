@@ -241,11 +241,11 @@ export class PopParty {
       for (let k = 0; k < 6; k++) this._confetti(W * (0.1 + k * 0.16), H * 0.02, H);
       sfx.combo(2);
     }
-    /* A parade wants the sky to itself, near enough. */
-    const want0 = this.parade && this._paradeOn() ? Math.min(this.target(), 4) : this.target();
+    /* A parade wants the sky to itself, near enough: a few balloons for each player beside it (with four in all, a family of four waited up to 8 s for a point). */
+    const want0 = this.parade && this._paradeOn() ? Math.min(this.target(), 4 * this._people()) : this.target();
     const want = this.k.count === 1 ? want0 : Math.max(1, Math.round(want0 * this.k.count));
     const ramp = 1 + Math.min(1, this.t / FINALE) * 0.3 + (storm ? 0.25 : 0);
-    const alive = this.balloons.filter(b => !b.giant).length + this.waiting.filter(b => !b.giant).length;
+    const alive = this.balloons.filter(b => !b.giant && !b.parade).length + this.waiting.filter(b => !b.giant).length;
     /* The beat: on schedule a fresh balloon comes up beside a player, so something asks for a reach every few seconds (unless the sky is already full of them). */
     while (this.beats.length && this.t >= this.beats[0]){ this.beats.shift(); if (alive < want) this._enter(this._beat()); }
     this.spawn -= sdt;

@@ -47,9 +47,9 @@ test('doors: one per group of games, the season first, then the moods and Made b
   const g = (id) => ({ kind: 'game', g: { id, name: id } });
   const secs = [{ id: 'season', title: 'Winter games', items: [g('a'), g('b')] }, { id: 'world', world: 'outer', title: 'Outer World', items: [g('c'), g('d')] },
     { id: 'move', title: 'Get moving', items: [g('a'), g('c'), g('e'), g('f'), g('h')] }, { id: 'calm', title: 'Wind down', items: [g('b')] }];
-  const d = doorItems(secs, { isNew: (id) => id === 'c' });
+  const d = doorItems(secs);
   assert.deepEqual(d.map(x => x.key), ['season', 'move', 'calm', 'world:outer']);
-  assert.equal(d[1].n, 5); assert.equal(d[1].fresh, 1); assert.equal(d[1].games.length, 4, 'four covers for its picture');
+  assert.equal(d[1].n, 5); assert.equal(d[1].games.length, 4, 'four covers for its picture');
   assert.deepEqual(doorItems(secs, { canMake: true }).map(x => x.key), ['season', 'move', 'calm', 'made', 'world:outer']);
   assert.ok(doorItems(secs, { canMake: true }).find(x => x.key === 'made').make);
   assert.equal(doorItems(secs, { max: 3 }).length, 3);
@@ -85,15 +85,15 @@ test('the top spot holds a given game (Cubo\'s Board Game, 2026-12-14); it is no
   assert.equal(box.filter(i => i.g && i.g.id === 'cubo-board').length, 1, 'once');
 });
 
-test('NEW tags: nothing is new the first time; a game that shows up later is new for a week, until it is played', async () => {
+test('new games: nothing is new the first time; a game that shows up later is new for a week, until it is played', async () => {
   const { newMarks, NEW_DAYS } = await import('../src/ui/home-model.js');
   const day = 864e5, t0 = 1e12;
   const a = newMarks({ ids: ['a', 'b'], seen: null, now: t0 });
-  assert.deepEqual(a.seen, { a: 0, b: 0 }); assert.equal(a.tag.size, 0);
+  assert.deepEqual(a.seen, { a: 0, b: 0 }); assert.equal(a.fresh.size, 0);
   const b = newMarks({ ids: ['a', 'b', 'c'], seen: a.seen, now: t0 + day });
-  assert.deepEqual([...b.tag], ['c']); assert.equal(b.seen.c, t0 + day);
-  assert.equal(newMarks({ ids: ['c'], seen: b.seen, played: { c: t0 }, now: t0 + 2 * day }).tag.size, 0, 'played: not new');
-  assert.equal(newMarks({ ids: ['c'], seen: b.seen, now: t0 + (NEW_DAYS + 1) * day }).tag.size, 0, 'a week on: not new');
+  assert.deepEqual([...b.fresh], ['c']); assert.equal(b.seen.c, t0 + day);
+  assert.equal(newMarks({ ids: ['c'], seen: b.seen, played: { c: t0 }, now: t0 + 2 * day }).fresh.size, 0, 'played: not new');
+  assert.equal(newMarks({ ids: ['c'], seen: b.seen, now: t0 + (NEW_DAYS + 1) * day }).fresh.size, 0, 'a week on: not new');
 });
 
 test('the bento Home ends with a Grown-ups row holding one Settings tile', async () => {

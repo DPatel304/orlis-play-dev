@@ -204,7 +204,7 @@ Date: YYYY-MM-DD
 | 0184 | The power-on intro opens like a window onto Home's season (about 10 seconds) | Accepted |
 | 0185 | The power-on intro always plays in full | Accepted |
 | 0186 | The power-on intro is about 6 seconds | Accepted |
-| 0187 | Games arrive on Home with no restart; app updates are only for the app (replaces 0081's built-in rule) | Accepted; amended by 0190 (3D games too) |
+| 0187 | Games arrive on Home with no restart; app updates are only for the app (replaces 0081's built-in rule) | Accepted; amended by 0190 (3D games too) and 0280 (no "New" tags) |
 | 0188 | Home appears all at once | Accepted |
 | 0189 | Cubo's second outfit pack (eight more, from library pieces, every family's); the mirror's row shows a pack at a time | Accepted |
 | 0190 | 3D games arrive with no restart too; the built-in copy is the fallback (no 3D in the sealed worker, or under 25 fps) | Accepted |
@@ -294,3 +294,4 @@ Date: YYYY-MM-DD
 | 0277 | Basketball Shootout is in 3D and first person: see-through hands on a real ball, following the palms (adds to 0116) | Accepted |
 | 0278 | One player may steer with a game controller during a round (Cubo in the Crowd's spotter), never needed: pointing always works too; Start and B stay the shell's | Accepted |
 | 0279 | A player the camera can't see waits 3 seconds in colour, then rests in grey with a crossed-out camera, in every game | Accepted |
+| 0280 | No "New" tags on games; a new game still comes early in the first row (amends 0187) | Accepted |
