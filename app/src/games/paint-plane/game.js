@@ -73,7 +73,7 @@ export const SPEC = {
      a child hit by one, or flying into an alien, pops into confetti and is back 2 s later with its score kept (decision 0132);
      half as slow again for two, who have three lives each where one alone has five */
   fireBack: { from: 30, every: [6, 9], ease: [1, 1.5, 1, 1], max: 1, vy: 0.32, aim: 0.1 },
-  /* it starts easy and gets tougher for a child who is doing well, easier again when they are popped (0271) */
+  /* it starts easy and gets tougher for a child who is doing well, easier again when they are popped (0274) */
   heat: { secs: 70, drop: 0.4, speed: 0.5, more: 3, rate: 1.5, shots: 2, spark: 0.5 },
   knockOut: { secs: 2, safe: 3, touch: 0.2, drops: false },
   soloLives: SOLO_LIVES,                 /* a child playing alone: five (the playtest, 2026-12-11: with three a lone child was out at about 84 s of 180) */
@@ -83,7 +83,7 @@ export const SPEC = {
   /* the Rainbow Burst (the type's Super Star): charged by the child's own landed paint (hits, by the number of players), counted from 0:15 */
   superStar: { from: 15, hits: [15, 13, 12, 10], bossWeight: 0.4, plan: [34, 58, 90, 104, 150, 170] },
   superWord: null, superHint: null, dropTint: 'space.dust', shotR: SHOT_R,
-  /* the Robot King has to be beaten: this many dots by how many are playing, or he gets away at LEAVE_AT (0271) */
+  /* the Robot King has to be beaten: this many dots by how many are playing, or he gets away at LEAVE_AT (0274) */
   boss: { at: BOSS_AT, hits: [60, 130, 360, 640], superPoints: 5, leave: true, fan: { every: [3, 1.6], spread: 0.13 } },
   shower: { gap: 0.45, kind: 'gold' },
   surprises: [

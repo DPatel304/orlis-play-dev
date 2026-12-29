@@ -1,4 +1,4 @@
-# 0271: Cosmic Cubo gets tougher for whoever is doing well, and the Robot King can get away
+# 0274: Cosmic Cubo gets tougher for whoever is doing well, and the Robot King can get away
 Status: Accepted (owner, 2026-12-28: "I like challenging games", choosing the games for the 2026-12-30 playtest; the details below are Claude's, for him to judge on the TV); changes item 5 of [0121](0121-a-scroll-game-type-and-twinkle-sky.md) (the boss always gets beaten) and items 2 and 4 of [0138](0138-paint-plane-three-lives.md) (out for the round; one spark at a time), adds to [0132](0132-paint-plane-the-gloom-fires-back.md)
 Date: 2026-12-28
 

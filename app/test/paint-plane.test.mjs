@@ -210,11 +210,11 @@ test('touching a grey thing pops the plane too; a painted, happy one does not', 
   g.things.push({ id: 900, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: true, happy: true, drip: 99, snakeX: null, nudge: 0, ph: 0 });
   run(g, 0.3); assert.equal(g.pods[0].knocks, 0, 'a happy one floats by');
   g.things = []; g.things.push({ id: 901, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, nudge: 0, ph: 0 });
-  g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 0, 'while they learn to steer (the first 30 s) it only boings (0271)'); assert.ok(g.pods[0].bump > 0);
+  g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 0, 'while they learn to steer (the first 30 s) it only boings (0274)'); assert.ok(g.pods[0].bump > 0);
   g.t = SPEC.fireBack.from; g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 1, 'after that, flying into an alien pops it');
 });
 
-test('the aliens fire back from 0:30, aimed at a child: one spark each on screen at first, never more than three each for children doing well (0271), and two more from the Giant Alien', () => {
+test('the aliens fire back from 0:30, aimed at a child: one spark each on screen at first, never more than three each for children doing well (0274), and two more from the Giant Alien', () => {
   players([0.25, 0.75]);
   const g = game.create(2);
   let before = 0, most = 0, aimedOk = true;
@@ -285,7 +285,7 @@ function atKing(n){
   const g = quiet(n); g.t = BOSS_AT - 0.1; for (const [k, e] of SPEC.surprises.entries()) if (e.at >= BOSS_AT) g.fired.delete('s' + k);
   g.celebrated = null; g._fire = () => {}; run(g, 4); return g;
 }
-test('the Robot King has to be beaten (0271): only dots that land fill his bar; full, he is beaten and floats away', () => {
+test('the Robot King has to be beaten (0274): only dots that land fill his bar; full, he is beaten and floats away', () => {
   players([0.5]);
   const g = atKing(1);
   assert.equal(g.boss.state, 'on'); assert.equal(g.cheer, 0, 'time alone does nothing');
@@ -293,20 +293,20 @@ test('the Robot King has to be beaten (0271): only dots that land fill his bar; 
   run(g, 0.1); assert.equal(g.boss.state, 'happy'); assert.match(g.headline(), /You beat/); assert.ok(g.summary(1));
   run(g, 10); assert.ok(g.boss.y < -0.3, 'nothing overlaps him: ' + g.boss.y);
 });
-test('not beaten in time, the Robot King gets away: no party, and the results say so (0271)', () => {
+test('not beaten in time, the Robot King gets away: no party, and the results say so (0274)', () => {
   players([0.5]);
   const g = atKing(1); g.pods[0].safe = 1e3;
   run(g, LEAVE_AT - g.t + 4);
   assert.equal(g.boss.state, 'away'); assert.ok(g.boss.y < -0.3); assert.equal(g.celebrated, null);
   assert.match(g.headline(), /got away/); assert.equal(g.summary(1), null);
 });
-test('the Robot King throws fans of three sparks, and more family means more dots to beat him (0271)', () => {
+test('the Robot King throws fans of three sparks, and more family means more dots to beat him (0274)', () => {
   players([0.5]);
   const g = atKing(1); g.drops = []; g.boss.fan = 0; g.step(DT, W, H);
   assert.equal(g.drops.filter(d => d.aimed).length, 3);
   assert.ok(SPEC.boss.hits.every((h, i, a) => !i || h > a[i - 1]));
 });
-test('tougher for a child who is doing well, easier again once popped (0271): each child has their own heat', () => {
+test('tougher for a child who is doing well, easier again once popped (0274): each child has their own heat', () => {
   players([0.2, 0.8]);
   const g = quiet(2); g.pods[0].safe = g.pods[1].safe = 1e3; run(g, 5); assert.equal(g.pods[0].heat, 0, 'nothing in the first 30 s');
   g.t = SPEC.fireBack.from; run(g, SPEC.heat.secs); assert.ok(g.pods[0].heat > 0.99);
@@ -316,7 +316,7 @@ test('tougher for a child who is doing well, easier again once popped (0271): ea
   const cool = wave(), hot = wave();
   assert.equal(cool.length, 5); assert.equal(hot.length, 5 + SPEC.heat.more); assert.ok(hot[0].vy > cool[0].vy * 1.4);
 });
-test('the calm stretches bring everyone a heart, and a child who is out comes back in (0271)', () => {
+test('the calm stretches bring everyone a heart, and a child who is out comes back in (0274)', () => {
   assert.equal(SPEC.surprises.filter(e => e.kind === 'refill').length, 2);
   players([0.3, 0.7]);
   const g = quiet(2); run(g, 0.5);
@@ -325,7 +325,7 @@ test('the calm stretches bring everyone a heart, and a child who is out comes ba
   g._refill([0, 1], W, H); run(g, 1);
   assert.ok(!g.pods[0].done && g.pods[0].out === 0); assert.deepEqual([g.pods[0].lives, g.pods[1].lives], [1, 3], 'never more than three');
 });
-test('an alien is hit only once it can be seen: a dot does not pop it over the top edge (0271)', () => {
+test('an alien is hit only once it can be seen: a dot does not pop it over the top edge (0274)', () => {
   players([0.5]);
   const g = quiet(1); run(g, 0.5); g._fire = () => {}; g.shots = [];
   g._thing('mini', 0.5, g.t, 0, { ...KINDS.mini, vy: 0 }, null, 'still'); const th = g.things[0];

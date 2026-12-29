@@ -7,7 +7,7 @@
    star buddy, or (kind 'power') one step up: faster, faster still, then three shots. Each child's Super Star charges from their own stars that land (superStar.hits of them, counted from superStar.from: about
    two or three a round); once charged, both arms up fires it, and it pops everything on screen.
    Near the end a big friend arrives (the boss) whose shared bar only the children's shots fill: full, the finale shower; not full
-   when a surprise of kind 'leave' comes, he gets away (0271). Each child keeps their own score (0088: the shell
+   when a surprise of kind 'leave' comes, he gets away (0274). Each child keeps their own score (0088: the shell
    shows faces only in play when two or more play; the winner on the results stage).
 
    A Scroll game is data plus art, given to createScrollGame:
@@ -17,7 +17,7 @@
        celebrate, hint, howTo, art, short? (false: a full 3:00 round with rests, 0070), beats.skip?(t) (no wave: a calm stretch), busy?, finishLine?, hideClock?,
        steer? ('side': the flyer sits above where the child stands; 'lean': it glides while they lean, tracking/lean.js), pod?: { y, k, hit } (the flyers' line and size, over POD), superWord?, superHint? (the Super Star's own name on screen; null: none), quiet? (no hint words in play), shotR? (the shots' size),
        dropTint? (a palette name); lives? (with knockOut: pops each child has; the last one and their pencil is out for the round, and when all are out the round is over: inst.over); scorePops? (false: points show as a small burst of colour, not a number); boss.leave? (once happy he floats up and away, so nothing overlaps him),
-       heat? { secs, drop, speed, more, rate, shots, spark } (tougher for a child who is doing well, 0271: each child's heat goes 0 to 1 in secs of flying from fireBack.from on, and falls by drop when they are popped; at 1 the waves over them come speed quicker with `more` extra in them, and sparks at them come rate more often, `shots` more at once and spark faster),
+       heat? { secs, drop, speed, more, rate, shots, spark } (tougher for a child who is doing well, 0274: each child's heat goes 0 to 1 in secs of flying from fireBack.from on, and falls by drop when they are popped; at 1 the waves over them come speed quicker with `more` extra in them, and sparks at them come rate more often, `shots` more at once and spark faster),
        surprises of kind 'refill' (everyone gets a heart, and a child who is out comes back in),
        fireBack? { from, every: [min, max], ease? (the gaps times this, by how many are playing), vy, aim, max } (the things shoot blobs down at the nearest flyer: owner, 2026-12-09),
        kinds[k].hold? { y, secs, burst } (a mid-boss: it stops at y and sways, each dot scores, a Rainbow Burst takes burst hit points, after secs it cheers up anyway), kinds[k].fire? (it shoots this many times as often), kinds[k].move? (swoop | zig | loop | strafe | dive; a wave may give its own move),
@@ -443,7 +443,7 @@ class ScrollGame {
         if (th.done || th.happy || this.spec.kinds[th.kind].ground) continue;
         if (Math.hypot((pd.x - th.x) * A, this.pod.y - th.y) < this.pod.hit + th.r * this.knock.touch){
           if (this.t >= this.fireBack.from) this._knockOut(i, W, H, 'thing');
-          else if (pd.bump <= 0){ pd.bump = BUMP.secs; sfx.boing?.(1); }      /* still learning to steer: only a boing (0271) */
+          else if (pd.bump <= 0){ pd.bump = BUMP.secs; sfx.boing?.(1); }      /* still learning to steer: only a boing (0274) */
           break;
         }
       }

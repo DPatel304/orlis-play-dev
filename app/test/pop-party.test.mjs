@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import popParty, { SIZES, MOTIONS, GIANT_R, GIANT_SLAPS, GIANT_STAY, GIANT_SWELL,
-  SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, planEvents, RETIRED_ANIMALS, timeline,
+  SLOW, SLOW_SECS, PARADE_N, PARADE_BONUS, ANIMAL_WORTH, SCHEDULE, ZONES, BEAT, BEATS, BIG_HITS, BIG_SWELL, GIANT_MORE, STAY, LEAVE, planEvents, RETIRED_ANIMALS, timeline,
   ROUND, FINALE, OPENING, WARM, HOVER, AWAY, APPROACH, COMFY, NEAR_X, MORE, PER_PLAYER, ALONE, LEAP, SWEEP, SWEEP_GAP } from '../src/games/pop-party/game.js';
 import { pose } from '../src/tracking/pose.js';
 import { layoutDocks } from '../src/games/hud.js';
@@ -187,7 +187,7 @@ test('once fully on screen, the giant slows down to hover', () => {
   assert.ok(hovering < rising * 0.6, `rose ${rising.toFixed(3)}/s below, ${hovering.toFixed(3)}/s once up`);
 });
 
-test('a giant nobody pops floats away about 12 s after it is fully up, and is gone before the next stage', () => {
+test('a giant nobody pops floats away GIANT_STAY seconds after it is fully up, and is gone before the next stage', () => {
   const inst = popParty.create(1);
   inst.spawn = 99; inst.events = [];
   onePlayer({ x: -1, y: -1 });
@@ -644,7 +644,7 @@ test('more players, more balloons: the people the camera sees count, a half more
     const one = at(1, t);
     for (let n = 2; n <= 4; n++) assert.ok(Math.abs(at(n, t) - one * (ALONE + PER_PLAYER * (n - 1)) / ALONE) < 1e-9, `${n} players at ${t} s`);
   }
-  assert.equal(at(1, FINALE + 1), 24 * MORE * ALONE, 'a child alone keeps the sky they had');
+  assert.ok(Math.abs(at(1, FINALE + 1) - 24 * MORE * ALONE) < 1e-9, 'a child alone keeps the sky they had');
   assert.equal(at(0, FINALE + 1), at(1, FINALE + 1), 'nobody seen counts as one');
 });
 
@@ -656,7 +656,7 @@ test('the giant swells with every slap, up to GIANT_SLAPS', () => {
   assert.equal(inst._swell(g), 1);
   g.slaps = 3; assert.ok(Math.abs(inst._swell(g) - (1 + 3 * GIANT_SWELL)) < 1e-9);
   g.slaps = GIANT_SLAPS + 5; assert.ok(Math.abs(inst._swell(g) - (1 + GIANT_SLAPS * GIANT_SWELL)) < 1e-9, 'no bigger past the last slap');
-  assert.equal(inst._swell(inst._make()), 1, 'only the giant swells');
+  assert.equal(inst._swell(inst._make()), 1, 'nothing swells before it is hit');
 });
 
 test('a giant slapped enough on its way up bursts the moment it is all on screen, for whoever slapped it last', () => {
@@ -723,4 +723,54 @@ test('three balloons in one swipe earn a point more each, once; two earn nothing
   };
   assert.equal(run(SWEEP), SWEEP * 2);
   assert.equal(run(2), 2);
+});
+
+/* Harder (the owner, 2026-12-29, 0271): "hard to pop multiple at a time, make the big balloons harder to pop and then can float away without being popped" */
+test('a big balloon takes BIG_HITS separate hits, swelling and knocked away by each; an ordinary one pops at once', () => {
+  onePlayer({ x: -1, y: -1 });
+  const inst = popParty.create(1), hand = pose.players[0].hands.left;
+  inst.spawn = 99; inst.events = []; inst.beats = [];
+  const b = parked(inst, 0.5, 0.5, SIZES[3].r[0]); b.worth = SIZES[3].worth;
+  inst.balloons.push(b);
+  inst.step(1 / 60, 1920, 1080);
+  for (let n = 1; n <= BIG_HITS; n++){
+    assert.equal(b.slaps, n - 1); assert.ok(!b.dead);
+    Object.assign(hand, { x: b.x - 0.02, y: b.y }); inst.step(1 / 60, 1920, 1080);
+    if (n === BIG_HITS) break;
+    assert.ok(Math.abs(inst._swell(b) - (1 + n * BIG_SWELL)) < 1e-9);
+    const x = b.x; inst.step(1 / 60, 1920, 1080);
+    assert.equal(b.slaps, n, 'a hand left on it counts once');
+    assert.ok(b.x > x, 'knocked away from the hand');
+    hand.x = -1; inst.step(1 / 60, 1920, 1080);
+  }
+  assert.ok(b.dead);
+  assert.equal(inst.score[0], SIZES[3].worth);
+});
+
+test('a balloon nobody pops waits a few seconds in reach, then floats up and away', () => {
+  standing({ kind: 'child', x: 0.5 });
+  const inst = bare(1);
+  run(inst, 0.5);
+  const b = floating(inst, 0.5, inst.reach[0].at(COMFY / 2)); b.rise = 0.02;
+  run(inst, STAY - 1);
+  assert.equal(inst._rise(b), HOVER);
+  run(inst, 1.5);
+  assert.equal(inst._rise(b), LEAVE);
+  run(inst, 40);
+  assert.ok(!b.dead && !inst.balloons.includes(b), 'gone, and nobody popped it');
+});
+
+test('a pop blows the balloons next to it away', () => {
+  onePlayer({ x: 0.4, y: 0.5 });
+  const inst = popParty.create(1);
+  inst.spawn = 99; inst.events = []; inst.beats = [];
+  const far = parked(inst, 0.48, 0.5, 0.04);
+  inst.balloons.push(parked(inst, 0.4, 0.5, 0.04), far);
+  run(inst, 0.5);
+  assert.ok(!far.dead && far.x > 0.52, `blown to ${far.x.toFixed(2)}`);
+});
+
+test('the giant is tougher for each player after the first', () => {
+  const need = (n) => { pose.players.forEach((p, i) => { p.present = i < n; }); return popParty.create(4)._giant().need; };
+  assert.equal(need(1), GIANT_SLAPS); assert.equal(need(4), GIANT_SLAPS + 3 * GIANT_MORE);
 });

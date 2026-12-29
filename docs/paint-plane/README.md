@@ -1,6 +1,6 @@
 # Cosmic Cubo (Paint Plane until 2026-12-23)
 
-**Tougher (decision 0271, 2026-12-28):** the first 30 s cost nothing; then waves and sparks grow for each child who is doing well and ease when they are popped; a wave per player; a heart back for everyone at 1:03 and 2:01; the Robot King has to be beaten by 2:55 or he gets away. Rig numbers are in the record. Where a section below says the boss always wakes, or out for the round, this wins.
+**Tougher (decision 0274, 2026-12-28):** the first 30 s cost nothing; then waves and sparks grow for each child who is doing well and ease when they are popped; a wave per player; a heart back for everyone at 1:03 and 2:01; the Robot King has to be beaten by 2:55 or he gets away. Rig numbers are in the record. Where a section below says the boss always wakes, or out for the round, this wins.
 
 **Now in space at night, the Glow Beats theme (decision 0226, 2026-12-23):** jellyfish, Gumdrops (little aliens), the Giant Alien halfway and the Robot King (a Block Bot) at the end, in full colour; glowing shots; Outer World's song. Art: `app/src/games/paint-plane/space.js`. The rules and timing are as below; where a section says eraser, crumb, grey or cloud, this wins.
 
