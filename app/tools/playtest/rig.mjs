@@ -1579,6 +1579,19 @@ BRAINS['mirror-me'] = {
     p.state = 'on'; makePose(p, P, now);
   }
 };
+/* ------------------------------------------------------------ Museum Heist on Skates: what the game asks of their seat, a moment late; now and then a child sleeps through a thing to steer round or duck, or fidgets at the guard */
+BRAINS['museum-heist'] = {
+  act(ctx, p, now, dt){
+    const g = ctx.inst, a = g.ask(p.slot >= 0 ? p.slot : p.idx), m = p.mem, key = a && a.do + (a.dir || ''); Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = a ? 'on' : 'wait';
+    if (m.mhKey !== key){ m.mhKey = key; m.mhAt = now + (p.isChild ? 0.25 : 0.15) + p.rng() * 0.25; m.mhMiss = p.rng() < (p.isChild ? 0.12 : 0.04); }
+    if (!a || now < m.mhAt || (m.mhMiss && /lean|duck|freeze/.test(a.do))){ p.releaseHands(now); if (m.mhMiss && a?.do === 'freeze') doMove(p, 'wiggle', now, dt); return; }
+    p.releaseHands(now);
+    if (a.do === 'freeze') p.cmd.hold = true;
+    if (a.do === 'lean') p.cmd.lean = 0.9 * a.dir * p.amp.lean;
+    if (a.do === 'duck') p.cmd.crouch = 0.9 * p.amp.squat;
+    if (a.do === 'jump' && now >= (m.mhHop || 0)){ m.mhHop = now + 0.9 + p.rng() * 0.3; p.hop(p.kind.jumpM * p.amp.jump); }
+  }
+};
 /* ------------------------------------------------------------ Cubo's Board Game: hop when it is your roll (everyone at once for who goes first), a little late */
 BRAINS['cubo-board'] = {
   act(ctx, p, now){
