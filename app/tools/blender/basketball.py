@@ -35,8 +35,8 @@ def build_net():
             for d in (-0.5, 0.5): P.rod('net', 'earth.snow', at(k + 0.5 * (row % 2), row), at(k + 0.5 * (row % 2) + d, row + 1), 0.0085, 5)
 
 def build_ball():
-    P.ball('ball', 'thing.orange', (0, 0, 0), 1, seg=48, rings=32)
-    n, R, r = 64, 0.985, 0.032
+    P.ball('ball', 'thing.orange', (0, 0, 0), 1, seg=36, rings=20)
+    n, R, r = 36, 0.985, 0.032
     ring = [k / n * math.tau for k in range(n)]
     curve('seam', 'shade.ink', [(math.cos(a) * R, math.sin(a) * R, 0) for a in ring], r, True); curve('seam', 'shade.ink', [(0, math.sin(a) * R, math.cos(a) * R) for a in ring], r, True)
     for s in (-1, 1):       # the two bowed seams
@@ -55,11 +55,11 @@ def build_hand():
     run((-0.3, -0.25), (0.26, -0.92), 0.17, 0.13, 0.05)                          # the thumb
     for a, wide in ((0.2, 0.3), (0.05, 0.28), (-0.1, 0.25), (-0.25, 0.2)):        # the palm
         for b in (-wide, -wide / 2, 0, wide / 2, wide): lumps.append((*on(a, b, 0.14), 0.19))
-    w = on(-0.36, 0.0, 0.16); down = (up * -1 + c * 0.25 + Vector((0, 0, 0.75))).normalized()
+    w = on(-0.36, 0.0, 0.16); down = Vector((0.08, -1, 0.35)).normalized()
     for k in range(230): lumps.append((*(w + down * k * 0.05), 0.2 + 0.0009 * k))   # the wrist and forearm, down and towards us
     thin = 0.575 / (1 - (0.6 / STIFF) ** (1 / 3)) ** 0.5                         # (blob's radii are right for lumps of stiffness 2)
     o = P.blob('hand', [(x, y, z, r * thin) for x, y, z, r in lumps], 'shade.card', res=0.03, stiff=STIFF)
-    m = o.modifiers.new('soft', 'SMOOTH'); m.factor = 0.5; m.iterations = 14; P.M.to_mesh(o, 7000)
+    m = o.modifiers.new('soft', 'SMOOTH'); m.factor = 0.5; m.iterations = 14; P.M.to_mesh(o, 5000)
 
 STIFF = 10.0          # how little the hand's lumps melt into each other (so the fingers stay apart)
 MODELS = {'hoops-hoop': build_hoop, 'hoops-net': build_net, 'hoops-ball': build_ball, 'hoops-hand': build_hand}

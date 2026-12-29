@@ -46,12 +46,12 @@ basketball physics. No Cubo is drawn: each player sees two see-through hands in 
 ## Playtest rig (points, seeds 1 to 3; c a child, a a grown-up)
 | Line-up | Seed 1 | Seed 2 | Seed 3 |
 |---|---|---|---|
-| 1c | c57 | c51 | c46 |
-| 1a | a89 | a85 | a81 |
-| 2m | a89 c62 | a89 c62 | a96 c44 |
-| 3m | a80 c61 a69 | a77 c50 a84 | a69 c49 a62 |
-| 4c | c49 c66 c68 c42 | c75 c53 c49 c47 | c57 c51 c68 c62 |
-| 4m | a110 c63 c54 a106 | a107 c55 c50 a84 | a80 c56 c66 a94 |
+| 1c | c69 | c50 | c53 |
+| 1a | a75 | a91 | a75 |
+| 2m | a102 c66 | a74 c60 | a81 c48 |
+| 3m | a79 c60 a100 | a91 c72 a83 | a83 c60 a66 |
+| 4c | c79 c82 c58 c50 | c65 c69 c92 c66 | c70 c55 c67 c68 |
+| 4m | a92 c72 c73 a91 | a121 c81 c73 a106 | a115 c79 c70 a123 |
 
 Grown-ups spend the round around level 2 to 3 of 4 and children around 1; about 8 shots in 10 go in for both, because the level follows the player.
 

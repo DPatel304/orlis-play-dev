@@ -16,6 +16,8 @@ const FILES = readdirSync(DIR).filter(f => f.endsWith('.glb'));
 const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush': 400, 'pterry-longneck': 7000, 'pterry-trike': 6500, 'pterry-longneck-far': 1500, 'pterry-trike-far': 1500, 'pterry-cloud': 1200, 'spring-meadow': 70000, 'spring-cloud-a': 1200, 'spring-cloud-b': 1200,
   'summer-beach': 40000, 'summer-sandcastle': 6000, 'summer-crab': 3500, 'summer-seagull': 2000, 'summer-dolphin': 4500, 'summer-umbrella': 2000,
   'summer-rock': 800, 'summer-fence': 1800, 'summer-hedge': 3000, 'summer-stall': 4500, 'summer-palm': 6200, 'summer-shell': 2000, 'summer-starfish': 4000,
+  /* Basketball Shootout's (tools/blender/basketball.py): a hoop, a net, a ball or two and two hands for each of up to four children, seen up close */
+  'hoops-hoop': 2800, 'hoops-net': 2000, 'hoops-ball': 3800, 'hoops-hand': 5000,
   /* the Spring sandbox's ten things (tools/blender/spring-things.py): each is a hero piece seen up close, one of a kind or two or three in the level (about 60,000 triangles together, drawn unlit) */
   'spring-tree': 5200, 'spring-tree-wide': 5200, 'spring-hedge': 4600, 'spring-blossom-bush': 5200, 'spring-rocks': 2600, 'spring-fence': 1200, 'spring-cottage': 3400, 'spring-butterfly': 900, 'spring-butterfly-wing': 900,
   'spring-bluebird': 2600, 'spring-bluebird-wing': 500, 'spring-strawberry': 5400, 'spring-pond': 5000 };
@@ -37,8 +39,8 @@ test('each model: palette names only, no textures, on the ground, inside its bud
     assert.ok(names.length, f + ' has meshes');
     for (const n of names) assert.ok(known(n), `${f}: material "${n}" is not a palette name`);
     const g = sceneToGeometry(gl.scene), tris = g.attributes.position.count / 3;
-    /* lit models carry normals; a model with its light baked in (the Spring meadow, the Summer beach and its things) is drawn unlit and needs none */
-    const want = /^(spring|summer|base)-/.test(slot) ? ['color', 'position'] : ['color', 'normal', 'position'];
+    /* lit models carry normals; a model with its light baked in (the Spring meadow, the Summer beach and its things) is drawn unlit and needs none; Basketball Shootout's lit ball and hands get theirs as they load (smoothed) */
+    const want = /^(spring|summer|base|hoops)-/.test(slot) ? ['color', 'position'] : ['color', 'normal', 'position'];
     assert.deepEqual(Object.keys(g.attributes).sort(), want, slot);
     /* the base play pieces (tools/blender/play-pieces.py, 2026-12-14): small things drawn unlit, a few on screen at once, 4,500 triangles at most each */
     assert.ok(tris <= (BUDGET[slot] || (slot.startsWith('base-') ? 4500 : 1000)), `${slot}: ${tris} triangles`);

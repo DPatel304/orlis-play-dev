@@ -63,7 +63,7 @@ class Court {
       /* the hands on the ball, or, with none in them, where the child's own are, the wrists let go forward */
       k.hands.forEach(([a, u], n) => {
         const side = n ? 1 : -1, wide = Math.max(0, a * side * 0.3 - BALL * 1.1) * up, g = l.pair[n];
-        g.position.set(x + side * wide, lerp(y, clamp(1.5 + 0.28 * u, 1.4, 1.9), up), -z - 0.12 * up); g.rotation.set(-0.3 * up * clamp(u + 0.2, 0, 1), 0, lerp(tilt, side * 0.2, up));
+        g.position.set(x + side * wide, lerp(y, clamp(1.5 + 0.28 * u, 1.4, 1.9), up), -z - 0.12 * up); g.rotation.set(-0.3 * up * clamp(u + 0.2, 0, 1), 0, lerp(tilt, side * 0.08, up));
       });
     });
     const by = (m, u, [x0, x1], y, z, turn) => { m.visible = u > 0 && u < 6; if (m.visible){ m.position.set(lerp(x0, x1, u / 6), y, z); m.rotation.set(0, turn, 0); } };
