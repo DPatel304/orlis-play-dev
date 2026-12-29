@@ -1,0 +1,46 @@
+# Crumbs (and Crumb Clash)
+
+You are tiny, on a dining table. Behind you two giants eat cookies and never look down. Sweep, or be buried.
+
+**In LABS** (Settings > Testing > Test games) until the owner has played it. The owner, 2026-12-29: "Cubos are small, sitting on a dining table. There's a couple of giants behind them in the background eating
+cookies and crumbs are falling on the table and cubos have to furiously sweep to keep the table clean." The sneeze, the milk, the fist, the salt shakers, the cake and the second mode were our additions; he said "yes please" to all of it.
+
+## The Game Brief
+- **Type:** a fixed stage in the 2D kit. **Moods:** Crumbs is together, Crumb Clash is head to head. **Players:** 1 to 4, all at once.
+- **Move:** sweep, with both hands from side to side. The broom goes where the hands go, read from the middle of the child's own shoulders in their own torso lengths, so a 3 year old reaches as far as a grown-up. The Cubo walks after its broom.
+- **Two moves that come later,** each with a move card: **duck** when a giant is about to sneeze, and **freeze** when one leans in to look (a Cubo that stands still is a salt shaker).
+- **A stroke** knocks up to 5 things off the near edge. A crumb takes one stroke, a chocolate chip or spilt milk three, a whole cookie or a slice of cake five for every child playing.
+- **Nobody is ever out:** blown or flicked away, a Cubo is back on the table 2.3 s later. A child who walks off leaves their part of the table to the others after 4 s.
+- **The meter** on the right is how full the table is. Full for more than 1.2 s and they are buried up to their eyes, and the round ends. Crumbs come thicker while the table is clean and thinner while it is not, so a good team is stretched and a small child is not swamped.
+- **Crumb Clash:** the table is cut in two, and what you sweep lands on the other side (once: the second sweep has it off the table, and a bigger team sends over no more than a smaller one can take). Nobody is buried. When the giants are done, the cleaner side wins. A child alone gets the whole table.
+
+| Time | Stage | What happens |
+|---|---|---|
+| 0:00 | Polite | one cookie each; chocolate chips at 0:11, the first sneeze at 0:18 |
+| 0:25 | Messy | dunked cookies drip milk at 0:29, a whole cookie lands at 0:36, and at 0:48 something you sweep hits a giant, who leans in to look |
+| 0:50 | Greedy | a fist on the table at 0:58, a sneeze from the other giant at 1:06 |
+| 1:15 | Birthday cake (finale) | party hats, pink and white crumbs, a whole slice at 1:20 |
+| 1:27.5 | | a burp blows the table clean, confetti |
+
+`node tools/pacing-check.mjs crumbs crumb-clash` passes; it warns that two surprises are less than 10 s apart in the finale.
+
+**The look:** the dining room with giant Cubos, recommended over a picnic with bears and outer space with Gumdrops (the owner has not picked yet).
+
+## Where it is
+- `app/src/games/crumbs/`: `plan.js` (the round), `game.js` (the rules), `art.js` (the picture), `versus.js` (Crumb Clash). Tests: `app/test/crumbs.test.mjs`. The playtest rig's brain is `crumbs` in `app/tools/playtest/rig.mjs`.
+- The room, window, cookie, cherry and Cubos are the kit's. The table, brooms, milk, cake and salt shakers' tops are simple shapes drawn in code.
+- One change to the kit: a Cubo look may say `paint` (any palette colour), so the giants are in colours no child plays in.
+
+## Playtest rig (seeds 1 and 2)
+| Line-up | Swept, each child | How full the table was, on average (at most) |
+|---|---|---|
+| One child | 311, 349 | 0.17 (0.97) |
+| One grown-up | 394, 388 | 0.11 (0.83) |
+| Two grown-ups | 372 to 380 | 0.15 (0.85) |
+| Four children | 321 to 400 | 0.17 (0.63) |
+| Four grown-ups | 334 to 408 | 0.14 (0.77) |
+
+Nobody was buried. Standing still gets them buried (a test checks it).
+
+## Not checked yet
+Not played by real children or seen on the TV. Watch whether a small child understands the sneeze in time to duck, whether the camera keeps up with fast sweeping, and whether standing close together makes the brooms cross too much.

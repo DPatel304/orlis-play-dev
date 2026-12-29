@@ -37,7 +37,7 @@ test('every song: pads on its own beats, the last pad by 88.5 s, the ending phra
       assert.ok(e.beatTime <= 88.5, `${id} ends late`);
     }
     const last = P.chart.filter(e => !e.hold).slice(-2);
-    assert.equal(last[0].move, 'low', id);
+    assert.equal(last[0].move, 'high', id);   /* (arms up into the celebration) */
     const r = checkTimeline(timeline(id));
     assert.ok(r.ok, id + ': ' + JSON.stringify(r.rules.filter(x => x.status === 'fail')).slice(0, 600));
     assert.ok(r.rules.every(x => x.status === 'pass'), id + ' warns: ' + JSON.stringify(r.rules.filter(x => x.status !== 'pass')).slice(0, 600));
