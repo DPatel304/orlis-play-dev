@@ -4,43 +4,45 @@
    partner (one or three playing, or a partner who walked off) is both sides at once. With one or two children there is one Cubo and no race: they do it together.
    AN ARM goes where its child's two hands go while they are held TOGETHER, on a loose spring; hands apart, it hangs limp. It is sticky: what it touches stays on, and comes off where it belongs.
    A LEG kicks when its child JUMPS. To walk, the legs take turns: the same leg twice only wobbles, and both at once sits the Cubo down.
-   THE HOUSE is one long row of rooms, seen from the side: they walk to the right, stop for each of the room's three jobs (each has a half for each side), and go out through the door; the camera
+   THE HOUSE is one long row of rooms, seen from the side: they walk to the right, stop for each of the room's three jobs, and go out through the door; the camera
    follows into the next room. Two pairs have one house each, top and bottom.
+   TOGETHER: every job takes both of them (the owner, 2026-12-29): one holds what the other needs (a boot for the other's foot, the hose while the other pumps), they swap, feed each other, or push at the same time.
    DROPPED: hands that come apart let go of what the arm held, a sit-down throws it, and what nobody catches falls too. It tumbles a little way off, and they have to hop there together to pick it up.
    Nothing is lost: it waits on the floor.
 
    With the MOUSE there are no body points: the pointer is the joined hands and a click is a jump. */
 import { clamp, color, createFx, HOP, Juice, JumpWatch, L, lerp, MAX_PLAYERS, PAGE_S, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
-import { arms, backdrop, BOWL, CAR, car, checklist, cover, cubo, divider, door, FLOOR, furniture, gate, headTop, HIP, leaf, mouth, onBody, pump, ROOM, rooms, SHOULDER, shirt, thing, TOASTER, visitor, WIDE } from './art.js';
+import { arms, backdrop, BOWL, CAR, car, checklist, cover, cubo, divider, door, FLOOR, furniture, gate, headTop, HIP, HOSE, leaf, mouth, onBody, pump, ROOM, rooms, SHOULDER, shirt, STOOL, thing, TOASTER, visitor, WIDE } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
 /* ---------- the rules ---------- (places are in units: the shared Cubo is 0.42 tall; x along the house, y down, the floor at FLOOR) */
 export const ROUND = 90, FINALE = 75, DRIVE = 3, SPEED = 0.9, FIRST = 3;     /* s; s the last pair drives before the round ends; and the extra points of the pair that is away first */
-export const REACH = 0.46, LONGEST = 0.42, GRAB = 0.07, GOAL = 0.085;       /* a torso length of the child's reach, the longest a noodle arm gets, how near a hand picks a thing up, and how near it lets go */
+export const REACH = 0.46, LONGEST = 0.42, GRAB = 0.07, GOAL = 0.085, HOLD = 0.16;       /* a torso length of the child's reach, the longest a noodle arm gets, how near a hand picks a thing up, how near it lets go, and how far it may stray from what it holds on to */
 export const JOIN = 0.5, PART = 0.8;                              /* the hands are together this near each other, and stay so until they are this far apart (torso lengths) */
-export const STRIDE = 0.72, TOGETHER = 0.22, SIT = 0.9;             /* the longest hop; two legs this close (s) are one jump, and how long they sit there */
+export const STRIDE = 0.82, TOGETHER = 0.22, SIT = 0.9;             /* the longest hop; two legs this close (s) are one jump, and how long they sit there */
 export const POP = 2.4;                                          /* s a slice of toast is in the air */
 export const SLIP = 0.5, FAR = 0.65, TUMBLE = 0.9;               /* hands apart this long (s) let go; how far off a dropped thing ends up, and how long it tumbles */
-export const STATIONS = [1.45, 2.85, 4.25], EXIT = 4.98, ENTRY = 0.5, PAN = 2.1;      /* where in a room its jobs are, its door, where they come in, and the pause and the camera's move there (s) */
+export const STATIONS = [1.2, 2.62, 4.25], EXIT = 4.98, ENTRY = 0.44, PAN = 2.1;      /* where in a room its jobs are, its door, where they come in, and the pause and the camera's move there (s) */
 
-/* how: 'touch' it, 'carry' it to its place, 'jump', or 'catch' what the other side's jump lets fly. `each` is a side's half of it (s: -1 or 1; x from the job's own place), `keep` what is caught stays in the hand
-   for the next job (`same`), `times` how often each has to jump, `ahead` both arms go to the same place */
+/* how: 'touch' it, both at the same time; 'carry' it to its place (`swap`: into each other's hands first); 'wear': hold it at the other one's foot, who jumps into it; 'pump': jump while the other one holds the hose;
+   or 'catch' what the other one's jump lets fly. `each` is a side's half of it (s: -1 or 1; x from the job's own place), `keep` what is caught stays in the hand for the next job (`same`), `times` how often each has
+   to jump, `ahead` both arms go to the same place */
 export const STAGES = [
   [ { icon: 'shirt', how: 'touch', each: (s) => ({ x: s * 0.15, y: 0.3 }) },
     { icon: 'hat', how: 'carry', to: 'head', each: (s) => ({ kind: 'hat', id: s < 0 ? 'sun-hat' : 'beanie', x: s * 0.3, y: 0.44 }) },
-    { icon: 'boot', how: 'jump', each: (s) => ({ kind: 'boot', side: s, x: s * 0.2, y: FLOOR }) } ],
-  [ { icon: 'strawberry', how: 'carry', to: 'bowl', each: (s) => ({ kind: 'fruit', pic: s < 0 ? 'strawberry' : 'orange', size: 0.1, x: s * 0.28, y: 0.42 }) },
+    { icon: 'boot', how: 'wear', to: 'foot', each: (s) => ({ kind: 'boot', side: -s, x: s * 0.3, y: STOOL }) } ],
+  [ { icon: 'strawberry', how: 'carry', to: 'bowl', swap: true, each: (s) => ({ kind: 'fruit', pic: s < 0 ? 'strawberry' : 'orange', size: 0.1, x: s * 0.28, y: 0.42 }) },
     { icon: 'toast', how: 'catch', keep: true, each: (s) => ({ kind: 'toast', x: s * TOASTER.x, y: TOASTER.y }) },
     { icon: 'mouth', how: 'carry', to: 'mouth', same: true } ],
   [ { icon: 'pear', how: 'catch', each: (s) => ({ kind: 'fruit', pic: 'pear', size: 0.11, x: s * 0.27, y: 0.2 }) },
     { icon: 'gate', how: 'touch', ahead: true, each: () => ({ x: 0.22, y: 0.66 }) },
-    { icon: 'pump', how: 'jump', times: 3 } ]
+    { icon: 'pump', how: 'pump', times: 2, ahead: true, each: () => HOSE } ]
 ];
 export const JOBS = STAGES.flat().length;
 export const SURPRISES = [[12, 'squirrel'], [24, 'bird'], [36, 'ball'], [48, 'squirrel'], [60, 'bird'], [FINALE, 'honk']];
 const SOUND = { squirrel: 'chitter', bird: 'chirp', ball: 'boing' }, VISIT = 4;
-const CAR_X = 0.62, SIDES = [0, 1], sign = (s) => s ? 1 : -1;
+const CAR_X = 0.45, SIDES = [0, 1], sign = (s) => s ? 1 : -1;
 
 /* the pacing checker's timeline (src/games/pacing.js): a pair goes at its own speed; this is about where they are */
 export function timeline(){
@@ -87,7 +89,7 @@ class TwoHeaded {
   }
   /* a room's three jobs, where they are along the house */
   _jobs(stage){
-    return STAGES[stage].map((o, n) => { const x = stage * ROOM + STATIONS[n]; return { ...o, x, half: [false, false], jumps: [0, 0], since: 0, bump: 0, things: SIDES.map(s => { const q = o.each?.(sign(s)); return q && { ...q, x: x + q.x, state: 'wait', since: 0, rot: 0 }; }) }; });
+    return STAGES[stage].map((o, n) => { const x = stage * ROOM + STATIONS[n]; return { ...o, x, half: [false, false], held: [false, false], jumps: [0, 0], since: 0, bump: 0, things: SIDES.map(s => { const q = o.each?.(sign(s)); return q && { ...q, x: x + q.x, state: 'wait', since: 0, rot: 0 }; }) }; });
   }
   /* where they have to stand now: at the thing they dropped, at the job, at the door; and how many hops away that is */
   _place(p){
@@ -97,6 +99,14 @@ class TwoHeaded {
   /* whose thing lies on the floor (-1: nobody's) */
   _lost(job){ return job ? job.things.findIndex(o => o?.state === 'floor') : -1; }
   _left(p){ return Math.ceil(Math.abs(this._place(p) - p.b.to) / STRIDE - 0.05); }
+  /* the side that helps side s: the other one, or a child alone their own */
+  _mate(p, s){ const [a, b] = this._who(p.n); return a === b ? s : 1 - s; }
+  /* whether side s's jump does something now: into the boot held at that foot, or on the pump while the hose is held (they take turns) */
+  _ready(p, s){
+    const job = p.jobs[p.job], m = this._mate(p, s), h = p.b.hands[m];
+    if (job?.how === 'wear') return !!h.hold && near(h, this._goal(p, m), GOAL);
+    return job?.how === 'pump' && !job.half[s] && job.held[m] && (m === s || s === (job.half[0] ? 1 : 0));
+  }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
 
   /* ---------- who is in which pair ---------- (left to right as they stood when they came in; before anybody is seen, by seat) */
@@ -158,7 +168,7 @@ class TwoHeaded {
       f.x = ease(f.x, b.to + sign(s) * (sat ? 0.17 : f.since < 0.35 && !left ? 0.17 : 0.07) + (sat ? 0 : stride), 16, dt);
       f.up = ease(f.up, f.since < 0.25 ? 0.1 : 0, 22, dt);
     });
-    const mid = onBody(b, 0, SHOULDER - HIP), mirrored = alone && !p.jobs[p.job]?.ahead && !pose.mouse.active;
+    const mid = onBody(b, 0, SHOULDER - HIP), job = p.jobs[p.job], mirrored = alone && !job?.ahead && (!pose.mouse.active || job?.how === 'touch');
     b.hands.forEach((h, s) => {
       const from = onBody(b, sign(s) * WIDE, SHOULDER - HIP), k = this.kids[who[s]].hand;
       /* (alone, the two arms do the same on both sides, unless the thing is ahead: then both go there) */
@@ -170,7 +180,7 @@ class TwoHeaded {
   }
   /* side s jumped: a kick, a step, or their half of a jumping job */
   _jump(p, s){
-    const { b } = p, f = b.feet[s], job = p.jobs[p.job], left = this._left(p); f.since = 0; sfx.step?.(s);
+    const { b } = p, f = b.feet[s], job = p.jobs[p.job], left = this._left(p), ready = !left && this._ready(p, s); f.since = 0; sfx.step?.(s);
     if (left){
       if (this.t < p.sit) return;
       const both = b.feet[1 - s].since < TOGETHER;
@@ -184,20 +194,21 @@ class TwoHeaded {
       return;
     }
     b.vl += sign(s) * 1.5;
-    if (job.how === 'jump' && !job.half[s]){
-      if (job.icon === 'boot') b.boots[s] = true;
-      else { job.bump = 1; sfx.whoosh?.(); }
-      if (++job.jumps[s] >= (job.times || 1)) this._half(p, s);
+    if (ready){
+      const m = this._mate(p, s), h = b.hands[m];
+      if (job.how === 'wear'){ b.boots[s] = true; h.hold.state = 'done'; h.hold = null; this._half(p, m); }
+      else { job.bump = 1; sfx.whoosh?.(); if (++job.jumps[s] >= job.times) this._half(p, s); }
     }
     const slice = job.how === 'catch' && job.things[1 - s];
     if (slice && slice.state === 'wait'){ slice.state = 'fly'; slice.since = 0; sfx.pop?.(0.8); }
   }
 
   /* ---------- the jobs ---------- */
-  /* where side s takes what it holds: its own head or bowl, the other one's mouth (its own, for a child alone) */
+  /* where side s takes what it holds: the other one's head, mouth or foot (its own, for a child alone); fruit goes to the middle to be swapped, and then into its own bowl */
   _goal(p, s){
-    const job = p.jobs[p.job], who = this._who(p.n);
-    return job.to === 'head' ? headTop(p.b, s) : job.to === 'mouth' ? mouth(p.b, who[0] === who[1] ? s : 1 - s) : { x: job.x + sign(s) * BOWL.x, y: BOWL.y - 0.05 };
+    const { b } = p, job = p.jobs[p.job], m = this._mate(p, s);
+    if (job.to === 'bowl') return job.swapped ? { x: job.x + sign(s) * BOWL.x, y: BOWL.y - 0.05 } : onBody(b, 0, 0.1);
+    return job.to === 'head' ? headTop(b, m) : job.to === 'mouth' ? mouth(b, m) : { x: b.x + sign(m) * 0.1, y: FLOOR - 0.06 };
   }
   /* side s lets go: the thing tumbles off to where they can stand and pick it up */
   _drop(p, s){
@@ -225,24 +236,29 @@ class TwoHeaded {
     /* (in the car the road goes by, and they can wave until the others are out too) */
     if (p.home != null){ b.face = { eyes: 'happy' }; p.drive += dt * SPEED * Math.min(1, this.t - p.home); b.to = p.jobs[2].x + CAR_X - 0.04 + p.drive; b.x = ease(b.x, b.to, 20, dt); return; }
     const job = p.jobs[p.job], there = !this._left(p) && this.t >= p.sit;
+    const [l, r] = b.hands;
+    if (job?.swap && !job.swapped && l.hold && r.hold && near(l, r, HOLD)){ job.swapped = true; job.things.reverse(); [l.hold, r.hold] = job.things; sfx.pop?.(1); this.fx?.sparkle(this._px(p, l.x), this._py(p, l.y), 'ui.gold', 10); }
     b.hands.forEach((h, s) => {
       const o = h.hold, tight = !!this.kids[this._who(p.n)[s]].hand;
       if (o){
         o.x = h.x; o.y = h.y; o.rot = clamp(h.vx * 0.5, -0.9, 0.9);
         h.slip = tight ? 0 : h.slip + dt; if (h.slip > SLIP) return this._drop(p, s);
-        if (!there || job?.how !== 'carry' || !near(h, this._goal(p, s), GOAL)) return;
+        if (!there || job?.how !== 'carry' || job.swap && !job.swapped || !near(h, this._goal(p, s), GOAL)) return;
         h.hold = null; o.state = 'done';
-        if (job.to === 'head') b.hats[s] = { id: o.id, rot: clamp(h.vx * 0.4, -0.45, 0.45) };       /* (it stays as crooked as it was put on) */
+        if (job.to === 'head') b.hats[this._mate(p, s)] = { id: o.id, rot: clamp(h.vx * 0.4, -0.45, 0.45) };       /* (it stays as crooked as it was put on) */
         if (job.to === 'mouth') sfx.crunch?.();
         this._half(p, s); return;
       }
-      const q = tight && there && job && job.how !== 'jump' && job.things[s];
-      if (!q || !(q.state === 'floor' || q.state === (job.how === 'catch' ? 'fly' : 'wait')) || !near(q, h, GRAB)) return;
-      if (job.how === 'touch'){ q.state = 'done'; job.bump = 1; sfx.boing?.(2); this._half(p, s); return; }
+      const q = job?.things[s]; if (!q) return;
+      if (job.how === 'touch' || job.how === 'pump'){
+        const on = tight && there && near(q, h, job.held[s] ? HOLD : GRAB); if (on && !job.held[s]) sfx.pat?.(); job.held[s] = on; return;
+      }
+      if (!tight || !there || !(q.state === 'floor' || q.state === (job.how === 'catch' ? 'fly' : 'wait')) || !near(q, h, GRAB)) return;
       sfx.pat?.(); h.slip = 0;
       if (job.how === 'catch' && !job.keep) q.state = 'done'; else { h.hold = q; q.state = 'held'; }
       if (job.how === 'catch' && !job.half[s]) this._half(p, s);
     });
+    if (job?.how === 'touch' && job.held[0] && job.held[1]){ job.bump = 1; sfx.boing?.(2); for (const s of SIDES) this._half(p, s); }
   }
   /* toast goes up and comes down again, a pear comes down from the tree; past the floor it was not caught */
   _fly(p, job, o, s){
@@ -310,7 +326,7 @@ class TwoHeaded {
     const bump = driving ? Math.abs(Math.sin(t * 14)) * 0.006 : 0, ride = p.stage === 2 && p.jobs[2], air = ride && (ride.jumps[0] + ride.jumps[1]) / (2 * ride.times), up = driving ? -(0.07 + bump) * U : 0;
     if (ride && !driving) car(c, U, ride.x + CAR_X, 0, clamp(air, 0, 1));
     if (show){
-      const legs = p.pan < PAN || driving || this.t < p.sit ? [] : left ? (p.leg == null ? SIDES : [1 - p.leg]) : job?.how === 'jump' ? SIDES.filter(n => !job.half[n]) : job?.how === 'catch' ? SIDES.filter(n => job.things[1 - n].state === 'wait') : [];
+      const legs = p.pan < PAN || driving || this.t < p.sit ? [] : left ? (p.leg == null ? SIDES : [1 - p.leg]) : job?.how === 'wear' || job?.how === 'pump' ? SIDES.filter(n => this._ready(p, n)) : job?.how === 'catch' ? SIDES.filter(n => job.things[1 - n].state === 'wait') : [];
       c.save(); c.translate(0, up); cubo(c, U, b, who, t, !driving, legs); c.restore();
     }
     if (driving) car(c, U, ride.x + CAR_X + p.drive, bump);
@@ -324,7 +340,7 @@ class TwoHeaded {
     for (const o of job?.things || []) if (o && (o.state === 'drop' || o.state === 'floor')) thing(c, U, o, o.x, o.y, o.rot, o.state === 'floor');
     if (!show) return;
     c.save(); c.translate(0, up);
-    if (busy && job?.how === 'carry') b.hands.forEach((h, n) => { if (h.hold){ const g = this._goal(p, n); thing(c, U, { glow: true }, g.x, g.y, 0, true); } });
+    if (busy && job?.to) b.hands.forEach((h, n) => { if (h.hold){ const g = this._goal(p, n); thing(c, U, { glow: true }, g.x, g.y, 0, true); } });
     for (const h of b.hands) if (h.hold) thing(c, U, h.hold, h.x, h.y, h.hold.rot);
     arms(c, U, b, who); c.restore();
   }
@@ -332,12 +348,12 @@ class TwoHeaded {
   _drawJob(c, U, job, on){
     const done = job.half[0] && job.half[1];
     furniture(c, U, job, on);
-    if (job.icon === 'shirt' && !done) shirt(c, U, job.x * U, 0.3 * U, 1.3, (job.half[0] - job.half[1]) * 0.25 + job.bump * 0.1);
+    if (job.icon === 'shirt' && !done) shirt(c, U, job.x * U, 0.3 * U, 1.3, (job.held[0] - job.held[1]) * -0.25);
     if (job.icon === 'gate') gate(c, U, job.x + 0.3, done ? Math.min(1, job.since * 2) : 0, job.bump);
-    if (job.icon === 'pump') pump(c, U, job.x + 0.24, job.bump);
+    if (job.icon === 'pump') pump(c, U, job.x, job.bump, job.held[0] || job.held[1]);
     job.things.forEach((o, s) => {
       if (!o || job.half[s] || !['wait', 'fly'].includes(o.state) || o.kind === 'toast' && o.state === 'wait') return;
-      if (o.kind) thing(c, U, o, o.x, o.y, o.rot, on && (job.how !== 'catch' || o.state === 'fly')); else if (on) thing(c, U, { glow: true }, o.x, o.y, 0, true);
+      if (o.kind) thing(c, U, o, o.x, o.y, o.rot, on && (job.how !== 'catch' || o.state === 'fly')); else if (on && !job.held[s]) thing(c, U, { glow: true }, o.x, o.y, 0, true);
     });
   }
 
@@ -354,15 +370,17 @@ class TwoHeaded {
   value(){ return Math.max(...this.pairs.map(p => p.score)); }
 
   /* for the playtest rig: what child i should do now: { hand: { x, y } for the joined hands, from the middle of their shoulders in torso lengths, jump: true } */
+  /* (at the pump a side holds the hose until the other one has jumped) */
+  _helps(p, s){ return p.jobs[p.job].how === 'pump' ? this._mate(p, s) : s; }
   help(i){
     const p = this.pairs.find(q => this._seats(q.n).includes(i)); if (!p || p.home != null) return {};
     if (p.pan < PAN) return {};
     const { b } = p, who = this._who(p.n), mine = SIDES.filter(s => who[s] === i), job = p.jobs[p.job], mid = onBody(b, 0, SHOULDER - HIP), out = {};
-    const left = this._left(p), s = mine.find(n => !left && n === this._lost(job)) ?? mine.findLast(n => b.hands[n].hold) ?? mine.findLast(n => job && !job.half[n]), o = s == null ? null : b.hands[s].hold, q = !left && job?.how !== 'jump' && job?.things[s];
+    const left = this._left(p), s = mine.find(n => !left && n === this._lost(job)) ?? mine.find(n => !left && job?.swap && !job.swapped && !b.hands[n].hold) ?? mine.findLast(n => b.hands[n].hold) ?? mine.findLast(n => job && !job.half[this._helps(p, n)]), o = s == null ? null : b.hands[s].hold, q = !left && job?.things[s];
     /* (what is held is kept in front of them on the way) */
-    const aim = o ? (!left && job.how === 'carry' ? this._goal(p, s) : { x: mid.x + sign(s) * 0.12, y: mid.y + 0.02 }) : q && (q.state === 'floor' || q.state === (job.how === 'catch' ? 'fly' : 'wait')) ? q : null;
+    const aim = o ? (!left && job.to ? this._goal(p, s) : { x: mid.x + sign(s) * 0.12, y: mid.y + 0.02 }) : q && (q.state === 'floor' || q.state === (job.how === 'catch' ? 'fly' : 'wait')) ? q : null;
     if (aim) out.hand = { x: (aim.x - mid.x) / REACH, y: (aim.y - mid.y) / REACH };
-    out.jump = left ? this.t >= p.sit && mine.some(n => p.leg == null ? n === 0 : n !== p.leg) : job?.how === 'jump' ? mine.some(n => !job.half[n]) : job?.how === 'catch' && mine.some(n => job.things[1 - n].state === 'wait');
+    out.jump = left ? this.t >= p.sit && mine.some(n => p.leg == null ? n === 0 : n !== p.leg) : job?.how === 'catch' ? mine.some(n => job.things[1 - n].state === 'wait') : mine.some(n => this._ready(p, n));
     return out;
   }
 }

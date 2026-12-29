@@ -9,6 +9,7 @@ things to do before we walk on to the next stage." (In round 1 one child was bot
 Round 3, the same night: "Zoom out about 3x. Split screen should be top and bottom. Cubo moves left to right through each stage. When you reach the end of the stage, you go through a door and the camera pans, cubo
 pauses, camera pans to the right to reveal the next room ... each level is walking to the right together, then pausing to complete a task. The 'to the car' tasks make no sense", and "There should be opportunities
 to mess up and drop things on the floor and you have to work together to move over and pick up the thing you dropped".
+Round 4, the same night: "Can we make sure most tasks involve both players working together? One player holds a shoe for the other players foot, etc".
 From Octodad we take only the comic, hard-to-steer body; the character, the place, the jobs and the two children in one body are ours.
 
 ## The Game Brief
@@ -20,7 +21,8 @@ From Octodad we take only the comic, hard-to-steer body; the character, the plac
 - **An arm** moves while its child's two hands are held together, and goes where they go, on a loose spring; hands apart, it hangs limp. It is sticky: a touch picks a thing up, and it comes off where it belongs.
 - **A leg** kicks when its child jumps (the kit's jump detector, the light touch). **To walk they jump in turns:** the same leg twice only wobbles, and both at once sits the Cubo down for a moment.
 - **A child alone** does the same on both sides at once indoors, and the legs take turns by themselves.
-- **The list:** three jobs in each stage, on a card at the top with pictures and no words. They are done in order, each has a half for each side, and what glows is what to do: a thing, a place to bring it, or a foot.
+- **The list:** three jobs in each stage, on a card at the top with pictures and no words. They are done in order, and every one of them takes
+  both children: they help each other, take turns or do it at the same moment. What glows is what to do: a thing, a place to bring it, or a foot.
 - **Dropped:** hands that come apart for half a second let go of what the arm holds, a sit-down throws it, and toast or a pear nobody catches falls too. It tumbles a hop away, and they hop there together, pick it up
   and hop back. Nothing is ever lost: it waits on the floor and glows.
 - **Score:** a job is 1, nine in all; the pair in the car first gets 3 more and wins together.
@@ -28,9 +30,11 @@ From Octodad we take only the comic, hard-to-steer body; the character, the plac
 
 | Room | The list |
 |---|---|
-| Bedroom | a sleeve each, a hat each on their own head, a boot each (jump) |
-| Kitchen | a fruit each into the bowl; one's jump pops the toast for the other to catch; carry it along and feed it to the other head |
-| Front yard | one's jump shakes a pear from the tree for the other to catch, for lunch; push the garden gate open together; pump up the car's flat tyres, three jumps each, and drive off |
+| Bedroom | pull the shirt down together, a hand on each sleeve at the same moment; put a hat on the other one's head; hold the boot at the other one's foot while they jump into it |
+| Kitchen | swap the fruit, hand to hand, and put it in the bowls; one's jump pops the toast for the other to catch; carry it along and feed it to the other head |
+| Front yard | one's jump shakes a pear from the tree for the other to catch, for lunch; push the garden gate open at the same moment; one holds the hose on the tyre while the other jumps on the pump, two jumps each, then they change over and drive off |
+
+A child alone does both parts at once: both hands on the job, and a jump where one is needed.
 
 A squirrel, a bird or a ball goes by every 12 s, and the car honks at 1:15. A pair goes at its own speed; `node tools/pacing-check.mjs two-headed-cubo` passes on about these times (a stage every 25 s).
 
@@ -40,17 +44,19 @@ A squirrel, a bird or a ball goes by every 12 s, and the car honks at 1:15. A pa
 - Existing pieces: the rooms, furniture toys, fruit, tree, gate (a fence panel), pump, house, car, creatures and hats. Drawn in code as simple shapes: the shared body, shirt, boots, toast, toasters, bowls, doors, shelves and tables.
 - The results' "Winners!" for a pair is the shell's (`winner()` gives a list of seats).
 
-## Playtest rig (seeds 1 to 3: the second everybody was in the car)
+## Playtest rig (seeds 1 to 6: the second each pair was in the car; "not": not within 90 s)
 | Line-up | |
 |---|---|
-| One child | 61, 57, 52 |
-| One grown-up | 54, 59, 57 |
-| Two (one of each) | 55, 61, 67 |
-| Three (mixed), the pair and the one alone | 55 and 56, 64 and 56, 70 and 59 |
-| Four children | 64 and 62, 57 and 62, 63 and 53 |
-| Four (two of each) | 55 and 71, 67 and 64, 70 and 64 |
+| One child | 75, 65, 57, 57, 54, 63 |
+| One grown-up | 55, 57, 67, 58, 54, 58 |
+| Two (one of each) | 70, 78, 71, 65, 62, 77 |
+| Three (mixed) | 70 and 53, 78 and 57, 71 and 59, 56 and 63, 62 and 59, 75 and 66 |
+| Four children | 55 and 68, 73 and 59, 68 and 58, 64 and not, 65 and 68, not and 72 |
+| Four (two of each) | 70 and 74, 72 and 62, 71 and 78, 60 and 74, not and 71, 81 and 69 |
 
 The pretend players know what to do and only take a moment to react, so real children will be slower, and some may not reach the car in 90 s; the pair with more jobs done wins then.
+In one of the rounds that were not finished (four, two of each, seed 5) a child hopped for 25 s without the kit's jump watch seeing it: they stood lower in the picture than the standing height it remembered, which comes
+down only slowly.
 
 ## Not checked yet
 Not played by real people or seen on the TV, and nobody has heard its sounds. The layout check stands nobody in front of the camera, so it only looks at the bedroom; the other stages were looked at in stills.

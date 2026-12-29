@@ -1,5 +1,5 @@
 /* Two-Headed Cubo: two children share one Cubo, each one arm and one leg of it, and race another pair to the car. The plan meets the pacing rules; an arm moves only while its own child's hands
-   are together and a leg only when its own child jumps; to walk, the legs take turns; three jobs in each room, each with a half for each side, then through the door; what is dropped or missed lies a little way off until they fetch it; a child with
+   are together and a leg only when its own child jumps; to walk, the legs take turns; three jobs in each room, each needing both of them (push together, hold the boot or the hose for the other one, swap the fruit), then through the door; what is dropped or missed lies a little way off until they fetch it; a child with
    no partner is both sides; the pair that is away first wins together; with one Cubo there is no race; the mouse can play. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,10 +56,11 @@ test('a small child\'s arm reaches as far as a grown-up\'s', () => {
   assert.ok(Math.abs(far[0] - far[1]) < 0.01 && Math.abs(far[0] - REACH * 0.7) < 0.03, far.join());
 });
 
-test('three jobs, one after another, each with a half for each side; then out through the door, a pause, and the camera follows', () => {
+test('three jobs, one after another; the shirt needs both of them at the same time; then out through the door, a pause, and the camera follows', () => {
   const g = start(2), p = g.pairs[0];
-  play(g, 2, [0], g.t + 3); assert.deepEqual(p.jobs[0].half, [true, false]); assert.equal(p.score, 0); assert.equal(p.b.shirt, false);
-  play(g, 2, [1], g.t + 2); assert.equal(p.b.shirt, true); assert.ok(p.job >= 1 && p.stage === 0);
+  play(g, 2, [0], g.t + 3); assert.deepEqual(p.jobs[0].held, [true, false]); assert.equal(p.score, 0);
+  steps(g, 1, () => stand(0, 2)); play(g, 2, [1], g.t + 2); assert.deepEqual(p.jobs[0].held, [false, true]); assert.equal(p.score, 0, 'one after the other is not together'); assert.equal(p.b.shirt, false);
+  play(g, 2, [0, 1], g.t + 3); assert.equal(p.b.shirt, true); assert.ok(p.job >= 1 && p.stage === 0);
   while (p.stage === 0){ play(g, 2, [0, 1], g.t + DT); assert.ok(g.t < 40); }
   assert.ok(p.b.boots.every(Boolean) && p.b.hats.every(Boolean)); assert.equal(p.score, 3); assert.equal(p.b.to, ROOM + ENTRY);
   assert.ok(g._cam(p) < ROOM, 'the camera waits'); hop(g, 2, 0); hop(g, 2, 1); assert.equal(p.b.to, ROOM + ENTRY, 'and so do they'); steps(g, PAN); assert.ok(g._cam(p) > ROOM);
@@ -79,7 +80,29 @@ test('hands that come apart drop the thing; they hop there in turns, pick it up 
   while (hat.state !== 'held'){ helper(0, 2)(g); stand(1, 2); g.step(DT, W, H); assert.ok(g.t < 9); }
   steps(g, SLIP / 2, () => stand(0, 2)); assert.equal(hat.state, 'held', 'a moment is forgiven');
   steps(g, SLIP + TUMBLE + 0.1, () => stand(0, 2)); assert.equal(hat.state, 'floor'); assert.ok(Math.abs(hat.x - p.b.x) > FAR / 2); assert.ok(g._left(p) >= 1);
-  play(g, 2, [0, 1], g.t + 8); assert.ok(p.b.hats[0]); assert.ok(p.score >= 1);
+  play(g, 2, [0, 1], g.t + 8); assert.equal(p.b.hats[1].id, hat.id, 'on the other one\'s head'); assert.ok(p.score >= 1);
+});
+
+test('a boot goes on when one holds it at the other one\'s foot and the other one jumps', () => {
+  const g = start(2), p = place(g, 0, 2);
+  hop(g, 2, 0); hop(g, 2, 1); assert.deepEqual(p.b.boots, [false, false], 'no boot there yet');
+  play(g, 2, [0], g.t + 3); assert.ok(p.b.hands[0].hold); assert.ok(g._ready(p, 1) && !g._ready(p, 0));
+  const { hand } = g.help(0), t = g.t; steps(g, 0.4, () => { stand(0, 2, { hand }); stand(1, 2, { up: Math.sin(Math.min(1, (g.t - t) / 0.4) * Math.PI) * 0.15 }); });
+  assert.deepEqual(p.b.boots, [false, true]); assert.equal(p.b.hands[0].hold, null);
+});
+
+test('the fruit is swapped, hand to hand, before it goes in the bowls', () => {
+  const g = start(2), p = place(g, 1, 0), job = p.jobs[0], [straw, orange] = job.things;
+  play(g, 2, [0], g.t + 4); assert.equal(straw.state, 'held'); assert.ok(!job.swapped);
+  while (!job.swapped){ play(g, 2, [0, 1], g.t + DT); assert.ok(g.t < 20); }
+  assert.ok(p.b.hands[1].hold === straw && p.b.hands[0].hold === orange); play(g, 2, [0, 1], g.t + 4); assert.ok(p.score >= 1);
+});
+
+test('the pump works only while the other one holds the hose, two jumps each', () => {
+  const g = start(2), p = place(g, 2, 2), job = p.jobs[2];
+  hop(g, 2, 0); assert.deepEqual(job.jumps, [0, 0]);
+  play(g, 2, [1], g.t + 2); assert.ok(job.held[1]); while (!job.half[0]){ play(g, 2, [0, 1], g.t + DT); assert.ok(job.jumps[1] === 0 && g.t < 20); }
+  play(g, 2, [0, 1], g.t + 12); assert.deepEqual(job.jumps, [2, 2]); assert.ok(p.home != null);
 });
 
 test('a jump throws the toast up on the other side; a slice nobody catches falls on the floor and can still be fetched', () => {
@@ -107,8 +130,9 @@ test('one Cubo is no race: everybody did it together', () => {
 });
 
 test('the mouse is the joined hands, and a click a jump', () => {
-  players(1); const m = pose.mouse, g = game.create(1), p = place(g, 0, 2); Object.assign(m, { active: true, x: (g._px(p, p.b.x) + 100) / W, y: 0.75 }); steps(g, 1);
-  assert.ok(Math.hypot(g._px(p, p.b.hands[1].x) - m.x * W, g._py(p, p.b.hands[1].y) - m.y * H) < 25); m.clicks = (m.clicks || 0) + 1; steps(g, 0.1); assert.deepEqual(p.b.boots, [true, true]); m.active = false;
+  players(1); const m = pose.mouse, g = game.create(1), p = g.pairs[0], point = (x, y) => { Object.assign(m, { active: true, x: g._px(p, STATIONS[p.job] + x) / W, y: g._py(p, y) / H }); steps(g, 1.2); };
+  point(0.15, 0.3); assert.equal(p.b.shirt, true); place(g, 0, 2);
+  point(0.3, 0.68); assert.ok(p.b.hands[1].hold); point(0.1, 0.84); m.clicks = (m.clicks || 0) + 1; steps(g, 0.1); assert.deepEqual(p.b.boots, [false, true]); m.active = false;
 });
 
 test('it draws at every stage with the save stack balanced, before the first step too', () => {

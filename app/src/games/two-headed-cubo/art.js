@@ -6,6 +6,7 @@ import { alpha, color, crew, drawHeadFront, drawPic, drawPop, drawRecoloured, he
 const TAU = Math.PI * 2, INK = 0.0065;
 export const FLOOR = 0.9, HIP = 0.13, SHOULDER = 0.26, WIDE = 0.12, HEAD = 0.088, NECK = 0.097;      /* the floor; how high the hips and the shoulders are; half the body's width; half a head's width, and how far each head is from the middle */
 export const BOWL = { x: 0.365, y: 0.68 }, TOASTER = { x: 0.225, y: 0.67 }, CAR = 0.27, ROOM = 16 / 3;      /* (a bowl and a toaster on either side); how long a room is */
+export const STOOL = 0.68, HOSE = { x: 0.22, y: 0.79 };      /* how high the boots stand; where the pump's hose goes on the tyre */
 const TABLE = 0.725, WALL = 0.05;
 
 const yard = startTheme('autumn', 'side');
@@ -103,11 +104,12 @@ export function furniture(c, H, job){
   const table = (d) => { for (const u of [0.17, 0.42]) plank(c, x + (d * u - 0.011) * H, H * TABLE, H * 0.022, H * 0.15, 'room.woodDark'); plank(c, x + (d * 0.295 - 0.145) * H, H * TABLE, H * 0.29, H * 0.03); };
   if (job.icon === 'shirt') plank(c, x - H * 0.2, H * 0.218, H * 0.4, H * 0.016, 'room.woodDark');
   if (job.icon === 'hat') sides(d => plank(c, x + (d * 0.3 - 0.03) * H, H * 0.385, H * 0.06, H * 0.016, 'room.woodDark'));
+  if (job.icon === 'boot') sides(d => { for (const u of [-0.06, 0.04]) plank(c, x + (d * 0.3 + u) * H, H * STOOL, H * 0.02, H * 0.19, 'room.woodDark'); plank(c, x + (d * 0.3 - 0.085) * H, H * STOOL, H * 0.17, H * 0.028); });
   if (job.icon === 'pear') drawPic(c, 'autumn-tree', x + job.bump * H * 0.01, H * 0.34, H * 1.06);
   if (job.icon === 'strawberry') sides((d, n) => {
     const bx = x + d * BOWL.x * H, by = BOWL.y * H, r = H * 0.068;
     plank(c, x + (d * 0.3 - 0.1) * H, H * 0.475, H * 0.2, H * 0.022); table(d);
-    if (job.half[n]) drawPic(c, n ? 'orange' : 'strawberry', bx, by - H * 0.035, H * 0.1);
+    if (job.half[n]) drawPic(c, n ? 'strawberry' : 'orange', bx, by - H * 0.035, H * 0.1);
     inked(c, H, color('thing.teal'), [bx - r, by - r * 0.25, r * 2, r], () => { c.beginPath(); c.moveTo(bx - r, by - r * 0.25); c.lineTo(bx + r, by - r * 0.25); c.bezierCurveTo(bx + r, by + r * 0.8, bx - r, by + r * 0.8, bx - r, by - r * 0.25); c.closePath(); });
   });
   if (job.icon === 'toast') sides(d => {
@@ -121,10 +123,11 @@ export function gate(c, H, x, open, bump = 0){
   drawPic(c, 'fence-panel', (x - 0.25 + w / 2) * H, H * 0.72, H * 0.34, { w: w * H });
   for (const d of [-0.27, 0.25]) plank(c, (x + d) * H, H * 0.52, H * 0.04, H * 0.38, 'room.woodDark');
 }
-/* the pump and its hose to the car; low: how far down its handle is */
-export function pump(c, H, x, low = 0){
-  const h = 0.3 * H, X = x * H, Y = 0.76 * H;
-  c.strokeStyle = color('shade.ink'); c.lineWidth = H * 0.012; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, H * 0.87); c.quadraticCurveTo(X + H * 0.12, H * 0.93, X + H * 0.24, H * 0.87); c.stroke();
+/* the pump, and its hose along the floor to the tyre; low: how far down its handle is; on: somebody holds the hose on (else it lies there) */
+export function pump(c, H, x, low = 0, on = false){
+  const h = 0.3 * H, X = (x - 0.36) * H, Y = 0.76 * H, ex = (x + HOSE.x) * H, ey = (on ? HOSE.y : FLOOR - 0.03) * H;
+  c.lineCap = 'round';
+  for (const [col, w] of [['shade.ink', 0.026], ['toy.steel', 0.014]]){ c.strokeStyle = color(col); c.lineWidth = H * w; c.beginPath(); c.moveTo(X, H * 0.88); c.bezierCurveTo(X + H * 0.2, H * 0.97, ex - H * 0.16, H * 0.97, ex, ey); c.stroke(); }
   drawPic(c, 'pump-handle', X, Y + low * h * 0.3, h); drawRecoloured(c, 'pump', color('thing.scarlet'), X, Y, h);
 }
 /* the stage's three jobs on a card at the top, no words: ticked, ringed (the one to do now) or still to come */
