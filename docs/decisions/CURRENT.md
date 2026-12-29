@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0273).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-29 (0102-0276).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -175,6 +175,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Cubo's face on Home does a small idle face every 12 to 25 s (none with reduced motion). ([0086](0086-home-art-hero-and-launch-sequence.md))
 - Home is driven by remote, keyboard, game controller and mouse only. ([0049](0049-home-is-remote-and-mouse-only.md), [0101](0101-controllers-drive-the-menus.md))
 - A game controller (the 8BitDo Micro, any Gamepad-API pad) drives the menus like the remote: D-pad and left stick move, A is OK and B is Back by the button's label (Nintendo-layout pads told by id; unknown = standard; no swap setting), Start pauses a game, Select opens the profile, L and R jump a row on Home and a section on All games. During play only Start and B count. ([0101](0101-controllers-drive-the-menus.md))
+- One exception during play: a game may let one player steer with a controller (Cubo in the Crowd's spotter), and pointing always works too. ([0276](0276-a-controller-for-one-player-in-a-round.md))
 - Each game shows a people icon with a number and a "how you play" row (Move, PlayPad, Phones, Sit back), at most three items. A tablet mark sits on tiles that need a PlayPad. ([0052](0052-how-you-play-row.md), [0054](0054-orlis-playpad.md))
 - The owner approves every game that reaches the store. Premium games come from vetted developers and are reviewed. ([0008](0008-publishing.md), [0012](0012-two-ways-games-are-made.md))
 - One Family challenge a week, for the whole family together, in Home's wide spot (no stats, no minutes); finishing it boosts Cubo's level ([0246](0246-family-challenge-back-on-home.md)). No other weekly challenges. The weekly gifts (accessories) are built but hidden behind `FLAGS.GIFTS` until Phase 2: no gifts row, no presents, no unwrap; Customise Cubo shows only the colour row. ([0109](0109-gifts-hidden-and-the-move-card-after-go.md), [0106](0106-weekly-gifts-unlock-cubo-accessories.md))

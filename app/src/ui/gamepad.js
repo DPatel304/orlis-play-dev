@@ -81,6 +81,14 @@ export function actionsOf(pad){
   return out;
 }
 
+/* What a controller is asking for right now, for a game one player may steer with it (Cubo in the Crowd's magnifying glass, 0276): { x, y: -1..1, ok: A is down }, or null with no
+   controller. Start and Back are the shell's and are not here. */
+export function padNow(pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []){
+  const all = [...pads].filter(p => p && p.connected !== false); if (!all.length) return null;
+  const pad = all.find(p => actionsOf(p).size) || all[0], a = actionsOf(pad), stick = (i) => { const v = pad.axes?.[i] || 0; return Math.abs(v) > 0.2 ? v : 0; };
+  return { x: stick(0) || a.has('right') - a.has('left'), y: stick(1) || a.has('down') - a.has('up'), ok: a.has('ok') };
+}
+
 const KEY = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', ok: 'Enter', back: 'Escape', start: 'GamepadStart', select: 'GamepadSelect', l: 'PageUp', r: 'PageDown' };
 const MOVES = ['left', 'right', 'up', 'down'];
 const ALWAYS = ['start', 'back'];
