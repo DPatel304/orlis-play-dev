@@ -35,6 +35,7 @@ basketball physics. No Cubo is drawn: each player sees two see-through hands in 
 - **The aim.** Hands further to the side send the ball that way; a push harder or softer than that child's own usual one lands long or short. How much of this counts, and how much the ball is helped to
   where the hoop will be, is the child's level.
 - **The ball** then follows only physics (`court.js`): gravity, the rim, the backboard, the net and the sand, in fixed steps.
+- **What is drawn** is steadied: the tracker's calmed points, easing between seen and unseen and between palm and wrist, so nothing twitches up close to the camera. The throw is read from the honest ones.
 - A player the camera loses keeps their hoop, hands and ball on the screen.
 
 ## Where it is
