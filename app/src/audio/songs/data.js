@@ -240,10 +240,10 @@ export const SONG_DATA = {
   ]
  },
  "ninja-course": {
-  "secs": 179.2,
-  "bpm": 150,
-  "firstBeat": 0.001,
-  "lastHit": 179.2,
+  "secs": 180,
+  "bpm": 160,
+  "firstBeat": 0.013,
+  "lastHit": 180.02,
   "sections": []
  },
  "theme-summer": {
