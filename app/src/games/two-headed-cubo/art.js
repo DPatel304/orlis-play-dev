@@ -89,7 +89,7 @@ export function thing(c, H, o, x, y, rot = 0, glow = false){
   if (o.kind === 'hat') hat(c, H, o.id, X, Y + H * 0.05, rot);
   else if (o.kind === 'boot') boot(c, H, X, Y, o.side);
   else if (o.kind === 'toast') toast(c, H, X, Y, rot);
-  else if (o.kind === 'leaves') leaves(c, X, Y, o.size * H, { rot });
+  else if (o.kind === 'leaves') { const k = o.flat ?? 1; leaves(c, X, Y + o.size * H * (1 - k) / 2, o.size * H, { sy: k }); }
   else { if (o.stands) shadow(c, X, FLOOR * H, o.size * H * 0.45); (glow ? drawPop : drawPic)(c, o.pic, X, Y, o.size * H, { rot }); }
 }
 /* the kitchen's toasters and bowls; food: whose fruit is in its bowl ([left, right]; true for both) */

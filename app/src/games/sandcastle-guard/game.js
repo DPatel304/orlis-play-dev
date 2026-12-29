@@ -61,7 +61,7 @@ const TAU = Math.PI * 2, SHOW = 1.5;                     /* (SHOW: seconds a new
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 export default {
-  id: 'sandcastle-guard', moods: ['team', 'move'], unit: 'crabs', name: 'Sandcastle Guard', stars: 2, accent: color('beach.crab'), secs: 300, endless: true,   /* (secs: about how long a round lasts; there is no clock) */
+  id: 'sandcastle-guard', moods: ['team', 'move'], unit: 'crabs', bestId: 'sandcastle-guard-crabs', name: 'Sandcastle Guard', stars: 2, accent: color('beach.crab'), secs: 300, endless: true,   /* (secs: about how long a round lasts; there is no clock) */
   theme: 'summer', moves: ['squat', 'scrub', 'wiggle'], noHands: true, keepSitters: true,
   layoutAllow: [['crab', 'crab']],   /* (crabs pass each other on the beach) */
   create(n){ return new SandcastleGuard(n); }

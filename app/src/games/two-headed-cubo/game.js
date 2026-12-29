@@ -31,7 +31,7 @@ export const STAGES = [
     { icon: 'mouth', how: 'carry', to: 'mouth' } ],
   [ { icon: 'playroom-teddy', how: 'touch', whole: { kind: 'teddy', pic: 'playroom-teddy', size: 0.29, x: 0.2, y: FLOOR - 0.145, stands: true }, each: () => ({ x: 0.2, y: FLOOR - 0.17, half: 0.12 }) },
     { icon: 'leaf-pile', how: 'jump', times: 3, walk: 4, whole: { kind: 'leaves', pic: 'leaf-pile', size: 0.17, x: OUT, y: FLOOR - 0.06, front: true } },
-    { icon: 'present', how: 'carry', to: 'car', walk: 4, whole: { kind: 'stump', pic: 'tree-stump', size: 0.2, x: -0.35, y: FLOOR - 0.1 }, each: (s) => ({ kind: 'present', pic: 'present', size: 0.1, x: -0.35 + s * 0.045, y: 0.665 }) } ]
+    { icon: 'present', how: 'carry', to: 'car', walk: 4, whole: { kind: 'stump', pic: 'stump', size: 0.2, x: -0.35, y: FLOOR - 0.1 }, each: (s) => ({ kind: 'present', pic: 'present', size: 0.1, x: -0.35 + s * 0.045, y: 0.665 }) } ]
 ];
 export const JOBS = STAGES.flat().length;
 export const SURPRISES = [[12, 'squirrel'], [24, 'bird'], [36, 'ball'], [48, 'squirrel'], [60, 'bird'], [FINALE, 'honk']];
@@ -170,7 +170,7 @@ class TwoHeaded {
     b.vl += sign(s) * 1.5;
     if (job.how === 'jump' && !job.half[s]){
       if (job.icon === 'boot') b.boots[s] = true;
-      else { job.bump = 1; this.fx?.confetti(this._px(p, b.x), this.H * 0.8, 22, 1); sfx.whoosh?.(); }
+      else { job.bump = 1; job.whole = { ...job.whole, flat: 1 - 0.12 * (job.jumps[0] + job.jumps[1] + 1) }; this.fx?.confetti(this._px(p, b.x), this.H * 0.8, 22, 1); sfx.whoosh?.(); }
       if (++job.jumps[s] >= (job.times || 1)) this._half(p, s);
     }
     const slice = job.how === 'catch' && job.things[1 - s];

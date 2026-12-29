@@ -30,7 +30,9 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 /* A line about each game. */
 export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
-  'two-headed-cubo': 'One is the arms, one is the legs: get dressed, eat and get to the car!',
+  'two-headed-cubo': 'You are one arm and one leg each: get dressed, eat and hop to the car!',
+  'crumbs': 'Two giants are eating cookies right over you: sweep the crumbs before they bury you!',
+  'crumb-clash': 'Sweep your crumbs over to the other side, and keep your half the cleanest!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
   'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
   'crowd-cubo': 'Hide in a crowd of dancing Cubos, or find out who is hiding',
@@ -69,6 +71,8 @@ export const BLURB = {
    a simple white picture on it. */
 export const ICONS = {
   'two-headed-cubo': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'ball' },
+  'crumbs': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'pose' },
+  'crumb-clash': { cols: [color('thing.orange'), color('thing.scarlet')], glyph: 'pose' },
   'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
   'telephone-dance': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'pose' },
   'crowd-cubo': { cols: [color('thing.teal'), color('sky.mid')], glyph: 'blocks' },

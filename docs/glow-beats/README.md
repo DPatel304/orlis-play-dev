@@ -2,6 +2,17 @@
 
 **Pitch.** "A glow party where your body is the drum kit, and everyone dances the same dance." A night-time glow party on a glowing road that carries you forward with the song, completely straight and flat: tiles flowing toward you one row on every beat, posts of light and light arches going by, string lights across the sky. Orange hex pads fly in down the road from its far end and stop dead on one of eight fixed spots exactly on a beat of the song; a hand that touches the spot on the beat scores. Everybody plays the same pads (one child, or up to four), the points go into one team goal bar with three stars. Nothing is ever lost (a pad nobody touched just fades away softly). The game follows an original kids' dance-pop song made for it (`docs/songs/glow-beats.plan.json`), so the build-ups, the drop, the quiet part and the finale of the song are the build-ups, the drop, the quiet part and the finale of the round.
 
+## In time: the party dances back (2026-12-29)
+The owner: "I want glow beats to feel like you're dancing to the beat". A Good hit is the same small pop as before; a hit in time is an event:
+
+- **Bigger hits.** A Perfect fills the pad with the hitter's colour, throws two thick rings and a spray of hexes (`bigBurst`; a Great the same at 0.6), plays a drum with the pop (`DRUMS`: high a clap-like slice,
+  low the big drum, the rest a thump; existing sounds) and sends a wave of light down the road in the hitter's colour.
+- **The groove** (`GROOVE`, 0 to 1, everyone together): each pad lit in time adds, each missed one takes. As it fills, the mushrooms and the planet glow on every beat, the string lights swell, the road brightens and
+  the picture dips deeper on the beat. Reduced motion keeps the glow, without the beat's dip or the waves.
+- **The learned delay** (`LEARN`, `delay`): see "The tracker's delay".
+
+Not counted yet: swaying, bouncing and stepping (hips and feet). Not checked: how the drums sound with the songs on the TV.
+
 ## The heat: tougher as the team does well (2026-12-29)
 For a playtest with grown-ups (the owner: "I like challenging games"). The dance below is the easy round, unchanged, and all a beginner ever gets. From 0:15, after every 12 pads
 (`HEAT` in `game.js`), a team that lit 70 % of them on the beat goes up a step (a flash, a whoosh, a brighter road); 35 % or less goes down one. A Good counts half, and with more playing it
@@ -109,6 +120,10 @@ Play again keeps the song. Mock-ups: `app/tools/glow-beats-songs-mock.mjs`; the 
 - **Leaving and returning.** A child out of view just has no hands on the pads and the others play on; back in view they play again. Nobody who walks in after GO is added (the shell), and the round runs to the end whoever is there.
 
 ## The tracker's delay
+**Learned since 2026-12-29.** The 0.08 s below is only the first guess. After every 16 touches near the beat the game moves its delay half-way to the middle one of them (0.03 to 0.26 s; `LEARN` in `game.js`), so a slow
+camera or late speakers stop turning good timing into Goods. One number for the room, kept between rounds until the app closes. Simulated: a real delay of 0.16 s is read as 0.10 to 0.14 after two rounds, 0.24 as 0.14 to
+0.20 (a bit under, since a hand meets the pad's edge early). Pads still land on the beat of the music; only the judging moves.
+
 The hand the game reads is old by the time the game sees it: the camera hands over a picture about every 33 ms (30 looks a second in `docs/two-cameras.md`, the longest gap 42 ms), and a look takes about 25 to 35 ms (`docs/tracking-trial.md`, `docs/ir-pose-test.md`: lite 30 to 36 ms, "closer look should not push inference above about 24 ms"). That is about 70 to 80 ms, so `TRACK_DELAY = 0.08` (named, in `glow-beats.js`) is taken off every touch from a tracked hand before it is rated, and a pad stays catchable until 0.45 s after the beat plus that delay. The mouse has no delay. This is an estimate from those documents, not a measurement on a real TV: `tracking/calm.js` also holds the DRAWN hand `delayMax` 0.12 s behind the latest look, which does not change what the game reads (and so is not compensated). The rig's page captures still read mostly "Good!" because the rig's body is a spring with its own reaction time (`tools/playtest/rig.mjs`), not because of the tracker; Perfect is rare in them whatever the constant.
 
 
