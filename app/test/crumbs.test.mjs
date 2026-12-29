@@ -71,6 +71,13 @@ test('Crumb Clash: the side that is covered first has lost, as a team, and a chi
   players(1); assert.equal(run(clash.create(4), 1, 5, sweep).winner(), null);
 });
 
+test('Crumb Clash lets the side that is behind off: fewer new crumbs, and fewer from the other side', () => {
+  players(4); const g = run(clash.create(4), 4, 2, sweep), landed = (mess) => { g.things = []; g.mess = mess; g._add('crumb', 0, 400); return g.things.filter(m => m.x1 > 0.5).length; };
+  assert.ok(Math.abs(landed([0.3, 0.3]) - 200) < 50); assert.ok(landed([0.2, 0.5]) < 80); assert.ok(landed([0.5, 0.2]) > 320);
+  const over = (mess) => { g.mess = mess; let n = 0; for (let k = 0; k < 200; k++){ const m = { kind: 'crumb', x: 0.2, z: 0, size: 1 }; g._off(m, 0, 1); if (m.over) n++; } return n; };
+  assert.ok(over([0.3, 0.3]) > 190 && over([0.2, 0.5]) < 60 && over([0.5, 0.2]) > 190);
+});
+
 test('it draws at every stage with the save stack balanced, before the first step too; the mouse can sweep', () => {
   let depth = 0; const grad = { addColorStop(){} };
   const c = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'save' ? () => { depth++; } : k === 'restore' ? () => { depth--; assert.ok(depth >= 0); } : /Gradient$/.test(k) ? () => grad : k === 'measureText' ? () => ({ width: 9 }) : () => {}, set: (o, k, v) => (o[k] = v, true) });
