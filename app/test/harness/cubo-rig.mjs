@@ -35,6 +35,18 @@ const accountOf = (profiles, first) => ({
 
 /* a child's body: lower in the picture (their head is lower), smaller, a shorter arm */
 export const KID = { top: 0.38, span: 0.5 };
+/* is a game drawn in 3D? Its own code, from its line in SOURCES through every file of the games folder it imports (not the shared art), uses three or the 3D kit.
+   (Without a graphics card such a game is slow: the tools play it on a smaller screen, one at a time.) */
+export function in3d(id){
+  const games = path.join(APP, 'src', 'games'), seen = new Set();
+  const uses = (file) => {
+    if (seen.has(file) || !file.startsWith(games + path.sep) || file.startsWith(path.join(games, 'assets')) || !fs.existsSync(file)) return false;
+    seen.add(file); const src = fs.readFileSync(file, 'utf8');
+    return /from ['"]three['"]|kit\/3d|kit3d/.test(src) || [...src.matchAll(/(?:from |import\()['"](\.[^'"]+)['"]/g)].some(m => uses(path.resolve(path.dirname(file), m[1])));
+  };
+  const at = fs.readFileSync(path.join(games, 'index.js'), 'utf8').match(new RegExp(`'${id}': \\(\\) => import\\('([^']+)'`));
+  return !!at && uses(path.join(games, at[1]));
+}
 export const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 /* wait for fn() to be truthy; the deadline scales with how busy the machine is (harness/slowness.mjs) */
 export async function until(fn, ms = 6000, label = ''){

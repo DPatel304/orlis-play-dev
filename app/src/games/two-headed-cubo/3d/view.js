@@ -3,8 +3,8 @@
    Places come in the game's units (art.js): how far to the side, y down from the ceiling (the floor at FLOOR), how far along the house. A unit is K in the scene, and along the house is -Z.
    The fruit, trees, fences, cottages, car and animals are the asset library's models; Cubo is the kit's, his shared body, the furniture, the shirt, the boots and the toast simple shapes. */
 import * as THREE from 'three';
-import { blobTexture, Board3D, buildCharacter, col, disposeCharacter, litMaterial, LOOK, lookKey, LP, model, MODELS3D, modelsOn, PROPORTIONS, shapes, strong } from '../../../../kit/3d.js';
-import { alpha, clamp, color, crew, lerp, newCanvas, PLAYER_COLORS, tone } from '../../../../kit/index.js';
+import { blobTexture, Board3D, buildCharacter, col, disposeCharacter, inked, litMaterial, LOOK, lookKey, LP, model, MODELS3D, modelsOn, paint, PROPORTIONS, shapes, strong } from '../../../../kit/3d.js';
+import { alpha, clamp, color, crew, lerp, newCanvas, PLAYER_COLORS, startTheme, tone } from '../../../../kit/index.js';
 import { BOWL, FLOOR, HEAD, HIP, HOSE, NECK, onBody, ROOM, SHOULDER, STOOL, TOASTER, WIDE } from '../art.js';
 import { ENTRY, EXIT, PAN, STATIONS, SURPRISES, TUMBLE } from '../game.js';
 
@@ -104,25 +104,34 @@ function sized(slot, size, { up = false, stand = false, ry = 0 } = {}){
 const MODELS = ['spring-tree', 'spring-tree-wide', 'spring-fence', 'spring-hedge', 'spring-cottage', 'spring-cloud-a', 'spring-strawberry', 'base-orange', 'base-pear', 'base-kart', 'base-squirrel', 'base-ball', 'spring-bluebird'];
 
 export class House extends Board3D {
-  constructor(){ super('spring'); this.eased = [{}, {}]; }
+  constructor(painted = false){ super('spring'); this.painted = painted; this.eased = [{}, {}]; }
   /* the sun comes along with them, and its shadows cover only what is near */
   land(world){
     this.rigs = []; this.lines = []; this.clouds = [];      /* (all of it is new again after the browser has taken the picture away) */
     const { scene, sun } = this.A, lit = this.lit = litMaterial(LOOK);
     this.mesh = (g, m = lit, casts = true) => { const o = new THREE.Mesh(g, m); o.castShadow = casts; o.receiveShadow = m === lit; return o; };                      /* (with these soft shadows what receives one casts one too, and the walls are not to darken the floor) */ this.put = (o) => { world.add(o); return o; };
+    if (this.painted) paint(lit, { strength: 0.45, size: 2, rim: 0.25, shade: new THREE.Color(0.62, 0.55, 0.76), light: new THREE.Color(1.06, 1.02, 0.95) });
     scene.background = strong('sky.clear'); scene.fog = new THREE.Fog(strong('sky.horizon'), 26, 75);
     Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 40 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
     const plain = new THREE.MeshBasicMaterial({ vertexColors: true });      /* (the walls keep their colour, whichever way they face) */
+    /* (painted: walls and boards a shade deeper where they meet, and the sun through the windows on the boards) */
+    const wide = (HALF * K).toFixed(2), long = (ROOM * K).toFixed(3);
+    if (this.painted) paint(plain, { flat: true, size: 3.4, strength: 0.18, top: 0, extra: `diffuseColor.rgb *= mix(vec3(0.74, 0.66, 0.8), vec3(1.0), smoothstep(0.0, 1.5, pAt.y)) * mix(vec3(0.86, 0.8, 0.9), vec3(1.0), smoothstep(${wide}, ${wide} - 0.9, abs(pAt.x) * step(0.5, abs(pN.z))));` });
+    const board = (strength) => !this.painted ? lit : paint(litMaterial(LOOK), { tile: 'wood', by: 'world', size: 2.6, strength, rim: 0, top: 0, shade: new THREE.Color(0.6, 0.5, 0.66), light: new THREE.Color(1.02, 0.96, 0.9), extra: `
+      diffuseColor.rgb *= mix(vec3(0.62, 0.52, 0.7), vec3(1.0), smoothstep(0.0, 0.75, ${wide} - abs(pAt.x))); { float rz = mod(-pAt.z, ${long}), sx = pAt.x + ${wide}; for (int i = 0; i < 3; i++){ float wz = (i == 0 ? 0.95 : i == 1 ? 2.6 : 4.3) * ${K.toFixed(1)}; vec2 q = vec2(sx - 1.75, rz - wz - (sx - 1.75) * 0.35); vec2 e = smoothstep(vec2(0.0), vec2(0.14), vec2(0.95, 0.52) - abs(q)); float bar = smoothstep(0.02, 0.07, abs(q.x)) * smoothstep(0.02, 0.07, abs(q.y)); diffuseColor.rgb *= 1.0 + vec3(0.42, 0.34, 0.16) * e.x * e.y * bar; } }` });
+    const turf = !this.painted ? lit : paint(litMaterial(LOOK), { tile: 'grass', by: 'world', size: 5, strength: 0.9, rim: 0, top: 0, shade: new THREE.Color(0.4, 0.55, 0.62), light: new THREE.Color(1.0, 1.0, 0.9) });
     const z = (k, n) => k * ROOM + STATIONS[n] + AHEAD, stuff = [(p) => { bedroom(p); furniture.shirt(p, z(0, 0)); furniture.hat(p, z(0, 1)); furniture.boot(p, z(0, 2)); }, (p) => { kitchen(p); furniture.fruit(p, z(1, 0)); furniture.toaster(p, z(1, 1)); }];
-    this.rooms = SIDES.map(k => { const g = this.put(new THREE.Group()); g.add(this.mesh(lp(p => floor(p, k)), lit, false), this.mesh(lp(p => room(p, k)), plain, false), this.mesh(lp(stuff[k]))); return g; });
+    this.rooms = SIDES.map(k => { const g = this.put(new THREE.Group()); g.add(Object.assign(this.mesh(lp(p => floor(p, k)), board(k ? 0.35 : 0.75), false), { receiveShadow: true }), this.mesh(lp(p => room(p, k)), plain, false), this.mesh(lp(stuff[k]))); return g; });
     const leaf = leafGeo();
     this.ends = SIDES.map(k => { const g = this.put(new THREE.Group()), w = this.mesh(wallGeo(WALLS[k]()), plain, false), l = this.mesh(leaf); l.position.x = -DOOR.w / 2 * K; g.position.z = -(k + 1) * ROOM * K; g.add(w, l); return Object.assign(g, { leaf: l }); });
     /* the yard: a lawn, a sandy path and stepping stones */
     this.yard = this.put(new THREE.Group());
     this.yard.add(this.mesh(lp(p => {
-      p.add(new THREE.BoxGeometry(160, 0.1, 170), strong('meadow.grass'), { y: -0.06, z: -2 * ROOM * K - 85.1 }); p.add(new THREE.BoxGeometry(HALF * 1.7 * K, 0.1, 170), col('earth.sand'), { y: -0.045, z: -2 * ROOM * K - 85.1 });
+      p.add(new THREE.BoxGeometry(160, 0.1, 170), strong('meadow.grass'), { y: -0.06, z: -2 * ROOM * K - 85.1 });
+    }), turf, false), this.mesh(lp(p => { p.add(new THREE.BoxGeometry(HALF * 1.7 * K, 0.1, 170), col('earth.sand'), { y: -0.045, z: -2 * ROOM * K - 85.1 });
       for (let i = 0; i < 90; i++) p.cy(0.09 * K, 0.09 * K, 0.02 * K, col('earth.path'), { x: (i % 2 ? 0.2 : -0.24) * K, y: -0.005 * K, z: -(2 * ROOM + 0.4 + i * 0.32) * K, sz: 0.7 });
-    }), lit, false));
+    }), !this.painted ? lit : paint(litMaterial(LOOK), { tile: 'clay', by: 'world', size: 4, strength: 0.8, rim: 0, top: 0, shade: new THREE.Color(0.66, 0.55, 0.7), light: new THREE.Color(1.04, 1, 0.93) }), false)); this.yard.children[0].receiveShadow = this.yard.children[1].receiveShadow = true;
+    if (this.painted){ const cv = newCanvas(2048, 1024), scene2D = startTheme('spring', 'side'); this.far2D = { cv, scene2D, map: new THREE.CanvasTexture(cv) }; this.far2D.map.colorSpace = THREE.SRGBColorSpace; this.hills = this.put(new THREE.Mesh(new THREE.PlaneGeometry(92, 46), new THREE.MeshBasicMaterial({ map: this.far2D.map, fog: false }))); this.hills.renderOrder = -5; }
     this.pump = this.put(this.mesh(lp(p => { box(p, 'toy.red', 0, 0.13, 0, 0.075, 0.24, 0.075, 0.03); box(p, 'shade.ink', 0, 0.012, 0, 0.2, 0.024, 0.09); box(p, 'ui.gold', 0, 0.245, 0, 0.085, 0.02, 0.085); }))); this.handle = this.mesh(lp(p => { p.cy(0.011 * K, 0.011 * K, 0.2 * K, 'toy.steel', { y: 0.1 * K }); box(p, 'shade.ink', 0, 0.2, 0, 0.2, 0.03, 0.035); })); this.pump.add(this.handle);
     /* its hose, lying on the ground or held on the tyre */
     const px = -0.36, at = 2 * ROOM + STATIONS[2] + AHEAD, V = (x, y, k) => new THREE.Vector3(x * K, Y(y), -(at + k) * K); this.pump.position.set(px * K, 0, -at * K);
@@ -140,14 +149,14 @@ export class House extends Board3D {
     /* where a boot or a hat belongs, a see-through one in its colour until it is on */
     this.ghost = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
     /* arms and legs: short round pieces along a curve, one draw for them all */
-    this.limb = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+    this.limb = new THREE.MeshStandardMaterial({ roughness: 0.7 }); if (this.painted) paint(this.limb, { strength: 0, rim: 0.25 });   /* (one for every pair: painted once) */
   }
   stand(){
     if (modelsOn() && MODELS.map(model).some(g => !g)) return false;
     const T = this.things, yard = 2 * ROOM, tree = [sized('spring-tree', 2.6 * K, { up: true, stand: true }), sized('spring-tree-wide', 2.3 * K, { up: true, stand: true })], fence = sized('spring-fence', 0.62 * K, { stand: true }), hedge = sized('spring-hedge', 0.8 * K, { stand: true }), home = sized('spring-cottage', 2.6 * K, { stand: true });
     const fruit = { strawberry: sized('spring-strawberry', 0.1 * K), orange: sized('base-orange', 0.1 * K), pear: sized('base-pear', 0.12 * K) };
     Object.assign(T, { strawberry: this.mesh(fruit.strawberry), orange: this.mesh(fruit.orange), pear0: this.mesh(fruit.pear), pear1: this.mesh(fruit.pear) });
-    for (const m of Object.values(T)) this.put(m);
+    for (const m of Object.values(T)) this.put(m); if (this.painted) for (const m of [...Object.values(T), this.shirt, this.pump, this.handle]) inked(m);
     /* in the bowls, once they are there: each side's fruit in the other one's bowl */
     this.served = SIDES.map(s => { const m = this.put(this.mesh(s ? fruit.strawberry : fruit.orange)); m.position.set(sign(s) * BOWL.x * K, Y(BOWL.y - 0.045), -(ROOM + STATIONS[0] + AHEAD) * K); return m; });
     const stand = (g, x, z, ry = 0, k = 1, y = 0) => { const m = this.mesh(g); this.yard.add(m); m.position.set(x * K, y * K, -(yard + z) * K); m.rotation.y = ry; m.scale.setScalar(k); return m; };
@@ -163,7 +172,7 @@ export class House extends Board3D {
     this.gate = SIDES.map(s => { const m = stand(half, sign(s) * 0.37, at, s ? Math.PI : 0); return m; });
     this.yard.add(this.mesh(lp(p => { for (const s of [-1, 1]){ box(p, 'room.woodDark', s * 0.4, 0.2, yard + at, 0.06, 0.4, 0.06); p.sp(0.045 * K, 'toy.yellow', { x: s * 0.4 * K, y: 0.43 * K, z: -(yard + at) * K }); } })));
     for (const s of [-1, 1]) stand(fence, s * 0.75, at, 0, 1.05);
-    this.car = this.put(new THREE.Group()); this.kart = this.mesh(sized('base-kart', CAR.long * K, { stand: true, ry: -Math.PI / 2 })); this.car.add(this.kart);
+    this.car = this.put(new THREE.Group()); this.kart = this.mesh(sized('base-kart', CAR.long * K, { stand: true, ry: -Math.PI / 2 })); this.car.add(this.kart); if (this.painted) inked(this.kart);
     this.visitors = { squirrel: this.put(this.mesh(sized('base-squirrel', 0.17 * K, { up: true, stand: true }))), bird: this.put(this.mesh(sized('spring-bluebird', 0.16 * K))), ball: this.put(this.mesh(sized('base-ball', 0.17 * K))) };
     return true;
   }
@@ -198,6 +207,7 @@ export class House extends Board3D {
       hands: SIDES.map(s => { const m = this.mesh(shapes.sphere(0.03 * K, 16, 12), new THREE.MeshStandardMaterial({ color: new THREE.Color(tone(PLAYER_COLORS[who[s]], 'light')), roughness: 0.7 })); root.add(m); return m; }),
       limbs: new THREE.InstancedMesh(shapes.capsule(1, 3, 6, 14), this.limb, SEGS * 4) };
     r.limbs.castShadow = true; r.limbs.frustumCulled = false; root.add(r.limbs);
+    if (this.painted){ const all = []; root.traverse(o => { if (o.isMesh && !o.isInk) all.push(o); }); all.forEach(o => inked(o, { far: 10 })); r.heads.forEach(({ R }) => paint(R.m.head.material, { strength: 0, rim: 0.25 })); }
     for (let i = 0; i < SEGS * 4; i++) r.limbs.setColorAt(i, new THREE.Color(PLAYER_COLORS[who[i < SEGS * 2 ? +(i >= SEGS) : +(i >= SEGS * 3)]]));
     return r;
   }
@@ -245,6 +255,7 @@ export class House extends Board3D {
     const dt = this.step, { b } = p, job = p.jobs[p.job], left = g._left(p), going = p.pan < PAN && p.stage > 0, busy = !left && !going && p.home == null, drive = p.home == null ? 0 : smooth(0, 0.5, g.t - p.home), z = this._along(p), last = this.last ||= [0, 0];
     b.shy = p.score !== last[p.n] ? 1.1 : Math.max(0, (b.shy || 0) - dt); last[p.n] = p.score;
     this.rigs.forEach((r, n) => { if (r) r.root.visible = n === p.n; });
+    if (this.hills){ const F = this.far2D; this.hills.visible = p.stage === 2; if (!F.done){ const g2 = F.cv.getContext('2d'); F.done = F.scene2D.draw(g2, 2048, 1024, { t: 0 }); F.map.needsUpdate = true; } this.hills.position.set(0, 7.4, -(this._along(p) + 24) * K); }
     const side = drive * CAR.x, at = z + drive * CAR.z - drive * 0.02; this._cubo(g, p, t, dt, at, drive * 0.075 + (drive > 0 && drive < 1 ? Math.sin(drive * Math.PI) * 0.15 : 0), side);
     if (drive > 0.5){ const r = this.rigs[p.n]; r.feet.forEach(f => { f.visible = false; }); }
     this.under.position.set(side * K, 0.012 * K, -at * K); this.under.visible = !g.hidePlayers && !drive;

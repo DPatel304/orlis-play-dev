@@ -46,7 +46,7 @@ export const SONGS = {
    Dance Like Cubo (a dancing game since 2026-12-23) dances to Moon Bounce: 90 s at 120 bpm, so its 8 s turns are four bars each.
    Telephone Dance dances to Sky High, on the same 90 s and 120 bpm.
    Pop Party 2.5D is Pop Party drawn another way, on the same schedule, so it plays its song too. */
-export const BORROWED = { 'apple-catch': 'leaf-pile', 'mirror-me': 'glow-moon-bounce', 'telephone-dance': 'glow-sky-high' };
+export const BORROWED = { 'apple-catch': 'leaf-pile', 'mirror-me': 'glow-moon-bounce', 'telephone-dance': 'glow-sky-high', 'turbo-cubo-painted': 'turbo-cubo' };
 
 /* EACH THEME'S DEFAULT SONG (the owner, 2026-12-12: "each theme should have one default song. Any game that doesn't already have a song should use
    the default, but if a song is already in place we should use what is in place"). A game names its theme in its metadata (theme: 'spring', the same

@@ -145,3 +145,11 @@ and the code-only places stay as they were):
 - **Dressing:** grass tufts, flower clumps and soft patches (Spring), palms, shells, starfish and dune grass (Summer), one instanced draw each,
   never on the lane (`dressing`, the places' `dress` data). The small things cast no shadow.
 - **Cost at tier 0:** Spring Sandbox 80 draw calls and about 186,000 triangles with the shadow pass (was 54 and 89,000); Summer 67 and 171,000.
+
+## Painted 3D (a trial, 2026-12-29)
+
+The owner: "I love the 2D graphics, but I think the 3D graphics look mediocre." `src/kit3d/painted.js` gives a 3D game what the paintings have: brush strokes, wood
+grain, grass and clay on its surfaces (`paint`), an ink line round characters and the things you play with (`inked`), shade that turns cool instead of muddy, the sun's
+shadows of all that stands still drawn once (`sunOnce`), soft dust (`puffs`) and a painted sky (`sky`). A view asks for it with `painted` true.
+Two test games have it, to compare on the TV with the plain ones: Cubo Kart Polished and Two-Headed Cubo Polished. The ink line goes against "no outlines" (0074), so
+no other game uses it until the owner has chosen; his choice becomes a decision record. In software drawing a one-player Cubo Kart frame takes about 1.5 times as long.

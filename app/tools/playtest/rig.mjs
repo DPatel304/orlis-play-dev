@@ -1554,7 +1554,7 @@ BRAINS['strike-a-pose'] = {
     makePose(p, SAP_POSES[id], now);
   }
 };
-BRAINS['crumb-clash'] = BRAINS.crumbs; BRAINS['two-headed-cubo-3d'] = BRAINS['two-headed-cubo'];
+BRAINS['crumb-clash'] = BRAINS.crumbs; BRAINS['two-headed-cubo-3d'] = BRAINS['two-headed-cubo-painted'] = BRAINS['two-headed-cubo']; BRAINS['turbo-cubo-painted'] = BRAINS['turbo-cubo'];
 /* a body in one of the figures' shapes: the arms point each wrist where the shape's hand is, a lean leans, a leg out is a knee lifted */
 function makePose(p, P, now){
   const R = p.armLen * p.k, rad = Math.PI / 180;

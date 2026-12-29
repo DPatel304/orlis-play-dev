@@ -9,7 +9,7 @@
    seeded random numbers, so the same build makes the same pictures. Capture only: nothing in the app changes. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { startCuboRig } from '../test/harness/cubo-rig.mjs';
+import { in3d, startCuboRig } from '../test/harness/cubo-rig.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = path.resolve(arg('out', '../site/media'));
@@ -50,10 +50,9 @@ async function catalogue(){
 
 async function shots(g){
   const dir = path.join(OUT, g.id); fs.mkdirSync(dir, { recursive: true });
-  const in3d = (() => { const d = path.join('src', 'games', g.id); return fs.existsSync(d) && fs.readdirSync(d).some(f => f.endsWith('.js') && /from ['"]three['"]|kit\/3d|kit3d/.test(fs.readFileSync(path.join(d, f), 'utf8'))); })();
   let s; const t0 = Date.now(), errs = [];
   try {
-    s = await rig.open({ stayHome: true, clock: true, ...(in3d ? { w: 960, h: 540 } : { w: 1280, h: 720 }), person: { x: 0.38 } });
+    s = await rig.open({ stayHome: true, clock: true, ...(in3d(g.id) ? { w: 960, h: 540 } : { w: 1280, h: 720 }), person: { x: 0.38 } });
     await s.page.evaluate(() => window.__body.add(1, { x: 0.64, top: 0.38, span: 0.5 }));
     if (!(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
     await s.page.evaluate(async (id) => { const m = await import('/src/games/index.js'); window.__go.toGame(m.byId(id)); }, g.id);

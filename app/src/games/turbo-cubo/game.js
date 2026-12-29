@@ -52,7 +52,7 @@ export default {
   theme: 'spring', moves: ['run', 'lean', 'lift'],
   create(n){ return new TurboCubo(n); },
   /* the cover (ui/cover-art.js; tools/cover-pictures.html waits for its models first) */
-  cover(c, W, H){ (poster ||= makePoster()).draw(c, W, H); return poster.view.ready; },
+  cover: coverOf((n) => new TurboCubo(n)),
   timeline
 };
 
@@ -67,9 +67,8 @@ export function handsOut(p){
 /* how far a child leans, -1..1: gentler than the kit's reading, which is full at a small lean (for a kart, all or nothing) */
 const steerOf = (p, st, dt) => { const t = p.lm && torsoLean(p.lm); return t == null ? riderLeanOf(p, st, dt) : Math.sign(t) * clamp((Math.abs(t) - DEAD_LEAN) / (FULL_LEAN - DEAD_LEAN), 0, 1); };
 
-let poster = null;
 
-class TurboCubo {
+export class TurboCubo {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = rng(7);
     const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rev: 0, home: 0, place: 0, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: 9, lean: {} });
@@ -317,8 +316,9 @@ class TurboCubo {
 }
 
 /* the race as the cover shows it: everybody coming at you, a cub in the lead's way */
-function makePoster(){
-  const g = new TurboCubo(4), at = g.poster = 0.06 * LAP;
+export function coverOf(create){ let poster = null; return (c, W, H) => { (poster ||= makePoster(create)).draw(c, W, H); return poster.view.ready; }; }
+function makePoster(create){
+  const g = create(4), at = g.poster = 0.06 * LAP;
   g.order = [0, 1, 2, 3]; g.count = 0; g.t = g.idle = 20;
   [[0, -1.3], [-2.6, 1.6], [-6, -3], [-7, 3.7]].forEach(([d, x], i) => Object.assign(g.karts[i], { d: at + d, x, v: SPEED, turbo: i === 1 ? 1 : 0, steer: [0.4, 0, -0.5, 0.3][i] }));
   g.bears.forEach((k, n) => Object.assign(k, { d: at - 5 - n * 9, x: -0.4, v: SPEED }));
