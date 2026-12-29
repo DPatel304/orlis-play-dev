@@ -3,7 +3,7 @@
    The land is level.js, the kart kart.js; here are the cameras and everything that moves. */
 import * as THREE from 'three';
 import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, starGeo, strong } from '../../../kit/3d.js';
-import { alpha, clamp, color, crew, lerp, MAX_PLAYERS, PLAYER_COLORS } from '../../../kit/index.js';
+import { alpha, clamp, color, crew, drawCard, lerp, MAX_PLAYERS, PLAYER_COLORS } from '../../../kit/index.js';
 import { racer } from './kart.js';
 import { buildLand, MODELS, paintRoad, sceneryOf } from './level.js';
 import { ahead, CRATER, EDGE, HALF, LAP, LAPS, overGap, placeAt, CUBES, RAMPS, VOLCANO } from './track.js';
@@ -21,7 +21,8 @@ function bigWord(c, text, x, y, size, age, col = 'earth.snow'){
 }
 /* what a child's part of the screen says about the race: the countdown and how far the engine is revved; the lap, as flags and as a word when it starts; the place when home */
 function raceSigns(c, p, race, k){
-  const x = p.x + p.w / 2, u = p.h, size = u * 0.2;
+  const x = p.x + p.w / 2, u = p.h, size = u * 0.2, move = race._seats().length > 1 && race.cardFor(k), K = Math.min(p.w, p.h) * 0.25;
+  if (move && !race.fin) drawCard(c, move, K, p.x + K * 0.62, p.y + u * 0.42, race.idle);
   if (race.count > 0){
     const n = Math.ceil(race.count); if (n <= 3) bigWord(c, String(n), x, p.y + u * 0.3, size * 1.6, n - race.count);
     const w = p.w * 0.34, h = u * 0.05, y = p.y + u * 0.9; c.lineWidth = h * 0.35; c.strokeStyle = color('shade.ink');

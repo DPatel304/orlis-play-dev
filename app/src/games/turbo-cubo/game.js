@@ -295,12 +295,10 @@ class TurboCubo {
 
   /* ---------- the shell's side ---------- */
   howTo(){ return { move: 'soar', text: 'Hands out to go, lean to steer!', steps: [{ move: 'run', text: 'Run on the spot to rev up!' }, { move: 'soar', text: 'Hands out to go, lean to steer!' }] }; }
-  /* it covers part of a child's own view, so only while there is something to learn: hands out while somebody only rolls, arms up until everybody holding something has done it once, the lean at the start */
-  card(){
-    if (this.count > 0) return 'run';
-    const here = this._seats().map(i => this.karts[i]).filter(k => !k.home);
-    return here.some(k => !k.auto && k.rest > 2) ? 'soar' : here.some(k => k.item && k.held >= 0 && !this.used[k.i]) ? 'lift' : this.t < 8 ? 'lean' : null;
-  }
+  /* the move a child has to learn now, if any: hands out while they only roll, arms up until they have done it once, the lean at the start */
+  cardFor(k){ return this.count > 0 ? 'run' : k.home ? null : !k.auto && k.rest > 2 ? 'soar' : k.item && k.held >= 0 && !this.used[k.i] ? 'lift' : this.t < 8 ? 'lean' : null; }
+  /* the shell's card is for a child alone; with more, each has a small one in their own part of the screen (view3d.js), so it never covers somebody else's road */
+  card(){ const seats = this._seats(); return seats.length > 1 ? null : this.cardFor(this.karts[seats[0]]); }
   /* who is where in the race, cubs too: in the order they came home, then the furthest; and what each place is worth */
   get ranks(){ return this.all.sort((a, b) => (a.place || 9) - (b.place || 9) || b.d - a.d); }
   _points(){ const ranks = this.ranks; return this.karts.map(k => POINTS[ranks.indexOf(k)] || 0); }
