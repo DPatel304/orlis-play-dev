@@ -7,7 +7,7 @@ The owner plays with friends on 2026-12-30 (six adults and four children, 6 PM, 
 new games we created today". Asked whether Wednesday's games could move to Home on Tuesday, the owner said yes. Pop Party, Glow Beats, Sandcastle Guard and Cosmic Cubo were already there.
 
 ## Decision
-**Robot Rope**, **Telephone Dance**, **Turbo Cubo**, **Cubo in the Crowd**, **Museum Heist on Skates** and **Crumbs** leave LABS for Home, last in the catalogue, and join the server's built-in list. The other LABS games stay where they are, Crumb Clash (Crumbs with the table cut in two) among them.
+**Robot Rope**, **Telephone Dance**, **Turbo Cubo**, **Cubo in the Crowd**, **Museum Heist on Skates**, **Crumbs** and **Two-Headed Cubo** leave LABS for Home, last in the catalogue, and join the server's built-in list. The other LABS games stay where they are, Crumb Clash (Crumbs with the table cut in two) among them.
 
 ## Consequences
 - They have not been played by real people, with a camera or on the TV yet; the TV test on Tuesday evening is the first time. A game that flops there can go back to LABS.

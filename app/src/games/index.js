@@ -49,6 +49,7 @@ export const SOURCES = {
   'crowd-cubo': () => import('./crowd-cubo/game.js'),
   'museum-heist': () => import('./museum-heist/game.js'),
   'basketball-shootout': () => import('./basketball-shootout/game.js'),
+  'two-headed-cubo': () => import('./two-headed-cubo/game.js'),
   'turbo-cubo': () => import('./turbo-cubo/game.js'),
   'cubo-board': () => import('./cubo-board/game.js'),
   'cubo-board-3d': () => import('./cubo-board/game3d.js')
@@ -67,7 +68,7 @@ export const GAMES = [
   'pop-party', 'white-water', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'sky-painter', 'keep-it-up', 'ptero-flight', 'save-the-harvest', 'big-swing', 'apple-catch',
   'strike-a-pose', 'last-known-position', 'tiny-dash', 'ninja-course', 'glow-beats', 'paint-plane', 'mirror-me', 'move-train', 'lost-alien-ship', 'pips-way-home',
   'tumble-town', 'snowman-rescue', 'hedgehog-hollow', 'garden-grow', 'cubo-board', 'sandcastle-guard', 'basketball-shootout', 'robot-rope',
-  'telephone-dance', 'turbo-cubo', 'crowd-cubo', 'museum-heist', 'crumbs'
+  'telephone-dance', 'turbo-cubo', 'crowd-cubo', 'museum-heist', 'crumbs', 'two-headed-cubo'
 ].map(entry);
 /* Owner-only measurements: in the owner's menu (or ?debug&hidden=1), never in the catalogue the tests walk. */
 /* (Tiny Dash is a test game for now - Settings > Testing > Test games - until the owner has played it) */
@@ -93,6 +94,7 @@ export const GAMES = [
 /* (Crumbs, sweep a dining table for as long as you can while giants eat over it (docs/crumbs/README.md); on Home for the playtest with friends, 2026-12-29, 0284; and Crumb Clash, the same with the table cut in two, a test game until the owner has played it) */
 /* (Telephone Dance, the whisper game danced: watch, dance it from memory, pass it on (docs/telephone-dance/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); on Home for the playtest with friends, 2026-12-28, 0276) */
+/* (Two-Headed Cubo, two children share one floppy Cubo and race to get out of the house (docs/two-headed-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Turbo Cubo, a split-screen kart race (docs/turbo-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Cubo in the Crowd, three hide among twenty Cubos and one looks for them (docs/crowd-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Museum Heist on Skates, two pairs carry a vase out of a museum on roller skates (docs/museum-heist/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */

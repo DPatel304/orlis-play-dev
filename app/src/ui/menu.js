@@ -30,6 +30,7 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 /* A line about each game. */
 export const BLURB = {
   'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
+  'two-headed-cubo': 'You are one arm and one leg each: get dressed, eat and hop to the car!',
   'crumbs': 'Giants are eating right over you: sweep up their crumbs before they cover you. How long can you last?',
   'crumb-clash': 'Sweep your crumbs over to the other side, before they cover yours!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
@@ -70,6 +71,7 @@ export const BLURB = {
 /* Each game's icon, in the cube's style: a rounded square in two colours,
    a simple white picture on it. */
 export const ICONS = {
+  'two-headed-cubo': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'ball' },
   'crumbs': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'pose' },
   'crumb-clash': { cols: [color('thing.orange'), color('thing.scarlet')], glyph: 'pose' },
   'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
