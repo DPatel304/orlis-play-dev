@@ -251,13 +251,15 @@ export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10, h
    with little or no history), each once, none that is in the box (`skip`), at most `max`.
      cont  the game last played or null;  played { id: when };  fav  favouriteGames()'s list;  fallback  games;  skip  ids in the box;  hearts  hearted ids, latest first */
 /* New games (the owner, 2026-12-17: "in the first row, it should be 'continue playing' in the first position, then any new games, followed by commonly played family games"):
-   `fresh`, the games new on this TV (newMarks), come right after Continue playing, before the family's own. */
-export function jumpBackIn({ cont = null, pool = [], played = {}, fav = [], fallback = [], skip = [], max = 10, recent = 4, hearts = [], pinned = 4, fresh = [] } = {}){
-  const out = [], seen = new Set(skip);
-  const add = (g, more = {}) => { if (g && !g.discover && !seen.has(g.id) && out.length < max){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}), ...more }); } };
+   `fresh`, the games new on this TV (newMarks), come right after Continue playing, before the family's own.
+   `picks`, the owner's own (season-games.js ROW_PICKS, 0286), come before those, on top of `max`, and stay in the row when the box shows them too. */
+export function jumpBackIn({ cont = null, pool = [], played = {}, fav = [], fallback = [], skip = [], max = 10, recent = 4, hearts = [], pinned = 4, fresh = [], picks = [] } = {}){
+  const out = [], seen = new Set(skip.filter(id => !picks.some(g => g.id === id)));
+  const add = (g, more = {}) => { if (g && !g.discover && !seen.has(g.id) && out.length < max + picks.length){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}), ...more }); } };
   /* hearted games (ui/hearts.js, 2026-12-16: "hearted games pinned near the front"): up to `pinned` right after Continue playing, the rest after the recent ones */
   const loved = hearts.map(id => pool.find(g => g && g.id === id)).filter(Boolean);
   if (cont) add(cont, { cont: true });
+  picks.forEach(g => add(g));
   fresh.forEach(g => add(g, { fresh: true }));
   loved.slice(0, pinned).forEach(g => add(g));
   pool.filter(g => g && played[g.id] > 0).sort((a, b) => played[b.id] - played[a.id]).slice(0, recent).forEach(g => add(g));
