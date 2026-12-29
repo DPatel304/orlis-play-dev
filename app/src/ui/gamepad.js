@@ -81,7 +81,7 @@ export function actionsOf(pad){
   return out;
 }
 
-/* What a controller is asking for right now, for a game one player may steer with it (Cubo in the Crowd's magnifying glass, 0276): { x, y: -1..1, ok: A is down }, or null with no
+/* What a controller is asking for right now, for a game one player may steer with it (Cubo in the Crowd's magnifying glass, 0278): { x, y: -1..1, ok: A is down }, or null with no
    controller. Start and Back are the shell's and are not here. */
 export function padNow(pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []){
   const all = [...pads].filter(p => p && p.connected !== false); if (!all.length) return null;

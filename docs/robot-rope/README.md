@@ -1,48 +1,51 @@
 # Robot Rope: everyone jumps the same rope
 
-**Pitch.** Two friendly robots turn a long rope on their little planet. Everyone stands in the middle and jumps it together. It comes slowly, then steadily, then twice in a row, and at the end as
-fast as it goes. Now and then it turns to gold, and whoever jumps the golden rope floats high over it.
+**Pitch.** Two friendly robots turn a long rope on their little planet. Everyone stands in the middle and jumps it together. It comes slowly at first and faster all the time, and soon it plays tricks:
+it hangs in the air, dawdles, or changes direction. One hit and you fly off the screen. Now and then it turns to gold, and whoever jumps the golden rope floats high over it.
 
 **Where it came from (owner, 2026-12-24).** He asked for ideas for a new game with Mario Party as the inspiration, saw four mock-ups and picked three ("Do all except for heave ho"); this is one of
-them. Jumping a turning rope is a playground game, and Mario Party has a minigame of it. Ours differs: nobody is ever out, the robots, planet and Cubos are our own, and the golden rope and
+them. Jumping a turning rope is a playground game, and Mario Party has a minigame of it. Ours differs: the robots, planet, Cubos and their flights are our own, and the tricks, the golden rope and
 "the higher the team's run, the higher we float" are new.
 
 ## The Game Brief
 - **Type:** a fixed side view, 2D kit, Outer World theme and its song. **Moods:** move, team. **Players:** 1 to 4 at once, side by side. In LABS (test games).
-- **Move (body tracking only):** jump. `noHands: true`. No words and no move card in play: the rope coming down in front of the children is the cue, always `FALL` (0.9 s) long.
+- **Move (body tracking only):** jump. `noHands: true`. No words and no move card in play: the rope is the cue. The Cubos follow jumps and nothing else, never arms or legs (the owner, 2026-12-29).
 - **Score:** a star a rope, three for a golden one. A team total (`teamTotal`, quiet rows), no winner. Every 5 ropes the whole team clears in a row is a cheer, and each clean one floats them higher.
-- **A miss (0013):** a boing, a tumble and dizzy stars for a moment. Nothing is lost and the rope never stops.
-- **One child alone** plays the same round. A child who leaves keeps their place for when they are back.
+- **A miss: one hit and you're out** until the next round (the owner, 2026-12-29: "they are completely out once they get hit"; this game's exception to "nobody is out"). The Cubo flies right off the
+  screen, one of three ways in turn (`fly.js`): up to the stars, splat against the glass, or round the planet. The child keeps their stars, and the round ends when nobody is left. A jump up to `LATE`
+  after the rope still saves them.
+- **The rope is a new plan every round** (`turns.js`): plain at first, quicker all the way, and from 0:18 some turns hang high and drop, slow down just before the feet, or change direction.
+- **One child alone** plays the same round. A Cubo stays on screen all round: while the camera cannot see a child, theirs hops along by itself and cannot be hit.
+  A child unseen for 10 s is no longer waited for once everybody else is out.
 - **Pieces:** the robots are Block Bots and the little aliens are Gumdrops, new pictures in the Cubos' own style, picked by the owner from four looks each (2026-12-24: "I don't like the look for the
   robot or the alien creature"). The looks and how a pick becomes a picture: `app/tools/robot-rope-looks.mjs`. Lost Alien Ship and Cosmic Cubo wear them too (his yes, the same day). Only the rope is
   drawn in code. Existing sounds.
 
-## Timeline (90 s; `BEATS`, `GOLD` and `timeline()` in `game.js`; `node tools/pacing-check.mjs robot-rope`)
+## Timeline (90 s at most; `plan(seed)` in `turns.js`, `timeline()` in `game.js`; `node tools/pacing-check.mjs robot-rope`)
 | Time | Zone | What happens | Energy |
 |---|---|---|---|
-| 0:00 | Slow | A rope every 4 s from 0:04. 0:12 a Gumdrop joins in | warm |
-| 0:25 | Steady | A rope every 3 to 4 s. 0:26 and 0:43 golden ropes. 0:36 a second Gumdrop | build |
-| 0:50 | Doubles | Ropes in pairs, 2 s apart. 0:54 a sky jelly drifts over. 1:05 golden | peak |
-| 1:15 | Fast | A rope every 2 to 3 s, and the golden one at 1:27 | finale |
+| 0:00 | Slow | Plain ropes, 3.3 s apart. 0:12 a Gumdrop joins in. From 0:18 the first rope that hangs, by itself. Near 0:26 a golden rope | warm |
+| 0:25 | Tricks | The first slow-down (from 0:27) and change of direction (from 0:36). 0:40 a second Gumdrop, then a golden rope | build |
+| 0:50 | Quick | Any trick at any time, about half the turns. 0:54 a sky jelly drifts over. Near 1:05 golden | peak |
+| 1:15 | Fast | A plain rope every 2 s, down in 0.6 s, with tricks between, and a golden one to end | finale |
 
-The pacing check passes with one warning: the surprises at 0:36 and 0:43 are 7 s apart.
+Ropes are never under 2 s apart (0070), so "faster" is mostly the way down: 1.5 s at first, 0.6 s at the end. The pacing check passes for 60 different plans (the game's test), warning only that surprises come close together.
 
 ## How the motion is read
-`JumpWatch` with the usual `HOP` numbers, unchanged. A jump counts from 0.85 s before the rope is under the feet to 0.4 s after, because small children jump early and the tracker is a moment late.
+`JumpWatch` with the usual `HOP` numbers, unchanged. A jump counts from 0.6 s before the rope is under the feet (0.85 s at the first plain ropes) to 0.35 s after, because the tracker is a moment late.
 The child's Cubo floats until the rope has gone by, so a jump that counts always looks like one that cleared it. Mouse: a click jumps.
 
-The Cubos copy the children's arms through the shared `armsBigger`, which turns each arm part 1.7 times as far from straight down. The first film's pretend children stood with their elbows folded in,
-and that made it a sharp kink (the owner, 2026-12-24: "why do cubos arms look weird in the video"). They now hang their arms straight and fling them out in a jump.
-
-## Rig numbers (stars of 36, seeds 1 to 3; `node tools/playtest.mjs --games robot-rope --lineups 1c,2m,4m`)
+## Rig numbers (stars won before being hit, seeds 1 to 3; `node tools/playtest.mjs --games robot-rope --lineups 1c,2m,4m`)
 | Line-up | Children | Adults |
 |---|---|---|
-| One child | 23, 23, 27 | |
-| Child and adult | 28, 26, 28 | 35, 33, 35 |
-| Two and two | 24 to 30 | 29 to 36 |
+| One child | 0, 1, 1 | |
+| Child and adult | 1, 10, 4 | 6, 24, 32 |
+| Two and two | 1 to 11 | 6 to 32 |
+
+The pretend children look away and miss a plain rope now and then on purpose, so with one hit and out a child alone is often out within 15 s. Without going out, the same children cleared about half the ropes.
 
 ## Not checked yet
-- **On the real TV with real children and a camera.** Above all: whether 0.9 s of rope is enough warning for a 3 year old, and whether the pairs from 0:50 are too quick for them.
+- **On the real TV with real children and a camera.** Above all: whether a small child is out too soon to have fun, and whether the tricks can be read at all.
 - Four children jumping side by side in a real room, sound on a speaker, and the frame rate on the TV.
 
 ## Pictures

@@ -15,6 +15,7 @@
    UNITS. Picture positions are fractions of the picture (x of the width, y of the height), as the games use them. Where a
    distance matters (reach, speed) it is in "H" units (picture heights; 1 W = 16/9 H) and metres are mapped with the person's
    own picture scale (picture height of the person / real height). */
+import { pace } from '../../src/games/robot-rope/turns.js';
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
 import { danceAt } from '../../src/games/mirror-me/round.js';
@@ -1470,8 +1471,12 @@ export const BRAINS = {
       const out = now < m.rrUp ? 1.2 : 0.15, far = p.armLen * p.k * 1.3;
       for (const [hand, sh, way] of [[p.L, p.J.lSh, -1], [p.R, p.J.rSh, 1]]) hand.goal(sh.x + way * Math.sin(out) * far / A, sh.y + Math.cos(out) * far, now);
       if (left == null) return;
-      if (m.rrBeat !== g.next){ m.rrBeat = g.next; m.rrAt = p.rng() < (p.isChild ? 0.12 : 0.04) ? (p.rng() < 0.5 ? -9 : 1.2) : 0.3 + (p.rng() - 0.5) * (p.isChild ? 0.5 : 0.25); }      /* (they know the beat: they set off a reaction early) */
-      if (left < p.delay + m.rrAt){ m.rrAt = -9; m.rrUp = now + 0.7; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
+      /* a plain rope they time well enough; a trick now and then fools them into jumping where a plain one would have come, else they wait and go when they see it really drop */
+      if (m.rrBeat !== g.next){
+        const b = g.turns[m.rrBeat = g.next], r = p.rng(), wild = (p.rng() - 0.5) * (p.isChild ? 0.45 : 0.2); m.rrWent = false;
+        m.rrAt = b.kind === 'plain' ? (r < (p.isChild ? 0.12 : 0.04) ? Infinity : b.t - 0.3 + wild) : r < (p.isChild ? 0.35 : 0.15) ? b.from + pace(b.from) - 0.3 : Math.max(b.t - 0.3, b.drop + 0.25) + wild / 2;
+      }
+      if (!m.rrWent && g.t > m.rrAt - p.delay){ m.rrWent = true; m.rrUp = now + 0.7; p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); }
     }
   },
 

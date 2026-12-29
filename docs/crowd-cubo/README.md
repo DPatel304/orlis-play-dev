@@ -34,7 +34,7 @@ takes turns and nobody is ever out; and the place, cupcakes, dances, scoring and
   same drawing plays at the same speed for the crowd and the children. A new move has to be held for 0.25 s (`STEADY`) and is then kept for at least 0.6 s (`KEEP`), so a camera that flickers
   shows nothing. The crowd itself is 0.25 to 1.4 s late to each dance and gets one in seven wrong, which hides the delay and a child's small mistakes. Nobody steers nearer or further away: a
   Cubo drifts to the cupcake it is closest to. A child the camera loses dances on with the crowd.
-- **The spotter.** The higher hand, measured from the shoulders, moves the glass; holding it on somebody for 1.2 s is the guess. Or a game controller: the stick, and A to guess (0276).
+- **The spotter.** The higher hand, measured from the shoulders, moves the glass; holding it on somebody for 1.2 s is the guess. Or a game controller: the stick, and A to guess (0278).
 
 ## Where it is
 `app/src/games/crowd-cubo/` (`game.js`, `art.js`), `app/test/crowd-cubo.test.mjs`, the pretend players in `app/tools/playtest/rig.mjs`, the controller in `app/src/ui/gamepad.js` (`padNow`).

@@ -46,7 +46,7 @@ pieces, Cubo's move cards, and the **art slots** (`aiOn`, `pic`, `drawPic`, `dra
   `ArmsOutWatch`, `DuckWatch`, `WaveWatch` (and `handsFrom`), `RunWatch`, `StepWatch`, `ClimbWatch`, `ClapWatch`,
   `CrankWatch`, `HugWatch`, `MarchWatch`, `MoveWatch`.
 - `padNow`: what a game controller is asking for right now (`{ x, y, ok }`, or null with none), for a game one player may steer with it. Body tracking must
-  always be enough on its own ([0276](decisions/0276-a-controller-for-one-player-in-a-round.md)).
+  always be enough on its own ([0278](decisions/0278-a-controller-for-one-player-in-a-round.md)).
 - `Reach`, `reaches`, `measure`: how far each child can reach, from their own body.
 
 ## 3. Sound and music

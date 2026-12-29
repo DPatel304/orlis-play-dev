@@ -1,4 +1,4 @@
-# 0276: One player may steer with a game controller during a round
+# 0278: One player may steer with a game controller during a round
 Status: Accepted (the owner, 2026-12-28, who said yes to a pitch where the spotter catches people "using a controller or by pointing"); an exception to the body-only rule in [0116](0116-the-rules-for-making-a-new-game.md) and to "only Start and B count during play" in [0101](0101-controllers-drive-the-menus.md)
 Date: 2026-12-29
 
