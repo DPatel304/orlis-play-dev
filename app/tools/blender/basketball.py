@@ -56,7 +56,7 @@ def build_hand():
     for a, wide in ((0.2, 0.3), (0.05, 0.28), (-0.1, 0.25), (-0.25, 0.2)):        # the palm
         for b in (-wide, -wide / 2, 0, wide / 2, wide): lumps.append((*on(a, b, 0.14), 0.19))
     w = on(-0.36, 0.0, 0.16); down = (up * -1 + c * 0.25 + Vector((0, 0, 0.75))).normalized()
-    for k in range(180): lumps.append((*(w + down * k * 0.04), 0.2 + 0.0009 * k))   # the wrist and forearm, down and towards us
+    for k in range(230): lumps.append((*(w + down * k * 0.05), 0.2 + 0.0009 * k))   # the wrist and forearm, down and towards us
     thin = 0.575 / (1 - (0.6 / STIFF) ** (1 / 3)) ** 0.5                         # (blob's radii are right for lumps of stiffness 2)
     o = P.blob('hand', [(x, y, z, r * thin) for x, y, z, r in lumps], 'shade.card', res=0.03, stiff=STIFF)
     m = o.modifiers.new('soft', 'SMOOTH'); m.factor = 0.5; m.iterations = 14; P.M.to_mesh(o, 7000)

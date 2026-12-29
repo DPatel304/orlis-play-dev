@@ -16,7 +16,7 @@ export function setTestGames(on){
    Off unless turned on, kept on this PC; the family's rounds are never shortened (main.js also asks for the owner). A timed game's clock starts at 20 s and ends as
    usual ("Finished!", results). A game with no clock (endless, a story, a turn game, a Course race to the finish line) is ended after 20 s of play and goes to its
    results. Cubo's Board Game is not cut (it is how its games are reached): the games it opens get 20 s like any other. */
-const SHORT_KEY = 'orlis_short_rounds';
+const SHORT_KEY = 'orlis_short_rounds_2';      /* (_2: the owner asked for it off, 2026-12-29; a PC where the old key was on starts off again) */
 export const SHORT_ROUND_SECS = 20;
 export function shortRoundsOn(){
   try { if (typeof location !== 'undefined' && /[?&]short\b/.test(location.search)) return true; } catch (e){}

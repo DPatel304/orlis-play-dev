@@ -7,12 +7,13 @@ import { GAMES } from '../src/games/index.js';
 
 const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-test('off by default, kept on this PC when turned on', () => {
+test('off by default (also where the old switch was left on), kept on this PC when turned on', () => {
+  localStorage.setItem('orlis_short_rounds', '1');
   assert.equal(shortRoundsOn(), false);
   assert.equal(shortRound({ id: 'x', secs: 180 }), null, 'off: no round is changed');
   setShortRounds(true);
   assert.equal(shortRoundsOn(), true);
-  assert.equal(localStorage.getItem('orlis_short_rounds'), '1');
+  assert.equal(localStorage.getItem('orlis_short_rounds_2'), '1');
   setShortRounds(false);
   assert.equal(shortRoundsOn(), false);
 });
