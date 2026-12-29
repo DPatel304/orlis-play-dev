@@ -3,6 +3,8 @@
      land(world)          the ground and the board, made once (road3D and spaces3D below)
      stand()              the standing things that wait for pictures or models: true once they are in
      frame(scene, t, dt)  what moves, every frame
+     painted              true: painted 3D (kit3d/painted.js): its Cubos have an ink line
+     sunStill             true: the sun's shadows are drawn once, so the Cubos cast none
      groundY(X, Z)        the height of the ground (flat unless a board has hills)
    Board units: X right, Z towards the viewer, h up. P() puts 2D overlays on the screen with the very same camera. Without WebGL draw() paints the ground's colour,
    returns false and never throws, so a game can draw its 2D look instead. */
@@ -18,6 +20,7 @@ import { Governor, makeRenderer, makeCanvas, webglAvailable } from './gl.js';
 import { PROPORTIONS, buildCharacter, poseCharacter, faceTo, disposeCharacter } from './character.js';
 import { createPolish, POLISH_TIERS, pictureSize, dprOf } from './polish.js';
 import { SUNNY } from './sunny.js';
+import { inked, paint } from './painted.js';
 
 const PITCH = 0.85, FOV = 36, DIST = 34, ZOOM0 = 58;          /* the angle (about 49 degrees down), the lens, and the distance at zoom 58 */
 export const BOARD3D = { tileR: 0.62, tileTop: 0.2, zoom: ZOOM0, pitch: PITCH, free: [0.145, 0.21, 0.905, 0.94] };   /* a space's radius and the height of its top above the ground; the part of the screen for the board */
@@ -126,7 +129,7 @@ export class Board3D {
     for (const kd of list){
       const look = kd.look || crew.lookOf(kd.seat), key = JSON.stringify(look); seen.add(kd.seat);
       let k = this.kids.get(kd.seat);
-      if (!k || k.key !== key){ if (k){ A.scene.remove(k.R.root); disposeCharacter(k.R); } const R = buildCharacter(LOOK, look); faceTo(R, 'front'); R.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); A.scene.add(R.root); k = { R, key }; this.kids.set(kd.seat, k); }
+      if (!k || k.key !== key){ if (k){ A.scene.remove(k.R.root); disposeCharacter(k.R); } const R = buildCharacter(LOOK, look); faceTo(R, 'front'); R.root.traverse(o => { if (o.isMesh) o.castShadow = !this.sunStill; }); if (this.painted){ paint(R.m.body.material, { strength: 0, rim: 0.3 }); for (const m of Object.values(R.m)) if (m.isMesh && !m.isInk) inked(m); } A.scene.add(R.root); k = { R, key }; this.kids.set(kd.seat, k); }
       const jump = kd.pose === 'jump', pose = jump ? 'jump' : kd.pose || 'stand';
       /* feet on top of a space, never sunk into it (the owner, 2026-12-15: "cubos feet disappear into the pieces") */
       const onTile = !kd.aloft && (this.dry || []).some(sp => Math.hypot(sp.X - kd.X, sp.Z - kd.Z) < (this.onTile || 0.64)) ? BOARD3D.tileTop : 0;

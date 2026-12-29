@@ -8,10 +8,10 @@ import { divider, House, PX } from './view.js';
 const IN_3D = { gate: { ahead: false, each: (s) => ({ x: s * 0.22, y: 0.62 }) } };
 export const STAGES_3D = STAGES.map(room => room.map(job => ({ ...job, ...IN_3D[job.icon] })));
 
-export default { ...base, id: 'two-headed-cubo-3d', name: 'Two-Headed Cubo 3D', theme: 'spring', create(n){ return new TwoHeaded3D(n); }, cover };
+export default { ...base, id: 'two-headed-cubo-3d', name: 'Two-Headed Cubo 3D', theme: 'spring', create: (n) => new TwoHeaded3D(n), cover: coverOf((n) => new TwoHeaded3D(n)) };
 
 export class TwoHeaded3D extends TwoHeaded {
-  constructor(players){ super(players); this.house = new House(); }
+  constructor(players){ super(players); this.house = new House(this.painted); }
   get stages(){ return STAGES_3D; }
   /* the hands meet over the heads, where they can be seen */
   _meet(b){ return onBody(b, 0, 0.42); }
@@ -43,12 +43,11 @@ export class TwoHeaded3D extends TwoHeaded {
 }
 
 /* the cover: out in the yard, dressed a little crooked (true once its models have come) */
-let poster = null;
-function cover(c, W, H){
+export function coverOf(create){ let poster = null; return (c, W, H) => {
   if (!poster){
-    poster = new TwoHeaded3D(2); poster.poster = true; const [p] = poster.pairs, x = 2 * ROOM + 9, hand = (dx, y, bx, by) => ({ x: x + dx, y, vx: 0, vy: 0, bend: { x: x + bx, y: by }, hold: null });
+    poster = create(2); poster.poster = true; const [p] = poster.pairs, x = 2 * ROOM + 9, hand = (dx, y, bx, by) => ({ x: x + dx, y, vx: 0, vy: 0, bend: { x: x + bx, y: by }, hold: null });
     Object.assign(p, { stage: 2, jobs: poster._jobs(2) }); Object.assign(p.b, { x, to: x, lean: 0.1, nod: 0.1, shirt: true, boots: [true, true], hats: [{ id: 'sun-hat', rot: -0.2 }, { id: 'beanie', rot: 0.25 }], hands: [hand(-0.28, 0.5, -0.27, 0.68), hand(0.3, 0.56, 0.24, 0.74)] });
     p.b.feet[0].x = x - 0.07; Object.assign(p.b.feet[1], { x: x + 0.07, up: 0.05 });
   }
   poster.house.show(c, W, H, { game: poster, p: poster.pairs[0], t: poster.idle += 0.01 }); return poster.house.ready;
-}
+}; }
