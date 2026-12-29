@@ -1509,15 +1509,10 @@ export const BRAINS = {
       m.leanNow = (m.leanNow || 0) + (g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * LEAN_SIGN - (m.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.leanNow * p.amp.lean;
     }
   },
-  /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side; down for a sneeze, still while a giant looks; a child is slower to both and now and then forgets */
+  /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */
   'crumbs': {
     act(ctx, p, now){
-      const m = p.mem, ask = ctx.inst.asks(); p.cmd.hold = false; p.state = 'on';
-      if (ask !== m.crAsk){ m.crAsk = ask; m.crAt = now + p.delay + (p.isChild ? 0.5 : 0.3) + p.rng() * 0.4; m.crMiss = p.rng() < (p.isChild ? 0.2 : 0.05); }
-      const does = m.crMiss || now < m.crAt ? 'sweep' : ask;
-      p.cmd.crouch = does === 'duck' ? 0.9 * p.amp.squat : 0;
-      if (does === 'freeze') return;                                     /* (the hands stay where they are) */
-      if (does === 'duck') return p.releaseHands(now);
+      p.cmd.hold = false; p.state = 'on';
       const s = Math.sin(now * Math.PI * (p.isChild ? 1.5 : 1.9) + p.idx), far = p.armLen * p.k * 0.95, x = (p.J.lSh.x + p.J.rSh.x) / 2;
       for (const h of [p.L, p.R]) h.goal(x + s * far / A, p.J.shY + p.armLen * p.k * 0.45, now);
     }

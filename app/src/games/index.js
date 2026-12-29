@@ -89,7 +89,7 @@ export const GAMES = [
 /* (Robot Rope, a team jump-rope game (docs/robot-rope/README.md): two robots turn one long rope and everybody jumps it together; the owner's pick, 2026-12-24; a test game until the owner has played it) */
 /* (Puff Up, a balloon pumping race (docs/puff-up/README.md): squat to pump, a full balloon lifts its Cubo; a test game until the owner has played it, 2026-12-24) */
 /* (Goalie Rush, block the balls the bears keep kicking at you, in first person (docs/goalie-rush/README.md); a test game until the owner has played it, 2026-12-27) */
-/* (Crumbs, sweep a dining table while two giants eat cookies over it (docs/crumbs/README.md), and Crumb Clash, the same with the table cut in two; test games until the owner has played them, 2026-12-29) */
+/* (Crumbs, sweep a dining table for as long as you can while giants eat over it (docs/crumbs/README.md), and Crumb Clash, the same with the table cut in two; test games until the owner has played them, 2026-12-29) */
 /* (Telephone Dance, the whisper game danced: watch, dance it from memory, pass it on (docs/telephone-dance/README.md); a test game until the owner has played it, 2026-12-29) */
 /* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); on Home for the playtest with friends, 2026-12-28, 0276) */
 /* (Turbo Cubo, a split-screen kart race (docs/turbo-cubo/README.md); a test game until the owner has played it, 2026-12-28) */
