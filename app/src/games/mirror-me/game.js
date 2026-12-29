@@ -9,7 +9,7 @@
 
    Files: round.js (the plan, the dances, the match, the timeline), art.js (the planet, the stage and its lights, the cut-out). The song is Moon Bounce (audio/songs.js BORROWED),
    120 bpm: the dance is on its beat, and it is held silent while everyone copies. */
-import { color, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
+import { awaySign, color, seatColour, shown, unseen, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
 const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
 import { ROUND, SETTLE, HOLD, SURPRISES, TRICK, TOPPLE, LEAP, WOBBLE, planRound, timeline, cuboPose, fullPose, matchPose, danceAt } from './round.js';
 import { layout, backdrop, lights, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
@@ -90,7 +90,7 @@ class MirrorMe {
     for (let i = 0; i < this.players; i++){
       const p = pose.players[i];
       if (p && p.present && p.lm){ this.seenAt[i] = this.t; if (p.centre) this.lastX[i] = p.centre.x; }
-      if (this.t - this.seenAt[i] <= LANE_GRACE) xs.push([i, this.lastX[i]]);
+      if (this.t - this.seenAt[i] <= LANE_GRACE || (shown(i) && this.seenAt[i] >= 0)) xs.push([i, this.lastX[i]]);
       else this.laneOf[i] = -1;
     }
     xs.sort((a, b) => a[1] - b[1] || a[0] - b[0]).forEach(([i], k) => { this.laneOf[i] = k; });
@@ -158,7 +158,10 @@ class MirrorMe {
       const m = L.places[this.laneOf[i]], b = this.bodies[i]; if (!m) continue;
       pool(c, m, PLAYER_COLORS[i]);
       if (frozen) drawGhost(c, this._ghost(m.torso), m, this.glow[i]);
-      if (b && !fxState.hidePlayers) child(c, m, b.draw, PLAYER_COLORS[i]);
+      if (!fxState.hidePlayers){
+        child(c, m, b?.draw || STAND, seatColour(i));      /* (a child the camera has lost stands and waits) */
+        if (unseen(i)) awaySign(c, m.x, m.top, 80 * u, PLAYER_COLORS[i]);
+      }
       if (this.dizzy[i] > 0) dizzy(c, m.x, m.top, m.torso * 0.8, t, this.dizzy[i] / DIZZY);
       if (this.notesT[i] > 0) notes(c, m.x + m.torso * 1.1, m.top + 30 * u, 44 * u, this.notesT[i]);
       if (this.crownT[i] > 0){ const k = Math.min(1, (CROWN - this.crownT[i]) * 5); crown(c, m.x, m.top - 10 * u - (1 - k) * 40 * u, 46 * u, u); }

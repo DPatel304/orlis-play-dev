@@ -7,7 +7,7 @@
    A ball that gets by just rustles the net: nothing is lost, and the next is already on its way.
 
    With the MOUSE there are no body points: the pointer is a glove. */
-import { clamp, color, createFx, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
+import { awaySign, clamp, color, createFx, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, seatColour, sfx, unseen } from '../../../kit/index.js';
 import { ball, ballShadow, cover, FAR, FOOT, glove, goal, kicker, KICKERS, kickerX, ring, scene, spotAt, squirrel } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
@@ -98,7 +98,10 @@ class GoalieRush {
     }
     for (let i = 0; i < this.players; i++){
       const k = this.kids[i], p = pose.players[i], was = k.hands;
-      if (!this._here(i)){ k.hands = []; continue; }
+      if (!this._here(i)){      /* (their gloves wait where they were, then come to rest side by side) */
+        if (unseen(i)) for (const h of was){ const e = 1 - Math.exp(-dt * 6); h.x = lerp(h.x, this._place(i) + h.side * GLOVE * this.big * 1.25, e); h.y = lerp(h.y, H * 0.8, e); }
+        continue;
+      }
       const put = (x, y, side, n) => ({ x, y, side, pop: Math.max(0, (was[n]?.pop || 0) - dt * 4) });
       if (mouse.active || !p.lm){ k.hands = mouse.active ? [put(mouse.x * W, mouse.y * H, 1, 0)] : []; continue; }
       const cx = (p.lm[11].x + p.lm[12].x) / 2, cy = (p.lm[11].y + p.lm[12].y) / 2, ease = 1 - Math.exp(-dt / 1.5), T = Math.max(0.05, p.scale / 2.4);      /* (the tracker's scale is 2.4 torsos) */
@@ -112,7 +115,7 @@ class GoalieRush {
     }
   }
   /* the glove of child i's that covers (x, y) with r to spare */
-  _blocks(i, x, y, r){ return this.kids[i].hands.find(h => Math.hypot(h.x - x, h.y - y) < r + HAND * this.big); }
+  _blocks(i, x, y, r){ return this._here(i) && this.kids[i].hands.find(h => Math.hypot(h.x - x, h.y - y) < r + HAND * this.big); }
 
   /* ---------- the balls ---------- */
   _kick(){
@@ -187,7 +190,8 @@ class GoalieRush {
     }
     /* (a ball on its way is beyond the gloves; one that got by is on our side of them) */
     all.filter(([, p]) => p.z >= 1).forEach(draw);
-    if (!this.hidePlayers) this.kids.forEach((k, i) => k.hands.forEach(h => glove(c, h.x, h.y, GLOVE * this.big, PLAYER_COLORS[i], h.side, { rot: clamp((h.x - this._place(i)) / this.across, -1.2, 1.2) * 0.5, pop: h.pop })));
+    if (!this.hidePlayers) this.kids.forEach((k, i) => k.hands.forEach(h => glove(c, h.x, h.y, GLOVE * this.big, seatColour(i), h.side, { rot: clamp((h.x - this._place(i)) / this.across, -1.2, 1.2) * 0.5, pop: h.pop })));
+    if (!this.hidePlayers) this.kids.forEach(({ hands: [a, b = a] }, i) => { if (a && unseen(i)) awaySign(c, (a.x + b.x) / 2, Math.min(a.y, b.y) - GLOVE * this.big * 2, H * 0.075, PLAYER_COLORS[i]); });
     all.filter(([, p]) => p.z < 1).forEach(draw);
     goal(c, W, H, t, this.reduced ? 0 : this.shake);
     this.fx?.draw(c); this.j.draw(c, H);

@@ -1,14 +1,13 @@
 /* The round's plan (Crumbs, docs/crumbs/README.md): how thick the crumbs fall, and what the giants get up to when. */
 export const ROUND = 90, FINALE = 75, BURP = 87.5;
-/* each stage: from when, crumbs a second for each child, s between one bite and the next */
-export const STAGES = [{ from: 0, rate: 1.5, bite: 2.2 }, { from: 25, rate: 2.4, bite: 1.9 }, { from: 50, rate: 3.2, bite: 1.6 }, { from: FINALE, rate: 4.2, bite: 1.1 }];
-export const stageAt = (t) => STAGES.findLast(s => t >= s.from);
-/* what happens, when, and which giant (0 left, 1 right). `lands`: s from its start until the children have to have done something about it */
+/* the giants come one at a time: when each sets off across the room, s it walks; with n of them at the table, crumbs a second for each child; s between one giant's bites */
+export const COMES = [-9, 21, 43.5, 70], WALK = 5, RATES = [0, 1.5, 2.5, 3.4, 3.9], BITE = 2.4;
+/* what happens, when, and which giant (in the order they come). `lands`: s from its start until the children have to have done something about it */
 export const LANDS = { sneeze: 2.4, slam: 1.6, dunk: 1.3, notice: 2.4 };
 export const EVENTS = [
-  { at: 11, kind: 'chips', who: 1 }, { at: 18, kind: 'sneeze', who: 0 }, { at: 29, kind: 'dunk', who: 1 }, { at: 36, kind: 'cookie', who: 0 },
-  { at: 48.5, kind: 'notice', who: 1 }, { at: 58, kind: 'slam', who: 0 }, { at: 66, kind: 'sneeze', who: 1 },
-  { at: FINALE, kind: 'cake', who: 0 }, { at: 80, kind: 'slice', who: 1 }, { at: BURP, kind: 'burp', who: 0 }
+  { at: 11, kind: 'chips', who: 0 }, { at: 18, kind: 'sneeze', who: 0 }, { at: 29, kind: 'dunk', who: 1 }, { at: 36, kind: 'cookie', who: 0 },
+  { at: 48.5, kind: 'notice', who: 1 }, { at: 58, kind: 'slam', who: 2 }, { at: 66, kind: 'sneeze', who: 1 },
+  { at: FINALE, kind: 'cake', who: 3 }, { at: 80, kind: 'slice', who: 3 }, { at: BURP, kind: 'burp', who: 0 }
 ];
 
 /* the pacing checker's timeline (src/games/pacing.js): sweeping all the way through, with a duck for the sneezes and a freeze when a giant looks */

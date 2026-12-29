@@ -10,7 +10,7 @@
    A child who does the move gets a sparkle in their own colour, and the puppets do it with them. Nobody has to: the show goes on by itself, and an igloo nobody
    picks opens after a while. The friend (Tumble the snow hare or Wally the walrus) and Pip's igloo change from show to show. No words, no clock, no score.
    The mouse: lean by where it is, click for any other move. */
-import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, PLAYER_FAVS, sfx, createFx, JumpWatch, HOP, DuckWatch, ArmsUpWatch, armsUpOf, riderLeanOf as leanOf, crew, body, cuboFigure } from '../../../kit/index.js';
+import { shown, color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, PLAYER_FAVS, sfx, createFx, JumpWatch, HOP, DuckWatch, ArmsUpWatch, armsUpOf, riderLeanOf as leanOf, crew, body, cuboFigure } from '../../../kit/index.js';
 import * as A from './art.js';
 import * as S from './stage.js';
 import { ACTS, JOIN, BEATS, RIDE, RIDE_AT, stateAt } from './show.js';
@@ -205,7 +205,7 @@ class PipsWayHome {
   }
   _drawKids(c, t, LW){
     const party = this.act.id === 'home' && this.k > 4;
-    for (const i of this.present){
+    for (let i = 0; i < this.players; i++) if (shown(i)){
       let look = null; try { look = crew.lookOf(i); } catch (err){ look = null; }
       const jump = clamp((this.t - this.jumpAt[i]) / 0.5, 0, 1), up = this.reaching[i] || party || this.t - this.didAt[i] < 0.5, x = this.kidX[i] * LW;
       const y = 1200 - (up ? 36 : 0) - Math.sin(jump * Math.PI) * 80 + (this.ducking[i] ? 70 : 0) - (party ? Math.abs(Math.sin(t * 5 + i)) * 14 : 0);

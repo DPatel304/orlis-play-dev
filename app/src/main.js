@@ -14,6 +14,7 @@ import { toast } from './ui/toast.js';
 import { shortRound } from './ui/testing.js';
 import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
+import { shown, unseen } from './tracking/away.js';
 import { saveRound, autoRecordOn } from './tracking/recorder.js';
 import { appMode } from './ui/mode.js';
 import { FLAGS } from './flags.js';
@@ -453,7 +454,7 @@ function onPadPause(){
 /* Each frame of a game: the tracking keeps each child on their player, and
    someone coming back gets their name for a moment. */
 function crewTick(dt){
-  crew.step(dt, pose.players.map(p => !!p.present));
+  crew.step(dt, pose.players.map((p, i) => shown(i) && !unseen(i)));
   if (!crew.lined && crew.profiles.length === 1){
     const i = pose.players.findIndex(p => p.present);
     if (i >= 0){ crew.set(i, crew.profiles[0].id); crew.lined = true; }
@@ -832,7 +833,7 @@ function drawHUD(dt = 0){
   if (opening) spec = opening.words(spec);           /* (the words How to play showed are not shown again over the opening of play) */
   if (roundEnd && roundEnd.holding) spec = { ...spec, hideClock: true };   /* ("Finished!" has the screen: no "0" clock beside it, the playtest 2026-12-16) */
   c.save(); if (start) c.globalAlpha = start.hudAlpha;            /* (the clock and the faces come in as the blur clears) */
-  drawShellHud(c, W, H, spec, { players: ids, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: (i) => !!(pose.players[i] && pose.players[i].present),
+  drawShellHud(c, W, H, spec, { players: ids, colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: (i) => shown(i) && !unseen(i),
     clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now(), hideWords: moments.showing });
   c.restore();
   if (roundEnd && roundEnd.holding){ moments.reset(); finishedStamp(c, W, H, roundEnd.t); }   /* "Finished!", over everything the game drew (0087), has the screen to itself */

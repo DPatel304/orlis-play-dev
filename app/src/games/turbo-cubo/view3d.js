@@ -2,17 +2,17 @@
    fourth part of the screen follows the race from above. What stands still is one mesh for each stretch of the lap, and a view draws only the stretches it can see (its layer).
    Models and palette colours that already exist; only the road, the arrows, the ramps and the start gate are simple shapes made here. */
 import * as THREE from 'three';
-import { blobTexture, Board3D, col, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, strong } from '../../../kit/3d.js';
+import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, strong } from '../../../kit/3d.js';
 import { alpha, clamp, color, crew, lerp, PLAYER_COLORS } from '../../../kit/index.js';
-import { EDGE, HALF, LAP, nearest, placeAt, PRESENTS, RAMPS } from './track.js';
+import { EDGE, HALF, LAP, nearest, placeAt, CUBES, RAMPS } from './track.js';
 
 /* mushroom land (the owner, 2026-12-28, over a meadow and a beach): colours by palette name; far: the big things that stand off the road, near: the small ones beside it, few: here and there, [model, size] each */
 const PLACE = { sky: ['touch.skyBlue', 'autumn.straw'], ground: ['outer.mint', 'outer.stalk', 'outer.teal'], hills: ['outer.coral', 'outer.coralRim', 'outer.rust'], road: 'dusk.deep', line: 'ui.gold', kerbs: ['toy.yellow', 'toy.purple'],
   far: [['pterry-mushroom-coral', 0.9], ['pterry-mushroom-teal', 0.95], ['pterry-mushroom-coral', 0.55]], near: [['pterry-mushroom-teal', 0.22], ['pterry-mushroom-coral', 0.2], ['pterry-bush', 0.6], ['summer-rock', 1.8]], few: [['pterry-mushroom-coral', 1.7]] };
 const KART = 1.8, KID = 1.55, BEAR = 1.6, STRETCHES = 24, SEE = [120, 80];          /* sizes; the lap in so many pieces; how far a view looks for them (one or two views, more) */
 const BEAR_KARTS = ['toy.orange', 'toy.purple', 'toy.cream'];
-const THINGS = { strawberry: 'spring-strawberry', ball: 'base-ball', puddle: 'base-puddle', cone: 'base-cone', present: 'base-present' };
-const SIZE = { strawberry: 0.9, ball: 1.7, puddle: 2, cone: 1.8, present: 1.5 };
+const THINGS = { strawberry: 'spring-strawberry', ball: 'base-ball', cone: 'base-cone' };
+const SIZE = { strawberry: 0.9, ball: 1.7, cone: 1.8, cube: 2.7 };
 
 /* each child's part of the screen: all of it, two halves, or quarters (the fourth is the race from above when three play) */
 export function panesFor(n, W, H){
@@ -32,6 +32,16 @@ class Paint {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.cols, 3)); g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
+}
+
+/* the kit's rainbow cube as one mesh, so all of them on the road are one draw */
+function cubeMesh(){
+  const parts = new Parts(), at = new THREE.Matrix4(), cube = crystalCube3D(); cube.updateMatrixWorld(true);
+  cube.traverse(o => { for (let n = 0; o.isMesh && n < (o.isInstancedMesh ? o.count : 1); n++){
+    at.identity(); if (o.isInstancedMesh) o.getMatrixAt(n, at);
+    const g = o.geometry.clone().applyMatrix4(at.premultiply(o.matrixWorld)); g.deleteAttribute('uv'); if (g.attributes.color) parts.append(g); else parts.add(g, 'earth.snow');
+  } });
+  return parts.build();
 }
 
 class RaceView extends Board3D {
@@ -93,6 +103,7 @@ class RaceView extends Board3D {
     /* the things on the road, one draw for each kind */
     const pool = (g, mat, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.frustumCulled = false; world.add(m); return m; };
     this.pools = Object.fromEntries(Object.entries(THINGS).map(([kind, slot]) => [kind, pool(geo[slot] || shapes.sphere(0.4), this.lit, 40)]));
+    this.pools.cube = pool(cubeMesh(), this.flat, 40);
     const chevron = new THREE.Shape([[-1.3, -0.5], [0, 0.6], [1.3, -0.5], [1.3, 0.2], [0, 1.3], [-1.3, 0.2]].map(p => new THREE.Vector2(...p)));
     this.pools.arrow = pool(new THREE.ShapeGeometry(chevron).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: strong('toy.yellow') }), 40);
     this.pools.shadow = pool(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), glassMaterial(col('shade.shadow'), 0.4, { map: blobTexture(true), offset: true }), 60);
@@ -138,9 +149,9 @@ class RaceView extends Board3D {
     const bob = Math.sin(t * 3) * 0.12;
     for (const [at, x] of race.arrows()) for (const k of [0, 1, 2]) this._put('arrow', placeAt(at * LAP + k * 1.5 - 1.5, x), 0.09 + (Math.floor(t * 6) % 3 === k ? 0.05 : 0), Math.floor(t * 6) % 3 === k ? 1.15 : 0.95);
     const near = (d) => race.karts.some(k => { const gap = (d - k.d % LAP + LAP) % LAP; return gap < SEE[0] || gap > LAP - 8; });          /* (nobody sees the ones further on) */
-    if (race.open('presents')) PRESENTS.forEach(([at, x], n) => { const age = race.t - race.taken[n]; if (age > 2 && near(at * LAP)){ const p = placeAt(at * LAP, x); this._put('present', p, 0.3 + bob, SIZE.present * clamp((age - 2) * 4, 0, 1), t); this._put('shadow', p, 0.1, 0.8); } });
+    if (race.open('cubes')) CUBES.forEach(([at, x], n) => { const age = race.t - race.taken[n]; if (age > 2 && near(at * LAP)){ const p = placeAt(at * LAP, x); this._put('cube', p, 1.45 + bob, SIZE.cube * clamp((age - 2) * 4, 0, 1), t); this._put('shadow', p, 0.1, 0.8); } });
     if (race.open('ramps')) for (const at of RAMPS) this._put('ramp', placeAt(at * LAP - 1.2));
-    for (const o of race.loose){ const p = placeAt(o.d, o.x); this._put(o.kind, p, o.kind === 'ball' ? Math.abs(Math.sin(o.age * 5)) * 0.5 : 0.08, SIZE[o.kind], o.age * 3 * (o.kind === 'ball')); if (o.kind !== 'puddle') this._put('shadow', p, 0.1, 0.9); }
+    for (const o of race.loose){ const p = placeAt(o.d, o.x); this._put(o.kind, p, o.kind === 'ball' ? Math.abs(Math.sin(o.age * 5)) * 0.5 : 0.08, SIZE[o.kind], o.age * 3 * (o.kind === 'ball')); this._put('shadow', p, 0.1, 0.9); }
     for (const m of this.drivers.values()) m.visible = false;
     for (const k of race.all) this._driver(k, t);
     for (const m of Object.values(this.pools)) m.instanceMatrix.needsUpdate = true;

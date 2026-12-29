@@ -6,7 +6,7 @@ import { pose } from '../src/tracking/pose.js';
 import { sfx } from '../src/audio/sound.js';
 import crumbs, { AWAY, GONE } from '../src/games/crumbs/game.js';
 import clash from '../src/games/crumbs/versus.js';
-import { BURP, EVENTS, LANDS, ROUND, timeline } from '../src/games/crumbs/plan.js';
+import { BURP, COMES, EVENTS, LANDS, ROUND, timeline, WALK } from '../src/games/crumbs/plan.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -55,6 +55,15 @@ test('a giant who looks flicks off whoever moves; salt shakers stay, and get a c
   players(2); const g = run(crumbs.create(2), 2, (h) => h.act?.kind === 'notice' && h.act.t > LANDS.notice + 0.6, (i, h) => i ? good(i, h) : sweep(i, h));
   assert.ok(g.t < at('notice') + 7); assert.ok(g.kids[0].away); assert.equal(g.kids[1].away, null);
   players(1); const s = run(crumbs.create(1), 1, (h) => h.act?.kind === 'notice', good); run(s, 1, (h) => !h.act, good); assert.equal(s.caught, 0); assert.ok(s.mess[0] < 0.2);
+});
+
+test('one giant to begin with, and each who comes brings more crumbs; a face shows on the way in, and never at the table unless it bends down', () => {
+  players(1); const g = crumbs.create(1), at = (i) => g._giant(i, g.t).head, fell = [];
+  assert.deepEqual(COMES.map((_, i) => g._near(i)), [1, 0, 0, 0]);
+  for (const [n, from] of [[1, 3], [2, 30], [3, 60]]){ run(g, 1, from, good); g.heat = 1; const was = g.next; let n0 = 0; const add = g._add; g._add = function(kind, ...a){ if (kind === 'crumb') n0 += a[1]; return add.call(this, kind, ...a); }; for (let k = 0; k < 150; k++){ g.heat = 1; stand(0, 1, good(0, g)); g.step(DT, W, H); if (g.asks() === 'sweep') for (let i = 0; i < n; i++) if (!g.act || g.act.who !== i) assert.ok(at(i).y < -0.15); } g._add = add; fell.push(n0); assert.equal(COMES.filter((_, i) => g._near(i) === 1).length, n); assert.ok(g.next >= was); }
+  assert.ok(fell[0] < fell[1] && fell[1] < fell[2], fell + '');
+  run(g, 1, COMES[3] + WALK * 0.4, good); assert.ok(at(3).y > 0.1);
+  run(g, 1, (h) => h.over, good); assert.ok(COMES.every((_, i) => g._near(i) === 0));
 });
 
 test('whoever walks off leaves their part of the table to the others', () => {
