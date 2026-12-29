@@ -29,16 +29,16 @@ class Court {
     this.ballMat = [false, true].map(gold => { const m = litMaterial(LOOK); if (gold){ m.color.set(color('sky.sunGlow')).multiplyScalar(1.7); m.emissive.set(color('ui.gold')); m.emissiveIntensity = 0.45; } return m; });
     this.glow = new THREE.SpriteMaterial({ map: blobTexture(true), color: color('sky.sunGlow'), transparent: true, opacity: 0.6, depthWrite: false });
     /* a child's space: its own group, turned the way their hoop is; z ahead of the eyes is -z here */
-    this.lanes = PLAYER_COLORS.map(col => {
+    this.lanes = PLAYER_COLORS.map(() => {
       const lane = P.add(new THREE.Group()), hoop = new THREE.Group(), net = baked('hoops-net'), hands = new THREE.Group(); lane.position.z = AT;
       hoop.add(baked('hoops-hoop'), net); hoop.position.set(0, RIM_Y, -FAR); lane.add(hoop, hands);
       P.sunny?.add(hoop);
       /* see-through hands: first only how near they are, then their colour, so a finger never shows through a finger */
-      const skin = litMaterial(LOOK); skin.color.set(col); skin.transparent = true; skin.opacity = 0.7; skin.depthFunc = THREE.LessEqualDepth; skin.side = THREE.DoubleSide;
+      const skin = litMaterial(LOOK); skin.transparent = true; skin.opacity = 0.7; skin.depthFunc = THREE.LessEqualDepth; skin.side = THREE.DoubleSide;
       const near = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
       const pair = [-1, 1].map(side => { const g = new THREE.Group(); [near, skin].forEach((m, k) => { const h = new THREE.Mesh(handGeo, m); h.renderOrder = 20 + k; g.add(h); }); g.scale.set(side * BALL, BALL, BALL); hands.add(g); return g; });
       const held = this.ball(lane);
-      return { lane, hoop, net, hands, pair, held, balls: [] };
+      return { lane, hoop, net, skin, hands, pair, held, balls: [] };
     });
     this.gull = P.add(baked('summer-seagull')); this.crab = P.add(baked('summer-crab')); this.gull.scale.setScalar(0.6); this.crab.scale.setScalar(0.45);
   }
@@ -52,7 +52,7 @@ class Court {
     P.resize(W, H, dpr); cam.fov = fov; cam.setViewOffset(W, H, 0, -LIFT * W / 2 / HALF, W, H);
     this.lanes.forEach((l, i) => {
       const k = kids.find(k => k.i === i), mine = balls.filter(b => b.i === i); l.lane.visible = !!k; if (!k) return;
-      l.lane.rotation.y = -k.yaw; l.hoop.position.x = k.hoopX;
+      l.skin.color.set(k.col); l.lane.rotation.y = -k.yaw; l.hoop.position.x = k.hoopX;
       const s = Math.sin(k.swish * Math.PI * 3) * k.swish; l.net.scale.set(1 - s * 0.12, 1 + s * 0.25, 1 - s * 0.12);
       while (l.balls.length < mine.length) l.balls.push(this.ball(l.lane));
       l.balls.forEach((m, n) => { const b = mine[n]; m.visible = !!b; if (!b) return; this.put(m, b, b.gold, b.fade); m.rotation.set((t - b.t0) * 9, 0, b.tilt); });      /* (a shot spins backwards) */

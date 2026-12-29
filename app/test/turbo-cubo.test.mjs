@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { ROUND, SPEED, timeline, handsOut } from '../src/games/turbo-cubo/game.js';
 import { ahead, HALF, LAP, placeAt, nearest, CUBES, ROAD } from '../src/games/turbo-cubo/track.js';
-import { panesFor } from '../src/games/turbo-cubo/view3d.js';
+import { HOVER, panesFor } from '../src/games/turbo-cubo/view3d.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -54,9 +54,9 @@ test('whoever steers beats whoever does not, who still gets round', () => {
 });
 
 test('both arms up uses what the cube gave, once', () => {
-  for (const [kind, did] of [['strawberry', g => g.karts[0].turbo > 0], ['ball', g => g.loose.some(o => o.kind === 'ball')]]){
+  for (const [kind, did] of [['rocket', g => g.karts[0].turbo > 0], ['ball', g => g.loose.some(o => o.kind === 'ball')]]){
     const g = run(make(1), 5, driver(0, 1)); g.karts[0].item = kind; g.karts[0].held = 0; assert.equal(g.card(), 'lift');
-    run(g, 7, () => stand(0, 1)); g.karts[0].item = kind; assert.ok(!did(g) || kind === 'strawberry');
+    run(g, 7, () => stand(0, 1)); g.karts[0].item = kind; assert.ok(!did(g) || kind === 'rocket');
     let done = false; run(g, 9, () => { stand(0, 1, { hands: 'up' }); done ||= did(g) && !g.karts[0].item; }); assert.ok(done, kind);
   }
 });
@@ -76,4 +76,21 @@ test('the move card goes away: the lean at the start, arms up until it has been 
   hold('out', 3); assert.equal(g.card(), 'lean'); hold('out', 7); k.item = null; assert.equal(g.card(), null);
   k.item = 'ball'; k.held = 0; assert.equal(g.card(), 'lift'); hold('up', 1.5); k.item = 'ball'; assert.equal(g.card(), null);
   hold('down', 4); assert.equal(g.card(), 'soar');
+});
+
+test('a cube hovers, then bursts into rainbow pieces that go away and shows what it gave, and a ball spins the kart it hits', () => {
+  const g = run(make(1), 20, driver(0, 1)), k = g.karts[0], [at, x] = CUBES[3];
+  g.loose = []; g.taken = g.taken.map(() => 0); Object.assign(k, { d: at * LAP - 0.5, x, up: 0, vy: 0, item: null }); g.step(DT, W, H);
+  /* (hidden at first: arms up does nothing until the cube over the head has burst) */
+  assert.ok(k.item && k.held < 0); assert.notEqual(g.card(), 'lift'); run(g, g.t + HOVER * 0.8, () => stand(0, 1, { hands: 'up' })); assert.ok(k.item && !g.used[0]);
+  let most = 0; run(g, g.t + HOVER * 0.4, () => { stand(0, 1); most = Math.max(most, g.bits.filter(b => b.kind === 'bit').length); }); assert.ok(k.held > 0 && most > 20);
+  run(g, g.t + 1.6, driver(0, 1)); assert.ok(g.bits.every(b => b.age < b.life));
+  Object.assign(k, { safe: 0, up: 0, vy: 0, turbo: 0 }); g._drop('ball', k.d + 1, k.x, 0, 5); g.step(DT, W, H); assert.ok(k.spin > 1 && k.wobble > 1);
+});
+
+test('a hard turn slides: smoke and skid marks, and a long one gives a short boost when it ends; driving straight does none of it', () => {
+  const g = make(1), k = g.karts[0], steer = (want, secs) => { for (let n = 0; n < secs * 30; n++){ k.auto = false; k.steer = want; g.t = 1; g._drive(k, DT); g._scene(DT); } };
+  k.rest = 0; steer(0, 3); assert.equal(g.skids.length, 0); assert.equal(k.drift, 0);
+  k.x = -5; steer(1, 1.1); assert.ok(k.drift > 0.9 && g.skids.length > 10 && g.bits.length, `${k.drift}`); assert.equal(k.turbo, 0);
+  steer(0, 0.3); assert.ok(k.turbo > 0 && !k.rocket); steer(0, 4); assert.equal(g.skids.length, 0);
 });

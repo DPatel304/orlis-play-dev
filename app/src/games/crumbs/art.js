@@ -1,13 +1,13 @@
 /* Crumbs' picture: a dining room seen from the table top. The room is the playroom's painted wall and window; the giants are Cubos, enormous and standing, so tall that their heads are above the screen.
    Only the table, the food and the brooms are drawn here. Places are shares of the screen's height (x: px). */
-import { alpha, assets, body, clamp, color, cuboLimb, drawHeadFront, drawPic, head, lerp, paintedLight, pic, PLAYER_COLORS, sprite, tone } from '../../../kit/index.js';
+import { alpha, assets, body, clamp, color, drawHeadFront, drawPic, head, lerp, paintedLight, pic, PLAYER_COLORS, sprite, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2, INK = () => color('shade.ink');
-export const TABLE = 0.545, EDGE = 0.955, FOOT = 0.835;               /* the table's far edge and near edge, and where the Cubos stand */
-export const REST = [0.862, 0.935];                                   /* crumbs lie between here and here, in front of the Cubos */
+export const TABLE = 0.3, EDGE = 0.955, FOOT = 0.825;                 /* the table's far edge and near edge, and where the Cubos stand */
+export const REST = [0.785, 0.935];                                   /* crumbs lie between here and here, round the Cubos' feet */
 export const GIANTS = [0.64, 0.36, 0.86, 0.14];                       /* where the giants stand at the table, in the order they come (shares of W) */
-const HEAD = 0.198;                                                   /* half a giant's head */
-export const HIGH = -0.03, GLASSES = [0.755, 0.245];                       /* crumbs fall from above the screen; the glasses of milk (shares of W) */
+export const HIGH = -0.03;                                            /* crumbs fall from above the screen */
+const HEAD = 0.18, PLATE = 0.47;                                      /* half a giant's head; where the plate stands */
 
 const box = (c, x, y, w, h, r, fill, line = 0.004, H = 1080) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); if (line){ c.lineWidth = line * H; c.strokeStyle = INK(); c.stroke(); } };
 const lit = (c, x, y, w, h, r, k = 1) => paintedLight(c, () => { c.beginPath(); c.roundRect(x, y, w, h, r); }, x, y, w, h, k, { shine: false });
@@ -17,7 +17,7 @@ export function room(c, W, H){
   const wall = pic('wall-playroom'), h = H * 0.72;
   c.fillStyle = color('zone.rugWall'); c.fillRect(0, 0, W, H);
   if (wall) for (let x = 0, w = h * wall.width / wall.height; x < W; x += w) c.drawImage(wall, x, 0, w + 1, h);
-  drawPic(c, 'window-playroom', W / 2, H * 0.24, H * 0.42);
+  drawPic(c, 'window-playroom', W / 2, H * 0.12, H * 0.36);
 }
 export function table(c, W, H, sides = false){
   const y0 = TABLE * H, y1 = EDGE * H, top = sprite(`crumbs|table|${sides}|${W}x${H}`, W, H - y0, (g) => {
@@ -29,8 +29,8 @@ export function table(c, W, H, sides = false){
     const far = g.createLinearGradient(0, y0, 0, y1); far.addColorStop(0, alpha('room.woodDeep', 0.32)); far.addColorStop(0.35, alpha('room.woodDeep', 0)); far.addColorStop(1, alpha('earth.snow', 0.16)); g.fillStyle = far; g.fillRect(0, y0, W, y1 - y0);
     /* a place mat, or one for each side */
     for (const [a, b, col] of sides ? [[0.045, 0.485, 'thing.teal'], [0.515, 0.955, 'thing.orange']] : [[0.045, 0.955, 'shade.card']]){
-      const at = (x, y) => [W / 2 + (x - 0.5) * W * lerp(0.86, 1, (y - 0.74) / 0.21), y * H];
-      g.beginPath(); for (const p of [[a, 0.745], [b, 0.745], [b, 0.945], [a, 0.945]]) g.lineTo(...at(...p)); g.closePath();
+      const at = (x, y) => [W / 2 + (x - 0.5) * W * lerp(0.86, 1, (y - 0.64) / 0.31), y * H];
+      g.beginPath(); for (const p of [[a, 0.64], [b, 0.64], [b, 0.945], [a, 0.945]]) g.lineTo(...at(...p)); g.closePath();
       g.fillStyle = alpha(col, sides ? 0.5 : 0.62); g.fill(); g.lineJoin = 'round'; g.lineWidth = H * 0.012; g.strokeStyle = alpha(col, 0.9); g.stroke();
     }
     /* the near edge */
@@ -57,7 +57,6 @@ export function shadow(c, x, y, w, a = 0.2){ c.fillStyle = alpha('shade.shadow',
 export const KINDS = {
   crumb: { r: 0.019, mess: 1, hits: 1, points: 1 },
   chip: { r: 0.032, mess: 3, hits: 3, points: 3 },
-  milk: { r: 0.05, mess: 3, hits: 3, points: 2 },
   cookie: { r: 0.095, mess: 9, hits: 5, each: true, points: 10 },
   slice: { r: 0.095, mess: 9, hits: 5, each: true, points: 10 }
 };
@@ -75,13 +74,9 @@ export function food(c, H, m, x, y, rot = 0, squash = 0){
   if (m.kind === 'crumb'){ c.rotate(rot); const im = crumbPic(m.look % 9, m.cake); if (im) c.drawImage(im, -r * 1.2, -r * 1.2, r * 2.4, r * 2.4); }
   else if (m.kind === 'cookie') cookie(c, 0, -r * 0.5, r, 1, rot);
   else if (m.kind === 'slice') slice(c, 0, r * 0.3, r * 1.7, rot);
-  else if (m.kind === 'chip'){
+  else {
     c.rotate(rot); c.beginPath(); c.moveTo(0, -r * 1.25); c.quadraticCurveTo(r * 0.25, -r * 0.5, r * 0.9, r * 0.05); c.quadraticCurveTo(r * 1.1, r * 0.75, 0, r * 0.75); c.quadraticCurveTo(-r * 1.1, r * 0.75, -r * 0.9, r * 0.05); c.quadraticCurveTo(-r * 0.25, -r * 0.5, 0, -r * 1.25);
     c.fillStyle = color('earth.bark'); c.fill(); c.lineWidth = r * 0.14; c.strokeStyle = INK(); c.stroke(); c.fillStyle = alpha('earth.snow', 0.4); c.beginPath(); c.ellipse(-r * 0.3, -r * 0.1, r * 0.12, r * 0.28, 0.5, 0, TAU); c.fill();
-  } else {
-    const k = 0.55 + 0.45 * m.hits / KINDS.milk.hits;                              /* (a puddle, smaller with every wipe) */
-    c.fillStyle = color('earth.snow'); c.strokeStyle = color('sky.low'); c.lineWidth = r * 0.07;
-    c.beginPath(); for (let a = 0; a < TAU; a += 0.3){ const q = r * k * (1 + 0.14 * Math.sin(a * 5 + m.look)); c.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.34); } c.closePath(); c.fill(); c.stroke();
   }
   c.restore();
 }
@@ -95,10 +90,10 @@ function slice(c, x, y, s, rot){
 }
 /* a plate of cookies between the giants, or the birthday cake */
 export function plate(c, W, H, left){
-  const x = W / 2, y = H * 0.61, w = H * 0.23;
+  const x = W / 2, y = H * PLATE, w = H * 0.21;
   shadow(c, x, y + H * 0.028, w * 1.05);
-  for (const [k, col] of [[1, 'shade.line'], [0.94, 'earth.snow'], [0.66, 'shade.card']]){ c.beginPath(); c.ellipse(x, y, w * k, w * 0.2 * k, 0, 0, TAU); c.fillStyle = color(col); c.fill(); }
-  for (const [dx, dy] of [[-0.11, 0], [0.11, 0], [0, 0.01], [-0.055, -0.055], [0.055, -0.055], [0, -0.11]].slice(0, left)) cookie(c, x + dx * H, y + (dy - 0.045) * H, H * 0.062, 0, dx * 5);
+  for (const [k, col] of [[1, 'shade.line'], [0.94, 'earth.snow'], [0.66, 'shade.card']]){ c.beginPath(); c.ellipse(x, y, w * k, w * 0.36 * k, 0, 0, TAU); c.fillStyle = color(col); c.fill(); }
+  for (const [dx, dy] of [[-0.1, 0], [0.1, 0], [0, 0.02], [-0.055, -0.045], [0.055, -0.045], [0, -0.09]].slice(0, left)) cookie(c, x + dx * H, y + (dy - 0.045) * H, H * 0.062, 0, dx * 5);
 }
 /* (x, y: where it stands, px; k its size) */
 export function cake(c, H, x, y, k, t, eaten){
@@ -115,46 +110,51 @@ function cakeAt(c, H, t, eaten){
     c.fillStyle = color('sky.sun'); c.beginPath(); c.ellipse(cx, top - H * (0.056 + 0.003 * Math.sin(t * 13 + k)), H * 0.008, H * 0.015, 0, 0, TAU); c.fill(); }
   c.restore();
 }
-export function glass(c, H, x, y, level = 0.7){
-  const w = H * 0.095, h = H * 0.15; shadow(c, x, y, w * 0.8);
-  c.fillStyle = color('earth.snow'); c.beginPath(); c.roundRect(x - w * 0.42, y - h * level, w * 0.84, h * level, H * 0.012); c.fill();
-  box(c, x - w / 2, y - h, w, h, H * 0.014, alpha('sky.low', 0.35), 0.004, H); c.fillStyle = alpha('earth.snow', 0.6); c.fillRect(x - w * 0.34, y - h * 0.9, w * 0.1, h * 0.7);
-}
-
 /* ---------- the giants ---------- */
-/* skin (hands and head), what they wear above and below, and what is on it */
-/* (the third stands behind the clock, so its sleeves are pale) */
+/* skin (hands and head), what they wear and what is on it (the third stands behind the clock, so its sleeves are pale) */
 const LOOKS = [
-  { paint: 'thing.teal', top: 'earth.path', legs: 'sea.shade', on: 'stripes', trim: 'earth.brick' },
-  { paint: 'thing.orange', top: 'sea.far', legs: 'fur.brown', on: 'buttons', trim: 'earth.snow' },
-  { paint: 'earth.brick', top: 'toy.cream', legs: 'sea.deep', on: 'apron', trim: 'earth.brick' },
-  { paint: 'toy.teddy', top: 'thing.teal', legs: 'fur.charcoal', on: 'spots', trim: 'sky.sun' }
-];
-/* a giant g: { x (px), y (its neck), k (its size; 1 at the table), rot, hands: [outer, inner] (from its middle, y from the top of the screen), head: { x, y, k, rot, face, messy, party } }, all shares of H */
+  { paint: 'thing.teal', top: 'earth.path', on: 'stripes', trim: 'earth.brick' },
+  { paint: 'thing.orange', top: 'sea.far', on: 'buttons', trim: 'earth.snow' },
+  { paint: 'earth.brick', top: 'toy.cream', on: 'apron', trim: 'earth.brick' },
+  { paint: 'toy.teddy', top: 'thing.teal', on: 'spots', trim: 'sky.sun' }
+].map(l => ({ ...l, extra: 'cheeks' }));
+/* a giant g: { x (px), y (its neck), k (its size; 1 at the table), rot, hands: [outer, inner] (from its middle, y from the top of the screen), head: { x, y, k, rot, face, messy, party } }, all shares of H.
+   All of it is round: a pear of a body, arms that bend, a ball of a head with Cubo's face */
 export function giantBody(c, H, i, g){
-  const L = LOOKS[i], s = g.k * H, w = 0.34 * s, tall = 0.46 * s, x = -w / 2;
+  const L = LOOKS[i], s = g.k * H, w = 0.44 * s, tall = 0.46 * s;
   c.save(); c.translate(g.x, g.y * H); c.rotate(g.rot);
-  for (const d of [-1, 1]){ const lx = d * 0.088 * s - 0.08 * s; box(c, lx, tall - 0.06 * s, 0.16 * s, 0.9 * s, 0.02 * s, color(L.legs), 0.007, s); lit(c, lx, tall - 0.06 * s, 0.16 * s, 0.9 * s, 0.02 * s, 0.7); }
-  const shape = () => { c.beginPath(); c.roundRect(x, 0, w, tall, 0.05 * s); };
+  const shape = () => { c.beginPath(); c.moveTo(-0.1 * s, 0); c.bezierCurveTo(-0.2 * s, 0.01 * s, -0.225 * s, 0.17 * s, -0.215 * s, 0.3 * s); c.bezierCurveTo(-0.19 * s, 0.51 * s, 0.19 * s, 0.51 * s, 0.215 * s, 0.3 * s); c.bezierCurveTo(0.225 * s, 0.17 * s, 0.2 * s, 0.01 * s, 0.1 * s, 0); c.closePath(); };
   shape(); c.fillStyle = color(L.top); c.fill(); c.save(); shape(); c.clip(); c.fillStyle = color(L.trim);
-  if (L.on === 'stripes') for (let k = 0; k < 4; k++) c.fillRect(x, (0.07 + k * 0.11) * s, w, 0.045 * s);
-  if (L.on === 'spots') for (let k = 0; k < 17; k++){ c.beginPath(); c.arc(x + ((k % 4) + (Math.floor(k / 4) % 2 ? 0.75 : 0.25)) * w / 4, (0.05 + Math.floor(k / 4) * 0.1) * s, 0.02 * s, 0, TAU); c.fill(); }
-  if (L.on === 'buttons'){ c.fillStyle = tone(color(L.top), 'shade'); c.fillRect(-0.004 * s, 0, 0.008 * s, tall); c.fillStyle = color(L.trim); for (let k = 0; k < 4; k++){ c.beginPath(); c.arc(0, (0.08 + k * 0.1) * s, 0.013 * s, 0, TAU); c.fill(); } }
-  if (L.on === 'apron'){ c.beginPath(); c.roundRect(-0.115 * s, 0.1 * s, 0.23 * s, 0.4 * s, 0.03 * s); c.fill(); for (const d of [-1, 1]) c.fillRect(d * 0.1 * s - 0.01 * s, 0, 0.02 * s, 0.12 * s); c.strokeStyle = color('toy.cream'); c.lineWidth = 0.006 * s; c.beginPath(); c.roundRect(-0.06 * s, 0.24 * s, 0.12 * s, 0.09 * s, 0.015 * s); c.stroke(); }
-  c.restore(); lit(c, x, 0, w, tall, 0.05 * s); shape(); c.lineWidth = 0.007 * s; c.strokeStyle = INK(); c.stroke();
+  /* (what is on it goes round the belly) */
+  if (L.on === 'stripes'){ c.strokeStyle = color(L.trim); c.lineWidth = 0.04 * s; for (let k = 0; k < 5; k++){ c.beginPath(); c.moveTo(-w / 2, (0.03 + k * 0.09) * s); c.quadraticCurveTo(0, (0.09 + k * 0.09) * s, w / 2, (0.03 + k * 0.09) * s); c.stroke(); } }
+  if (L.on === 'spots') for (let k = 0; k < 22; k++){ c.beginPath(); c.arc(-w / 2 + ((k % 4) + (Math.floor(k / 4) % 2 ? 0.75 : 0.25)) * w / 4, (0.05 + Math.floor(k / 4) * 0.08) * s, 0.019 * s, 0, TAU); c.fill(); }
+  if (L.on === 'buttons') for (let k = 0; k < 5; k++){ c.beginPath(); c.arc(0, (0.06 + k * 0.085) * s, 0.015 * s, 0, TAU); c.fill(); }
+  if (L.on === 'apron'){ c.beginPath(); c.roundRect(-0.13 * s, 0.1 * s, 0.26 * s, 0.5 * s, 0.09 * s); c.fill(); c.strokeStyle = color(L.top); c.lineWidth = 0.008 * s; c.beginPath(); c.arc(0, 0.3 * s, 0.065 * s, 0, Math.PI); c.closePath(); c.stroke(); }
+  c.restore(); paintedLight(c, shape, -w / 2, 0, w, tall, 1, { shine: false }); shape(); c.lineWidth = 0.008 * s; c.strokeStyle = INK(); c.stroke();
   c.restore();
 }
-/* its arm n (0 the outer one, 1 the one towards the middle of the table) */
+/* its arm n (0 the outer one, 1 the one towards the middle of the table): a soft sleeve with its elbow out, and a round hand */
 export function giantArm(c, H, i, g, n){
-  const L = LOOKS[i], col = color(L.top), s = g.k * H, [hx, hy] = g.hands[n], side = (n ? 1 : -1) * g.in, px = g.x + side * 0.185 * s, py = g.y * H + 0.06 * s, dx = g.x + hx * H - px, dy = hy * H - py, a = Math.atan2(dx, dy) * 180 / Math.PI, len = Math.hypot(dx, dy) + 0.05 * s;
-  cuboLimb(c, s, px, py, a, a, len, len / 2, 0.03 * s, 0.105 * s, side < 0 ? tone(col, 'shade') : col, { col: color(L.paint), len: 0.085 * s });
+  const L = LOOKS[i], s = g.k * H, side = (n ? 1 : -1) * g.in, px = g.x + side * 0.16 * s, py = g.y * H + 0.09 * s, hx = g.x + g.hands[n][0] * H, hy = g.hands[n][1] * H, ex = (px + hx) / 2 + side * 0.13 * s, ey = (py + hy) / 2 + 0.02 * s;
+  const a = Math.atan2(hy - ey, hx - ex), wx = hx - Math.cos(a) * 0.045 * s, wy = hy - Math.sin(a) * 0.045 * s, line = (col, w, x1 = px, y1 = py, cx = ex, cy = ey) => { c.strokeStyle = col; c.lineWidth = w * s; c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo(cx, cy, wx, wy); c.stroke(); };
+  const ball = (x, y, r) => { c.beginPath(); c.arc(x, y, r * s, 0, TAU); c.fillStyle = color(L.paint); c.fill(); c.lineWidth = 0.008 * s; c.strokeStyle = INK(); c.stroke(); };
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (g.near === 1 && hy > TABLE * H) shadow(c, hx, hy + 0.045 * s, 0.075 * s, 0.22);
+  ball(hx - side * Math.abs(Math.sin(a)) * 0.045 * s, hy - 0.012 * s, 0.022);                       /* (the thumb) */
+  ball(hx, hy, 0.052);
+  line(INK(), 0.102); line(color(L.top), 0.086);
+  c.save(); c.translate(-0.012 * s, -0.012 * s); line(alpha('earth.snow', 0.28), 0.03); c.restore();
+  c.restore();
 }
+/* (the head is the kit's, for its face, cut to a ball) */
 export function giantHead(c, H, i, g){
-  const h = g.head, S = HEAD * H * 2 / 0.46;
-  c.save(); c.translate(g.x + h.x * H, h.y * H); c.rotate(h.rot); c.scale(h.k, h.k); head(c, 0, 0, HEAD * H, LOOKS[i], 0, { face: h.face });
-  if (h.party){ c.save(); c.translate(g.in * S * 0.12, -S * 0.2); c.rotate(g.in * 0.12); c.scale(0.56, 0.56); drawHeadFront(c, { hat: 'party-hat' }, S); c.restore(); }
+  const h = g.head, S = HEAD * H * 2 / 0.46, ball = () => { c.beginPath(); c.ellipse(0, 0, S * 0.226, S * 0.207, 0, 0, TAU); };
+  c.save(); c.translate(g.x + h.x * H, h.y * H); c.rotate(h.rot); c.scale(h.k, h.k);
+  c.strokeStyle = INK(); c.lineWidth = S * 0.016; c.fillStyle = tone(color(LOOKS[i].paint), 'shade'); for (const d of [-1, 1]){ c.beginPath(); c.arc(d * S * 0.222, S * 0.01, S * 0.042, 0, TAU); c.fill(); c.stroke(); }
+  c.save(); ball(); c.clip(); head(c, 0, 0, HEAD * H, LOOKS[i], 0, { face: h.face, bare: true }); c.restore(); ball(); c.lineWidth = S * 0.02; c.stroke();
+  if (h.party){ c.save(); c.translate(g.in * S * 0.09, -S * 0.19); c.rotate(g.in * 0.2); c.scale(0.56, 0.56); drawHeadFront(c, { hat: 'party-hat' }, S); c.restore(); }
   /* crumbs round a messy mouth */
-  if (h.messy) for (const [dx, dy, n] of [[-0.12, 0.13, 1], [0.09, 0.15, 5], [-0.05, 0.17, 3], [0.13, 0.1, 7]]) food(c, S, { kind: 'crumb', look: n, size: 0.6, cake: h.party }, dx * S, dy * S - S * 0.03);
+  if (h.messy) for (const [dx, dy, n] of [[-0.1, 0.12, 1], [0.08, 0.14, 5], [-0.05, 0.16, 3], [0.12, 0.1, 7]]) food(c, S, { kind: 'crumb', look: n, size: 0.6, cake: h.party }, dx * S, dy * S - S * 0.02);
   c.restore();
 }
 
@@ -185,8 +185,8 @@ export function shaker(c, x, y, h){
 
 /* the cover: a giant with a cookie, and one small Cubo with a lot to sweep, or (sides) two sweeping at each other. cuboAt(i, x, y, h, pose) draws a Cubo */
 export function cover(c, W, H, cuboAt, sides = false){
-  const mid = W / 2, g = { x: mid, y: 0.16, k: 1, in: 1, rot: 0, hands: [[-0.2, 0.7], [0.31, 0.47]], head: { x: 0, y: 0.3, k: 1.2, rot: -0.05, messy: true, face: { eyes: 'happy', mouth: 'open' } } };
-  room(c, W, H); giantBody(c, H, 0, g); table(c, W, H, sides); giantArm(c, H, 0, g, 1); giantHead(c, H, 0, g); cookie(c, mid + H * 0.33, H * 0.42, H * 0.12, 2, 0.3);
+  const mid = W / 2, g = { x: mid, y: 0.1, k: 1, near: 1, in: 1, rot: 0, hands: [[-0.27, 0.5], [0.31, 0.45]], head: { x: 0, y: 0.25, k: 1.25, rot: -0.05, messy: true, face: { eyes: 'happy', mouth: 'open' } } };
+  room(c, W, H); giantBody(c, H, 0, g); table(c, W, H, sides); [0, 1].forEach(n => giantArm(c, H, 0, g, n)); giantHead(c, H, 0, g); cookie(c, mid + H * 0.34, H * 0.36, H * 0.11, 2, 0.3);
   for (const [i, d] of (sides ? [-1, 1] : [-0.4]).entries()){ const x = mid + d * H * 0.3, to = -Math.sign(d), bx = x + to * H * 0.13, h = H * 0.3; cuboAt(i, x, FOOT * H, h, holding(to * 0.75)); broom(c, H, x, FOOT * H, h, bx, PLAYER_COLORS[i * 3]); }
   for (let k = 0; k < 26; k++){ const a = k * 2.4; food(c, H, { kind: k % 9 === 4 ? 'chip' : 'crumb', look: k, size: 1.4 }, mid + H * (sides ? 0 : 0.2) + H * 0.24 * Math.sin(a) * (k % 3 ? 1 : 0.6), H * (0.9 + 0.035 * Math.cos(a * 1.7)) - (k % 5) * H * 0.01, a); }
 }
