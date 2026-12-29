@@ -1507,6 +1507,19 @@ export const BRAINS = {
       p.L.goal(x - Math.cos(want) * r / A, y - Math.sin(want) * r, now); p.R.goal(x + Math.cos(want) * r / A, y + Math.sin(want) * r, now);
     }
   },
+  /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side; down for a sneeze, still while a giant looks; a child is slower to both and now and then forgets */
+  'crumbs': {
+    act(ctx, p, now){
+      const m = p.mem, ask = ctx.inst.asks(); p.cmd.hold = false; p.state = 'on';
+      if (ask !== m.crAsk){ m.crAsk = ask; m.crAt = now + p.delay + (p.isChild ? 0.5 : 0.3) + p.rng() * 0.4; m.crMiss = p.rng() < (p.isChild ? 0.2 : 0.05); }
+      const does = m.crMiss || now < m.crAt ? 'sweep' : ask;
+      p.cmd.crouch = does === 'duck' ? 0.9 * p.amp.squat : 0;
+      if (does === 'freeze') return;                                     /* (the hands stay where they are) */
+      if (does === 'duck') return p.releaseHands(now);
+      const s = Math.sin(now * Math.PI * (p.isChild ? 1.5 : 1.9) + p.idx), far = p.armLen * p.k * 0.95, x = (p.J.lSh.x + p.J.rSh.x) / 2;
+      for (const h of [p.L, p.R]) h.goal(x + s * far / A, p.J.shY + p.armLen * p.k * 0.45, now);
+    }
+  },
   'move-train': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem, ask = g.asks(seat, p.delay + (p.isChild ? 0.35 : 0.5)); m.now = now; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';
@@ -1530,6 +1543,7 @@ BRAINS['strike-a-pose'] = {
     makePose(p, SAP_POSES[id], now);
   }
 };
+BRAINS['crumb-clash'] = BRAINS.crumbs;
 /* a body in one of the figures' shapes: the arms point each wrist where the shape's hand is, a lean leans, a leg out is a knee lifted */
 function makePose(p, P, now){
   const R = p.armLen * p.k, rad = Math.PI / 180;
