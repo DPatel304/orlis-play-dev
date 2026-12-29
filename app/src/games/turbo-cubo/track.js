@@ -1,4 +1,4 @@
-/* Turbo Cubo's track: one closed road over gentle hills. Pure maths, no three.js. A place on it is d (how far round, in metres) and x (how far right of the middle).
+/* Cubo Kart's track: one closed road over gentle hills. Pure maths, no three.js. A place on it is d (how far round, in metres) and x (how far right of the middle).
    X is right, Z towards the viewer, Y up, as in the kit's 3D boards. */
 export const HALF = 6, EDGE = HALF + 2;                  /* half the road's width, and how far from the middle a kart can go */
 /* the corner points the road bends round, [X, Z, Y] each: short enough that three laps are one race */

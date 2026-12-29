@@ -1,4 +1,4 @@
-/* Turbo Cubo (LABS; its brief: docs/turbo-cubo/README.md): a kart race for everybody at once, each child with a part of the screen of their own. Three laps of one hilly
+/* Cubo Kart (LABS; its brief: docs/turbo-cubo/README.md): a kart race for everybody at once, each child with a part of the screen of their own. Three laps of one hilly
    road, about 90 seconds; whoever crosses the finish line first wins. The karts drive by themselves and the children steer. Bear cubs race too, always near the child who leads, so there is somebody to catch.
 
    THE START: everybody on the line, a countdown, and RUNNING ON THE SPOT revs the engine: the more, the longer the boost at GO.
@@ -48,7 +48,7 @@ export function timeline(){
 }
 
 export default {
-  id: 'turbo-cubo', name: 'Turbo Cubo', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('toy.red'), secs: ROUND, finishLine: true, ownStart: true, lastTicks: false, noHands: true,
+  id: 'turbo-cubo', name: 'Cubo Kart', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('toy.red'), secs: ROUND, finishLine: true, ownStart: true, lastTicks: false, noHands: true,
   theme: 'spring', moves: ['run', 'lean', 'lift'],
   create(n){ return new TurboCubo(n); },
   /* the cover (ui/cover-art.js; tools/cover-pictures.html waits for its models first) */

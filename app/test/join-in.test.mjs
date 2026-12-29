@@ -44,7 +44,9 @@ test('with every place taken it starts almost at once, and a hand can come down 
 test('each new one gives the others time again, and How to play is never cut short', (t) => {
   const r = room(t, '4c'); r.up.add(0); r.run(9); assert.ok(!r.join.done); r.up.add(1); r.run(6); assert.ok(!r.join.done, 'the wait began again'); r.run(6); assert.equal(r.join.seats.size, 2);
   const j = new JoinIn({ pose, room: 2 }); pose.players.slice(0, 2).forEach(p => { p.present = true; });
-  for (let i = 0; i < 60; i++) assert.equal(j.step(DT, 1), false); assert.equal(j.step(DT, 0), true);
+  for (let i = 0; i < 60; i++) assert.equal(j.step(DT, 1), false); assert.equal(j.alpha, 0, 'nothing is asked until it is over');
+  let n = 0; while (!j.step(DT, 0)) n++; assert.ok(Math.abs(n * DT - JOIN.full) < 0.1, 'joined during it: in at once'); assert.equal(j.alpha, 1); assert.equal(j.words, "Everyone's in!");
+  for (let i = 0; i < 30; i++) j.step(DT, 0); assert.equal(j.alpha, 0); assert.equal(j.asked, 1, 'the words of How to play do not come back');
 });
 
 test('nobody joins: after a while, or with OK, it starts with whoever is in view, as before; too few for the game is the same', (t) => {

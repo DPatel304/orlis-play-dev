@@ -36,7 +36,7 @@ export const BLURB = {
   'crumb-clash': 'Sweep your crumbs over to the other side, before they cover yours!',
   'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
   'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
-  'turbo-cubo': 'Stick your hands out to go and lean to steer your kart through mushroom land!',
+  'turbo-cubo': 'Hands out to go, lean to steer: race your kart through a dinosaur jungle!',
   'museum-heist': 'Skate out with the vase together, and both jump to catch it if it slips!',
   'crowd-cubo': 'Hide in a crowd of Cubos, or find the three who are hiding',
   'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',

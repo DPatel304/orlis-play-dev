@@ -2,6 +2,7 @@
    moves one cell at a time, on the column or row it came in on. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 const { bentoItems, bentoMove, bentoCells, playItems, BENTO_SLOTS } = await import('../src/ui/home-model.js');
 
 const games = (n) => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i }));
@@ -124,6 +125,16 @@ test('the Featured three fill the big spot, the top spot and the one under it, i
   const pool = [...games(6), { id: 'pop-party', name: 'Pop Party' }, { id: 'sky-painter', name: 'Sky Painter' }, { id: 'white-water', name: 'Rapid Riders' }];
   const box = bentoItems({ play: playItems({ pool }), featured: featuredGames('winter', pool) });
   assert.deepEqual(['big', 'top', 'm1'].map(sl => box.find(i => i.slot === sl).g.id), ['pop-party', 'sky-painter', 'white-water']);
+});
+
+test('the owner\'s big pick has the big spot in every season, also when it is the game last played, and the season\'s Featured games follow (0287)', async () => {
+  const { BIG_PICK, SEASON_FEATURED, featuredGames } = await import('../src/ui/season-games.js'), { GAMES } = await import('../src/games/index.js');
+  assert.equal(GAMES.find(g => g.id === BIG_PICK).name, 'Cubo Kart');
+  for (const season of Object.keys(SEASON_FEATURED)) for (const last of [null, BIG_PICK, 'crumbs']){
+    const play = playItems({ pool: GAMES, played: last ? { [last]: 10 } : {}, last }), box = bentoItems({ play, featured: featuredGames(season, GAMES), pin: BIG_PICK, challenge: { id: 'x' }, keepCont: false, surprise: true });
+    assert.deepEqual(['big', 'm1'].map(sl => box.find(i => i.slot === sl).g.id), [BIG_PICK, SEASON_FEATURED[season][0]], `${season}, last ${last}`);
+  }
+  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /bentoItems\(\{[^\n]*pin: BIG_PICK/);
 });
 
 test('the section rows (the owner, 2026-12-16): homeRows puts each group under the box as a titled row of its games; back from All games lands on a group row', async () => {

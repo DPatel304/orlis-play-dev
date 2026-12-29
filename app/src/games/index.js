@@ -96,7 +96,7 @@ export const GAMES = [
 /* (Telephone Dance, the whisper game danced: watch, dance it from memory, pass it on (docs/telephone-dance/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Basketball Shootout, everyone shoots hoops at once for 90 seconds (docs/basketball-shootout/README.md); on Home for the playtest with friends, 2026-12-28, 0276) */
 /* (Two-Headed Cubo, two children share one floppy Cubo and race to get out of the house (docs/two-headed-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
-/* (Turbo Cubo, a split-screen kart race (docs/turbo-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
+/* (Cubo Kart, a split-screen kart race (docs/turbo-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Cubo in the Crowd, three hide among twenty Cubos and one looks for them (docs/crowd-cubo/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 /* (Museum Heist on Skates, two pairs carry a vase out of a museum on roller skates (docs/museum-heist/README.md); on Home for the playtest with friends, 2026-12-29, 0284) */
 export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'crumb-clash', 'two-headed-cubo-3d'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276), the Wednesday playtest's on 2026-12-29 (the owner, 0284). game ids, as in GAMES: new test games join here until the owner promotes them.) */

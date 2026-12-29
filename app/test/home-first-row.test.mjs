@@ -18,6 +18,15 @@ test('the first row: Continue playing, then the New games, then the family\'s ow
   assert.equal(new Set(ids(row)).size, ids(row).length, 'each game once');
 });
 
+test('the owner\'s picks lead the first row after Continue playing, in their order, also when the box shows them; then the row is as before (0286)', async () => {
+  const { ROW_PICKS, rowPicks } = await import('../src/ui/season-games.js'), { GAMES } = await import('../src/games/index.js');
+  assert.deepEqual(rowPicks(GAMES).map(g => g.id), ROW_PICKS, 'every pick is on Home');
+  const pool = games(20), picks = [pool[5], pool[2], pool[7]], own = { pool, played: { g1: 8 }, fresh: [pool[8]], skip: ['g2', 'g3'], fallback: pool };
+  assert.deepEqual(ids(jumpBackIn({ ...own, cont: pool[7], picks })).slice(0, 5), ['g7', 'g5', 'g2', 'g8', 'g1']);
+  assert.equal(jumpBackIn({ ...own, picks }).length, jumpBackIn(own).length + picks.length, 'they take no room from the others');
+  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /jumpBackIn\(\{[^\n]*picks: rowPicks\(pool\)/);
+});
+
 test('the box holds the Featured picks; a New game is never put there in their place', () => {
   const pool = games(8);
   const play = playItems({ pool, played: { g5: 3 }, last: 'g5' });

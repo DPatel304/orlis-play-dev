@@ -50,6 +50,18 @@ test('the shell\'s side: the preview plays, a fresh round takes its place, its c
   } finally { globalThis.document = doc; }
 });
 
+test('hands up to play (0285): once How to play is over the game stands still and soft in its window, only the name and the asking are left, and then the fresh round comes', () => {
+  const doc = globalThis.document; globalThis.document = { createElement: () => { const { c } = paper(); return { width: 0, height: 0, getContext: () => c }; } };
+  try {
+    const start = new StartRun({ how: true, wait: true }), join = { asked: 0, draw(c, w, h){ this.at = [w, h]; } }; let steps = 0, draws = 0, fresh = 0;
+    const show = new WindowShow({ start, art: {}, preview: { step: () => ++steps, draw(){ draws++; } }, fresh: () => { fresh++; return { draw(){} }; } });
+    const run = (s) => { let log; for (let i = 0; i < s * 60; i++){ start.step(1 / 60); show.step(1 / 60, 1920, 1080); const p = paper(); log = p.log; show.draw(p.c, 1920, 1080, { name: 'Pop Party', players: '1–4 players', step: { move: 'reach', text: 'Pop the balloons!' }, join }); } return log.words; };
+    assert.equal(run(3).length, 3); run(4); join.asked = 1; const was = [steps, draws];
+    assert.deepEqual(run(5).filter(w => w[1] > 0).map(w => w[0]), ['Pop Party']); assert.deepEqual([steps, draws], was, 'the game stands still'); assert.equal(fresh, 0);
+    assert.ok(join.at[0] < 1920 && join.at[0] > 1300, 'the places are in the window'); start.open(); run(0.5); assert.equal(fresh, 1);
+  } finally { globalThis.document = doc; }
+});
+
 test('every game with people in it plays itself in the window with pretend players, who never touch the real ones; the few without show their cover', () => {
   const real = pose.players, none = [];
   for (const g of GAMES){

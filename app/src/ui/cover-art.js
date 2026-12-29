@@ -211,7 +211,7 @@ export const ART = {
   'telephone-dance': (c, W, H) => PHONE.cover(c, W, H),
   /* Cubo in the Crowd: the crowd with their arms up, and one of them not quite the same */
   'crowd-cubo': (c, W, H) => CROWD.cover(c, W, H, PLAYER_COLORS[3]),
-  /* Turbo Cubo: four karts and a cub coming at you, in the game's own 3D */
+  /* Cubo Kart: four karts and a cub coming at you, in the game's own 3D */
   'turbo-cubo': (c, W, H) => KARTS.cover(c, W, H),
   /* Museum Heist on Skates: the vase in the air over two Cubos, the guard behind them */
   'museum-heist': (c, W, H) => HEIST.cover(c, W, H),

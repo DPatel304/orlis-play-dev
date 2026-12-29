@@ -1,4 +1,4 @@
-# Turbo Cubo
+# Cubo Kart
 
 Stick both hands out to go, lean to steer, and race a kart through a dinosaur jungle and over a volcano, each child in a part of the screen of their own.
 
