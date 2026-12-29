@@ -6,8 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import game, { HEAT, extraSpots, SONG_LIST, planFor, SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, HIT_K, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats/game.js';
+import game, { delay, HEAT, extraSpots, SONG_LIST, planFor, SPOTS, SPOT, MOVES, spotX, PAIR_GAP, MOVE_GAP, DANCE, DANCE_START, SPOT_R, HIT_K, FLIGHT_BEATS, FLIGHT_S, HOLD_BEATS, HOLD_S, HOLD_POINTS, EARLY, BURST_S, padFlight, snakeAt, AUDIO_OUT, buildChart, rate, timeline, actions, ROUND, SPB, SEC, WINDOWS, POINTS, TRACK_DELAY, beatTime, STAGES, FINALE, moveOf, SCHEDULE, GOAL_PER_CHILD, MAX_PER_CHILD, CELEBRATE_AT, CAM } from '../src/games/glow-beats/game.js';
 import * as GB from '../src/games/glow-beats/game.js';
+import { sfx } from '../src/audio/sound.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { songFor, hasSong } from '../src/audio/songs.js';
@@ -21,7 +22,7 @@ const canvas = () => { const f = () => p; const p = new Proxy(f, { get: (t, k) =
 const recorder = () => { const log = [], alphas = [], moves = []; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 10 : (...a) => { log.push(String(k)); if (k === 'translate') moves.push(a); return p; }, set: (t, k, v) => { if (k === 'globalAlpha') alphas.push(v); return true; }, apply: () => p }); return { c: p, log, alphas, moves }; };
 /* n children standing at even places, hands hanging in the middle of the screen (clear of all eight spots) */
 function players(n){
-  pose.mouse.active = false;
+  pose.mouse.active = false; delay.s = TRACK_DELAY;
   pose.players.forEach((p, i) => {
     const x = n === 1 ? 0.5 : 0.5 + (i - (n - 1) / 2) * 0.25, sh = 0.16;
     p.present = i < n; p.centre = { x, y: 0.5 }; p.scale = 0.3;
@@ -582,4 +583,28 @@ test('SIDES is wider than one person\'s arms: arms held out wide light both pads
     hand(0, 'left', 0.5 - reach * arm, y); hand(0, 'right', 0.5 + reach * arm, y); g.step(DT, W, H); return pads.filter(p => p.by.size).length;
   };
   assert.equal(lit(1.2, 0.4), 2); assert.equal(lit(0.6, 0.4), 0); assert.equal(lit(1.2, 0.75), 0);
+});
+
+test('in time is seen and heard: a Perfect bursts big, sends a wave down the road and beats a drum, a Good only pops; hits raise the groove, misses lower it', () => {
+  const played = [], real = { ...sfx }; for (const k of ['pop', 'drum', 'thump', 'slice']) sfx[k] = () => played.push(k);
+  try {
+    players(1); const g = game.create(1); to(g, 1); let p = firstPad(g); hitPad(g, p, [0]);
+    assert.equal(p.by.get(0), 'perfect'); assert.equal(p.bursts[0].size, 1); assert.equal(g.waves.length, 1); assert.equal(g.waves[0].col, PLAYER_COLORS[0]); assert.ok(played.includes('pop') && played.includes('thump')); assert.ok(g.groove > 0);
+    const up = g.groove; played.length = 0; away(0); p = firstPad(g, q => q.beatT > p.beatT + 0.2); hitPad(g, p, [0], TRACK_DELAY + 0.35);
+    assert.equal(p.by.get(0), 'good'); assert.equal(p.bursts[0].size, undefined); assert.deepEqual(played, ['pop']);
+    away(0); step(g, 4); assert.ok(g.groove < up); assert.equal(g.waves.length, 0); assert.doesNotThrow(() => g.draw(canvas(), W, H));
+  } finally { Object.assign(sfx, real); }
+});
+
+test('the delay is learned from how late the hands are read, one number for everyone, and kept for the next round; a mouse and far-off touches teach nothing', () => {
+  try {
+    for (const real of [0.03, 0.15, 0.22]){
+      delay.s = TRACK_DELAY; players(1); const g = game.create(1);
+      for (let k = 0; k < 160; k++) g._learn(real + ((k * 7) % 11 - 5) * 0.012);
+      assert.ok(Math.abs(delay.s - real) < 0.03, `${real} learned as ${delay.s}`);
+      assert.equal(game.create(1)._late(), delay.s);
+    }
+    delay.s = TRACK_DELAY; const g = game.create(1); for (let k = 0; k < 99; k++) g._learn(-0.4); assert.equal(delay.s, TRACK_DELAY);
+    pose.mouse.active = true; for (let k = 0; k < 99; k++) g._learn(0.2); assert.equal(delay.s, TRACK_DELAY); assert.equal(g._late(), 0);
+  } finally { delay.s = TRACK_DELAY; pose.mouse.active = false; }
 });
