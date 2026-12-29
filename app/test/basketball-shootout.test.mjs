@@ -1,9 +1,9 @@
 /* Basketball Shootout: everyone shoots hoops at once. The plan meets the pacing rules; hands up is one shot, however long they stay up; every shot goes in while the hoops stand
-   still and a gliding hoop has to be timed; golden balls are worth two; a miss costs nothing; a ball on its way in as the time runs out counts; the mouse can play. */
+   still and on the first level, and above it a gliding hoop has to be timed; baskets in a row make it harder and pay more, a miss makes it easier; golden balls pay double; a miss costs nothing; a ball on its way in as the time runs out counts; the mouse can play. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import game, { timeline, ROUND, GOLD, GLIDES, RELOAD, goldAt, glideAt } from '../src/games/basketball-shootout/game.js';
+import game, { timeline, ROUND, GOLD, GLIDES, RELOAD, TOP, STEP, PAYS, goldAt, glideAt, nearOf, swayOf } from '../src/games/basketball-shootout/game.js';
 import { layout } from '../src/games/basketball-shootout/art.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
@@ -20,7 +20,7 @@ function players(n){
 const hands = (i, up, both = true) => { for (const w of both ? [15, 16] : [16]) pose.players[i].lm[w].y = up ? 0.15 : 0.5; };
 const run = (g, secs, each = () => {}) => { for (const end = g.t + secs - 1e-9; g.t < end;){ each(g); g.step(DT, W, H); } return g; };
 const shoot = (g, i, n = 1) => { for (let k = 0; k < n; k++){ hands(i, true); run(g, 0.3); hands(i, false); run(g, 0.3); } return g; };
-const at = (n, t) => { players(n); return run(game.create(n), t); };
+const at = (n, t, level = 0) => { players(n); const g = game.create(n); for (const k of g.kids) k.level = level; return run(g, t); };
 /* a child who shoots once a second */
 const steady = (i) => (g) => hands(i, g.t % 1 < 0.4);
 
@@ -48,22 +48,32 @@ test('a hand the camera loses for a frame is not a second shot, and nobody shoot
 });
 
 test('every shot goes in while the hoops stand still, and only for the child who shot it', () => {
-  const g = shoot(at(2, 1), 0, 8); run(g, 1.5); assert.deepEqual(g.score.slice(0, 2), [8, 0]);
+  const g = shoot(at(2, 1), 0, 8); run(g, 1.5); assert.deepEqual(g.made.slice(0, 2), [8, 0]); assert.ok(g.score[0] >= 8); assert.equal(g.score[1], 0);
 });
 
-test('a gliding hoop has to be timed: straight under it goes in, far to the side bounces off and costs nothing', () => {
+test('on the first level every shot goes in, however the hoop glides', () => {
+  for (const { from, secs } of GLIDES) for (let k = 0; k < 8; k++){ const g = at(1, from + secs * k / 8); shoot(g, 0); run(g, 1.5); assert.equal(g.made[0], 1); }
+});
+
+test('higher up a gliding hoop has to be timed: straight under it goes in, far to the side bounces off and costs nothing', () => {
   const [{ from, secs }] = GLIDES, lands = 0.95;
-  const middle = at(1, from + secs - lands), before = middle.score[0]; shoot(middle, 0); run(middle, 1.5); assert.equal(middle.score[0], before + 1);
-  const side = at(1, from + secs * 1.25 - lands); shoot(side, 0); run(side, 1.5); assert.equal(side.shots[0], 1); assert.equal(side.score[0], 0);
+  const middle = shoot(at(1, from + secs - lands, TOP), 0); run(middle, 1.5); assert.equal(middle.score[0], PAYS[TOP]);
+  const side = shoot(at(1, from + secs * 1.25 - lands, TOP), 0); run(side, 1.5); assert.equal(side.shots[0], 1); assert.equal(side.score[0], 0); assert.equal(side.kids[0].level, TOP - 1, 'and the next is easier');
   run(side, 2); assert.equal(side.balls.length, 0, 'and the ball is gone');
 });
 
-test('the hoops only ever glide inside their times, in step, and stay on the screen; the golden balls always find them still', () => {
-  for (let t = 0; t <= ROUND; t += 0.1){ assert.ok(Math.abs(glideAt(t)) <= 1); if (goldAt(t)) assert.equal(glideAt(t), 0); }
-  for (const n of [1, 2, 3, 4]){ const L = layout(W, H, n), rim = L.half + L.sway; assert.ok(L.x(0) - rim > 0 && L.x(n - 1) + rim < W); if (n > 1) assert.ok(L.x(1) - L.x(0) > L.hoop * 0.47, 'no two hoops touch'); }
+test('baskets in a row make a hoop glide wider, ask for a truer shot and pay more, for that child only', () => {
+  const g = shoot(at(2, 1), 0, STEP); run(g, 1.5); assert.deepEqual(g.kids.slice(0, 2).map(k => k.level), [1, 0]);
+  for (let l = 1; l <= TOP; l++){ assert.ok(nearOf(l) < nearOf(l - 1) && PAYS[l] >= PAYS[l - 1]); for (const n of [1, 2, 3, 4]){ const L = layout(W, H, n); assert.ok(swayOf(L, l) > swayOf(L, l - 1)); } }
 });
 
-test('a golden ball is worth two', () => { const g = at(1, GOLD[0][0] + 0.2); shoot(g, 0); run(g, 1.5); assert.equal(g.score[0], 2); });
+test('the hoops never jump, stay on the screen and never touch, however different their levels', () => {
+  for (let t = 0; t <= ROUND; t += DT){ assert.ok(Math.abs(glideAt(t)) <= 1); assert.ok(Math.abs(glideAt(t + DT) - glideAt(t)) < 0.1); }
+  for (let t = 0; t < GLIDES[0].from; t += 0.1) assert.equal(glideAt(t), 0);
+  for (const n of [1, 2, 3, 4]){ const L = layout(W, H, n), rim = L.half + L.sway; assert.ok(L.x(0) - rim > 0 && L.x(n - 1) + rim < W); if (n > 1) assert.ok(L.x(1) - L.x(0) - L.sway > L.board); }
+});
+
+test('a golden ball pays double', () => { const g = at(1, GOLD[0][0] + 0.2); shoot(g, 0); run(g, 1.5); assert.equal(g.score[0], 2); });
 
 test('a ball on its way in as the time runs out counts, once; nothing thrown after that does', () => {
   const g = at(2, ROUND - 0.4); hands(0, true); run(g, 0.5); assert.equal(g.over, true); assert.equal(g.score[0], 0);

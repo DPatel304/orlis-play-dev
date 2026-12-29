@@ -9,15 +9,17 @@ lost balls and no waiting: a beach, a gliding hoop to time, and golden balls.
 ## The Game Brief
 - **Type:** a fixed stage in the 2D kit, side view, the Summer theme and its song. **Moods:** get moving, head to head. **Players:** 1 to 4, all at once.
 - **Move:** throw the hands up, and nothing else. How to play shows it; there are no words or move cards in play. Nothing is touched (`noHands`).
-- **While the hoops stand still every shot goes in,** so the fastest shooter leads and a 3-year-old scores with each throw. **When they glide** (`GLIDES`) a shot has to be timed.
-- **Score:** a basket is 1, with a golden ball 2. The most points wins. A miss bounces off the rim and costs nothing. A ball on its way in as the time runs out counts.
+- **It gets tougher as each player does well** (the owner, 2026-12-29: "I like challenging games"). Everyone has a level of their own, 0 to 4 (`TOP`). Three baskets in a row (`STEP`) go up one:
+  that hoop glides wider, asks for a truer shot (`nearOf`, `swayOf`) and pays more (`PAYS`: 1, 1, 2, 2, 3). A miss goes back one. On the first level every shot goes in, gliding or not, so a
+  3-year-old scores with each throw while a grown-up beside them has to time every one.
+- **Score:** what the level pays, double with a golden ball. The most points wins. A miss bounces off the rim and takes nothing away. A ball on its way in as the time runs out counts.
 
 | Time | Stage | What happens |
 |---|---|---|
-| 0:00 | Warm-up | the hoops stand still; a seagull at 0:12; at 0:22 the hoops start to glide slowly from side to side |
-| 0:25 | Gliding | golden balls from 0:33 to 0:40, with the hoops still; gliding again, a little quicker; a crab at 0:45 |
-| 0:50 | Quicker | golden balls from 0:55 to 1:02, then the quickest glide; a seagull at 1:05 |
-| 1:15 | Golden (finale) | the hoops stand still and every ball is golden, to the end |
+| 0:00 | Warm-up | the hoops stand still; from 0:12 they glide slowly from side to side; a seagull at 0:22 |
+| 0:25 | Quicker | golden balls from 0:33 to 0:40, with the hoops still; gliding again from 0:40, quicker; a crab at 0:45 |
+| 0:50 | Quick | golden balls from 0:55 to 1:02 on gliding hoops, then quicker again; a seagull at 1:05 |
+| 1:15 | Golden (finale) | the quickest glide, and every ball is golden, to the end |
 | 1:27.5 | | confetti, and the shooting goes on |
 
 `node tools/pacing-check.mjs basketball-shootout` passes every rule with no warnings.
@@ -33,18 +35,20 @@ shot is judged as it leaves the hands: near enough curves in. Mouse: a click is 
   `app/tools/blender/hoop.py`. The painting, the model from the same side and the new front view: `hoop-front.jpg`. The ball, beach, seagull and crab are existing pieces.
 - The playtest rig's brain is `basketball-shootout` in `app/tools/playtest/rig.mjs`. The round on film: `GAME=basketball-shootout node tools/robot-rope-video.mjs out.mp4` in `app/`.
 
-## Playtest rig (points, seeds 1 and 2; about 8 shots in 10 go in)
-| Line-up | Seed 1 | Seed 2 |
-|---|---|---|
-| 1c (one child) | 56 | 54 |
-| 1a (one grown-up) | 55 | 60 |
-| 2m | 55, 55 | 55, 56 |
-| 3m | 51, 59, 57 | 55, 56, 54 |
-| 4c | 59, 54, 55, 51 | 55, 56, 58, 54 |
-| 4m | 55, 59, 58, 53 | 54, 56, 53, 47 |
+## Playtest rig (points, seeds 1 to 3; c a child, a a grown-up)
+| Line-up | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| 1c | c57 | c51 | c46 |
+| 1a | a89 | a85 | a81 |
+| 2m | a89 c62 | a89 c62 | a96 c44 |
+| 3m | a80 c61 a69 | a77 c50 a84 | a69 c49 a62 |
+| 4c | c49 c66 c68 c42 | c75 c53 c49 c47 | c57 c51 c68 c62 |
+| 4m | a110 c63 c54 a106 | a107 c55 c50 a84 | a80 c56 c66 a94 |
+
+Grown-ups spend the round around level 2 to 3 of 4 and children around 1; about 8 shots in 10 go in for both, because the level follows the player.
 
 ## Not checked yet
-Not played by real people, with a camera or on the TV. Things to watch: whether a real basketball throw is always read as a shot, whether the quick glide is too hard for a small child, and tired arms
-(a pretend player throws about 48 times).
+Not played by real people, with a camera or on the TV. Things to watch: whether a real basketball throw is always read as a shot, whether a good player is stretched enough at the top level, and tired
+arms (a pretend player throws about 40 times).
 
 ![the round](round.jpg)

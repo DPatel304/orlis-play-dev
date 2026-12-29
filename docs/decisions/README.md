@@ -287,3 +287,4 @@ Date: YYYY-MM-DD
 | 0270 | Ninja Course starts on the grass with ropes over ponds (a miss is a splash) and climbs through worlds that last longer and longer (30 s to 5 minutes), forgiving at first: ponds, giant trees, autumn treetops, clouds, night sky, space, and a cube planet almost nobody reaches; trunks five times wider (changes 0265, 0266) | Accepted |
 | 0271 | Pop Party is harder: fewer balloons at a time, a pop blows its neighbours away, big ones take three hits, and balloons float away if nobody gets them (changes 0247) | Accepted |
 | 0272 | Pop Party's results show the best score to beat, kept for each number of players (amends 0202, for Pop Party only) | Accepted by Claude; the owner has not seen it yet |
+| 0273 | Big Swing: the bear pitches harder to whoever hits well: faster balls, curves and slow ones, a level for each child that drops after a miss; every hit counts its full distance (adds to 0129) | Accepted |

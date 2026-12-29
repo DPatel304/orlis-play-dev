@@ -44,8 +44,19 @@ export const turnsFor = (n) => n >= 4 ? TURNS_FOUR : TURNS;
 /* the timing (seconds) */
 export const WINDUP = 1.7;          /* the bear's wind-up */
 export const PITCH = { fly: 1.1, early: 0.6, late: 0.5, first: 1.6, gap: 0.5, afterStrike: 1.1, afterLand: 1.3, back: 0.9 };
+/* THE BEAR PITCHES HARDER TO WHOEVER HITS WELL (the owner, 2026-12-28: "I like challenging games"): each child has a level of their own, starting at the gentle first pitch. A home run
+   is worth two steps up, a well-timed hit one, a miss one step down. A higher level is a faster ball and a smaller window, and the timing counts more (`strict`); from level 1 some balls curve, from level 2 some are slow
+   ones after the same wind-up, and only the first swing at a ball counts. A faster ball flies further off the bat (`push`), so being good is never a handicap. */
+export const LEVELS = [
+  { fly: PITCH.fly, early: PITCH.early, late: PITCH.late },
+  { fly: 0.92, early: 0.45, late: 0.42 },
+  { fly: 0.78, early: 0.34, late: 0.36 },
+  { fly: 0.66, early: 0.25, late: 0.3 },
+  { fly: 0.56, early: 0.18, late: 0.25 }
+];
+export const TRICK = { slow: 1.35, chance: 0.35, bend: 1.1, push: 0.08, strict: 0.1 };
 /* two or more batting: the still moments between balls are shorter (the wind-up and the camera's flight with the ball stay as they are) */
-export const BRISK = { gap: 0.3, afterStrike: 0.8, afterLand: 1.0, back: 0.5 };
+export const BRISK = { gap: 0.3, turn: 1.0, afterStrike: 0.8, afterLand: 1.0, back: 0.5 };
 /* a swing: a stroke from the stroke reading, or the hands moving sideways faster than this (shoulder widths a second); one swing at most every GAP s */
 export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
 /* distances are shown in FEET (the owner, 2026-12-09: "instead of displaying home run, why not just display the number of feet since that is most
@@ -53,7 +64,7 @@ export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
 export const FEET = 3.281;
 export const feetOf = (m) => Math.round(m * FEET);
 /* THE BIG ONE (the owner, 2026-12-09): only a really big hit, at least BIG_ONE metres (about 490 ft), flies on past the fence with the camera, and each child gets
-   at most one of those a game (a second one stops just short). Any other home run lands in the meadow behind the fence; the camera stays in the park and watches it go. */
+   at most one of those a game (a later one counts its full feet, but the camera stays in the park). Any other home run lands in the meadow behind the fence; the camera stays in the park and watches it go. */
 export const BIG_ONE = 150;
 /* where things stand (world metres): the batter right of the plate, the ring (where the ball comes) over the plate, the pitcher's raised paw, where the ball leaves it
    (the owner, 2026-12-23: "the ball should move from the pitcher's hand to where it needs to be hit"); CATCH: a fielder's raised mitt, from its feet */
@@ -64,7 +75,7 @@ export default {
   id: 'big-swing', moods: ['move', 'versus'], unit: 'feet', name: 'Big Swing', stars: 1, accent: color('thing.orange'),
   theme: 'summer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: 150, endless: true, hideClock: true, moves: ['sweep'], noHands: true,
-  create(n){ return new BigSwing(n); }
+  create(n, { seed = Math.random() * 2 ** 32 } = {}){ return new BigSwing(n, seed); }
 };
 
 /* how far a hit goes (metres), from how well it was timed (q 0..1, 1 = right on the ball) and a roll of the dice r 0..1; past the fence is a home run */
@@ -79,11 +90,11 @@ export const qualityOf = (timing, power) => clamp(timing, 0, 1) * (POWER.floor +
 export const distanceOf = (q, r) => { q = clamp(q, 0, 1); return Math.round(16 + 66 * Math.pow(q, 0.9) + 180 * Math.pow(Math.max(0, q - 0.7) / 0.3, 1.6) + (r - 0.5) * 12); };
 
 class BigSwing {
-  constructor(players){
+  constructor(players, seed){
     this.players = players;
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.seen = each(() => false);
-    this.score = each(() => 0); this.bigOne = each(() => 0); this.hits = each(() => 0); this.misses = each(() => 0); this.homers = each(() => 0);
+    this.score = each(() => 0); this.bigOne = each(() => 0); this.hits = each(() => 0); this.misses = each(() => 0); this.level = each(() => 0); this.homers = each(() => 0);
     this.turns = each(() => 0); this.pitches = 0; this.best = each(() => 0);
     this.size = each(() => 0.15); this.pad = each(() => newPaddler()); this.prev = each(() => null); this.sw = each(() => 0);
     this.swingAt = each(() => -9); this.peak = each(() => 0); this.order = []; this.seenKey = '';
@@ -93,7 +104,7 @@ class BigSwing {
     this.ball = null; this.bits = []; this.bursts = []; this.fw = [];
     this.fielders = FIELDERS.map(([x, z]) => ({ home: [x, z], x, z, mitt: 0, cheer: -9 }));
     this.cam = { P: HOME_CAM.P.slice(), T: HOME_CAM.T.slice(), f: HOME_CAM.f };
-    this.moment = new MomentSlot(); this.j = new Juice(); this.rand = rng(23); this.hidePlayers = false;
+    this.moment = new MomentSlot(); this.j = new Juice(); this.rand = rng(seed); this.hidePlayers = false;
     this.cheer = 0;
   }
 
@@ -165,16 +176,15 @@ class BigSwing {
         return;
       }
       this.awayFor = 0;
-      if (since >= this.gap){ this._to('windup'); noise(() => sfx.windup()); }
+      if (since >= this.gap){ this.next = this._pitch(); this._to('windup'); noise(() => sfx.windup()); }
     } else if (this.phase === 'windup'){
       if (since >= WINDUP){
-        const tA = this.t + PITCH.fly;
-        this.ball = { i: this.batter, t0: this.t, tA, state: 'fly', col: this.pitches % 4, spin: this.rand() * TAU };
+        this.ball = { ...this.next, i: this.batter, t0: this.t, tA: this.t + this.next.fly, state: 'fly', col: this.pitches % 4, spin: this.rand() * TAU };
         this.pitches++; this.puffAt = this.t;
         this._to('pitch'); noise(() => sfx.spring());
       }
     } else if (this.phase === 'pitch'){
-      if (this.t > this.ball.tA + PITCH.late) this._strike();
+      if (this.t > this.ball.tA + this.ball.late) this._strike();
     } else if (this.phase === 'hit'){
       const b = this.ball;
       if (b.state === 'air' && this.t >= b.tL) this._land();
@@ -185,49 +195,56 @@ class BigSwing {
       if (since >= this.pause('afterStrike')){ this.ball = null; this._afterPitch(); }
     }
   }
+  /* the next ball for whoever is batting, from their level */
+  _pitch(){
+    const level = this.level[this.batter], L = LEVELS[level], slow = level >= 2 && this.rand() < TRICK.chance, curve = level >= 1 && !slow && this.rand() < TRICK.chance;
+    return { ...L, level, fly: slow ? TRICK.slow : L.fly, bend: curve ? (this.rand() < 0.5 ? -1 : 1) * TRICK.bend : 0 };
+  }
+  _learn(i, by){ this.level[i] = clamp(this.level[i] + by, 0, LEVELS.length - 1); }
   /* after each ball: after the third, the turn is over and the next child is up */
   _afterPitch(){
     const i = this.batter;
     if (this.pitches >= this.swingsEach){ this.turns[i]++; this._nextBatter(); }
     if (!this._left().length && this.order.length) return this._finish();
-    this._to('wait', this.pause('gap'));
+    this._to('wait', this.batter === i ? this.pause('gap') : BRISK.turn);      /* (a new batter gets a moment to see it is their turn) */
   }
   _nextBatter(){
     const n = this.upNext(); this.pitches = 0;
-    if (n != null){ this.batter = n; this.upAt = this.t; }
+    if (n != null){ this.batter = n; this.upAt = this.t; noise(() => sfx.chime(2)); }
     else if (this.batter != null && this.turns[this.batter] >= this.turnsEach) this.batter = null;
   }
   _finish(){ this.done = true; this.doneAt = this.t; this.cheer = 1; this.fwAt = this.t; noise(() => sfx.hooray()); }
   _strike(){
-    const b = this.ball; b.state = 'miss'; b.at = this.t; this.misses[b.i]++;
+    const b = this.ball; b.state = 'miss'; b.at = this.t; this.misses[b.i]++; this._learn(b.i, -1);
     noise(() => sfx.boing());
     this._to('strike');
   }
   /* a swing by the batter: the ball in its window is hit */
   _swung(power = 1){
     const b = this.ball;
-    if (this.phase !== 'pitch' || !b || b.state !== 'fly') return;
+    if (this.phase !== 'pitch' || !b || b.state !== 'fly' || b.whiff) return;
     const e = this.t - b.tA;
-    if (e < -PITCH.early || e > PITCH.late) return;
-    const q = qualityOf(1 - Math.abs(e) / (e < 0 ? PITCH.early : PITCH.late), power), R0 = distanceOf(q, this.rand()), i0 = b.i, R = R0 >= BIG_ONE && this.bigOne[i0] ? BIG_ONE - 2 - Math.round(this.rand() * 6) : R0, kind = R > FENCE ? 'homer' : 'hit', reveal = R >= BIG_ONE;
-    if (reveal) this.bigOne[i0]++;
+    if (e < -b.early || e > b.late){ b.whiff = b.level > 0; return; }
+    const timing = clamp(1 - Math.abs(e) / ((e < 0 ? PITCH.early : PITCH.late) * (1 - TRICK.strict * b.level)), 0, 1), R = Math.round(distanceOf(qualityOf(timing, power), this.rand()) * (1 + TRICK.push * b.level)), kind = R > FENCE ? 'homer' : 'hit', reveal = R >= BIG_ONE && !this.bigOne[b.i];
+    if (reveal) this.bigOne[b.i]++;
+    this._learn(b.i, kind === 'homer' ? 2 : timing >= 0.6 ? 1 : 0);
     /* where it goes: early swings pull it to the left, late ones push it right */
     const ang = clamp(e * 1.1 + (this.rand() - 0.5) * 0.55, -0.68, 0.68);
-    const x = Math.sin(ang) * R, z = Math.cos(ang) * R, apex = Math.min(48, 5 + R * 0.28), fly = 1.5 + Math.min(R, 90) * 0.017 + Math.max(0, R - 90) * 0.007;
+    const x = Math.sin(ang) * R, z = Math.cos(ang) * R, apex = Math.min(48, 5 + R * 0.28), air = 1.5 + Math.min(R, 90) * 0.017 + Math.max(0, (reveal ? R : Math.min(R, BIG_ONE)) - 90) * 0.007;
     const from = this.ballPos();
-    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + fly, fly, dist: R, ft: feetOf(R), power, reveal, catcher: kind === 'hit' ? this._nearest([x, 0, z]) : null });
+    Object.assign(b, { state: 'air', kind, at: this.t, from, land: [x, 0, z], apex, tL: this.t + air, air, dist: R, ft: feetOf(R), power, reveal, catcher: kind === 'hit' ? this._nearest([x, 0, z]) : null });
     this.hits[b.i]++;
     const s = this.W ? project(view(this.cam, this.W, this.H), from) : null;
     if (s) this.bursts.push({ x: s.x, y: s.y, i: b.i, at: this.t, s: this.H * 0.07 });
-    noise(() => { sfx.pat(); sfx.whoosh(); });
+    noise(() => { sfx.pat(); sfx.thump(0.3 + timing * power); sfx.whoosh(); });      /* (the better the hit, the deeper the knock) */
     this._to('hit');
   }
   /* where the ball is now (world) */
   ballPos(){
     const b = this.ball; if (!b) return null;
     if (b.state === 'fly' || b.state === 'miss'){
-      const u = clamp((this.t - b.t0) / PITCH.fly, 0, 1.6), p = lerp3(HAND, RING, u);
-      p[1] += Math.sin(Math.min(1, u) * Math.PI) * 0.35;
+      const u = clamp((this.t - b.t0) / (b.tA - b.t0), 0, 1.6), p = lerp3(HAND, RING, u);
+      const arc = Math.sin(Math.min(1, u) * Math.PI); p[0] += arc * b.bend; p[1] += arc * (b.fly > PITCH.fly ? 1.4 : 0.35);      /* (a slow ball loops high) */
       if (u > 1){ p[2] = RING[2] - (u - 1) * 6; p[1] = Math.max(0.12, RING[1] - (u - 1) * 2.5); }
       return p;
     }
@@ -238,7 +255,7 @@ class BigSwing {
     return [b.land[0], Math.abs(Math.sin(k * 9)) * 1.4 * (1 - k), b.land[2]];
   }
   /* a hit ball's place at time t: down to the ground past the fence, or into the raised mitt of the fielder under it */
-  _flight(t){ const b = this.ball, u = clamp((t - b.at) / b.fly, 0, 1), p = lerp3(b.from, b.land, u); p[1] = lerp(b.from[1], b.catcher ? CATCH[1] : 0, u) + 4 * b.apex * u * (1 - u); return p; }
+  _flight(t){ const b = this.ball, u = clamp((t - b.at) / b.air, 0, 1), p = lerp3(b.from, b.land, u); p[1] = lerp(b.from[1], b.catcher ? CATCH[1] : 0, u) + 4 * b.apex * u * (1 - u); return p; }
   _land(){
     const b = this.ball, i = b.i; b.landAt = this.t; b.state = 'down';
     /* the child's score is their longest hit */
@@ -319,7 +336,7 @@ class BigSwing {
     pitcher(c, p.x, p.y, s, { wind: ease(wu), toss, ball: holding ? this.pitches % 4 : null, cheer, t });
     /* the spark ring: sparks circling faster and faster as it winds up */
     if (wu > 0.05){
-      const y = p.y - s * 0.45, n = 5, R = s * (0.62 - 0.15 * wu), sp = 3 + 14 * wu * wu;
+      const y = p.y - s * 0.45, n = 5 + 2 * this.next.level, R = s * (0.62 - 0.15 * wu), sp = 3 + 14 * wu * wu;
       for (let k = 0; k < n; k++){ const a = t * sp + k * TAU / n; sparkle(c, p.x + Math.cos(a) * R, y + Math.sin(a) * R * 0.45, s * (0.05 + 0.07 * wu), color(k % 2 ? 'ui.gold' : 'earth.snow')); }
     }
   }
@@ -356,6 +373,7 @@ class BigSwing {
     const i = this.batter, p = project(v, BATTER); if (!p) return;
     const h = p.s * BATTER_H, since = t - this.swingAt[i], pop = this.upAt != null ? ease((t - this.upAt) / 0.35) : 1;
     const ps = this.cheer > 0.5 || (this.ball && this.ball.kind === 'homer' && this.ball.state === 'down') ? 'cheer' : since < 0.14 ? 'bat-swing' : since < SWING.show ? 'bat-through' : 'bat-ready';
+    if (pop < 1) burst(c, p.x, p.y - h * 0.5, h * 0.7, PLAYER_COLORS[i], pop);      /* (a new batter: whose turn it is) */
     if (since < SWING.show) swoosh(c, p.x, p.y - h * 0.45, h, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1));
     batter(c, p.x, p.y, h * (0.85 + 0.15 * pop), lookOf(i), ps, t);
   }
@@ -413,7 +431,7 @@ class BigSwing {
   nextBall(i){
     if (this.batter !== i) return null;
     if (this.ball && this.ball.state === 'fly') return this.ball;
-    if (this.phase === 'windup') return { tA: this.phaseAt + WINDUP + PITCH.fly };
+    if (this.phase === 'windup') return { tA: this.phaseAt + WINDUP + this.next.fly };
     return null;
   }
 }
