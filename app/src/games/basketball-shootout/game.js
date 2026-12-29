@@ -1,12 +1,17 @@
-/* Basketball Shootout (its brief: docs/basketball-shootout/README.md): everyone has a hoop and a ball of their own and shoots as fast as they can for 90 seconds.
-   Throw the hands up and the ball flies; bring them down for the next one. From 0:12 the hoops glide from side to side, quicker and quicker, so a shot has to be timed.
-   Each child has a level of their own: three baskets in a row and their hoop glides wider, asks for a truer shot and pays more; a miss brings it back a step. On the first level
-   every shot goes in, so a small child always scores and a grown-up is soon stretched. For a few seconds now and then, and all through the finale, the balls are gold and pay double.
-   The most points wins; a miss takes nothing away.
+/* Basketball Shootout (its brief: docs/basketball-shootout/README.md): in 3D and first person. Everyone has a hoop of their own and shoots as fast as they can for 90 seconds, and all
+   they see of themselves is a pair of see-through hands holding the ball. The hands go where theirs go; push the ball up at the hoop and it flies as a real one does
+   (court.js), off the rim and the board or through the net. From 0:12 the hoops glide from side to side, quicker and quicker, so a shot has to be timed, or aimed ahead.
+   Each child has a level of their own: three baskets in a row and their hoop glides wider, helps less and pays more; a miss brings it back a step. On the first level the help
+   is whole and every shot goes in, so a small child always scores and a grown-up is soon stretched. For a few seconds now and then, and all through the finale, the balls are
+   gold and pay double. The most points wins; a miss takes nothing away.
 
-   THE MOVE is read from body points: a wrist up past the forehead is a shot, and the hands must come down under the nose before the next. With the MOUSE a click is a shot. */
-import { color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, visOf, SEEN, fxState, L as POINT } from '../../../kit/index.js';
-import { layout, scene, visitors, hoop, net, ball, cubo, heldY } from './art.js';
+   THE MOVE is read from both hands (`palms`: where the palms are, when the tracker has time to look; else a little past the wrists), from the middle of the child's own shoulders
+   and in their own size (torso lengths). How hard they push is how fast the ball goes up, against how hard they usually push, so it is the same game for a child and a grown-up.
+   A child the camera loses keeps their hands and their ball. With the MOUSE a click is a shot. */
+import { color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, visOf, SEEN, L as POINT } from '../../../kit/index.js';
+import { aim, court, FAR, flightSecs, fly, goesIn, project, RIM_Y } from './court.js';
+import { flat } from './art.js';
+import { picture } from './view3d.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
@@ -16,11 +21,12 @@ export const GOLD = [[33, 40], [55, 62], [FINALE, ROUND]];                      
 export const GLIDES = [{ from: 12, to: 33, secs: 5 }, { from: 40, to: 62, secs: 4 }, { from: 62, to: FINALE, secs: 3.2 }, { from: FINALE, to: ROUND, secs: 2.6 }];     /* the hoops slide, there and back in secs */
 export const TOP = 4, STEP = 3, PAYS = [1, 1, 2, 2, 3];                           /* the highest level, baskets in a row to go up one, and what a basket pays on each */
 export const RELOAD = 0.35;                                                       /* seconds until the next ball is in their hands */
-const OVER = 0.1, DOWN = 0.08;                                                    /* a wrist this far over the nose (body sizes) is a shot; both under it this long (seconds) and they may shoot again */
-const G = 3.6, ARC = 0.17;                                                        /* in screen heights: gravity, how far over the rim a shot peaks */
-/* on each level, how far off the hoop's middle still goes in (a share of the hoop's height), and how far the hoop glides (px): on the first never too far to miss */
-export const nearOf = (level) => lerp(0.112, 0.055, level / TOP);
-export const swayOf = (L, level) => lerp(L.hoop * nearOf(0) * 0.8, L.sway, level / TOP);
+const LOW = 0.35, HIGH = 0.95, FLICK = 2, DOWN = 0.05;                             /* how high the hands are over the shoulders (torso lengths): under LOW for DOWN seconds and the next ball comes; over HIGH it goes, or sooner, as a push of FLICK (torsos a second) slows down */
+const REST = [[-0.3, -0.35], [0.3, -0.35]];                                       /* where the hands wait: [across, up] */
+/* on each level: how much of the aim is the child's own (0: the ball always finds the hoop), and how far the hoop glides (m) */
+export const OWN = [0, 0.3, 0.5, 0.7, 0.9];
+export const swayOf = (C, level) => lerp(C.sway * 0.45, C.sway, level / TOP);
+const REACH = 1.2, PUSH = 1.1;                                                    /* how far to the side a ball goes for hands a torso length to the side, and how much further for a push harder than usual (m) */
 export const SURPRISES = [[12, 'glide'], [22, 'gull'], [33, 'gold'], [45, 'crab'], [55, 'gold'], [65, 'gull'], [FINALE, 'finale'], [CELEBRATE_AT, 'celebrate']].map(([t, kind]) => ({ t, kind }));
 
 export const goldAt = (t) => GOLD.some(([a, b]) => t >= a && t < b);
@@ -45,19 +51,20 @@ export function timeline(){
 
 export default {
   id: 'basketball-shootout', name: 'Basketball Shootout', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
-  theme: 'summer', moves: ['lift'],
-  layoutAllow: [['hoop-front-net', 'hoop-front']],   /* (the net hangs on its hoop) */
+  theme: 'summer', moves: ['lift'], palms: true,
   create(n){ return new BasketballShootout(n); },
   timeline
 };
 
-/* a child's higher hand: up (at the forehead or over it), down (under the nose) and lift, 0 at the tummy to 1 up; null when the camera can't see it */
-function handOf(p){
+/* a child's two hands from the middle of their shoulders, in their torso lengths: [[across, up], [across, up]], left first; null for one the camera can't see, and null for both with no body */
+function handsOf(p){
   const lm = p && p.present && p.lm; if (!lm) return null;
-  const seen = (i) => visOf(lm[i]) >= SEEN, wrists = [POINT.L_WRIST, POINT.R_WRIST].filter(seen);
-  if (!wrists.length || !seen(POINT.NOSE)) return null;
-  const s = p.scale || 0.3, over = (lm[POINT.NOSE].y - Math.min(...wrists.map(i => lm[i].y))) / s;
-  return { up: over > OVER, down: over < 0, lift: clamp((over + 0.4) / (OVER + 0.4), 0, 1) };
+  const mid = (k) => (lm[POINT.L_SHOULDER][k] + lm[POINT.R_SHOULDER][k]) / 2, size = Math.max(0.05, (p.scale || 0.3) / 2.4);      /* (the tracker's scale is 2.4 torsos) */
+  return [[p.hands?.left, POINT.L_WRIST, POINT.L_ELBOW], [p.hands?.right, POINT.R_WRIST, POINT.R_ELBOW]].map(([h, wr, el]) => {
+    const w = lm[wr], e = lm[el]; if (visOf(w) < SEEN) return null;
+    const past = visOf(e) < SEEN ? 0 : 0.35, at = h?.palmConf ? h : { x: w.x + (w.x - e.x) * past, y: w.y + (w.y - e.y) * past };      /* (the palm, or about where it is past the wrist) */
+    return [(at.x - mid('x')) * 16 / 9 / size, (mid('y') - at.y) / size];
+  });
 }
 
 class BasketballShootout {
@@ -65,15 +72,23 @@ class BasketballShootout {
     this.players = clamp(players || 1, 1, MAX_PLAYERS);
     const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.shots = each(() => 0); this.made = each(() => 0);
-    /* a child: x their place (px, eased), lift how high their hands are drawn, ready whether their hands came down since the last shot, low for how long (seconds), reload until the next ball, held how far it has popped into their hands, run baskets in a row, level how hard their hoop is, sway how far it glides (px, eased), swish their net's billow */
-    this.kids = each(() => ({ x: null, lift: 0, ready: true, low: 0, reload: 0, held: 1, run: 0, level: 0, sway: null, swish: 0, click: 0 }));
+    /* a child: hands where theirs are ([across, up], eased), up and v how high the ball is held and how fast it goes up (torso lengths, a second), peak the push so far, usual how hard they push,
+       ready whether their hands came down since the last shot, low for how long (s), reload until the next ball, held how far it has come into their hands, run baskets in a row, level how hard their hoop is, sway how far it glides (m, eased), swish their net's billow */
+    this.kids = each(() => ({ hands: REST.map(h => [...h]), up: -0.35, v: 0, peak: 0, usual: 0, ready: true, low: 0, reload: 0, held: 1, run: 0, level: 0, sway: null, swish: 0, click: 0 }));
     this.balls = []; this.order = []; this.clicks = pose.mouse.clicks || 0;
-    this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.next = 0;
-    this.W = 1920; this.H = 1080; this.L = layout(this.W, this.H, this.players); this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
+    this.t = 0; this.idle = 0; this.lead = 0; this.over = this.fin = this.hidePlayers = false; this.next = 0;
+    this.W = 1920; this.H = 1080; this.C = court(this.players); this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   _seats(){ return this.order.length ? this.order : Array.from({ length: this.players }, (_, i) => i); }
-  hoopX(i, t = this.t){ return this.kids[i].x + glideAt(t) * (this.kids[i].sway ?? swayOf(this.L, 0)); }
+  yaw(i){ return this.C.yaw(Math.max(0, this._seats().indexOf(i))); }
+  /* where child i's hoop is across their own space (m), at time t of the round */
+  hoopX(i, t = this.t){ return glideAt(t) * (this.kids[i].sway ?? swayOf(this.C, 0)); }
+  /* the ball in their hands (m), and how it is turned */
+  ballAt(i){
+    const k = this.kids[i], [l, r] = k.hands, side = this.C.side;
+    return { x: clamp((l[0] + r[0]) / 2 * 0.36, -side, side), y: clamp(1.5 + 0.28 * k.up, 1.42, 1.85), z: this.C.hold + 0.1 * clamp(k.up, 0, 1), tilt: clamp(Math.atan2(r[1] - l[1], Math.max(0.3, r[0] - l[0])), -0.6, 0.6) };
+  }
 
   step(dt, W, H){
     dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt;
@@ -82,61 +97,64 @@ class BasketballShootout {
     if (this.t >= ROUND) this.over = true;
   }
   /* everyone seen has a place, left to right as they stood when they came in */
-  _places(dt){
+  _places(){
     for (let i = 0; i < this.players; i++) if (this._here(i) && !this.seen[i]){
       this.seen[i] = true; this.order.push(i);
       this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b);
     }
-    this.L = layout(this.W, this.H, this.order.length || this.players);
-    this._seats().forEach((i, slot) => { const k = this.kids[i], x = this.L.x(slot); k.x = k.x == null || !this.t ? x : lerp(k.x, x, Math.min(1, dt * 5)); });
+    this.C = court(this.order.length || this.players);
   }
 
   /* ---------- the shots ---------- */
   _read(dt, playing){
-    this._places(dt);
+    this._places();
     const mouse = pose.mouse.active, clicks = pose.mouse.clicks || 0, clicked = mouse && clicks > this.clicks; this.clicks = clicks;
     for (const i of this._seats()){
       const k = this.kids[i];
       k.click = clicked ? 0.2 : Math.max(0, k.click - dt); k.reload = Math.max(0, k.reload - dt);
-      const h = mouse && this._here(i) ? { up: k.click > 0, down: !k.click, lift: +(k.click > 0) } : handOf(pose.players[i]);
-      if (!h) continue;                                  /* (out of sight: the ball waits) */
-      k.lift += (h.lift - k.lift) * Math.min(1, dt * 22);
-      k.low = h.down ? k.low + dt : 0;
+      const here = this._here(i), seen = mouse && here ? REST.map(([x, y]) => [x, k.click ? 1.1 : y]) : handsOf(pose.players[i]);
+      const to = seen ? seen.map((h, n) => h || (seen[1 - n] ? [-seen[1 - n][0], seen[1 - n][1]] : k.hands[n])) : here ? k.hands : REST;      /* (one hand out of sight goes with the other; nobody there: the hands wait) */
+      k.hands = k.hands.map((h, n) => h.map((v, a) => lerp(v, to[n][a], Math.min(1, dt * (seen ? 30 : 4)))));
+      /* (a shot with one hand is a shot too: hands far apart, the higher one has the ball) */
+      const [l, r] = k.hands, was = k.up; k.up = Math.abs(l[1] - r[1]) > 0.7 ? Math.max(l[1], r[1]) : (l[1] + r[1]) / 2;
+      if (!seen || !dt){ k.v = 0; continue; }
+      k.v = lerp(k.v, (k.up - was) / dt, Math.min(1, dt * 25));
+      k.low = k.up < LOW ? k.low + dt : 0;
       if (k.low > DOWN) k.ready = true;
-      if (h.up && k.ready && !k.reload && playing) this._shoot(i);
+      k.peak = k.up < LOW && k.v < 0.3 ? 0 : Math.max(k.peak, k.v);
+      if (playing && k.ready && k.held > 0.6 && (k.up > HIGH || (k.up > LOW && k.peak > FLICK && k.v < k.peak * 0.6))) this._shoot(i);
     }
   }
-  /* where the hoop will be when the ball comes down is known, so the shot is judged as it leaves: near enough curves in, a little wide hits the rim */
+  /* The ball leaves the hands. Where it would come down if it were all theirs: as far to the side as their hands are, and further or shorter as they pushed harder or softer than they usually do.
+     On the lower levels it is helped toward where the hoop will be by then; from there on it is only physics */
   _shoot(i){
-    const k = this.kids[i], { H, rim } = this.L, y = heldY(this.L, 1), v = Math.sqrt(2 * G * (y - rim + ARC * H) * H), secs = (v + Math.sqrt(2 * G * ARC) * H) / (G * H);
-    const off = this.hoopX(i, this.t + secs) - k.x, near = nearOf(k.level) * this.L.hoop, good = Math.abs(off) < near;
-    k.ready = false; k.reload = RELOAD; k.held = 0; k.lift = 1; this.shots[i]++;
-    this.balls.push({ i, good, gold: goldAt(this.t), age: 0, secs, x0: k.x, x: k.x, y0: y, y, v, near, points: PAYS[k.level] * (goldAt(this.t) ? 2 : 1), to: k.x + Math.sign(off) * near * 0.6, side: -Math.sign(off), vx: 0, vy: 0, through: false, bounced: 0 });
+    const k = this.kids[i], { x, y, z, tilt } = this.ballAt(i), peak = Math.max(1, k.peak), push = k.usual ? clamp(Math.log(peak / k.usual), -0.6, 0.6) : 0, own = OWN[k.level];
+    k.usual = k.usual ? lerp(k.usual, peak, 0.3) : peak;
+    const mid = (k.hands[0][0] + k.hands[1][0]) / 2, side = Math.sign(mid) * Math.max(0, Math.abs(mid) - 0.08) * REACH, secs = flightSecs(y);
+    const v = aim({ x, y, z }, lerp(this.hoopX(i, this.t + secs), side, own), FAR + 0.05 + own * push * PUSH);
+    Object.assign(k, { ready: false, reload: RELOAD, held: 0, peak: 0, low: 0 }); this.shots[i]++;
+    this.balls.push({ i, x, y, z, vx: v.vx, vy: v.vy, vz: v.vz, t: this.now, t0: this.now, gold: goldAt(this.t), points: PAYS[k.level] * (goldAt(this.t) ? 2 : 1), tilt });
     sfx.handWhoosh?.(0.7);
   }
-  _fly(dt){
-    const { H, rim, foot, ball: r } = this.L;
-    for (const b of this.balls){
-      b.age += dt;
-      if (b.age < b.secs){ b.x = lerp(b.x0, b.good ? this.hoopX(b.i, this.t + b.secs - b.age) : b.to, b.age / b.secs); b.y = b.y0 - b.v * b.age + G * H * b.age * b.age / 2; continue; }
-      if (!b.landed){
-        b.landed = true; b.y = rim; b.vy = H * 0.45;
-        if (b.good){ this._pay(b); this._basket(b); }
-        else { this._miss(b.i); if (Math.abs(this.hoopX(b.i) - b.x) < this.L.half * 1.6){ b.vy = -H * 0.6; b.vx = b.side * H * 0.35; sfx.boing?.(0.6); } }      /* (off the rim, or right past it) */
-      }
-      b.vy += G * H * 0.6 * dt; b.y += b.vy * dt; b.x += b.vx * dt;
-      if (b.good && b.y < this.L.net) b.x = this.hoopX(b.i);
-      if (b.y > foot - r * 2 && b.vy > 0){ b.y = foot - r * 2; b.vy *= -0.5; b.vx ||= (b.i % 2 ? 1 : -1) * H * 0.12; b.bounced ||= b.age; }
-    }
-    this.balls = this.balls.filter(b => !b.bounced || b.age - b.bounced < 0.7);
+  /* the balls' own clock goes on after the round's has stopped, with the hoops where they were */
+  get now(){ return this.t + this.idle; }
+  _hoopAt(i){ return (x) => this.hoopX(i, Math.min(x - this.lead, this.t)); }
+  _fly(){
+    for (const b of this.balls) fly(b, this.now, this._hoopAt(b.i), (what, hard) => {
+      if (what === 'in'){ this._pay(b); this._basket(b); }
+      else if (what === 'miss') this._miss(b.i);
+      else if (what === 'rim') sfx.boing?.(clamp(hard * 0.12, 0.2, 0.6));
+      else if (what === 'board') sfx.thump?.(clamp(hard * 0.12, 0.2, 0.6));
+    });
+    this.balls = this.balls.filter(b => !b.landed || this.now - b.landed < 0.8);
   }
   _pay(b){ if (!b.paid){ b.paid = true; this.score[b.i] += b.points; this.made[b.i]++; } }
   _miss(i){ const k = this.kids[i]; k.run = 0; k.level = Math.max(0, k.level - 1); }
   _basket(b){
-    const k = this.kids[b.i], x = this.hoopX(b.i), y = this.L.rim, up = ++k.run % STEP === 0 && k.level < TOP;
+    const k = this.kids[b.i], { x, y, k: m } = project(this.W, this.H, this.yaw(b.i), this.hoopX(b.i), RIM_Y, FAR), up = ++k.run % STEP === 0 && k.level < TOP;
     k.swish = 1; if (up) k.level++;
     sfx.rustle?.(); up ? sfx.combo?.(k.level) : b.gold ? sfx.gold?.() : sfx.gather?.(k.run % 6);
-    this.j.score(x, y - this.H * 0.07, b.points, { color: PLAYER_COLORS[b.i], level: clamp(b.points, 1, 3) });
+    this.j.score(x, y - m * 0.75, b.points, { color: PLAYER_COLORS[b.i], level: clamp(b.points, 1, 3) });
     this.fx?.sparkle(x, y, b.gold || up ? 'ui.gold' : 'earth.snow', up ? 24 : 6);
   }
   _surprise(kind){
@@ -151,39 +169,30 @@ class BasketballShootout {
   /* ---------- everything that moves the picture ---------- */
   _scene(dt){
     this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 23, reduced: this.reduced }); this.fx.step(dt);
-    for (const k of this.kids){ k.swish = Math.max(0, k.swish - dt * 2.2); if (k.ready && !k.reload) k.held = Math.min(1, k.held + dt * 8); const to = swayOf(this.L, k.level); k.sway = k.sway == null ? to : lerp(k.sway, to, Math.min(1, dt * 2)); }
-    this._fly(dt);
+    for (const k of this.kids){ k.swish = Math.max(0, k.swish - dt * 2.2); if (k.ready && !k.reload) k.held = Math.min(1, k.held + dt * 8); const to = swayOf(this.C, k.level); k.sway = k.sway == null ? to : lerp(k.sway, to, Math.min(1, dt * 0.5)); }
+    this._fly();
   }
   _confetti(){ for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(this.W * x, this.H * 0.3, 40, 1.4); }
 
   /* (a ball already on its way in as the time runs out counts) */
-  finish(W, H){ this.W = W; this.H = H; this.fin = true; for (const b of this.balls) if (b.good) this._pay(b); this._confetti(); }
+  finish(W, H){ this.W = W; this.H = H; this.fin = true; for (const b of this.balls) if (!b.done && goesIn(b, this._hoopAt(b.i))) this._pay(b); this._confetti(); }
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this._drift(dt); }
-  startStep(dt, W = this.W, H = this.H){ this.W = W; this.H = H; this._drift(dt); }
+  startStep(dt, W = this.W, H = this.H){ this.W = W; this.H = H; this._drift(dt); this.lead = this.idle; }
   _drift(dt){ dt = Math.min(dt, 0.1); this.idle += dt; this._read(dt, false); this._scene(dt); }
   resultsView(on){ this.hidePlayers = !!on; }
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
-    this.W = W; this.H = H; this._places(0);
-    const t = this.t + this.idle, L = this.L, seats = this._seats(), since = (k) => this.t - SURPRISES[k].t;
-    const drawBall = (b) => ball(c, b.x, b.y, L.ball, { gold: b.gold, spin: b.side * b.age * 5, fade: b.bounced ? clamp((0.7 - b.age + b.bounced) / 0.4, 0, 1) : 1 });
-    const inside = (b) => b.good && b.y < L.net + L.ball && b.age > b.v / (G * L.H);           /* (coming down through the rim: behind the net) */
-    scene(c, W, H, t); visitors(c, W, H, { gull: this.t < 40 ? since(1) : since(5), crab: since(3) });
-    for (const i of seats) hoop(c, L, this.hoopX(i));
-    this.balls.filter(inside).forEach(drawBall);
-    for (const i of seats) net(c, L, this.hoopX(i), this.kids[i].swish);
-    this.balls.filter(b => !inside(b)).forEach(drawBall);
-    if (!this.hidePlayers && !fxState.hidePlayers) for (const i of seats) if (this._here(i) || !this.order.length){
-      const k = this.kids[i];
-      cubo(c, L, i, k.x, k.lift, t);
-      if (k.held) ball(c, k.x, heldY(L, k.lift), L.ball * k.held, { gold: goldAt(this.t) });
-    }
+    this.W = W; this.H = H; this._places();
+    const since = (k) => this.t - SURPRISES[k].t, gull = this.t < 40 ? since(1) : since(5), crab = since(3);
+    const kids = this._seats().map(i => ({ i, yaw: this.yaw(i), hoopX: this.hoopX(i), swish: this.kids[i].swish, hands: this.hidePlayers && this.fin ? null : this.kids[i].hands, held: this.kids[i].held, ball: this.ballAt(i) }));
+    const shown = { t: this.now, C: this.C, gold: goldAt(this.t), gull, crab, kids, balls: this.balls.map(b => ({ ...b, yaw: this.yaw(b.i), fade: b.landed ? clamp((b.landed + 0.8 - this.now) / 0.4, 0, 1) : 1 })) };
+    if (!picture(c, W, H, shown)) flat(c, W, H, shown);
     this.fx?.draw(c); this.j.draw(c, H);
   }
 
   /* ---------- the shell's side ---------- (no move cards or words in play: the ball in their hands shows what to do) */
-  howTo(){ return { move: 'lift', text: 'Throw your hands up to shoot!' }; }
+  howTo(){ return { move: 'lift', text: 'Hold the ball and shoot!' }; }
   hud(){ return { score: this.score, showLives: false }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }

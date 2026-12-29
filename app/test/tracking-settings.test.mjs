@@ -51,6 +51,8 @@ test('the camera picture is only read inside the tracker, and the switches chang
   const p = src('../src/tracking/pose.js');
   assert.match(p, /this\.zoomOn\(\)\)\{\s*try \{ const z = this\._zoom/);
   assert.match(p, /this\.appearanceOn\(\) \? \(\) => this\._grab\(\) : undefined/);
-  assert.match(p, /if \(switchOn\('hands'\)\)\{\s*try \{ ms \+= this\._hands/);
+  assert.match(p, /if \(this\.handsOn\(\)\)\{\s*try \{ ms \+= this\._hands/);
+  assert.match(p, /\n  palms: false,/); assert.match(p, /handsOn\(\)\{ return this\.palms \|\| switchOn\('hands'\); \}/);      /* (on for a game that follows the palms, 0277; main.js sets it for that game alone) */
+  assert.match(src('../src/main.js'), /pose\.palms = !!\(game && game\.palms\)/);
   assert.match(p, /if \(bandSrc && switchOn\('bands'\)\)\{\s*try \{ ev = this\._bandsLook/);
 });
