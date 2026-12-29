@@ -1,5 +1,5 @@
 /* Basketball Shootout's flat picture, for a machine with no WebGL and while the 3D one (view3d.js) loads: the same court seen from the same eyes, in painted pieces. */
-import { alpha, assets, clamp, color, drawPic, PLAYER_COLORS, popBehind, sprite, startTheme } from '../../../kit/index.js';
+import { alpha, assets, clamp, color, drawPic, popBehind, sprite, startTheme } from '../../../kit/index.js';
 import { BALL, FAR, project, RIM_Y } from './court.js';
 
 const bg = startTheme('summer', 'side');
@@ -34,6 +34,6 @@ export function flat(c, W, H, { t, gold, gull, crab, kids, balls }){
   balls.filter(b => !b.netted).forEach(fly);
   for (const k of kids) if (k.hands){
     const p = at({ yaw: k.yaw, ...k.ball }); if (k.held) ball(c, p, gold, k.ball.tilt, clamp(k.held * 1.5, 0, 1));
-    for (const side of [-1, 1]) hand(c, p, PLAYER_COLORS[k.i], side);
+    for (const side of [-1, 1]) hand(c, p, k.col, side);
   }
 }

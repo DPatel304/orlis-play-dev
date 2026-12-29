@@ -152,3 +152,9 @@ test('what is drawn never twitches: a hand the camera is unsure of from picture 
   }
   assert.ok(most < 0.004, `${most.toFixed(4)} m in one step`); assert.equal(g.shots[0], 0);
 });
+
+test('a child the camera has lost keeps their hands as they were for 3 seconds, then they come to rest, grey', () => {
+  const g = at(1, 1), p = pose.players[0]; hold(0, 0.3, 0.4); run(g, 0.5); const was = g.ballAt(0);
+  pose.admit = new Set([0]); Object.assign(p, { present: false, lm: null, goneAt: pose.clock(), lostFor: 0 }); run(g, 1); assert.ok(Math.abs(g.ballAt(0).x - was.x) < 0.01);
+  p.lostFor = 4; run(g, 2); assert.ok(Math.abs(g.ballAt(0).x) < 0.01); assert.equal(g.shots[0], 0); pose.admit = null; p.goneAt = null;
+});

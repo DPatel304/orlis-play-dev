@@ -5,9 +5,9 @@
    longer the team's run of clean turns, and on a GOLDEN rope they sail right up over the hills.
    A star for a jump, three for a golden one. A child the rope catches is flung right off the screen (fly.js) and is OUT until the next round (the owner, 2026-12-29); they keep their stars, and the round ends when nobody is left.
 
-   THE CUBOS are the game's own: one for each child who plays, there all round, and they follow the jumps and nothing else. While the camera cannot see a child, their Cubo hops along by itself.
+   THE CUBOS are the game's own: one for each child who plays, there all round, and they follow the jumps and nothing else. While the camera cannot see a child, their Cubo hops along by itself, then rests in grey (0279).
    The jump is read by the existing detector only (JumpWatch, the light HOP touch). With the MOUSE there are no body points: a click is a jump. */
-import { color, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, clamp, createFx, drawPic, Juice, JumpWatch, HOP, body, crew } from '../../../kit/index.js';
+import { color, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, clamp, createFx, drawPic, Juice, JumpWatch, HOP, body, crew, unseen } from '../../../kit/index.js';
 import { cover, FOOT, FRIENDS, scene, shadow, standing, robots, rope, twinkle } from './art.js';
 import { AIR, FLY, FUN, SOUNDS, TRIPS, WOW } from './fly.js';
 import { FINALE, ROUND, TRICKS, plan, ropeAt } from './turns.js';
@@ -26,6 +26,7 @@ function lookWith(look, face){
 /* ---------- the rules ---------- */
 export const EARLY = 0.6, LATE = 0.35, KIND = 0.25;   /* (KIND: this much earlier is still fine at the plain ropes before the first trick) */
 const early = (b) => EARLY + (b.t < TRICKS[0][0] ? KIND : 0);
+export const SPARE = 1;                               /* seconds a child just seen again cannot be caught */
 export const LOST = 10;                               /* a child nobody has seen for this long is not waited for once the others are out */
 export const FRIENDS_AT = [12, 40], JELLY = [54, 64]; /* a Gumdrop hops in; a sky jelly drifts over */
 const HOP_SECS = 0.6;                                 /* a jump at no rope in particular */
@@ -57,8 +58,9 @@ class RobotRope {
     const each = (f) => Array.from({ length: MAX_PLAYERS }, f);
     this.score = each(() => 0); this.seen = each(() => false);
     /* each child: when they last jumped (null: that jump is used up), the hop they are drawn in ({ t, secs, high }), their flight ({ trip, t, d }; t below 0: the
-       rope has them, and a late jump still saves them; from 0 on they are out), and how long since the camera saw them */
-    this.kids = each(() => ({ jumped: null, hop: null, fly: null, lost: 0 })); this.flown = 0;
+       rope has them, and a late jump still saves them; from 0 on they are out), how long since the camera saw them, and s left before a rope can
+       catch them once it does again */
+    this.kids = each(() => ({ jumped: null, hop: null, fly: null, lost: 0, spare: 0 })); this.flown = 0;
     this.watch = new JumpWatch(HOP); this.clicks = pose.mouse.clicks || 0;
     this.t = 0; this.idle = 0; this.next = 0; this.done = new Set(); this.swung = -1;      /* done: who has this turn already */
     this.run = 0; this.best = 0; this.tries = 0; this.cleared = 0;                          /* (tries, cleared: for the playtest rig) */
@@ -99,12 +101,12 @@ class RobotRope {
   _turn(){
     const b = this.turns[this.next]; if (!b) return;
     if (this.swung < this.next && this.t >= b.drop){ this.swung = this.next; sfx.handWhoosh?.(b.gold ? 1 : 0.6); }
-    for (const i of this._seats()) if (!this._here(i) && !this.kids[i].hop && !this.kids[i].fly && this.t >= b.t - 0.25 && this.t < b.t) this._hop(this.kids[i], b, true);
+    for (const i of this._seats()) if (!this._here(i) && !unseen(i) && !this.kids[i].hop && !this.kids[i].fly && this.t >= b.t - 0.25 && this.t < b.t) this._hop(this.kids[i], b, true);
     if (this.t < b.t) return;
     for (const i of this._all()){
       const k = this.kids[i]; if (this.done.has(i)) continue;
       if (k.jumped != null && k.jumped >= b.t - early(b)){ this.done.add(i); k.jumped = null; this._star(i, b.gold ? 3 : 1); }
-      else if (!k.fly) this._catch(k, i);
+      else if (!k.fly && !k.spare) this._catch(k, i);
     }
     if (this.t < b.t + LATE) return;
     const caught = this._seats().filter(i => this.kids[i].fly?.t < 0);
@@ -130,7 +132,8 @@ class RobotRope {
   _scene(dt){
     this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 23, reduced: this.reduced }); this.fx.step(dt);
     this.kids.forEach((k, i) => {
-      k.lost = this._here(i) ? 0 : k.lost + dt; if (k.hop && (k.hop.t += dt) >= k.hop.secs) k.hop = null;
+      if (this._here(i)){ k.lost = 0; k.spare = Math.max(0, k.spare - dt); } else { k.lost += dt; k.spare = SPARE; }
+      if (k.hop && (k.hop.t += dt) >= k.hop.secs) k.hop = null;
       if (!k.fly || k.fly.t < 0 && (k.fly.t = Math.min(-1e-6, k.fly.t + dt)) < 0) return;      /* (held by the rope until _turn lets go) */
       const was = k.fly.t; k.fly.t += dt;
       for (const [at, sound] of SOUNDS[k.fly.trip]) if (at >= was && at < k.fly.t) sfx[sound]?.();
@@ -165,7 +168,7 @@ class RobotRope {
   _drawCubo(c, i, k, h, t){
     if (k.star != null) return twinkle(c, k.x, k.y, h * 0.42 * k.star, t);
     c.save(); c.translate(k.x, k.y); c.rotate(k.turn); c.scale(k.k * k.sx, k.k * k.sy);
-    body(c, 0, h / 2, h, lookWith(crew.lookOf(i), k.face), t + i * 0.37, k.pose); c.restore();
+    body(c, 0, h / 2, h, lookWith(crew.lookOf(i), unseen(i) ? null : k.face), t + i * 0.37, k.pose); c.restore();
   }
   draw(c, W, H){
     this.W = W; this.H = H;
