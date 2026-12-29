@@ -13,7 +13,9 @@ window.__start = async (lineup) => {
   for (let i = 0; i < 400 && !g.view?.ready; i++){ g.draw(c, W, H); await new Promise(r => setTimeout(r, 25)); }
   return g.view.ready;
 };
-window.__to = (t) => { while (g.t < t - 1e-6){ world.step(DT, BRAINS['turbo-cubo'], { inst: g, world, game }); feeder.step(world, DT); g.step(DT, W, H); } g.draw(c, W, H); g.draw(c, W, H); };
+window.__tick = () => { world.step(DT, BRAINS['turbo-cubo'], { inst: g, world, game }); feeder.step(world, DT); g.over ? g.holdStep(DT, W, H) : g.step(DT, W, H); };
+window.__draw = () => { g.draw(c, W, H); g.draw(c, W, H); };
+window.__to = (t) => { while (g.t < t - 1e-6) window.__tick(); window.__draw(); };
 window.__shot = (q = 0.9) => cv.toDataURL('image/jpeg', q);
 window.__info = () => { const i = g.view.A.renderer.info.render; return { calls: i.calls, triangles: i.triangles, tier: g.view.A.gov.tier }; };
 window.__ready = true;

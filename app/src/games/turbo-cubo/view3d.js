@@ -6,13 +6,37 @@ import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, litMaterial, L
 import { alpha, clamp, color, crew, lerp, PLAYER_COLORS } from '../../../kit/index.js';
 import { racer } from './kart.js';
 import { buildLand, LANDS, paintRoad, sceneryOf } from './level.js';
-import { ahead, EDGE, HALF, LAP, placeAt, CUBES, RAMPS } from './track.js';
+import { ahead, EDGE, HALF, LAP, LAPS, placeAt, CUBES, RAMPS } from './track.js';
 
 const KID = 1.55, BEAR = 1.6, STRETCHES = 24, SEE = [120, 80];          /* sizes; the lap in so many pieces; how far a view looks for them (one or two views, more) */
 const BEAR_KARTS = ['toy.orange', 'toy.purple', 'toy.cream'];
 const THINGS = { ball: 'base-ball', cone: 'base-cone' };
 export const HOVER = 1.8;                                                        /* how long a cube hovers over a driver's head before it bursts (s) */
 const SIZE = { rocket: 1.5, ball: 2.6, cone: 1.8, cube: 2.7 };
+
+/* big white lettering with an ink outline (0102), popping in */
+function bigWord(c, text, x, y, size, age, col = 'earth.snow'){
+  const pop = 1 + 0.6 * Math.exp(-age * 12); c.save(); c.translate(x, y); c.scale(pop, pop); c.globalAlpha = clamp(age * 10, 0, 1); c.font = `900 ${Math.round(size)}px Outfit, ui-rounded, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.lineWidth = size * 0.17; c.strokeStyle = color('shade.ink'); c.strokeText(text, 0, 0); c.fillStyle = color(col); c.fillText(text, 0, 0); c.restore();
+}
+/* what a child's part of the screen says about the race: the countdown and how far the engine is revved; the lap, as flags and as a word when it starts; the place when home */
+function raceSigns(c, p, race, k){
+  const x = p.x + p.w / 2, u = p.h, size = u * 0.2;
+  if (race.count > 0){
+    const n = Math.ceil(race.count); if (n <= 3) bigWord(c, String(n), x, p.y + u * 0.3, size * 1.6, n - race.count);
+    const w = p.w * 0.34, h = u * 0.05, y = p.y + u * 0.9; c.lineWidth = h * 0.35; c.strokeStyle = color('shade.ink');
+    c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fillStyle = alpha('shade.ink', 0.45); c.fill(); c.stroke();
+    if (k.rev > 0.03){ const g = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); ['touch.sunflower', 'touch.tangerine', 'touch.cherry'].forEach((n, i) => g.addColorStop(i / 2, color(n))); c.beginPath(); c.roundRect(x - w / 2, y - h / 2, Math.max(h, w * k.rev), h, h / 2); c.fillStyle = g; c.fill(); }
+    return;
+  }
+  if (race.t < 0.9) return bigWord(c, 'GO!', x, p.y + u * 0.3, size * 1.6, race.t, 'touch.sunflower');
+  if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th'][k.place - 1], x, p.y + u * 0.24, size * 1.3, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
+  const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; if (lap > 1 && since < 1.6) bigWord(c, lap === LAPS ? 'Last lap!' : `Lap ${lap}`, x, p.y + u * 0.26, size * 0.8, since);
+  for (let n = 0; n < LAPS; n++){                                               /* a flag for each lap: chequered once it is driven */
+    const s = u * 0.045, fx = p.x + u * 0.04 + n * s * 1.5, fy = p.y + u * 0.94; c.fillStyle = color('earth.snow'); c.strokeStyle = color('shade.ink'); c.lineWidth = s * 0.12; c.globalAlpha = n < lap ? 1 : 0.4; c.fillRect(fx, fy - s / 2, s * 1.2, s * 0.8); c.strokeRect(fx, fy - s / 2, s * 1.2, s * 0.8);
+    if (n < lap - 1){ c.fillStyle = color('shade.ink'); for (let q = 0; q < 12; q++) if ((q + (q >> 2)) % 2) c.fillRect(fx + q % 4 * s * 0.3, fy - s / 2 + (q >> 2) * s * 0.267, s * 0.3, s * 0.267); } c.globalAlpha = 1;
+  }
+}
 
 /* each child's part of the screen: all of it, two halves, or quarters (the fourth is the race from above when three play) */
 export function panesFor(n, W, H){
@@ -144,13 +168,14 @@ class RaceView extends Board3D {
     if (!m){ m = new THREE.Group(); m.add(this.kart(k.bear ? strong(BEAR_KARTS[k.i % 4 % 3]) : new THREE.Color(PLAYER_COLORS[k.i])));
       if (k.bear){ const b = this.bear(); b.rotation.y = Math.PI; b.scale.setScalar(BEAR); b.position.set(0, 0.45, -0.1); m.add(b); } m.rotation.order = 'YXZ'; this.world.add(m); this.drivers.set(k, m); }
     m.visible = true; const p = placeAt(k.d, k.x), slope = (placeAt(k.d + 1).Y - placeAt(k.d - 1).Y) / 2, turn = this._turn(k);
-    m.position.set(p.X, p.Y + k.up + 0.02 + Math.abs(Math.sin(t * 17 + k.i)) * 0.03, p.Z); m.rotation.set(Math.atan(slope) + clamp(k.vy * 0.04, -0.2, 0.3) * +(k.up > 0), p.turn + turn, k.vx * -0.012 - (k.rock ? k.tip * Math.sin((0.45 - k.rock) * 14) * k.rock * 0.45 : 0));
+    m.position.set(p.X, p.Y + k.up + 0.02 + Math.abs(Math.sin(t * (17 + k.rev * 40) + k.i)) * (0.03 + (race.count > 0) * k.rev * 0.07), p.Z); m.rotation.set(Math.atan(slope) + clamp(k.vy * 0.04, -0.2, 0.3) * +(k.up > 0), p.turn + turn, k.vx * -0.012 - (k.rock ? k.tip * Math.sin((0.45 - k.rock) * 14) * k.rock * 0.45 : 0));
     this._put('shadow', p, 0.1, 1.5 / (1 + k.up * 0.3));
     /* dizzy after a ball: stars going round its head */
     if (k.spin) for (let q = 0; q < 4; q++){ const a = t * 5 + q * Math.PI / 2; this._put('star', placeAt(k.d + Math.sin(a) * 0.9, k.x + Math.cos(a) * 0.9), k.up + 2.75 + Math.sin(a * 2) * 0.1, Math.min(1, k.spin * 4, (1.8 - k.spin) * 4), t * 4); }
     /* a turbo burns: big flames from the rockets, small ones from the exhausts */
     const [x, y, size] = k.rocket ? [0.85, 0.93, 1] : [0.22, 0.6, 0.75];
-    if (k.turbo) for (const q of [-x, x]) this._put('flame', placeAt(k.d - (k.rocket ? 0.9 : 1.45), k.x + q - turn * -0.9), k.up + y, size * (1 + 0.2 * Math.sin(t * 60 + q * 9)) * Math.min(1, k.turbo * 4), turn);
+    const burn = k.turbo ? 1 : race.count > 0 && k.rev > 0.6 ? (k.rev - 0.4) * 1.2 : 0;                         /* (a well revved engine spits fire on the line too) */
+    if (burn) for (const q of [-x, x]) this._put('flame', placeAt(k.d - (k.rocket ? 0.9 : 1.45), k.x + q - turn * -0.9), k.up + y, size * (1 + 0.2 * Math.sin(t * 60 + q * 9)) * Math.min(1, k.turbo ? k.turbo * 4 : burn), turn);
     if (k.rocket) for (const q of [-x, x]) this._put('rocket', placeAt(k.d - 0.3, k.x + q), k.up + 1.05, 1.15, turn);
     /* its cube hops off the road in an arc, bounces on its head and hovers there, spinning faster and faster and shaking, until it bursts; what was in it pops out big and settles */
     if (!k.item) return;
@@ -173,8 +198,10 @@ class RaceView extends Board3D {
       if (k){
         const kick = this.kick ||= {}; kick[n] = lerp(kick[n] || 0, k.turbo ? 1 : 0, 0.08);
         /* straight behind the kart, which stays in the middle, turning with the road a moment before it does and a little with the steering */
-        const at = placeAt(k.d, k.x), turn = placeAt(k.d + 3).turn - Math.atan2(k.vx, Math.max(6, k.v)) * 0.35, sin = Math.sin(turn), cos = Math.cos(turn), slope = (placeAt(k.d + 3).Y - placeAt(k.d - 3).Y) / 6;
-        v.position.set(at.X + sin * 5.6, at.Y + 3.1 + k.up * 0.6 - Math.min(0, slope) * 5.6, at.Z + cos * 5.6); v.lookAt(at.X - sin * 7, at.Y + 0.9 + k.up * 0.5 + slope * 7, at.Z - cos * 7); if (!race.reduced) v.rotateZ(k.vx * -0.007);
+        /* (before the start it comes round from in front of the driver, over the others' heads, and once home it goes back there; not with reduced motion) */
+        const ease = (u) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); }, round = race.reduced ? 0 : race.count > 0 ? ease((race.count - 3.4) / 1.8) : k.home ? ease((race.t - k.home) / 1.4) : 0, ahead7 = 7 - round * 6;
+        const at = placeAt(k.d, k.x), turn = placeAt(k.d + 3).turn - Math.atan2(k.vx, Math.max(6, k.v)) * 0.35 + round * 2.7, sin = Math.sin(turn), cos = Math.cos(turn), slope = (placeAt(k.d + 3).Y - placeAt(k.d - 3).Y) / 6;
+        v.position.set(at.X + sin * 5.6, at.Y + 3.1 + Math.sin(round * Math.PI) * 2.6 + k.up * 0.6 - Math.min(0, slope) * 5.6, at.Z + cos * 5.6); v.lookAt(at.X - sin * ahead7, at.Y + 0.9 + k.up * 0.5 + slope * ahead7 * (1 - round), at.Z - cos * ahead7); if (!race.reduced) v.rotateZ(k.vx * -0.007);
         v.fov = (aspect < 1 ? 74 : 56) + kick[n] * 20;
       } else if (race.poster){                                                     /* the cover: from in front of them, low */
         const from = placeAt(race.poster + 8.6, -2.6), to = placeAt(race.poster - 1, 0.2);
@@ -197,14 +224,15 @@ export function drawRace(c, W, H, race, hide = false){
   const view = race.view ||= new RaceView(), t = race.idle;
   const kids = hide ? [] : race.karts.filter(k => race._seats().includes(k.i)).map(k => {
     const p = placeAt(k.d, k.x), turn = p.turn + view._turn(k), up = k.up > 0.4 || k.turbo > 0.3 || race.fin;
-    return { seat: k.i, look: crew.lookOf(k.i), X: p.X - Math.sin(turn) * 0.12, Z: p.Z - Math.cos(turn) * 0.12, air: p.Y + k.up + 0.42, scale: KID, turn, pose: up ? 'cheer' : 'lean', lean: up ? 0 : k.steer * 2 };
+    return { seat: k.i, look: crew.lookOf(k.i), X: p.X - Math.sin(turn) * 0.12, Z: p.Z - Math.cos(turn) * 0.12, air: p.Y + k.up + 0.42, scale: KID, turn, pose: up || k.home ? 'cheer' : 'lean', lean: up ? 0 : k.steer * 2 };
   });
   view.draw(c, W, H, { t, kids, race });
   /* the lines between the parts of the screen, and wind in a turbo */
   const seats = race._seats(), panes = race.panes(W, H);
   c.save(); c.lineCap = 'round';
   panes.forEach((p, n) => {
-    const k = race.karts[seats[n]]; if (!k || k.turbo < 0.1 || race.poster) return;
+    const k = race.karts[seats[n]]; if (!k || race.poster) return;
+    raceSigns(c, p, race, k); if (k.turbo < 0.1) return;
     c.save(); c.beginPath(); c.rect(p.x, p.y, p.w, p.h); c.clip(); c.lineWidth = p.h * 0.011;
     for (let i = 0; i < 24; i++){ c.strokeStyle = alpha('earth.snow', 0.6 * clamp(k.turbo * 3, 0, 1)); const a = i * 2.4 + 0.3, r = 0.42 + ((t * 2.2 + i * 0.37) % 1) * 0.4, [x, y] = [p.x + p.w / 2, p.y + p.h * 0.5]; c.beginPath(); c.moveTo(x + Math.cos(a) * r * p.w * 0.8, y + Math.sin(a) * r * p.h); c.lineTo(x + Math.cos(a) * (r + 0.09) * p.w * 0.8, y + Math.sin(a) * (r + 0.09) * p.h); c.stroke(); }
     c.restore();

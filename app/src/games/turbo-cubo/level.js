@@ -24,7 +24,7 @@ const SKY = ['toy.purple', 'outer.coral', 'earth.peach'];
 const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const paint = (g, f) => { const at = g.attributes.position, c = new THREE.Color(), a = new Float32Array(at.count * 3); for (let i = 0; i < at.count; i++){ f(at, i, c); a.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
 /* is a place in the sea? north of the beach (0 no, 1 well out) */
-const sea = (x, z) => clamp((-z - 84 - 5 * Math.sin(x / 17)) / 14, 0, 1);
+const sea = (x, z) => clamp((-z - 76 - 5 * Math.sin(x / 17)) / 14, 0, 1);
 /* how high the ground is: as high as the road beside it, rolling further off, and down under the sea */
 function groundAt(x, z){
   const { far, Y } = nearest(x, z), off = clamp((far - EDGE - 3) / 25, 0, 1);

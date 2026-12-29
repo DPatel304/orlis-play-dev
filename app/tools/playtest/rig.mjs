@@ -1502,6 +1502,7 @@ export const BRAINS = {
   'turbo-cubo': {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;
+      if (g.count > 0) return doMove(p, 'run', now, dt);                    /* (the countdown: revving up) */
       if (k.item && k.held > (p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
       /* hands out in front, a little apart, and a lean the way the road goes */
       const x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.3, r = p.armLen * p.k * 0.4 / A;

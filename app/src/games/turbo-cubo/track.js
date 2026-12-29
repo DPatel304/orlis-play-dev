@@ -1,7 +1,8 @@
 /* Turbo Cubo's track: one closed road over gentle hills. Pure maths, no three.js. A place on it is d (how far round, in metres) and x (how far right of the middle).
    X is right, Z towards the viewer, Y up, as in the kit's 3D boards. */
 export const HALF = 5, EDGE = HALF + 2;                  /* half the road's width, and how far from the middle a kart can go */
-const POINTS = [[0, 70, 0], [-45, 62, 0], [-70, 30, 2], [-50, 0, 5], [-66, -35, 5], [-35, -66, 2], [5, -48, 0], [30, -70, 0], [66, -52, 3], [60, -10, 6], [34, 8, 5], [62, 36, 2], [45, 64, 0]];
+/* the turns of the road, [X, Z, Y] each: short enough that three laps are one race */
+const SCALE = 0.9, POINTS = [[0, 70, 0], [-45, 62, 0], [-70, 30, 2], [-50, 0, 5], [-66, -35, 5], [-35, -66, 2], [5, -48, 0], [30, -70, 0], [66, -52, 3], [60, -10, 6], [41, 13, 5], [63, 38, 2], [45, 64, 0]].map(([x, z, y]) => [x * SCALE, z * SCALE, y]);
 
 const spline = (a, b, c, d, u) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3);
 const mod = (v, n) => ((v % n) + n) % n;
@@ -21,7 +22,7 @@ export const ROAD = (() => {
   out.forEach((p, i) => { const a = at(i - 4), b = at(i + 4); p.k = ((b.tx - a.tx) * -p.tz + (b.tz - a.tz) * p.tx) / 8; });
   return out;
 })();
-export const LAP = ROAD.length;
+export const LAP = ROAD.length, LAPS = 3;                 /* metres round, and how many times round a race goes */
 
 /* the road at d: the same as a point of ROAD, in between two of them */
 export function roadAt(d){
