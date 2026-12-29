@@ -24,7 +24,7 @@
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
-export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: '', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Trending', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
 /* the fixed order of Home's rows (0098) */
 export const ROW_ORDER = ['gifts', 'play', 'ways', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
@@ -47,7 +47,7 @@ export const LAYOUT = { band: 9.5, text: 3, lift: 0.93, grow: 2.67, ring: 0.46, 
   get reach(){ return this.lift + this.grow + this.ring + this.bob; },
   get clearance(){ return this.band - this.reach - this.text; } };
 /* does the row show its title on Home (0100)? The first row, Play, has none: it is simply the first thing there. Every other row keeps a small title above its tiles. */
-export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts' && row.id !== 'ways' && row.id !== 'bento';
+export const titled = (row) => !!row && row.id !== 'play' && row.id !== 'gifts' && row.id !== 'ways';
 export const rowY =(k, f) => k <= f ? FOCUS_Y - ROW_STEP * (f - k) : PEEK_Y + ROW_STEP * (k - f - 1);
 /* is the row in view at all (the focused one, and the one that peeks under it)? */
 export const rowShown = (k, f) => k === f || k === f + 1;
