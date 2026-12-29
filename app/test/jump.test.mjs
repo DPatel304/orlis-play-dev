@@ -71,3 +71,17 @@ test('standing still after a step back is no jump', () => {
   settle(w, p); hop(w, p, 0.06, 0.03);
   assert.equal(settle(w, p, 5), 0);
 });
+
+test('a step nearer the camera: small hops count again after a moment', () => {
+  const w = new JumpWatch(HOP), p = player();
+  settle(w, p);
+  move(w, p, 0.02, 0.4, 0.03); settle(w, p, 3);
+  for (let i = 0; i < 4; i++) assert.equal(hop(w, p, 0.025, 0, 0.12), 1, `hop ${i + 1}`);
+});
+
+test('down in a small squat for four seconds, then up onto tiptoe: no jump', () => {
+  const w = new JumpWatch(HOP), p = player();
+  settle(w, p);
+  move(w, p, 0.02, 0.3); settle(w, p, 4);
+  assert.equal(move(w, p, -0.03, 0.15, -0.01) + settle(w, p), 0);
+});
