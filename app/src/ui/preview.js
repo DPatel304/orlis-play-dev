@@ -39,8 +39,8 @@ export function preview(game, inst){
       return false;
     },
     draw(c, W, H){
-      const hid = fxState.hidePlayers; fxState.hidePlayers = false;        /* (the shell hides the real children until GO; these are to be seen) */
-      try { sandbox(fake, () => inst.draw(c, W, H)); } finally { fxState.hidePlayers = hid; }
+      const hid = fxState.noHands; fxState.noHands = !!game.noHands;       /* (the shell hides the real children's hand orbs until GO; these are to be seen) */
+      try { sandbox(fake, () => inst.draw(c, W, H)); } finally { fxState.noHands = hid; }
       if (game.noHands) return;
       for (const p of fake.players) if (p.present) for (const h of [p.hands.left, p.hands.right]){
         const r = H * 0.036; c.save(); c.beginPath(); c.arc(h.x * W, h.y * H, r, 0, 7);

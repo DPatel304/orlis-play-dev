@@ -274,3 +274,9 @@ test('the world behind Ready, Set, GO! stands exactly where the game has it: on 
   for (const q of drawn) assert.deepEqual(q.slice(1), [world, 0, 0, 1920, 1080]);
   assert.ok(!calls.some(q => ['scale', 'translate', 'transform', 'setTransform'].includes(q[0])));
 });
+
+test('the game\'s own players are there from Ready: only the hand orbs wait for GO', () => {
+  const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
+  assert.match(startRound, /\n  showPlayers\(\);/); assert.ok(!/hidePlayers\(\)|hidePlayers = true/.test(startRound));
+  assert.match(main, /fxState\.noHands = .* \|\| !!\(start && !start\.went\);/);
+});

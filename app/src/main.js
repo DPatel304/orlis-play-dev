@@ -527,7 +527,7 @@ function startRound(){
   show = art ? new WindowShow({ start, art, preview: demo, fresh: () => (demo ? newRound() : inst) }) : null;
   if (start.how) for (const l of linesOf(hw)){ const v = howtoVoice(l.text); if (v) songPlayer.prepareShot(v.id); }     /* (0196: Cubo's lines, opened now so they play on time) */
   go('play', null);
-  if (show) fxState.hidePlayers = true; else hidePlayers();      /* (no hand orbs until GO; the window has the game's own players in it, as play will) */
+  showPlayers();                                       /* (Ready, Set stands over the game's own players, as play will; only the hand orbs wait for GO: fxState.noHands in tick) */
   launch.reveal();                                     /* (Play again: the end of the last round fades away over it) */
   if (start.went) beginPlay();                         /* (a game with its own countdown and no How to play goes at once) */
 }
@@ -537,7 +537,6 @@ function beginPlay(){
   crew.freezeColours();                                /* (each child keeps one colour for the round, everywhere: the pill, the avatar, the orbs, the pop-ups, the stand: 0092) */
   joinLocked = true;
   if (joined.size) pose.admit = new Set([...joined]);       /* (with nobody there at GO the door stays open: a round with no players at all would be no round) */
-  showPlayers();
   /* what How to play showed is not shown again over the opening of play (the game's own first words would arrive big in the middle: they have arrived) */
   opening = new Opening(start ? start.hw : null, previewed);
   if (start && start.hw && start.hw.text){ hud.introText = start.hw.text; hud.introDone = true; hud.spoken = true; }
@@ -963,7 +962,7 @@ function frame(now){
   last = now;
 
   pose.paused = !!paused; pose.palms = !!(game && game.palms);
-  fxState.noHands = !!(game && game.noHands && mode === 'play');      /* (a whole-body game draws no hand orbs while it is played: 0110; the pause card's own cursor still shows) */
+  fxState.noHands = !!(game && game.noHands && mode === 'play') || !!(start && !start.went);      /* (a whole-body game draws no hand orbs while it is played: 0110, and no game does before GO; the pause card's own cursor still shows) */
   fxState.hidden = !!paused;      /* (frozen bursts and "+1"s would hang over the pause card) */
   if (!away && (!CALM.has(mode) || BODY_PAGES.has(mode))) pose.update(now, dt);
   /* Brighten the screen in dark rooms (Settings > Testing): the room's brightness from the camera, a veil on the screen eased in and out */
