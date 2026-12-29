@@ -65,6 +65,7 @@ the line here points there. Keep this page short: one line each, no stories.
 - Waiting while one child leads: "can mirror me be a dancing game? Cubo on stage doing some dancing and then strikes a pose that everyone needs to copy?" (Mirror Me, 2026-12-23). Two games on one idea "still seem too similar" (Move Train and Mirror Me, the same day).
 
 **Feel**
+- Vanishing: "there should be more grace for something like this. If a camera can't see a player, then just wait a little while until they reappear" (all games, 2026-12-29, 0279). Nobody's Cubo disappears in a round.
 - A soft pop: Fruit Ninja "has a lot more 'oomph' than pop party ... poppier effects, good sound effects, slice hand motions" (Pop Party, 2026-12-26, 0263). The thing a child does most needs the biggest answer: a hit you see, hear and feel.
 - The picture moving as play begins: "why do we zoom out slightly? I'd rather games just start on the beginning screen" (Apple Catch, 2026-12-23). And a move card in play that repeats How to play: "this game doesn't need any move cards within the game, because the loading screen explains it". Now the rule for every game (0233), but "in some games, we learn new moves later on, so I think in some cases move cards make sense" (2026-12-24).
 - On the way into a game, "I want cubo to stay in the same spot". No row of instructions under the window: "perhaps the preview window can visually show how to play all the time" (2026-12-24, 0248).

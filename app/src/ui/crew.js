@@ -20,6 +20,7 @@ import { MAX_PLAYERS } from '../tracking/pose-shared.js';
 import { setPlayerColours, resolveColours } from '../tracking/player-colours.js';
 import { color } from '../games/assets/palette.js';
 import { normalizeLook } from './look.js';
+import { unseen } from '../tracking/away.js';
 
 /* The generic crew characters, one per player, while making your own is off (avatar-maker.js MAKING): the same cube character,
    told apart at a glance by colour (the player's colour) and what they wear. */
@@ -47,7 +48,8 @@ export function makeCrew(n = MAX_PLAYERS){
     /* player i's avatar: their own, if avatars are made (personal), else the
        generic one for their place */
     personal: false,
-    lookOf(i){
+    lookOf(i){ const look = this.ownLook(i); return unseen(i) ? { ...look, colour: 'grey', away: look.colour, face: { eyes: 'sleepy', mouth: 'smile' } } : look; },   /* (away: the colour of the sign over them) */
+    ownLook(i){
       /* (one source of truth for a seat's colour: colourNames(), which a round freezes at GO, 0092) */
       /* what the child wears (0106, 0107) is on their profile, whoever's seat this is known to be: a child the camera cannot tell (a guest) wears nothing. The wear is the same object
          from frame to frame, so a drawing that is kept by its look keeps it. */

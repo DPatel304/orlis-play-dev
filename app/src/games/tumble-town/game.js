@@ -16,7 +16,7 @@
    2 children: 2 shots each; 3 or 4: 1 each (shotsEach). Everybody winds every throw together (TEAM), and takes turns to steer; each keeps their own score (versus; the results show colour only, 0088). No score numbers in play when 2 or more
    play. No song of its own (the Orlis music plays), no spoken cues. A whole-body game: noHands. */
 import {
-  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP,
+  color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, unseen, CrankWatch, ArmsUpWatch, RunWatch, JumpWatch, HOP,
   PAGE_S, riderLeanOf as leanOf, aiOn, pic, newCanvas
 } from '../../../kit/index.js';
 import { Town, FLY_SECS, POINTS } from './world.js';
@@ -307,7 +307,7 @@ class TumbleTown {
       /* the picture follows the game: a new town for each shot, and the one who is up in their own colour (before the first shot: how-to-play and the countdown show the start of the first shot) */
       const T = this._town(), who = this.shot ? this.shot.who : this.turnOrder ? this._whoFor(this.shotK + 1) : 0;
       if (this.artTown !== T || this.artArt !== art){ art.setTown(T); this.artTown = T; }
-      const team = this._team(who), key = team.join();
+      const team = this._team(who), key = team.map(i => i + (unseen(i) ? 'away' : '')).join();
       if (this.artWho !== key || this.artArt !== art){ art.setKids(team.map(i => this._look(i)), PLAYER_COLORS[who]); this.artWho = key; }
       this.artArt = art;
     }
