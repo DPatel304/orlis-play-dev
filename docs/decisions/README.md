@@ -308,3 +308,4 @@ Date: YYYY-MM-DD
 | 0291 | Two-Headed Cubo is the 3D one on Home, and one child can play it (amends 0284) | Accepted |
 | 0292 | Cubo shows the real move, on the move cards and the loading screen | Accepted |
 | 0293 | The pause card is only Keep playing and Home; Settings and Quit are at the bottom of Home's side menu | Accepted |
+| 0294 | Each line of Home's side menu opens its thing at once: Profile, Settings, Quit | Accepted by Claude; the owner has not seen it yet |

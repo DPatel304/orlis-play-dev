@@ -44,7 +44,7 @@ import { shotImage, makeShots } from './shots.js';
 import { generatedArt, hasArt, coverPics, liveArt, liveNow } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
-import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
+import { BLURB, iconOf, onShow, openProfileSheet, openSettings } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure, helloWave } from './avatar-art.js';
 import { cuboSpot } from './game-window.js';
@@ -756,7 +756,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const under = (r) => { const x = midX(currentEl()), d = tiles[r].map(t => Math.abs(midX(t.el) - x)); return d.indexOf(Math.min(...d)); };
   let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
   /* ---------- the category menu (2026-12-15, the owner: "categories to the left ... on a hidden menu"): below the box, Left from a row's first tile slides it in and the
-     rows over to the right (the owner, 2026-12-27, "Games slide over"): Home first (the box), then one line per row below (its colour, icon and title), and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings), with Quit under it in the Windows app. Up and Down move, OK jumps to that row's
+     rows over to the right (the owner, 2026-12-27, "Games slide over"): Home first (the box), then one line per row below (its colour, icon and title), then Profile (Who's playing?) and Settings at the bottom, with Quit under them in the Windows app; each opens at once (0294). Up and Down move, OK jumps to that row's
      first tile (or opens Settings), Right closes it. A small tab on the left edge says it is there. ---------- */
   let cats = null, catAt = 0, catsFromCubo = false;
   const catsEl = bentoOn && !discovering ? h('div', 'hcats') : null;
@@ -772,7 +772,8 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       b.catRow = ri; b.style.setProperty('--m', color(SECTION_DOT[k] || 'touch.skyBlue'));
     });
     catsEl.appendChild(h('i', 'hcatsep'));
-    line('Settings', 'gear', ' set', () => { closeCats(); openMe(); });
+    if (account.signedIn && onWho) line('Profile', 'person', ' set', onWho);
+    line('Settings', 'gear', ' set', () => { closeCats(); openSettings(onRecalibrate); });
     if (onQuit) line('Quit', 'close', ' set', onQuit);      /* (the Windows app only, 0293) */
     s.appendChild(catsEl);
   }

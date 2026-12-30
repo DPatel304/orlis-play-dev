@@ -114,9 +114,16 @@ test('in a game, Back pauses; the pause card is only Keep playing and Home; Sett
   const open = () => s.page.evaluate(() => !!document.querySelector('.home.catsopen'));
   for (let i = 0; i < 8 && !(await open()); i++){ await s.page.keyboard.press('ArrowLeft'); await sleep(250); }
   assert.ok(await open(), 'the side menu opened');
-  assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.hcat .lbl')].slice(-2).map(b => b.textContent)), ['Settings', 'Quit']);
-  for (let i = 0; i < 20 && !/Quit/.test(await lit(s)); i++) await s.page.keyboard.press('ArrowDown');
-  assert.match(await lit(s), /Quit/);
+  assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.hcat .lbl')].slice(-3).map(b => b.textContent)), ['Profile', 'Settings', 'Quit']);
+  const down = async (name) => { for (let i = 0; i < 20 && !name.test(await lit(s)); i++) await s.page.keyboard.press('ArrowDown'); assert.match(await lit(s), name); };
+  /* Settings opens at once, with no card in between */
+  await down(/Settings/); await s.page.keyboard.press('Enter');
+  await until(() => setUp(s), T(3000), 'Settings');
+  assert.equal(await s.page.evaluate(() => !!document.querySelector('.hsheetwrap')), false);
+  await s.page.keyboard.press('Escape');
+  await until(async () => !(await s.page.evaluate(() => !!document.querySelector('.setscreen'))), T(3000), 'Settings closed');
+  for (let i = 0; i < 8 && !(await open()); i++){ await s.page.keyboard.press('ArrowLeft'); await sleep(250); }
+  await down(/Quit/);
   await sleep(400);
   if (SHOTS) await s.page.screenshot({ path: path.join(SHOTS, 'side-menu-quit.png') });
   await s.page.keyboard.press('Enter');
