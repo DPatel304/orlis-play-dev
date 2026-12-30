@@ -7,7 +7,7 @@
 export { PALETTE, WORLDS, TONES, tone, color, alpha } from '../games/assets/palette.js';
 
 /* ---------- 2. The cube character (0042, 0073): looks, the four crew looks, and the drawers ---------- */
-export { PARTS, FAVS, CUBO, CUBO_PLAYS, CUBO_COLOUR, cubo, normalizeLook, storable, isPaletteName, nearestFav, surprise } from '../ui/look.js';
+export { PARTS, FAVS, CUBO, CUBO_PLAYS, CUBO_COLOUR, cubo, normalizeLook, storable, isPaletteName, nearestFav, surprise } from '../toolbox/look.js';
 export { GENERIC, genericLook, makeCrew, crew } from '../toolbox/crew.js';
 export { installPaperCut } from '../toolbox/paper-cut.js';                /* the thin paper edge and soft shadow round characters; call once at start-up */
 export { setPaperCut, head, body, sideBody, portrait, figure, cuboFigure, poseBounds, paintedLight, limb as cuboLimb, stompRig, STOMP_RATE, blinkAt } from '../toolbox/avatar-art.js';
