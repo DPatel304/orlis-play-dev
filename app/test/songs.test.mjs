@@ -133,7 +133,7 @@ test('a song already in place wins, and every other game with a theme plays its 
   /* the generated music and the home screen's chords stay off (sound.js, MUSIC.on, checked in client.test.mjs) */
   /* the shell starts the song only for the game's own id, with the round, and stops it when the round ends or the player leaves */
   const main = readFileSync(here('../src/main.js'), 'utf8');
-  assert.match(main, /songPlayer\.prepare\(game\.id, game\.theme\)/);
+  assert.match(main, /songPlayer\.prepare\(g\.id, g\.theme\)/);
   assert.match(main, /songPlayer\.start\(game\.id, game\.theme\)/);
   assert.match(main, /songPlayer\.follow\(played - \(played >= game\.lead \? game\.lead : 0\)\)/);
   assert.match(main, /songPlayer\.stop\(\)/);

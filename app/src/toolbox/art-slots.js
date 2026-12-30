@@ -163,6 +163,13 @@ export function loadArt(slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)]
 }
 loadArt(hasDom && document.documentElement?.dataset?.art === 'later' ? ['sun'] : undefined);
 
+/* a picture this app does not carry, downloaded with the game that draws it (services/game-files.js); a promise of it open */
+export function givePicture(slot, url){
+  FILES[slot] = url; SLOTS[slot] ||= [slot];
+  delete pics[slot]; opening.delete(slot);
+  return loadArt([slot, ...Object.keys(DERIVED).filter(d => DERIVED[d].from === slot)]);
+}
+
 /* is the pilot art on, and (when id is given) is that picture ready to draw? */
 export const aiOn = (id) => mode === 'ai' && (!id || !!ready(chosen(id)) || (lazy && opens(id)));
 export const pic = (id) => (mode === 'ai' ? ready(chosen(id)) || (lazy && opens(id)) || null : null);

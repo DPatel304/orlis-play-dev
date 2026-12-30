@@ -1,5 +1,5 @@
 # 0139: Changes land on main by pull request; tests gate every change; big ones wait for the owner; a "stable" tag
-Status: Accepted
+Status: Accepted; amended by 0305 ("stable" covers the games too)
 Date: 2026-12-09
 
 ## Context
