@@ -1,12 +1,12 @@
 /* Last Known Position - the move guide: which move to make right now - clapping when someone needs reviving, hands up before the zip line, ducking for a
-   branch, hugging in the healing water... The shell shows it on the same move card as every other game (game.js card()).
+   branch, hugging in the healing water... A small Cubo shows it to whoever is stuck, or meets it for the first time (game.js needs(), 0298).
 
    guideMove(game) says which move (or null). */
 import { RUN } from './art.js';
 
-/* Each move, and the shell's move card that shows it. */
+/* Each move, as Cubo shows it. */
 export const CARDS = {
-  clap: 'clap', handsup: 'reach', hop: 'jump', duck: 'duck', lean: 'lean', hug: 'hug', roll: 'roll', run: 'run', freeze: 'freeze', reach: 'reach', wiggle: 'dance', pick: 'lean'
+  clap: 'clap', handsup: 'armsup', hop: 'jump', duck: 'duck', lean: 'lean', hug: 'hug', roll: 'roll', run: 'run', freeze: 'freeze', reach: 'reach', wiggle: 'dance', pick: 'lean'
 };
 
 /* What should the crew be doing, right now? The most urgent first. */

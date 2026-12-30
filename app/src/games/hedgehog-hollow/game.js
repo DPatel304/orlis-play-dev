@@ -306,8 +306,8 @@ class BopTheBears {
       .map(b => ({ ...faceOf({ ...b, up: 1 }, W, H), gold: b.gold, bear: b }));
   }
   holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
-  card(){ return this.t < CARD_SECS ? 'reach' : null; }
-  howTo(){ return { move: 'reach', text: HOW, icon: '' }; }
+  howTo(){ return { move: 'reach', text: HOW, icon: '', quiet: true }; }
+  needs(){ return this.over ? null : 'reach'; }
   hud(){
     /* no words and no goal bar (the owner, 2026-12-14: "Too many captions, let's get rid of all of them", "The progress bar isn't needed") */
     return { score: this.score, showLives: false, scoreStyle: 'face' };

@@ -424,10 +424,11 @@ export class PteroFlight {
     c.restore();
   }
 
-  /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
-  card(){ return this.t < 8 ? 'flap' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */
-  howTo(){ return { move: 'flap', text: 'Spread your arms!', icon: 'dinosaur' }; }
+  howTo(){ return { move: 'wings', text: 'Spread your arms!', icon: 'dinosaur', steps: [{ move: 'wings', text: 'Spread your arms!', secs: 2.2 }, { move: 'tip', text: 'Tip them to turn!', side: Math.sign(this.bank) || 1, secs: 3 }, { move: 'flap', text: 'Up to climb!', secs: 2.4 }] }; }
+  /* the loading screen names a move and the pretend child does it (tools/playtest/rig.mjs): one flight, no jumps (0298) */
+  teach(){ return false; }
+  needs(i){ return this.over || this.wing[i] > 0.5 ? null : 'wings'; }
   hud(){ return { score: this.score, showLives: false, goal: Math.min(1, this.found.length / GOAL),
     words: { ...this.say, until: this.say.until || (this.say.text.startsWith('Spread') ? this.hintUntil : Infinity) }, moment: this.moment.spec }; }
   tally(){

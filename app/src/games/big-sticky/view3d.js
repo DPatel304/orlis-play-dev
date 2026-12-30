@@ -3,7 +3,7 @@
    soon as it is far away, so four views cost little more than one. */
 import * as THREE from 'three';
 import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, strong } from '../../../kit/3d.js';
-import { color, crew, drawCard, lerp, PLAYER_COLORS } from '../../../kit/index.js';
+import { color, crew, drawHelper, lerp, PLAYER_COLORS } from '../../../kit/index.js';
 import { BACK, ease, EDGE, KINDS, startOf } from './field.js';
 
 const CUBS = ['toy.orange', 'toy.cream', 'outer.coral'], MANY = { shadow: 240, bit: 260, cube: 10 };
@@ -147,7 +147,11 @@ export function drawRoll(c, W, H, g, hide = false){
   view.draw(c, W, H, { t: g.idle, kids, g, hide });
   if (g.poster) return;
   const panes = g.panes(W, H); c.save(); c.fillStyle = color('shade.paper'); const bar = H * 0.012;
-  if (panes.length > 1) panes.forEach((p, n) => { const b = g.balls[seats[n]], move = b && !hide && g.cardFor(b), K = Math.min(p.w, p.h) * 0.25; if (move) drawCard(c, move, K, p.x + K * 0.62, p.y + p.h * 0.42, g.idle); });
+  panes.forEach((p, n) => {
+    const b = g.balls[seats[n]], move = b && !hide && g.helpFor(b), tall = Math.min(p.w * 0.5, p.h * 0.3); if (!move) return;
+    if (b.help?.move !== move) b.help = { move, from: g.idle };
+    drawHelper(c, move, p.x + tall * 0.72, p.y + p.h * 0.89, tall, g.idle - b.help.from, { ...crew.lookOf(b.i), side: -Math.sign(g.wantFor(b.i)) || 1 });
+  });
   c.fillStyle = color('shade.paper'); if (panes.length > 1) c.fillRect(W / 2 - bar / 2, 0, bar, H); if (panes.length > 2) c.fillRect(0, H / 2 - bar / 2, W, bar);
   c.restore();
 }

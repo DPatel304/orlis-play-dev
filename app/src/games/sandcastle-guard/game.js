@@ -376,12 +376,18 @@ export class SandcastleGuard {
   }
 
   holdStep(dt){ this._join(dt); this.fx?.step(dt); }
-  /* wiggling is shown when a crab sits down, until one has been shaken off; rolling with the second wave */
-  card(){
-    const { t } = this, shown = (from) => from != null && t >= from && t < from + 8;
-    return this.phase !== 'play' ? null : shown(this.sat) && !this.freed ? 'wiggle' : t < 8 ? 'squat' : shown(WAVE.secs) ? 'roll' : null;
+  /* the move child i needs now: a crab on their turret, digging while the turret is low, rolling from the second wave on */
+  needs(i){
+    const tw = this.turretOf(i); if (this.phase !== 'play' || !tw) return null;
+    return this.sitters(tw)[0] ? 'wiggle' : this.wave && this.crabs.some(c => c.to === tw && c.mood === 'walk' && c.y > 0.35) ? 'roll' : tw.level < 3 ? 'squat' : null;
   }
-  howTo(){ return { move: 'squat', text: 'Dig to build your turret!', steps: [{ move: 'squat', text: 'Squat, then lift the sand!' }, { move: 'roll', text: 'Roll your arms to shoot faster!' }, { move: 'wiggle', text: 'Hands up and wiggle crabs off!' }] }; }
+  /* the loading screen's moments (0298): a scoop that makes the turret grow, crabs to shoot, and one sitting on it */
+  teach(n){
+    this._join(0); const [tw] = this.turrets, put = (o) => Object.assign(this.spawn('s', tw), o); Object.assign(this, { t: 5, nextCrab: Infinity, crabs: [], shots: [] });
+    if (n === 0) tw.sand = COST[tw.level] - 1; if (n === 1){ tw.level = 4; for (const k of [-1, 0, 1]) put({ x: tw.x + k * 0.08, y: 0.6 - Math.abs(k) * 0.06, hp: 3 }); } if (n === 2) put({ x: tw.x, y: this.topOf(tw), mood: 'sit' });
+    return n > 0;
+  }
+  howTo(){ return { move: 'squat', text: 'Dig to build your turret!', steps: [{ move: 'squat', text: 'Squat, then lift the sand!', secs: 4 }, { move: 'roll', text: 'Roll your arms to shoot faster!', secs: 3.4 }, { move: 'wiggle', text: 'Hands up and wiggle crabs off!', secs: 3.4 }] }; }
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true, top: { badges: [{ icon: 'wave', value: this.wave + 1 }] }, moment: this.moment.spec }; }
   tally(){ return this.score.slice(0, this.players).flatMap((value, i) => value || this.seen[i] ? [{ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i], quiet: true }] : []); }
   winner(){ return null; }

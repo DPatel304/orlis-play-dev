@@ -46,7 +46,7 @@ export const VIEW_TOP = 0.56, LOOK_SECS = 2.4;
 const SKY = [[0.36, 0.75, 0.13], [0.64, 1.05, 0.17], [0.4, 1.4, 0.1], [0.33, 1.75, 0.16], [0.62, 1.95, 0.12], [0.67, 2.4, 0.15], [0.37, 2.6, 0.17]];
 
 export default {
-  id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND,
+  id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND, teachers: '1c',
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['lift'],
   create(n){ return new StackItHigh(n); }
@@ -418,10 +418,9 @@ class StackItHigh {
     c.restore(); c.textAlign = 'start'; c.textBaseline = 'alphabetic';
   }
 
-  /* the move card: both arms lifting, for the first few seconds */
-  card(){ return this.t < 8 ? 'lift' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */
-  howTo(){ return { move: 'lift', text: 'Build a tall tower!', icon: 'block' }; }
+  howTo(){ return { move: 'lift', text: 'Build a tall tower!', icon: 'block', quiet: true }; }
+  needs(){ return this.over ? null : 'lift'; }
   hud(){ return { score: this.score, scoreStyle: 'faces', showLives: false, top: this.peak ? { badges: [{ icon: 'block', value: this.peak }] } : null, words: this.say, moment: this.moment.spec }; }
   /* lifting a block with both arms is how you play; Back on the remote pauses */
   pausable(){ return false; }

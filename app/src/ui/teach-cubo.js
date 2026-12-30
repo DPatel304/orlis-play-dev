@@ -3,7 +3,7 @@
    Most are the 2D Cubo. The moves whose arms come out in front of him cannot be read from the front, so there he is the 3D Cubo, turned and made 2D again: rounded blocks in the 3D Cubo's own
    proportions, projected, with the 2D Cubo's ink line, paper edge and hat.
 
-     showMove(c, x, base, h, move, t, opts)    opts: cuboFigure's; a move with no drawing here is cuboFigure's own, with its arrows
+     showMove(c, x, base, h, move, t, opts)    opts: cuboFigure's, and side: -1 or 1, the only way to lean; hold: true, arms that are out or up stay there (while a game teaches, 0298); a move with no drawing here is cuboFigure's own, with its arrows
      cardFit(move)                             how it sits on a move card, [x, y, size], or null (the loading screen keeps to the same side, clear of the game's window) */
 import { color, alpha } from '../games/assets/palette.js';
 import { cuboFigure, mixHex, paper } from './avatar-art.js';
@@ -59,7 +59,7 @@ function turned(c, h, { arms, reach = 1.12, roll = 0 }, { turn = 2.2, colour = '
       fill(b.outline, ink, 2 * b.r + 0.024); fill(b.outline, b.col, 2 * b.r);
       for (const f of b.faces) if (f.up > 0.5) fill(f.points, mixHex(b.col, light, 0.5), b.r * 1.2); else if (f.i !== 2 && f.up > -0.5) fill(f.points, mixHex(b.col, shade, 0.6), b.r * 1.2);
       if (b.lower) fill(b.lower, b.lowerCol, 1.96 * b.r);
-      if (b === body[1]){ face(cc, view, ink); if (wear?.hat){ const [x, y] = view([0, HEAD_Y + HEAD[1] / 2, 0]); cc.save(); cc.translate(x, y); cc.rotate(roll); cc.scale(1.2, 1.2); drawHeadFront(cc, { hat: wear.hat }, h / FLAT); cc.restore(); } }
+      if (b === body[1]){ if (turn > PI / 2) face(cc, view, ink); if (wear?.hat){ const [x, y] = view([0, HEAD_Y + HEAD[1] / 2, 0]); cc.save(); cc.translate(x, y); cc.rotate(roll); cc.scale(1.2, 1.2); drawHeadFront(cc, { hat: wear.hat }, h / FLAT); cc.restore(); } }
     }
     cc.save(); prop?.(cc, hands, view); cc.restore();
   });
@@ -109,12 +109,15 @@ const broom = (h, s) => (c, hands, view) => {
 /* ---------- the moves: (c, h, i: which of the four drawings, o: his colour and hat) ---------- */
 const DOWN = [[-0.12, -1, 0], [0.12, -1, 0]], AHEAD = [[-0.1, 0.02, 1], [0.1, 0.02, 1]], flat = (c, h, pose, look, o) => cuboFigure(c, 0, 0, h, { of: 'stand', ...pose }, 0, look, o);
 const raised = (d, k = 1) => [[-166 + d, -172 + d, 1 + 2.9 * k], [166 + d, 172 + d, 1 + 2.9 * k]];
+const wide = (k) => [[-88 * k - 2, -90 * k, 1 + k * 0.45], [88 * k + 2, 90 * k, 1 + k * 0.45]];      /* straight out at the sides */
 const SHOW = {
-  lean(c, h, i, o){ const d = i < 2 ? -1 : 1, k = i % 2 ? 1 : 0.86; flat(c, h, { rot: d * 0.36 * k, dx: d * 0.05, legs: [[-d * 9 * k], [-d * 9 * k]], arms: [[-34], [34]] }, i % 2 ? 'grin' : 'smile', o); arrows(c, h, tilt(d, o)); },
-  steer(c, h, i, o){ const d = i < 2 ? -1 : 1; turned(c, h, { arms: AHEAD, roll: d * (i % 2 ? 0.36 : 0.31), reach: 1.7 }, o); arrows(c, h, tilt(d, o)); },
+  lean(c, h, i, o){ const d = o.side || (i < 2 ? -1 : 1), k = i % 2 ? 1 : 0.86; flat(c, h, { rot: d * 0.36 * k, dx: d * 0.05, legs: [[-d * 9 * k], [-d * 9 * k]], arms: [[-34], [34]] }, i % 2 ? 'grin' : 'smile', o); arrows(c, h, tilt(d, o)); },
+  steer(c, h, i, o){ const d = o.side || (i < 2 ? -1 : 1); turned(c, h, { arms: AHEAD, roll: d * (i % 2 ? 0.36 : 0.31), reach: 1.7 }, o); arrows(c, h, tilt(d, o)); },
   armsout(c, h, i, o){ turned(c, h, i ? { arms: AHEAD.map(([x]) => [x, i > 1 ? 0.02 : -0.4, 1]), reach: 1.75 } : { arms: DOWN }, o); if (i > 1) arrows(c, h, [0.5, -0.34, 0.64 + i * 0.02, -0.34]); },
   armsup(c, h, i, o){ flat(c, h, { arms: i ? raised(0, [0, 0.6, 1, 0.94][i]) : [[-8], [8]] }, ['smile', 'grin', 'joy', 'joy'][i], o); if (i > 1) arrows(c, h, ...[-0.53, 0.53].map(x => [x, -0.72, x, -1.02 - i * 0.01])); },
   wiggle(c, h, i, o){ const d = [-1, 0, 1, 0][i]; flat(c, h, { rot: d * 0.2, arms: raised(d * 12) }, 'joy', o); const y = -1.24 - over(o); arrows(c, h, ...(d ? [[-d * 0.13, y, d * 0.16, y]] : [[0, y, 0.18, y], [0, y, -0.18, y]])); },
+  wings(c, h, i, o){ flat(c, h, { arms: wide([0, 0.6, 1, 0.96][i]) }, ['smile', 'grin', 'joy', 'joy'][i], o); if (i > 1) arrows(c, h, ...[-1, 1].map(d => [d * 0.5, -0.14, d * 0.6, -0.3 - i * 0.01])); },
+  tip(c, h, i, o){ const d = o.side || (i < 2 ? -1 : 1), k = i % 2 ? 1 : 0.8; flat(c, h, { rot: d * 0.38 * k, arms: wide(1) }, 'grin', o); arrows(c, h, tilt(d, o)); },
   squat(c, h, i, o){ const p = [0, 0.7, 1, 1][i]; flat(c, h, { k: 1 - 0.48 * p, armsFront: true, legs: [[-16 * p], [16 * p]], arms: [[26 * p], [-26 * p]] }, ['smile', 'smirk', 'grin', 'grin'][i], o); if (i) arrows(c, h, ...[-0.44, 0.44].map(x => [x, -0.72, x, -0.4 - 0.02 * i])); },
   roll(c, h, i, o){ const a = -i * PI / 2, y = (k) => 0.05 + 0.42 * Math.sin(a + k); turned(c, h, { arms: [[0.42, y(0), 1], [-0.42, y(PI), 1]], reach: 1.55 }, o); arrows(c, h, ...[0, PI].map(k => [0.74, -0.36, 0.13, a + k - 0.3, a + k - 2.5])); },
   shoot(c, h, i, o){ const [y, z, reach, up] = [[-0.25, 1, 1.5, 0], [-0.25, 1, 1.5, 0], [1.1, 0.75, 2.1, 0.04], [1.3, 0.6, 2.1, 0.16]][i]; turned(c, h, { arms: [[0.08, y, z], [-0.08, y, z]], reach }, { ...o, prop: ball(h, up) }); if (i % 3) arrows(c, h, i > 1 ? [0.72, -0.5, 0.72, -0.86] : [0.72, -0.3, 0.72, -0.62]); },
@@ -124,16 +127,19 @@ const SHOW = {
     const s = [-1, -0.2, 0.7, 1][i]; turned(c, h, { arms: [[0.62 - s * 0.6, -0.3, 1], [-0.62 - s * 0.6, -0.65, 1]], reach: 1.3, roll: s * 0.1 }, { ...o, turn: 2.95, prop: broom(h, s) }); if (i % 3 === 0) return;
     arrows(c, h, [-0.1, 0.17, 0.28, 0.17]); c.fillStyle = color('thing.orange'); c.strokeStyle = color('shade.ink'); c.lineWidth = h * 0.012; for (const [x, y, r] of [[0.52, -0.04, 0.025], [0.6, -0.14, 0.02], [0.66, 0.02, 0.028]]){ c.beginPath(); c.arc((x + i * 0.02) * h, y * h, r * h, 0, PI * 2); c.fill(); c.stroke(); }
   },
+  back(c, h, i, o){ turned(c, h, { arms: DOWN }, { ...o, turn: [2.6, 1.3, 0.15, 0.15][i] }); if (i < 2) arrows(c, h, [0, -1.12, 0.3, PI * 0.85, PI * 0.15, 0.3]); },
+  watch(c, h, i, o){ turned(c, h, { arms: DOWN, roll: 0.05 + (i > 1) * 0.04 }, { ...o, turn: 1.95 }); },
   tag(c, h, i, o){ const up = i > 1; turned(c, h, { arms: [[0.1, 0.05, 1], up ? [0.2, 1, -0.1] : DOWN[1]], reach: 1.75 }, o); arrows(c, h, [0.56, -0.24, 0.74, -0.24], ...(up ? [[-0.4, -0.72, -0.4, -1 - i * 0.01]] : [])); }
 };
 /* on a move card: how far his feet are from the middle across, and from their usual line down (shares of h), and h (a share of the card) */
-const FIT = { lean: [0, 0.03, 0.66], steer: [0, 0.03, 0.72], armsout: [-0.2, 0, 0.74], armsup: [0, 0.03, 0.64], wiggle: [0, 0.05, 0.6], squat: [0, 0, 0.72], roll: [-0.2, 0, 0.72], shoot: [-0.16, 0.02, 0.65], hold: [-0.18, 0, 0.74], swing: [0, -0.03, 0.65], broom: [0, -0.12, 0.7], tag: [-0.14, 0.05, 0.65] };
-const FRONT = new Set(['lean', 'armsup', 'wiggle', 'squat']);      /* (the 2D Cubo, who is FLAT of his h tall; the turned one is made as tall) */
+const FIT = { lean: [0, 0.03, 0.66], steer: [-0.08, 0.03, 0.72], armsout: [-0.2, 0, 0.74], armsup: [0, 0.03, 0.64], wiggle: [0, 0.05, 0.6], wings: [0, 0, 0.7], tip: [0, 0.03, 0.62], squat: [0, 0, 0.72], roll: [-0.2, 0, 0.72], shoot: [-0.16, 0.02, 0.65], hold: [-0.18, 0, 0.74], swing: [0, -0.03, 0.65], broom: [0, -0.12, 0.7], tag: [-0.14, 0.05, 0.65], back: [0, 0.03, 0.7], watch: [0, 0, 0.74] };
+const FRONT = new Set(['lean', 'armsup', 'wiggle', 'squat', 'wings', 'tip']);      /* (the 2D Cubo, who is FLAT of his h tall; the turned one is made as tall) */
+const HELD = new Set(['armsout', 'armsup', 'back', 'wings']);
 export const SHOWN = Object.keys(SHOW), cardFit = (move) => FIT[move] || null;
 
 export function showMove(c, x, base, h, move, t = 0, { face: look = null, ...o } = {}){
-  if (!SHOW[move]) return cuboFigure(c, x, base, h, move, t, look, { ...o, arrows: true });
+  if (!SHOW[move]){ c.save(); c.translate(x, base); if (o.side < 0) c.scale(-1, 1); cuboFigure(c, 0, 0, h, move, t, look, { ...o, arrows: true }); return c.restore(); }
   const s = FRONT.has(move) ? h : h * FLAT; c.save(); c.translate(x, base);
   if (s !== h){ c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(0, 0, s * 0.3, s * 0.045, 0, 0, PI * 2); c.fill(); }
-  SHOW[move](c, s, Math.floor(Math.max(0, t) * FPS) % 4, o); c.restore();
+  const n = Math.floor(Math.max(0, t) * FPS); SHOW[move](c, s, o.hold && HELD.has(move) && n > 3 ? 2 + (n >> 1) % 2 : n % 4, o); c.restore();
 }

@@ -1097,6 +1097,7 @@ export const BRAINS = {
       const aim = g && typeof g.aim === 'function' ? g.aim() : 0.5, err = (aim - g.x) / 0.1, mine = Math.max(-1, Math.min(1, err));
       p.mem.leanNow = (p.mem.leanNow || 0) + (mine - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3 : 2.2));
       p.cmd.lean = p.mem.leanNow * 0.9 * p.amp.lean;
+      if (ctx.cue) p.cmd.lean = ctx.cue === 'lean' ? Math.sin(now * 1.8) * 0.9 * p.amp.lean : 0;      /* (the loading screen shows the paddling first, and then the lean) */
     }
   },
 
@@ -1224,7 +1225,7 @@ export const BRAINS = {
      to side in the lean window (a child notices a card a second late), and now and then a child rests their arms for a few seconds */
   'garden-grow': {
     act(ctx, p, now, dt){
-      const g = ctx.inst, m = p.mem, card = g && g.card ? g.card() : 'wave', late = p.isChild ? 1 : 0.6;
+      const g = ctx.inst, m = p.mem, card = g.needs(), late = p.isChild ? 1 : 0.6;
       p.state = 'on'; p.cmd.hold = false; p.cmd.lean = 0;
       if (card !== m.card){ m.card = card; m.cardAt = now; }
       const fresh = now - (m.cardAt || 0) < late;
@@ -1253,7 +1254,7 @@ export const BRAINS = {
       else if (sat && m.seeAt != null && now >= m.seeAt) m.want = 'wiggle';
       else if (!m.want || now >= (m.until || 0)){
         m.until = now + between(r, 3, 6);
-        const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), k = r(), card = g.card();
+        const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), k = r(), card = g.needs(seat);
         m.want = !first ? (tw.level < 10 && near.length < 2 ? 'dig' : near.length ? 'crank' : 'dig')
           : card && k < 0.6 ? { squat: 'dig', roll: 'crank', wiggle: 'wiggle' }[card] : k < 0.45 ? 'dig' : k < 0.7 ? 'crank' : k < 0.76 ? 'wiggle' : 'rest';
       }
@@ -1352,6 +1353,8 @@ export const BRAINS = {
       } else bank = Math.sin(now * 0.4 + p.idx) * 0.3;
       /* about level: climb if low, dive if high */
       pitch = clamp((2.8 - g.alt) * 0.5, -0.7, 0.7);
+      /* (the loading screen names each move: straight, tipping, and up and down) */
+      if (ctx.cue) [bank, pitch, p.mem.bank] = [0, ctx.cue === 'flap' ? Math.sin(now * 4) : 0, ctx.cue === 'tip' ? clamp(Math.sin(now * 2.1) * 3, -1, 1) : 0];
       p.mem.bank = (p.mem.bank ?? 0) + (bank - (p.mem.bank ?? 0)) * Math.min(1, dt * 2);
       /* arms spread: the wrist heights make the bank and pitch (steerOf: bank = (right y - left y) / scale / 0.5) */
       const s = p.torso() * 2.4, my = sh - pitch * s * 0.5 * 0.9, dy = p.mem.bank * s * 0.5;
@@ -1502,13 +1505,14 @@ export const BRAINS = {
   'two-headed-cubo': {
     act(ctx, p, now){
       const m = p.mem, { hand, jump } = ctx.inst.help(p.slot >= 0 ? p.slot : p.idx), T = p.torso(); p.cmd.hold = false; p.state = 'on';
+      if (ctx.cue !== m.cue){ m.cue = ctx.cue; m.thHop = null; m.thNext = now + 0.5; }      /* (the loading screen shows the hands first, and then the hops) */
       /* (hands that are together stay so a moment longer, in case there is more to do) */
       if (hand && !(now < m.thEnd)) m.thAt = now + p.delay;
       if (hand) m.thEnd = now + 0.6;
       if (hand && now >= m.thAt){ const x = (p.J.lSh.x + p.J.rSh.x) / 2 + hand.x * T / A, y = p.J.shY + hand.y * T; p.L.goal(x - 0.004, y, now); p.R.goal(x + 0.004, y, now); }
       else if (!(now < m.thEnd)) p.releaseHands(now);
-      if (!jump) m.thHop = null; else m.thHop ??= Math.max(now + p.delay, m.thNext || 0) + p.rng() * 0.2;
-      if (jump && now >= m.thHop){ p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); m.thNext = now + (p.isChild ? 0.9 : 0.75); m.thHop = null; }
+      if (!jump || ctx.cue === 'hold') m.thHop = null; else m.thHop ??= Math.max(now + p.delay, m.thNext || 0) + p.rng() * 0.2;
+      if (m.thHop != null && now >= m.thHop){ p.hop(p.kind.jumpM * (0.8 + 0.3 * p.rng()) * p.amp.jump); m.thNext = now + (p.isChild ? 0.9 : 0.75); m.thHop = null; }
     }
   },
   /* ------------------------------------------------------------ Cubo Kart: both hands on a wheel, turned to where the road goes (a child looks less far ahead); arms up for a present */
@@ -1516,10 +1520,8 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;
       if (g.count > 0) return doMove(p, 'run', now, dt);                    /* (the countdown: revving up) */
-      /* (the loading screen names a move: arms out for a moment and then down, so the kart stops; and something to use with the arms up) */
-      if (ctx.cue !== m.cue){ m.cue = ctx.cue; m.since = now; if (ctx.cue === 'armsup'){ g._give(k); k.item = 'rocket'; k.held = -0.6; } }
-      if (k.item && k.held > (ctx.cue ? 0.2 : p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
-      if (ctx.cue === 'armsout' && now - m.since > 0.7){ p.L.release(now); p.R.release(now); return; }
+      /* (the loading screen names each move: arms up only when it is that one's turn) */
+      if (k.item && (ctx.cue ? ctx.cue === 'armsup' && k.held >= 0 : k.held > (p.isChild ? 1.4 : 1))) return doMove(p, 'armsup', now, dt);
       /* hands out in front, a little apart, and a lean the way the road goes */
       const x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.3, r = p.armLen * p.k * 0.4 / A;
       p.L.goal(x - r, y, now); p.R.goal(x + r, y, now);
@@ -1531,7 +1533,7 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem; doMove(p, 'run', now, dt); p.state = 'on';
       if (!(now < m.bsNext)){ m.bsNext = now + (p.isChild ? 0.45 : 0.25); m.bsWant = ctx.inst.wantFor(seat, p.isChild ? 0.5 : 0.35); }
-      m.bsLean = (m.bsLean || 0) + ((m.bsWant || 0) * LEAN_SIGN * (p.isChild ? 0.8 : 1) - (m.bsLean || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.bsLean * p.amp.lean;
+      m.bsLean = (m.bsLean || 0) + ((m.bsWant || 0) * LEAN_SIGN * (p.isChild ? 0.8 : 1) - (m.bsLean || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = ctx.cue === 'run' ? 0 : m.bsLean * p.amp.lean;
     }
   },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */
@@ -1603,7 +1605,7 @@ BRAINS['mirror-me'] = {
 BRAINS['museum-heist'] = {
   act(ctx, p, now, dt){
     const g = ctx.inst, a = g.ask(p.slot >= 0 ? p.slot : p.idx), m = p.mem, key = a && a.do + (a.dir || ''); Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = a ? 'on' : 'wait';
-    if (m.mhKey !== key){ m.mhKey = key; m.mhAt = now + (p.isChild ? 0.25 : 0.15) + p.rng() * 0.25; m.mhMiss = p.rng() < (p.isChild ? 0.12 : 0.04); }
+    if (m.mhKey !== key){ m.mhKey = key; m.mhAt = now + (p.isChild ? 0.25 : 0.15) + p.rng() * 0.25; m.mhMiss = !ctx.cue && p.rng() < (p.isChild ? 0.12 : 0.04); }
     if (!a || now < m.mhAt || (m.mhMiss && /lean|duck|freeze/.test(a.do))){ p.releaseHands(now); if (m.mhMiss && a?.do === 'freeze') doMove(p, 'wiggle', now, dt); return; }
     p.releaseHands(now);
     if (a.do === 'freeze') p.cmd.hold = true;
@@ -1648,6 +1650,12 @@ BRAINS['crowd-cubo'] = {
   act(ctx, p, now){
     const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, h = g.hiders.find(o => o.seat === seat), T = p.armLen * p.k; Object.assign(p.cmd, { hold: false, lean: 0 }); p.state = 'on';
     p.cmd.crouch = 0; if (g.phase !== 'hunt') return p.releaseHands(now);
+    /* (the loading screen names each move: walk to and fro, jump, duck, and then tag a hider) */
+    if (ctx.cue !== m.cue){ m.cue = ctx.cue; m.since = now; if (m.cue === 'tag'){ m.ccOn = g.hiders[0].me; m.ccFrom = now + 0.6; m.ccTill = now + 9; } }
+    if (m.cue && m.cue !== 'tag'){
+      const u = now - m.since; p.releaseHands(now); if (m.cue === 'lean') p.cmd.lean = u < 1.6 ? 0.95 : -0.95; if (m.cue === 'duck' && u % 1.1 < 0.6) p.cmd.crouch = 0.9 * p.amp.squat;
+      if (m.cue === 'jump' && u > (m.ccHops || 0) * 1.1){ m.ccHops = (m.ccHops || 0) + 1; p.hop(p.kind.hopM * p.amp.jump); } return;
+    }
     /* walk to something: a lean, and a jump or a duck when it is further up or down the snow */
     const go = (to, me, near) => {
       const dx = to ? to.x - me.x : 0, dd = to ? to.d - me.d : 0; p.cmd.lean = Math.abs(dx) > near ? Math.sign(dx) * 0.95 : 0;

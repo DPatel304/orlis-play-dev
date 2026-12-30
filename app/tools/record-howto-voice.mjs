@@ -7,7 +7,7 @@
 
    Cubo's voice is the one chosen on 2026-12-01 (docs/songs/voices.md): from Laura, eleven_v3, stability 0.5, then a small pitch lift with the speed kept.
    The key is never read here: the requests go through curl, and the network proxy this runs behind adds it (set ELEVENLABS_API_KEY to send one yourself).
-   Needs curl and ffmpeg. A new game's line: add it to LINES below and run this. */
+   Needs curl and ffmpeg. A new line: add it to LINES below and run this. */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,17 @@ export const LINES = [
   'Wipe away the frost!', 'Sweep away the sand!', 'Brush off the snow!', 'Keep it up!', 'Spread your arms!', 'Watch the wheel!', 'Swing the bat!',
   'Lean to catch the apples', 'Lean to catch apples', 'Make the shape!', 'Stomp to go!', 'Run on the spot!', 'Tap the pads on the beat!',
   'Lean to steer!', 'Lean to steer your pencil!', 'Copy the pose!', 'Copy the train!', 'Touch the glowing plugs', 'Help bring Pip home!',
-  'Crank your arms!', 'Jump to roll!', 'Lean to go!', 'Bop the bears!', 'Wave to make rain'
+  'Crank your arms!', 'Jump to roll!', 'Lean to go!', 'Bop the bears!', 'Wave to make rain',
+  /* (0298: a line for each move; silent until it is recorded: the ElevenLabs credits ran out on 2026-12-30, so run this again when there are some) */
+  'Arms out to go!', 'Arms up to ring the bell!', 'Arms up to use it!', 'Arms up!', 'Build a tall tower!', 'Drive over a cube!',
+  'Duck under the beams!', 'Duck under the bridge!', 'Duck under the icicles!', 'Duck!', 'Flap! Shoo him!', 'Freeze!', 'Guard? Freeze!',
+  'Hands together: move your arm!', 'Hands up and wiggle crabs off!', 'Hold the ball and shoot!', 'Hop for pears!', 'Jump in!',
+  'Jump over the rope!', 'Jump the waves!', 'Jump to move your leg!', 'Jump to pump the fuel!', 'Jump!', 'Lean for a breeze!', 'Lean to find home!',
+  'Lean, jump and duck to move!', 'Now dance it for the next player!', 'Point, then hand up to tag!', 'Reach for apples!',
+  'Reach up and swing!', 'Reach up for the sun!', 'Roll your arms to shoot faster!', 'Scrub off the bubbles!',
+  'Squat for berries!', 'Squat, then lift the sand!', 'Sway with the lights!',
+  'Sweep the crumbs off the table!', 'Tip them to turn!', 'Turn around, no peeking!', 'Up to climb!', 'Vase slipped? Both jump!', 'Wave to Pip!',
+  'Your turn? Watch the dance!', 'Squat to pump up your balloon!', 'Step to the matching ice!', 'Block the balls!', 'Push the clouds away!'
 ];
 
 const VOICE = 'FGY2WhTYpPnrIDTdsKH5', MODEL = 'eleven_v3';

@@ -196,6 +196,7 @@ class SleepyBear {
   holdStep(dt){ this.t += dt; this.j.step(dt); }
 
   _freeze(){
+    this.freezes = (this.freezes || 0) + 1;
     this.phase = 'freeze'; this.inPhase = 0;
     this.left = (FREEZE[0] + Math.random() * (FREEZE[1] - FREEZE[0])) * this.k.freeze;
     this.caught.fill(false);
@@ -349,10 +350,11 @@ class SleepyBear {
   }
 
 
-  /* the move card: which move the card in the corner shows right now, or null for none (frozen; dancing is on the loading screen, 0233) */
-  card(){ return this.phase === 'dance' ? null : 'freeze'; }
   /* How to play (0091): the first move and words, shown on the start screen */
-  howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote' }; }
+  howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote', steps: [{ move: 'dance', text: 'Dance!', secs: 2.8 }, { move: 'freeze', text: 'Freeze!', secs: 3 }] }; }
+  /* the loading screen's moments (0298): dancing, and then the music stops */
+  teach(n){ if (n){ this.act.fill(DANCED); this._freeze(); } return false; }
+  needs(){ return this.over ? null : this.phase === 'dance' ? 'dance' : this.freezes === 1 ? 'freeze' : null; }
   hud(){
     const moment = this.phase === 'freeze' && this.inPhase < FREEZE_WORD && !this.over ? { text: 'Freeze!', t: this.inPhase, warn: false } : null;   /* (its own sound: the startle) */
     return { score: this.score, nightClock: true, showLives: false, words: this.say, moment };

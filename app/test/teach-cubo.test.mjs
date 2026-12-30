@@ -27,7 +27,7 @@ test('every move shown has a card, four drawings with only real numbers, and lea
 });
 
 test('each game shows what its players really do', async () => {
-  for (const [id, moves] of Object.entries({ 'two-headed-cubo': ['hold', 'jump'], 'crowd-cubo': ['lean', 'tag'], 'sandcastle-guard': ['squat', 'roll', 'wiggle'], 'turbo-cubo': ['run', 'armsout', 'steer', 'armsup'], crumbs: ['broom'], 'basketball-shootout': ['shoot'], 'big-swing': ['swing'], 'move-train': ['roll'], 'tumble-town': ['roll'] })){
+  for (const [id, moves] of Object.entries({ 'two-headed-cubo': ['hold', 'jump'], 'crowd-cubo': ['lean', 'jump', 'duck', 'tag'], 'telephone-dance': ['back', 'watch', 'dance'], 'sandcastle-guard': ['squat', 'roll', 'wiggle'], 'turbo-cubo': ['run', 'armsout', 'steer', 'armsout', 'armsup'], crumbs: ['broom'], 'basketball-shootout': ['shoot'], 'big-swing': ['swing'], 'move-train': ['roll', 'duck', 'armsup'], 'tumble-town': ['roll', 'run', 'armsup', 'lean'] })){
     const g = byId(id); await loadGame(g); const h = howOf(g.create(2)); assert.deepEqual((h.steps || [h]).map(s => s.move), moves, id);
   }
 });

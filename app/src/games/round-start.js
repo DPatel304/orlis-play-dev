@@ -18,7 +18,7 @@ import { lettering, FONT, DESIGN_W, DESIGN_H } from './results-stage.js';
 export const START = {
   gap: 0.7,                  /* Ready... and Set... each hold this long; GO! is on its own timing */
   lineAt: 0.7,               /* the hint line appears this long in (and Cubo says it) */
-  step: 2.6,                 /* (0197) each step of a game with more than one rule: How to play shows them one after another, this long each */
+  step: 2.6,                 /* (0197) each step of a game with more than one rule: How to play shows them one after another, this long each (or its own `secs`) */
   againReady: 0.35,          /* play again: Ready... begins this long after the world appears (the world blurs in over the same time) */
   coverOut: 0.7,             /* on GO the blur clears into the live game this slowly, on a gentle curve (0118) */
   lightVeil: 0.4,            /* (0194) the white wash over the blurred world behind Ready, Set, GO! (light, so it reads as the game, softly) */
@@ -35,16 +35,18 @@ const LETTERS = 540;           /* where Ready... Set... GO! stamp in: the middle
 export const ARM_GAIN = 1.7;
 
 /* ---------- the timeline ---------- */
-/* The moments of a start, in seconds since the world appeared. how: the window on the game comes first (steps: how many rules it shows, one after another). own: the game has its own countdown,
+/* The moments of a start, in seconds since the world appeared. how: the window on the game comes first (lines: the rules it shows, one after another). own: the game has its own countdown,
    so its GO is the end of How to play (or at once, with none). Every other moment is derived, so a test can name them. */
-export function timesFor({ how = true, own = false, steps = 1 } = {}){
-  const still = Math.max(START.winStill, START.lineAt + Math.max(1, steps) * START.step), zoom = still + START.winStillA;
+export function timesFor({ how = true, own = false, lines = [{}] } = {}){
+  const still = Math.max(START.winStill, lineFrom(lines, lines.length)), zoom = still + START.winStillA;
   const ready = how ? zoom + START.winZoom + START.winRest : own ? 0 : START.againReady;
   if (own) return { still, zoom, ready, set: ready, go: ready, done: ready + START.clear };
   const set = ready + START.gap, go = set + START.gap;
   return { still, zoom, ready, set, go, done: go + START.goShown + START.goLift };
 }
 
+/* a move Cubo can show: one of the drawn ones by its name, or a pose of the game's own (avatar-art.js cuboFigure's: { of, arms, legs, rot }) */
+const known = (m) => m?.of || (typeof m === 'string' && POSES[m]) ? m : null;
 /* What How to play shows for a game: { move, text } (either may be null). The game's own `howTo()` if it has one, else its first move card and its first words,
    as they are at the start of a round. A move that is not a card (or no move) draws no card; no words, no line. */
 export function howOf(inst){
@@ -55,26 +57,30 @@ export function howOf(inst){
   let move = h && h.move !== undefined ? h.move : undefined, text = h && h.text !== undefined ? h.text : undefined;
   if (move === undefined){ try { move = typeof inst.card === 'function' ? inst.card() : null; } catch { move = null; } }
   if (text === undefined){ try { const s = typeof inst.hud === 'function' ? inst.hud() : null; text = s && s.words && s.words.text; } catch { text = null; } }
-  move = typeof move === 'string' && (POSES[move] || move === 'stomp') ? move : null;
+  move = known(move);
   text = typeof text === 'string' && text.trim() ? text.trim() : null;
   const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
-  /* (0197) a game with more than one rule: howTo().steps, [{ move, text }], shown one after another */
-  if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ move: POSES[st.move] || st.move === 'stomp' ? st.move : null, text: st.text }));
+  const quiet = (h?.quiet || typeof inst.teach === 'function') && { quiet: true }; Object.assign(out, quiet, h?.at != null && { at: h.at }, h?.side && { side: h.side });      /* (0298) a game that teaches by showing: its lines are said, not written */
+  /* (0197) a game with more than one rule: howTo().steps, [{ move, text, secs, side: which way to lean just now }], shown one after another */
+  if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ ...st, ...quiet, move: known(st.move) }));
   return out;
 }
 
-/* (0197) the lines How to play says, in order (a game with steps: each step's), and which step is showing at t */
+/* (0197) the lines How to play says, in order (a game with steps: each step's), when line n begins, and which one is showing at t */
 export const linesOf = (hw) => hw.steps || [hw];
-export const stepAt = (t, n) => clamp(Math.floor((t - START.lineAt) / START.step), 0, n - 1);
+export const lineFrom = (lines, n) => lines.slice(0, n).reduce((t, l) => t + (l.secs || START.step), START.lineAt);
+/* what the window shows at t: that line, and for how long it has (at; a game may say so itself, to keep Cubo in time with it) */
+export const lineAt = (t, hw) => { const lines = linesOf(hw), n = stepAt(t, lines); return { at: t - lineFrom(lines, n), ...lines[n] }; };
+export const stepAt = (t, lines) => Math.max(0, lines.findLastIndex((_, n) => t >= lineFrom(lines, n)));
 
 /* ---------- the clock of a start, and its sounds ---------- */
 /* sound: { whoosh, readyBeep(n 1..3), goHorn }: sfx has them all; a test passes a recorder. */
 export class StartRun {
   /* wait: the clock stands (just before the window's last picture, or before Ready...) until open(): hands up to play, 0285 */
-  constructor({ how = true, own = false, sound = null, steps = 1, blurred = false, wait = false } = {}){
+  constructor({ how = true, own = false, sound = null, lines = [{}], blurred = false, wait = false } = {}){
     this.how = how; this.own = own; this.sound = sound || {};
     this.blurred = blurred;                                            /* (the world is blurred from the first frame: the end of the last round is still fading away over it) */
-    this.times = timesFor({ how, own, steps });
+    this.times = timesFor({ how, own, lines });
     this.waited = wait;                                                /* (a game with its own countdown stands blurred while it waits) */
     this.waitAt = wait ? (how ? this.times.still : this.times.ready) - 0.001 : null;
     this.t = wait ? Math.min(0, this.waitAt) : 0; this.age = 0; this.fired = new Set();

@@ -110,7 +110,7 @@ class SnowmanRescue {
     this.from = 0; this.hopK = 0; this.side = 1; this.landed = null; this.fly = []; this.sunShown = 0; this.sunFrom = 0;
     this.waveShare = each(() => 0); this.waveTurns = each(() => 0); this.puffT = -9;
     this.endT = 0; this.scene = 'board'; this.fade = null; this.splash = -9; this.lostThing = null; this.lostAt = -9;
-    this.cardMove = 'jump'; this.cardUntil = 3; this.leanShown = false; this.rolls = 0;
+    this.rolls = 0;
     this.view = new SnowView3D(SPACES); this.flat = false;   /* 3D (the owner, 2026-12-22); V shows the 2D look, and a PC without WebGL always gets it */
     CURRENT = this; listenOnce();
     this._nextTurn(true);
@@ -147,7 +147,7 @@ class SnowmanRescue {
     switch (this.phase){
       case 'roll': if (this.t >= LIMIT && !this.b.won){ this.b.parts = PARTS.length; this.b.waiting = []; return this._win(); } this._roll(dt, jumps); break;
       case 'rolling': if (this.pt >= ROLL_SECS){ this._phase('show'); sfx.pop?.(); if (this.face === 'sun'){ this.b.sunStep(1); sfx.rise?.(); } } break;
-      case 'show': if (this.pt >= SHOW_SECS + (this.face === 'sun' ? SUN_SECS : 0)){ if (this.b.melted) return this._melt(); this._phase('choose'); if (!this.leanShown){ this.leanShown = true; this.cardMove = 'lean'; this.cardUntil = this.t + 2.5; } } break;
+      case 'show': if (this.pt >= SHOW_SECS + (this.face === 'sun' ? SUN_SECS : 0)){ if (this.b.melted) return this._melt(); this._phase('choose');  } break;
       case 'choose': this._choose(dt, lean); break;
       case 'hop': this._hop(dt); break;
       case 'land': if (this.pt >= LAND_SECS) this._afterLand(); break;
@@ -222,7 +222,7 @@ class SnowmanRescue {
   }
   _afterLand(){
     if (this.b.won) return this._win();
-    if (!this.b.cloudUsed && this.b.sun >= WAVE_AT){ this.b.cloudUsed = true; this._phase('wave'); this.waveShare.fill(0); for (const w of this.waves) w.turns = 0; this.cardMove = 'wave'; this.cardUntil = this.t + 2.5; sfx.gust?.(); return; }
+    if (!this.b.cloudUsed && this.b.sun >= WAVE_AT){ this.b.cloudUsed = true; this._phase('wave'); this.waveShare.fill(0); for (const w of this.waves) w.turns = 0; sfx.gust?.(); return; }
     this._nextTurn();
   }
 
@@ -375,8 +375,10 @@ class SnowmanRescue {
   }
 
   /* ---------- the shell's side ---------- */
-  card(){ return this.t < this.cardUntil ? this.cardMove : null; }
-  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to go', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to go!' }] }; }
+  howTo(){ return { move: 'jump', text: 'Jump to roll, lean to go', steps: [{ move: 'jump', text: 'Jump to roll!', secs: 3 }, { move: 'lean', text: 'Lean to go!', side: this.phase === 'choose' ? this.asks().side : Math.sign(this.leaning) || 1, secs: 3.4 }] }; }
+  /* the loading screen's moments (0298): a jump rolls the die, a lean picks the way */
+  teach(n){ if (n && this.phase !== 'choose'){ this.hops ||= 2; this._phase('choose'); } return false; }
+  needs(i){ return this.phase === 'choose' && i !== this.active ? null : this.asks().move; }
   hud(){ return { score: this.score.map(s => Math.round(s)), scoreStyle: 'faces', showLives: false, words: null, hideClock: true, right: this.scene === 'board' && { icon: 'sun', fill: this.sunShown / SUN_STEPS, color: this.b.sun >= WAVE_AT ? 'rose' : 'gold' } }; }
   tally(){
     const rows = [];

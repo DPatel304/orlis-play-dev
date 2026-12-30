@@ -109,7 +109,7 @@ test('a sun face climbs the sun a step and still hops one space', () => {
 test('once a try, near noon, everyone waves the cloud over the sun; it slides back a step', () => {
   players(2); const g = game.create(2);
   g.b.sun = WAVE_AT; g.sunShown = WAVE_AT; g.b.roll = () => 1; g._jumps = seq([[0], []]); g._lean = () => -1;
-  until(g, () => g.phase === 'wave', 10); assert.equal(g.card(), 'wave');
+  until(g, () => g.phase === 'wave', 10); assert.equal(g.needs(0), 'wave');
   g.waveTurns[0] = 8; g.waveTurns[1] = 8; g.step(DT, W, H);
   assert.equal(g.phase, 'puff'); assert.equal(g.b.sun, WAVE_AT - 1); assert.ok(g.b.cloudUsed);
 });

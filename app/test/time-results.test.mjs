@@ -44,5 +44,5 @@ test('the shell: a finishLine game keeps "Finished!" and its hold, hides the clo
   const inst = ninja.create(1);
   assert.equal(inst.hud().hideClock, true, 'the clock is hidden: the run has its own time');
   assert.equal(typeof inst.holdStep, 'function'); assert.equal(typeof inst.startStep, 'function'); assert.equal(typeof inst.howTo, 'function');
-  assert.deepEqual(inst.howTo(), { move: 'jump', text: 'Jump, duck and reach up!', icon: 'acrobat' });
+  assert.deepEqual(inst.howTo().steps.map(s => s.move), ['armsup', 'jump', 'duck']);
 });

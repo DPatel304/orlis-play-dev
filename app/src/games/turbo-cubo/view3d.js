@@ -3,7 +3,7 @@
    The land is level.js, the kart kart.js; here are the cameras and everything that moves. */
 import * as THREE from 'three';
 import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, inked, litMaterial, LOOK, model, modelsOn, paint, Parts, puffs, shapes, softShape, starGeo, strong, sunOnce } from '../../../kit/3d.js';
-import { alpha, clamp, color, crew, drawCard, lerp, MAX_PLAYERS, PLAYER_COLORS } from '../../../kit/index.js';
+import { alpha, clamp, color, crew, drawHelper, lerp, MAX_PLAYERS, PLAYER_COLORS } from '../../../kit/index.js';
 import { racer } from './kart.js';
 import { buildLand, EGGS, MODELS, paintRoad, RIBS, sceneryOf } from './level.js';
 import { ahead, CRATER, EDGE, FLY, HALF, LAP, LAPS, overGap, placeAt, CUBES, GUIDES, RAMPS, VOLCANO } from './track.js';
@@ -43,8 +43,9 @@ function comicWord(c, p, { word }, age){
 const FLIGHT = [[[RIBS * LAP - 24, -7, 9], [RIBS * LAP + 22, 2, 3], 9], [[CRATER - 52, 15, 19], [CRATER, 0, 8], 10], [[EGGS * LAP - 30, -9, 10], [EGGS * LAP + 8, 9, 1], 10]];
 /* what a child's part of the screen says about the race: the countdown and how far the engine is revved; the lap, as flags and as a word when it starts; the place when home */
 function raceSigns(c, p, race, k){
-  const x = p.x + p.w / 2, u = p.h, size = u * 0.2, move = !race.teaching && race._seats().length > 1 && race.cardFor(k), K = Math.min(p.w, p.h) * 0.25;
-  if (move && !race.fin) drawCard(c, move, K, p.x + K * 0.62, p.y + u * 0.42, race.idle);
+  const x = p.x + p.w / 2, u = p.h, size = u * 0.2;
+  const move = race.helpFor(k), tall = Math.min(p.w * 0.5, u * 0.3); if (k.help?.move !== move) k.help = { move, from: race.idle };
+  if (move) drawHelper(c, move, p.x + tall * 0.72, p.y + u * 0.89, tall, race.idle - k.help.from, { ...crew.lookOf(k.i), side: -Math.sign(k.x) });      /* (a lean: back to the road) */
   if (race.count > 0){
     const n = Math.ceil(race.count); if (n <= 3) bigWord(c, String(n), x, p.y + u * 0.3, size * 1.6, n - race.count);
     const w = p.w * 0.34, h = u * 0.05, y = p.y + u * 0.9; c.lineWidth = h * 0.35; c.strokeStyle = color('shade.ink');
@@ -57,9 +58,7 @@ function raceSigns(c, p, race, k){
   if (race.painted && k.turbo && race.t - k.boom?.t < BOOM) comicWord(c, p, k.boom, race.t - k.boom.t);
   const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; speedDial(c, k, p.x + p.w - u * 0.13, p.y + u * 0.87, u * 0.085);
   if (race.teaching) return;
-  if (k.brake && k.rest > 1) bigWord(c, 'Arms out!', x, p.y + u * 0.2, size * 0.66, k.rest - 1);
-  else if (k.item && k.held >= 0) bigWord(c, 'Arms up!', x, p.y + u * 0.2, size * (0.72 + 0.05 * Math.sin(k.held * 9)), k.held, 'touch.sunflower');
-  else if (lap > 1 && since < 1.6) bigWord(c, lap === LAPS ? 'Last lap!' : `Lap ${lap}`, x, p.y + u * 0.26, size * 0.8, since);
+  if (lap > 1 && since < 1.6) bigWord(c, lap === LAPS ? 'Last lap!' : `Lap ${lap}`, x, p.y + u * 0.26, size * 0.8, since);
   for (let n = 0; n < LAPS; n++){                                               /* a flag for each lap: chequered once it is driven */
     const s = u * 0.045, fx = p.x + u * 0.04 + n * s * 1.5, fy = p.y + u * 0.94; c.fillStyle = color('earth.snow'); c.strokeStyle = color('shade.ink'); c.lineWidth = s * 0.12; c.globalAlpha = n < lap ? 1 : 0.4; c.fillRect(fx, fy - s / 2, s * 1.2, s * 0.8); c.strokeRect(fx, fy - s / 2, s * 1.2, s * 0.8);
     if (n < lap - 1){ c.fillStyle = color('shade.ink'); for (let q = 0; q < 12; q++) if ((q + (q >> 2)) % 2) c.fillRect(fx + q % 4 * s * 0.3, fy - s / 2 + (q >> 2) * s * 0.267, s * 0.3, s * 0.267); } c.globalAlpha = 1;

@@ -127,4 +127,6 @@ export function dizzy(c, x, y, r, t, k){
 }
 
 /* Everything above as one object; the kit exports it as CubeKid (its names are short and common, so one object keeps them from clashing with the kit's own). */
-export const CubeKid = { STAND, POSES, POSE_IDS, posesFor, anglesOf, MATCH, bodyAngles, matchShape, BODY, kidBody, REACH, drawnAngles, seededRandom, drawKid, star, dizzy };
+/* a shape as 2D Cubo's own pose (avatar-art.js cuboFigure): Cubo beside the loading screen's window makes it too */
+const figureOf = ({ armL, armR, legL = STAND.legL, legR = STAND.legR, lean = 0 }) => ({ of: 'stand', arms: [armL, armR], legs: [legL, legR], rot: lean * Math.PI / 180 });
+export const CubeKid = { figureOf, STAND, POSES, POSE_IDS, posesFor, anglesOf, MATCH, bodyAngles, matchShape, BODY, kidBody, REACH, drawnAngles, seededRandom, drawKid, star, dizzy };

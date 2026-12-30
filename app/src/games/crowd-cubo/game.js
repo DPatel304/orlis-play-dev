@@ -227,7 +227,7 @@ class CrowdCubo {
     for (const { who, o } of things){
       if (o){ treat(c, this._at(o), 'cupcake', settle((this.t - o.at) / 0.3), o.gold, t); continue; }
       if (who === g.on && phase === 'hunt') ring(c, this._at(who), col, t);
-      const h = mine.get(who), show = out(h) && !(this.hidePlayers && phase === 'show'), p = this._at(who), k = (this.t - who.at) / MOVE, act = k < 1 ? Math.sin(k * Math.PI) * who.act : 0, party = show && phase === 'show';
+      const h = mine.get(who), show = (out(h) || who === this.mine) && !(this.hidePlayers && phase === 'show'), p = this._at(who), k = (this.t - who.at) / MOVE, act = k < 1 ? Math.sin(k * Math.PI) * who.act : 0, party = show && phase === 'show';
       cubo(c, p, show ? this._colour(h) : color(CROWD_COLOUR), { walk: who.dir, duck: Math.max(0, -act), arms: party ? 2 : 0, hop: p.s * (party ? beat * 0.25 : Math.max(0, act) * 0.35), t, H });
       if (who === g.on && phase === 'hunt') arrow(c, p, col, t);
       if (this.t - (who.oops ?? -9) < 1) CubeKid.dizzy(c, p.x, p.y - p.s * 0.95, p.s * 0.3, t, 1);
@@ -238,7 +238,14 @@ class CrowdCubo {
   }
 
   /* ---------- the shell's side ---------- (no words or move cards in play) */
-  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!' }, { move: 'tag', text: 'Point, then put your other hand up to tag!' }] }; }
+  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!', secs: 3.4 }, { move: 'jump', text: '', secs: 2.2 }, { move: 'duck', text: '', secs: 2.4 }, { move: 'tag', text: 'Point, then hand up to tag!', secs: 5 }] }; }
+  /* the loading screen's moments (0298): a hider, their Cubo in their own colour this once, and then the spotter */
+  teach(n){
+    if (n % 3) return false;
+    this.t = 0; this._turn(n ? 0 : 1); this.k = n ? 0 : 1; const h = this.hiders[0]; Object.assign(h.me, { x: 0.5, d: 0.5 }); this.mine = n ? null : h.me; return n > 0;
+  }
+  /* (a hider who has once walked by leaning knows how) */
+  needs(i){ const h = this.hiders.find(o => o.seat === i); return this.phase !== 'hunt' ? null : i === this.spotter ? 'tag' : h && !h.found && !(h.me.steady?.since >= 0) ? 'lean' : null; }
   hud(){ return { score: this.score, showLives: false }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }

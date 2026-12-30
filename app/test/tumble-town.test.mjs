@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, CARDS, MANY, disposeArt, artOf } from '../src/games/tumble-town/game.js';
+import game, { shotsEach, shotsFor, TIMES, ENERGY, RELEASE, MOVES, MANY, disposeArt, artOf } from '../src/games/tumble-town/game.js';
 import { Town, DENSITY, SET, FLY_SECS, STEER_MAX, POINTS, spline, DRIFT, TOWER, BRISK, QUIET } from '../src/games/tumble-town/world.js';
 import { createTownArt } from '../src/games/tumble-town/town-3d.js';
 import { LABS, GAMES } from '../src/games/index.js';
@@ -69,7 +69,7 @@ test('it is a Labs game, not on Home, with no timer: endless, a versus game with
   assert.ok(GAMES.some(g => g.id === 'tumble-town')); assert.ok(!LABS.some(g => g.id === 'tumble-town'));   /* (on Home since 2026-12-16) */
   assert.equal(game.endless, true); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['scrub', 'run', 'reach', 'lean', 'jump']);
-  assert.deepEqual(CARDS, { crank: 'roll', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' });
+  assert.deepEqual(MOVES, { crank: 'roll', run: 'run', arms: 'armsup', fly: 'lean', crash: 'jump' });
   assert.equal(game.timeline, undefined, 'an endless game has no 90 s timeline');
 });
 
@@ -179,16 +179,16 @@ test('the flow of a shot: a look at the town, walk, crank, walk, run, walk, arms
   assert.deepEqual(seen, ['wait', 'look', 'walk1', 'crank', 'walk2', 'run', 'walk3', 'arms', 'fling', 'fly', 'crash'].filter(p => p !== 'wait' || seen[0] === 'wait'));
   assert.ok(g.shot.E1 >= 1 && g.shot.E2 >= 1, `bars ${g.shot.E1} ${g.shot.E2}`); assert.equal(g.shot.how, 'arms'); assert.ok(g.shot.power > 0.9, 'power ' + g.shot.power);
   assert.ok(g.shot.flight.landX < -3, 'leaning right curved it: ' + g.shot.flight.landX);
-  assert.equal(g.card(), 'jump'); assert.equal(g.asks().move, 'jump');
+  assert.equal(g.needs(0), 'jump'); assert.equal(g.asks().move, 'jump');
   /* standing still */
   players(1); const still = game.create(1, { tier: TIER }); run(still, 400, () => null, (x) => x.shotK === 0 && x.phase() === 'crash');
   assert.equal(still.shot.how, 'time'); assert.ok(still.shot.E1 === 0 && still.shot.power >= ENERGY.min - 1e-9 && still.shot.power < 0.5, 'a weak shot: ' + still.shot.power);
 });
 
-test('the cards and the rails follow the stage', () => {
+test('the moves and the rails follow the stage', () => {
   players(1); const g = game.create(1, { tier: TIER }), asked = {}, rails = {};
-  run(g, 400, eager(), (x) => { asked[x.card()] = 1; const h = x.hud(); rails[x.phase()] = [!!h.left, !!h.right]; if (x.phase() === 'crank') assert.equal(h.right.icon, 'lollipop'); if (x.phase() === 'run') assert.equal(h.right.icon, 'rocket'); return x.phase() === 'crash'; });
-  assert.deepEqual(Object.keys(asked).sort(), ['jump', 'lean', 'null', 'reach', 'roll', 'run'], 'a card for each stage and none while walking');
+  run(g, 400, eager(), (x) => { asked[x.needs(0)] = 1; const h = x.hud(); rails[x.phase()] = [!!h.left, !!h.right]; if (x.phase() === 'crank') assert.equal(h.right.icon, 'lollipop'); if (x.phase() === 'run') assert.equal(h.right.icon, 'rocket'); return x.phase() === 'crash'; });
+  assert.deepEqual(Object.keys(asked).sort(), ['armsup', 'jump', 'lean', 'null', 'roll', 'run'], 'a move for each stage and none while walking');
   assert.deepEqual(rails.crank, [false, true], 'spin on the right while cranking'); assert.deepEqual(rails.run, [false, true], 'speed on the right while running'); assert.deepEqual(rails.fly, [false, false]);
   assert.equal(game.create(1).hud().hideClock, true);
 });
@@ -233,7 +233,7 @@ test('it draws in every stage for one to four children with no WebGL (a plain st
   for (const n of [1, 4]){
     players(n); const g = game.create(n, { tier: TIER }), c = canvas();
     g.draw(c, W, H);
-    for (const t of [3, 12, 25, 40, 70]){ run(g, t, eager()); g.draw(c, W, H); g.card(); g.hud(); }
+    for (const t of [3, 12, 25, 40, 70]){ run(g, t, eager()); g.draw(c, W, H); g.hud(); }
     g.finish(W, H); g.holdStep(DT, W, H); g.draw(c, W, H); g.startStep(DT);
   }
   const art = createTownArt(); assert.equal(art.render(canvas(), 100, 100), false); assert.equal(art.dead, true); art.dispose(); art.dispose();

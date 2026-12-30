@@ -21,7 +21,7 @@ export default {
   secs: 90, finishLine: true, lastTicks: false,         /* (secs is only nominal, as Ninja Course's: it is over when the last vase is in the van) */
   theme: 'summer', moves: ['lean', 'duck', 'freeze', 'jump'],
   create(n, o){ return new MuseumHeist(n, o); },
-  timeline,
+  timeline, teachers: '2m',
   /* the cover (ui/cover-art.js): the game itself, held still: two Cubos scrambling under the vase, the guard behind them */
   cover(c, W, H){
     const g = Object.assign(new MuseumHeist(2), { poster: true, z: 150, x: 0, cracks: 2, drop: { t: 0.35, fall: 0.35, fill: [0, 0], last: [0, 0] }, guard: { t: 3, z: 157, side: 1 } }); g.items = []; g._scene(0, W, H);
@@ -35,7 +35,7 @@ class MuseumHeist {
     this.lean = new LeanWatch(); this.jump = new JumpWatch(HOP); this.duck = new DuckWatch();
     this.kids = each(() => ({ lean: 0, duck: false, hop: -9, move: 0, last: null }));
     this.pairs = [[0, 1]]; this.worths = []; this.go = 0; this.phase = 'run'; this.pt = 0;
-    this.t = 0; this.idle = 0; this.over = false; this.W = 1920; this.H = 1080; this.fx = null; this.started = false; this.shown = new Set(); this._ready();
+    this.t = 0; this.idle = 0; this.over = false; this.W = 1920; this.H = 1080; this.fx = null; this.started = false; this.way = 1; this._ready();
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
 
@@ -89,7 +89,7 @@ class MuseumHeist {
     if (was < HARDER && this.z >= HARDER && !this.cracks) this.items = harder(this.items);
     /* they steer together; as statues, while the vase is up or with nobody in view they roll through the nearest gap by themselves */
     const want = this.statues || this.drop || !seen ? (next && next.at - this.z < 12 ? clamp((freeX(next, this.x) - this.x) * 4, -STEER, STEER) : 0) : (two[0].lean + two[1].lean) / 2 * STEER;
-    this.vx = lerp(this.vx, want, 1 - Math.exp(-dt * 9)); this.x = clamp(this.x + this.vx * dt, -EDGE, EDGE);
+    if (want) this.way = Math.sign(want); this.vx = lerp(this.vx, want, 1 - Math.exp(-dt * 9)); this.x = clamp(this.x + this.vx * dt, -EDGE, EDGE);
     const safe = !!this.drop || !!this.guard || this.grace > 0 || !seen;
     this.tug = clamp(this.tug + (!safe && Math.abs(two[0].lean - two[1].lean) > 0.9 ? dt : -dt * 2), 0, TUG);
     if (this.tug >= TUG) this._slip();
@@ -155,14 +155,15 @@ class MuseumHeist {
   }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ const steps = [['lean', 'Lean together to steer!'], ['duck', 'Duck under the beams!'], ['freeze', 'Guard? Freeze!'], ['jump', 'Vase slipped? Both jump!']].map(([move, text]) => ({ move, text })); return { ...steps[0], steps }; }
-  /* the move card: each move the first time it is asked for */
-  card(){
-    if (this.phase !== 'run') return null;
-    if (this.drop) return 'jump';
-    if (this.guard) return this.guard.t < WARN + LOOK ? 'freeze' : null;
-    const o = this.items.find(q => !q.done); return o && o.kind === 'beam' && o === this.items.find(q => q.kind === 'beam') && o.at - this.z < 20 ? 'duck' : null;
+  howTo(){ const steps = [['lean', 'Lean to steer!'], ['duck', 'Duck under the beams!'], ['freeze', 'Guard? Freeze!'], ['jump', 'Vase slipped? Both jump!']].map(([move, text], n) => ({ move, text, secs: [3.6, 2.8, 4.2, 3.6][n], ...(move === 'lean' && { side: this.way }) })); return { ...steps[0], steps }; }
+  /* the loading screen's moments (0298): a gate on one side of the hall, a beam, the guard, and the vase in the air */
+  teach(n){
+    if (!this.started){ this.started = true; this._pairUp(); }
+    this.phase = 'run'; this._ready(); this.z = 20; const at = (kind, far, open = 0) => ({ kind, at: this.z + far, open, done: false, hit: false });
+    this.items = [[at('gate', 16, 1), at('gate', 34, -1)], [at('beam', 14)], [], []][n]; if (n === 2) this._alert(); if (n === 3) this._slip();
+    return n > 0;
   }
+  needs(i){ return this.ask(i)?.do || null; }
   hud(){ return { score: Array(MAX_PLAYERS).fill(0), scoreStyle: 'faces', showLives: false, hideClock: true }; }
   pausable(){ return false; }        /* (arms go up as they scramble for the vase; Back on the remote still pauses) */
   tally(){ return this.pairs.flatMap((p, n) => p.map(i => ({ label: `Player ${i + 1}`, value: this.worths[n] || 0, color: PLAYER_COLORS[i] }))).sort((a, b) => a.label < b.label ? -1 : 1); }
