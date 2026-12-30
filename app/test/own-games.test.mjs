@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAMES, about, byId } from '../src/games/index.js';
 import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed.mjs';
+import { split } from '../kit/download-build.mjs';
 import { needsOf } from '../kit/live.mjs';
 import { FILES } from '../src/ui/art-slots.js';
 import { songById } from '../src/audio/songs.js';
@@ -165,4 +166,11 @@ test('the app notes what each game built into it is, dated as the feed dates the
   assert.match(readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8'), /command === 'build' \? await builtInSources\(\) : \{ dev: true \}/);
   assert.match(mergedAt(), /^\d{6}\.\d{4}$/);
   assert.deepEqual(Object.keys((await builtInSources()).codes), [...homeGames().keys()]);
+});
+
+test('an app whose games are downloaded brings the songs, pictures and models games share, within their size limit (app/budget.json)', async () => {
+  const s = await split(), names = (l) => l.map(f => f.path.split('/').pop()), mb = s.with.reduce((n, f) => n + f.bytes, 0) / 1048576;
+  const most = JSON.parse(readFileSync(new URL('../budget.json', import.meta.url), 'utf8')).sharedFilesMB;
+  assert.ok(names(s.with).includes('leaf-pile.ogg'), 'a song many games play'); assert.ok(names(s.away).includes('ninja-course.ogg'), 'a song one game plays');
+  assert.ok(mb <= most, `The shared songs, pictures and models are ${mb.toFixed(1)} MB, over their limit of ${most} MB (app/budget.json).`);
 });

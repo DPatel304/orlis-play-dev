@@ -62,11 +62,8 @@ export async function packGame(id, file = homeGames().get(id), files){
 }
 const CATALOGUE = () => JSON.parse(readFileSync(join(GAMES, 'catalogue.gen.json'), 'utf8'));
 
-/* For an app whose games are downloaded (vite.config.js): the files each game still in it is played with, { id: files } */
-export async function filesInApp(starters, files){
-  const home = homeGames(), games = [...everyGame()].filter(([id]) => !home.has(id) || starters.includes(id));
-  return Object.fromEntries(await Promise.all(games.map(async ([id, file]) => [id, (await packGame(id, file, files)).files])));
-}
+/* The files every game is played with, LABS and all: { id: files } (kit/download-build.mjs) */
+export const filesByGame = async (files) => Object.fromEntries(await Promise.all([...everyGame()].map(async ([id, file]) => [id, (await packGame(id, file, files)).files])));
 /* For the app's build: { at, codes: { id: source } } for every game on Home (the built-in games a feed copy may stand in for) */
 export async function builtInSources(){
   const files = await allFiles();
