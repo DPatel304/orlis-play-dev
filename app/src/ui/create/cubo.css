@@ -37,7 +37,7 @@ body.remote .cc .btn.sel{ z-index:3; box-shadow:0 0 0 calc(var(--u)*.7) #fff, 0 
 .btn .lbl.cccardin{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:calc(var(--s)*.05); width:100%; height:100%; padding:calc(var(--s)*.07); box-sizing:border-box; }
 .ccpic{ flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; }
 .ccpic canvas,.ccpic svg{ width:100%; height:100%; display:block; object-fit:contain; }
-.ccscene canvas{ object-fit:cover; border-radius:calc(var(--u)*2.2); }
+
 .ccpic .oicon{ flex:0 1 auto; min-width:0; height:100%; aspect-ratio:1; object-fit:contain; } .ccpic .oicon + .oicon{ margin-left:calc(var(--s)*-.22); }
 .ccword{ font:700 min(calc(var(--s)*.18), calc(var(--w)*1.5/var(--len)))/1 var(--ui); }
 .cc .btn.on::before{ content:'✓'; position:absolute; z-index:1; right:calc(var(--u)*-1.4); top:calc(var(--u)*-1.4); width:calc(var(--u)*5); height:calc(var(--u)*5); border-radius:50%; background:var(--violet); color:#fff; font:700 calc(var(--u)*3.4)/calc(var(--u)*5) var(--ui); text-align:center; }
@@ -46,7 +46,7 @@ body.remote .cc .btn.sel{ z-index:3; box-shadow:0 0 0 calc(var(--u)*.7) #fff, 0 
 
 /* Play and Done: one green button, always over Cubo's head; More turns the page beside it */
 .cc .btn.ccround{ border-radius:50%; background:var(--go,#22c55e); color:#fff; border:calc(var(--u)*.9) solid #fff; }
-.cc .btn.ccmore{ background:#fff; color:var(--ink); }
+
 .cc .btn.ccround .cccardin{ padding:0; }
 
 .ccgo{ position:absolute; left:0; right:0; top:calc(var(--u)*30); text-align:center; font:700 calc(var(--u)*30)/1 var(--ui); color:#fff; text-shadow:0 0 calc(var(--u)*1.4) var(--ink), 0 calc(var(--u)*.4) calc(var(--u)*3) rgba(29,27,46,.6); }

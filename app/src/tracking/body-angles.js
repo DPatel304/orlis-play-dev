@@ -15,8 +15,6 @@ export const JOINT = {
   shoulder: [L.L_SHOULDER, L.R_SHOULDER], elbow: [L.L_ELBOW, L.R_ELBOW], wrist: [L.L_WRIST, L.R_WRIST],
   hip: [L.L_HIP, L.R_HIP], knee: [L.L_KNEE, L.R_KNEE], ankle: [L.L_ANKLE, L.R_ANKLE]
 };
-/* the ones that wobble worth measuring: the ends of the limbs */
-export const LIMB_JOINTS = ['wrist', 'elbow', 'knee', 'ankle'];
 /* every joint the jitter meter keeps (name + side -> landmark) */
 export const WATCHED = [];
 for (const name of Object.keys(JOINT)) JOINT[name].forEach((idx, side) => WATCHED.push({ key: name + (side ? 'R' : 'L'), name, side, idx }));

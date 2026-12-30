@@ -11,7 +11,7 @@ import { color, alpha } from '../games/assets/palette.js';
 import { aiOn, pic, drawPic, treeAt, chosen } from './art-slots.js';
 import { drawLayer, ridgeAt } from './layered-ground.js';
 import { sprite, vband, newCanvas } from './draw-cache.js';
-import { lightLand, lightPic, litCloud, mist, DAYLIGHT } from './sunlight.js';
+import { lightLand, lightPic, litCloud, mist } from './sunlight.js';
 
 /* The trees on Spring's, Autumn's and Winter's rise ([x, height, sink, flip]): a grove at the left, one far off alone, a smaller grove right of the middle and one at the
    edge, in mixed sizes with open hill between (the owner, 2026-12-21: an even row "looks too planned and too evenly spaced") */

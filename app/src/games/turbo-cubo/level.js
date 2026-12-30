@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { cloudySky, col, paint as brushed, Parts, shapes, strong } from '../../../kit/3d.js';
 import { clamp, lerp } from '../../../kit/index.js';
-import { CRATER, EDGE, GUIDES, HALF, LAP, nearest, overGap, placeAt, VOLCANO } from './track.js';
+import { EDGE, GUIDES, HALF, LAP, nearest, overGap, placeAt, VOLCANO } from './track.js';
 
 export const RAINBOW = ['touch.cherry', 'touch.tangerine', 'touch.sunflower', 'touch.mint', 'touch.lagoon', 'touch.grape'];
 /* what stands beside the road: [[model, size]...], how many, how far from the road (from, to), and how much room each wants */

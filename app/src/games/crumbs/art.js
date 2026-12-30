@@ -12,8 +12,6 @@ export const PLATE = 0.48;                                           /* where th
 const HEAD = 0.18;                                                    /* half a giant's head */
 
 const box = (c, x, y, w, h, r, fill, line = 0.004, H = 1080) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); if (line){ c.lineWidth = line * H; c.strokeStyle = INK(); c.stroke(); } };
-const lit = (c, x, y, w, h, r, k = 1) => paintedLight(c, () => { c.beginPath(); c.roundRect(x, y, w, h, r); }, x, y, w, h, k, { shine: false });
-
 /* ---------- the room and the table ---------- */
 export function room(c, W, H){
   const wall = pic('wall-playroom'), h = H * 0.72;

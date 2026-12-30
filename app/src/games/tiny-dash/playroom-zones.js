@@ -540,7 +540,6 @@ function plank(c2, P, z){
   }
 }
 const GAPS = TOP_GAPS.map(g => g.z);
-export const SHELF_GAPS = GAPS;
 /* the blanket slide: a long quilt sloping away from the plank's end, in stripes that run toward us fast; it flattens onto the floor where the train waits */
 function blanket(c2, P, z, f, g2, W, H){
   const hw = 6.6, b0 = SHELF.len - z, per = 7.0;

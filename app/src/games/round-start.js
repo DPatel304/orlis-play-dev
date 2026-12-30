@@ -12,7 +12,7 @@
    1920 x 1080 picture, scaled to the window. */
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
 import { POSES } from './figure.js';
-import { lettering, FONT, DESIGN_W, DESIGN_H } from './results-stage.js';
+import { lettering, DESIGN_W, DESIGN_H } from './results-stage.js';
 
 /* ---------- the named numbers (seconds unless said) ---------- */
 export const START = {

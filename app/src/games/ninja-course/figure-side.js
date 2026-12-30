@@ -31,8 +31,6 @@ const B = { headW: 0.46, headH: 0.42, headR: 0.2, torsoD: 0.37, torsoH: 0.28, to
   upper: 0.115, fore: 0.145, armW: 0.115, hand: 0.07, line: 0.016, hipX: 0.075, shX: 0.15, farK: 0.95, torsoSide: 0.09 };
 
 /* ---------- the poses ---------- */
-export const RUN_FRAMES = 8;
-export const POSES_SIDE = ['run', 'jump', 'duck', 'climb', 'stumble', 'cheer', 'walk', 'stand', 'balance', 'swing', 'slide', 'leap'];
 /* seconds for one cycle (run, walk, climb, cheer, stand) or one go (jump, duck, stumble) */
 export const LOOPS = { run: 0.64, walk: 1.2, climb: 1.3, cheer: 0.8, stand: 3, jump: 0.95, duck: 1.1, stumble: 1.5, balance: 1.4, swing: 1.7, slide: 0.7, leap: 0.8 };
 const ONESHOT = { jump: true, duck: true, stumble: true, swing: true, leap: true };
