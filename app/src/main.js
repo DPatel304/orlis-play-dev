@@ -35,7 +35,8 @@ import { cycleHands, handsName } from './ui/handshow.js';
 import { toggleFullscreen, played as playedLately, appWindow, openSettings, testingHooks } from './ui/menu.js';
 import { placeTwoScreen } from './ui/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
-import { allGamesPage } from './ui/all-games.js';
+import { gameWall } from './ui/game-wall.js';
+import { familyGroups } from './ui/home.js';
 import { PAPER } from './ui/boot.js';
 import { remote, typing } from './ui/remote.js';
 import { installGamepad } from './ui/gamepad.js';
@@ -148,7 +149,6 @@ const VEIL_PAGE = new Set(['who', 'calibrate']);
 const INTO_GAME = new Set(['starting', 'lineup', 'songs', 'framing', 'join', 'play']);
 /* (?fx=0 turns the page fades off - the rehearsals read the page, and two pages at once would confuse them) */
 const NOFX = /[?&]fx=0\b/.test(location.search);
-const SCROLL_MS = 600;                    /* (Home to All games below it and back: style.css #ui.scroll-down) */
 /* The "step in the frame" camera check before a round is OFF (owner, 2026-12-01): games start straight away. It is kept for testing
    with ?framing=1 (and Cubo's Create still uses its own). The rehearsals and rigs (fx=0) never get it. */
 const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
@@ -183,9 +183,6 @@ function go(next, build){
   const ui = document.getElementById('ui');
   const held = PAGES.has(was) && PAGES.has(next) && was !== next && !VEIL_PAGE.has(next);
   const ghosts = ui && !NOFX && FADEY.has(was) && FADEY.has(next) && was !== next ? [...ui.children] : [];
-  /* Home and All games below it: a scroll, not a fade (scrollWay, set by toAll and toMenuFromAll) */
-  const way = scrollWay; scrollWay = null;
-  const scrolls = !!way && ghosts.length > 0;
   /* leaving a page that is a veil over the painted world (Who's playing?): the world is on the stage canvas, which Home is about to repaint, so the held page takes a copy of it with it (else it goes pale under its veil) */
   if (ghosts.length && VEIL_PAGE.has(was)){
     try {
@@ -216,13 +213,11 @@ function go(next, build){
   if (ghosts.length && ui){
     ghosts.forEach(g => g.classList.add('ghost', ...(held ? ['hold'] : [])));
     ui.prepend(...ghosts);
-    ui.classList.add('paging'); if (scrolls) ui.classList.add('scroll-' + way);
-    const ms = scrolls ? SCROLL_MS : PAGE_MS + (held ? 60 : 30);   /* (a held page goes only when the new one is whole) */
+    ui.classList.add('paging');
+    const ms = PAGE_MS + (held ? 60 : 30);   /* (a held page goes only when the new one is whole) */
     setTimeout(() => {
       ghosts.forEach(g => g.remove());
-      /* (a scrolled-in page keeps no entrance once the scroll is done, or it would start again from nothing: style.css .scrollheld; not .scrolled, which is Home's own class for below the box) */
-      if (scrolls) [...ui.children].forEach(c => { if (!ghosts.includes(c)) c.classList.add('scrollheld'); });
-      ui.classList.remove('paging', 'scroll-down', 'scroll-up');
+      ui.classList.remove('paging');
     }, ms);
   }
 }
@@ -262,20 +257,15 @@ function toMenu(arrive = false){
 }
 /* Where the Play and Create tabs, the Discover tile and the pages' Home buttons go. */
 function tabs(){ return { home: () => toMenu(false), store: toStore, all: toAll, create: () => toCreate(), ...(FLAGS.CREATE_PRO ? { pro: toPro } : {}) }; }
-/* All games (0098): every game the family can play, by mood. Back (its pill, the remote's Back) is Home with its All games tile focused. */
-/* only: a Home world door's group (2026-12-15): the page shows that group alone, and Back is Home with that door lit */
-/* below: reached by scrolling down from Home (the owner, 2026-12-15: "we should seamlessly transition downward"): Home slides up and away as the page slides up into view,
-   the page has an up arrow above its rows in place of the Home pill, and going back slides the other way */
-let allOnly = null, allBelow = false, scrollWay = null;
-function toAll(only = null, { below = false } = {}){
+/* A group of games, or all of them A to Z, on the wall (ui/game-wall.js). Back is Home, on the row it was opened from. */
+let allOnly = null;
+function toAll(only = null){
   if (appMode.creator()) return toStart();
   music.stop(); voice.hush();
   allOnly = typeof only === 'string' ? only : null;
-  allBelow = !allOnly && !!below;
-  scrollWay = allBelow && !calmerMotion() ? 'down' : null;     /* (Calmer motion: the usual fade) */
-  go('all', () => allGamesPage({ only: allOnly, below: allBelow, onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), onBack: toMenuFromAll }));
+  go('all', () => gameWall({ groups: familyGroups(), key: allOnly || 'az', onPlay: toGame, onBack: toMenuFromAll }));
 }
-function toMenuFromAll(){ homeHooks.backFromAll(allOnly); scrollWay = allBelow && !calmerMotion() ? 'up' : null; allBelow = false; toMenu(false); }
+function toMenuFromAll(){ homeHooks.backFromAll(allOnly); toMenu(false); }
 function toStore(){
   if (appMode.creator()) return toStart();
   music.stop(); voice.hush();

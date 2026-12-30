@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Swing the bat and send the balls flying over the fence",
   "moods": ["move", "versus"],
+  "kind": "sport",
   "icon": {"cols": ["thing.orange", "thing.teal"], "glyph": "ball"},
   "coverClose": [0.2, 0.25, 0.75]
 }

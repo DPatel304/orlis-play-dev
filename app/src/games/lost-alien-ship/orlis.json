@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Fix a friendly alien's ship room by room with your bodies, then wave it off home!",
   "moods": ["team", "move"],
+  "kind": "adventure",
   "icon": {"cols": ["thing.orange", "thing.teal"], "glyph": "rocket"},
   "homeTheme": "outer",
   "coverClose": [0.05, 0.15, 0.7]

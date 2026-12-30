@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Dance with Cubo, and copy his pose when the music stops!",
   "moods": ["move", "versus"],
+  "kind": "dance",
   "icon": {"cols": ["thing.scarlet", "thing.teal"], "glyph": "pose"},
   "coverClose": [0.05, 0.2, 0.75]
 }
