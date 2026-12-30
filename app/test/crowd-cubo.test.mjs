@@ -48,6 +48,14 @@ test('everybody is the spotter equally often, and there are always three hiders'
   }
 });
 
+test('the shell makes every round for four: only who joined takes turns, and one child alone looks in every turn', () => {
+  for (const [on, spotters] of [[[0], [0, 0, 0, 0]], [[1, 2], [1, 2, 1, 2]], [[0, 1, 2], [0, 1, 2]]]){
+    const g = make(4), seen = []; pose.players.forEach((p, i) => { p.present = on.includes(i); }); pose.admit = new Set(on);
+    try { run(g, ROUND, () => { if (g.t && seen.length <= g.k) seen.push(g.spotter); }); } finally { pose.admit = null; }
+    assert.deepEqual(seen, spotters); assert.equal(g.hiders.length, HIDERS);
+  }
+});
+
 test('the turns still to come share the time that is left, and the round is over with the last of them', () => {
   const g = make(4); run(g, 5); g.hiders.forEach(h => g._guess(h.me));
   assert.equal(g.score[0], HIDERS * POINTS.found); assert.ok(Math.abs(g.turn.to - (g.t + LAST + SHOW)) < 1e-6);
