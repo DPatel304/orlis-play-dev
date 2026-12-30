@@ -24,8 +24,8 @@ Try the risk check on any branch: `node tools/risk-check.mjs origin/main`.
   reaches into another game's folder; nothing outside a game's folder reaches into it except the catalogue
   (`app/src/games/index.js`); no new files in the flat games folder. The older reaches still there are listed in
   `app/test/fences-known.json`, which may only shrink.
-  The toolbox (kit, drawing kits, tracking, sound, game types) uses no part of the UI, and a game never touches the page itself (0303).
-- **One game, or none** (Owner OK, 0303): a PR that edits a game's folder and also another game's, the UI or shared code fails. Split it, the shared change
+  The toolbox (kit, drawing kits, tracking, sound, game types) uses no part of the UI, and a game never touches the page itself (0311).
+- **One game, or none** (Owner OK, 0311): a PR that edits a game's folder and also another game's, the UI or shared code fails. Split it, the shared change
   first, or put a line `Shared on purpose: <why>` in the PR's description. New files and the game's lines in the catalogue and song list do not count.
 - **Flags** (Owner OK): a PR that touches Home gets the label `touches Home`, one that touches the kit or shared art gets
   `touches kit` (`tools/touches.mjs` decides). Labels only: they never block or ask for a review.
