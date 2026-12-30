@@ -35,7 +35,7 @@ export class BigSticky {
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = rng(seed);
     /* a ball: where it is, turn its heading, r its radius now and size what it grows to; spin how it has rolled; stuck what shows on it; run, steer what its child does; kick: thrown back by a bump, and to which side;
        magnet: seconds of pull left; fed: when something last stuck; step: how many STEPS it has grown; pop: a fresh step (1, fading); held: how long something too big has been in its way; aim: the thing it makes for */
-    this.balls = Array.from({ length: MAX_PLAYERS + BALLS - 1 }, (_, i) => ({ i, bear: i >= MAX_PLAYERS, x: 0, z: 0, turn: 0, view: 0, v: 0, r: SMALL, size: SMALL, spin: new Quaternion(), stuck: [], run: 0, steer: 0, ran: 0, leant: 0, kick: [0, 0], side: 1, magnet: 0, fed: 0, step: 0, pop: 0, bumped: 0, held: 0, aim: null, lean: {} }));
+    this.balls = Array.from({ length: MAX_PLAYERS + BALLS - 1 }, (_, i) => ({ i, bear: i >= MAX_PLAYERS, x: 0, z: 0, turn: 0, view: 0, v: 0, r: SMALL, size: SMALL, spin: new Quaternion(), stuck: [], run: 0, steer: 0, still: 0, leant: 0, kick: [0, 0], side: 1, magnet: 0, fed: 0, step: 0, pop: 0, bumped: 0, held: 0, aim: null, lean: {} }));
     this.seen = {}; this.order = []; this.running = new RunWatch(); this.next = 0; this.cubes = []; this.bits = []; this.walking = {}; this.all = false;
     this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion(); this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this._line();
   }
@@ -68,7 +68,7 @@ export class BigSticky {
     this._come(); const run = this.running.step(dt, pose.players, this.players), mouse = pose.mouse.active;
     for (const i of this.seats){
       const b = this.balls[i], here = this._here(i), hard = mouse ? 1 : here ? run[i].run : 0, want = here ? steerOf(pose.players[i], b.lean, dt) : 0;
-      b.run += (clamp(hard * 1.5, 0, 1) - b.run) * Math.min(1, dt * 5); b.steer += (want - b.steer) * Math.min(1, dt * 10); b.ran += dt * (b.run > 0.5); b.leant += dt * (Math.abs(b.steer) > 0.4);
+      b.run += (clamp(hard * 1.5, 0, 1) - b.run) * Math.min(1, dt * 5); b.steer += (want - b.steer) * Math.min(1, dt * 10); b.still = b.run > 0.5 ? 0 : b.still + dt; b.leant += dt * (Math.abs(b.steer) > 0.4);
     }
   }
   /* a cub goes after what sticks, and is never quite as big as the biggest child */
@@ -179,8 +179,8 @@ export class BigSticky {
   howTo(){ const steps = [['run', 'Run on the spot!'], ['steer', 'Lean to steer!']].map(([move, text]) => ({ move, text, secs: 3 })); return { ...steps[0], steps }; }
   /* the loading screen names a move and the pretend children do it (tools/playtest/rig.mjs, 0293) */
   teach(){ return false; }
-  /* the move a child still has to learn: running, then the lean. A small Cubo does it in their own part of the screen (view3d.js) */
-  helpFor(b){ return this.teaching || this.fin ? null : b.ran < 1.5 ? 'run' : this.t > 14 && b.leant < 0.8 ? 'steer' : null; }
+  /* the move a child is stuck on: running, or the lean they have hardly used. A small Cubo does it in their own part of the screen (view3d.js) */
+  helpFor(b){ return this.teaching || this.fin ? null : b.still > 3 ? 'run' : this.t > 14 && b.leant < 0.8 ? 'steer' : null; }
   /* a ball's width in feet */
   _sizes(){ return Array.from({ length: this.players }, (_, i) => this.seen[i] || !this.order.length ? Math.round(this.balls[i].size * 2 * 3.28) : 0); }
   get score(){ return this.final || this._sizes(); }
