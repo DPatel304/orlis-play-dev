@@ -311,4 +311,5 @@ Date: YYYY-MM-DD
 | 0294 | The lit game on Home plays a short silent clip of itself after a second, and no game is dimmed | Accepted |
 | 0295 | Going down from Home, the All games button slides up and becomes the page's title (amends 0290) | Accepted |
 | 0296 | Home's trending games are one row, and the highlighted one opens up; the one before it stays in view and nothing covers Cubo (amends 0156, 0287, 0289) | Accepted |
+| 0297 | Each line of Home's side menu opens its thing at once: Profile, Settings, Quit | Accepted by Claude; the owner has not seen it yet |
 | 0298 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |

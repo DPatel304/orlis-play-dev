@@ -66,11 +66,11 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
   } finally { page.leave(); }
 });
 
-test('the category menu (2026-12-27): Home first, then a line per row below in its group\'s colour, Settings last; Home goes to the box, from Cubo too', () => {
+test('the category menu (2026-12-27): Home first, then a line per row below in its group\'s colour, Profile and Settings last; Home goes to the box, from Cubo too', () => {
   const { s, page } = build();
   try {
     const cats = [...qa(s, '.hcat')], below = page.rows.filter(r => r.id !== 'bento');
-    assert.deepEqual(cats.map(b => q(b, '.lbl').textContent), ['Home', ...below.map(r => r.title), 'Settings']);
+    assert.deepEqual(cats.map(b => q(b, '.lbl').textContent), ['Home', ...below.map(r => r.title), 'Profile', 'Settings']);
     assert.equal(cats[1 + below.findIndex(r => r.group === 'move')].style.getPropertyValue('--m'), color('touch.tangerine'), 'Get moving is orange, as its row');
     page.focusAt({ row: 3, col: 0 }, { remote: true });
     press('ArrowLeft'); cats[0].dispatchEvent(new CustomEvent('pick'));
