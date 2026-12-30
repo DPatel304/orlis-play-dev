@@ -8,9 +8,9 @@ import game, { timeline, ENTRY, FAR, FIRST, JOBS, PAN, POP, REACH, ROUND, SLIP, 
 import { ROOM } from '../src/games/two-headed-cubo/art.js';
 import game3d, { STAGES_3D } from '../src/games/two-headed-cubo/3d/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
-import { GAMES, LABS } from '../src/games/index.js';
+import { byId, GAMES, LABS } from '../src/games/index.js';
 
-const DT = 1 / 30, W = 1920, H = 1080, SIZE = 0.15;
+const sign = (s) => s ? 1 : -1, DT = 1 / 30, W = 1920, H = 1080, SIZE = 0.15;
 /* child i: hand { x, y } both hands held there together (torso lengths from the middle of the shoulders; else they hang), up: how high a jump is (body sizes) */
 function stand(i, n, { hand = null, up = 0, size = SIZE } = {}){
   const p = pose.players[i], x = (i + 0.5) / n, at = (dx, dy) => ({ x: x + dx * size * H / W, y: 0.45 + (dy - up * 2.4) * size, v: 1 }), lm = Array.from({ length: 33 }, () => at(0, 0));
@@ -27,8 +27,8 @@ const play = (g, n, who, until = ROUND) => { while (!g.over && g.t < until){ for
 const hop = (g, n, ...who) => { const t = g.t; steps(g, 0.9, () => who.forEach(i => { const u = (g.t - t) / 0.4; stand(i, n, { up: u < 1 ? Math.sin(u * Math.PI) * 0.15 : 0 }); })); };
 const start = (n) => { players(n); return steps(game.create(n), 1); };
 
-test('on Home (0284): 90 s, the whole body, no words or move card in play, both rules in How to play', () => {
-  assert.ok(GAMES.some(g => g.id === game.id) && !LABS.some(g => g.id === game.id));
+test('on Home (0284), in 3D (0291): 90 s, the whole body, no words or move card in play, both rules in How to play', () => {
+  assert.ok(byId(game.id) && ![...GAMES, ...LABS].some(g => g.id === game.id), 'the 2D one is hidden (0291)');
   assert.equal(game.secs, ROUND); assert.equal(ROUND, 90); assert.equal(game.noHands, true);
   const g = game.create(4); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['clap', 'jump']);
   assert.ok(STAGES.length === 3 && STAGES.every(s => s.length === 3));
@@ -119,6 +119,20 @@ test('one, two, three and four who all help get to the car in time, and the roun
   }
 });
 
+test('one child alone gets to the car, in a round made for four as the shell makes it: hands together in the middle, or each hand moving the arm on its own side (the playtest, 2026-12-29)', () => {
+  for (const G of [game, game3d]) for (const seat of [0, 2]) for (const apart of [0, 0.45]){
+    players(0); const g = G.create(4); let hop = -9;
+    const child = () => {
+      const { hand, jump } = g.help(seat); if (jump && g.t - hop > 0.8) hop = g.t; const u = (g.t - hop) / 0.4;
+      stand(seat, 4, { hand: hand && { x: 0, y: hand.y }, up: u < 1 ? Math.sin(u * Math.PI) * 0.15 : 0 });
+      if (hand && apart) for (const [n, h] of ['left', 'right'].entries()) pose.players[seat].hands[h].x += sign(n) * apart * SIZE * H / W;
+    };
+    child(); for (let k = 0; k < 30; k++) g.startStep(DT, W, H); pose.admit = new Set([seat]);
+    try { while (!g.over){ child(); g.step(DT, W, H); } } finally { pose.admit = null; }
+    assert.equal(g.pairs.length, 1, 'no second Cubo with nobody in it'); assert.ok(g.pairs[0].home != null, `${G.id} seat ${seat} apart ${apart}: ${g.pairs[0].score} of ${JOBS}`); assert.equal(g.teamTotal(), JOBS); assert.equal(g.winner(), null);
+  }
+});
+
 test('the pair that is away first gets the extra points and wins together', () => {
   players(4); const g = play(game.create(4), 4, [2, 3]);
   assert.equal(g.pairs[1].score, JOBS + FIRST); assert.deepEqual(g.winner(), [2, 3]);
@@ -136,8 +150,8 @@ test('the mouse is the joined hands, and a click a jump', () => {
   point(0.3, 0.68); assert.ok(p.b.hands[1].hold); point(0.1, 0.84); m.clicks = (m.clicks || 0) + 1; steps(g, 0.1); assert.deepEqual(p.b.boots, [false, true]); m.active = false;
 });
 
-test('in 3D (LABS, beside the painted one): the same jobs and the same rules, two pairs side by side, and everybody gets home', () => {
-  assert.ok(LABS.some(g => g.id === game3d.id) && !GAMES.some(g => g.id === game3d.id)); assert.equal(game3d.noHands, true); assert.ok(game3d.timeline === game.timeline);
+test('in 3D (on Home, 0291): the same jobs and the same rules, two pairs side by side, and everybody gets home', () => {
+  assert.ok(GAMES.some(g => g.id === game3d.id) && !LABS.some(g => g.id === game3d.id)); assert.equal(game3d.noHands, true); assert.ok(game3d.timeline === game.timeline);
   assert.deepEqual(STAGES_3D.map(s => s.map(j => j.icon)), STAGES.map(s => s.map(j => j.icon)));
   for (const n of [1, 2, 3, 4]){ players(n); const g = play(game3d.create(n), n, [...Array(n).keys()]); assert.ok(g.pairs.every(p => p.home != null), `${n}: ${g.pairs.map(p => p.score)} of ${JOBS}`); }
 });

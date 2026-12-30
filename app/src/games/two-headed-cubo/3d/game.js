@@ -1,4 +1,4 @@
-/* Two-Headed Cubo in 3D (LABS; the owner, 2026-12-29: "Let's do a 3d version, but don't replace the 2d version"): the same game and rules as ../game.js, seen from behind, so a child's left is the Cubo's left; two pairs
+/* Two-Headed Cubo as it is on Home, in 3D (the owner, 2026-12-29: "lets hide the 2d version", 0291): the game and rules of ../game.js, seen from behind, so a child's left is the Cubo's left; two pairs
    play side by side. view.js draws it. The rules' x runs along the house, so here it is the way ahead, and how far a thing is from the body (or from its job) is how far to the left or the right it is. */
 import { checklist, onBody, ROOM } from '../art.js';
 import base, { STAGES, TwoHeaded } from '../game.js';
@@ -8,7 +8,7 @@ import { divider, House, PX } from './view.js';
 const IN_3D = { gate: { ahead: false, each: (s) => ({ x: s * 0.22, y: 0.62 }) } };
 export const STAGES_3D = STAGES.map(room => room.map(job => ({ ...job, ...IN_3D[job.icon] })));
 
-export default { ...base, id: 'two-headed-cubo-3d', name: 'Two-Headed Cubo 3D', theme: 'spring', create: (n) => new TwoHeaded3D(n), cover: coverOf((n) => new TwoHeaded3D(n)) };
+export default { ...base, id: 'two-headed-cubo', name: 'Two-Headed Cubo', theme: 'spring', create: (n) => new TwoHeaded3D(n), cover: coverOf((n) => new TwoHeaded3D(n)) };
 
 export class TwoHeaded3D extends TwoHeaded {
   constructor(players){ super(players); this.house = new House(this.painted); }

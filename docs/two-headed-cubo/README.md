@@ -2,7 +2,7 @@
 
 Two children share one floppy Cubo, and each is one arm, one leg and one head of it. Get dressed, make breakfast and hop to the car before the other pair does.
 
-**On Home** since 2026-12-29 (0284), for the owner's playtest with friends. The owner, 2026-12-29: "make two headed cubo. Let's make the game a race to get ready in the morning with three stages (get dressed,
+**On Home** since 2026-12-29 (0284), for the owner's playtest with friends, and in 3D since that evening (0291); the 2D one is hidden (`?game=two-headed-cubo-2d`). The owner, 2026-12-29: "make two headed cubo. Let's make the game a race to get ready in the morning with three stages (get dressed,
 make breakfast, then walk to the car out front). Make it comical like octodad please". Round 2, the same night: "how about each player is one arm and one leg. The player has to hold both arms together in order
 to move one of cubos arms. In order to move one leg, they have to jump. So for two headed cubo, each child has to alternate jumping in order to walk. Perhaps there is a check list of 3 things in each stage of
 things to do before we walk on to the next stage." (In round 1 one child was both arms and the other both legs.)
@@ -20,7 +20,8 @@ From Octodad we take only the comic, hard-to-steer body; the character, the plac
 - **How many:** four are two pairs. Three are a pair against one child who is both sides. Two share one Cubo with no race ("We did it!"), and one child is all of him. If a partner walks off, the other is both.
 - **An arm** moves while its child's two hands are held together, and goes where they go, on a loose spring; hands apart, it hangs limp. It is sticky: a touch picks a thing up, and it comes off where it belongs.
 - **A leg** kicks when its child jumps (the kit's jump detector, the light touch). **To walk they jump in turns:** the same leg twice only wobbles, and both at once sits the Cubo down for a moment.
-- **A child alone** does the same on both sides at once indoors, and the legs take turns by themselves.
+- **A child alone** is both sides: each hand is the arm on its own side, together or apart, and the height is enough (near what glows the arm goes to it). The legs take turns by themselves. (The playtest, 2026-12-29:
+  "it just stayed stuck at the beginning", when a child alone had to hold both hands together out to one side.)
 - **The list:** three jobs in each stage, on a card at the top with pictures and no words. They are done in order, and every one of them takes
   both children: they help each other, take turns or do it at the same moment. What glows is what to do: a thing, a place to bring it, or a foot.
 - **Dropped:** hands that come apart for half a second let go of what the arm holds, a sit-down throws it, and toast or a pear nobody catches falls too. It tumbles a hop away, and they hop there together, pick it up
@@ -45,7 +46,7 @@ A squirrel, a bird or a ball goes by every 12 s, and the car honks at 1:15. A pa
 - The results' "Winners!" for a pair is the shell's (`winner()` gives a list of seats).
 
 ## In 3D
-**In LABS** as Two-Headed Cubo 3D (`two-headed-cubo-3d`), beside the painted one on Home. The owner, 2026-12-29: "Should 2 headed cubo be 3d and the view be from behind, and split screen is side by side?", then
+**This is the one on Home** (`two-headed-cubo`, 0291). The owner, 2026-12-29: "Should 2 headed cubo be 3d and the view be from behind, and split screen is side by side?", then
 "Let's do a 3d version, but don't replace the 2d version".
 - Seen from behind and a little above, so a child's left is the Cubo's left and "walk on" is away from us, through the door at the end of the room. Two pairs play side by side.
 - The rules, the jobs and their times are the painted game's (`3d/game.js` extends `game.js`). Only two places differ: the gate is pushed with a hand on either side, and hands meet over the heads for the fruit,
@@ -54,7 +55,7 @@ A squirrel, a bird or a ball goes by every 12 s, and the car honks at 1:15. A pa
   shows where it belongs, on that foot or that head, until it is on. A gold ring says "take this"; a ring in a child's colour says "here, on this one".
 - `3d/view.js` is the picture: the kit's Cubo heads and hats, the library's Spring models (trees, fences, hedges, cottage, kart, fruit, squirrel, ball, bluebird), and simple shapes for the house. It is out in Spring
   because the library has 3D models for Spring and none for Autumn. With no WebGL it draws the painted picture.
-- Rig, in the car at (seeds 1 to 6): one child 53 to 61 s, two 67 to 83 s (one not), four (two of each) 60 to 82 s, four children 55 to 83 s (one not).
+- Rig, in the car at (seeds 1 to 6): one child 45 to 53 s, two 59 to 77 s, three 50 to 71 s, four (two of each) 57 to 76 s (one pair not).
 - Not checked: how smoothly it runs on the TV's computer with two halves drawn, and whether children find things ahead of them easier or harder than things beside them.
 
 ## Playtest rig (seeds 1 to 6: the second each pair was in the car; "not": not within 90 s)
