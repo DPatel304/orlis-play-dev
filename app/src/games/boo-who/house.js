@@ -27,9 +27,8 @@ export const BOOKS = [36, 52, 67], WARN = 2.2, LATE = 0.18, DARK = 1.3;
 /* what pops up besides the ghosts that keep coming: many little ones, a big one that is quicker with two lights, a tower of three */
 export const SURPRISES = [[12, 'many'], [25.5, 'big'], [39, 'tower'], [51, 'many'], [63, 'big'], [64, 'tower']];
 export const KINDS = { one: { size: 1, hold: 1 }, many: { size: 0.62, hold: 0.45, count: 7 }, big: { size: 1.7, hold: 2.6, count: 1 }, tower: { size: 0.72, hold: 0.7, count: 3 } };
-/* who is under the sheets (the asset library's models), how tall or wide, and turned to face us */
+/* who is inside the ghosts (the asset library's models), how tall or wide, and turned to face us */
 export const FRIENDS = [['base-bear', 1.75, 'y', 0], ['summer-crab', 1.75, 'x', 0], ['base-squirrel', 1.5, 'y', 0], ['pterry-trike', 1.35, 'y', 0.5], ['pterry-longneck', 1.7, 'y', 0.6]];
-export const SHEETS = ['plain', 'dots', 'stripes', 'checks', 'hem'];
 
 /* where the hand is, as a place on the screen: measured from its own shoulder in torso lengths, so a small child far off reaches as much of the screen as a grown-up (as Cubo in the Crowd's pointer).
    across: outwards from the shoulder's x, way: which side that shoulder is on; low: below the shoulders */

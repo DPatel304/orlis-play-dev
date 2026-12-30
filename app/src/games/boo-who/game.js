@@ -1,6 +1,6 @@
 /* Boo Who (LABS; its brief: docs/boo-who/README.md; the owner, 2026-12-30, from six themes for a pointing game): the children ride a runaway bed through a dark old house, and an arm is a flashlight.
 
-   A LIGHT follows a child's raised hand. Held on a ghost for a second, the ghost giggles, its sheet flies off, and it was only a friend dressed up. Nobody is out and nothing is lost: a ghost keeps the light it
+   A LIGHT follows a child's raised hand. Held on a ghost for a second, the ghost giggles, it flies off like a coat, and it was only a friend dressed up. Nobody is out and nothing is lost: a ghost keeps the light it
    has had when the light slips off it, and one that nobody finds floats away. Two lights on one ghost are quicker than one after the other.
    THE BOOKS fly over now and then, flapping: duck, or your light flickers out for a moment.
    THE GIANT in the ballroom needs everybody's light. Under it is everybody else, the lights come on, and it was a surprise party.
@@ -8,7 +8,7 @@
 
    house.js: the numbers. view3d.js: the picture (three.js). art.js: what is drawn over it, and a flat house for a machine with no WebGL. */
 import { clamp, color, createFx, DuckWatch, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
-import { aimOf, ASPECT, away, DARK, EASE, EYE, FRIENDS, GIANT, GIANT_AT, GIANT_HOLD, GIANT_TALL, GONE, hard, HELP, HOLD, KINDS, LATE, LATEST, lifeAt, LIGHT, place, PULL, BOOKS, REST, roomAt, ROUND, SHEETS, SURPRISES, timeline, TOGETHER, TOP, WARN, zAt } from './house.js';
+import { aimOf, ASPECT, away, DARK, EASE, EYE, FRIENDS, GIANT, GIANT_AT, GIANT_HOLD, GIANT_TALL, GONE, hard, HELP, HOLD, KINDS, LATE, LATEST, lifeAt, LIGHT, place, PULL, BOOKS, REST, roomAt, ROUND, SURPRISES, timeline, TOGETHER, TOP, WARN, zAt } from './house.js';
 import { flat, rings } from './art.js';
 import { picture } from './view3d.js';
 
@@ -23,7 +23,7 @@ export default {
   /* the cover (ui/cover-art.js): the hall, held still, two lights on two ghosts */
   cover(c, W, H){
     const g = new BooWho(2, { rnd: () => 0.5 }); g.poster = true; g.t = 6;
-    g.ghosts = [[-2.1, 1.75, -1.6, 1, 0.7], [2.1, 1.55, -2.4, 2, 0.4]].map(([x, y, z, sheet, fill]) => ({ ...g._ghost('one', { x, y, z }), sheet, fill, born: 0, sway: 0 }));
+    g.ghosts = [[-2.1, 1.75, -1.6, 0.7], [2.1, 1.55, -2.4, 0.4]].map(([x, y, z, fill]) => ({ ...g._ghost('one', { x, y, z }), fill, born: 0, sway: 0 }));
     g.kids.slice(0, 2).forEach((k, i) => { const p = g.at(g.ghosts[i]); Object.assign(k, { x: p.x, y: p.y, up: true, on: g.ghosts[i], side: i ? 1 : -1 }); g.ghosts[i].lit = 1; });
     return !!picture(c, W, H, g) || (flat(c, W, H, g), false);      /* (false until the models are there) */
   }
@@ -90,7 +90,7 @@ export class BooWho {
   at(g){ const s = this.spot(g); return place(s.x, s.y + g.size * TOP * 0.55, s.z); }
   _ghost(kind, { x, y, z }){
     const K = KINDS[kind], n = this.met++, low = this.rnd() < 0.4;
-    return { kind, n, x, y, z, size: K.size, hold: HOLD * K.hold, from: low ? [0, -y - 2.6 * K.size] : [Math.sign(x || this.rnd() - 0.5) * 7, 0.6], sway: 0.15 + 0.35 * hard(this.t, this.quick), sheet: n % SHEETS.length, friend: n % FRIENDS.length,
+    return { kind, n, x, y, z, size: K.size, hold: HOLD * K.hold, from: low ? [0, -y - 2.6 * K.size] : [Math.sign(x || this.rnd() - 0.5) * 7, 0.6], sway: 0.15 + 0.35 * hard(this.t, this.quick), friend: n % FRIENDS.length,
       born: this.t, life: lifeAt(hard(this.t, this.quick)), fill: 0, lit: 0, by: each(() => 0), off: 0, bye: 0, dart: 0, was: null };
   }
   /* friends found a second by each child, against a good pace (one every three seconds): 0 slow, 1 quick */

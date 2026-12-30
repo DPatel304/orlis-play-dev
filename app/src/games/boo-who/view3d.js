@@ -1,19 +1,19 @@
 /* Boo Who in 3D: the old house at night, the bed with the children and their flashlights, the ghosts and whoever is under them.
    picture(c, W, H, game) draws the game as it is and gives the house; null with no WebGL (art.js then draws a flat house).
-   The bed is at z = 0 and the house comes towards us. The renderer, the polish and the quality steps are the kit's (Board3D). The friends are the asset library's models; the house, the bed and the sheets are
-   simple shapes in palette colours, as the owner picked them ("A: Moonlight", 2026-12-30).
+   The bed is at z = 0 and the house comes towards us. The renderer, the polish and the quality steps are the kit's (Board3D). The friends and the ghosts are the asset library's models (the ghost
+   is made to match the painting the owner picked, "B: Marshmallow"); the house and the bed are simple shapes in palette colours ("A: Moonlight", 2026-12-30).
    THE FLASHLIGHTS cost nothing: no lamp and no shadow, but a round patch of the screen where every surface of the house is lit (`torchlit`), which is also just what the rules measure. */
 import * as THREE from 'three';
 import { alpha, clamp, color, crew, drawPic, fxState, lerp, newCanvas, pic, PLAYER_COLORS } from '../../../kit/index.js';
 import { Board3D, buildCharacter, disposeCharacter, inked, LOOK, lookKey, LP, model, paint, Parts, poseCharacter, smoothed, strong } from '../../../kit/3d.js';
-import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, LIGHT, LONG, ROOMS, SHEETS, STOP, TILT, TOP } from './house.js';
+import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, LIGHT, LONG, ROOMS, STOP, TILT, TOP } from './house.js';
 import { seatX } from './art.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), DOWN = V(0, -1, 0), GHOSTS = 14, BED = 0.92, KID = 1.12, REACH = 14, STRIDE = 4.4;      /* BED: how high the bed is; REACH: how far off a light ends; STRIDE: metres between two beams of a ceiling */
 const PAPER = { hall: ['sea.shade', 'sea.deep'], library: ['sea.shade', 'sea.deep'], attic: ['room.woodDeep', 'room.woodDark'], ballroom: ['sea.deep', 'sea.far'] };
 const PICTURES = [['bear-awake', 'sky.bright'], ['crab', 'touch.sunflower'], ['gumdrop-green', 'earth.peach'], ['dolphin', 'sky.bright'], ['pear', 'touch.sunflower'], ['bluebird-up', 'meadow.haze']], TOYS = ['base-drum', 'base-boat', 'base-kart', 'base-bell', 'base-ball', 'base-sled'];
 const PARTY = [['pterry-longneck', 6, 'y', 0.8, -14, 0], ['pterry-trike', 2.7, 'y', -4.4, -11, 0.5], ['base-bear', 2.7, 'y', -1.9, -8.4, 0.15], ['summer-crab', 2.4, 'x', 1.6, -7.4, -0.1], ['base-squirrel', 2, 'y', 4.4, -8.4, 0], ['base-bear', 1.6, 'y', -4.6, -7, 0.4], ['base-present', 1.2, 'y', -3, -5.6, 0.3], ['base-drum', 1.1, 'y', 6.3, -7, 0]];
-const NEEDED = [...new Set([...FRIENDS.map(f => f[0]), ...PARTY.map(p => p[0]), ...TOYS])];
+const FACES = ['base-ghost', 'base-ghost-wow', 'base-ghost-giggle'], NEEDED = [...new Set([...FACES, ...FRIENDS.map(f => f[0]), ...PARTY.map(p => p[0]), ...TOYS])];
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, pal = (n, k = 1) => strong(n).clone().multiplyScalar(k), settle = (u) => { u = clamp(u, 0, 1); return 1 - (1 - u) ** 3 * Math.cos(u * 7); };
 const lp = (f) => { const p = new LP(LOOK); f(p); return p.build(); };
 
@@ -39,7 +39,7 @@ function torchlit(m){
 }
 /* the brush strokes stay on a thing that moves (the kit's stay where they are in the world) */
 const local = (m) => { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.vertexShader = s.vertexShader.replace('(modelMatrix * pw).xyz', 'pw.xyz'); }; const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => key + 'local'; return m; };
-const mats = {}, surface = (tile = 'strokes', size = 2.4, o = {}) => mats[tile + size + JSON.stringify(o)] ||= local(paint(torchlit(new THREE.MeshLambertMaterial({ vertexColors: true, ...o })), { tile, size, strength: 0.7, flat: true, top: 0.1, extra: '/* torchlit */' }));
+const mats = {}, surface = (tile = 'strokes', size = 2.4, o = {}) => mats[tile + size + JSON.stringify(o)] ||= local(paint(torchlit(new THREE.MeshLambertMaterial({ vertexColors: true, ...o })), { tile, size, strength: 0.7, flat: true, top: 0.1, extra: 'totalEmissiveRadiance *= diffuseColor.rgb;' }));
 let bedMat; const own = () => bedMat ||= local(paint(new THREE.MeshLambertMaterial({ vertexColors: true }), { size: 1.4, strength: 0.4, flat: true, top: 0.1 }));      /* (the bed and the children: their lights shine away from them) */
 const mesh = (g, m = surface(), ink = true) => { const o = new THREE.Mesh(g, m); if (ink) inked(o, { wide: 0.0026 }); return o; };
 const texture = (w, h, f) => { const cv = newCanvas(w, h); f(cv.getContext('2d')); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
@@ -53,38 +53,6 @@ const night = () => texture(256, 512, k => {
   for (let i = 0; i < 26; i++){ k.globalAlpha = 0.5 + r() * 0.5; k.beginPath(); k.arc(r() * 256, r() * 380, 1.4 + r() * 2.6, 0, 7); k.fill(); } k.globalAlpha = 1; k.fillStyle = color('night.moon'); k.beginPath(); k.arc(150, 170, 50, 0, 7); k.fill();
 });
 const glowing = (map, name, opacity) => new THREE.MeshBasicMaterial({ map, color: pal(name), transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-
-/* ---------- a sheet with somebody under it: cube-headed like Cubo, its hem in waves. TOP metres tall, its hem at 0 ---------- */
-const CLOTH = {
-  dots(k){ for (let y = 0; y < 7; y++) for (let x = 0; x < 13; x++){ k.beginPath(); k.ellipse((x + (y % 2) / 2 + 0.25) / 13 * 1024, 40 + y * 72, 15, 19, 0, 0, 7); k.fill(); } },
-  stripes(k){ for (let y = 0; y < 6; y++) k.fillRect(0, 195 + y * 54, 1024, 20); }, hem(k){ k.fillRect(0, 440, 1024, 72); },
-  checks(k){ for (let i = 0; i < 160; i++) if ((i % 32 + (i >> 5)) % 2) k.fillRect(i % 32 * 32, 352 + (i >> 5) * 32, 32, 32); }
-}, DYE = { dots: 'toy.orange', stripes: 'touch.lagoon', checks: 'toy.red', hem: 'touch.mint' };
-const cloth = (kind) => surface('strokes', 2.2, { side: THREE.DoubleSide, emissive: pal('sky.mid'), emissiveIntensity: 0.13, map: CLOTH[kind] ? clothMap(kind) : null, name: kind });
-const maps = {}, clothMap = (kind) => maps[kind] ||= texture(1024, 512, k => { k.fillStyle = color('earth.snow'); k.fillRect(0, 0, 1024, 512); k.fillStyle = color(DYE[kind]); k.globalAlpha = 0.8; CLOTH[kind](k); });
-function sheetGeo(waves = 7, wide = 0.64, flare = 1.3){
-  const N = 72, M = 32, at = [], uv = [], ix = [], bend = (u, e) => (Math.abs(Math.cos(u)) ** e + Math.abs(Math.sin(u)) ** e) ** (-1 / e);
-  for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++){
-    const v = j / M, u = i / N * Math.PI * 2, top = Math.min(1, v / 0.3), low = Math.max(0, (v - 0.4) / 0.6) ** 1.6, wave = Math.sin(u * waves);
-    const r = wide * (v < 0.3 ? (1 - (1 - top) ** 3.2) ** (1 / 3.2) : 1 + (flare - 1) * ((v - 0.3) / 0.7) ** 1.5) * (1 + 0.11 * low * wave) * bend(u, 3.6 - 1.3 * Math.max(0, (v - 0.35) / 0.65));
-    at.push(Math.cos(u) * r, TOP * (1 - (v < 0.3 ? 0.3 * (1 - (1 - top ** 2.4) ** (1 / 2.4)) : v)) + 0.09 * low * Math.sin(u * waves + 0.6), Math.sin(u) * r); uv.push(i / N, 1 - v);
-    if (i < N && j < M){ const a = j * (N + 1) + i, b = a + N + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
-  }
-  /* the arms, in plain cloth (all their corners at the top of the pattern) */
-  for (const s of [-1, 1]){ const g = new THREE.CapsuleGeometry(0.12, 0.22, 4, 10).applyMatrix4(new THREE.Matrix4().compose(V(s * wide * 1.12, TOP * 0.55, wide * 0.45), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, s * 0.9)), V(1, 1, 1))), from = at.length / 3, p = g.attributes.position; for (let i = 0; i < p.count; i++){ at.push(p.getX(i), p.getY(i), p.getZ(i)); uv.push(0, 0.999); } for (const i of g.index.array) ix.push(from + i); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(at.length).fill(0.96), 3)); g.setIndex(ix); g.computeVertexNormals();
-  /* (no seam down its side) */
-  const n = g.attributes.normal, a = V(0, 0, 0), b = V(0, 0, 0); for (let j = 0; j <= M; j++){ const i = j * (N + 1); a.fromBufferAttribute(n, i).add(b.fromBufferAttribute(n, i + N)).normalize(); n.setXYZ(i, a.x, a.y, a.z); n.setXYZ(i + N, a.x, a.y, a.z); }
-  return g;
-}
-/* its three faces: calm, surprised, and giggling once the light is on it */
-const faceGeo = (mood) => {
-  const p = new Parts(), ball = () => new THREE.SphereGeometry(1, 16, 12), y = TOP * 0.77, z = 0.632, arch = (R, r) => new THREE.TorusGeometry(R, r, 6, 16, Math.PI);
-  for (const s of [-1, 1]) if (mood === 'giggle') p.add(arch(0.105, 0.03), 'shade.ink', { x: s * 0.21, y: y - 0.02, z }); else p.add(ball(), 'shade.ink', { x: s * 0.2, y, z, sx: 0.092, sy: 0.135, sz: 0.035 }).add(ball(), 'earth.snow', { x: s * 0.2 - 0.025, y: y + 0.05, z: z + 0.03, sx: 0.032, sy: 0.04, sz: 0.012 });
-  if (mood === 'calm') p.add(arch(0.1, 0.024), 'shade.ink', { y: y - 0.17, z, rz: Math.PI });
-  else { const w = mood === 'boo' ? 0.1 : 0.13; p.add(ball(), 'shade.ink', { y: y - 0.24, z, sx: w, sy: 0.22 - w, sz: 0.03 }).add(ball(), 'toy.pink', { y: y - 0.29, z: z + 0.016, sx: 0.06, sy: 0.032, sz: 0.02 }); }
-  return p.build();
-};
 
 /* ---------- a room: its pieces gathered into a few big shapes ---------- */
 class Room {
@@ -129,7 +97,7 @@ class House extends Board3D {
     this.lamps = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(pal('touch.tangerine'), 0, 10, 1.7); scene.add(l); return l; }); this.lamp = new THREE.PointLight(pal('sky.sun'), 15, 7, 1.4); this.lamp.position.set(0, 4.6, 3.9); scene.add(this.lamp);
     this.pane = new THREE.MeshBasicMaterial({ map: night() }); this.halo = glowing(texture(128, 128, k => { const g = k.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [u, a] of [[0, 1], [0.2, 0.45], [0.45, 0.13], [0.75, 0.02], [1, 0]]) g.addColorStop(u, alpha('earth.snow', a)); k.fillStyle = g; k.fillRect(0, 0, 128, 128); }), 'touch.tangerine', 0.5); this.unlit = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.shaft = glowing(texture(64, 64, k => { const g = k.createLinearGradient(0, 0, 64, 0); [[0, 0], [0.3, 1], [0.7, 1], [1, 0]].forEach(([u, a]) => g.addColorStop(u, color(a ? 'earth.snow' : 'night.shade'))); k.fillStyle = g; k.fillRect(0, 0, 64, 64); }), 'sky.high', 0.1);
-    this.rooms = ROOMS.map((r, n) => this._room(world, r, n)); this._bed(world); this._ghosts(world); this.kids4 = [];
+    this.rooms = ROOMS.map((r, n) => this._room(world, r, n)); this._bed(world);
   }
 
   /* ---------- the house ---------- */
@@ -212,22 +180,24 @@ class House extends Board3D {
   }
 
   /* ---------- the ghosts ---------- */
+  /* a ghost with one of its three faces on, and the friend inside it */
   _ghosts(world){
-    const sheet = sheetGeo(), faces = ['calm', 'boo', 'giggle'].map(faceGeo); this.sheet = sheet;
-    const make = (geo) => { const g = new THREE.Group(), s = new THREE.Group(), body = mesh(geo, cloth('plain')), fs = faces.map(f => new THREE.Mesh(f, this.unlit)), friend = new THREE.Mesh(undefined, surface('strokes', 1.6)); s.add(body, ...fs); g.add(s, friend); g.visible = false; world.add(g); return Object.assign(g, { sheet: s, body, faces: fs, friend }); };
-    this.pool = Array.from({ length: GHOSTS }, () => make(sheet)); this.boss = make(sheetGeo(10, 0.64, 1.45)); this.boss.body.material = cloth('dots');
+    const white = surface('strokes', 2.2, { side: THREE.DoubleSide, emissive: pal('sky.mid'), emissiveIntensity: 0.13 });
+    const make = () => { const g = new THREE.Group(), s = new THREE.Group(), faces = FACES.map(f => mesh(this._sized(f, TOP, 'y'), white)), friend = new THREE.Mesh(undefined, surface('strokes', 1.6)); s.add(...faces); g.add(s, friend); g.visible = false; world.add(g); return Object.assign(g, { sheet: s, faces, friend }); };
+    this.pool = Array.from({ length: GHOSTS }, make); this.boss = make();
   }
   /* a model with its feet at 0, its middle over them, and `size` long along `by` */
   _sized(slot, size, by){ this.sizes ||= {}; return this.sizes[slot + size + by] ||= (() => { const g = smoothed(model(slot).clone()); g.computeBoundingBox(); const b = g.boundingBox, k = size / (b.max[by] - b.min[by]), m = b.getCenter(V(0, 0, 0)); return g.translate(-m.x, -b.min.y, -m.z).scale(k, k, k); })(); }
   _ghost(G, o, g, t){
     const s = g.spot(o), off = o.off ? g.t - o.off : 0, tickle = o.lit && !o.off ? Math.sin(t * 24 + o.n) * 0.05 : 0, grow = clamp((g.t - o.born) / 0.4, 0, 1) || +!!g.poster; G.visible = true; G.position.set(s.x, s.y, s.z); G.scale.setScalar(o.size * grow); G.rotation.set(0, -s.x * 0.08, 0);
-    G.body.material = cloth(SHEETS[o.sheet]); G.faces.forEach((f, k) => { f.visible = k === (o.lit || o.off ? 2 : o.n % 2); });
-    /* the sheet: a sway and a giggle; found, it whirls up and away */
+    G.faces.forEach((f, k) => { f.visible = k === (o.lit || o.off ? 2 : o.n % 2); });
+    /* the ghost: a sway and a giggle; found, it whirls up and away like a coat */
     const S = G.sheet; S.visible = off < 0.9; S.position.set(off * 1.6, off * 5.5, -off * 1.5); S.rotation.set(0, off * 3, tickle + Math.sin(t * 1.6 + o.n) * 0.06 - off * 1.3); S.scale.set(1 + tickle * 0.6, 1 - tickle * 0.6, 1).multiplyScalar(1 - clamp(off - 0.4, 0, 0.5) * 1.8);
     const [slot, size, by, turn] = FRIENDS[o.friend], F = G.friend; F.visible = !!o.off; F.geometry = this._sized(slot, size, by); const hop = o.off ? Math.abs(Math.sin(off * 7)) * 0.35 : 0, go = clamp((off - 1.2) / 0.5, 0, 1); F.position.set(0, hop - 0.12 - go * go * 5, 0); F.rotation.y = turn + (o.off ? Math.sin(off * 9) * 0.25 : 0); F.scale.setScalar(o.off ? 0.6 + 0.6 * settle(off / 0.5) : 0.6);
   }
   stand(){
     if (!NEEDED.map(model).every(Boolean)) return false;
+    this._ghosts(this.world);
     const put = (slot, size, by, x, y, z, ry, parent) => { const o = mesh(this._sized(slot, size, by), surface('strokes', 1.6)); o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
     for (const r of this.rooms) for (const [slot, x, y, z, ry] of r.toys) put(slot, 1, 'y', x, y, z, ry, r);
     this.crowd = new THREE.Group(); this.world.add(this.crowd); this.guests = PARTY.map(([slot, size, by, x, z, ry]) => put(slot, size, by, x, 0, z, ry, this.crowd));
