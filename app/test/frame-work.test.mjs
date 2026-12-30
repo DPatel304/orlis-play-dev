@@ -12,4 +12,5 @@ test('a small change in the drawing work passes; twice as many calls, or many ne
 });
 test('a new game has the limits every game has', () => {
   assert.deepEqual(tooHeavy(was, limits), []); assert.equal(tooHeavy({ ...was, tris: 5000 }, limits).length, 1);
+  assert.deepEqual(tooHeavy({ ...was, draws: 5000 }, { ...limits, own: { a: { draws: 6000 } } }, 'a'), [], 'one with its own limit');
 });
