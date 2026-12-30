@@ -9,7 +9,7 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('Settings > Testing has the tracking switches, for the owner, in this order, with a plain name and one hint each', () => {
   const menu = src('../src/ui/menu.js');
   const owner = menu.slice(menu.indexOf('account.isOwner'), menu.indexOf('s.appendChild(card);'));
-  const rows = [['zoom', 'Look closer at small players'], ['bands', 'Track coloured wristbands'], ['hands', 'Exact hands'],
+  const rows = [['zoom', 'Look closer at small players'], ['bands', 'Track colored wristbands'], ['hands', 'Exact hands'],
     ['camera', 'Sharper camera'], ['twocam', 'Two cameras'], ['record', 'Record tracking (points only)'], ['info', 'Show tracking details']];
   /* (settled, with no row: the owner 2026-12-16; Two cameras is back, 2026-12-17, with Place camera 2) */
   assert.match(owner, /Place camera 2/);

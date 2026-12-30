@@ -205,7 +205,7 @@ export function welcome(done, { auto = true, glide = false, onBack = null } = {}
      (front.js), and everything else on one white card in the middle */
   const card = h('div', 'acctcard' + (glide ? ' glide' : ''));
   let top = logo({ size: 'calc(var(--u)*6.4)', light: true });
-  if (onBack){ top = homeButton(() => { sfx.back?.(); onBack(); }); top.classList.add('close', 'frost'); }      /* (the remote's Back presses it) */
+  if (onBack){ top = homeButton(() => { sfx.back?.(); onBack(); }); top.classList.add('close'); }      /* (the remote's Back presses it) */
   s.append(top, card);
   /* (a screen that keeps checking - the setup checklist - stops when another's shown) */
   let watching = null;

@@ -6,8 +6,7 @@
   position:absolute; left:50%; top:54%; transform:translate(-50%,-50%); z-index:1; width:calc(var(--u)*84); max-width:94vw; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch; gap:calc(var(--u)*1.6);
   padding:calc(var(--u)*5) calc(var(--u)*6) calc(var(--u)*5.4); border-radius:calc(var(--u)*3); background:var(--dusk); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); color:var(--surface); box-shadow:var(--lift); text-align:left; max-height:92vh; overflow-y:auto;
 }
-.screen.account > .lg,.screen.account > .btn.homebtn{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*3.6); z-index:2; }
-.screen.account > .btn.homebtn{ left:calc(var(--u)*4); top:calc(var(--u)*2.8); }
+.screen.account > .lg{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*3.6); z-index:2; }
 .screen.account .acctcard:has(.cardicon){ padding-top:calc(var(--u)*10); }
 .acctcard.glide{ animation:acctin var(--t-slow) var(--ease) .15s both; } @keyframes acctin{ from{ opacity:0; transform:translate(-50%,-46%); } to{ opacity:1; transform:translate(-50%,-50%); } }
 .screen.account .acctcard .orlis-word{ margin:0; font-size:calc(var(--u)*8); padding:0; text-align:left; align-self:flex-start; } .screen.account .acctcard .orlis-word::after{ left:0; }

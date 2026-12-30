@@ -89,7 +89,7 @@ test('OK on Cubo opens the closet over Home: one group (Colour) in the list, the
     assert.ok(c && c.classList.contains('dim'), 'the closet layer (Home\'s keys stand aside while it is open)');
     assert.ok(s.classList.contains('closeting'), 'Home\'s tiles step back');
     assert.deepEqual(GROUPS.map(g => g.id), ['colour', 'hat', 'outfit'], 'Colour, then Hats (0175), then Outfits (0182)');
-    assert.equal(qa(c, '.cltab').length, 3); assert.ok(q(c, '.cltab').innerHTML.includes('Colour'));
+    assert.equal(qa(c, '.cltab').length, 3); assert.ok(q(c, '.cltab').innerHTML.includes('Color'));
     assert.ok(q(c, '.cltab').classList.contains('on'));
     const tiles = qa(c, '.cltile');
     assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['blue', 'green', 'yellow', 'pink', 'purple'], 'the five player colours (pink, as the wristbands: the owner, 2026-12-15)');

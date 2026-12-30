@@ -48,7 +48,7 @@ export function withFace(el, profile, size){
   return el;
 }
 
-const TABS = [['colour', 'Colour'], ['face', 'Face'], ['top', 'On top'], ['outfit', 'Outfit'], ['extra', 'Extra']];
+const TABS = [['colour', 'Color'], ['face', 'Face'], ['top', 'On top'], ['outfit', 'Outfit'], ['extra', 'Extra']];
 const NAMES = {
   eyes: { dot: 'Dots', happy: 'Happy', wide: 'Wide', wink: 'Wink', sleepy: 'Sleepy', star: 'Stars' },
   mouth: { smile: 'Smile', grin: 'Big grin', o: 'Oh!', cat: 'Kitty', tongue: 'Silly' },
@@ -112,18 +112,18 @@ export function openMaker(profile, { onDone = () => {} } = {}){
     tabs.innerHTML = '';
     for (const [id, name] of TABS) tabs.appendChild(onPick(button(name, 'avtab' + (tab === id ? ' on' : '')), () => { tab = id; sfx.nav?.(); fill(); }));
     opts.innerHTML = '';
-    if (tab === 'colour') opts.append(...swatches(favs, 'fav.' + look.colour, (n) => set('colour', n.slice(4)), 'Your colour - in every game'));
+    if (tab === 'colour') opts.append(...swatches(favs, 'fav.' + look.colour, (n) => set('colour', n.slice(4)), 'Your color - in every game'));
     if (tab === 'face'){
       opts.append(h('div', 'avlabel', 'Eyes'), grid(PARTS.eyes, NAMES.eyes, look.face.eyes, (v) => setFace('eyes', v), (c, sz, v) => headPic(c, sz, { ...look, face: { ...look.face, eyes: v }, top: 'none', extra: 'none' })),
         h('div', 'avlabel', 'Mouth'), grid(PARTS.mouth, NAMES.mouth, look.face.mouth, (v) => setFace('mouth', v), (c, sz, v) => headPic(c, sz, { ...look, face: { ...look.face, mouth: v }, top: 'none', extra: 'none' })));
     }
     if (tab === 'top'){
       opts.appendChild(grid(PARTS.top, NAMES.top, look.top, (v) => set('top', v), (c, sz, v) => headPic(c, sz, { ...look, top: v, extra: 'none' })));
-      opts.append(...swatches(PARTS.outfitColour, look.outfitColour, (n) => set('outfitColour', n), 'Its colour'));
+      opts.append(...swatches(PARTS.outfitColour, look.outfitColour, (n) => set('outfitColour', n), 'Its color'));
     }
     if (tab === 'outfit'){
       opts.appendChild(grid(PARTS.outfit, NAMES.outfit, look.outfit, (v) => set('outfit', v), (c, sz, v) => bodyPic(c, sz, { ...look, outfit: v, top: 'none', extra: 'none' })));
-      opts.append(...swatches(PARTS.outfitColour, look.outfitColour, (n) => set('outfitColour', n), 'Outfit colour'));
+      opts.append(...swatches(PARTS.outfitColour, look.outfitColour, (n) => set('outfitColour', n), 'Outfit color'));
     }
     if (tab === 'extra') opts.appendChild(grid(PARTS.extra, NAMES.extra, look.extra, (v) => set('extra', v), (c, sz, v) => bodyPic(c, sz, { ...look, extra: v, top: 'none' })));
   }

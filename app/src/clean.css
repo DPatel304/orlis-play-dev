@@ -28,17 +28,13 @@ h1,h2,h3{ font-family:var(--ui); color:var(--ink); font-weight:700; letter-spaci
 /* ---------- buttons ---------- */
 .btn{ font-family:var(--ui); }
 .btn svg.i{ width:1.1em; height:1.1em; flex:none; display:block; }
-/* the big Home button, in the logo's place on every screen but Home */
-.btn.homebtn{
-  position:absolute; z-index:8; left:calc(var(--u)*4); top:calc(var(--u)*2.8);
-  display:inline-flex; align-items:center; padding:calc(var(--u)*1.7) calc(var(--u)*4.4) calc(var(--u)*1.7) calc(var(--u)*3.2);
-  border:none; border-radius:var(--pill); background:var(--surface); color:var(--ink); box-shadow:var(--soft);
-  font:700 calc(var(--u)*3.8)/1 var(--ui);
-}
-.btn.homebtn .lbl{ display:inline-flex; align-items:center; gap:calc(var(--u)*1.4); position:relative; z-index:1; }
-.btn.homebtn svg.i{ width:calc(var(--u)*4.4); height:calc(var(--u)*4.4); }
-.btn.homebtn .fill{ background:var(--grad); opacity:.22; border-radius:var(--pill); }
-.btn.homebtn:hover,.btn.homebtn.hot{ transform:scale(1.04); box-shadow:0 0 0 calc(var(--u)*.6) var(--who,var(--blue)), var(--soft); }
+/* the way back, in the logo's place on every screen but Home (brand.js homeButton) */
+.btn.homebtn.frost{ position:absolute; z-index:6; left:calc(var(--u)*4.63); top:calc(var(--u)*3); display:inline-flex; align-items:center; height:calc(var(--u)*6); padding:0 calc(var(--u)*2.6) 0 calc(var(--u)*1.6); border:0; border-radius:var(--pill);
+  background:rgba(255,255,255,.2); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(8,4,24,.3); -webkit-backdrop-filter:blur(calc(var(--u)*1)); backdrop-filter:blur(calc(var(--u)*1)); }
+.btn.homebtn.frost .fill{ display:none; }
+.btn.homebtn.frost .lbl{ display:inline-flex; align-items:center; color:#fff; font:700 calc(var(--u)*2.6)/1 var(--ui); gap:calc(var(--u)*.6); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(10,6,30,.55); }
+.btn.homebtn.frost svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
+.btn.homebtn.frost:hover,.btn.homebtn.frost.hot{ background:rgba(255,255,255,.3); }
 body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus), var(--soft); }
 
 /* the hand ring: a conic ring in the colour of whoever points, around the button they are waving at (the cursor writes --who) */
