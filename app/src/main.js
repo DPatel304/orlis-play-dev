@@ -638,7 +638,7 @@ function showResults(){
   const bestId = game.bestId || game.id, n = Math.max(1, joined.size), before = scores.best(bestId, n);
   const isBest = !game.passive && scores.record(bestId, n, game.bestId && inst.teamTotal ? total : inst.value()) && before > 0;
   const own = inst.summary ? inst.summary(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null;      /* (a game can say it its own way) */
-  let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, game.unit)}`, best: isBest } : null;
+  let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, inst.unit || game.unit)}`, best: isBest } : null;
   lastReport = makeReport();
   /* how smoothly it ran is the owner's, kept quietly for Settings > Testing > Last round (it was a line on the results screen; the family's screen has no numbers on it) */
   /* the owner's full rounds with two or more players are saved by themselves (points only; the owner, 2026-12-20), for docs/playtest/family-sessions.md */
@@ -673,7 +673,7 @@ function showResults(){
     if (head) plan.words = head;
     if (game.bestId) plan.best = { value: scores.best(bestId, n), isNew: isBest };
     /* (0195) what the number counts ("points", "apples") */
-    if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ ?/, '');     /* (the game's own unit, which is what its numbers count) */
+    if (!plan.format) plan.unitOf = (v) => countText(v, inst.unit || game.unit).replace(/^\d+ ?/, '');     /* (the game's own unit, which is what its numbers count; a round can count something else, as Crumb Clash does for a child alone) */
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
