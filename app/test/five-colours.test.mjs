@@ -168,8 +168,6 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
     'src/games/labs/pad-lab.js': 'a lab', 'src/games/labs/mirror-cubo.js': 'a lab', 'src/games/labs/phone-cam.js': 'a lab',
     'src/games/treasure-trail.js': 'a child\'s sparkle between the choices, in that child\'s own colour (from PLAYER_COLORS)',
     'src/games/pips-way-home/game.js': 'a child\'s sparkle on the trail, in that child\'s own colour (from PLAYER_COLORS)',
-    'src/games/mirror-me/game.js': 'Cubo himself, always the blue one (0042), when he leads or copies',
-    'src/games/telephone-dance/game.js': 'Cubo himself, the blue one (0042), who makes up the dance',
     'src/games/sandcastle-guard/cover.js': 'a flag on the castle, on the cover only'
   };
   const seen = {};
