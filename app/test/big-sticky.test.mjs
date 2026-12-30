@@ -76,3 +76,10 @@ test('a child has a part of the screen, as big as the others; a tie is a tie, an
   for (const [n, parts] of [[1, 1], [2, 2], [3, 4], [4, 4]]) assert.equal(panesFor(n, W, H).reduce((a, q) => a + q.w * q.h, 0) + panesFor(n, W, H).length, W * H + parts);
   const g = make(2); g.step(DT, W, H); g.final = [30, 30]; assert.equal(g.winner(), -1); g.final = [30, 31]; assert.equal(g.winner(), 1); assert.equal(make(1).winner(), null);
 });
+
+test('a whole round as the shell plays it (create, startStep, step, finish), with the mouse for a body: it rolls by itself, and the results are there', () => {
+  pose.players.forEach((p, i) => Object.assign(p, { present: false, lm: null })); const g = game.create(1); pose.mouse.active = true;
+  for (let k = 0; k < 30; k++) g.startStep(DT, W, H); assert.equal(g.t, 0);
+  const { x, z } = g.balls[0]; run(g, 5); assert.ok(g.balls[0].run > 0.9 && Math.hypot(g.balls[0].x - x, g.balls[0].z - z) > 5);
+  run(g, ROUND + DT); assert.ok(g.over); g.finish(W, H); g.holdStep(DT, W, H); assert.ok(g.tally()[0].value > 20); pose.mouse.active = false;
+});
