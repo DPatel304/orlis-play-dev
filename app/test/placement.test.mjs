@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 import { PlacementWatch, measureBody, TIPS, PLACE } from '../src/tracking/placement.js';
 import { pose } from '../src/tracking/pose.js';
 import { forceSwitches, camPlace } from '../src/tracking/switches.js';
-import { framingCheck, SETTLE, PLACE_WAIT, PLACE_MAX, GREAT_MIN } from '../src/ui/framing-check.js';
-import { markFramingShown } from '../src/ui/framing.js';
+import { framingCheck, SETTLE, PLACE_WAIT, PLACE_MAX, GREAT_MIN } from '../src/ui/loading/framing-check.js';
+import { markFramingShown } from '../src/toolbox/framing.js';
 import * as rig from '../tools/playtest/rig.mjs';
 
 /* Camera placement tips: synthetic bodies (the rig's) seen from a camera at a known height, tilt and distance (rig.cameraProject) must give the right tip,

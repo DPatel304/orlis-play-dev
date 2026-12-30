@@ -776,7 +776,7 @@ canvas.avface{ display:block; border-radius:22%; }
   box-shadow:0 .8vh 2.4vh rgba(40,40,60,.1); transition:transform var(--t-fast), box-shadow var(--t-fast), opacity var(--t-fast); }
 .lucard canvas.avface, .lucard .av{ width:11vh; height:11vh; font-size:8vh; line-height:11vh; text-align:center; }
 .lunm{ font-size:2.4vh; font-weight:700; }
-/* the camera check in "get ready" (ui/framing-check.js): the frame and the figures are on the canvas; the words are a card at the top */
+/* the camera check in "get ready" (ui/loading/framing-check.js): the frame and the figures are on the canvas; the words are a card at the top */
 .screen.framing{ justify-content:flex-start; padding:0; pointer-events:none; }
 .frmcard{ position:absolute; top:1.2vh; left:0;   /* (framing-check.js sets left and top so the card stays clear of the figures) */
   display:flex; align-items:center; gap:1.6vh; padding:.8vh 2.6vh .8vh 1.6vh; border-radius:3vh;
@@ -1156,7 +1156,7 @@ svg.star .s1{ fill:#ffc83d; stroke:#ffc83d; } svg.star .s2{ fill:#ffe27a; }
 /* the painted world a veil page (Who's playing?) was drawn over, copied under it while it is held for the next page to fade in over it (main.js go) */
 .screen > canvas.ghostworld{ position:absolute; left:0; top:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
 
-/* ---------- the song picker (ui/song-picker.js; the owner's look B, 2026-12-17): one big song, its neighbours small at the sides, arrows, dots ---------- */
+/* ---------- the song picker (ui/loading/song-picker.js; the owner's look B, 2026-12-17): one big song, its neighbours small at the sides, arrows, dots ---------- */
 .screen.songpick{ justify-content:center; gap:clamp(10px,2.4vh,30px); color:#fff; pointer-events:none; }
 .screen.songpick .btn{ pointer-events:auto; }
 .songpick .sptitle{ color:#fff; font-size:clamp(30px,7.5vh,90px); text-shadow:0 .5vh 0 #2f2b45, 0 0 .2em rgba(0,0,0,.35); margin:0; }

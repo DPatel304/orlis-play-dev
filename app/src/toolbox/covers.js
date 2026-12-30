@@ -10,7 +10,7 @@
    five styles: all cream with a dark outline (one family), each with its own
    tilt, layout and a touch of the game's colour. */
 import { GAMES, LABS, about, byId, loadGame } from '../games/index.js';
-import { artIsDefault, loadArt } from '../toolbox/art-slots.js';
+import { artIsDefault, loadArt } from './art-slots.js';
 import { still as stillOf } from './trailer.js';
 
 const TAU = Math.PI * 2;

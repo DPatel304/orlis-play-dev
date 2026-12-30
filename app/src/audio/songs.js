@@ -62,7 +62,7 @@ export const PLAYS_THEME = { 'ptero-flight': 'spring', 'paint-plane': 'outer', '
 
 /* A game's song: its own, else one it borrows, else its theme's (theme: the game's `theme`, optional). */
 /* A SONG PICKED for a game (the owner, 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs"). A game that lists `songs` in its metadata
-   gets the song picker (ui/song-picker.js) before its round; the shell records the pick here, so the song player opens and starts the picked song, and the game reads it (pickedSong) when it is made.
+   gets the song picker (ui/loading/song-picker.js) before its round; the shell records the pick here, so the song player opens and starts the picked song, and the game reads it (pickedSong) when it is made.
    A pick is any registered song (SONGS); an unknown id is ignored. clearPick goes back to the game's own song. */
 const PICKS = new Map();
 export function pickSong(gameId, songId){ if (Object.hasOwn(SONGS, songId)) PICKS.set(gameId, songId); else PICKS.delete(gameId); return PICKS.get(gameId) || null; }
@@ -99,7 +99,7 @@ export function createSongPlayer({ makeAudio = (src, loopSecs) => loopSecs ? loo
     for (const c of shots.values()){ try { c.volume = k; } catch (e) {} }
     if (pv){ try { pv.volume = k * PREVIEW_LEVEL; } catch (e) {} }
   };
-  /* a song's preview on the song picker (ui/song-picker.js): a few seconds of its hook, on its own element, at the app's volume a little down; never tied to a round */
+  /* a song's preview on the song picker (ui/loading/song-picker.js): a few seconds of its hook, on its own element, at the app's volume a little down; never tied to a round */
   let pv = null;
   const dropCues = () => {
     for (const c of cues.values()){ try { c.pause(); } catch (e) {} }

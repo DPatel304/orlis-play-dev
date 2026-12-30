@@ -83,7 +83,7 @@ cleared, fewer words, the boss not overlapping things after the fight, and a 3-m
 - Arms up: `tracking/arms-up.js` (both wrists over the head for 0.2 s). No hand orbs (`noHands: true`).
 
 ## Where it is
-- The game: `app/src/games/paint-plane/game.js`; its art: `app/src/games/paint-plane/art.js`; the type: `app/src/games/types/scroll.js`; the cover in `app/src/ui/covers.js`; the rig's player and probe in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
+- The game: `app/src/games/paint-plane/game.js`; its art: `app/src/games/paint-plane/art.js`; the type: `app/src/games/types/scroll.js`; the cover in `app/src/toolbox/covers.js`; the rig's player and probe in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
 
 ## Not checked yet
 - The real TV and real children: whether the grey reads as "waiting for paint" and not just dull, how far they lean and whether the glide speed suits them, whether 2-3 Rainbow Bursts feels right.

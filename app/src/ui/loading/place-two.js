@@ -2,16 +2,16 @@
    two-camera plan: what each camera finds, drawn as stick figures side by side (never the camera picture: decisions 0011, 0044), one plain
    tip at a time (tracking/place-two.js), how far round the side camera 2 is once it is calibrated, and the walk-around step from here.
    The camera is on while this page is up (main.js CAMERA). Back or Done goes Home. */
-import { screen, h } from '../toolbox/page.js';
-import { button, onPick } from '../toolbox/cursor.js';
-import { sfx } from '../audio/sound.js';
-import { pose } from '../tracking/pose.js';
-import { BONES } from '../tracking/pose-shared.js';
-import { switchOn } from '../tracking/switches.js';
-import { viewAngle } from '../tracking/stereo.js';
-import { CALIBRATE_SECS, RECAL_SECS } from '../tracking/crossview.js';
-import { PlaceTwoWatch, angleWords, SAFE } from '../tracking/place-two.js';
-import { color } from '../games/assets/palette.js';
+import { screen, h } from '../../toolbox/page.js';
+import { button, onPick } from '../../toolbox/cursor.js';
+import { sfx } from '../../audio/sound.js';
+import { pose } from '../../tracking/pose.js';
+import { BONES } from '../../tracking/pose-shared.js';
+import { switchOn } from '../../tracking/switches.js';
+import { viewAngle } from '../../tracking/stereo.js';
+import { CALIBRATE_SECS, RECAL_SECS } from '../../tracking/crossview.js';
+import { PlaceTwoWatch, angleWords, SAFE } from '../../tracking/place-two.js';
+import { color } from '../../games/assets/palette.js';
 
 const PANEL = color('shade.ink'), LINE = color('night.star'), INK_A = color('night.star'), INK_B = color('touch.mint');
 

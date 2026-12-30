@@ -9,7 +9,8 @@
    Create Pro (grown-up creators, Claude Code) is another page (ui/create.js), hidden behind a flag (flags.js, 0099): this is the one way to make a game.
    Children make games too, unless a grown-up has switched "Can make games" off for them (account.canMake).
 
-   createMakePage({ nav, onPlay(game), onWho, onRecalibrate, edit: the id of a game to change }) -> the page's scene. */
+   createMakePage({ nav, onPlay(game), onWho, onRecalibrate, edit: the id of a game to change,
+     into({ g }): the way into a game comes up, framingCheck: the check that everyone is in the picture }) (both from main.js) -> the page's scene. */
 import { button, onPick } from '../toolbox/cursor.js';
 import { screen, h, clearUI } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
@@ -19,15 +20,13 @@ import { icon, homeButton } from '../toolbox/brand.js';
 import { toast } from '../toolbox/toast.js';
 import { faceOf } from '../toolbox/faces.js';
 import { openProfileSheet } from './menu.js';
-import { launch } from './loading/launch.js';
 import { appMode } from './mode.js';
 import { tabsFor } from './home-model.js';
 import { PAPER } from '../toolbox/brand.js';
 import { remote } from '../toolbox/remote.js';
 import { createHome } from './create-home.js';
 import { cuboCreate, BACK_KEYS } from './cubo-create.js';
-import { framingCheck } from './framing-check.js';
-import { frameOf } from './framing.js';
+import { frameOf } from '../toolbox/framing.js';
 import { pose } from '../tracking/pose.js';
 import { creations } from '../create/creations.js';
 import { level } from './family-level.js';
@@ -35,14 +34,9 @@ import { madeGame } from '../create/made-game.js';
 import { assets } from '../games/assets/index.js';
 import { OVERLAY_MS as FADE_MS } from '../toolbox/transition.js';
 
-/* a saved game, played now: the standard way in (0117: the Orlis backdrop fades in), then the shell takes it like any game */
-export function playMade(c, onPlay){
-  const g = madeGame(c);
-  try { launch.begin({ g }); } catch {}
-  onPlay(g);
-}
-
-export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, edit = null } = {}){
+export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, edit = null, into = () => {}, framingCheck } = {}){
+  /* a saved game, played now: the standard way in, then the shell takes it like any game */
+  const playMade = (c) => { const g = madeGame(c); into({ g }); onPlay(g); };
   clearUI();
   const s = screen('tvhome createpage cmake');
   const stage = h('div', 'cstage');
@@ -113,7 +107,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
     home = createHome({
       items: creations.items, say,
       onMake: () => begin(),
-      onPlay: (c) => playMade(c, onPlay),
+      onPlay: playMade,
       onChange: (c) => showSteps(c),
       onRemove: async (c) => { await creations.remove(c.id); home.update(creations.items); if (studio) studio.setFull(creations.full); say(`${c.name} is removed`); }
     });
@@ -130,7 +124,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
     if (studio){ studio.dispose(); studio = null; }
     studio = cuboCreate({
       creation, full: creations.full, first: creations.first, opens: level.open, say,
-      onPlay: (saved) => { if (!gone) playMade(saved, onPlay); },
+      onPlay: (saved) => { if (!gone) playMade(saved); },
       onExit: () => { if (creation || !home) showHome(); else studio.event({ t: 'back' }); },
       onFull: () => { if (home) home.nope(); },      /* (the landing says it once; Cubo says it aloud) */
       onStart: () => begin(),

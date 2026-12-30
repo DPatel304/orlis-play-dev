@@ -16,7 +16,7 @@ globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(f
 const pressIn = (key) => { const e = { key, preventDefault(){}, stopImmediatePropagation(){}, target: null }; keyHandlers[keyHandlers.length - 1](e); };
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
-const { setHomeLook } = await import('../src/ui/home-theme.js');
+const { setHomeLook } = await import('../src/toolbox/home-theme.js');
 const { menu, hooks } = await import('../src/ui/home.js');
 const { account } = await import('../src/ui/account.js');
 const { remote } = await import('../src/toolbox/remote.js');

@@ -1,28 +1,26 @@
 /* The loading screen and How to play: a window on the game (decision 0230; the owner, 2026-12-23: "Window on the game looks great!", "This transition looks great! Build it").
 
-   Home's own land stays behind. The picked tile grows into a big window (ui/loading/launch.js draws that part on the page), the game plays itself in it with pretend players (ui/preview.js) while Cubo
+   Home's own land stays behind. The picked tile grows into a big window (ui/loading/launch.js draws that part on the page), the game plays itself in it with pretend players (ui/loading/preview.js) while Cubo
    does the move beside it, and then the window grows until it is the game: it lands exactly on the round's first picture, so nothing moves or changes at Ready, Set, GO!.
    One function draws all of it, on the page while the game loads and on the game's canvas after, so the two are the same picture.
 
      drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, how: { move, text, quiet (said, not written: 0298), at (seconds since the line began), side } from lineAt, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
      loadPictures(g, big)     -> { land, cover, tile }, filled in as the pictures arrive (all of them are Home's own, already here)
      class WindowShow         the shell's side of a round's start: the preview, then the fresh round's first picture */
-import { cuboFigure, helloWave } from '../toolbox/avatar-art.js';
-import { cardFit, showMove } from '../toolbox/teach-cubo.js';
-import { artImage, coverPics, generatedArt } from './covers.js';
-import { homeTheme } from './home-theme.js';
-import { seasonCanvas } from './home-season.js';
+import { cuboFigure, helloWave } from '../../toolbox/avatar-art.js';
+import { cardFit, showMove } from '../../toolbox/teach-cubo.js';
+import { artImage, coverPics, generatedArt } from '../../toolbox/covers.js';
+import { homeTheme } from '../../toolbox/home-theme.js';
+import { seasonCanvas } from '../../toolbox/home-season.js';
 import { orlisBackdrop } from './backdrop.js';
-import { color as pal, alpha as palAlpha } from '../games/assets/palette.js';
-import { START, linesOf, stepAt, drawStartWorld } from '../games/round-start.js';
-import { frameAt } from '../games/figure.js';
-import { FONT } from '../games/results-stage.js';
+import { color as pal, alpha as palAlpha } from '../../games/assets/palette.js';
+import { START, linesOf, stepAt, drawStartWorld } from '../../games/round-start.js';
+import { frameAt } from '../../games/figure.js';
+import { FONT } from '../../games/results-stage.js';
 
 /* the 1920 x 1080 picture: the window's widest and tallest (it has the screen's own shape), its middle, and what stands round it */
 const BOX = { w: 1260, h: 709, right: 1866, cy: 549, r: 33, edge: 10 };
 const NAME = { y: 75, s: 93 }, LINE = { y: 975, s: 60 };
-/* where Cubo stands in his box on Home (w x h). On the loading screen he starts from there and grows into his place beside the window, big enough to teach from (0298) */
-export const cuboSpot = (w, h) => ({ x: w / 2, base: h * 0.95, h: Math.min(w, h) * 0.86 });
 const CUBO = { x: 300, base: 860, h: 500 };
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 export const glide = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };      /* the zooms' curve */
@@ -103,7 +101,7 @@ function painter(scale){
     c.setTransform(w / W, 0, 0, h / H, 0, 0); c.clearRect(0, 0, W, H); draw(c, W, H); return cv;
   };
 }
-/* start: the StartRun. art: the page's pictures and Cubo's clock (launch.takeCover()). preview: ui/preview.js's, or null (the cover stays in the window). fresh(): makes the round that will be
+/* start: the StartRun. art: the page's pictures and Cubo's clock (launch.takeCover()). preview: ui/loading/preview.js's, or null (the cover stays in the window). fresh(): makes the round that will be
    played, in place of the one the preview used, and returns it: only one of the two is ever there. */
 export class WindowShow {
   constructor({ start, art, preview = null, fresh }){

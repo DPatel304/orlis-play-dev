@@ -4,7 +4,7 @@ import { estimateLight, verdict, LightWatch, Lift, tipFor, personBox, TIPS } fro
 import { screenLight, MAX } from '../src/ui/screenlight.js';
 import { forceSwitches } from '../src/tracking/switches.js';
 import { blankFrame, drawFigure, figure } from './harness/synth-frames.mjs';
-import { placeCard, bodyBox } from '../src/ui/framing.js';
+import { placeCard, bodyBox } from '../src/toolbox/framing.js';
 
 const scene = (bg, shirt, trousers = [30, 35, 60], x = 0.5) => { const f = blankFrame(96, 54, bg), lm = figure(x, 0.55, 0.2); drawFigure(f, lm, { shirt, trousers }); return { f, lm }; };
 

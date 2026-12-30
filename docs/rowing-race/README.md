@@ -41,7 +41,7 @@ the mouse's side of the screen.
 - Where a boat is on the screen shows the race: ahead of the group it rides a little higher, behind a little lower (never off the screen), plus the wake grows with speed.
 
 ## Where it is
-- The game: `app/src/games/rowing-race.js`; the art: `app/src/kit2d/rowing.js`; tests: `app/test/rowing-race.test.mjs`; the rig's brain: `app/tools/playtest/rig.mjs` (`rowing-race`); the cover in `app/src/ui/covers.js`.
+- The game: `app/src/games/rowing-race.js`; the art: `app/src/kit2d/rowing.js`; tests: `app/test/rowing-race.test.mjs`; the rig's brain: `app/tools/playtest/rig.mjs` (`rowing-race`); the cover in `app/src/toolbox/covers.js`.
 - LABS only (Settings > Testing > Test games). Not on Home. Rocket Race is untouched.
 - `node tools/playtest.mjs --games rowing-race --lineups 1c,2m,4m --seeds 1 --out /tmp/rowing-race.json`
 

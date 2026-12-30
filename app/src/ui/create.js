@@ -53,9 +53,9 @@ let lastTry = null;
 /* the first game a new creator made (setup's "Make my first game"), for a friendlier word after trying it */
 let firstFolder = null;
 
-export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, pro = false, edit = null }){
+export function createPage({ nav = {}, onPlay = () => {}, onWho, onRecalibrate, pro = false, ...make }){
   /* Create is the picture builder for everyone; only Create Pro is this page - and Create Pro is hidden while its flag is off (flags.js, 0099) */
-  if (!pro || !FLAGS.CREATE_PRO) return createMakePage({ nav, onPlay, onWho, onRecalibrate, edit });
+  if (!pro || !FLAGS.CREATE_PRO) return createMakePage({ nav, onPlay, onWho, onRecalibrate, ...make });
   clearUI();
   const s = screen('tvhome createpage onhero');
   /* the Play and Create tabs (0055), for a grown-up in the Player app; else the Home button */

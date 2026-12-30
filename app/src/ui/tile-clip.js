@@ -1,6 +1,6 @@
 /* The lit tile comes to life (the owner, 2026-12-30: "Bring the highlighted tile to life", 0294): a game lit for a second plays a short silent clip of itself, once, over its cover.
    The clips are small films made by tools/cover-clips.mjs; one is loaded only when it is about to play, and only one is ever there. */
-import { coverPics } from './covers.js';
+import { coverPics } from '../toolbox/covers.js';
 
 let FILES = {};
 try { FILES = import.meta.glob('../art/clips/*.webm', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }

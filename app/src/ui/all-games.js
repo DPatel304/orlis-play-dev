@@ -16,12 +16,11 @@ import { remote } from '../toolbox/remote.js';
 import { account } from './account.js';
 import { faceOf } from '../toolbox/faces.js';
 import { appMode } from './mode.js';
-import { launch } from './loading/launch.js';
 import { notHereGames, getFirst } from './one-list.js';
 import { toast } from '../toolbox/toast.js';
 import { makeShots } from './shots.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
-import { hasArt } from './covers.js';
+import { hasArt } from '../toolbox/covers.js';
 import { icon } from '../toolbox/brand.js';
 import { iconEl } from '../toolbox/icons.js';
 import { blurbOf, iconOf } from '../toolbox/game-icon.js';
@@ -35,7 +34,7 @@ import { makerFace } from '../create/maker.js';
 import { needsTablet, howYouPlay } from './home-model.js';
 import { SECTION_DOT } from './section-colours.js';
 import { sectionsOf, gridStep, PER_LINE } from './all-games-model.js';
-import { homeTheme } from './home-theme.js';
+import { homeTheme } from '../toolbox/home-theme.js';
 import { seasonGames, SEASON_TITLES, worldSections } from './season-games.js';
 import { worldOf, remember, remembered, playedMap, hooks as homeHooks } from './home.js';
 
@@ -210,7 +209,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     remember(g.id, !!g.made);
     homeHooks.pick(g.id);
     /* the standard way into a game (0117): the Orlis backdrop fades in over the page */
-    launch.begin({ g, from: t.el });
+    homeHooks.into({ g, from: t.el });
   }
 
   /* ---------- the remote and the keyboard ---------- */

@@ -3,11 +3,11 @@
    the game sees only the pretend ones.
 
      preview(game, inst) -> { step(dt, W, H): true once it is worth showing, draw(c, W, H) } or null (a story, a game nobody has taught them) */
-import { makeWorld, Feeder, resetPose, BRAINS } from '../../tools/playtest/rig.mjs';
-import { pose, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../tracking/pose.js';
-import { sandbox, fakePlayers } from './trailer.js';
-import { fxState } from '../games/common.js';
-import { color as pal } from '../games/assets/palette.js';
+import { makeWorld, Feeder, resetPose, BRAINS } from '../../../tools/playtest/rig.mjs';
+import { pose, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../../tracking/pose.js';
+import { sandbox, fakePlayers } from '../../toolbox/trailer.js';
+import { fxState } from '../../games/common.js';
+import { color as pal } from '../../games/assets/palette.js';
 
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
 /* a game with no lessons (teach), and every one in Home's clips, is first seen this many seconds in: a good moment of its own (its `previewFrom`: seconds, or a test of the round); else from the start, for the one move it shows (0298), or AHEAD */

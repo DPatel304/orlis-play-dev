@@ -9,7 +9,7 @@
    A built-in game shows its cover picture (covers.js coverPics: drawn once by tools/cover-pictures.mjs, cut close on its hero, 0174), nothing to draw; with the Art picker showing other versions
    its art is drawn here instead (by its game's code, loaded then); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
    generated art in its look's colours (no painted title: the tile names it). A generated stand-in gives way to the real picture once that has been saved. */
-import { makeCover, hasArt, generatedArt, coverPics, liveArt, liveNow, drawCover } from './covers.js';
+import { makeCover, hasArt, generatedArt, coverPics, liveArt, liveNow, drawCover } from '../toolbox/covers.js';
 import { shotImage, looks } from './shots.js';
 import { madeCover } from '../create/made-game.js';
 

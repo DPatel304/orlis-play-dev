@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Cover clips</title><link rel="stylesheet" href="../src/style.css"></head>
 <body><script type="module">
-/* The page tools/cover-clips.mjs films Home's clips on: a game playing itself (ui/preview.js, as in the loading screen's window), cut to a tile's square */
+/* The page tools/cover-clips.mjs films Home's clips on: a game playing itself (ui/loading/preview.js, as in the loading screen's window), cut to a tile's square */
 let a = 1;   /* (a seeded Math.random, so the same game makes the same clip) */
 Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
 await Promise.all([...document.fonts].map(f => f.load()));
 await import('../src/toolbox/paper-cut.js');
 const { GAMES, LABS, loadGame } = await import('../src/games/index.js');
-const { preview } = await import('../src/ui/preview.js');
+const { preview } = await import('../src/ui/loading/preview.js');
 const { quietly } = await import('../src/audio/sound.js');
 const W = 1920, H = 1080, all = [...GAMES, ...LABS], wait = (ms) => new Promise(r => setTimeout(r, ms));
 const stage = Object.assign(document.createElement('canvas'), { width: W, height: H }), sc = stage.getContext('2d');

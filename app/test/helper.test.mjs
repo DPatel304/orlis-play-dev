@@ -5,7 +5,7 @@ import { Helper, STUCK } from '../src/ui/helper.js';
 import { GAMES, LABS, byId, loadGame } from '../src/games/index.js';
 import { howOf, linesOf } from '../src/games/round-start.js';
 import { POSES } from '../src/games/figure.js';
-import { preview } from '../src/ui/preview.js';
+import { preview } from '../src/ui/loading/preview.js';
 
 const DT = 1 / 30, body = (x) => ({ present: true, lm: Array.from({ length: 33 }, () => ({ x, y: 0.5, v: 1 })), centre: { x, y: 0.5 } });
 const run = (h, secs, want, at = () => 0.5) => { for (let i = 0; i < secs / DT; i++) h.step(DT, [body(at(i * DT))], 1, () => want); return h.kids[0].move; };

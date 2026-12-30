@@ -191,9 +191,8 @@ test('Back: the pill and the remote\'s Back (Escape, Backspace) return to Home',
   for (const key of ['Escape', 'Backspace']){ r = build(); press(key); assert.deepEqual(r.calls, ['back'], key); r.page.leave(); }
 });
 
-test('choosing a tile starts that game the standard way in (0230: launch.begin with the game and its tile, which grows into the window), and Home will find it again', async () => {
-  const { launch } = await import('../src/ui/loading/launch.js');
-  const seen = [], was = launch.begin; launch.begin = (o) => { seen.push(o); };
+test('choosing a tile starts that game the standard way in (0230: the way in with the game and its tile, which grows into the window), and Home will find it again', async () => {
+  const seen = [], was = hooks.into; hooks.into = (o) => { seen.push(o); };
   try {
     hooks.forget();
     const { s, page, calls } = build();
@@ -208,7 +207,7 @@ test('choosing a tile starts that game the standard way in (0230: launch.begin w
     page.tick(0.2); assert.deepEqual(calls, ['play:' + t.item.g.id], 'then the game starts');
     assert.equal(page.tileOf(t.item.g.id) && true, true);
     page.leave();
-  } finally { launch.begin = was; hooks.forget(); }
+  } finally { hooks.into = was; hooks.forget(); }
 });
 
 test('Calmer motion (0095): the page says so and nothing lifts, grows or travels; the ring shows', () => {

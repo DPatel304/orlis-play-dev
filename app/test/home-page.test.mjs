@@ -129,8 +129,7 @@ test('Play: Play again (the game last played) first, then all the family\'s game
 });
 
 test('picking a game records when it was played: it becomes Play again, and Play\'s order follows (the made games are kept in the same list, but never Play again)', async () => {
-  const { launch } = await import('../src/ui/loading/launch.js');
-  const begin = launch.begin; launch.begin = () => {};
+  const begin = hooks.into; hooks.into = () => {};
   try {
     withLast(null, () => {
       const { page } = build();
@@ -143,7 +142,7 @@ test('picking a game records when it was played: it becomes Play again, and Play
       assert.equal(again.page.rows[0].items[0].g.id, 'leaf-pile'); assert.ok(again.page.rows[0].items[0].again);
       again.page.leave(); hooks.forget();
     });
-  } finally { launch.begin = begin; }
+  } finally { hooks.into = begin; }
 });
 
 test('New for you: the server\'s Featured picks the family does not have first (Get), two of them (no Discover tile: one list); a game the family has but never played is also a pick', () => {
@@ -343,11 +342,10 @@ test('the rows\' places work for any number of rows: the focused tiles at 43.5, 
   }
 });
 
-test('picking a game begins the standard way in (0230): launch.begin() with the game and its tile, which grows into the window', async () => {
-  const { launch } = await import('../src/ui/loading/launch.js');
-  const begin = launch.begin; const seen = [];
+test('picking a game begins the standard way in (0230): the way in with the game and its tile, which grows into the window', async () => {
+  const begin = hooks.into; const seen = [];
   const { page, s } = build();
-  launch.begin = (o) => { seen.push(o); };
+  hooks.into = (o) => { seen.push(o); };
   try {
     const f = page.rows[1].items.findIndex(i => i.kind === 'game' || i.kind === 'get');
     const t = page.items.find(x => x.row === 1 && x.col === f);
@@ -356,7 +354,7 @@ test('picking a game begins the standard way in (0230): launch.begin() with the 
       assert.equal(seen.length, 1); assert.deepEqual(Object.keys(seen[0]), ['g', 'from', 'cubo']); assert.equal(seen[0].g.id, t.item.g.id); assert.equal(seen[0].from, t.el);
       assert.equal(q(s, '.hrows').classList.contains('snap'), false);
     }
-  } finally { launch.begin = begin; page.leave(); hooks.forget(); }
+  } finally { hooks.into = begin; page.leave(); hooks.forget(); }
 });
 
 test('Calmer motion (0095): the page says so (.calm) and the rows only crossfade, instead of travelling and growing', async () => {
@@ -804,9 +802,8 @@ test('Cubo\'s idle face: started for the profile face when it can redraw (and no
 
 /* (0095) the tile zoom starts from the tile that was picked, whichever row it is in; and Home can say where a game's tile is, for the way back to shrink into */
 test('picking a game in Play or in New for you begins the launch; tileOf(id) finds a game\'s tile', async () => {
-  const { launch } = await import('../src/ui/loading/launch.js');
-  let n = 0; const was = launch.begin;
-  launch.begin = () => { n++; };
+  let n = 0; const was = hooks.into;
+  hooks.into = () => { n++; };
   try {
     hooks.forget();
     for (const row of [0, 1]){
@@ -824,7 +821,7 @@ test('picking a game in Play or in New for you begins the launch; tileOf(id) fin
     assert.ok(page.tileOf(id), 'the tile is found');
     assert.equal(page.tileOf('no-such-game'), null);
     page.leave(); hooks.forget();
-  } finally { launch.begin = was; }
+  } finally { hooks.into = was; }
 });
 
 /* ---- 0098: the fixed mood rows on the page, the All games tile, and the first tile clear of its title ---- */

@@ -1,11 +1,11 @@
 /* Home on the season's land (decision 0149; the owner picked "Today's Home on the land" from three calmer mock-ups, 2026-12-12, after the fully dressed Home
    of 0148 was "too busy again"). Home keeps its own look; only its backdrop changes: the season's painted theme (toolbox/themes.js: its sky, clouds, land and
-   trees) in place of the highlighted game's blurred art, shown sharp under Home's usual dimming. Which season: ui/home-theme.js.
+   trees) in place of the highlighted game's blurred art, shown sharp under Home's usual dimming. Which season: toolbox/home-theme.js.
 
      seasonReady(season)              -> are that theme's pictures there? (asking starts loading them)
      seasonPicture(season, w, h, filter)  -> a data URL of it (filter: a canvas filter laid over it), made once per season, size and filter; null while its pictures are loading (or with the code art) */
-import { drawTheme, themeOn, themeArt } from '../toolbox/themes.js';
-import { aiOn, loadArt } from '../toolbox/art-slots.js';
+import { drawTheme, themeOn, themeArt } from './themes.js';
+import { aiOn, loadArt } from './art-slots.js';
 import { SEASONS } from './home-theme.js';
 
 export function seasonReady(season){
@@ -15,7 +15,7 @@ export function seasonReady(season){
 }
 
 const made = new Map(), drawn = new Map();
-/* the same as a canvas, to draw (the loading screen's land, ui/game-window.js); kept too */
+/* the same as a canvas, to draw (the loading screen's land, ui/loading/game-window.js); kept too */
 export function seasonCanvas(season, w = 1600, h = 900, filter = ''){
   const key = `${season}:${w}x${h}:${filter}`;
   if (drawn.has(key)) return drawn.get(key);

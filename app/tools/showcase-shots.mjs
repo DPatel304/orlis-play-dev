@@ -30,7 +30,7 @@ const save = (file, dataUrl) => fs.writeFileSync(file, Buffer.from(dataUrl.split
 async function catalogue(){
   const s = await rig.open({ stayHome: true });
   const list = await s.page.evaluate(async () => {
-    const m = await import('/src/games/index.js'), menu = await import('/src/ui/menu.js'), cv = await import('/src/ui/covers.js');
+    const m = await import('/src/games/index.js'), menu = await import('/src/ui/menu.js'), cv = await import('/src/toolbox/covers.js');
     const out = [];
     for (const g of m.GAMES){
       await cv.liveArt(g.id);

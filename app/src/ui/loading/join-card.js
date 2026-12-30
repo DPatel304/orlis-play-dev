@@ -4,15 +4,15 @@
    line about Wi-Fi.
 
      const card = joinCard({ rt, onStart });     // rt: the pads runtime (session/pads.js); a scene: { tick, draw, leave }          */
-import { button, onPick } from '../toolbox/cursor.js';
-import { screen, h } from '../toolbox/page.js';
-import { sfx } from '../audio/sound.js';
-import { assets } from '../games/assets/index.js';
-import { qrMatrix, drawQR } from '../session/qr.js';
-import { WIFI_HINT_AFTER } from '../session/pads.js';
-import { iconEl } from '../toolbox/icons.js';
-import { faceChip } from '../toolbox/pad-faces.js';
-import { color, alpha } from '../games/assets/palette.js';
+import { button, onPick } from '../../toolbox/cursor.js';
+import { screen, h } from '../../toolbox/page.js';
+import { sfx } from '../../audio/sound.js';
+import { assets } from '../../games/assets/index.js';
+import { qrMatrix, drawQR } from '../../session/qr.js';
+import { WIFI_HINT_AFTER } from '../../session/pads.js';
+import { iconEl } from '../../toolbox/icons.js';
+import { faceChip } from '../../toolbox/pad-faces.js';
+import { color, alpha } from '../../games/assets/palette.js';
 
 const dpr = () => Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
 const sidePx = () => Math.max(96, Math.round((typeof innerHeight === 'number' ? innerHeight : 720) * 0.24 * dpr()));

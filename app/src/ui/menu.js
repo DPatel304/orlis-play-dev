@@ -13,7 +13,7 @@ import { toast } from '../toolbox/toast.js';
 import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
-import { homeLook, setHomeLook, LOOKS } from './home-theme.js';
+import { homeLook, setHomeLook, LOOKS } from '../toolbox/home-theme.js';
 import { fadeOutLayer, placeOver } from '../toolbox/transition.js';
 import { lastRound } from './smoothness.js';
 import { openWardrobe } from './wardrobe.js';
@@ -236,7 +236,7 @@ function settings(onRecalibrate){
   group('Screen');
   /* (no Display row: the Windows app is always full screen, the owner 2026-12-16) */
   /* (no Calmer motion row, the owner 2026-12-16: "Remove it, keep full motion" - toolbox/motion.js keeps the calm way, off for everyone) */
-  /* Home on the season's land (0149, ui/home-season.js): the real season by default, one season held, or off (the highlighted game's art) */
+  /* Home on the season's land (0149, toolbox/home-season.js): the real season by default, one season held, or off (the highlighted game's art) */
   { const seg = h('div', 'seg');
     const mark = () => LOOKS.forEach(([v], i) => seg.children[i].classList.toggle('chosen', homeLook() === v));
     for (const [v, label] of LOOKS) seg.appendChild(small(label, () => { if (homeLook() === v) return; sfx.select?.(); setHomeLook(v); mark(); }, 'mode'));

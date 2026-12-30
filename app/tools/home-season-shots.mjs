@@ -1,4 +1,4 @@
-/* Pictures of Home on each season's land (ui/home-season.js), to OUTDIR:  node tools/home-season-shots.mjs OUTDIR [spring,summer,autumn,winter,off]
+/* Pictures of Home on each season's land (toolbox/home-season.js), to OUTDIR:  node tools/home-season-shots.mjs OUTDIR [spring,summer,autumn,winter,off]
    For each: Home with the Play row focused (<season>.jpg) and with the next row focused (<season>-row2.jpg). Starts vite on port 6198 itself. */
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';

@@ -85,7 +85,7 @@ test('a small Cubo helps only a child who is stuck, or holds something for the f
 });
 
 test('the loading screen teaches the moves one at a time (0298): run to rev, arms out to go, a lean round the bend, over a cube, arms up to use it', async () => {
-  const { preview } = await import('../src/ui/preview.js'), { howOf, linesOf } = await import('../src/games/round-start.js');
+  const { preview } = await import('../src/ui/loading/preview.js'), { howOf, linesOf } = await import('../src/games/round-start.js');
   const g = game.create(4), k = g.karts[0], p = preview(game, g), seen = []; assert.ok(howOf(g).quiet, 'said, not written');
   linesOf(howOf(g)).forEach((l, n) => { let rev = 0, bend = 0, went = 0, stood = false, had = false, used = false; for (let i = 0; i < l.secs * 30; i++){ p.step(DT, W, H, l.move, n); stood ||= g.count <= 0 && k.v < 0.5; rev = Math.max(rev, k.rev); bend = Math.max(bend, Math.abs(k.steer)); went = k.v; had ||= !!k.item; used ||= k.rocket; } seen.push({ rev, bend, went, stood, had, used }); assert.equal(g._seats().length, 1, 'one Cubo'); });
   const [rev, go, lean, cube, use] = seen; assert.ok(rev.rev > 0.3 && go.stood && go.went > SPEED * 0.6 && lean.bend > 0.3 && cube.had && !cube.used && use.used, JSON.stringify(seen)); assert.equal(g.over, false);

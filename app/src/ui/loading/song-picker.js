@@ -6,11 +6,11 @@
    the keyboard Left, Right and Enter. Each song shown plays a few seconds of its hook (songPlayer.preview). The world behind is the game's own (its `backdrop(c, W, H, t)`, else the night), under a veil.
 
      songPicker({ game, songs, start, onPick })   a scene: { tick, draw, leave, flip, pick, index }  (start: the song id to open on; onPick(id) once) */
-import { button, onPick as onPickEl } from '../toolbox/cursor.js';
-import { screen, h } from '../toolbox/page.js';
-import { sfx } from '../audio/sound.js';
-import { songPlayer } from '../audio/songs.js';
-import { color, alpha } from '../games/assets/palette.js';
+import { button, onPick as onPickEl } from '../../toolbox/cursor.js';
+import { screen, h } from '../../toolbox/page.js';
+import { sfx } from '../../audio/sound.js';
+import { songPlayer } from '../../audio/songs.js';
+import { color, alpha } from '../../games/assets/palette.js';
 
 /* the hook starts here in a song with sections (its second section), else 8 s in */
 const hookOf = (song) => (song && song.sections && song.sections[1] ? song.sections[1].t0 : 8);

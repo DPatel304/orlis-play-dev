@@ -7,19 +7,19 @@
    is framed ("Great - Orlis can see you"). "Play anyway" appears after 10 s; Enter or OK on the remote does it at any time.
 
      const check = framingCheck({ onDone });     // a scene: { tick, draw, leave }; onDone is called once                      */
-import { button, onPick } from '../toolbox/cursor.js';
-import { screen, h } from '../toolbox/page.js';
-import { sfx } from '../audio/sound.js';
-import { pose, PLAYER_COLORS } from '../tracking/pose.js';
-import { silhouette } from '../toolbox/avatars.js';
-import { crew } from '../toolbox/crew.js';
-import { launch } from './loading/launch.js';
-import { color } from '../games/assets/palette.js';
-import { FRAME, FramingWatch, framingShown, markFramingShown, bodyBox, placeCard } from './framing.js';
-import { LightWatch } from '../tracking/lighting.js';
-import { switchOn, camPlace, setCamPlace } from '../tracking/switches.js';
-import { placement } from '../tracking/placement.js';
-import { account } from './account.js';
+import { button, onPick } from '../../toolbox/cursor.js';
+import { screen, h } from '../../toolbox/page.js';
+import { sfx } from '../../audio/sound.js';
+import { pose, PLAYER_COLORS } from '../../tracking/pose.js';
+import { silhouette } from '../../toolbox/avatars.js';
+import { crew } from '../../toolbox/crew.js';
+import { launch } from './launch.js';
+import { color } from '../../games/assets/palette.js';
+import { FRAME, FramingWatch, framingShown, markFramingShown, bodyBox, placeCard } from '../../toolbox/framing.js';
+import { LightWatch } from '../../tracking/lighting.js';
+import { switchOn, camPlace, setCamPlace } from '../../tracking/switches.js';
+import { placement } from '../../tracking/placement.js';
+import { account } from '../account.js';
 
 export const LIGHT_WAIT = 0.7, TIP_S = 3;       /* (Lighting tips: a moment more to look at the light, and how long a tip alone is shown) */
 export const BANDS_MIN = 0.8, BANDS_MAX = 8;     /* (Track coloured wristbands: at least this long on "raise your hands", at most this long) */

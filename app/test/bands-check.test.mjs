@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, L } from '../src/tracking/pose.js';
 import { forceSwitches } from '../src/tracking/switches.js';
-import { framingCheck, SETTLE, BANDS_MIN, BANDS_MAX } from '../src/ui/framing-check.js';
-import { markFramingShown } from '../src/ui/framing.js';
+import { framingCheck, SETTLE, BANDS_MIN, BANDS_MAX } from '../src/ui/loading/framing-check.js';
+import { markFramingShown } from '../src/toolbox/framing.js';
 import * as rig from '../tools/playtest/rig.mjs';
 import { figure } from './harness/synth-frames.mjs';
 

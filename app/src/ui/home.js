@@ -38,18 +38,16 @@ import { wardrobe, colourOf, dressOf } from './gifts.js';
 import { openCloset } from './closet.js';
 import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from '../toolbox/gift-art.js';
-import { launch } from './loading/launch.js';
 import { STING } from '../audio/launch-sting.js';
 import { songPlayer } from '../audio/songs.js';
 import { shotImage, makeShots } from './shots.js';
-import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from './covers.js';
+import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from '../toolbox/covers.js';
 import { icon, homeButton, twoSquares } from '../toolbox/brand.js';
 import { iconEl } from '../toolbox/icons.js';
 import { blurbOf, iconOf } from '../toolbox/game-icon.js';
 import { onShow, openProfileSheet, openSettings } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
-import { cuboFigure, helloWave } from '../toolbox/avatar-art.js';
-import { cuboSpot } from './game-window.js';
+import { cuboFigure, cuboSpot, helloWave } from '../toolbox/avatar-art.js';
 import { tileClip } from './tile-clip.js';
 import { frameAt } from '../games/figure.js';
 import { reduced } from '../toolbox/reduced.js';
@@ -66,8 +64,8 @@ import { color, alpha } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
 import { sharedGame, madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
-import { homeTheme } from './home-theme.js';
-import { seasonReady, seasonPicture } from './home-season.js';
+import { homeTheme } from '../toolbox/home-theme.js';
+import { seasonReady, seasonPicture } from '../toolbox/home-season.js';
 import { seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } from './season-games.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
@@ -102,7 +100,7 @@ const jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.78); } catch { 
 let backFromAll = false;
 /* Home drawn again because the server's answer came (onFresh): the tile lit now ({ id: its row's id, col, at: when }; good for two seconds, so a redraw that never came cannot move focus later) stays lit on the new page, whatever kind of tile it is. */
 let keepAt = null;
-export const hooks = { world: null, arrive(){}, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(key = null){ backFromAll = key || true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
+export const hooks = { world: null, arrive(){}, into(){}, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(key = null){ backFromAll = key || true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
 export function worldOf(g){
   if (hooks.world) return hooks.world(g);
   if (g.made) return madeWorld(g.made.creation);
@@ -132,7 +130,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const calm = calmerMotion();        /* Calmer motion (0095, Settings > Screen): only the ring */
   clearUI();
   const s = screen('home rest' + (discovering ? ' disco' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
-  /* Home on the season's land (0149; ui/home-season.js; Settings > Screen > Home season): the backdrop is the season's painted land, not the highlighted game's art.
+  /* Home on the season's land (0149; toolbox/home-season.js; Settings > Screen > Home season): the backdrop is the season's painted land, not the highlighted game's art.
      Off, or no pictures (?art=code, or still loading): the game's art as before. Discover keeps the game's art. */
   const season = discovering ? null : homeTheme();
   if (season) s.classList.add('seasonal', 'season-' + season);
@@ -650,7 +648,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     s.classList.add('launching');
     remember(g.id, !!g.made);
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
-    launch.begin({ g, from: t.el, cubo: cuboNow && cuboNow() });
+    hooks.into({ g, from: t.el, cubo: cuboNow && cuboNow() });
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {

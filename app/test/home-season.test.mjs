@@ -1,4 +1,4 @@
-/* Home on the season's land (ui/home-theme.js, ui/home-season.js; 0149, the owner, 2026-12-12): the real season by default, one held, or off; today's Home
+/* Home on the season's land (toolbox/home-theme.js, toolbox/home-season.js; 0149, the owner, 2026-12-12): the real season by default, one held, or off; today's Home
    sitting on the season's painted land, on Home only, never on Discover; Settings > Screen > Home season. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +11,8 @@ globalThis.requestAnimationFrame = () => 0;
 globalThis.addEventListener = () => {};
 globalThis.removeEventListener = () => {};
 
-const { homeSeason, homeLook, setHomeLook, homeTheme, LOOKS, SEASONS } = await import('../src/ui/home-theme.js');
-const { seasonReady, seasonPicture } = await import('../src/ui/home-season.js');
+const { homeSeason, homeLook, setHomeLook, homeTheme, LOOKS, SEASONS } = await import('../src/toolbox/home-theme.js');
+const { seasonReady, seasonPicture } = await import('../src/toolbox/home-season.js');
 const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
 hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);

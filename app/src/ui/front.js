@@ -3,7 +3,7 @@
    rest. Straight after the intro (glide), the world fades in over the paper the intro ended on.
 
    The world is made once and kept: a game's wide art, blurred on a small canvas (cheap to draw every frame). */
-import { artImage } from './covers.js';
+import { artImage } from '../toolbox/covers.js';
 import { tok } from '../toolbox/brand.js';
 import { color } from '../games/assets/palette.js';
 

@@ -2,7 +2,7 @@
    has played too little to fill them, in this order.
    Only the family's games show (what is on this PC, hidden ones left out), so the lists can name games still in LABS: they show once those reach Home.
    The owner can change a list here at any time; a game can be in more than one season. */
-import { SEASONS } from './home-theme.js';
+import { SEASONS } from '../toolbox/home-theme.js';
 
 export const SEASON_GAMES = {
   winter: ['snowman-rescue', 'sky-painter', 'glow-beats', 'pop-party', 'pips-way-home', 'tumble-town'],

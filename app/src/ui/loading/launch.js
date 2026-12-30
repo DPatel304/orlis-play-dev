@@ -17,10 +17,11 @@
 
    The clock (0089, kept): the sting and the tile's growth run on the launch's own clock, which advances by each frame's time with the step capped (CAP, 1/30 s), so a stall pauses them instead
    of skipping them, and nothing cancels the sting. The way back is a fade by the browser's own animation engine. */
+import { cuboSpot } from '../../toolbox/avatar-art.js';
 import { StingClock } from '../../audio/launch-sting.js';
 import { calmerMotion } from '../../toolbox/motion.js';
 import { PAGE_MS } from '../../toolbox/transition.js';
-import { drawWindow, loadPictures, cuboSpot } from '../game-window.js';
+import { drawWindow, loadPictures } from './game-window.js';
 import { account } from '../account.js';
 import { dressOf } from '../gifts.js';
 
@@ -98,7 +99,7 @@ export const launch = {
 
   /* resolves once the window is in and painted; at once when there is none */
   landed(){ return this.el && this.ready ? this.ready : Promise.resolve(true); },
-  /* the shell takes the picture over (ui/game-window.js WindowShow), from where Cubo had got to; the page's copy stays up until the shell has painted it (release(true)) */
+  /* the shell takes the picture over (ui/loading/game-window.js WindowShow), from where Cubo had got to; the page's copy stays up until the shell has painted it (release(true)) */
   takeCover(){ return this.el && this.art; },
 
   /* the window goes: the standard fade (a screen that is not a round's start comes up: the line-up, the phones' join card), or at once */

@@ -378,7 +378,7 @@ body.remote .htile.kfocus{ outline:none; }
 .htile.slot.full .sfull{ position:absolute; left:50%; top:41%; display:flex; gap:calc(var(--u)*1); transform:translate(-50%,-50%); }
 .htile.slot.full .sfull i{ display:block; width:calc(var(--u)*5.2); height:calc(var(--u)*5.2); border-radius:calc(var(--u)*1.2); background:rgba(255,255,255,.85); }
 
-/* ---------- Home on the season's land (0149; ui/home-season.js) ----------
+/* ---------- Home on the season's land (0149; toolbox/home-season.js) ----------
    The backdrop is the season's painted land, sharp, under a lighter dimming than a game's art gets, so the land shows behind the rows; the top still shaded for the name. */
 .home.seasonal.landed:not(.discover) .hscrim{ background:linear-gradient(180deg,rgba(14,10,34,.55) 0,rgba(14,10,34,.12) calc(var(--u)*18),rgba(14,10,34,.1) calc(var(--u)*60),rgba(14,10,34,.5) calc(var(--u)*100)); }
 

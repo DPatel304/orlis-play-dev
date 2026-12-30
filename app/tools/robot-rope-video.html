@@ -9,7 +9,7 @@
 <script type="module">
 /* One round of ?game=<id> (Robot Rope with none, played by a cast of its own), stepped by tools/robot-rope-video.mjs: __to(t) plays on to second t (a preview starts at 12 or so) and gives the picture (a jpeg data URL). */
 import { drawShellHud, PLAYER_COLORS, crew, installPaperCut } from '../kit/index.js';
-import { preview } from '../src/ui/preview.js';
+import { preview } from '../src/ui/loading/preview.js';
 import { byId, loadGame } from '../src/games/index.js';
 const game = await loadGame(byId(new URLSearchParams(location.search).get('game') || 'robot-rope'));
 const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height;

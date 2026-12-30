@@ -59,7 +59,7 @@ No name, ship, enemy, level or look from any existing game.
 - Arms up: `tracking/arms-up.js` (both wrists over the head for 0.2 s). No hand orbs (`noHands: true`).
 
 ## Where it is
-- The type: `app/src/games/types/scroll.js`. The game: `app/src/games/twinkle-sky.js`; its art: `app/src/games/twinkle-sky-art.js`; the cover in `app/src/ui/covers.js`; tests: `app/test/twinkle-sky.test.mjs`; the rig's player and probe in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
+- The type: `app/src/games/types/scroll.js`. The game: `app/src/games/twinkle-sky.js`; its art: `app/src/games/twinkle-sky-art.js`; the cover in `app/src/toolbox/covers.js`; tests: `app/test/twinkle-sky.test.mjs`; the rig's player and probe in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
 
 ## Not checked yet
 - The real TV and real children: how far they step, whether four pods crossing is fun or muddling, whether 2-3 Super Stars feels right.

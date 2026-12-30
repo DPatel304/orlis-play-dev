@@ -75,7 +75,7 @@ A shot, with a child who does everything at once (the rig's "eager" child). A sl
   - The town and its crash (no three.js; runs in Node): `app/src/games/tumble-town/world.js` (`Town`: layout, cannon-es world, dominoes, set pieces, the flight and its steering, the events the game scores).
   - The game (turns, phases, detectors, HUD, shell hooks): `app/src/games/tumble-town/game.js`.
   - The 3D scene (the one InstancedMesh per kind of piece, the cameras, Cubo, the particles): `app/src/games/tumble-town/town-3d.js`.
-  - The cover: `app/src/ui/covers.js` (`ttCover`, painted flat). The blurb and tile: `app/src/ui/menu.js`. The LABS entry: `app/src/games/index.js`.
+  - The cover: `app/src/toolbox/covers.js` (`ttCover`, painted flat). The blurb and tile: `app/src/ui/menu.js`. The LABS entry: `app/src/games/index.js`.
   - Tests: `app/test/tumble-town.test.mjs` (19, whole shots run headless in Node).
   - The rig's brain (crank, run, arms up, lean, jump) and probe: `app/tools/playtest/rig.mjs`, `app/tools/playtest.mjs`. The video and stills tools: `app/tools/tumble-town-round.mjs`, `app/tools/tumble-town-stills.mjs`.
   - The old 2D art (`app/src/kit2d/tumble-town.js`) and the old 90 s brief are gone: a game uses one kit.

@@ -4,14 +4,14 @@ import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
 import { level } from './ui/family-level.js';
 import { launch } from './ui/loading/launch.js';
-import { WindowShow } from './ui/game-window.js';
+import { WindowShow } from './ui/loading/game-window.js';
 import { calmerMotion } from './toolbox/motion.js';
 /* Calmer motion has no switch any more (the owner, 2026-12-16: "Remove it, keep full motion"): one turned on before is turned off */
 try { localStorage.removeItem('orlis_calmer_motion'); } catch {}
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './toolbox/transition.js';
 import { toast } from './toolbox/toast.js';
 import { shortRound, handsUpOn } from './ui/testing.js';
-import { JoinIn } from './ui/join-in.js';
+import { JoinIn } from './ui/loading/join-in.js';
 import { crashLog } from './ui/crash.js';
 import { pose } from './tracking/pose.js';
 import { shown, unseen } from './tracking/away.js';
@@ -34,7 +34,7 @@ import { cursor, inFront } from './toolbox/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
 import { toggleFullscreen, played as playedLately, appWindow, openSettings, testingHooks } from './ui/menu.js';
 import { blurbOf } from './toolbox/game-icon.js';
-import { placeTwoScreen } from './ui/place-two.js';
+import { placeTwoScreen } from './ui/loading/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { allGamesPage } from './ui/all-games.js';
 import { PAPER } from './toolbox/brand.js';
@@ -51,6 +51,7 @@ import { watchLive, sayArrived } from './ui/live-games.js';
 import { createPage } from './ui/create.js';
 import { boot as bootShow } from './ui/intro/intro.js';
 import { introArrive } from './ui/intro/arrival.js';
+const into = homeHooks.into = (o) => launch.begin(o);      /* (the way into a game, from Home, All games and Create) */
 homeHooks.arrive = introArrive;      /* (straight after power-on, Home arrives under the intro's opening doors) */
 import { idleUpdates, quietStart } from './ui/idle-updates.js';
 import { calibration, drawSkeletons } from './ui/loading/calibration.js';
@@ -62,19 +63,19 @@ import { audio, music, sfx, ambience } from './audio/sound.js';
 import { songPlayer, songById, pickSong, pickedSong } from './audio/songs.js';
 import { howtoVoice } from './audio/howto-voice.js';
 /* (0194) when Cubo says How to play's line: as it appears (the line fades in from 1.0 s) */
-import { songPicker } from './ui/song-picker.js';
+import { songPicker } from './ui/loading/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId, GAMES, loadGame } from './games/index.js';
 import { loadArt } from './toolbox/art-slots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './toolbox/crew.js';
-import { lineUp, whoRow, namePop } from './ui/lineup.js';
+import { lineUp, whoRow, namePop } from './ui/loading/lineup.js';
 import { MAKING } from './toolbox/faces.js';
 import { countText } from './toolbox/units.js';
 import { usesPads, createPads, padHub, peopleFrom, skipJoinCard, growTrackedSeats } from './session/pads.js';
-import { joinCard } from './ui/join-card.js';
-import { framingCheck } from './ui/framing-check.js';
+import { joinCard } from './ui/loading/join-card.js';
+import { framingCheck } from './ui/loading/framing-check.js';
 import { screenLight } from './ui/screenlight.js';
 import { padWaitPill } from './ui/pause/pause-pill.js';
 import { IdleWatch } from './session/idle.js';
@@ -113,7 +114,7 @@ let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
 /* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
-let show = null, previewOf = null, previewed = false;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/preview.js, loaded with the game); previewed: it did, for this game (kept for Play again) */
+let show = null, previewOf = null, previewed = false;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/loading/preview.js, loaded with the game); previewed: it did, for this game (kept for Play again) */
 let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
 /* The weekly gifts (0106, 0107): this round's present (at most one, ui/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
    after the results), and the unwrap while it is up (ui/results/unwrap.js). */
@@ -156,7 +157,7 @@ const SCROLL_MS = 600;                    /* (Home to All games below it and bac
 /* The "step in the frame" camera check before a round is OFF (owner, 2026-12-01): games start straight away. It is kept for testing
    with ?framing=1 (and Cubo's Create still uses its own). The rehearsals and rigs (fx=0) never get it. */
 const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
-/* The song picker (ui/song-picker.js) for a game that lists `songs` (Glow Beats, owner 2026-12-17). The rehearsals and rigs (fx=0, or a game opened straight from the address with ?game=) go straight on
+/* The song picker (ui/loading/song-picker.js) for a game that lists `songs` (Glow Beats, owner 2026-12-17). The rehearsals and rigs (fx=0, or a game opened straight from the address with ?game=) go straight on
    with the song picked before (or the game's own), as with the camera check; ?songpick=1 shows it there too. */
 const NOSONGPICK = (NOFX || /[?&]game=/.test(location.search)) && !/[?&]songpick=1\b/.test(location.search);
 let songPicked = false;
@@ -305,7 +306,7 @@ function toStart(){
 function toCreate(opts = {}){
   /* (a child whose grown-up has switched "Can make games" off has no Create: back to Home, 0099) */
   if (!account.canMake) return mode === 'menu' ? undefined : toMenu(false);
-  go('create', () => createPage({ edit: opts && opts.edit || null, nav: tabs(), onPlay: toGame, onWho: () => toWho(false), onRecalibrate: toCalibration }));
+  go('create', () => createPage({ into, framingCheck, edit: opts && opts.edit || null, nav: tabs(), onPlay: toGame, onWho: () => toWho(false), onRecalibrate: toCalibration }));
 }
 /* the mode was switched (Settings, in a testing build): that mode's first page */
 addEventListener('orlismode', (e) => {
@@ -325,7 +326,7 @@ addEventListener('orlishidden', () => { if (mode === 'menu') toMenu(false); });
 function toPro(){
   /* (hidden while Create Pro is off, 0099: whatever asked for it - an old link, a kept page - gets Create) */
   if (!FLAGS.CREATE_PRO) return toCreate();
-  go('pro', () => createPage({ pro: true, nav: tabs(), onPlay: toGame, onWho: () => toWho(false), onRecalibrate: toCalibration }));
+  go('pro', () => createPage({ into, framingCheck, pro: true, nav: tabs(), onPlay: toGame, onWho: () => toWho(false), onRecalibrate: toCalibration }));
 }
 
 /* The Windows app's way in: find the server and sign in (once), then pick
@@ -343,7 +344,7 @@ function toWho(arrive, glide = false){
 function toCalibration(){
   go('calibrate', () => calibration(toMenu));
 }
-/* Two cameras: Place camera 2 (Settings > Testing; ui/place-two.js), with the camera on */
+/* Two cameras: Place camera 2 (Settings > Testing; ui/loading/place-two.js), with the camera on */
 function toPlaceTwo(){
   go('placetwo', () => placeTwoScreen(toMenu));
 }
@@ -362,7 +363,7 @@ function toGame(g){
   if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
   playedLately(g.id);
   /* (its code and the painted pictures arrive while the tile grows: only the catalogue and Home's own pictures are loaded at start) */
-  const loaded = Promise.all([loadGame(g), loadArt(), playAgain ? null : import('./ui/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
+  const loaded = Promise.all([loadGame(g), loadArt(), playAgain ? null : import('./ui/loading/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
   ambience.stop();
   players = pose.cap;
   /* The order (decision 0089): the window grows from the tile and lands on the sting; it is painted (launch.landed() says so, two frames after it landed); ONLY THEN does the camera and body

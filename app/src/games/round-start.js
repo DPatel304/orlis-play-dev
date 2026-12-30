@@ -1,6 +1,6 @@
 /* The standard START of every round (decision 0091), the mirror of the ending (0087, 0088).
 
-   First round of a game:  the window on the game (How to play, timed, it never waits for anyone: ui/game-window.js, 0230)  ->  Ready... Set... GO!  ->  play.
+   First round of a game:  the window on the game (How to play, timed, it never waits for anyone: ui/loading/game-window.js, 0230)  ->  Ready... Set... GO!  ->  play.
    Play again, or after the song picker:  Ready... Set... GO! (about 2 s) over the round's own world, softly blurred; on GO only the blur clears.
    A game with its own countdown (Rocket Race, 0085: `ownStart: true`): its countdown is the GO (no Ready, Set, GO!).
 
