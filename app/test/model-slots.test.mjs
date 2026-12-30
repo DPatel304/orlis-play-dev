@@ -24,7 +24,7 @@ const BUDGET = { 'pterry-tree-round': 700, 'pterry-tree-tall': 600, 'pterry-bush
 const parse = (f) => { const b = readFileSync(join(DIR, f)); return new Promise((ok, no) => gltfLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no)); };
 const known = (s) => s.split(/[>~]/).every(n => { const [g, k] = n.split('/')[0].split('.'); return !!(PALETTE[g] && PALETTE[g][k]); });
 
-test('every model is packed (meshopt, lossless: after a Blender script writes one, run node tools/pack-models.mjs)', () => {
+test('every model is packed (meshopt: after a Blender script writes one, run node tools/pack-models.mjs)', () => {
   for (const f of FILES){ const b = readFileSync(join(DIR, f)), n = b.readUInt32LE(12); assert.ok((JSON.parse(b.subarray(20, 20 + n).toString('utf8')).extensionsRequired || []).includes('EXT_meshopt_compression'), f + ' is not packed'); }
 });
 
