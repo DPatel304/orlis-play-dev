@@ -14,7 +14,7 @@
      { at, files: { 'song/leaf-pile': { sha256, bytes, song } }, games: [{ id, name, version, file, sha256, bytes, code, needs, files, game }] }
        code: the hash of what the game is, without its version (sourceOf);  needs: the live parts it asks the app for (live.mjs);  game: its catalogue entry;
        files: the songs, pictures and models it is played with (game-files.mjs), each written once, as <sha256>.bin, unless --prev has it;
-       hold: the older version it was put back to, if it was;  was: its versions before this one (their files stay up: kit/feed-old.jq) */
+       covers: its cover pictures and moving preview, files too;  hold: the older version it was put back to, if it was;  was: its versions before this one (their files stay up: kit/feed-old.jq) */
 import { copyFileSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { bundleOwn } from './build-orlis.mjs';
 import { needsOf } from './live.mjs';
-import { allFiles, filesOf } from './game-files.mjs';
+import { allFiles, coversOf, filesOf } from './game-files.mjs';
 import { saysOf } from '../tools/build-catalogue.mjs';
 import { FEED } from '../../server/src/games-feed.js';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
@@ -80,14 +80,15 @@ const codeOf = async (name, get) => Buffer.from(readOrlis(await get(name))['game
 export async function buildFeed({ out, get = published, heldAt = (id) => saysOf(id).hold, prev = null, version = mergedAt(), only = null, log = console.log }){
   mkdirSync(out, { recursive: true });
   const before = new Map((prev && Array.isArray(prev.games) ? prev.games : []).map(g => [g.id, g]));
-  const games = [], written = [], all = await allFiles(), files = Object.fromEntries([...all].map(([name, { path, shared, ...f }]) => [name, f]));
+  const games = [], written = [], all = await allFiles();
   for (const [id, path] of homeGames()){
     if (only && !only.includes(id)) continue;
     const old = before.get(id), hold = heldAt(id);
     let was;
     if (hold) try { was = await codeOf(`${id}-${hold}.orlis`, get); }
     catch (e){ if (!old) throw e; log(`${id} stays at ${old.version}: its version ${hold} can't be had (${e.message})`); games.push(old); continue; }
-    const r = await packGame(id, path, all, was), says = { needs: r.needs, files: r.files, game: r.game, hold, was: old?.was };
+    const covers = coversOf(id); for (const [name, f] of covers) all.set(name, f);
+    const r = await packGame(id, path, all, was), says = { needs: r.needs, files: r.files, covers: covers.map(([name]) => name), game: r.game, hold, was: old?.was };
     const code = sourceOf(r.manifest, r.code);
     if (old && old.code === code){ games.push({ ...old, ...says }); continue; }          /* (unchanged: the same version and file as before) */
     const v = old && !newer(version, old.version) ? bump(old.version) : version;
@@ -100,6 +101,7 @@ export async function buildFeed({ out, get = published, heldAt = (id) => saysOf(
   }
   const had = new Set(Object.values(prev?.files || {}).map(f => f.sha256));
   for (const f of all.values()) if (!had.has(f.sha256)) copyFileSync(f.path, join(out, f.sha256 + '.bin'));
+  const files = Object.fromEntries([...all].map(([name, { path, shared, ...f }]) => [name, f]));
   const feed = { at: new Date().toISOString(), files, games };
   writeFileSync(join(out, 'games.json'), JSON.stringify(feed, null, 1));
   for (const g of games) log(`${written.includes(g.file) ? 'new ' : 'same'} ${g.id.padEnd(22)} ${g.version}${g.hold ? ` (put back to ${g.hold})` : ''}`);
