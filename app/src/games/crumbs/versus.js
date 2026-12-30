@@ -4,4 +4,4 @@ import { crumbsMeta } from './game.js';
 export default crumbsMeta({ id: 'crumb-clash',
   blurb: 'Sweep your crumbs over to the other side, before they cover yours!',
   icon: { cols: ['thing.orange', 'thing.scarlet'], glyph: 'pose' },
-  name: 'Crumb Clash', moods: ['move', 'versus'], unit: 'percent', done: ['percent', 'clean'], versus: true, cover: (...a) => cover(...a, true) });
+  name: 'Crumb Clash', moods: ['move', 'versus'], kind: 'build', unit: 'percent', done: ['percent', 'clean'], versus: true, cover: (...a) => cover(...a, true) });

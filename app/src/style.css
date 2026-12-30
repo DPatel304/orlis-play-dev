@@ -974,9 +974,7 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 
 /* ---- Play: the Discover, See all and Make a game tiles, drawn like the covers ---- */
 
-
 /* ---- the top bar: three columns, so what's on the right pushes the tabs over instead of covering them ---- */
-
 
 /* ---- transitions ---- */
 /* pages crossfade: the old one stays a moment, fading out under the new one fading in.
@@ -987,18 +985,6 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 /* a dark page kept whole under the next dark page (Home, Discover, All games): the new one fades in over it, then it is removed: never the paper behind them */
 #ui > .screen.ghost.hold{ animation:none; opacity:1; }
 #ui.paging > .screen:not(.ghost){ animation-duration:var(--t-page); animation-timing-function:ease-out; }
-/* Home and All games below it (2026-12-15): one smooth scroll. Down: Home slides up and away as All games slides up into view; Up: the other way (main.js SCROLL_MS) */
-#ui.scroll-down > .screen.ghost, #ui.scroll-down > .screen.ghost.hold{ animation:scrollaway-up .6s cubic-bezier(.45,0,.2,1) both; opacity:1; }
-#ui.scroll-down > .screen:not(.ghost){ animation:scrollin-up .6s cubic-bezier(.45,0,.2,1) both; }
-#ui.scroll-up > .screen.ghost, #ui.scroll-up > .screen.ghost.hold{ animation:scrollaway-down .6s cubic-bezier(.45,0,.2,1) both; opacity:1; }
-#ui.scroll-up > .screen:not(.ghost){ animation:scrollin-down .6s cubic-bezier(.45,0,.2,1) both; }
-@keyframes scrollaway-up{ from{ transform:translateY(0); } to{ transform:translateY(-100%); } }
-@keyframes scrollin-up{ from{ transform:translateY(100%); opacity:1; } to{ transform:translateY(0); opacity:1; } }
-@keyframes scrollaway-down{ from{ transform:translateY(0); } to{ transform:translateY(100%); } }
-@keyframes scrollin-down{ from{ transform:translateY(-100%); opacity:1; } to{ transform:translateY(0); opacity:1; } }
-/* (2026-12-16, the owner: "flashes white"): when the scroll ends and its class comes off, the new page must not fall back to screenin, which starts it again from nothing
-   (the paper showed for a frame). main.js marks it .scrollheld when the scroll is done: it keeps no entrance at all, as it is already whole. */
-#ui > .screen.scrollheld:not(.ghost){ animation:none; }
 /* an overlay going out fades with the same length it came in with (transition.js: fadeOutLayer); one that another replaced (Settings under Trusted phones) is hidden, and fades back when the top one closes */
 #ui > .screen.out{ animation:screenout var(--t-overlay) ease-out both; pointer-events:none; }
 #ui > .screen.under{ animation:screenout var(--t-overlay) ease-in both; pointer-events:none; }
@@ -1014,7 +1000,6 @@ canvas.cubo{ display:block; }
 .gbcubo canvas{ width:100%; height:100%; filter:drop-shadow(0 1.2vh 2.4vh rgba(10,10,40,.35)); }
 /* the operating system's reduced-motion setting takes away movement, never the fade: the page and overlay crossfades stay (no scale, no slide) */
 @media (prefers-reduced-motion: reduce){ .screen.home{ animation-name:screenin; } }
-
 
 /* Settings: the speaker beside the volume bar is the mute */
 .btn.setbtn.spk{ width:4.4vh; height:4.4vh; min-width:0; padding:0; border-radius:50%; border:none; background:transparent; color:#3b3e4d; }

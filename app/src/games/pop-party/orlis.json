@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Reach up and pop the balloons before they float away",
   "moods": ["move", "versus"],
+  "kind": "pop",
   "icon": {"cols": ["#ff7eb3", "#ffa25a"], "glyph": "balloon"},
   "prop": ["balloon", {"color": "#e85d8a"}],
   "done": ["balloons", "popped"],

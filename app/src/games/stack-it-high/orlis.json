@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Build the tallest tower together, and mind it does not topple",
   "moods": ["team", "calm"],
+  "kind": "build",
   "icon": {"cols": ["#4fb3a8", "#a98bff"], "glyph": "blocks"},
   "prop": ["block"],
   "done": ["blocks", "tall"],

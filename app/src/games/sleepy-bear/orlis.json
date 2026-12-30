@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Dance to the music - then freeze before the bear peeks!",
   "moods": ["move", "versus"],
+  "kind": "pop",
   "icon": {"cols": ["#b07a4f", "#f2c48a"], "glyph": "bear"},
   "prop": ["star"],
   "done": ["stars", "earned"],

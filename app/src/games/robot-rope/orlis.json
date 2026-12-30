@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Two robots turn a long rope: jump it together, and see how many you can clear!",
   "moods": ["move", "team"],
+  "kind": "jump",
   "icon": {"cols": ["thing.orange", "touch.skyBlue"], "glyph": "pose"}
 }
