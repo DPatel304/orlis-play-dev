@@ -25,7 +25,7 @@ export const newer = (a, b) => {
 /* store(files, starters): the Store, kept in the file store (files.js)
    under "games/". (Async to make: the starter games go in first.) */
 export const DIR = 'games/';
-const DONE = 'games/.starters', PULLED = 'games/.pulled', LIST = 'games/.list';
+const DONE = 'games/.starters', PULLED = 'games/.pulled', LIST = 'games/.list', FILES = 'game-files/';
 /* a game from the games feed (games-feed.js) is kept as games/+<id>.orlis: a "+" is never in a game's id, so no other way in makes one */
 export const FEED_PREFIX = DIR + '+';
 const fromFeed = (key) => key.startsWith(FEED_PREFIX);
@@ -126,10 +126,14 @@ export async function store(files, starters = [], prov){
     if (feedList && feedList.list === l.list) return;
     feedList = l; await files.put(LIST, Buffer.from(JSON.stringify(l))); bump();
   }
+  /* the songs, pictures and models the feed's games are played with, each once, by its hash (games-feed.js) */
+  const hasFile = new Set((await files.list(FILES)).map(f => f.key.slice(FILES.length)));
+  async function putFile(sha, data){ await files.put(FILES + sha, data); hasFile.add(sha); }
+  async function dropFiles(keep){ for (const sha of [...hasFile]) if (!keep.has(sha)){ await files.del(FILES + sha); hasFile.delete(sha); } }
   const pub = ({ file, ...g }) => g;
 
   return {
-    dir: files.where(DIR), games, add, bump, offer, drop, fromFeedNow, setFeedList, adopted,
+    dir: files.where(DIR), games, add, bump, offer, drop, fromFeedNow, setFeedList, hasFile, putFile, dropFiles, adopted,
     pulled: (id) => pulled.get(id) || null,
     /* reach: { of(gameId) -> 'everyone' | 'family', canSee(account, game) }
        - a family's own games are for that family until the owner shares them */
@@ -146,6 +150,11 @@ export async function store(files, starters = [], prov){
       }],
       /* Orlis Play's own games: the signed list, and the ones the owner took out ({ list: null } for a family that keeps to the approved release, 0262) */
       ['GET', '/api/own-games', async ({ headers }) => (feedList && reach.canSee(who(headers), { auto: true }) ? { ...feedList, out: [...pulled.keys()] } : { list: null })],
+      ['GET', '/api/game-files/:sha', async ({ headers, params }) => {
+        const data = reach.canSee(who(headers), { auto: true }) && hasFile.has(params.sha) && await files.get(FILES + params.sha);
+        if (!data) throw new Fail(404, 'no_file', 'No such file.');
+        return new Raw(data, params.sha);
+      }],
       /* a TV holds this open until the Store changes (or WAIT_MS passes): { n } */
       ['GET', '/api/store/wait', async ({ headers, query }) => {
         who(headers);

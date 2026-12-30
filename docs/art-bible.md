@@ -38,7 +38,7 @@ and this page is brought into line.
    **Check what we have first (owner, 2026-12-30).** Before adding any picture, 3D model, song or sound:
    1. Look through what is there: `docs/kit-words.md` by name, or the server's asset page (`/assets`), which shows each one with its size and its games.
    2. Can one we have do the job in another color, size or direction, or two of them together? Do that in code: `drawPic` takes `h`, `flip` and `rot`,
-      `drawRecoloured` colors a grey picture, and `DERIVED` in `app/src/ui/art-slots.js` makes a whole new slot from another one's picture.
+      `drawRecoloured` colors a grey picture, and `DERIVED` in `app/src/toolbox/art-slots.js` makes a whole new slot from another one's picture.
       It must look right and cost nothing while playing: made once and kept, never per frame.
    3. Only then ask for something new, and say in the pull request what you looked at and why nothing fit. Save it no bigger than it is drawn on the TV,
       then run `cd app && node tools/asset-media.mjs` so it is on the asset page.

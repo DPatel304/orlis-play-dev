@@ -31,7 +31,14 @@ export function gamesFeed({ shop, log = console.log, fetchImpl = fetch, feed = F
     try {
       const list = await get('games.json'), sig = (await get('games.json.sig')).toString('utf8');
       if (!genuine(list, sig, pub)){ status.state = 'not signed'; log('games feed: games.json is not signed with the Orlis Play key; nothing taken'); return took; }
-      const games = (JSON.parse(list.toString('utf8')).games || []).filter(g => g && typeof g.id === 'string' && typeof g.version === 'string' && typeof g.file === 'string');
+      const all = JSON.parse(list.toString('utf8')), files = Object.values(all.files || {}).filter(f => /^[0-9a-f]{64}$/.test(f.sha256) && f.bytes <= MAX_BYTES);
+      const games = (all.games || []).filter(g => g && typeof g.id === 'string' && typeof g.version === 'string' && typeof g.file === 'string');
+      /* the songs, pictures and models first, so a game is never here without them */
+      for (const { sha256: sha } of files) if (!shop.hasFile.has(sha)){
+        const data = await get(sha + '.bin');
+        if (sha256(data) !== sha) throw new Error(`${sha}.bin does not match the signed list`);
+        await shop.putFile(sha, data);
+      }
       const have = await shop.fromFeedNow();
       for (const g of games){
         if (have.get(g.id) && !newer(g.version, have.get(g.id))) continue;
@@ -48,6 +55,7 @@ export function gamesFeed({ shop, log = console.log, fetchImpl = fetch, feed = F
       }
       if (games.length) for (const id of have.keys()) if (!games.some(g => g.id === id)){ await shop.drop(id); log(`games feed: ${id} is no longer on Home; taken out of the Store`); }
       await shop.setFeedList({ list: list.toString('utf8'), sig });      /* (last: every file it names that could be had is here) */
+      await shop.dropFiles(new Set(files.map(f => f.sha256)));
       status.state = 'ok'; status.error = null; status.at = new Date().toISOString(); status.games = games.length;
     } catch (e){ status.state = 'out of reach'; status.error = String(e.message || e); }
     finally { busy = false; }
