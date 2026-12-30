@@ -679,7 +679,7 @@ body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
 .home .hmore.on{ display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*1.6); position:absolute; left:50%; bottom:calc(var(--u)*.6); min-width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); transform:translateX(-50%);
   border-radius:var(--pill); background:rgba(29,27,46,.62); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.25); color:#fff; font:700 calc(var(--u)*3.2)/1 var(--ui); white-space:nowrap; z-index:9; cursor:pointer; }
 .home .hmore.on::after, .home .hall::after{ content:''; width:calc(var(--u)*1.6); height:calc(var(--u)*1.6); border:solid #fff; border-width:0 calc(var(--u)*.55) calc(var(--u)*.55) 0; border-radius:calc(var(--u)*.2); transform:translateY(-22%) rotate(45deg); }
-.home.catsopen .hmore, .home.catsopen .hall:not(.title){ display:none; }
+.home.catsopen .hmore, .home.catsopen .hall:not(.title), .home.closeting .hall{ display:none; }
 /* "All games" (0290, 0295): on the box a button at the bottom; below it the title of the page, at the top left, a little bigger. It is one element, so it slides from the one to the other with the scroll */
 .home .hall{ display:none; }
 .home .hall.on{ display:flex; align-items:center; gap:calc(var(--u)*1.6); position:absolute; left:50%; top:calc(var(--u)*90.8); height:calc(var(--u)*6.6); padding:0 calc(var(--u)*3); transform:translateX(-50%); transform-origin:0 50%;
