@@ -353,9 +353,8 @@ function pauseCard(word, game, line, onResume, onQuit, back, extra = '', more = 
   c.appendChild(h('div', 'pwho'));
   const row = h('div', 'btnrow'), bar = h('div', 'rbar');
   row.append(bigButton('play', 'Keep playing', 'go', onResume), bigButton('house', back, 'ghost', onQuit));
-  /* the Esc menu's other two, on the pause card (2026-12-16): Settings over the paused game, and Quit in the Windows app */
+  /* Settings over the paused game (2026-12-16); Quit is in Home's side menu (0292) */
   if (more.onSettings) row.appendChild(bigButton('gear', 'Settings', 'ghost', more.onSettings));
-  if (more.onExit) row.appendChild(bigButton('close', 'Quit', 'ghost', more.onExit));
   bar.appendChild(row); c.appendChild(bar);
   return s;
 }

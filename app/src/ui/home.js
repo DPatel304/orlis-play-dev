@@ -129,7 +129,7 @@ export const menu = (opts) => build(opts, 'play');
 /* the Discover page (the app store): what's not on this PC yet, by category */
 export const discoverPage = (opts) => build(opts, 'discover');
 
-function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh = null }, kind){
+function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive = false, onFresh = null }, kind){
   const discovering = kind === 'discover';
   const calm = calmerMotion();        /* Calmer motion (0095, Settings > Screen): no pop-out, only the ring */
   let ready = false;                  /* (the page is built: a tile painted from now on may need its pop-out) */
@@ -756,7 +756,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   const under = (r) => { const x = midX(currentEl()), d = tiles[r].map(t => Math.abs(midX(t.el) - x)); return d.indexOf(Math.min(...d)); };
   let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
   /* ---------- the category menu (2026-12-15, the owner: "categories to the left ... on a hidden menu"): below the box, Left from a row's first tile slides it in and the
-     rows over to the right (the owner, 2026-12-27, "Games slide over"): Home first (the box), then one line per row below (its colour, icon and title), and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings). Up and Down move, OK jumps to that row's
+     rows over to the right (the owner, 2026-12-27, "Games slide over"): Home first (the box), then one line per row below (its colour, icon and title), and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings), with Quit under it in the Windows app. Up and Down move, OK jumps to that row's
      first tile (or opens Settings), Right closes it. A small tab on the left edge says it is there. ---------- */
   let cats = null, catAt = 0, catsFromCubo = false;
   const catsEl = bentoOn && !discovering ? h('div', 'hcats') : null;
@@ -773,6 +773,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     });
     catsEl.appendChild(h('i', 'hcatsep'));
     line('Settings', 'gear', ' set', () => { closeCats(); openMe(); });
+    if (onQuit) line('Quit', 'close', ' set', onQuit);      /* (the Windows app only, 0292) */
     s.appendChild(catsEl);
   }
   const catBtns = () => catsEl ? [...catsEl.querySelectorAll('.hcat')] : [];
