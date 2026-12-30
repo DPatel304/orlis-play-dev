@@ -4,6 +4,14 @@
  "biggestJsKB": 2700,
  "biggestFileMB": 3,
  "growthPercent": 15,
+ "startKB": 1300,
+ "work": {
+  "about": "What a game or Home asks of the graphics in one frame (tools/frame-work.mjs). A PR fails when one grows by more than factor AND atLeast over main, or is over most.",
+  "draws": { "factor": 2, "atLeast": 150, "most": 900 },
+  "soft": { "factor": 2, "atLeast": 15, "most": 60 },
+  "gl": { "factor": 1.4, "atLeast": 30, "most": 400 },
+  "tris": { "factor": 1.4, "atLeast": 40, "most": 600 }
+ },
  "slowerFactor": 1.6,
  "slowerMs": 6000,
  "units": {

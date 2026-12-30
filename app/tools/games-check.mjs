@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { heavier, tooHeavy } from './frame-work.mjs';
 import { overLimit, unitSizes } from './sizes.mjs';
 import { pictureDiff, lookDiff, sideBySide } from '../test/harness/picture-diff.mjs';
 
@@ -86,7 +87,9 @@ function sizes(dir){
   if (!dir || !fs.existsSync(dir)) return null;
   const files = fs.readdirSync(dir, { recursive: true }).map(f => path.join(dir, String(f))).filter(f => fs.statSync(f).isFile()).map(f => ({ f: path.relative(dir, f), n: fs.statSync(f).size }));
   const js = files.filter(x => x.f.endsWith('.js')).sort((a, b) => b.n - a.n), all = [...files].sort((a, b) => b.n - a.n);
-  return { total: files.reduce((s, x) => s + x.n, 0), biggestJs: js[0] || { f: '-', n: 0 }, biggest: all[0] || { f: '-', n: 0 } };
+  /* (what is fetched before Home can open: everything the page itself names) */
+  const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), start = files.filter(x => page.includes(path.basename(x.f))).reduce((s, x) => s + x.n, 0);
+  return { start, total: files.reduce((s, x) => s + x.n, 0), biggestJs: js[0] || { f: '-', n: 0 }, biggest: all[0] || { f: '-', n: 0 } };
 }
 const sh = sizes(arg('dist')), sb = sizes(arg('base-dist'));
 const MB = (n) => (n / 1048576).toFixed(1) + ' MB', KB = (n) => Math.round(n / 1024) + ' KB';
@@ -95,6 +98,7 @@ if (sh){
   if (sh.total > budget.appTotalMB * 1048576) problems.push(`The app is ${MB(sh.total)}, over its budget of ${budget.appTotalMB} MB (app/budget.json).`);
   if (sh.biggestJs.n > budget.biggestJsKB * 1024) problems.push(`The biggest code file (${stripHash(sh.biggestJs.f)}) is ${KB(sh.biggestJs.n)}, over its budget of ${budget.biggestJsKB} KB.`);
   if (sh.biggest.n > budget.biggestFileMB * 1048576) problems.push(`${stripHash(sh.biggest.f)} is ${MB(sh.biggest.n)}, over the ${budget.biggestFileMB} MB budget for one file.`);
+  if (sh.start > budget.startKB * 1024) problems.push(`Starting the app loads ${KB(sh.start)} before Home opens, over its budget of ${budget.startKB} KB. Load what Home does not need later (import() when it is used).`);
   if (sb && sh.total > sb.total * (1 + budget.growthPercent / 100)) problems.push(`The app grew by ${Math.round((sh.total / sb.total - 1) * 100)}% in this change (${MB(sb.total)} to ${MB(sh.total)}), more than ${budget.growthPercent}%.`);
 }
 /* (main's times usually come from the cache, made on another machine on another day: when this run's machine is slower, every game is slower by
@@ -111,6 +115,8 @@ for (const r of rows){
   if (r.t.ms > was * machine * budget.slowerFactor + budget.slowerMs) problems.push(`**${r.t.name}** got much slower to start and play: ${(r.b.ms / 1000).toFixed(1)} s on main, ${(r.t.ms / 1000).toFixed(1)} s now${machine > 1.05 ? ` (this run's machine was ${machine.toFixed(1)}x slower than main's for every game)` : ''}.`);
 }
 
+/* how much each asks of the graphics every frame: counts, so no machine is too slow or too busy for them */
+for (const r of rows) if (r.t.ok) for (const w of [...heavier(r.t.work, r.b?.work, budget.work), ...tooHeavy(r.t.work, budget.work)]) problems.push(`**${r.t.name}** would run slower: ${w}.`);
 for (const u of overLimit()) problems.push(u.words);
 
 /* the summary */
@@ -122,7 +128,7 @@ const md = [
   ...(notes.length ? ['### Notes', ...notes.map(p => `- ${p}`), ''] : []),
   '| | Plays cleanly | Looks | Start and 3 s of play |', '|---|---|---|---|',
   ...rows.map(r => `| ${r.t.name}${r.own ? ' (changed here)' : ''} | ${r.t.ok ? 'yes' : '**no**'} | ${r.looks} | ${(r.t.ms / 1000).toFixed(1)} s${r.b ? ` (main ${(r.b.ms / 1000).toFixed(1)} s)` : ''} |`),
-  '', sh ? `App size ${MB(sh.total)}${sb ? ` (main ${MB(sb.total)})` : ''}; biggest code file ${KB(sh.biggestJs.n)}; budget in app/budget.json.` : '',
+  '', sh ? `App size ${MB(sh.total)}${sb ? ` (main ${MB(sb.total)})` : ''}; loaded before Home opens ${KB(sh.start)}; biggest code file ${KB(sh.biggestJs.n)}; budget in app/budget.json.` : '',
   `Nearest their own limit: ${unitSizes().slice(0, 5).map(u => `${u.id} ${Math.round(u.share * 100)}%`).join(', ')} (node tools/sizes.mjs lists every game and screen).`,
   sheets.length ? `\n${sheets.length} before-and-after picture(s) are in this run's **games-pictures** download.` : ''
 ].join('\n');
