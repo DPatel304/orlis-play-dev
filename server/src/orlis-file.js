@@ -100,7 +100,7 @@ export function manifestOf(files){
     ages: Number.isInteger(m.ages) && m.ages >= 2 && m.ages <= 18 ? m.ages : null,
     /* its moods (decision 0098): which of the fixed rows it belongs to; only the fixed ones are kept (submissions.js refuses a file with any other) */
     moods: cleanMoods(m.moods),
-    /* its kind (decision 0301): the Home row of its kind, one of the app's services/moods.js KINDS (the app ignores any other) */
+    /* its kind (decision 0303): the Home row of its kind, one of the app's services/moods.js KINDS (the app ignores any other) */
     kind: typeof m.kind === 'string' ? m.kind.slice(0, 20) : null,
     tags: Array.isArray(m.tags) ? m.tags.filter(t => typeof t === 'string').map(t => t.slice(0, 20)).slice(0, 6) : [],
     howto: Array.isArray(m.howto) ? m.howto.filter(x => x && MOVES.includes(x.move)).slice(0, 5)
