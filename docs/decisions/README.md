@@ -316,3 +316,4 @@ Date: YYYY-MM-DD
 | 0299 | The places to join say how many can play; no "1-4 players" label (amends 0200, 0285) | Accepted |
 | 0300 | Each game's folder holds what Home shows of it: its words, icon, cover and cover pictures (amends 0174, 0181, 0198) | Accepted |
 | 0301 | The parts of Orlis Play and what may use what; one pull request changes one game, or none | Accepted |
+| 0302 | A steady list of what games can ask the toolbox for: names never go, new ones are added on purpose | Accepted |

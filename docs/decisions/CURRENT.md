@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-30 (0102-0301).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-30 (0102-0302).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -195,6 +195,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Games live apart from the platform: each in its own folder, using only the public kit (`app/kit/`, the `Orlis` API). The app and the server run games built for their kit or an older one back to `MIN_KIT`; kit parts are deprecated, never removed. Outside creators use the kit and the `orlis` command, never this repo. ([0140](0140-games-apart-from-the-platform.md))
 - A game's code lives in its own folder; art used by more than one game lives once outside any game's folder and comes from the kit, never copied into a game (the cube kid, the playroom toys, the river set). ([0151](0151-code-per-game-art-shared.md))
 - The director shows one part at a time; the parts (each screen, each game) use only the toolbox (the kit, drawing kits, tracking, sound), never each other. A game never touches the page itself. One pull request changes one game, or none, unless it says `Shared on purpose: <why>`. ([0301](0301-the-parts-and-what-may-use-what.md))
+- What games can ask the toolbox for is a steady list (`app/kit/names.json`, the most used in `docs/kit-list.md`): a name never goes, and a new one is added on purpose. ([0302](0302-a-steady-list-of-what-games-can-ask-for.md))
 
 ## Menus and the HUD
 - "The owner" in the app is the owner playing: the owner-role account's own grown-up profile. A child (or another grown-up) on the owner's PC never sees Discover's Waiting for your OK, the Testing rows in Settings (Tuning, Speed check, Two cameras, Record tracking, Show tracking details, Last round and the rest) or the owner's keys. The owner's smoothness numbers are not on the results screen: Settings > Testing > Last round holds them. ([0105](0105-the-owner-is-who-is-playing-and-other-tour-fixes.md))
