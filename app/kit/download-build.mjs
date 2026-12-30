@@ -2,8 +2,9 @@
    for the starters, which play before anyone is signed in, and every song, picture and model that only one game uses. The shared ones (its own screens, or two games
    or more, use them) come with the app. */
 import { dirname, relative } from 'node:path';
-import { filesByGame, homeGames } from './build-feed.mjs';
+import { filesByGame, homeGames, packGame } from './build-feed.mjs';
 import { allFiles, screenFiles } from './game-files.mjs';
+import { writeOrlis } from '../../server/src/orlis-file.js';
 
 export const DOWNLOAD = process.env.ORLIS_GAMES === 'download';
 const STARTERS = ['pop-party', 'sky-painter'];
@@ -15,6 +16,16 @@ export const split = () => (once ||= (async () => {
   const some = (is) => [...files].filter(([name]) => is(stay.has(name))).map(([, f]) => f);
   return { uses: Object.fromEntries(Object.entries(all).filter(([id]) => !home.has(id) || STARTERS.includes(id))), with: some(is => is), away: some(is => !is) };
 })());
+
+/* What a TV downloads when each of Home's games is picked, in bytes: { id: { game: its packed code and the pictures and models only it uses, song: a song only it plays } } */
+export async function downloads(){
+  const files = await allFiles(), away = new Set((await split()).away.map(f => f.path));
+  return Object.fromEntries(await Promise.all([...homeGames()].map(async ([id, file]) => {
+    const p = await packGame(id, file, files), size = { game: writeOrlis({ 'manifest.json': JSON.stringify(p.manifest), 'game.js': p.code }).length, song: 0 };
+    for (const name of p.files) if (away.has(files.get(name).path)) size[name.startsWith('song/') ? 'song' : 'game'] += files.get(name).bytes;
+    return [id, size];
+  })));
+}
 
 export const download = {
   name: 'orlis-download', enforce: 'pre',
