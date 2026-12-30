@@ -15,7 +15,7 @@
 - `app/`, `server/`, `spike3d/` (throwaway experiments), `kit/`.
 - `app/src/kit3d/` and `docs/kit-3d.md` - the 3D kit (0074): how to write a Run game's art in soft 3D.
 
-**Keep the parts apart (0301):** the director (`app/src/main.js`) shows one part at a time. The parts are the intro, the main menu, loading and How to
+**Keep the parts apart (0303):** the director (`app/src/main.js`) shows one part at a time. The parts are the intro, the main menu, loading and How to
 play, pause, results, Create, profiles and settings, and each game. A part uses only the toolbox (`app/kit/`, `kit2d/`, `kit3d/`, `tracking/`, `audio/`,
 `games/types/`), never another part. Everything about a game is in `app/src/games/<id>/`. One pull request changes one game, or none: do the shared
 change first, on its own. The checks enforce this; `Shared on purpose: <why>` in the description lets a real exception through.
