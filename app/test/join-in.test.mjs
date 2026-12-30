@@ -75,6 +75,10 @@ test('the start stands still until the doors close, then carries on as always; C
   const s = new StartRun({ how: true, wait: true }); s.step(DT); s.open(); assert.ok(s.t >= s.times.still - 0.01, 'OK skips the rest of How to play');
 });
 
+test('the places show how many can play: a game for two has two (0299)', (t) => {
+  t.after(() => pose.closeDoor()); const places = (room) => new JoinIn({ pose, room }).room;
+  assert.equal(places(2), 2); assert.equal(places(1), 1); assert.equal(places(undefined), 4, 'a game that says nothing is for up to four');
+});
 test('the game still plays itself in the window while the doors are open', (t) => {
   t.after(() => pose.closeDoor()); pose.openDoor(4);
   const g = GAMES.find(x => x.id === 'apple-catch'), p = preview(g, g.create(4)), end = Date.now() + 20000;

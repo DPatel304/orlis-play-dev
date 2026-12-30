@@ -4,7 +4,7 @@
    does the move beside it, and then the window grows until it is the game: it lands exactly on the round's first picture, so nothing moves or changes at Ready, Set, GO!.
    One function draws all of it, on the page while the game loads and on the game's canvas after, so the two are the same picture.
 
-     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, players, how: { move, text, quiet (said, not written: 0298), at (seconds since the line began), side } from lineAt, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
+     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, how: { move, text, quiet (said, not written: 0298), at (seconds since the line began), side } from lineAt, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
      loadPictures(g, big)     -> { land, cover, tile }, filled in as the pictures arrive (all of them are Home's own, already here)
      class WindowShow         the shell's side of a round's start: the preview, then the fresh round's first picture */
 import { cuboFigure, helloWave } from './avatar-art.js';
@@ -20,7 +20,7 @@ import { FONT } from '../games/results-stage.js';
 
 /* the 1920 x 1080 picture: the window's widest and tallest (it has the screen's own shape), its middle, and what stands round it */
 const BOX = { w: 1260, h: 709, right: 1866, cy: 549, r: 33, edge: 10 };
-const NAME = { y: 75, s: 93 }, LINE = { y: 975, s: 60 }, WHO = { under: 46, s: 33 };
+const NAME = { y: 75, s: 93 }, LINE = { y: 975, s: 60 };
 /* where Cubo stands in his box on Home (w x h). On the loading screen he starts from there and grows into his place beside the window, big enough to teach from (0298) */
 export const cuboSpot = (w, h) => ({ x: w / 2, base: h * 0.95, h: Math.min(w, h) * 0.86 });
 const CUBO = { x: 300, base: 860, h: 500 };
@@ -50,15 +50,6 @@ export function plainLine(c, text, x, y, size, maxW){
   c.shadowColor = 'transparent'; c.fillStyle = pal('earth.snow'); c.fillText(text, x, y);
   c.restore();
 }
-/* words in a white pill with a soft shadow: how many play */
-function pill(c, text, x, y, size){
-  c.save(); c.font = `800 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const w = c.measureText(text).width + size * 1.5, h = size * 1.7;
-  c.shadowColor = palAlpha('shade.ink', 0.18); c.shadowBlur = size * 0.5; c.shadowOffsetY = size * 0.14;
-  c.fillStyle = pal('earth.snow'); box(c, { x: x - w / 2, y: y - h / 2, w, h, r: h / 2 }); c.fill();
-  c.shadowColor = 'transparent'; c.fillStyle = pal('shade.ink'); c.fillText(text, x, y + size * 0.04);
-  c.restore();
-}
 
 export function drawWindow(c, W, H, s){
   const { k, ox, oy } = frameOf(W, H), grow = glide(s.grow ?? 1), zoom = glide(s.zoom || 0), win = windowRect(W, H), from = s.tile && s.tile.rect, how = s.how || {}, home = s.cubo ? { x: (s.cubo.x - ox) / k, base: (s.cubo.base - oy) / k, h: s.cubo.h / k } : CUBO;
@@ -76,7 +67,6 @@ export function drawWindow(c, W, H, s){
   c.globalAlpha = words;
   plainLine(c, s.name || '', mid, NAME.y, NAME.s, BOX.w);
   c.globalAlpha = words * (1 - asked);
-  if (s.players) pill(c, s.players, cb.x, cb.base + WHO.under, WHO.s);
   if (how.text && !how.quiet){ c.globalAlpha *= clamp(s.lineA ?? 1); plainLine(c, how.text, mid, LINE.y, LINE.s, BOX.w); }
   c.restore();
   /* the window: from the tile to its place, and from there to the whole screen */
@@ -136,7 +126,7 @@ export class WindowShow {
     if (this.preview && this.shown > 0 && !this.soft) this.live = this.paintLive(W, H, (cc) => this.preview.draw(cc, W, H));
     if (this.asking && !this.soft){ const backdrop = this.live || art.cover; this.soft = this.paintSoft(W, H, (cc) => drawStartWorld(cc, W, H, 1, { backdrop, light: true })); }
     if (this.world && !(this.still && zoom > 0)) this.still = this.paintStill(W, H, (cc) => this.world.draw(cc, W, H));
-    drawWindow(c, W, H, { ...art, zoom, t: (art.t || 0) + start.age, name: env.name, players: env.players, join: env.join, soft: this.soft, how: env.step, calm: env.calm, lineA: (start.t - START.lineAt) / 0.35,
+    drawWindow(c, W, H, { ...art, zoom, t: (art.t || 0) + start.age, name: env.name, join: env.join, soft: this.soft, how: env.step, calm: env.calm, lineA: (start.t - START.lineAt) / 0.35,
       live: this.live, liveA: this.shown / 0.4, still: this.still, stillA: (start.t - T.still) / 0.4 });
     return true;
   }

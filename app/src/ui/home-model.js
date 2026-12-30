@@ -338,11 +338,6 @@ export const padsOf = (g) => { const p = g && g.seats && Array.isArray(g.seats.p
 /* does the game need a tablet? (the mark on its tile) */
 export const needsTablet = (g) => { const p = padsOf(g); return !!g && !g.passive && p.hi === 1 && p.lo >= 1; };
 export const playersText = (lo, hi) => lo === hi ? String(hi) : `${lo}–${hi}`;
-/* how many play, in words, for How to play's name pill (0200): "1–4 players", "2 players", "1 player"; '' for a story */
-export function playersLine(g, { cap = 4 } = {}){
-  const p = howYouPlay(g, { cap }).find(x => x.id === 'players');
-  return !p ? '' : p.lo === p.hi ? p.label : `${p.text} players`;
-}
 export function howYouPlay(g, { cap = 4 } = {}){
   if (!g || g.passive) return [];
   const lo = Math.min(g.minPlayers || 1, cap), hi = Math.min(g.maxPlayers || 4, cap);

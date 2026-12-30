@@ -255,15 +255,6 @@ test('0197: a game with more than one rule shows them one after another (Cubo do
   assert.match(readFileSync(new URL('../src/games/snowman-rescue/game.js', import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!', secs: 3 \}, \{ move: 'lean'/);
 });
 
-test('how many play is next to the name on How to play (0200: one screen, not a loading card first)', async () => {
-  const { playersLine } = await import('../src/ui/home-model.js');
-  assert.equal(playersLine({ name: 'Keep It Up', minPlayers: 1, maxPlayers: 4 }), '1–4 players');
-  assert.equal(playersLine({ name: 'Duel', minPlayers: 2, maxPlayers: 2 }), '2 players');
-  assert.equal(playersLine({ name: 'Solo', minPlayers: 1, maxPlayers: 1 }), '1 player');
-  assert.equal(playersLine({ name: 'A story', passive: true }), '');
-  assert.match(main, /players: playersLine\(game, \{ cap: pose\.cap \}\)/);
-});
-
 test('the world behind Ready, Set, GO! stands exactly where the game has it: on GO only the blur clears, nothing zooms or drifts', () => {
   const calls = [], c = new Proxy({ filter: 'none' }, { get: (o, k) => k in o ? o[k] : (...a) => { calls.push([k, ...a]); return { addColorStop(){} }; }, set: (o, k, v) => { o[k] = v; return true; } });
   const world = {};

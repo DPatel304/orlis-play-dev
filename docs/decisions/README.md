@@ -313,3 +313,4 @@ Date: YYYY-MM-DD
 | 0296 | Home's trending games are one row, and the highlighted one opens up; the one before it stays in view and nothing covers Cubo (amends 0156, 0287, 0289) | Accepted |
 | 0297 | Each line of Home's side menu opens its thing at once: Profile, Settings, Quit | Accepted by Claude; the owner has not seen it yet |
 | 0298 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |
+| 0299 | The places to join say how many can play; no "1-4 players" label (amends 0200, 0285) | Accepted |

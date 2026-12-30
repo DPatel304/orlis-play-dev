@@ -33,8 +33,8 @@ test('it grows from the tile to its place, and from there to exactly the whole s
 });
 
 test('the game\'s name, how many play and the hint are on it, and have gone before the window has grown far', () => {
-  const words = (s) => { const { c, log } = paper(); drawWindow(c, 1920, 1080, { name: 'Pop Party', players: '1–4 players', how: { move: 'reach', text: 'Pop the balloons!' }, ...s }); return log.words; };
-  assert.deepEqual(words({}).map(w => w[0]).sort(), ['1–4 players', 'Pop Party', 'Pop the balloons!']);
+  const words = (s) => { const { c, log } = paper(); drawWindow(c, 1920, 1080, { name: 'Pop Party', how: { move: 'reach', text: 'Pop the balloons!' }, ...s }); return log.words; };
+  assert.deepEqual(words({}).map(w => w[0]).sort(), ['Pop Party', 'Pop the balloons!']);
   assert.ok(words({}).every(w => w[1] === 1)); assert.ok(words({ zoom: 0.4 }).every(w => w[1] === 0));
 });
 
@@ -55,8 +55,8 @@ test('hands up to play (0285): once How to play is over the game stands still an
   try {
     const start = new StartRun({ how: true, wait: true }), join = { asked: 0, draw(c, w, h){ this.at = [w, h]; } }; let steps = 0, draws = 0, fresh = 0;
     const show = new WindowShow({ start, art: {}, preview: { step: () => ++steps, draw(){ draws++; } }, fresh: () => { fresh++; return { draw(){} }; } });
-    const run = (s) => { let log; for (let i = 0; i < s * 60; i++){ start.step(1 / 60); show.step(1 / 60, 1920, 1080); const p = paper(); log = p.log; show.draw(p.c, 1920, 1080, { name: 'Pop Party', players: '1–4 players', step: { move: 'reach', text: 'Pop the balloons!' }, join }); } return log.words; };
-    assert.equal(run(3).length, 3); run(4); join.asked = 1; const was = [steps, draws];
+    const run = (s) => { let log; for (let i = 0; i < s * 60; i++){ start.step(1 / 60); show.step(1 / 60, 1920, 1080); const p = paper(); log = p.log; show.draw(p.c, 1920, 1080, { name: 'Pop Party', step: { move: 'reach', text: 'Pop the balloons!' }, join }); } return log.words; };
+    assert.equal(run(3).length, 2); run(4); join.asked = 1; const was = [steps, draws];
     assert.deepEqual(run(5).filter(w => w[1] > 0).map(w => w[0]), ['Pop Party']); assert.deepEqual([steps, draws], was, 'the game stands still'); assert.equal(fresh, 0);
     assert.ok(join.at[0] < 1920 && join.at[0] > 1200, 'the places are in the window'); start.open(); run(0.5); assert.equal(fresh, 1);
   } finally { globalThis.document = doc; }
