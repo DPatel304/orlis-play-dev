@@ -79,7 +79,8 @@ ask the owner before building. A rule changes only by a new decision record.
 12. **Theme starter, existing pieces only** (0146, 0147). Every new game starts from a theme and a
     camera view: `startTheme(name, view)` from `kit2d` ('side', 'top', '25d') or `startTheme3D(name,
     { pic })` from `kit3d`. It gives the whole background, the palette names and the theme's pieces
-    to stamp (`themePieces()` lists them all). Use existing pieces only. **New art (a new piece or a
+    to stamp (`themePieces()` lists them all). Use existing pieces only, recolored, resized or flipped in code
+    where that helps ("Check what we have first" in `docs/art-bible.md`). **New art (a new piece or a
     new theme) only when the owner explicitly asks for it**; if the game seems to need one, say so on
     the intake card and wait. Backgrounds stay very simple: layers of shared pieces, never one
     picture painted for the game. Name the theme in the game's metadata too (`theme: 'spring'`):

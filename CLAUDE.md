@@ -31,6 +31,9 @@ packages to Sonnet 5.5 helper agents (brief from `docs/handoff-sonnet.md` plus t
 instead of keeping it "just in case"; no copy-pasted blocks that differ by a number (make a table or a small function).
 Short never beats clear: no clever one-liners a reader has to untangle, and never change how a game looks or plays to save lines.
 
+**Check what we have first (owner, 2026-12-30):** before adding a picture, 3D model, song or sound, look for one to reuse, recolor,
+resize or flip in code; the steps are in `docs/art-bible.md`, rule 6.
+
 **How changes land (0139):** never push to main. One short-lived branch and pull request per change, auto-merge on; the tests and
 the Owner OK check decide. Big or risky changes wait for the owner's yes. See `docs/branching.md`.
 **Safeguards (2026-12-13):** games are fenced (own folder + kit only; App tests), every PR plays Home and every game ("Games and Home"
