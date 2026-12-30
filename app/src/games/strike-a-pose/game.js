@@ -14,7 +14,7 @@
    Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the factory, the testers, the toy). The shapes and the
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { awaySign, CubeKid, seatColour, shown, unseen, color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
-import { ROUND, DANCE, APPROACH, CUE, anglesOf, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
+import { ROUND, DANCE, APPROACH, CUE, STAND, anglesOf, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
 import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
@@ -301,9 +301,9 @@ class StrikeAPose {
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
-  /* no move card (owner, 2026-12-09): the tester coming and the outline round the child are the whole instruction */
-  card(){ return null; }
-  howTo(){ return { move: null, text: 'Make the shape!', icon: 'acrobat' }; }        /* (no move card in How to play either: the words are enough) */
+  /* (on the loading screen Cubo makes the shape that is coming, 0293; in play the tester and the outline round the child are the whole instruction) */
+  howTo(){ return { move: CubeKid.figureOf(this.nextShape ? anglesOf(this.nextShape) : STAND), text: 'Make the shape!', icon: 'acrobat' }; }
+  teach(){ this.t = this.walls[0].t - APPROACH; return false; }
   hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }
   pausable(){ return false; }        /* (both arms up is a shape here; Back on the remote still pauses) */
   /* the shape on the coming wall (for the tests and the captures) */

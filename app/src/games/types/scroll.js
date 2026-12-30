@@ -609,7 +609,7 @@ class ScrollGame {
     if (this._present().some(i => this._ready(i))) return 'reach';
     return null;
   }
-  howTo(){ return { move: this.steer === 'lean' ? 'lean' : 'side', text: this.spec.hint(this._present().length || 1), icon: '', quiet: !!this.spec.quiet }; }
+  howTo(){ return { move: this.steer === 'lean' ? 'lean' : 'side', text: this.spec.hint(this._present().length || 1), icon: '', quiet: !!this.spec.quiet, side: Math.sign(this.leanW?.lean?.[0] || 0) }; }
   /* a game with no words has no move cards either: a child who stands still is shown the move (0293) */
   get needs(){ return this.spec.quiet ? () => (this.over ? null : this.steer === 'lean' ? 'lean' : 'side') : undefined; }
   hud(){

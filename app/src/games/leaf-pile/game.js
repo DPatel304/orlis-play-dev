@@ -687,10 +687,11 @@ class LeafPile {
     if (q.kicked && q.t < 1.9 + 0.1){ const f = clamp((q.t - 1.0) / 0.9, 0, 1); if (f < 1){ star4(c, W * (PILE.x + dir * 0.17), H * 0.8, 20 * (1 - f), color('earth.snow'), 0.2); star4(c, W * (PILE.x - dir * 0.1), H * 0.75, 14 * (1 - f), color('sky.sunGlow'), 0.5); } }
   }
 
-  /* the move card: which move the card in the corner shows right now, or null for none: a sweep at the start, then out of the way of the leaves; the jump from just before Cubo's countdown ends */
-  card(){ return null; }   /* (no move cards: they show Cubo, and Leaf Pile has no Cubo (the owner, 2026-12-12). The leaves and the countdown say what to do) */
   /* How to play (0091): the first move and words, shown on the start screen (the jump card still comes later in the round) */
-  howTo(){ return { move: null, text: 'Sweep to the pile!', icon: LEAF }; }   /* (the words alone: no Cubo card) */
+  howTo(){ return { move: 'sweep', text: 'Sweep to the pile!', icon: LEAF, steps: [{ move: 'sweep', text: 'Sweep to the pile!', secs: 3 }, { move: 'jump', text: 'Jump in!', secs: 2.8 }] }; }
+  /* the loading screen's moments (0293): sweeping, and then the jump into a big pile */
+  teach(n){ if (n){ this.pile = 60; this.kS = this._k(); this._full(); } return n > 0; }
+  needs(){ return this.over || this.piles ? null : this.ready ? 'jump' : 'sweep'; }
   /* the words, and each player's own count: the shell draws the score pills (a face and a number: 0083) */
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', words: this.say, moment: this.moment.spec }; }
   /* arms go up a lot (and in the jump); Back on the remote still pauses */

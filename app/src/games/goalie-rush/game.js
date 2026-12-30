@@ -198,7 +198,8 @@ class GoalieRush {
   }
 
   /* ---------- the shell's side ---------- (no words or move cards in play: the ring shows where to reach) */
-  howTo(){ return { move: 'reach', text: 'Block the balls!' }; }
+  howTo(){ return { move: 'reach', text: 'Block the balls!', quiet: true }; }
+  needs(){ return this.fin || this.over ? null : 'reach'; }
   hud(){ return { score: this.score, showLives: false }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }

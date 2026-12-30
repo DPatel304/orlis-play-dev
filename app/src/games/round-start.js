@@ -45,6 +45,8 @@ export function timesFor({ how = true, own = false, lines = [{}] } = {}){
   return { still, zoom, ready, set, go, done: go + START.goShown + START.goLift };
 }
 
+/* a move Cubo can show: one of the drawn ones by its name, or a pose of the game's own (avatar-art.js cuboFigure's: { of, arms, legs, rot }) */
+const known = (m) => m?.of || (typeof m === 'string' && (POSES[m] || m === 'stomp')) ? m : null;
 /* What How to play shows for a game: { move, text } (either may be null). The game's own `howTo()` if it has one, else its first move card and its first words,
    as they are at the start of a round. A move that is not a card (or no move) draws no card; no words, no line. */
 export function howOf(inst){
@@ -55,12 +57,12 @@ export function howOf(inst){
   let move = h && h.move !== undefined ? h.move : undefined, text = h && h.text !== undefined ? h.text : undefined;
   if (move === undefined){ try { move = typeof inst.card === 'function' ? inst.card() : null; } catch { move = null; } }
   if (text === undefined){ try { const s = typeof inst.hud === 'function' ? inst.hud() : null; text = s && s.words && s.words.text; } catch { text = null; } }
-  move = typeof move === 'string' && (POSES[move] || move === 'stomp') ? move : null;
+  move = known(move);
   text = typeof text === 'string' && text.trim() ? text.trim() : null;
   const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
-  const quiet = (h?.quiet || typeof inst.teach === 'function') && { quiet: true }; Object.assign(out, quiet, h?.at != null && { at: h.at });      /* (0293) a game that teaches by showing: its lines are said, not written */
+  const quiet = (h?.quiet || typeof inst.teach === 'function') && { quiet: true }; Object.assign(out, quiet, h?.at != null && { at: h.at }, h?.side && { side: h.side });      /* (0293) a game that teaches by showing: its lines are said, not written */
   /* (0197) a game with more than one rule: howTo().steps, [{ move, text, secs, side: which way to lean just now }], shown one after another */
-  if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ ...st, ...quiet, move: POSES[st.move] || st.move === 'stomp' ? st.move : null }));
+  if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ ...st, ...quiet, move: known(st.move) }));
   return out;
 }
 

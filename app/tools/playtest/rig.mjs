@@ -1352,6 +1352,8 @@ export const BRAINS = {
       } else bank = Math.sin(now * 0.4 + p.idx) * 0.3;
       /* about level: climb if low, dive if high */
       pitch = clamp((2.8 - g.alt) * 0.5, -0.7, 0.7);
+      /* (the loading screen names each move: straight, tipping, and up and down) */
+      if (ctx.cue) [bank, pitch, p.mem.bank] = [0, ctx.cue === 'flap' ? Math.sin(now * 4) : 0, ctx.cue === 'tip' ? clamp(Math.sin(now * 2.1) * 3, -1, 1) : 0];
       p.mem.bank = (p.mem.bank ?? 0) + (bank - (p.mem.bank ?? 0)) * Math.min(1, dt * 2);
       /* arms spread: the wrist heights make the bank and pitch (steerOf: bank = (right y - left y) / scale / 0.5) */
       const s = p.torso() * 2.4, my = sh - pitch * s * 0.5 * 0.9, dy = p.mem.bank * s * 0.5;

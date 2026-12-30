@@ -404,9 +404,8 @@ class BigSwing {
   finish(){ this.cheer = 1; }
   holdStep(dt){ this.t += dt; this.j.step(dt); for (const p of this.bits){ p.x += p.vx * dt; p.y += p.vy * dt; } }
   resultsView(on){ this.hidePlayers = !!on; }
-  howTo(){ return { move: 'swing', text: 'Swing the bat!', icon: '' }; }
-  /* no move card (the owner, 2026-12-09: "we could just remove it, since it should be obvious"): How to play shows the swing, and the batter swings on screen */
-  card(){ return null; }
+  howTo(){ return { move: 'swing', text: 'Swing the bat!', icon: '', quiet: true }; }
+  needs(i){ return i === this.batter && !this.done ? 'swing' : null; }
   hud(){ return { score: this.score, showLives: false, scoreStyle: 'face', hideClock: true, moment: this.moment.spec }; }
   pausable(){ return false; }
   tally(){

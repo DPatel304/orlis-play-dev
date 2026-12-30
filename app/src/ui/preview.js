@@ -11,7 +11,7 @@ import { color as pal } from '../games/assets/palette.js';
 
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
 /* the round is this many seconds in when it is first seen, so there is something going on (a game's own good moment, else AHEAD)... */
-const AHEAD = 12, FROM = { 'pop-party': 20, 'pips-way-home': 17, 'sandcastle-guard': 18, 'robot-rope': 2,
+const AHEAD = 12, FROM = { 'pop-party': 20, 'hedgehog-hollow': 2.4, 'big-swing': g => g.phase === 'windup', 'goalie-rush': 2, 'pips-way-home': 17, 'sandcastle-guard': 18, 'robot-rope': 2,
   /* (as a turn begins, so the move is seen; and with more than one rule, each is played as it is named: roll then lean, dance then copy) */
   'tumble-town': g => g.shot.phase === 'crank', 'mirror-me': 9, 'telephone-dance': 2.5, 'museum-heist': g => g.phase === 'run' && g.z > 20, 'cubo-board': g => g.phase === 'roll', 'snowman-rescue': g => g.phase === 'roll' && g.turn > 0 && g.pt > 0.8 };
 const SLICE = 9;             /* ...and gets there this many milliseconds a frame, behind the cover */
@@ -23,10 +23,12 @@ export function preview(game, inst){
   const fake = Object.assign(Object.create(pose), { players: fakePlayers(), mouse: { active: false, x: 0.5, y: 0.5, clicks: 0 }, admit: null, door: null });
   resetPose(fake);
   inst.teaching = true;      /* (a game that draws its own move cards leaves them out: How to play is showing the moves, the owner, 2026-12-30) */
-  const world = makeWorld(game.teachers || (inst.teach ? '1a' : '4c'), 1), feeder = new Feeder(fake, lib, { assist: true }), ctx = { inst, world, game };
+  /* (0293) a game that teaches by showing: one child, from the start of the round, so there is only the move to see */
+  const alone = inst.teach || inst.howTo?.().quiet, from = FROM[game.id] || (alone ? 0 : AHEAD);
+  const world = makeWorld(game.teachers || (alone ? '1a' : '4c'), 1), feeder = new Feeder(fake, lib, { assist: true }), ctx = { inst, world, game };
   world.noLapse = true;
   for (let i = 0; i < 40; i++){ world.step(DT, null, null); feeder.step(world, DT); }      /* (they are let in, as anyone is) */
-  const from = FROM[game.id] || AHEAD, there = () => !!inst.teach || (typeof from === 'function' ? from(inst) : t >= from);
+  const there = () => !!inst.teach || (typeof from === 'function' ? from(inst) : t >= from);
   let t = 0, ok = true, on = false, taught = -1, cut = -9;
   const once = (dt, W, H) => { world.step(dt, brain, ctx); feeder.step(world, dt); sandbox(fake, () => inst.step(dt, W, H)); t += dt; };
   return {
