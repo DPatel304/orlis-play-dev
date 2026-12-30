@@ -46,8 +46,8 @@ export const GROUPS = [
 ];
 /* an item drawn into its tile's canvas (a hat; 'none' is an empty circle with a line through it) */
 function drawItem(cv, it, colour = 'sky'){
-  const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { width: 0, height: 0 };
-  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1), w = Math.max(2, Math.round(r.width * dpr)), hh = Math.max(2, Math.round(r.height * dpr));
+  /* (its size on the page, not on the screen: the card may still be growing out of the bento box; twice as fine, as an icon may be drawn larger than its box) */
+  const w = Math.max(2, (cv.offsetWidth || 0) * 2), hh = Math.max(2, (cv.offsetHeight || 0) * 2);
   if (cv.width !== w || cv.height !== hh){ cv.width = w; cv.height = hh; }
   const c = cv.getContext && cv.getContext('2d'); if (!c) return;
   c.clearRect(0, 0, w, hh);
