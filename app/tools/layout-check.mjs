@@ -5,7 +5,7 @@
    under the score chips, the clock, the badge or the move card, at the very edge, piled on each other or covered by another piece.
 
    Usage (from app/):
-     node tools/layout-check.mjs <id>[,<id>...] [--secs 90] [--every 0.25] [--size 1280x720] [--json out.json] [--shots <folder>]
+     node tools/layout-check.mjs <id>[,<id>...] [--secs 90] [--every 0.25] [--size 1280x720] [--json out.json] [--shots <folder>] [--jobs 1]
        --shots: for a game with a problem, the round is played again (it is the same every time: a stopped clock, seeded randomness) and a
        picture is kept at each problem's moment, <folder>/<id>-<n>-<rule>.png, so a person can see it
      node tools/layout-check.mjs --all          every 2D game in GAMES and LABS (a report; 3D games are skipped: they draw no painted pieces)
@@ -89,14 +89,15 @@ try {
   const games = await s.page.evaluate(async () => { const m = await import('/src/games/index.js'); return [...m.GAMES, ...m.LABS].map(g => ({ id: g.id, name: g.name, secs: g.secs, layoutAllow: g.layoutAllow || null })); });
   await s.ctx.close();
   const want = ALL ? games.filter(g => !in3d(g.id)) : first.split(',').map(id => games.find(g => g.id === id) || { id, name: id, missing: true });
-  for (const g of want){
+  const lane = async () => { for (let g; (g = want.shift());){
     if (g.missing){ results.push({ id: g.id, ok: false, problems: [{ rule: 'missing', what: 'no game with this id in GAMES or LABS', t: 0 }] }); continue; }
     if (in3d(g.id)){ console.log(`skip ${g.id}: a 3D game (no painted pieces to judge)`); continue; }
     const r = await one(g);
     results.push(r);
-    console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${g.id.padEnd(22)} ${r.frames} frames, ${r.judged ? `${r.judged.pieces} still pieces, ${r.judged.touchables} things to touch` : ''}`);
-    for (const p of r.problems) console.log(`       ${p.rule.padEnd(13)} ${p.t.toFixed(1).padStart(5)} s  ${p.what}`);
-  }
+    console.log([`${r.ok ? 'ok  ' : 'FAIL'} ${g.id.padEnd(22)} ${r.frames} frames, ${r.judged ? `${r.judged.pieces} still pieces, ${r.judged.touchables} things to touch` : ''}`,
+      ...r.problems.map(p => `       ${p.rule.padEnd(13)} ${p.t.toFixed(1).padStart(5)} s  ${p.what}`)].join('\n'));
+  } };
+  await Promise.all(Array.from({ length: Number(arg('jobs', 1)) }, lane));   /* (each on a page and a clock of its own) */
 } finally {
   if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify(results, null, 1));
   await rig.close();
