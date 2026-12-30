@@ -483,7 +483,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       onPick(t.el, () => activate(t));
       t.el.addEventListener('mousemove', () => { if (!going && !sheet) focusAt({ row: ri, col: ci }, { pointer: true }); });
       t.el.addEventListener('remotefocus', () => focusAt({ row: ri, col: ci }, { remote: true }));
-      row.appendChild(t.el);
+      if (!grows) row.appendChild(t.el);      /* (else layout() puts it there) */
       return t;
     });
   });
@@ -653,6 +653,9 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       sec.style.setProperty('--y', y); sec.classList.toggle('cur', k === r);
       sec.classList.toggle('away', grows ? k < r || y > 100 : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
       sec.classList.remove('peek');
+      /* (only the rows near the lit one hold their tiles, so a page of many rows moves as lightly as a page of few) */
+      const near = !grows || k === 0 || Math.abs(k - r) <= 2, row = rowTiles[0].rowEl;
+      if (near !== !!row.firstChild) row.replaceChildren(...(near ? rowTiles.map(t => t.el) : []));
     });
   }
   let pan = 0;
