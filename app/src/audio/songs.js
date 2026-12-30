@@ -4,7 +4,7 @@
    The lengths and section times are in songs/data.js, made by tools/build-song.mjs from the plan in docs/songs/ (one source of
    truth); the game's schedule reads its stages from `sections` (Pop Party: games/pop-party.js).
 
-   HOW THE FILE SHIPS. The song (Opus, 96 kbps stereo, in an .ogg file) sits beside this file and is named with `new URL('./songs/x.ogg', import.meta.url)`: Vite sees that,
+   HOW THE FILE SHIPS. The song (Opus, 64 kbps stereo, in an .ogg file) sits beside this file and is named with `new URL('./songs/x.ogg', import.meta.url)`: Vite sees that,
    puts the file in the build with a hashed name and gives back its address - the dev server serves it, the Windows app carries it
    inside client/dist (frontendDist), so it plays with no network and no fetch. Nothing is read or decoded by our code.
 

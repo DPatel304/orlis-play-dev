@@ -88,6 +88,8 @@
    "COUNTDOWN_CUE",
    "COUNTDOWN_WORDS",
    "CUBO",
+   "CUBO_COLOUR",
+   "CUBO_PLAYS",
    "CUE_FAR",
    "ClapWatch",
    "ClimbWatch",
