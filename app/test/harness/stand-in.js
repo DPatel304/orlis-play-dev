@@ -1,6 +1,6 @@
 /* A made-up body for a pointer: standIn() gives the 33 landmarks of a standing player from a single point (the mouse, or a picture on the
    menu), with one arm reaching toward a spot. (This file used to paint the moon for Moon Bounce; that game is gone.) */
-import { L } from '../tracking/pose.js';
+import { L } from '../../src/tracking/pose.js';
 
 /* A standing pose made up from a single point - the mouse, or a picture on
    the menu - with one hand reaching to (hx, hy). Mirrored like the real ones. */

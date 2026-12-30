@@ -86,7 +86,7 @@ The stills in this folder are from the playtest rig's **scripted bodies** (`app/
 
 ## Where the code is
 
-`app/src/games/labs/mirror-cubo.js` (the test and its screens), `mirror-cubo-math.js` (limb angles, Cubo's joints, jitter, delay, pose match, hold still: all pure and tested), `mirror-cubo-art.js` (the jointed Cubo, silhouette and ghost). Tests: `app/test/mirror-cubo.test.mjs`. Stills: `cd app && npx vite --port 5191 --strictPort &` then `node tools/mirror-cubo-shots.mjs ../docs/mirror-cubo` (scripted bodies: `app/tools/playtest/`, with one new call in `page.mjs`, `setBrain`).
+`app/src/games/labs/mirror-cubo.js` (the test and its screens), `body-angles.js` (limb angles, Cubo's joints, jitter, delay, pose match, hold still: all pure and tested), `mirror-cubo-art.js` (the jointed Cubo, silhouette and ghost). Tests: `app/test/mirror-cubo.test.mjs`. Stills: `cd app && npx vite --port 5191 --strictPort &` then `node tools/mirror-cubo-shots.mjs ../docs/mirror-cubo` (scripted bodies: `app/tools/playtest/`, with one new call in `page.mjs`, `setBrain`).
 
 ## The stills (1920 x 1080)
 

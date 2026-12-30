@@ -77,7 +77,7 @@ export function looks(g){
 }
 
 /* Games kept off the home screen for now (still there, just not shown). */
-export const HIDDEN = new Set(['animal-gym']);   /* (Last Known Position came back on 2026-12-16 with every LABS game, the owner: "I want to show them all") */
+export const HIDDEN = new Set();   /* (Last Known Position came back on 2026-12-16 with every LABS game, the owner: "I want to show them all") */
 /* (Sleepy Bear, Stack It High and Save the Harvest came back for the Spring playtest, the owner 2026-12-14: "Yes, put those three back please") */
 /* A game's theme: its own `theme`, or `homeTheme` (a game whose art picks its world itself). */
 export const themeOf = (g) => (g && (g.theme || about(g).homeTheme)) || null;

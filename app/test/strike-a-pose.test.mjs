@@ -10,7 +10,7 @@ import * as ART from '../src/games/strike-a-pose/art.js';
 const { approachAt, S_FAR, HORIZON, FLOOR, hallCamera, MAP, HALL_SPEED } = ART;
 import * as rig from '../tools/playtest/rig.mjs';
 import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE, DANCE } from '../src/games/strike-a-pose/poses.js';
-import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
+import { bodyFromAngles } from '../src/tracking/body-angles.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
 const W = 1920, H = 1080;

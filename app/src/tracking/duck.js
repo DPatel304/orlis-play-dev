@@ -1,4 +1,4 @@
-/* Ducking, held (Tiny Dash: the cart rolling over, the hanging signs). Animal Gym already counts a squat when it is over (games/animal-gym.js
+/* Ducking, held (Tiny Dash: the cart rolling over, the hanging signs). Save the Harvest counts a squat when it is over (its tries.js
    triesOf('squat'): the body's middle drops by T.squatDown = 0.13 body sizes, and comes back up past T.squatUp = 0.06); this is the same measure
    and the same two numbers, but it says where the player is NOW, because a duck is a thing held while something passes over.
 

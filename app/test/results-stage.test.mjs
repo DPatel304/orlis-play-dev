@@ -348,7 +348,7 @@ test('the shell: every game keeps its score pills as faces, and the shell draws 
   assert.ok(/numbersShown\(ids\.length\) \? asked : 'faces'/.test(hud));
 });
 
-test('behind the stage the game draws no players: hand orbs and bodies are skipped, and Rocket Race\'s rockets', async () => {
+test('behind the stage the game draws no players: hand orbs and bodies are skipped', async () => {
   pose.mouse.active = false;
   const p = pose.players[0]; p.present = true; p.lm = null;
   p.hands.left = { x: 0.3, y: 0.5, vx: 0, vy: 0, speed: 0 }; p.hands.right = { x: 0.6, y: 0.5, vx: 0, vy: 0, speed: 0 };
@@ -360,15 +360,6 @@ test('behind the stage the game draws no players: hand orbs and bodies are skipp
   assert.equal(count((c) => av.drawMitts(c, 1920, 1080, 1)), 0, 'and not behind the results stage');
   assert.equal(count((c) => av.drawBodies(c, 1920, 1080, 1)), 0);
   fxState.hidePlayers = false;
-  const rocket = (await import('../src/games/rocket-race.js')).default.create(2);   /* (no longer in GAMES, 2026-12-08: the module stays) */
-  assert.equal(typeof rocket.resultsView, 'function');
-  let drawn = 0; rocket._rocket = () => { drawn++; };
-  rocket.step(1 / 60, 1920, 1080); rocket.draw(fakeCanvas([]), 1920, 1080);
-  const inPlay = drawn;
-  rocket.resultsView(true); rocket.draw(fakeCanvas([]), 1920, 1080);
-  assert.equal(drawn, inPlay, 'no rocket is drawn once the results stage is up');
-  rocket.resultsView(false); rocket.draw(fakeCanvas([]), 1920, 1080);
-  assert.ok(drawn > inPlay, 'and they come back');
   const main = read('main.js');
   assert.ok(main.includes('fxState.hidePlayers = true') && main.includes('resultsView'), 'the shell sets the flag and calls the hook');
 });

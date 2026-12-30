@@ -1,6 +1,6 @@
 /* Pterry Flight's dinosaurs, as stills for the owner (decision 0104, point 4). Capture only: changes no app code.
      node tools/pterry-dinos.mjs [--small]
-   Draws app/src/games/ptero-dinos.js on a canvas in headless Chromium (a tiny static server of app/ on a free port; the one bare import,
+   Draws app/tools/ptero-dinos.js on a canvas in headless Chromium (a tiny static server of app/ on a free port; the one bare import,
    the tracker, is stubbed) and writes ../docs/pterry-dinos/:
      d1-lineup.jpg      all eight, calm, with their names
      d2-reactions.jpg   all eight in their reaction, with what they do
@@ -44,7 +44,7 @@ await page.goto(BASE + '/__blank');
 
 /* ------------------------------------------------------------ the page's drawing code (runs in the browser) */
 await page.evaluate(async () => {
-  const D = await import('/src/games/ptero-dinos.js');
+  const D = await import('/tools/ptero-dinos.js');
   const { color, alpha } = await import('/src/games/assets/palette.js');
   window.D = D; window.color = color; window.alpha = alpha;
   const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; document.body.appendChild(cv);

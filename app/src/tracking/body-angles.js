@@ -5,7 +5,7 @@
    the convention every game uses) and v, how sure the model is the point is there (0..1). Distances that matter are in H units (picture heights;
    x is multiplied by 16/9), so a share of the width and a share of the height are the same length. Angles are in degrees, 0 pointing straight down,
    +90 toward the right of the screen, 180 straight up, -90 toward the left of the screen. */
-import { L } from '../../tracking/pose-shared.js';
+import { L } from './pose-shared.js';
 
 export const A = 16 / 9;
 const DEG = 180 / Math.PI;

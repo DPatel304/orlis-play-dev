@@ -319,3 +319,4 @@ Date: YYYY-MM-DD
 | 0302 | After a pause every game counts 3, 2, 1 before it goes on (Keep playing, or Back on the remote); none for a pause before GO | Accepted |
 | 0303 | Home shows 500 games as short rows, and See all opens a whole group (replaces the All games page of 0098, amends 0101, 0288, 0289) | Accepted |
 | 0310 | Each game's folder holds what Home shows of it: its words, icon, cover and cover pictures (amends 0174, 0181, 0198) | Accepted |
+| 0311 | The parts of Orlis Play and what may use what; one pull request changes one game, or none | Accepted |

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DuckWatch, DOWN, UP } from '../src/tracking/duck.js';
 import { StepWatch, STEP } from '../src/tracking/side-step.js';
-import { T } from '../src/games/save-the-harvest/animal-gym.js';
+import { T } from '../src/games/save-the-harvest/tries.js';
 import { L } from '../src/tracking/pose-shared.js';
 import { trial, share, count, delay } from '../tools/playtest/td-check.mjs';
 
@@ -16,7 +16,7 @@ function body({ y = 0.5, x = 0.5, scale = 0.6 } = {}){
 }
 const hold = (w, p, secs) => { for (let i = 0; i < secs / DT; i++) w.step(DT, [p], 1); return w.out[0]; };
 
-test('duck: it uses Animal Gym\'s squat numbers (down at 0.13 body sizes, back up at 0.06)', () => {
+test('duck: it uses Save the Harvest\'s squat numbers (down at 0.13 body sizes, back up at 0.06)', () => {
   assert.equal(DOWN, T.squatDown); assert.equal(UP, T.squatUp);
 });
 

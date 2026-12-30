@@ -758,32 +758,6 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Rocket Race: wiggle for the rocket, the called move in each spurt, hold still in a freeze */
-  'rocket-race': {
-    act(ctx, p, now, dt){
-      const g = ctx.inst, st = g.stage || { kind: 'countdown' };
-      p.mem.now = now;
-      if (st.kind === 'spurt'){
-        p.state = 'on'; p.cmd.hold = false;
-        /* some effort that comes and goes (a slow swell, a different one for each player), so the rockets ride at different heights, and a lean that sways side to side a little */
-        const keen = (p.isChild ? 1.15 : 0.9) * (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(now * 0.45 + p.idx * 2.3))), sway = Math.sin(now * 0.8 + p.idx * 1.9);
-        if (st.move === 'arms'){ doMove(p, 'flap', now, dt * keen); p.cmd.lean = 0.7 * sway * p.amp.lean; }
-        else if (st.move === 'legs'){ doMove(p, 'run', now, dt * keen); p.cmd.lean += 0.6 * sway * p.amp.lean; }
-        else if (st.move === 'jumps'){ doMove(p, 'jump', now, dt * keen); p.cmd.lean = 0.7 * sway * p.amp.lean; }
-        else { doMove(p, 'flap', now, dt * keen); p.cmd.lean = (0.6 * sway + 0.25 * Math.sin(now * 5.5 + p.idx)) * p.amp.lean; if (p.rng() < dt * 0.6) p.hop(p.kind.hopM * 0.6); }
-      } else if (st.kind === 'freeze'){
-        /* FREEZE!: stop a reaction time later and hold still; a child cannot help giggling and shifting now and then (a wobble just sputters their rocket) */
-        p.state = 'on'; p.cmd.hold = true; p.L.vel(0, 0, now); p.R.vel(0, 0, now);
-        if (p.isChild){
-          if (!p.mem.nextTwitch || p.mem.nextTwitch < now - 20) p.mem.nextTwitch = now + between(p.rng, 1.5, 3);
-          if (now > p.mem.nextTwitch){ p.mem.twitchEnd = now + 0.4; p.mem.nextTwitch = now + between(p.rng, 3, 7); p.mem.twDir = p.rng() < 0.5 ? -1 : 1; }
-          if (p.mem.twitchEnd && now < p.mem.twitchEnd){ p.cmd.hold = false; p.cmd.lean = p.mem.twDir * 0.8; }
-        }
-      } else if (st.kind === 'finale'){
-        p.state = 'on'; p.cmd.hold = false; doMove(p, 'flap', now, dt);
-      } else { p.state = 'on'; p.releaseHands(now); }
-    }
-  },
 
   /* ------------------------------------------------------------ Leaf Pile: sweep leaves to the pile, then jump in */
   'leaf-pile': {
@@ -959,18 +933,6 @@ export const BRAINS = {
     }
   },
 
-  /* ------------------------------------------------------------ Animal Gym: do the animal's move */
-  'animal-gym': {
-    act(ctx, p, now, dt){
-      const g = ctx.inst;
-      /* after the coach changes the move, it takes a moment to start */
-      if (p.mem.seg !== g.seg){ p.mem.seg = g.seg; p.mem.startAt = now + 0.25 + p.rng() * 0.5; p.mem.movePh = 0; }
-      if (now < p.mem.startAt){ p.state = 'wait'; p.releaseHands(now); return; }
-      p.state = 'on';
-      if (g.fill >= 1 && p.rng() < dt * 0.6){ /* the bar is full: carry on, but a bit looser */ }
-      doMove(p, g.move, now, dt);
-    }
-  },
 
 
   /* ------------------------------------------------------------ Tiny Dash (the playroom, the 3:00 round): run on the spot and meet each thing as Cubo calls it: jump, duck, lean. Treats need no move (run, or
@@ -1072,17 +1034,6 @@ export const BRAINS = {
   },
 
   /* ------------------------------------------------------------ River Row: paddle side to side, both hands together, the hands' middle swinging across the body */
-  'rowing-race': {
-    act(ctx, p, now, dt){
-      p.mem.now = now; p.state = 'on'; p.cmd.hold = false;
-      /* some effort that comes and goes (a slow swell, a different one for each player), so the boats paddle at different rates */
-      const keen = (p.isChild ? 1.1 : 0.85) * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.4 + p.idx * 2.3)));
-      p.mem.padPh = (p.mem.padPh || p.idx * 0.9) + dt * keen * (p.isChild ? 1.0 : 0.75) * 2 * Math.PI / 1.3;
-      const x = Math.sin(p.mem.padPh), reach = p.armLen * p.k * (0.5 + 0.35 * keen) / A, cx = (p.J.lSh.x + p.J.rSh.x) / 2;
-      const gy = p.J.shY + p.armLen * p.k * (0.45 + 0.25 * Math.cos(p.mem.padPh));       /* down and back on each side: the hands dip as they go across */
-      p.L.goal(cx + x * reach - 0.02, gy, now); p.R.goal(cx + x * reach + 0.02, gy, now);
-    }
-  },
 
   /* ------------------------------------------------------------ White Water (all rapids): the team paddles one raft, each their own oar, and they all lean toward the next gem or boinkable (the crocodile too), clear of rocks and logs */
   'white-water': {
@@ -1151,39 +1102,6 @@ export const BRAINS = {
 
   /* ------------------------------------------------------------ Treasure Trail: at a fork each person picks a way (most follow the gold clue, some don't) and leans to it, or steps toward its door and jumps;
      on the trail between forks they do the trail's move with Pebble (hop, duck, reach, run) */
-  'treasure-trail': {
-    act(ctx, p, now, dt){
-      const g = ctx.inst; p.mem.now = now; p.cmd.hold = false;
-      const ask = g && typeof g.asks === 'function' ? g.asks() : null, m = p.mem.tt || (p.mem.tt = { key: '', way: -1, home: null, at: 0 });
-      if (!ask){
-        m.key = ''; p.cmd.lean = (p.mem.leanNow || 0) * 0.5; p.mem.leanNow = p.cmd.lean;
-        /* on the trail between scenes (and the run back to the beach): do the trail's move with Pebble - jump his hops, duck his branches, reach for his coconuts,
-           run from the wave (most children each time, a grown-up now and then) */
-        const mv = g && typeof g.moveSoon === 'function' ? g.moveSoon() : (g && typeof g.hopSoon === 'function' && g.hopSoon() ? 'hop' : null);
-        const was = m.mv; m.lastMv = was; m.mv = mv;
-        if (mv){
-          /* (joining in is decided afresh for each thing on the trail: a child most times, a grown-up about half) */
-          if (m.lastMv !== mv) m.hops = p.rng() < (p.isChild ? 0.85 : 0.55);
-          if (m.hops){
-            p.state = 'on';
-            /* (one hop per thing on the trail: a new hop each time the game starts asking again; doMove's own rhythm would skip every other one) */
-            if (mv === 'hop'){ if (m.lastMv !== 'hop') p.hop(p.kind.jumpM * (0.8 + 0.4 * p.rng()) * p.amp.jump); p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); }
-            else if (mv === 'duck'){ p.cmd.crouch = 0.9 * p.amp.squat; p.L.goal(p.J.lSh.x - 0.03, p.J.shY + p.armLen * p.k * 0.5, now); p.R.goal(p.J.rSh.x + 0.03, p.J.shY + p.armLen * p.k * 0.5, now); }
-            else if (mv === 'reach') doMove(p, 'armsup', now, dt);
-            else doMove(p, 'run', now, dt);
-            return;
-          }
-        }
-        idleStance(p, now, null); p.state = 'idle'; return;
-      }
-      m.mv = null; const key = g.tries + ':' + ask.node;
-      if (m.key !== key){ m.key = key; m.home = p.sx; m.at = g.t + p.delay + (p.isChild ? 0.6 : 0.3) + p.rng() * 0.8; m.way = ask.clue >= 0 && p.rng() < (p.isChild ? 0.6 : 0.75) ? ask.clue : (p.rng() < 0.5 ? 0 : 1); }
-      if (g.t < m.at){ idleStance(p, now, null); return; }
-      const d = m.way ? 1 : -1; p.state = 'on';
-      if (ask.move === 'lean'){ p.mem.leanNow = (p.mem.leanNow || 0) + (d * 0.85 - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3.5 : 2.5)); p.cmd.lean = p.mem.leanNow * p.amp.lean; p.releaseHands(now); }
-      else { p.cmd.lean = 0; p.walkTo(m.home + d * 0.09); if (Math.abs(p.sx - (m.home + d * 0.09)) < 0.03) doMove(p, 'jump', now, dt); else p.releaseHands(now); }
-    }
-  },
   'pips-way-home': {
     act(ctx, p, now, dt){
       const g = ctx.inst; p.mem.now = now; p.cmd.hold = false;

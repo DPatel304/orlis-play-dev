@@ -4,7 +4,7 @@
    Player colours (0078) are on the rockets, flags and score pills and nowhere else: fireworks and confetti use the object colours (thing.orange, thing.teal,
    white) and the palette's gold and pink. Scenery is calmer, lighter and less vivid than every player colour (0069).
    Each drawer paints one thing, centred or based on (x, y), with a size s; the big static skies are baked once per size (docs/draw-speed.md).
-   Nothing here knows about the game: a mock-up (app/tools/rocket-race-mock.html) calls these, and the real game can later. */
+   Nothing here knows about the game: the covers and any game can call these. */
 import { color, alpha, tone, sprite } from './index.js';
 import { assets as library } from '../games/assets/index.js';
 import { clamp } from '../math.js';
@@ -247,7 +247,7 @@ const PAINT = {
     for (const [x, y, k] of [[0.25, 0.14, 0.07], [0.8, 0.35, 0.06]]) cloud(c, W * x, H * y, H, k, 0.4);
     c.strokeStyle = alpha('earth.snow', 0.5); c.lineWidth = H * 0.012; c.lineCap = 'round';
     for (const [x, y, w] of [[0.05, 0.3, 0.2], [0.7, 0.62, 0.22], [0.3, 0.7, 0.14]]){ c.beginPath(); c.moveTo(W * x, H * y); c.quadraticCurveTo(W * (x + w / 2), H * (y - 0.015), W * (x + w), H * y); c.stroke(); }
-    /* no birds or plane baked in: the game flies its own (rocket-race.js VISITS), so there is only ever one of each */
+    /* no birds or plane baked in: the game flies its own, so there is only ever one of each */
   },
   /* deep space: a dusky-violet gradient (lighter than black), stars, soft nebula, (the planet and the satellite are the game's moving visitors) */
   space(c, W, H){
@@ -255,7 +255,7 @@ const PAINT = {
     soft(c, W * 0.93, H * 0.06, H * 0.5, 'earth.snow', 0.38);   /* a pale haze in the top corner, where the clock sits */
     soft(c, W * 0.2, H * 0.78, H * 0.7, 'space.nebula', 0.22); soft(c, W * 0.85, H * 0.25, H * 0.6, 'dusk.rose', 0.14); soft(c, W * 0.55, H * 0.5, H * 0.5, 'dusk.high', 0.12);
     stars(c, W, H, 120, 3);
-    /* no planet or satellite baked in: the game flies its own (rocket-race.js VISITS), so there is only ever one of each */
+    /* no planet or satellite baked in: the game flies its own, so there is only ever one of each */
   },
   /* the moon, close up: a curved grey-lilac ground across the bottom with craters, the little blue Earth in the sky, stars above */
   moon(c, W, H){

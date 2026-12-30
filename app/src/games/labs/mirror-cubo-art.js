@@ -4,7 +4,7 @@
    are as long as the player's own limbs look in the picture. The colour of the player's band is on the head, the belt, the wrists and the ankles.
    Palette by name only (0040). Nothing here reads the camera; it is given points. */
 import { color, alpha, tone } from '../assets/palette.js';
-import { SEEN } from './mirror-cubo-math.js';
+import { SEEN } from '../../tracking/body-angles.js';
 
 const INK = () => color('shade.ink');
 const FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
