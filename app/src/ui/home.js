@@ -44,7 +44,7 @@ import { shotImage, makeShots } from './shots.js';
 import { generatedArt, hasArt, coverPics, liveArt, liveNow } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
-import { BLURB, iconOf, onShow, openProfileSheet, openSettings } from './menu.js';
+import { blurbOf, iconOf, onShow, openProfileSheet, openSettings } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure, helloWave } from './avatar-art.js';
 import { cuboSpot } from './game-window.js';
@@ -596,7 +596,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     info.classList.add('in');
   };
   function paintHero(t){
-    const it = t.item, hero = heroOf(it, { blurb: it.g ? (BLURB[it.g.id] || (it.g.store && it.g.store.blurb) || '') : '', cap: pose.cap });
+    const it = t.item, hero = heroOf(it, { blurb: it.g ? blurbOf(it.g) : '', cap: pose.cap });
     /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover is the same (0102).
        Below the bento box (consistency audit, 2026-12-15): the name, its one line and the players are a bar along the bottom, as on the All games page (clean-home.css .hgrid .hinfo). */
     blurb.textContent = bentoOn && !discovering ? hero.line : '';

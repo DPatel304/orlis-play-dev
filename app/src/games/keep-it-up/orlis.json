@@ -2,5 +2,11 @@
   "id": "keep-it-up",
   "name": "Keep It Up",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Keep the big beach ball floating up together",
+  "moods": ["team"],
+  "icon": {"cols": ["#4da3ff", "#ff7eb3"], "glyph": "ball"},
+  "prop": ["beachball"],
+  "done": ["bounces", "together"],
+  "coverTitle": ["sparkle", "br", "#229c94"]
 }

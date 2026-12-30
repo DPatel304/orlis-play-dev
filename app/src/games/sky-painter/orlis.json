@@ -2,5 +2,10 @@
   "id": "sky-painter",
   "name": "Sky Painter",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Paint the sky with your arms - what’s hiding there?",
+  "moods": ["team", "calm"],
+  "icon": {"cols": ["#5b8fd6", "#9fd8e6"], "glyph": "brush"},
+  "prop": ["sparkle"],
+  "coverTitle": ["straight", "br", "#3f7fd8"]
 }

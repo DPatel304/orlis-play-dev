@@ -32,7 +32,7 @@ import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
 import { cursor, inFront } from './ui/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
-import { toggleFullscreen, played as playedLately, BLURB, appWindow, openSettings, testingHooks } from './ui/menu.js';
+import { toggleFullscreen, played as playedLately, blurbOf, appWindow, openSettings, testingHooks } from './ui/menu.js';
 import { placeTwoScreen } from './ui/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { allGamesPage } from './ui/all-games.js';
@@ -818,7 +818,7 @@ let healed = false;
 /* ---------- HUD ---------- */
 /* The card before a round: the game, what to do, then 3, 2, 1. */
 function drawIntro(){
-  const how = BLURB[game.id] || (game.store && game.store.blurb) || '';
+  const how = blurbOf(game);
   c.save();
   c.fillStyle = 'rgba(13,11,26,.28)'; c.fillRect(0, 0, W, H);
   const cw = Math.min(W * 0.62, H * 1.3), ch = H * 0.4, x = W / 2, y = H * 0.46;

@@ -2,5 +2,8 @@
   "id": "turbo-cubo",
   "name": "Cubo Kart",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Hands out to go, lean to steer: race your kart through a dinosaur jungle!",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["outer.coral", "dusk.high"], "glyph": "sprint"}
 }

@@ -2,5 +2,8 @@
   "id": "glow-beats",
   "name": "Glow Beats",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Tap the glowing pads right on the beat of the song",
+  "moods": ["move", "team"],
+  "icon": {"cols": ["touch.grape", "touch.bubblegum"], "glyph": "note"}
 }

@@ -63,6 +63,7 @@ function load3D(){ if (!loading3D) loading3D = import('./planet3d.js').then(m =>
 export function boardMeta(over = {}){
   return {
     id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'crystals', stars: 1, accent: color('touch.skyBlue'), lab: true,
+    previewFrom: g => g.phase === 'roll',
     theme: 'spring',   /* its theme: the Spring song plays */
     /* PLAYTEST for now (the owner, 2026-12-14: "Don't go into a mini game for now, I want to simply play around with the board"): no game times, the turns just go on.
        Set back to true to play the family's games between turns (decision 0171). */

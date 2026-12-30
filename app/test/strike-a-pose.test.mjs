@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pose, L, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
-import { GAMES, LABS, byId } from '../src/games/index.js';
+import { GAMES, LABS, byId, about } from '../src/games/index.js';
 import strikeAPose, { SIGN_POP } from '../src/games/strike-a-pose/game.js';
 import * as ART from '../src/games/strike-a-pose/art.js';
 const { approachAt, S_FAR, HORIZON, FLOOR, hallCamera, MAP, HALL_SPEED } = ART;
@@ -12,7 +12,6 @@ import * as rig from '../tools/playtest/rig.mjs';
 import { POSES, POSE_IDS, STAND, MATCH, anglesOf, bodyAngles, matchShape, kidBody, drawnAngles, planWalls, timeline, seededRandom, ROUND, ZONES, NEW_MOVE_AT, APPROACH, CUE, DANCE } from '../src/games/strike-a-pose/poses.js';
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
-import { BLURB, ICONS } from '../src/ui/menu.js';
 
 const W = 1920, H = 1080;
 const body = (ang, o = {}) => bodyFromAngles(ang, { x: o.x ?? 0.5, y: 0.62, torso: o.torso ?? 0.2, lean: ang.lean || 0 });
@@ -30,7 +29,7 @@ test('Toy Works (Strike a Pose) is a Home game (left LABS 2026-12-15, 0176); who
   assert.doesNotMatch(strikeAPose.name, /!/);
   assert.equal(strikeAPose.secs, 90, 'every game is a 90 s round');
   assert.equal(strikeAPose.timeline().short, true, 'held to the short-round profile (0079)');
-  assert.ok(BLURB['strike-a-pose'] && ICONS['strike-a-pose'], 'a blurb and an icon');
+  assert.ok(about({ id: 'strike-a-pose' }).blurb && about({ id: 'strike-a-pose' }).icon, 'a blurb and an icon');
 });
 
 test('every shape fits itself, perfectly; standing there fits none; a shape never fits one of another family (except a hole that asks only for the same arms)', () => {

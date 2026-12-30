@@ -78,7 +78,7 @@
 import { GAMES } from '../src/games/index.js';
 import { makeCover, hasArt, generatedArt } from '../src/ui/covers.js';
 import { drawCover } from '../src/ui/cover-art.js';
-import { BLURB, iconOf, HIDDEN } from '../src/ui/menu.js';
+import { blurbOf, iconOf, HIDDEN } from '../src/ui/menu.js';
 import { howYouPlay } from '../src/ui/home-model.js';
 import { iconEl } from '../src/ui/icons.js';
 import { brandBar } from '../src/ui/tabs.js';
@@ -163,7 +163,7 @@ function setCard(g){
   if (cardFor === g.id) return; cardFor = g.id;
   cardwrap.innerHTML = '';
   const card = h('div', 'loadcard'); const pic = h('div', 'lcv'); pic.style.backgroundImage = `url(${COVER.get(g.id)})`;
-  const words = h('div', 'lwords'); const b = h('b'); b.textContent = g.name; const sp = h('span'); sp.textContent = BLURB[g.id] || ''; words.append(b, sp);
+  const words = h('div', 'lwords'); const b = h('b'); b.textContent = g.name; const sp = h('span'); sp.textContent = blurbOf(g); words.append(b, sp);
   card.append(pic, words); cardwrap.appendChild(card);
 }
 
@@ -173,7 +173,7 @@ function setCard(g){
 const FADE = 0.5, LIFT = 0.25;
 function fill(tx, g){
   tx.querySelector('.nm').textContent = g.name;
-  tx.querySelector('.ln').textContent = BLURB[g.id] || '';
+  tx.querySelector('.ln').textContent = blurbOf(g);
   tx.querySelector('.acc').style.background = iconOf(g).cols[0];
   const how = tx.querySelector('.hhows'); how.textContent = '';
   for (const x of howYouPlay(g, { cap: 4 })){

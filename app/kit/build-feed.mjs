@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { bundleOwn } from './build-orlis.mjs';
 import { needsOf } from './live.mjs';
+import { saysOf } from '../tools/build-catalogue.mjs';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,9 +51,9 @@ export function homeGames(src = readFileSync(join(GAMES, 'index.js'), 'utf8')){
 
 /* one game on Home, packed: { id, manifest, code, needs, game } */
 export async function packGame(id, file = homeGames().get(id)){
-  const meta = JSON.parse(readFileSync(join(GAMES, file.split('/')[0], 'orlis.json'), 'utf8')), game = CATALOGUE()[id];
+  const game = CATALOGUE()[id];
   const code = await bundleOwn(join(GAMES, file)), needs = needsOf(code);
-  return { id, code, needs, game, manifest: { by: 'Orlis Play', ...meta, format: FORMAT, kit: KIT, id, name: game.name, moods: game.moods } };
+  return { id, code, needs, game, manifest: { by: 'Orlis Play', ...saysOf(id), format: FORMAT, kit: KIT, id, name: game.name, moods: game.moods } };
 }
 const CATALOGUE = () => JSON.parse(readFileSync(join(GAMES, 'catalogue.gen.json'), 'utf8'));
 

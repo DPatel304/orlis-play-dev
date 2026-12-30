@@ -2,7 +2,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GAMES, byId } from '../src/games/index.js';
+import { GAMES, about, byId } from '../src/games/index.js';
 import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed.mjs';
 import { needsOf } from '../kit/live.mjs';
 import { writeOrlis, sha256 } from '../../server/src/orlis-file.js';
@@ -38,7 +38,7 @@ beforeEach(async () => { disk = { info: new Map(), script: new Map() }; net = { 
 test('on Home before it is downloaded; downloaded when picked, saying how far; played again, and after a restart with no server, from this PC', async () => {
   serve(pack('t-a', '1.1'));
   assert.deepEqual(await own.refreshOwn(), ['t-a']);
-  assert.equal(byId('t-a').desc, 'a test'); assert.equal(own.isHere('t-a'), false); assert.deepEqual(asked, []);
+  assert.equal(byId('t-a').desc, 'a test'); assert.equal(about({ id: 't-a' }).desc, 'a test'); assert.equal(own.isHere('t-a'), false); assert.deepEqual(asked, []);
   const far = [];
   assert.equal((await own.ownGame('t-a', (k) => far.push(k))).says, '1.1');
   assert.equal(far.at(-1), 1); assert.equal(own.isHere('t-a'), true);

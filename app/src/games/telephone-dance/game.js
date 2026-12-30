@@ -15,6 +15,7 @@ const CROSS = 2.4, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u
 
 export default {
   id: 'telephone-dance', name: 'Telephone Dance', moods: ['team', 'move'], unit: '% remembered', bestId: 'telephone-dance', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
+  previewFrom: 2.5,
   theme: 'summer', moves: ['dance'],
   create(n, o){ return new TelephoneDance(n, o); },
   timeline, cover

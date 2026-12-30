@@ -12,7 +12,7 @@
    A game built into the app plays from there, unless a newer one has come. In development, your own folder's games always play. */
 import BUILT from 'virtual:orlis-built-in';
 import PARTS from 'virtual:orlis-live';
-import { GAMES, LABS, SOURCES, byId } from '../games/index.js';
+import { GAMES, LABS, SOURCES, byId, listed } from '../games/index.js';
 import { account } from './account.js';
 import { readOrlis, sha256 } from './orlis-file.js';
 import { newer } from './store.js';
@@ -58,6 +58,7 @@ function take(rec){
     if (SOURCES[g.id] && !beats(g)) continue;
     const e = Object.assign(byId(g.id) || { id: g.id }, g.game), lab = LABS.indexOf(e);
     if (lab >= 0) LABS.splice(lab, 1);
+    listed(g.game);
     if (!GAMES.includes(e)){ GAMES.unshift(e); came.push(e.name); }
   }
   for (let i = GAMES.length; i--;){ const g = GAMES[i]; if (!g.create && !SOURCES[g.id] && !list.has(g.id)) GAMES.splice(i, 1); }
