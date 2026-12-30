@@ -1,6 +1,6 @@
 /* Robot Rope's pictures: the faraway planet (the Outer World theme), two Block Bots with the rope between them, and the Gumdrops, little aliens who hop in.
    Painted pieces throughout; only the rope is drawn here. Places are shares of the picture. */
-import { alpha, color, drawPic, startTheme } from '../../../kit/index.js';
+import { alpha, color, drawPic, startTheme, body, genericLook } from '../../../kit/index.js';
 
 export const FOOT = 0.9;                                       /* the ground the children stand on */
 const ROBOT = { x: 0.096, h: 0.435 }, HAND_Y = 0.656;              /* where the left robot stands and how tall it is (the right one mirrors it), and the height of its rope hand */
@@ -55,8 +55,8 @@ export function twinkle(c, x, y, r, t){
 }
 
 /* the cover: four Cubos in the air over the rope */
-export function cover(c, W, H, drawKid){
+export function cover(c, W, H){
   scene(c, W, H, 1); robots(c, W, H, 0);
-  for (let i = 0; i < 4; i++) drawKid(i, (0.32 + i * 0.12) * W, (FOOT - 0.13 - (i % 2) * 0.05) * H, H * 0.3);
+  for (let i = 0; i < 4; i++) body(c, (0.32 + i * 0.12) * W, (FOOT - 0.13 - (i % 2) * 0.05) * H, H * 0.3, { ...genericLook(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, 0.2, 'jump');
   rope(c, W, H, 0);
 }

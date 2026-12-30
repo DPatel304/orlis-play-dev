@@ -26,6 +26,7 @@ import { levelUp, goldPick, meleePick, needFor, PICK_TIME } from './levelup.js';
 import { LEVELS } from './levels.js';
 import { Captain, Scene, NAMES, drawOpening, drawBossRising, drawEnding } from './captain.js';
 import { card, word, INK, SOFT_INK } from './ui.js';
+import { cover } from './cover.js';
 
 /* The bosses, by the name a level gives (lkp-levels.js). Each is a fight
    with its own step(dt, W, H, jumped), arena(), items(), hud() and
@@ -229,6 +230,7 @@ const def = {
   idleAfter: 60,
   /* Its own music, tense and driving (audio/action.js). */
   music: 'action',
+  cover,
   create(n){ return new LastKnownPosition(n); }
 };
 export default def;

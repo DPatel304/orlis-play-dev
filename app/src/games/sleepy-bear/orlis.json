@@ -9,5 +9,6 @@
   "icon": {"cols": ["#b07a4f", "#f2c48a"], "glyph": "bear"},
   "prop": ["star"],
   "done": ["stars", "earned"],
-  "coverTitle": ["stack", "bl", "#8a5a3b"]
+  "coverTitle": ["stack", "bl", "#8a5a3b"],
+  "coverClose": [0.31, 0.41, 0.58]
 }

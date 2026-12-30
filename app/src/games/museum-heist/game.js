@@ -23,7 +23,7 @@ export default {
   theme: 'summer', moves: ['lean', 'duck', 'freeze', 'jump'],
   create(n, o){ return new MuseumHeist(n, o); },
   timeline, teachers: '2m',
-  /* the cover (ui/cover-art.js): the game itself, held still: two Cubos scrambling under the vase, the guard behind them */
+  /* the cover: the game itself, held still: two Cubos scrambling under the vase, the guard behind them */
   cover(c, W, H){
     const g = Object.assign(new MuseumHeist(2), { poster: true, z: 150, x: 0, cracks: 2, drop: { t: 0.35, fall: 0.35, fill: [0, 0], last: [0, 0] }, guard: { t: 3, z: 157, side: 1 } }); g.items = []; g._scene(0, W, H);
     const in3D = !!picture(c, W, H, g); if (!in3D) flat(c, W, H, g); return in3D;      /* (false until the models are there) */

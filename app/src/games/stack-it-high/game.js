@@ -14,6 +14,7 @@
    First person: the players are their hands, no Cubos (0204). */
 import { color, alpha, Juice, fxState, POP_FONT, landSquash, boing, createFx, tuned, reaches, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, Scene, Avatars, MomentSlot, drawPic, clamp } from '../../../kit/index.js';
 import { Yard, SHAPES, SHAPE_NAMES, PAINTS, MARKS, GROUND, CEILING, TIP_SECS, TOUCH, topH, liftAt } from './blocks.js';
+import { cover } from './cover.js';
 
 /* a 90 s short round (0079): one block comes at once, then one every 3.5-5 s, quicker in the finale */
 export const ROUND = 90;
@@ -49,6 +50,7 @@ export default {
   id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND, teachers: '1c',
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['lift'],
+  cover,
   create(n){ return new StackItHigh(n); }
 };
 

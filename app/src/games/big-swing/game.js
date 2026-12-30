@@ -22,6 +22,7 @@ import {
 import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle } from './ballpark.js';
 import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inPond } from './ballfield.js';
 import { pitcher, fielder, pawAt } from './animal-team.js';
+import { cover } from './cover.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -76,6 +77,7 @@ export default {
   previewFrom: g => g.phase === 'windup',
   theme: 'summer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: 150, endless: true, hideClock: true, moves: ['sweep'], noHands: true,
+  cover,
   create(n, { seed = Math.random() * 2 ** 32 } = {}){ return new BigSwing(n, seed); }
 };
 

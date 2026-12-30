@@ -9,5 +9,6 @@
   "icon": {"cols": ["#ff7eb3", "#ffa25a"], "glyph": "balloon"},
   "prop": ["balloon", {"color": "#e85d8a"}],
   "done": ["balloons", "popped"],
-  "coverTitle": ["tilt", "bl", "#ff4f93"]
+  "coverTitle": ["tilt", "bl", "#ff4f93"],
+  "coverClose": [0.02, 0.02, 0.7]
 }

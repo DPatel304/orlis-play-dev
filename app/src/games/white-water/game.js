@@ -32,6 +32,7 @@ import {
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
 import { hippoC } from './river-friends.js';
 import { crocE } from './croc-ideas.js';
+import { cover } from './cover.js';
 
 export const ROUND = 90;
 /* the stages: the run, the chute, the boulders, the crocodile, the wave train, the falls (the finale) */
@@ -201,6 +202,7 @@ export default {
   id: 'white-water', moods: ['team', 'move'], unit: 'treasures', done: ['collected', 'treasures'], name: 'Rapid Riders', stars: 1, accent: color('thing.orange'),
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['paddle', 'lean', 'reach'],
+  cover,
   create(n){ return new WhiteWater(n); },
   timeline(){ return timeline(); }
 };

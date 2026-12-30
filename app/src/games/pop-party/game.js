@@ -3,6 +3,7 @@ import {
   createFx, Scene, lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, reaches, Avatars,
   BURST_SECS, createHitStop, ANIMALS, animalParts, animalCol, touches, drawAnimal
 } from '../../../kit/index.js';
+import { cover } from './cover.js';
 
 /* Pop Party plays its own song (0080) and the game follows it: the round is as long as the song, and every stage and surprise lands on
    one of the song's sections (their start times come from the song's plan, docs/songs/pop-party.plan.json, through audio/songs.js).
@@ -44,6 +45,7 @@ export default {
   bestId: 'pop-party-harder',   /* the best score is shown at the end (0272), kept apart from the ones of the easier game before 0271 */
   /* The moves it uses, shown as pictures on the home screen. */
   moves: ['reach'],
+  cover,
   create(n){ return new PopParty(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs pop-party`), made from the same schedule the game runs */
   timeline(){ return timeline(); }

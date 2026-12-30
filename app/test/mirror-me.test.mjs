@@ -40,7 +40,7 @@ test('Dance Like Cubo is a test game (LABS), never on Home; whole body, so no ha
   assert.equal(mirrorMe.secs, 90);
   assert.equal(mirrorMe.timeline().short, true);
   assert.ok(about({ id: 'mirror-me' }).blurb && about({ id: 'mirror-me' }).icon);
-  assert.match(readFileSync(new URL('../src/ui/cover-art.js', import.meta.url), 'utf8'), /'mirror-me':/, 'a cover recipe');
+  assert.equal(typeof mirrorMe.cover, 'function', 'a cover of its own');
   assert.equal(mirrorMe.create(1).card, undefined, 'no move card: the pose itself shows what to do (the owner, 2026-12-23)');
 });
 

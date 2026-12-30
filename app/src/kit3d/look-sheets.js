@@ -10,7 +10,7 @@
      model:<slot>[@<turn>[,<lift>]]  a Blender model, drawn unlit with its baked light (as the sandboxes and the Summer place draw them); turn in radians, lift how high the camera is (3: from above)
      lit:<slot>[@<turn>]     a Blender model drawn with the kit's light (as Pterry Flight draws its herds)
      cubo3d:<pose>@<face>    Cubo in 3D (character.js); face: front, back, three
-     cover:<id>              a game's own cover picture (src/art/covers/), 2D or 3D: for somebody only that game draws
+     cover:<id>              a game's own cover picture (src/games/<id>/cover.webp), 2D or 3D: for somebody only that game draws
      place:<name>            the theme's 3D place from the game's camera (spring: the Blender meadow; summer: the beach)
    ok: true = reads as the same thing; false = a mismatch, said in `note` (what differs, and which side should change). */
 

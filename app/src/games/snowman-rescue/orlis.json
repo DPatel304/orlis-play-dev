@@ -6,5 +6,6 @@
   "blurb": "Jump to roll, lean to go, and build the snowman before the sun gets high!",
   "moods": ["team", "move"],
   "kind": "adventure",
-  "icon": {"cols": ["sky.high", "thing.scarlet"], "glyph": "tower"}
+  "icon": {"cols": ["sky.high", "thing.scarlet"], "glyph": "tower"},
+  "coverClose": [0.25, 0.15, 0.7]
 }

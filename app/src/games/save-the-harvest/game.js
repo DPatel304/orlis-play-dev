@@ -19,6 +19,7 @@ import {
 } from '../../../kit/index.js';
 
 import { triesOf } from './animal-gym.js';
+import { cover } from './cover.js';
 
 export const FRUIT_EACH = 4, PER_PICK = 2, RAVEN_STEPS = 6, RAVEN_START = 1;
 /* tries a round needs: this many per player present, and never fewer than the least */
@@ -44,6 +45,7 @@ export default {
   id: 'save-the-harvest', moods: ['team'], unit: 'fruit', name: 'Save the Harvest', stars: 1, accent: color('earth.brick'), secs: 150, endless: true,
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'jump', 'squat', 'flap'], keepSitters: true,
+  cover,
   create(n){ return new SaveTheHarvest(n); }
 };
 
