@@ -144,6 +144,9 @@ test('a game built into the app plays from there unless the listed one is newer 
   assert.equal(await listed('261202.0000', 'same'), 'built in');
   assert.equal(await listed('261130.0000', 'other'), 'built in');
   assert.equal(await listed('261202.0000', 'other'), '261202.0000');
+  /* (put back to an older version, 0305: that one, though this app is newer) */
+  await open(); Object.assign(io.built, { at: '261203.0000', held: ['pop-party'] }); serve(pack('pop-party', '261202.0000.1')); await own.refreshOwn(); await own.updateOwn();
+  assert.equal((await own.ownGame('pop-party'))?.says, '261202.0000.1');
   await open(); io.built = { dev: true };
   assert.equal(await own.ownGame('pop-party'), null);
   /* the app catches up: its own copy again */

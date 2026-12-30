@@ -58,10 +58,14 @@ Try it locally from `app/`: `npm run check:games` (pictures in `.games-check/`).
 **Move it after a good TV playtest.** GitHub > Actions > **Mark stable** > Run workflow, with the build number the
 app shows (e.g. "0.1 Beta - build 27" -> 27). Or tell Claude "build 27 was good" and Claude runs it. Leave the build
 empty to mark main as it is now, or give a commit instead. It finds the commit that build came from, moves `stable`
-there, and leaves a `played-YYYY-MM-DD` tag beside it.
+there, and leaves a `played-YYYY-MM-DD` tag beside it. The games' versions at that moment are kept with it.
 
 **Roll the TV back** (fastest, main untouched): GitHub > Actions > **Orlis Play for Windows** > Run workflow >
 "Use workflow from": **Tags: stable**, channel **beta** > Run. The beta app updates itself to the stable build on its next start.
+
+**Put one game back** (0305), when only that game is bad: tell Claude, who runs `node tools/undo-game.mjs <game>` from `app/` (add a version, or
+`stable`; `all stable` for every game) and opens a pull request with the one line it changes. Minutes after it merges, TVs have the older version. The game stays
+there, whatever changes in its code, until `node tools/undo-game.mjs <game> off`, so do that in the pull request that fixes it.
 
 **Roll the code back** when main itself is bad: Claude opens a pull request that reverts the bad PRs (or, for a bigger
 mess, puts main's files back to `stable`: `git checkout stable -- . && git commit`). It goes through the Checks like any

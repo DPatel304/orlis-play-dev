@@ -49,8 +49,8 @@ export const io = {
 let list = new Map(), files = {}, said = '';            /* the signed list: its games by id, its files by name; and as it came */
 const here = new Map(), running = new Map();  /* on this PC: id -> its info;  started: 'id version' -> the game */
 
-/* newer than the copy built into this app? */
-const beats = (g) => !!g && !io.built.dev && g.code !== io.built.codes[g.id] && newer(g.version, io.built.at);
+/* newer than the copy built into this app (or put back to an older version: "hold", kit/build-feed.mjs)? */
+const beats = (g) => !!g && !io.built.dev && g.code !== io.built.codes[g.id] && (io.built.held?.includes(g.id) || newer(g.version, io.built.at));
 /* the files a game is played with that the app does not carry: [{ name, sha256, bytes, song }] */
 const filesOf = (names = []) => names.filter(n => files[n] && !inApp(n)).map(name => ({ name, ...files[name] }));
 /* the hashes of every file kept (but for one game's) */

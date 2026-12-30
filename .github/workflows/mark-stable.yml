@@ -1,6 +1,7 @@
 # Moves the "stable" tag (0139, docs/branching.md): the last build the owner played on the TV and was happy with.
 # Actions > Mark stable > Run workflow. Give the build number the app shows ("0.1 Beta - build 27" -> 27), or a commit,
-# or nothing for main as it is now. Leaves a dated played-YYYY-MM-DD tag on the same commit.
+# or nothing for main as it is now. The games come by themselves, not with the build, so the list of their versions as it is now is kept too
+# (stable.json in the games feed): node tools/undo-game.mjs all stable puts them back to it (0305). Leaves a dated played-YYYY-MM-DD tag on the same commit.
 name: Mark stable
 
 on:
@@ -40,6 +41,12 @@ jobs:
             SHA=$(git rev-parse origin/main)
           fi
           echo "SHA=$SHA" >> "$GITHUB_ENV"
+      - name: Keep the games' versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download games -R "$GITHUB_REPOSITORY" -p games.json -O stable.json
+          gh release upload games -R "$GITHUB_REPOSITORY" stable.json --clobber
       - name: Tag it
         run: |
           DAY=$(date -u +%Y-%m-%d)
