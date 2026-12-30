@@ -204,7 +204,7 @@ class MoveTrain {
 
   /* ---------- the shell's side ---------- */
   /* (no move cards in play: the bridges and bells show what to do, and Cubo ducks first) */
-  howTo(){ return { move: 'scrub', text: 'Roll your arms to drive the train!' }; }
+  howTo(){ return { move: 'roll', text: 'Roll your arms to drive the train!' }; }
   hud(){ return { score: this.score, scoreStyle: 'face', showLives: false }; }
   pausable(){ return false; }
   /* one row for each child who played, quiet: the numbers are the team's, the shell shows one shared stand (0088) */

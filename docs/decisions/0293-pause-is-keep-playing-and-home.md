@@ -1,4 +1,4 @@
-# 0292: The pause card is only Keep playing and Home
+# 0293: The pause card is only Keep playing and Home
 Status: Accepted (owner, 2026-12-29)
 Date: 2026-12-29
 

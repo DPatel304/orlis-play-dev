@@ -1249,13 +1249,13 @@ export const BRAINS = {
       if (!tw){ p.releaseHands(now); return; }
       const sat = g.sitters(tw)[0] || g.sitters(g.gate)[0] || (first ? null : g.crabs.find(c => c.mood === 'sit' && c.age > 3));
       if (sat !== m.sat){ m.sat = sat; m.seeAt = sat && r() < (first ? 0.75 : 1) ? now + (first ? between(r, 1.5, 5) : between(r, 0.4, 1.2)) : null; }
-      if (ctx.cue) m.want = { squat: 'dig', scrub: 'crank', wiggle: 'wiggle' }[ctx.cue];      /* (the loading screen's preview shows the move being named) */
+      if (ctx.cue) m.want = { squat: 'dig', roll: 'crank', wiggle: 'wiggle' }[ctx.cue];      /* (the loading screen's preview shows the move being named) */
       else if (sat && m.seeAt != null && now >= m.seeAt) m.want = 'wiggle';
       else if (!m.want || now >= (m.until || 0)){
         m.until = now + between(r, 3, 6);
         const near = g.crabs.filter(c => c.mood === 'walk' && c.y > 0.35 && c.to === tw), k = r(), card = g.card();
         m.want = !first ? (tw.level < 10 && near.length < 2 ? 'dig' : near.length ? 'crank' : 'dig')
-          : card && k < 0.6 ? { squat: 'dig', scrub: 'crank', wiggle: 'wiggle' }[card] : k < 0.45 ? 'dig' : k < 0.7 ? 'crank' : k < 0.76 ? 'wiggle' : 'rest';
+          : card && k < 0.6 ? { squat: 'dig', roll: 'crank', wiggle: 'wiggle' }[card] : k < 0.45 ? 'dig' : k < 0.7 ? 'crank' : k < 0.76 ? 'wiggle' : 'rest';
       }
       if (m.want === 'dig'){
         const T = GUARD.skill === 'keen' ? 1.5 : p.isChild ? 2.2 : 2.8, u = ((m.digPh = (m.digPh || 0) + dt) % T) / T, low = u < 0.45, y = low ? p.J.shY + p.armLen * p.k * 0.7 : p.J.topY - p.armLen * p.k * 0.4;
@@ -1524,6 +1524,14 @@ export const BRAINS = {
       const x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.3, r = p.armLen * p.k * 0.4 / A;
       p.L.goal(x - r, y, now); p.R.goal(x + r, y, now);
       m.leanNow = (m.leanNow || 0) + (g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * LEAN_SIGN - (m.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.leanNow * p.amp.lean;
+    }
+  },
+  /* ------------------------------------------------------------ Big Sticky: run on the spot, and lean towards the best thing near; a child runs less hard and leans late */
+  'big-sticky': {
+    act(ctx, p, now, dt){
+      const seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem; doMove(p, 'run', now, dt); p.state = 'on';
+      if (!(now < m.bsNext)){ m.bsNext = now + (p.isChild ? 0.45 : 0.25); m.bsWant = ctx.inst.wantFor(seat, p.isChild ? 0.5 : 0.35); }
+      m.bsLean = (m.bsLean || 0) + ((m.bsWant || 0) * LEAN_SIGN * (p.isChild ? 0.8 : 1) - (m.bsLean || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.bsLean * p.amp.lean;
     }
   },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */

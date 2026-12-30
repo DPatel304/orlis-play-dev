@@ -773,7 +773,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     });
     catsEl.appendChild(h('i', 'hcatsep'));
     line('Settings', 'gear', ' set', () => { closeCats(); openMe(); });
-    if (onQuit) line('Quit', 'close', ' set', onQuit);      /* (the Windows app only, 0292) */
+    if (onQuit) line('Quit', 'close', ' set', onQuit);      /* (the Windows app only, 0293) */
     s.appendChild(catsEl);
   }
   const catBtns = () => catsEl ? [...catsEl.querySelectorAll('.hcat')] : [];

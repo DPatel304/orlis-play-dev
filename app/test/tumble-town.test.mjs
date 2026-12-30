@@ -69,7 +69,7 @@ test('it is a Labs game, not on Home, with no timer: endless, a versus game with
   assert.ok(GAMES.some(g => g.id === 'tumble-town')); assert.ok(!LABS.some(g => g.id === 'tumble-town'));   /* (on Home since 2026-12-16) */
   assert.equal(game.endless, true); assert.deepEqual(game.moods, ['move', 'versus']);
   assert.ok(!/!/.test(game.name)); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['scrub', 'run', 'reach', 'lean', 'jump']);
-  assert.deepEqual(CARDS, { crank: 'scrub', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' });
+  assert.deepEqual(CARDS, { crank: 'roll', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' });
   assert.equal(game.timeline, undefined, 'an endless game has no 90 s timeline');
 });
 
@@ -188,7 +188,7 @@ test('the flow of a shot: a look at the town, walk, crank, walk, run, walk, arms
 test('the cards and the rails follow the stage', () => {
   players(1); const g = game.create(1, { tier: TIER }), asked = {}, rails = {};
   run(g, 400, eager(), (x) => { asked[x.card()] = 1; const h = x.hud(); rails[x.phase()] = [!!h.left, !!h.right]; if (x.phase() === 'crank') assert.equal(h.right.icon, 'lollipop'); if (x.phase() === 'run') assert.equal(h.right.icon, 'rocket'); return x.phase() === 'crash'; });
-  assert.deepEqual(Object.keys(asked).sort(), ['jump', 'lean', 'null', 'reach', 'run', 'scrub'], 'a card for each stage and none while walking');
+  assert.deepEqual(Object.keys(asked).sort(), ['jump', 'lean', 'null', 'reach', 'roll', 'run'], 'a card for each stage and none while walking');
   assert.deepEqual(rails.crank, [false, true], 'spin on the right while cranking'); assert.deepEqual(rails.run, [false, true], 'speed on the right while running'); assert.deepEqual(rails.fly, [false, false]);
   assert.equal(game.create(1).hud().hideClock, true);
 });

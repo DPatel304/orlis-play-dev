@@ -1,6 +1,6 @@
 /* The Esc menu on the real page (run by quit.test.mjs): Back on Home shows Home, Settings and Quit; Home is lit first, Back again or Home stays,
    Settings opens Settings (Back closes it), Quit closes the Windows app's window; in a browser there is no Quit; Back with the profile sheet open
-   only closes the sheet; in a game Back pauses, and the pause card is only Keep playing and Home: Settings and Quit are last in Home's side menu (0292).
+   only closes the sheet; in a game Back pauses, and the pause card is only Keep playing and Home: Settings and Quit are last in Home's side menu (0293).
    (The Windows app's window is stood in for by a fake window.__TAURI__ that counts close().) */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
