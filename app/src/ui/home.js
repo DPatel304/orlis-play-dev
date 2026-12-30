@@ -48,6 +48,7 @@ import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure, helloWave } from './avatar-art.js';
 import { cuboSpot } from './game-window.js';
+import { tileClip } from './tile-clip.js';
 import { frameAt } from '../games/figure.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
@@ -75,7 +76,7 @@ const NO_POP = true;                   /* the pop-out is off on Home and Discove
 let pop = null;                         /* (its code, ui/popout.js, with the recipes it draws: loaded only when the pop-out is on) */
 if (!NO_POP) import('./popout.js').then(m => { pop = m; }, () => {});
 const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
-const GROW_UNDER = 106, GROW_TOP = 12, GROW_STEP = 42;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles while the box is in view, below the screen (0289); below the box, the lit row's tiles from the top, a row every 42 units (a 33-unit tile, its title and a gap) */
+const GROW_UNDER = 106, GROW_TOP = 12, GROW_STEP = 42, TITLE_Y = 3.6, TITLE_ROOM = 11;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles while the box is in view, below the screen (0289); below the box, the lit row's tiles from the top, a row every 42 units (a 33-unit tile, its title and a gap) */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
 
@@ -294,8 +295,10 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* the down arrow (the owner, 2026-12-21: "add a down arrow to the main page so it's obvious we can move down"): bottom centre, while there are rows below the lit one; on the box it is a button that says where it leads,
      "All games" (the owner, 2026-12-29, 0290) */
   const more = h('i', 'hmore'); more.setAttribute('aria-hidden', 'true');
-  more.addEventListener('click', () => { if (!going && !sheet) focusAt({ row: shown + 1, col: 0 }, { remote: true }); });
-  box.append(top, info, rowsEl, more);
+  /* on the box it is a button that says "All games"; going down, the button slides up with the page and becomes its title (the owner, 2026-12-30, 0295) */
+  const allTitle = h('i', 'hall'); allTitle.setAttribute('aria-hidden', 'true'); allTitle.textContent = 'All games';
+  for (const e of [more, allTitle]) e.addEventListener('click', () => { if (!going && !sheet) focusAt({ row: shown + 1, col: 0 }, { remote: true }); });
+  box.append(top, info, rowsEl, more, allTitle);
   /* Cubo (0156): waving, stop-motion (8 drawings a second; still with reduced motion); no bubble (the players are a badge on each tile) */
   let cuboT = null, cuboNow = null, cuboBtn = null, closet = null, cuboName = null;
   /* Cubo is a button too (0173): Left from the bento's left edge lights him, OK opens his closet (a signed-in child's colour is theirs to change) */
@@ -502,7 +505,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     try { void layer.el.offsetWidth; } catch {}               /* (the tucked look is laid out first, so the step out is a transition) */
     layer.el.classList.add('go');
   }
+  const clip = calm || reduced() ? null : tileClip();      /* (the lit game plays a short clip of itself, 0294) */
   function syncPops(lit){
+    clip?.light(lit);
     for (const t of popped) if (t !== lit && t.pop && t.pop.off == null) t.pop.off = clock + POP_OFF;
     popOn(lit);
     clearTitles(lit);
@@ -576,7 +581,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       const ph = ((clock - l._t0) / 22) % 2, p = smooth(ph < 1 ? ph : 2 - ph);
       l.style.transform = `translate(${(l._dir * (-3.2 + 6.4 * p)).toFixed(3)}%, ${(-1.2 * p).toFixed(3)}%) scale(${(1.1 + 0.05 * p).toFixed(4)})`;
     }
-    more.style.translate = `0 calc(var(--u)*${(0.3 - 0.3 * Math.cos(clock / 1.6 * Math.PI * 2)).toFixed(3)})`;
+    (shown || !grows ? more : allTitle).style.translate = `0 calc(var(--u)*${(0.3 - 0.3 * Math.cos(clock / 1.6 * Math.PI * 2)).toFixed(3)})`;
     if (litEl){
       const k = Math.max(0, Math.min(1, (clock - litAt) / 0.4)), v = -0.5 * k * (0.5 - 0.5 * Math.cos((clock - litAt) / 2.4 * Math.PI * 2));
       litEl.style.translate = `0 calc(var(--u)*${v.toFixed(3)})`;
@@ -619,7 +624,8 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     /* the bento Home (0156): on the box, the box fills the screen (at BENTO_Y), with an arrow down to the rows; below it the box is gone and the rows are as on today's Home, without Cubo */
     const onBox = bentoOn && rows[0].id === 'bento' && r === 0;
     if (bentoOn) s.classList.toggle('deep', !onBox);
-    more.classList.toggle('on', bentoOn && !discovering && r < rows.length - 1); more.textContent = onBox ? 'All games' : '';
+    more.classList.toggle('on', bentoOn && !discovering && r < rows.length - 1 && !(grows && r < 2));      /* (the All games button, and then the title, has the arrow itself) */
+    if (grows){ allTitle.classList.add('on'); allTitle.classList.toggle('title', !onBox); allTitle.style.setProperty('--y', TITLE_Y - GROW_STEP * Math.max(0, r - 1)); if (!onBox) allTitle.style.translate = ''; }
     const grid = bentoOn && rows[0].id === 'bento' && !onBox && !discovering;
     s.classList.toggle('hgrid', grid);
     s.classList.toggle('rest', big); s.classList.toggle('scrolled', !big);
@@ -631,7 +637,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       /* (below the box, the grid: every row small, three whole and a fourth partly in view; home-model.js gridY) */
       /* (the section rows, 2026-12-16: below the box each row a title over its games, two in view and a third peeking, the rows above gone up off the screen: GROW_*. They scroll as
          one page: the box, Cubo and every row move up together by the same distance) */
-      const lift = grows && !onBox ? (GROW_UNDER - GROW_TOP) + GROW_STEP * (r - 1) : 0;
+      const lift = grows && !onBox ? GROW_UNDER - GROW_TOP - (r === 1 ? TITLE_ROOM : 0) + GROW_STEP * (r - 1) : 0;      /* (the first row leaves room for the page's title over it) */
       const y = grows ? (k === 0 && rows[0].id === 'bento' ? BENTO_Y - lift : GROW_UNDER + GROW_STEP * (k - 1) - lift) : bentoOn && k === 0 && rows[0].id === 'bento' ? (onBox ? BENTO_Y : -130) : grid ? gridY(k, r) : rowY(k, r);
       sec.style.setProperty('--y', y); sec.classList.toggle('cur', k === r);
       sec.classList.toggle('away', grows ? k < r || y > 100 : grid ? k === 0 || !gridShown(k, r) : !rowShown(k, r)); sec.classList.toggle('peeking', !grid && k === r + 1);
@@ -690,7 +696,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       catch (e){ getting = false; t.el.classList.remove('getting'); t.el.style.removeProperty('--got'); toast(e.message || 'That didn’t download. Try again.', { bad: true }); return; }
       getting = false; t.el.classList.remove('getting');
     }
-    going = { t: 0, g };
+    going = { t: 0, g }; clip?.light(null);
     s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
@@ -922,6 +928,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     tick(dt){
       clock += dt;
       if (popped.size) dropPops();
+      if (!going && !sheet && !closet) clip?.tick(clock);
       if (!still && clock - lastMove >= 0.19){ lastMove = clock; drift(); }
       if (going){
         going.t += dt;
