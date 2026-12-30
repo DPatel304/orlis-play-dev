@@ -1,7 +1,7 @@
-/* Two-Headed Cubo (LABS; its brief: docs/two-headed-cubo/README.md): two children share one floppy Cubo and race another pair to get out of the house: dressed, breakfast, and down the path to the car.
+/* Two-Headed Cubo: its rules, and its first picture, from the side, which is listed nowhere since 0291 (its brief: docs/two-headed-cubo/README.md): two children share one floppy Cubo and race another pair to get out of the house: dressed, breakfast, and down the path to the car.
 
    WHO IS WHAT (the owner, 2026-12-28): of a pair, the child on the left is the left arm, the left leg and the left head, the child on the right the right ones, each in their colour. A child with no
-   partner (one or three playing, or a partner who walked off) is both sides at once. With one or two children there is one Cubo and no race: they do it together.
+   partner (one or three playing, or a partner who walked off) is both sides at once, and each of their hands is the arm on its own side, together or not. With one or two children there is one Cubo and no race: they do it together.
    AN ARM goes where its child's two hands go while they are held TOGETHER, on a loose spring; hands apart, it hangs limp. It is sticky: what it touches stays on, and comes off where it belongs.
    A LEG kicks when its child JUMPS. To walk, the legs take turns: the same leg twice only wobbles, and both at once sits the Cubo down.
    THE HOUSE is one long row of rooms, seen from the side: they walk to the right, stop for each of the room's three jobs, and go out through the door; the camera
@@ -10,7 +10,7 @@
    DROPPED: hands that come apart let go of what the arm held, a sit-down throws it, and what nobody catches falls too. It tumbles a little way off, and they have to hop there together to pick it up.
    Nothing is lost: it waits on the floor.
 
-   In 3D, seen from behind: 3d/game.js (the same rules; only the places of a few things differ).
+   What is on Home is in 3D, seen from behind: 3d/game.js (the same rules; only the places of a few things differ).
 
    With the MOUSE there are no body points: the pointer is the joined hands and a click is a jump. */
 import { clamp, color, createFx, HOP, Juice, JumpWatch, L, lerp, MAX_PLAYERS, PAGE_S, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
@@ -21,6 +21,7 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 /* ---------- the rules ---------- (places are in units: the shared Cubo is 0.42 tall; x along the house, y down, the floor at FLOOR) */
 export const ROUND = 90, FINALE = 75, DRIVE = 3, SPEED = 0.9, FIRST = 3;     /* s; s the last pair drives before the round ends; and the extra points of the pair that is away first */
 export const REACH = 0.46, LONGEST = 0.42, GRAB = 0.07, GOAL = 0.085, HOLD = 0.16;       /* a torso length of the child's reach, the longest a noodle arm gets, how near a hand picks a thing up, how near it lets go, and how far it may stray from what it holds on to */
+export const LIMP = 0.85, PULL = 0.13;                             /* a child alone: a hand lower than this under the shoulders (torso lengths) is a limp arm; and how near an arm comes before it is drawn to what glows */
 export const JOIN = 0.5, PART = 0.8;                              /* the hands are together this near each other, and stay so until they are this far apart (torso lengths) */
 export const STRIDE = 0.82, TOGETHER = 0.22, SIT = 0.9;             /* the longest hop; two legs this close (s) are one jump, and how long they sit there */
 export const POP = 2.4;                                          /* s a slice of toast is in the air */
@@ -59,7 +60,7 @@ export function timeline(){
 }
 
 export default {
-  id: 'two-headed-cubo', name: 'Two-Headed Cubo', moods: ['team', 'versus'], unit: 'jobs', stars: 1, accent: color('thing.teal'), secs: ROUND, noHands: true,
+  id: 'two-headed-cubo-2d', name: 'Two-Headed Cubo 2D', moods: ['team', 'versus'], unit: 'jobs', stars: 1, accent: color('thing.teal'), secs: ROUND, noHands: true,
   theme: 'autumn', moves: ['clap', 'jump'],
   create(n){ return new TwoHeaded(n); },
   timeline, cover
@@ -75,12 +76,20 @@ export class TwoHeaded {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS);
     this.seen = Array(MAX_PLAYERS).fill(false); this.order = [];
-    this.kids = this.seen.map(() => ({ size: null, hand: null, jumped: false }));
+    this.kids = this.seen.map(() => ({ size: null, hand: null, arms: null, jumped: false }));
     this.pairs = Array.from({ length: this.players > 2 ? 2 : 1 }, (_, n) => this._pair(n));
-    if (this.pairs.length < 2) this.teamTotal = () => this.pairs[0].score;      /* (one Cubo: everybody did it together) */
+    this._together();
     this.watch = new JumpWatch(HOP);
     this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.clicks = pose.mouse.clicks || 0;
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
+  }
+  /* (one Cubo: everybody did it together) */
+  _together(){ if (this.pairs.length < 2) this.teamTotal = () => this.pairs[0].score; }
+  /* GO: who joined plays (the shell makes every round for four), and a Cubo with nobody in it goes home */
+  _begin(){
+    this.begun = true; if (!pose.admit?.size) return;
+    this.order = this.order.filter(i => pose.admit.has(i)); if (pose.admit.size < 3) this.pairs.length = 1;
+    this._together();
   }
   _pair(n){
     const rest = (s) => ({ x: STATIONS[0] + sign(s) * 0.2, y: 0.8, vx: 0, vy: 0 });
@@ -126,6 +135,7 @@ export class TwoHeaded {
 
   step(dt, W, H){
     dt = Math.min(dt, 0.1); this.t += dt;
+    if (!this.begun) this._begin();
     this._move(dt, W, H, true);
     for (const [at, kind] of SURPRISES) if (this.t >= at && this.t - dt < at){ if (kind === 'honk') sfx.honk?.(); else sfx[SOUND[kind]]?.(); }
     if (this.t >= ROUND || this.pairs.every(p => p.home != null && this.t - p.home > DRIVE)) this.over = true;
@@ -146,13 +156,23 @@ export class TwoHeaded {
     this.clicks = mouse.clicks || 0;
     this.kids.forEach((k, i) => {
       const p = pose.players[i], lm = p?.lm; k.jumped = this._here(i) && (mouse.active ? clicked : jumps.includes(i));
-      if (!this._here(i) || (!lm && !mouse.active)){ k.hand = null; return; }
-      if (mouse.active){ const p0 = this.pairs[0]; k.hand = { x: (mouse.x * this.W - this._px(p0, p0.b.x)) / this.U, y: (mouse.y * this.H - this._py(p0, FLOOR - SHOULDER)) / this.U }; return; }
+      if (!this._here(i) || (!lm && !mouse.active)){ k.hand = k.arms = null; return; }
+      if (mouse.active){ const p0 = this.pairs[0]; k.hand = { x: (mouse.x * this.W - this._px(p0, p0.b.x)) / this.U, y: (mouse.y * this.H - this._py(p0, FLOOR - SHOULDER)) / this.U }; k.arms = null; return; }
       const [l, r] = [p.hands.left, p.hands.right], cx = (lm[L.L_SHOULDER].x + lm[L.R_SHOULDER].x) / 2, cy = (lm[L.L_SHOULDER].y + lm[L.R_SHOULDER].y) / 2, T = Math.max(0.05, p.scale / 2.4);       /* (the tracker's scale is 2.4 torsos) */
       k.size = k.size == null ? T : ease(k.size, T, 1 / 1.5, dt);
       const together = Math.hypot((l.x - r.x) * A, l.y - r.y) / k.size < (k.hand ? PART : JOIN);
-      k.hand = together ? { x: ((l.x + r.x) / 2 - cx) * A / k.size * REACH, y: ((l.y + r.y) / 2 - cy) / k.size * REACH } : null;
+      const at = (x, y) => ({ x: (x - cx) * A / k.size * REACH, y: (y - cy) / k.size * REACH });
+      k.hand = together ? at((l.x + r.x) / 2, (l.y + r.y) / 2) : null;
+      k.arms = (l.x < r.x ? [l, r] : [r, l]).map(h => (h.y - cy) / k.size < LIMP ? at(h.x, h.y) : null);
     });
+  }
+  /* where side s's child has its arm (null: limp): their two hands together; for a child alone each hand is the arm on its own side */
+  _arm(p, s){ const [a, b] = this._who(p.n), k = this.kids[s ? b : a]; return a === b && k.arms ? k.arms[s] : k.hand; }
+  /* what side s's hand is to go to now, if anything */
+  _want(p, s){
+    const job = p.jobs[p.job], h = p.b.hands[s], q = job?.things[s]; if (!job || this._left(p)) return null;
+    if (h.hold) return job.to ? this._goal(p, s) : null;
+    return q && (q.state === 'floor' || q.state === (job.how === 'catch' ? 'fly' : 'wait')) ? q : null;
   }
 
   /* ---------- the floppy body ---------- */
@@ -171,12 +191,13 @@ export class TwoHeaded {
       f.x = ease(f.x, b.to + sign(s) * (sat ? 0.17 : f.since < 0.35 && !left ? 0.17 : 0.07) + (sat ? 0 : stride), 16, dt);
       f.up = ease(f.up, f.since < 0.25 ? 0.1 : 0, 22, dt);
     });
-    const mid = onBody(b, 0, SHOULDER - HIP), job = p.jobs[p.job], mirrored = alone && !job?.ahead && (!pose.mouse.active || job?.how === 'touch');
+    const mid = onBody(b, 0, SHOULDER - HIP), job = p.jobs[p.job], mirrored = alone && pose.mouse.active && job?.how === 'touch' && !job.ahead;
     b.hands.forEach((h, s) => {
-      const from = onBody(b, sign(s) * WIDE, SHOULDER - HIP), k = this.kids[who[s]].hand;
-      /* (alone, the two arms do the same on both sides, unless the thing is ahead: then both go there) */
+      const from = onBody(b, sign(s) * WIDE, SHOULDER - HIP), k = this._arm(p, s), want = k && playing && !pose.mouse.active && this._want(p, s);
       const g = k ? { x: mid.x + (mirrored ? sign(s) * Math.abs(k.x) : k.x), y: mid.y + k.y } : { x: from.x + sign(s) * 0.05, y: from.y + 0.2 };
       const far = Math.max(1, Math.hypot(g.x - from.x, g.y - from.y) / LONGEST), to = { x: lerp(from.x, g.x, 1 / far), y: Math.min(FLOOR - 0.03, lerp(from.y, g.y, 1 / far)) };
+      /* (near what glows the hand is drawn to it; a child alone has both arms to think of, so for them the height is enough) */
+      if (want && (alone ? Math.abs(want.y - to.y) < PULL : near(want, to, PULL))) Object.assign(to, { x: want.x, y: want.y });
       follow(h, to, 130, 9, dt);
       follow(h.bend, { x: (from.x + h.x) / 2 + sign(s) * 0.03, y: (from.y + h.y) / 2 + 0.05 }, 70, 4, dt);
     });
@@ -243,7 +264,7 @@ export class TwoHeaded {
     const [l, r] = b.hands;
     if (job?.swap && !job.swapped && l.hold && r.hold && near(l, r, HOLD)){ job.swapped = true; job.things.reverse(); [l.hold, r.hold] = job.things; sfx.pop?.(1); this.fx?.sparkle(this._px(p, l.x), this._py(p, l.y), 'ui.gold', 10); }
     b.hands.forEach((h, s) => {
-      const o = h.hold, tight = !!this.kids[this._who(p.n)[s]].hand;
+      const o = h.hold, tight = !!this._arm(p, s);
       if (o){
         o.x = h.x; o.y = h.y; o.rot = clamp(h.vx * 0.5, -0.9, 0.9);
         h.slip = tight ? 0 : h.slip + dt; if (h.slip > SLIP) return this._drop(p, s);
@@ -380,9 +401,9 @@ export class TwoHeaded {
     const p = this.pairs.find(q => this._seats(q.n).includes(i)); if (!p || p.home != null) return {};
     if (p.pan < PAN) return {};
     const { b } = p, who = this._who(p.n), mine = SIDES.filter(s => who[s] === i), job = p.jobs[p.job], mid = onBody(b, 0, SHOULDER - HIP), out = {};
-    const left = this._left(p), s = mine.find(n => !left && n === this._lost(job)) ?? mine.find(n => !left && job?.swap && !job.swapped && !b.hands[n].hold) ?? mine.findLast(n => b.hands[n].hold) ?? mine.findLast(n => job && !job.half[this._helps(p, n)]), o = s == null ? null : b.hands[s].hold, q = !left && job?.things[s];
+    const left = this._left(p), s = mine.find(n => !left && n === this._lost(job)) ?? mine.find(n => !left && job?.swap && !job.swapped && !b.hands[n].hold) ?? mine.findLast(n => b.hands[n].hold) ?? mine.findLast(n => job && !job.half[this._helps(p, n)]), o = s == null ? null : b.hands[s].hold;
     /* (what is held is kept in front of them on the way) */
-    const aim = o ? (!left && job.to ? this._goal(p, s) : { x: mid.x + sign(s) * 0.12, y: mid.y + 0.02 }) : q && (q.state === 'floor' || q.state === (job.how === 'catch' ? 'fly' : 'wait')) ? q : null;
+    const aim = s == null ? null : this._want(p, s) || (o ? { x: mid.x + sign(s) * 0.12, y: mid.y + 0.02 } : null);
     if (aim) out.hand = { x: (aim.x - mid.x) / REACH, y: (aim.y - mid.y) / REACH };
     out.jump = left ? this.t >= p.sit && mine.some(n => p.leg == null ? n === 0 : n !== p.leg) : job?.how === 'catch' ? mine.some(n => job.things[1 - n].state === 'wait') : mine.some(n => this._ready(p, n));
     return out;
