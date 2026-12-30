@@ -23,5 +23,13 @@ export function unitSizes(){
 export const overLimit = () => unitSizes().filter(u => u.share > 1).map(u => ({ ...u,
   words: `${u.id} is over its own size limit: code ${u.code} KB of ${u.limit.code}, pictures and the rest ${u.other} KB of ${u.limit.other}. Make it smaller, or give it a bigger limit in app/budget.json (units, own) and say why.` }));
 
-if (process.argv[1] === fileURLToPath(import.meta.url))
-  for (const u of unitSizes()) console.log(`${String(Math.round(u.share * 100)).padStart(4)}%  ${u.id.padEnd(26)} code ${String(u.code).padStart(4)} of ${u.limit.code} KB, other ${String(u.other).padStart(4)} of ${u.limit.other} KB`);
+/* [{ id, download, song (KB), limit }] for each game on Home: what a TV downloads when it is picked, the biggest first */
+export async function downloadSizes(){
+  const { downloads } = await import('../kit/download-build.mjs');
+  return Object.entries(await downloads()).map(([id, d]) => ({ id, download: KB(d.game), song: KB(d.song), limit: { ...units.game, ...units.own[id] } })).sort((a, b) => b.download - a.download);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)){
+  const down = new Map((await downloadSizes()).map(d => [d.id, d]));
+  for (const u of unitSizes()) console.log(`${String(Math.round(u.share * 100)).padStart(4)}%  ${u.id.padEnd(26)} code ${String(u.code).padStart(4)} of ${u.limit.code} KB, other ${String(u.other).padStart(4)} of ${u.limit.other} KB${down.has(u.id) ? `, download ${String(down.get(u.id).download).padStart(4)} of ${u.limit.download} KB, song ${down.get(u.id).song} KB` : ''}`);
+}
