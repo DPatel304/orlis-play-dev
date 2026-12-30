@@ -1,4 +1,4 @@
-# 0294: Each line of Home's side menu opens its thing at once
+# 0297: Each line of Home's side menu opens its thing at once
 Status: Accepted by Claude; the owner has not seen it yet
 Date: 2026-12-30
 

@@ -270,11 +270,11 @@ function openChooseGames({ under = null } = {}){
     if (under) fadeOutLayer(under);
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new CustomEvent('orlishidden'));
   };
-  const home = homeButton(close); home.classList.add('close', 'frost');
+  const home = homeButton(close, 'Settings'); home.classList.add('close');
   s.appendChild(home);
   const card = h('div', 'setcard');
   const head = h('div', 'sethead'); head.append(orlisWord('Choose games', 'h2'));
-  card.append(head, h('div', 'setgroup', 'Hidden games stay on this PC and come back when shown. Report takes another family’s game off every TV until it is checked again.'));
+  card.append(head, h('div', 'tunehelp', 'Hidden games stay on this PC and come back when shown. Report takes another family’s game off every TV until it is checked again.'));
   const seen = new Set(), list = [];
   for (const g of GAMES) if (!HIDDEN.has(g.id) && !seen.has(g.id)){ seen.add(g.id); list.push({ id: g.id, name: g.name }); }
   for (const e of (week.store && week.store.games) || []) if (e && e.id && e.version && !HIDDEN.has(e.id) && !seen.has(e.id)){ seen.add(e.id); list.push({ id: e.id, name: e.name || e.id }); }
@@ -320,7 +320,7 @@ function settings(onRecalibrate){
   const s = overlay(); s.classList.add('setscreen', 'setsheet');
   const card = h('div', 'setcard');
   const close = () => { sfx.back?.(); fadeOutLayer(s); };
-  const home = homeButton(close); home.classList.add('close', 'frost');          /* (the remote's Back presses it; the frosted "Home" pill of the new look) */
+  const home = homeButton(close); home.classList.add('close');          /* (the remote's Back presses it; the frosted "Home" pill of the new look) */
   s.appendChild(home);
   const head = h('div', 'sethead');
   head.append(orlisWord('Settings', 'h2'));
@@ -470,7 +470,7 @@ function settings(onRecalibrate){
     const tmark = () => TG.forEach(([v], i) => tseg.children[i].classList.toggle('chosen', testGamesOn() === v));
     for (const [v, name] of TG) tseg.appendChild(small(name, () => { if (testGamesOn() === v) return; sfx.select?.(); setTestGames(v); fadeOutLayer(s); }, 'hands'));
     tmark();
-    hint = 'Adds the test games to My library.';
+    hint = 'Adds the test games to Home and All games.';
     row('Test games', tseg);
     /* Short rounds: every round about 20 s, for a quick playtest of all the games (ui/testing.js); off unless turned on, kept on this PC */
     const rseg = h('div', 'seg'), SR = [[false, 'Off'], [true, 'On']];
@@ -504,7 +504,7 @@ function settings(onRecalibrate){
        the knocked-camera check. Still off unless turned on, owner only, until it has been playtested: docs/two-cameras.md) */
     for (const [key, name, tip] of [
       ['zoom', 'Look closer at small players', 'Takes a second look at children who are small or far away. Costs a little speed.'],
-      ['bands', 'Track coloured wristbands', 'A coloured band on each wrist helps find your hands and tell players apart. The camera check asks you to raise your hands.'],
+      ['bands', 'Track colored wristbands', 'A colored band on each wrist helps find your hands and tell players apart. The camera check asks you to raise your hands.'],
       ['hands', 'Exact hands', 'Finds the palm and whether a hand is open, closed or pointing, so the glow orb sits on the hand.'],
       ['camera', 'Sharper camera', 'Asks for 60 pictures a second and less blur in bright rooms (next game start).'],
       ['twocam', 'Two cameras', 'A second camera off to one side keeps players who hide behind each other. Place camera 2 shows where to put it. One camera keeps working if the second stops.'],

@@ -27,7 +27,7 @@ export function openGames({ onChanged = () => {} } = {}){
   const card = h('div', 'setcard');
   let changed = false, shut = false;
   const close = () => { if (shut) return; shut = true; sfx.back?.(); s.remove(); if (changed) onChanged(); };
-  const home = homeButton(close); home.classList.add('close');
+  const home = homeButton(close, 'Settings'); home.classList.add('close');
   s.appendChild(home);
   const head = h('div', 'sethead'); head.append(h('h2', '', 'Games on this TV'));
   card.appendChild(head);
