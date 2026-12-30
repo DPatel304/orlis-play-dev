@@ -12,7 +12,7 @@ globalThis.innerWidth = 1920; globalThis.innerHeight = 1080;
 
 const { choices } = await import('../src/create/recipe.js');
 const { cuboCreate } = await import('../src/ui/create/cubo-create.js');
-const css = readFileSync(new URL('../src/clean-cubo.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/ui/create/cubo.css', import.meta.url), 'utf8');
 const src = readFileSync(new URL('../src/ui/create/cubo-create.js', import.meta.url), 'utf8');
 const qa = (root, sel) => root.querySelectorAll(sel);
 const px = (el, k) => parseFloat(el.style[k]);

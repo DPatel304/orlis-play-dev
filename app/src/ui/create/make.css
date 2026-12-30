@@ -1,4 +1,4 @@
-/* ---------- Create: the start screen with Cubo and the family's slots (decisions 0057, 0060; the steps are clean-cubo.css) ----------
+/* ---------- Create: the start screen with Cubo and the family's slots (decisions 0057, 0060; the steps are ui/create/cubo.css) ----------
    Everything sits in .cstage, a 16:9 box (177.78 x 100 --u) centred on the screen, so the TV layout holds in any window shape. */
 .screen.cmake{ display:block; padding:0; overflow:hidden; text-align:left; }
 .cstage{ position:absolute; left:50%; top:0; width:calc(var(--u)*177.78); height:calc(var(--u)*100); transform:translateX(-50%); }

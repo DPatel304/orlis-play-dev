@@ -1,0 +1,32 @@
+/* ---------- The clean look (decision 0045; the approved mockup is docs/screens-mockup.html) ----------
+   Menus, pause, results, sign-in, Settings and Create: flat white surfaces, soft shadows, Outfit, near-black ink, the blue to violet accent
+   on a light neutral. Game art (covers, worlds, faces) is the colour on screen. Loaded after style.css, so where the two meet, this wins.
+   Sizes are in --u (one percent of the height of the 16:9 box the screen fits in; style.css), so the TV scale holds in any window. */
+body{ background:var(--paper); color:var(--ink); font-family:var(--ui); }
+.screen{ font-family:var(--ui); color:var(--ink); }
+h1,h2,h3{ font-family:var(--ui); color:var(--ink); font-weight:700; letter-spacing:-.01em; }
+
+/* ---------- the mark: two squares, and the wordmark ---------- */
+.sq-b{ fill:var(--blue); } .sq-v{ fill:var(--violet); }
+.lm{ width:1.25em; height:1.25em; flex:none; display:block; }
+.lm .sq-v{ stroke:#fff; stroke-width:3; }
+.lg{ display:inline-flex; align-items:center; gap:.28em; line-height:1; color:var(--ink); white-space:nowrap; font-family:var(--ui); }
+.lg b{ font-weight:700; letter-spacing:-.01em; }
+.lg i{ font-style:normal; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lg.light{ color:#fff; } .lg.light i{ background:var(--grad-night); -webkit-background-clip:text; background-clip:text; }
+.tbmark .lm{ width:100%; height:100%; }
+
+/* ---------- buttons ---------- */
+.btn{ font-family:var(--ui); }
+.btn svg.i{ width:1.1em; height:1.1em; flex:none; display:block; }
+/* the way back, in the logo's place on every screen but Home (brand.js homeButton) */
+.btn.homebtn.frost{ position:absolute; z-index:6; left:calc(var(--u)*4.63); top:calc(var(--u)*3); display:inline-flex; align-items:center; height:calc(var(--u)*6); padding:0 calc(var(--u)*2.6) 0 calc(var(--u)*1.6); border:0; border-radius:var(--pill);
+  background:rgba(255,255,255,.2); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(8,4,24,.3); -webkit-backdrop-filter:blur(calc(var(--u)*1)); backdrop-filter:blur(calc(var(--u)*1)); }
+.btn.homebtn.frost .fill{ display:none; }
+.btn.homebtn.frost .lbl{ display:inline-flex; align-items:center; color:#fff; font:700 calc(var(--u)*2.6)/1 var(--ui); gap:calc(var(--u)*.6); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(10,6,30,.55); }
+.btn.homebtn.frost svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
+.btn.homebtn.frost:hover,.btn.homebtn.frost.hot{ background:rgba(255,255,255,.3); }
+body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus), var(--soft); }
+
+/* the hand ring: a conic ring in the colour of whoever points, around the button they are waving at (the cursor writes --who) */
+.btn.hot{ --c:var(--who,var(--blue)); }

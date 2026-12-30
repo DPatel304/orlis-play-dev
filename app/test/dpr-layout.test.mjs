@@ -22,5 +22,5 @@ test('a face canvas says its size on the page, whatever the pixel ratio', () => 
 test('the style sheets give a face canvas that size by default, without outweighing any sized place; the maker badge fills its box', () => {
   const base = css('style.css');
   assert.match(base, /:where\(canvas\.avface, canvas\.avpic\)\{ width:var\(--avsz,auto\); height:var\(--avsz,auto\); \}/, ':where: no weight, so every rule that sizes a face still wins');
-  assert.match(css('clean-make.css'), /\.htile \.mkby canvas\{[^}]*width:100%; height:100%/, 'the badge canvas fills the .mkby box (5.6 units), not its bitmap');
+  assert.match(css('ui/create/make.css'), /\.htile \.mkby canvas\{[^}]*width:100%; height:100%/, 'the badge canvas fills the .mkby box (5.6 units), not its bitmap');
 });

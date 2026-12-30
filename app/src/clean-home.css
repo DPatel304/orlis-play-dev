@@ -120,7 +120,7 @@ body.remote .htile.kfocus{ outline:none; }
 .hfade{ position:absolute; right:0; top:calc(var(--u)*77); bottom:0; width:calc(var(--u)*9); z-index:4; pointer-events:none; background:linear-gradient(90deg,rgba(29,27,46,0),rgba(29,27,46,.8)); }
 .home.scrolled .hfade{ display:none; }
 
-/* the profile sheet, behind the profile face (0102 look: frosted dark, white lettering, Home's lit-tile ring; tokens in clean-screens.css) */
+/* the profile sheet, behind the profile face (0102 look: frosted dark, white lettering, Home's lit-tile ring; tokens in toolbox/cards.css) */
 .screen.dim.hsheetwrap{ background:var(--veil); display:block; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
 /* it fades in with its veil (the page fade, style.css) and fades out the same way (menu.js shut): the card rises a little as it comes, never a pop */
 #ui > .screen.dim.hsheetwrap.out .hsheet{ animation:hscardout var(--t-overlay) ease-out both; } @keyframes hscardout{ to{ opacity:0; transform:translateY(calc(var(--u)*-1.2)); } }
@@ -159,7 +159,7 @@ body.remote .htile.kfocus{ outline:none; }
 .htile.disc .hname{ font-size:calc(var(--u)*4.6); }
 /* the Discover page (0102): Home's own page and rules (rows, square tiles, the small top, Cubo's face); only its way back is its own, a small frosted "Home" pill top left with the name and
    the players right after it, and Store covers carry a small cream "Get" badge. (`.disco` is Discover's page; the `:not(.discover)` below is Home's rules, which it now takes too.) */
-.home.disco .htop > .btn.homebtn{ z-index:6; }      /* (the frosted pill itself is `.btn.homebtn.frost`, clean-make.css) */
+.home.disco .htop > .btn.homebtn{ z-index:6; }      /* (the frosted pill itself is `.btn.homebtn.frost`, ui/create/make.css) */
 /* the "Get" (and "Try it") badge on a square cover: small, in the top right corner, a cream pill */
 .home .htile.sq .getpill{ left:auto; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); padding:calc(var(--u)*.35) calc(var(--u)*1.2) calc(var(--u)*.35) calc(var(--u)*.8); font:700 calc(var(--u)*1.9)/1.2 var(--ui); background:var(--paper); color:var(--ink); z-index:3; box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(8,4,24,.35); gap:calc(var(--u)*.4); }
 .home .htile.sq .getpill svg.i{ width:calc(var(--u)*2.1); height:calc(var(--u)*2.1); }
@@ -231,7 +231,7 @@ body.remote .htile.kfocus{ outline:none; }
 .allgames .btn.agchip i{ width:calc(var(--u)*1.5); height:calc(var(--u)*1.5); border-radius:50%; background:var(--m); }
 .allgames .btn.agchip.now{ background:rgba(255,255,255,.24); color:#fff; box-shadow:inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.8); }
 .allgames .btn.agchip:hover,.allgames .btn.agchip.hot,body.remote .allgames .btn.agchip.kfocus{ transform:none; background:rgba(255,255,255,.34); box-shadow:0 0 0 calc(var(--u)*.45) #fff, 0 0 0 calc(var(--u)*1) var(--m); }
-/* (the way back is the frosted "Home" pill top left, .btn.homebtn.frost in clean-make.css, as the closet and Discover: consistency audit, 2026-12-15) */
+/* (the way back is the frosted "Home" pill top left, .btn.homebtn.frost in ui/create/make.css, as the closet and Discover: consistency audit, 2026-12-15) */
 .allgames .btn.agme{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.2); }
 /* a mood section: a heading in a band of its own (so a lit first tile never covers it), then its tiles wrapping, 7 to a line */
 .allgames .agsec{ margin-bottom:calc(var(--u)*3.6); }

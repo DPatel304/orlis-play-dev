@@ -31,7 +31,7 @@ test('the mark is two squares, a blue one and a violet one, with no face; the wo
 });
 
 test('the look has no cube, no blobs and no emoji left in the menus', () => {
-  const css = read('clean.css') + read('clean-home.css') + read('clean-screens.css') + read('clean-account.css') + read('clean-settings.css') + read('clean-create.css');
+  const css = read('toolbox/look.css') + read('ui/intro/intro.css') + read('ui/loading/launch.css') + read('clean-home.css') + read('toolbox/cards.css') + read('ui/profiles/welcome.css') + read('ui/profiles/settings.css') + read('ui/create/create.css');
   assert.ok(!/launchhead|cubotwirl/.test(read('ui/loading/launch.js')), 'no twirling head on the launch cover');
   assert.ok(!/frontScene[\s\S]*cube\(/.test(read('ui/profiles/front.js')), 'the sign-in picture has no cube');
   assert.ok(!/glow\(/.test(read('ui/profiles/front.js')) && !/glow\(/.test(read('ui/intro/intro.js')), 'no gradient blobs in the intro or behind sign-in');
@@ -55,7 +55,7 @@ test('every screen but Home has the one frosted Home pill in the logo\'s place',
   const bar = read('ui/create/tabs.js');
   assert.ok(bar.includes('homeButton') && !bar.includes("'Discover'"), 'the top of the other pages is the Home button, with no tabs');
   for (const f of ['ui/profiles/settings.js', 'ui/profiles/welcome.js']) assert.ok(read(f).includes('homeButton'), f);
-  assert.ok(read('clean.css').includes('.btn.homebtn'), 'styled where the logo sits');
+  assert.ok(read('toolbox/look.css').includes('.btn.homebtn'), 'styled where the logo sits');
 });
 
 /* (the owner replaced the old loading screen, the two squares hopping on paper, with the launch sequence on 2026-12-02: the tests of it are rewritten for the new one) */
@@ -74,7 +74,7 @@ const kids = [{ i: 0, name: 'Mia', look: {}, color: '#3da9ff', value: 12 }, { i:
 test('results: a long count steps down a size (and wraps its words if need be) so "balloons popped" never runs to the card\'s edge', () => {
   const digits = (n) => { const ui2 = resetDom(); El.prototype.getContext = () => null; results(GAME, () => {}, () => {}, 'Home', { line: '' }, { total: n, kids }); return ui2.querySelector('.gbig').getAttribute('data-digits'); };
   assert.deepEqual([digits(9), digits(38), digits(757), digits(4210), digits(123456)], ['1', '2', '3', '4', '4']);
-  const css = read('clean-screens.css');
+  const css = read('toolbox/cards.css');
   assert.match(css, /\.gbig\[data-digits="3"\] b\{ font-size:calc\(var\(--u\)\*16\)/);
   assert.match(css, /\.gbig\{ flex-wrap:wrap/);
 });
@@ -148,7 +148,7 @@ test('pause and "Still there?" (0102): Orlis\'s own word in the shared white-and
   const st = stillOverlay(GAME, () => {}, () => {}, 'Home');
   assert.equal(st.querySelector('.orlis-word').getAttribute('data-t'), 'Still there?');
   assert.equal(text(st.querySelector('h3')), 'Pop Party'); assert.match(text(st.querySelector('.gleft')), /Wave or step back in to carry on/);
-  const css = read('clean-screens.css').split('/* ---------- 0102: Orlis')[1];
+  const css = read('toolbox/cards.css').split('/* ---------- 0102: Orlis')[1];
   assert.match(css, /\.orlis-word span\{[^}]*color:var\(--surface\)/, 'white');
   assert.match(css, /\.orlis-word::after\{[^}]*color:var\(--ink\); text-shadow:/, 'a rounded ink outline (a ring of shadows)');
   assert.ok(!/sunflower|gradient|--grad|--blue|--violet/.test(css.split('/* ---------- 0102: the pause card')[0]), 'no gradient, glow or yellow in the word');
@@ -176,7 +176,7 @@ test('U6: Pending approval says what happens next; the back button is a Home but
   const src = read('ui/create/create.js');
   assert.ok(src.includes("notice('clock', 'Pending approval'") && src.includes('As soon as they say yes'), 'a line on what happens next, with a picture');
   assert.ok(!read('style.css').includes('.btn.burger.cubebtn{ width:12.6vh') || !read('ui/create/tabs.js').includes('burger'), 'no cube button over the page');
-  assert.ok(read('clean-create.css').includes('.ctop{ position:absolute; left:0; top:0; z-index:8; }'));
+  assert.ok(read('ui/create/create.css').includes('.ctop{ position:absolute; left:0; top:0; z-index:8; }'));
 });
 
 test('error messages keep their wording', () => {
@@ -186,7 +186,7 @@ test('error messages keep their wording', () => {
 });
 
 test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', () => {
-  const css = read('clean-account.css') + read('clean-settings.css');
+  const css = read('ui/profiles/welcome.css') + read('ui/profiles/settings.css');
   assert.ok(css.includes('.whoscreen') && css.includes('calc(var(--u)*27)'), 'big faces across the screen');
   assert.ok(css.includes('.setsheet') && css.includes('.setsheet .setrow'), 'Settings as a full-screen sheet');
   assert.ok(read('ui/profiles/settings.js').includes("'setscreen', 'setsheet'") && read('ui/profiles/settings.js').includes('homeButton(close)'), 'with the Home button');
@@ -215,14 +215,14 @@ test('the last screens in the new look (0102): headings are the shared .orlis-wo
   assert.match(read('ui/profiles/settings.js'), /orlisWord\('Settings', 'h2'\)/, 'Settings heading');
   assert.ok(!/h\('h2'/.test(read('ui/profiles/welcome.js')), 'every account heading is the shared lettering');
   assert.match(read('ui/profiles/welcome.js'), /orlisWord\(fam \|\| /, 'the family name on Who\'s playing?');
-  const scr = read('clean-screens.css');
-  for (const t of ['--glass-lo', '--glass', '--glass-hi', '--dusk', '--shade', '--veil', '--cream', '--lift', '--ring-lit']) assert.ok(scr.includes(t + ':'), t + ' is named once in clean-screens.css');
-  for (const f of ['clean-settings.css', 'clean-account.css']){
+  const scr = read('toolbox/cards.css');
+  for (const t of ['--glass-lo', '--glass', '--glass-hi', '--dusk', '--shade', '--veil', '--cream', '--lift', '--ring-lit']) assert.ok(scr.includes(t + ':'), t + ' is named once in toolbox/cards.css');
+  for (const f of ['ui/profiles/settings.css', 'ui/profiles/welcome.css']){
     const css = read(f);
     assert.ok(!/(acctcard|setcard|\.fpop|\.hsheet)\{[^}]*background:var\(--surface\)/.test(css), f + ': no heavy white card');
     assert.ok(!/#be123c|#fff1f2|#fecdd3|#f43f5e/.test(css), f + ': a problem is --bad, not a raw red');
   }
   assert.match(scr, /\.toast\.bad\{[^}]*var\(--bad\)/, 'the problem pop-up keeps its red');
   assert.match(scr, /\.toast\.bad::before\{ content:'!'/, 'with a red ! disc');
-  assert.match(read('clean-account.css'), /acctform label\.field:focus-within\{[^}]*var\(--violet\)/, 'a lit sign-in box has a clear ring');
+  assert.match(read('ui/profiles/welcome.css'), /acctform label\.field:focus-within\{[^}]*var\(--violet\)/, 'a lit sign-in box has a clear ring');
 });

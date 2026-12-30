@@ -164,7 +164,7 @@ test('the owner\'s smoothness is not on the results screen any more: it is kept 
   assert.equal(lastRound.fps, 60); assert.equal(lastRound.game, 'Pop Party'); assert.match(lastRound.line, /^Smoothness: 60 frames a second on average/);
   rememberRound({ game: 'x', ms: [16, 16] });
   assert.deepEqual([lastRound.fps, lastRound.line, lastRound.game], [0, '', ''], 'too few frames: nothing to say');
-  assert.ok(!/rowner/.test(read('clean-screens.css')), 'its style is gone too');
+  assert.ok(!/rowner/.test(read('toolbox/cards.css')), 'its style is gone too');
   /* what Settings says: the owner sees the line after a round, "No round yet" before */
   rememberRound({ game: 'Pop Party', ms: Array(120).fill(20) });
   const names = (who) => as(who, () => { const { ui } = build(); const open = openProfileSheet({}); qa(open, '.sheetitem').find(b => /<span>Settings<\/span>/.test(html(b))).dispatchEvent(new CustomEvent('pick')); const r = qa(ui, '.setrow').find(x => qa(x, '.setname').some(n => html(n) === 'Last round')); qa(ui, '.setscreen').forEach(e => e.remove()); return r && txt(r); });
@@ -190,7 +190,7 @@ test('Make an account: a short line under "Invite code" and under "Username" say
   assert.match(src, /\['invite', 'Invite code', 'text', null, \{ help: INVITE_HELP \}\]/);
   assert.equal((src.match(/\['name', 'Username', 'text', null, \{ help: USERNAME_HELP \}\]/g) || []).length, 2, 'on both account forms');
   assert.match(src, /if \(opts\.help\) l\.appendChild\(h\('small', 'fhelp', opts\.help\)\)/);
-  assert.match(read('clean-account.css'), /\.acctform label\.field \.fhelp\{/, 'in the form\'s own style');
+  assert.match(read('ui/profiles/welcome.css'), /\.acctform label\.field \.fhelp\{/, 'in the form\'s own style');
 });
 
 test('the beta note: shown before a new account is made, and docs/beta-terms.md holds the same words', async () => {

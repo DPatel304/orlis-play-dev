@@ -25,7 +25,7 @@ games; `--out` is relative to app/tools/), `playtest/made.mjs`, `playtest2-compa
 | 9 | Polish | Two orbs within 4% of screen height for 20-29% of the time (Pop Party 29, Stack 27, Leaf 23, Keep It Up 20, made keep-up 76) (measured) | `toolbox/handfeel.js` | orb table in `playtest2-compare.mjs` | Nudge overlapping orbs apart |
 | 10 | Polish | LKP, Peekaboo and the story draw no glow orbs; 0062 says "same in every game" (judged) | those games | any 4-player round | Add orbs, or record the exemption |
 | 11 | Polish | Tower Defense and LKP never end on their own: castle 7+ min in 3 of 6 child rounds, LKP 24 of 24 (measured) | `castle-defense.js:264`, `lkp-game.js:264` | `--games castle-defense,last-known-position` | A "Still there?" card after a minute with nobody moving |
-| 12 | Polish | "balloons popped" sits 10 px from the results card's right edge (judged) | `clean-screens.css:12` `.gbig` | `results-4p.png` | Padding or wrap |
+| 12 | Polish | "balloons popped" sits 10 px from the results card's right edge (judged) | `toolbox/cards.css:12` `.gbig` | `results-4p.png` | Padding or wrap |
 | 13 | Polish | Stack It High, one adult: 22 -> 4 a minute, 34 s with no point (was 6) (measured) | Stack It High block rules (the sandbox change) | `--games stack-it-high --lineups 1a` | Check against the freestyle design |
 | 14 | Polish | The owner's My library shows "Peekaboo Garden (3D test)" and "Phone stick (pad test)" (judged) | `ui/home.js:86` | `home-library.png` | Only with the Testing switch on |
 | 15 | Polish | Settings > Testing names are unclear ("Glow orb / Body outline / Glow", "Player / Creator") (judged) | `ui/profiles/settings.js` | `settings-testing.png` | Plainer names |

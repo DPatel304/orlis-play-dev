@@ -7,6 +7,7 @@ the check that everyone is in the picture). And the family's data (who is signed
 ## Decision
 - **Each part of the UI has its own folder in `src/ui/`:** intro, loading, pause, results, create, profiles (Who's playing, the profile sheet and Settings), closet (Cubo's), titlebar and art-picker. The main menu
   is the files straight in `src/ui/`, until it has its folder too.
+- **A part's styles are beside its code** (`src/ui/<part>/*.css`); what several share is in `src/toolbox/*.css`. `src/clean.css` only lists them, in order.
 - **`src/services/` is a layer of its own, between the parts and the toolbox:** the data and the switches the parts share (account, library, live games, the week, gifts, moods, which games are shown). It draws nothing
   and knows no part. A game never uses it.
 - **`src/services/doors.js` is how one part opens another:** the director (`main.js`) fills the doors in at the start, and a part goes through one without knowing whose room is behind it.

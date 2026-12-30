@@ -394,7 +394,7 @@ test('the old request flow is out of the app: no builder, no "Your requests", no
     assert.ok(!/from '\.\/(request|building)\.js'/.test(code), f);
   }
   /* and the dead styles it left */
-  const css = ['style.css', 'clean.css', 'clean-home.css', 'clean-screens.css', 'clean-create.css', 'clean-account.css', 'clean-settings.css'].map(read).join('\n');
+  const css = ['style.css', 'toolbox/look.css', 'ui/intro/intro.css', 'ui/loading/launch.css', 'clean-home.css', 'toolbox/cards.css', 'ui/create/create.css', 'ui/profiles/welcome.css', 'ui/profiles/settings.css'].map(read).join('\n');
   for (const dead of ['.reqwrap', '.reqgrid', '.reqchips', '.reqfoot', '.reqpop', '.cask', '.csent', '.ygrid', '.createpage.flow', '.cbuild', '.buildingtile', '.cnotice.requests']) assert.ok(!css.includes(dead), dead + ' is gone');
   /* Create Pro is still there for grown-up creators */
   assert.match(read('ui/create/create.js'), /Create Pro/);

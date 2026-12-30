@@ -364,10 +364,10 @@ test('not signed in: Cubo is only a picture and Left at the edge stays put', () 
 });
 
 test('the closet\'s CSS: the card, Cubo and the ways in and out; Home\'s Cubo has a lit look; reduced motion is a crossfade', () => {
-  const css = readFileSync(new URL('../src/clean-closet.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/closet/closet.css', import.meta.url), 'utf8');
   for (const sel of ['.closet .clcard', '.closet .clcubo', '.closet .clrail', '.closet .clgrid', '.closet.go.in .cltile', '.closet.still', '.home.closeting .hrows', '.btn.hcubo.kfocus::before'])
     assert.ok(css.includes(sel), sel);
-  assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './clean-closet.css'"));
+  assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './ui/closet/closet.css'"));
 });
 
 test('Down from the box goes to the group rows; the rows are the whole library: Down past the last row stays on Home, no All games page (the owner, 2026-12-16, "get rid of all games")', () => {

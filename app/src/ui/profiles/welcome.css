@@ -1,6 +1,6 @@
 /* ---------- Sign-in, Who's playing? and the family's cards: the new Home look at TV size (Big Picture and the TV) ----------
    The painted world stays softly blurred behind (front.js), dimmed by --veil; the card is frosted dark (--dusk), the headings are Orlis's own lettering (.orlis-word), the boxes you type in stay light and
-   clear (ink on --surface, a white and violet ring when lit: readable for a grown-up at TV distance), the way on is the cream bar, a problem is the red-accented pill. Tokens: clean-screens.css. */
+   clear (ink on --surface, a white and violet ring when lit: readable for a grown-up at TV distance), the way on is the cream bar, a problem is the red-accented pill. Tokens: toolbox/cards.css. */
 .screen.dim.account{ background:var(--veil); padding:0; display:block; text-align:left; font-family:var(--ui); color:var(--surface); }
 .screen.account .acctcard{
   position:absolute; left:50%; top:54%; transform:translate(-50%,-50%); z-index:1; width:calc(var(--u)*84); max-width:94vw; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch; gap:calc(var(--u)*1.6);

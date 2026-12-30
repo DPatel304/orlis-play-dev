@@ -17,7 +17,7 @@ export function h(tag, cls, html){
   return e;
 }
 
-/* The words Orlis itself says, in one lettering, white with an ink outline (decision 0102; clean-screens.css `.orlis-word`). One shared lettering: Paused, Still there?, Settings, the sign-in headings and the family's name on "Who's playing?" use it (the text is set as text, never as markup).
+/* The words Orlis itself says, in one lettering, white with an ink outline (decision 0102; toolbox/cards.css `.orlis-word`). One shared lettering: Paused, Still there?, Settings, the sign-in headings and the family's name on "Who's playing?" use it (the text is set as text, never as markup).
    A heading passes its own tag ('h2') so it stays a heading; setWord() changes the words of one already drawn. */
 export function orlisWord(text, tag = 'div'){
   const w = h(tag, 'orlis-word'); const s = h('span'); s.textContent = text; w.setAttribute('data-t', text); w.appendChild(s);
