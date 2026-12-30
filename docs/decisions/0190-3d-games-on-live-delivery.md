@@ -1,5 +1,5 @@
 # 0190: 3D games arrive with no restart too; the built-in copy is the fallback
-Status: Accepted
+Status: Superseded by 0300
 Date: 2026-12-17
 ## Context
 0187 put every 2D game on the games feed, but the 3D games (Pterry Flight, Tumble Town, Cubo's Board Game) still needed an app update. The owner asked to move them onto live delivery too (2026-12-17), keeping the built-in copy as the fallback, never downloading at start-up, and leaving local testing as it is.

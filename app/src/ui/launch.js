@@ -219,6 +219,14 @@ export const launch = {
     }
   },
 
+  /* the game is being downloaded (own-games.js), 0..1: said under the window, once it has taken long enough to notice */
+  getting(k){
+    if (!this.el || !this.clock?.landed) return;
+    if (k >= 1){ drop(this.note); return; }
+    if (!this.note?.isConnected) this.el.appendChild(this.note = div('zc-get'));
+    this.note.textContent = `Getting ${this.art.name}\u2026 ${Math.round(k * 100)}%`;
+  },
+
   /* resolves once the window is in and painted; at once when there is none */
   landed(){ return this.el && this.ready ? this.ready : Promise.resolve(true); },
   /* the shell takes the picture over (ui/game-window.js WindowShow), from where Cubo had got to; the page's copy stays up until the shell has painted it (release(true)) */

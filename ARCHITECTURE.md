@@ -30,7 +30,9 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **Downloaded games update themselves** (0081, `app/src/ui/library.js`): once the app has the Store list after start-up (signed in, server reachable),
   `library.autoUpdate` fetches, checks and starts each newer version of a downloaded game in the background, one at a time, and only then replaces the old copy
   (IndexedDB and `GAMES`). A failed download or a kit that is too new keeps the old copy and leaves the game in `library.updateFailed`, which is all Discover's Update
-  tiles show. A game in a round is swapped when the round ends (`library.roundEnded()`, called as the router changes page). Built-in games are never touched; offline, nothing happens (0007).
+  tiles show. A game in a round is swapped when the round ends (`library.roundEnded()`, called as the router changes page). Offline, nothing happens (0007).
+- **Orlis Play's own games download when picked** (0300, `app/src/ui/own-games.js`): Home lists them from one signed list the family's server passes on (`/api/own-games`), a picked one
+  is fetched behind the loading window and kept (IndexedDB), and it plays in the page. Each is packed with the kit parts it uses (`app/kit/build-feed.mjs`) and asks the app only for the live ones (`app/kit/live.mjs`).
 - **Create** (`app/src/create/`, `app/src/ui/cubo-create.js`): Cubo's Create, a game made with your body (0060, 0061, 0242): it opens on a game already playing (`create/preview.js`), and each
   thing held in the comfort zone changes it. What is picked becomes a *description* of a game (`create/recipe.js`) that the one shared Play engine runs (`app/src/games/play/`), so a made game is data,
   not code (0056, 0057, 0059). Shared (0249), the server freezes a copy in `submissions.made`, checks it (`server/src/sharing.js`, `made-checks.js`), and sends the approved ones with `/api/store` (`made`).
@@ -84,7 +86,7 @@ A game is a package with two small programs, both sandboxed (no network, no stor
   seats), and which view it uses.
 
 The kit itself is not in the package: the app holds it once (the shared kit library, `app/kit/runtime/lib.js`, kit 3) and puts it
-in front of the game's code in the sandbox, so a download is only the game's own code (docs/game-kit.md).
+in front of the game's code in the sandbox, so a download is only the game's own code (docs/game-kit.md). Orlis Play's own games are the exception: they carry their kit and play in the page (0300).
 
 ## Drawing
 
