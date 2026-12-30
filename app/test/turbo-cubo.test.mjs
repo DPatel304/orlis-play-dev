@@ -1,4 +1,4 @@
-/* Cubo Kart: a kart race with a part of the screen for each child. The plan meets the pacing rules; hands out go and hands down roll; a lean steers; whoever steers beats whoever does not,
+/* Cubo Kart: a kart race with a part of the screen for each child. The plan meets the pacing rules; hands out go and hands down brake to a stop; a lean steers; whoever steers beats whoever does not,
    and nobody is ever stuck; what a rainbow cube gave is used with both arms up and does what it says; whoever is behind drives faster; running on the spot in the countdown gives a boost at GO; three laps, and the first over the line wins. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,12 +37,14 @@ test('the road is a closed loop that never comes near itself, and everything on 
   assert.equal(ahead(LAP - 1, 1) > 0, true);
 });
 
-test('hands out go, in front or to the sides; hands down roll slowly; a moment with them down changes nothing', () => {
+test('hands out go, in front, to the sides or up; hands down brake to a stop in about a second; a moment with them down, or hands the camera loses, change nothing', () => {
   const g = make(1), k = g.karts[0], go = (hands, secs) => run(g, g.t + secs, () => stand(0, 1, { hands }));
   for (const [hands, out] of [['out', true], ['sides', true], ['up', true], ['down', false]]){ stand(0, 1, { hands }); assert.equal(handsOut(pose.players[0]), out, hands); }
   go('out', 4); assert.ok(k.v > SPEED * 0.6); const v = k.v;
-  go('down', 0.4); assert.ok(k.v > v * 0.9); go('down', 4); assert.ok(k.v < SPEED * 0.35 && k.v > 1, `${k.v}`);
-  go('sides', 4); assert.ok(k.v > SPEED * 0.6);
+  go('down', 0.3); assert.ok(k.v > v * 0.9 && !k.brake); go('up', 1); assert.ok(k.v > v * 0.9 && !k.brake, 'arms up is not arms down');
+  run(g, g.t + 2, () => { stand(0, 1, { hands: 'down' }); for (const w of [15, 16]) pose.players[0].lm[w].v = 0.1; }); assert.ok(k.v > v * 0.9 && !k.brake, 'lost by the camera');
+  k.turbo = 3; go('down', 1.8); assert.ok(k.v === 0 && k.brake && !k.turbo, `${k.v}`); const d = k.d; go('down', 2); assert.equal(k.d, d);
+  go('sides', 0.4); assert.ok(k.surge > 0.5); go('sides', 3); assert.ok(k.v > SPEED * 0.6);
 });
 
 test('a lean steers the way it goes', () => {
@@ -56,7 +58,7 @@ test('whoever steers beats whoever does not, who still gets round', () => {
 
 test('both arms up uses what the cube gave, once', () => {
   for (const [kind, did] of [['rocket', g => g.karts[0].turbo > 0], ['ball', g => g.loose.some(o => o.kind === 'ball')]]){
-    const g = run(make(1), 5, driver(0, 1)); g.karts[0].item = kind; g.karts[0].held = 0; assert.equal(g.card(), 'lift');
+    const g = run(make(1), 5, driver(0, 1)); g.karts[0].item = kind; g.karts[0].held = 0; assert.equal(g.card(), 'armsup');
     run(g, 7, () => stand(0, 1)); g.karts[0].item = kind; assert.ok(!did(g) || kind === 'rocket');
     let done = false; run(g, 9, () => { stand(0, 1, { hands: 'up' }); done ||= did(g) && !g.karts[0].item; }); assert.ok(done, kind);
   }
@@ -72,18 +74,18 @@ test('only the children who are here race, with cubs in the places left; whoever
   stand(1, 2); g.step(DT, W, H); assert.equal(g.all.filter(k => !k.bear).length, 2); assert.ok(Math.abs(g.karts[1].d - g.karts[0].d) < 2);
 });
 
-test('the move card goes away: the lean at the start, arms up until it has been done once, hands out for somebody who only rolls', () => {
+test('the move card goes away: the lean at the start, arms up whenever something is held, arms out for somebody who has stopped', () => {
   const g = make(1), k = g.karts[0], hold = (hands, secs) => run(g, g.t + secs, () => stand(0, 1, { hands }));
   hold('out', 3); assert.equal(g.card(), 'lean'); hold('out', 7); k.item = null; assert.equal(g.card(), null);
-  k.item = 'ball'; k.held = 0; assert.equal(g.card(), 'lift'); hold('up', 1.5); k.item = 'ball'; assert.equal(g.card(), null);
-  hold('down', 4); assert.equal(g.card(), 'soar');
+  k.item = 'ball'; k.held = 0; assert.equal(g.card(), 'armsup'); hold('up', 1.5); assert.equal(k.item, null); assert.equal(g.card(), null); k.item = 'ball'; k.held = 0; assert.equal(g.card(), 'armsup'); k.item = null;
+  hold('down', 4); assert.equal(g.card(), 'armsout');
 });
 
 test('a cube hovers, then bursts into rainbow pieces that go away and shows what it gave, and a ball spins the kart it hits', () => {
   const g = run(make(1), 20, driver(0, 1)), k = g.karts[0], [at, x] = CUBES[3];
   g.loose = []; g.taken = g.taken.map(() => 0); Object.assign(k, { d: at * LAP - 0.5, x, up: 0, vy: 0, item: null }); g.step(DT, W, H);
   /* (hidden at first: arms up does nothing until the cube over the head has burst) */
-  assert.ok(k.item && k.held < 0); assert.notEqual(g.card(), 'lift'); run(g, g.t + HOVER * 0.8, () => stand(0, 1, { hands: 'up' })); assert.ok(k.item && !g.used[0]);
+  assert.ok(k.item && k.held < 0); assert.notEqual(g.card(), 'armsup'); run(g, g.t + HOVER * 0.8, () => stand(0, 1, { hands: 'up' })); assert.ok(k.item);
   let most = 0; run(g, g.t + HOVER * 0.4, () => { stand(0, 1); most = Math.max(most, g.bits.filter(b => b.kind === 'bit').length); }); assert.ok(k.held > 0 && most > 20);
   run(g, g.t + 1.6, driver(0, 1)); assert.ok(g.bits.every(b => b.age < b.life));
   Object.assign(k, { safe: 0, up: 0, vy: 0, turbo: 0 }); g._drop('ball', k.d + 1, k.x, 0, 5); g.step(DT, W, H); assert.ok(k.spin > 1 && k.wobble > 1);
@@ -106,11 +108,17 @@ test('two karts that touch slide apart without a jump, side by side or from behi
   }
 });
 
-test('the volcano: the road climbs it and has a gap over the crater, and every kart gets across, even one that only rolls or was just hit', () => {
+test('nobody is held up for long behind a kart that stands still, and the loading screen teaches every move', async () => {
+  const g = run(make(2), 6, () => { stand(0, 2); stand(1, 2); }), [a, b] = g.karts; g.bears.forEach(q => { q.d += 200; }); Object.assign(a, { d: 100, x: 0 }); Object.assign(b, { d: 80, x: 0 });
+  run(g, g.t + 6, () => { stand(0, 2, { hands: 'down' }); stand(1, 2, { lean: g.wantFor(1, 0.2) }); }); assert.ok(a.v === 0 && b.d > a.d + 20, `${b.d - a.d}`);
+  const { howOf } = await import('../src/games/round-start.js'); assert.deepEqual(howOf(g).steps.map(s => s.move), ['run', 'armsout', 'lean', 'armsup']);
+});
+
+test('the volcano: the road climbs it and has a gap over the crater, and every kart gets across, even one that brakes before it or was just hit', () => {
   assert.ok(roadAt(CRATER - VOLCANO.rim).Y > 9 && roadAt(CRATER - 60).Y < 6 && ROAD.every(r => Math.abs(r.s) < 0.6 && Math.abs(r.k) * EDGE < 0.8));
   for (const change of [{}, { v: 3 }, { v: 1, wobble: 1.5, spin: 1.5 }, { v: SPEED * 1.45, turbo: 2 }]) for (const x of [-EDGE, 0, EDGE]){
     const g = make(1), k = g.karts[0]; g.step(DT, W, H); g.bears.forEach(b => { b.d = CRATER + 200; }); Object.assign(k, { d: CRATER - VOLCANO.rim - 1.2, x, rest: 9, ...change }); let high = 0;
-    for (let n = 0; n < 240 && k.d < CRATER + VOLCANO.rim + 1; n++){ stand(0, 1, { hands: 'down' }); g.step(DT, W, H); high = Math.max(high, k.up); if (overGap(k.d)) assert.ok(k.up > 0 || k.vy > 0, `in the lava at ${ahead(CRATER, k.d)}`); }
+    for (let n = 0; n < 240 && k.d < CRATER + VOLCANO.rim + 1; n++){ stand(0, 1, { hands: n < 60 ? 'down' : 'out' }); g.step(DT, W, H); high = Math.max(high, k.up); if (overGap(k.d)) assert.ok(k.up > 0 || k.vy > 0, `in the lava at ${ahead(CRATER, k.d)}`); }
     assert.ok(k.d > CRATER + VOLCANO.rim && high > 1.5, `${k.d - CRATER} ${high}`);
   }
 });

@@ -12,12 +12,22 @@ const KID = 1.55, BEAR = 1.6, STRETCHES = 24, SEE = [120, 80];          /* sizes
 const BEAR_KARTS = ['toy.orange', 'toy.purple', 'toy.cream', 'thing.teal', 'outer.coral', 'shade.ink', 'earth.bark'];
 const THINGS = { ball: 'base-ball', cone: 'base-cone' };
 export const HOVER = 1.8;                                                        /* how long a cube hovers over a driver's head before it bursts (s) */
+const TOP = 25;                                                                   /* the speed that fills the dial: a boost's (m/s) */
 const SIZE = { rocket: 1.5, ball: 2.6, cone: 1.8, cube: 2.7 };
 
 /* big white lettering with an ink outline (0102), popping in */
 function bigWord(c, text, x, y, size, age, col = 'earth.snow'){
   const pop = 1 + 0.6 * Math.exp(-age * 12); c.save(); c.translate(x, y); c.scale(pop, pop); c.globalAlpha = clamp(age * 10, 0, 1); c.font = `900 ${Math.round(size)}px Outfit, ui-rounded, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   c.lineWidth = size * 0.17; c.strokeStyle = color('shade.ink'); c.strokeText(text, 0, 0); c.fillStyle = color(col); c.fillText(text, 0, 0); c.restore();
+}
+/* how fast a kart goes: a dial that fills from green to red, with a needle; its face turns red while it brakes */
+function speedDial(c, k, x, y, r){
+  const a0 = Math.PI * 0.8, sweep = Math.PI * 1.4, share = clamp(k.v / TOP, 0, 1), arc = (from, to, w, col) => { c.beginPath(); c.arc(x, y, r, a0 + sweep * from, a0 + sweep * to); c.lineWidth = r * w; c.strokeStyle = col; c.stroke(); };
+  c.save(); c.lineCap = 'round'; c.beginPath(); c.arc(x, y, r * 1.02, 0, Math.PI * 2); c.fillStyle = k.brake ? color('touch.cherry') : alpha('shade.ink', 0.55); c.fill();
+  arc(0, 1, 0.46, color('shade.ink')); arc(0, 1, 0.28, alpha('earth.snow', 0.35));
+  ['touch.mint', 'touch.sunflower', 'touch.tangerine', 'touch.cherry'].forEach((n, i) => { if (share > i / 4) arc(i / 4, Math.min(share, (i + 1) / 4), 0.28, color(n)); });
+  const a = a0 + sweep * share; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72); c.lineWidth = r * 0.16; c.strokeStyle = color('earth.snow'); c.stroke();
+  c.beginPath(); c.arc(x, y, r * 0.16, 0, Math.PI * 2); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
 }
 /* what a child's part of the screen says about the race: the countdown and how far the engine is revved; the lap, as flags and as a word when it starts; the place when home */
 function raceSigns(c, p, race, k){
@@ -32,7 +42,10 @@ function raceSigns(c, p, race, k){
   }
   if (race.t < 0.9) return bigWord(c, 'GO!', x, p.y + u * 0.3, size * 1.6, race.t, 'touch.sunflower');
   if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * 0.24, size * 1.3, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
-  const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; if (lap > 1 && since < 1.6) bigWord(c, lap === LAPS ? 'Last lap!' : `Lap ${lap}`, x, p.y + u * 0.26, size * 0.8, since);
+  const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; speedDial(c, k, p.x + p.w - u * 0.13, p.y + u * 0.87, u * 0.085);
+  if (k.brake && k.rest > 1) bigWord(c, 'Arms out!', x, p.y + u * 0.2, size * 0.66, k.rest - 1);
+  else if (k.item && k.held >= 0) bigWord(c, 'Arms up!', x, p.y + u * 0.2, size * (0.72 + 0.05 * Math.sin(k.held * 9)), k.held, 'touch.sunflower');
+  else if (lap > 1 && since < 1.6) bigWord(c, lap === LAPS ? 'Last lap!' : `Lap ${lap}`, x, p.y + u * 0.26, size * 0.8, since);
   for (let n = 0; n < LAPS; n++){                                               /* a flag for each lap: chequered once it is driven */
     const s = u * 0.045, fx = p.x + u * 0.04 + n * s * 1.5, fy = p.y + u * 0.94; c.fillStyle = color('earth.snow'); c.strokeStyle = color('shade.ink'); c.lineWidth = s * 0.12; c.globalAlpha = n < lap ? 1 : 0.4; c.fillRect(fx, fy - s / 2, s * 1.2, s * 0.8); c.strokeRect(fx, fy - s / 2, s * 1.2, s * 0.8);
     if (n < lap - 1){ c.fillStyle = color('shade.ink'); for (let q = 0; q < 12; q++) if ((q + (q >> 2)) % 2) c.fillRect(fx + q % 4 * s * 0.3, fy - s / 2 + (q >> 2) * s * 0.267, s * 0.3, s * 0.267); } c.globalAlpha = 1;
@@ -126,6 +139,7 @@ class RaceView extends Board3D {
     const flame = new Parts(); for (const [r, l, c] of [[0.3, 0.7, 'touch.cherry'], [0.23, 1.25, 'touch.tangerine'], [0.15, 1.9, 'touch.sunflower']]) flame.add(shapes.sphere(1, 14, 10), strong(c), { sx: r, sy: r, sz: l / 2, z: l / 2 - 0.15 });
     this.pools.flame = pool(flame.build(), new THREE.MeshBasicMaterial({ vertexColors: true }), 20);
     this.pools.skid = this.painted ? pool(new THREE.PlaneGeometry(0.42, 2.6).rotateX(-Math.PI / 2), glassMaterial(col('shade.ink'), 0.3, { offset: true, map: softShape(32, 128, 5, (g) => g.fillRect(9, 14, 14, 100)) }), 600) : pool(new THREE.PlaneGeometry(0.3, 1.8).rotateX(-Math.PI / 2), glassMaterial(col('shade.ink'), 0.45, { offset: true }), 600);
+    this.pools.lamp = pool(shapes.sphere(1, 12, 8), new THREE.MeshBasicMaterial({ color: strong('touch.cherry') }), 20);
     this.pools.star = pool(starGeo(0.32, 0.15, 0.1, 0.04, 1), new THREE.MeshBasicMaterial({ color: strong('ui.gold') }), 24);
     this.pools.bit = pool(shapes.box(0.3, 0.3, 0.3), plain, 160);
     const chevron = new THREE.Shape([[-1.3, -0.5], [0, 0.6], [1.3, -0.5], [1.3, 0.2], [0, 1.3], [-1.3, 0.2]].map(p => new THREE.Vector2(...p)));
@@ -175,10 +189,12 @@ class RaceView extends Board3D {
     if (!m){ m = new THREE.Group(); m.add(this.kart(k.bear ? strong(BEAR_KARTS[k.i - MAX_PLAYERS]) : new THREE.Color(PLAYER_COLORS[k.i])));
       if (k.bear){ const b = this.bear(); b.rotation.y = Math.PI; b.scale.setScalar(BEAR); b.position.set(0, 0.45, -0.1); m.add(b); } m.rotation.order = 'YXZ'; this.world.add(m); this.drivers.set(k, m); }
     m.visible = true; const p = placeAt(k.d, k.x), slope = Math.tan(p.tilt), turn = this._turn(k);
-    m.position.set(p.X, p.Y + k.up + 0.02 + Math.abs(Math.sin(t * (17 + k.rev * 40) + k.i)) * (0.03 + (race.count > 0) * k.rev * 0.07), p.Z); m.rotation.set(k.up ? clamp(Math.atan(slope + k.vy / Math.max(8, k.v)), -0.4, 0.5) : p.tilt, p.turn + turn, k.vx * -0.012 - (k.rock ? k.tip * Math.sin((0.45 - k.rock) * 14) * k.rock * 0.45 : 0));
+    m.position.set(p.X, p.Y + k.up + 0.02 + Math.abs(Math.sin(t * (17 + k.rev * 40) + k.i)) * (0.03 + (race.count > 0) * k.rev * 0.07), p.Z); m.rotation.set(k.surge * 0.1 + (k.up ? clamp(Math.atan(slope + k.vy / Math.max(8, k.v)), -0.4, 0.5) : p.tilt), p.turn + turn, k.vx * -0.012 - (k.rock ? k.tip * Math.sin((0.45 - k.rock) * 14) * k.rock * 0.45 : 0));
     if (!overGap(k.d)) this.painted ? this._put('kartShadow', placeAt(k.d - 0.15, k.x + 0.25), 0.1, 1 / (1 + k.up * 0.2), turn) : this._put('shadow', p, 0.1, 1.5 / (1 + k.up * 0.3));
     /* dizzy after a ball: stars going round its head */
     if (k.spin) for (let q = 0; q < 4; q++){ const a = t * 5 + q * Math.PI / 2; this._put('star', placeAt(k.d + Math.sin(a) * 0.9, k.x + Math.cos(a) * 0.9), k.up + 2.75 + Math.sin(a * 2) * 0.1, Math.min(1, k.spin * 4, (1.8 - k.spin) * 4), t * 4); }
+    /* its brake lights */
+    if (k.brake) for (const q of [-0.42, 0.42]) this._put('lamp', placeAt(k.d - 1.3, k.x + q + turn * 1.3), k.up + 0.56, 0.15, turn);
     /* a turbo burns: big flames from the rockets, small ones from the exhausts */
     const [x, y, size] = k.rocket ? [0.85, 0.93, 1] : [0.22, 0.6, 0.75];
     const burn = k.turbo ? 1 : race.count > 0 && k.rev > 0.6 ? (k.rev - 0.4) * 1.2 : 0;                         /* (a well revved engine spits fire on the line too) */
@@ -204,12 +220,14 @@ class RaceView extends Board3D {
       v.viewport.set(p.x * k0, (H - p.y - p.h) * k0, p.w * k0, p.h * k0);
       if (k){
         const kick = this.kick ||= {}; kick[n] = lerp(kick[n] || 0, k.turbo ? 1 : 0, 0.08);
+        /* (speeding up leaves the camera a little behind and widens the view, braking brings it close) */
+        const back = 5.6 + (race.reduced ? 0 : k.surge * 1.3), still = race.reduced ? 0 : 1 - Math.min(1, k.v / 17);
         /* straight behind the kart, which stays in the middle, turning with the road a moment before it does and a little with the steering */
         /* (before the start it comes round from in front of the driver, over the others' heads, and once home it goes back there; not with reduced motion) */
         const ease = (u) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); }, round = race.reduced ? 0 : race.count > 0 ? ease((race.count - 3.4) / 1.8) : k.home ? ease((race.t - k.home) / 1.4) : 0, ahead7 = 7 - round * 6;
         const at = placeAt(k.d, k.x), turn = placeAt(k.d + 3).turn - Math.atan2(k.vx, Math.max(6, k.v)) * 0.35 + round * 2.7, sin = Math.sin(turn), cos = Math.cos(turn), slope = (placeAt(k.d + 3).Y - placeAt(k.d - 3).Y) / 6;
-        v.position.set(at.X + sin * 5.6, at.Y + 3.1 + Math.sin(round * Math.PI) * 2.6 + k.up * 0.6 - slope * (slope > 0 ? 4 : 5.6), at.Z + cos * 5.6); v.lookAt(at.X - sin * ahead7, at.Y + 0.9 + k.up * 0.5 + slope * ahead7 * (1 - round), at.Z - cos * ahead7); if (!race.reduced) v.rotateZ(k.vx * -0.007);
-        v.fov = (aspect < 1 ? 74 : 56) + kick[n] * 20;
+        v.position.set(at.X + sin * back, at.Y + 3.1 + Math.sin(round * Math.PI) * 2.6 + k.up * 0.6 - slope * (slope > 0 ? 4 : 5.6), at.Z + cos * back); v.lookAt(at.X - sin * ahead7, at.Y + 0.9 + k.up * 0.5 + slope * ahead7 * (1 - round), at.Z - cos * ahead7); if (!race.reduced) v.rotateZ(k.vx * -0.007);
+        v.fov = (aspect < 1 ? 74 : 56) - still * 9 + kick[n] * 20;
       } else if (race.poster){                                                     /* the cover: from in front of them, low */
         const from = placeAt(race.poster + 8.6, -2.6), to = placeAt(race.poster - 1, 0.2);
         v.position.set(from.X, from.Y + 2, from.Z); v.lookAt(to.X, to.Y + 1.8, to.Z); v.fov = aspect > 1.2 ? 34 : 42;
