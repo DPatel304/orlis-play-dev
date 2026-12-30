@@ -1,0 +1,9 @@
+{
+  "id": "starter-game",
+  "name": "Starter Game",
+  "by": "Orlis Play",
+  "kit": 2,
+  "blurb": "Jump to catch the falling stars",
+  "moods": ["move"],
+  "icon": {"cols": ["ui.gold", "meadow.fresh"], "glyph": "star"}
+}

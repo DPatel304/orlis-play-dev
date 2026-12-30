@@ -162,7 +162,8 @@ reply from the owner, and they stop most revision rounds before they start.
    a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
 2. **Mockups.** Cover art and 2-3 look stills; publish privately; wait for the owner's yes.
    Put any feedback back into the brief.
-3. **Build** on its own branch, in the game's own folder (rule 13): mostly data for its game type,
+3. **Build** on its own branch. Start with `node tools/new-game.mjs <id> "<Name>"` in `app/`: it makes the game's own folder (rule 13) with a small game that already
+   plays, its lesson, results, cover, tests and write-up connected, and puts it in `LABS`. Then make it yours: mostly data for its game type,
    shared art from the kit, art only this game uses in its own art file, its line, icon and moods in its `orlis.json` (then `node tools/build-catalogue.mjs`; never in the menu's files), its cover in its own `cover.js` (then `node tools/cover-pictures.mjs <id>`, 0300), registered in `LABS`. A new detector, a
    new move or a new game type is an engine change: ask first.
 4. **Check.** All must pass; never skip or loosen a test:
