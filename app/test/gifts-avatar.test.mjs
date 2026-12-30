@@ -3,10 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { body, figure, head, portrait } from '../src/ui/avatar-art.js';
-import { ACCESSORIES, anchors, drawAccessory, wornOf, EYE_DROP, eyeSpot, drawHeadFront, layersOf, hatHeight } from '../src/ui/accessories.js';
+import { body, figure, head, portrait } from '../src/toolbox/avatar-art.js';
+import { ACCESSORIES, anchors, drawAccessory, wornOf, EYE_DROP, eyeSpot, drawHeadFront, layersOf, hatHeight } from '../src/toolbox/accessories.js';
 import { color, PALETTE } from '../src/games/assets/palette.js';
-import { PARTS, normalizeLook } from '../src/ui/look.js';
+import { PARTS, normalizeLook } from '../src/toolbox/look.js';
 import { ITEMS } from '../../server/src/gifts.js';
 import { planFrom } from '../src/games/results-stage.js';
 
@@ -123,7 +123,7 @@ test('glasses sit lower than the eye line, so the eyes and every expression the 
 });
 
 test('an accessory is never in one of the five player colours (blue, green, yellow, pink, purple), nor drawn from the favourites at all (0075, 0106, 0108)', () => {
-  const src = readFileSync(new URL('../src/ui/accessories.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/toolbox/accessories.js', import.meta.url), 'utf8');
   /* every palette name the drawers write: in color('...') and as the name handed to paint(), tint and the like (a quoted group.name that is in the palette) */
   const names = [...new Set([...src.matchAll(/'([a-z]+)\.([a-zA-Z]+)'/g)].filter(m => PALETTE[m[1]] && PALETTE[m[1]][m[2]]).map(m => m[1] + '.' + m[2]))];
   assert.ok(names.length > 10, 'the colours the drawers use: ' + names.length);
@@ -142,7 +142,7 @@ test('an accessory is never in one of the five player colours (blue, green, yell
   }
   assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'no raw colour codes');
   /* and the server's library is the app's */
-  assert.deepEqual(ITEMS.map(i => [i.id, i.slot]).sort(), ACCESSORIES.map(a => [a.id, a.slot]).sort(), 'server/src/gifts.js ITEMS is ui/accessories.js ACCESSORIES: change one, change the other');
+  assert.deepEqual(ITEMS.map(i => [i.id, i.slot]).sort(), ACCESSORIES.map(a => [a.id, a.slot]).sort(), 'server/src/gifts.js ITEMS is toolbox/accessories.js ACCESSORIES: change one, change the other');
 });
 
 test('a child who wears nothing is drawn exactly as before, and an unknown item is ignored (no crash, no clutter)', () => {

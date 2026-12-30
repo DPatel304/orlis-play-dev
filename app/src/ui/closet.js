@@ -15,14 +15,14 @@ import { screen, h } from './screens.js';
 import { button, onPick } from './cursor.js';
 import { remote } from './remote.js';
 import { sfx } from '../audio/sound.js';
-import { cuboFigure, body } from './avatar-art.js';
+import { cuboFigure, body } from '../toolbox/avatar-art.js';
 import { OUTFITS, outfitOf, wearingOutfit } from './outfits.js';
 import { openMirror, drawMirror } from './mirror.js';
 import { colourOf, setColour, wearOf, wear } from './gifts.js';
-import { icon, hatHeight } from './accessories.js';
-import { PARTS, CUBO } from './look.js';
+import { icon, hatHeight } from '../toolbox/accessories.js';
+import { PARTS, CUBO } from '../toolbox/look.js';
 import { color } from '../games/assets/palette.js';
-import { reduced } from './reduced.js';
+import { reduced } from '../toolbox/reduced.js';
 import { account } from './account.js';
 
 /* how long the way in and out take (s): the card and Cubo move in MOVE; the groups and things come in after IN_ITEMS */

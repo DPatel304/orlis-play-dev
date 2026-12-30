@@ -1,5 +1,5 @@
 /* Snowman Rescue's art (LABS; the brief: docs/snowman-rescue/README.md). Everything is drawn at 1080 p sizes times u = H / 1080.
-   The board (the shared board look, ui/board-game.js, in its winter colours) and the village (the endings and the cover) are baked once with sprite(); the board pieces, the snowman, the sun, the die,
+   The board (the shared board look, toolbox/board-game.js, in its winter colours) and the village (the endings and the cover) are baked once with sprite(); the board pieces, the snowman, the sun, the die,
    the cloud and the team are drawn live. Colours by palette name only: snow earth.snow with shade.light shadows, the sky group, ui.gold for what to aim at,
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' own Cubos.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
@@ -37,7 +37,7 @@ export function flake(c, x, y, r, name = SNOW, w = 0){
 }
 
 /* ================= the board's geometry ================= */
-/* the board for a W x H picture (the shared board look, ui/board-game.js: six spaces along the back and front, five down each side): between the move card (left, 0159)
+/* the board for a W x H picture (the shared board look, toolbox/board-game.js: six spaces along the back and front, five down each side): between the move card (left, 0159)
    and the sun meter (right, 0162), so neither covers a space or its piece. (x0, y0) and (x1, y1): the corner spaces */
 export function boardOf(W, H){
   const u = H / 1080, room = (TILE_R * 1.18 + 16) * u, card = slot(W, H, 'card'), x0 = card.x + card.w + room, x1 = slot(W, H, 'goal').x - room, y0 = H * 0.3, y1 = H * 0.89;

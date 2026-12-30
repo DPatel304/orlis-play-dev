@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate, OUT } from '../kit/build-creator.mjs';
-import { writeOrlis } from '../src/ui/orlis-file.js';
-import { newGame, check, build, pack, idOf, FORBIDDEN, DRAWING, COLOUR } from '../src/ui/creator-kit.js';
+import { writeOrlis } from '../src/toolbox/orlis-file.js';
+import { newGame, check, build, pack, idOf, FORBIDDEN, DRAWING, COLOUR } from '../src/toolbox/creator-kit.js';
 import { FORBIDDEN as SERVER_FORBIDDEN, DRAWING as SERVER_DRAWING, COLOUR as SERVER_COLOUR, checkGame } from '../../server/src/submissions.js';
 
 test('the kit in the app is built from kit/creator as it is now', async () => {
@@ -99,7 +99,7 @@ test('packed, a new game is one the family\'s server takes', async () => {
 });
 
 test('a new game can start from another: its code and its look, a new id and version, and Claude told', async () => {
-  const { newGame: make, unpack, guardrails } = await import('../src/ui/creator-kit.js');
+  const { newGame: make, unpack, guardrails } = await import('../src/toolbox/creator-kit.js');
   const first = make({ name: 'Bird Hoops', idea: 'Flap to fly' });
   const m0 = JSON.parse(first.files['orlis.json']);
   const { POP } = await import('../src/games/play/examples.js');
@@ -124,7 +124,7 @@ test('a new game can start from another: its code and its look, a new id and ver
 test("words that aren't for children: the app's list is the server's, checked before sending and on screen", async () => {
   const { WORDS: SERVER_WORDS } = await import('../../server/src/words.js');
   const { clean, badWords } = await import('../kit/creator/words.js');
-  const { WORDS, RUNTIME } = await import('../src/ui/creator-kit.gen.js');
+  const { WORDS, RUNTIME } = await import('../src/toolbox/creator-kit.gen.js');
   assert.deepEqual(WORDS, SERVER_WORDS, 'one list: change server/src/words.js and kit/creator/words.json together');
   assert.deepEqual(badWords(RUNTIME), [], 'the runtime carries the list as codes, not words');
   const g = newGame({ name: 'Star Catch' });
@@ -148,7 +148,7 @@ test('colours and hex numbers are not words (#ff9a55 is no a55), but a word spel
 });
 
 test('the creator kit teaches the shared screen: the helpers are in the runtime, the skill names every move card and the words for the hint, goal and card, the starter uses them', async () => {
-  const { RUNTIME, TEMPLATE } = await import('../src/ui/creator-kit.gen.js');
+  const { RUNTIME, TEMPLATE } = await import('../src/toolbox/creator-kit.gen.js');
   const { POSE_NAMES } = await import('../src/games/figure.js');
   assert.match(RUNTIME, /zones/, 'Orlis.ui.zones is in the runtime');
   assert.match(RUNTIME, /under/, 'Orlis.ui.under is in the runtime');

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { L } from '../src/tracking/pose-shared.js';
 const C = await import('../src/create/comfort.js');
-const { magnet, MAGNET_REACH } = await import('../src/ui/magnet.js');
+const { magnet, MAGNET_REACH } = await import('../src/toolbox/magnet.js');
 
 /* a standing person: head top y0, height `span` (picture heights), standing at x; the same proportions as the e2e rig's scripted body */
 const person = ({ x = 0.5, top = 0.15, span = 0.72 } = {}) => {

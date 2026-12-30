@@ -73,7 +73,7 @@ test('the owner\'s smoothness line: a steady round and a stuttery one read diffe
   assert.equal(smoothness(null), '');
 });
 
-import { buildReport } from '../src/ui/perfreport.js';
+import { buildReport } from '../src/toolbox/perfreport.js';
 test('the performance report says how a round went, and where it stuttered', () => {
   const frames = Array.from({ length: 1200 }, (_, i) => (i > 600 && i < 620 ? 90 : 16.7));
   const r = buildReport({ build: 'b1', game: 'Pop Party [pop-party]', mode: 'gl', frames, gpu: 'NVIDIA RTX', screen: '1920x1080', pose: { fps: 30, inferMs: 12.34, people: 2 }, stagePerf: 'per frame: x' });

@@ -18,7 +18,7 @@
 import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { spawn, execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
-import { newGame, check, pack, unpack, nextVersion } from '../../app/src/ui/creator-kit.js';
+import { newGame, check, pack, unpack, nextVersion } from '../../app/src/toolbox/creator-kit.js';
 
 const MINUTES = 20;                      /* the longest Claude may take on one game */
 

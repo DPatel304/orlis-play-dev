@@ -1,10 +1,10 @@
 /* Drawing pieces for the weekly-gifts mock-up (decision 0106; tools/gifts-mock.mjs, docs/gifts-mock/): the wrapped present with an item's silhouette on it, the burst,
    confetti, sparkles, a dimmed night backdrop (the new dark Home look), the wardrobe tiles. Mock-up only: nothing here is in the app. Every colour is a palette name.
-   The accessories themselves are app/src/ui/accessories.js (the module the app can use later). */
+   The accessories themselves are app/src/toolbox/accessories.js (the module the app can use later). */
 import { color } from '../src/games/assets/palette.js';
-import { body } from '../src/ui/avatar-art.js';
-import '../src/ui/paper-cut.js';
-import { dress, icon, ACCESSORIES } from '../src/ui/accessories.js';
+import { body } from '../src/toolbox/avatar-art.js';
+import '../src/toolbox/paper-cut.js';
+import { dress, icon, ACCESSORIES } from '../src/toolbox/accessories.js';
 
 export const FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
 export const INK = () => color('shade.ink');

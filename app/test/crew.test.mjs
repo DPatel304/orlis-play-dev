@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as crewModule from '../src/ui/crew.js';
+import * as crewModule from '../src/toolbox/crew.js';
 const { makeCrew } = crewModule;
 
 const here = (...on) => [0, 1, 2, 3].map(i => on.includes(i));

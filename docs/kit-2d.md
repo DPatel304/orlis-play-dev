@@ -44,7 +44,7 @@ Each is exported from `app/src/kit2d/index.js`. Longer notes live in the linked 
 | `ANIMALS`, `drawAnimal`, `animalParts`, `touches` | the balloon animals (dog, giraffe, elephant) and hit-testing them |
 | `Orb`, `HandFeel`, `Bursts`, `drawOrb`, `drawTrail` | the hand glow orbs (0062): where a player's hand is, with a hit burst |
 | `drawShellHud`, `scorePill`, `healthPill`, `chip`, `statusBar`, `goalBar`, `badge`, `clockPill`, `meter` | the HUD pieces (`app/src/games/UI-STANDARD.md`) |
-| `drawPad`, `drawCue`, `cueStep`, `hexPath`, `PAD_R` (`ui/glow-pad.js`) | the glow pad (0160): one hexagon drum pad to tap on the beat, in any colour (a player's, or an object colour for a shared pad), sizes `pad`, `soft`, `gold`, `giant`; Glow Beats is the first user |
+| `drawPad`, `drawCue`, `cueStep`, `hexPath`, `PAD_R` (`toolbox/glow-pad.js`) | the glow pad (0160): one hexagon drum pad to tap on the beat, in any colour (a player's, or an object colour for a shared pad), sizes `pad`, `soft`, `gold`, `giant`; Glow Beats is the first user |
 | `drawCard`, `figureCard`, `cardTucker`, `POSES` | Cubo's move cards: show the move to copy |
 | `drawSide` (`app/src/games/ninja-course/figure-side.js`, imported by its own path, not in the index) | the cube character seen side-on, facing right (Ninja Course): run, jump, duck, climb, stumble, cheer, walk, and the see-through ghost. Notes: `docs/ninja-course/side/README.md` |
 
@@ -104,7 +104,7 @@ The picks live in the server's database (table `asset_picks`, one per asset id) 
 
 ## Art slots (pictures) and the Art picker
 
-The AI art (on by default since 2026-12-10; `?art=code` or the Art picker's switch shows the code art; `app/src/ui/art-slots.js`, in the game kit since 2026-12-11) is organised as **slots**: one picture per piece, named by its file in
+The AI art (on by default since 2026-12-10; `?art=code` or the Art picker's switch shows the code art; `app/src/toolbox/art-slots.js`, in the game kit since 2026-12-11) is organised as **slots**: one picture per piece, named by its file in
 `app/src/art/pilot/` (`autumn-tree.webp` is the slot `autumn-tree`). Games ask for the slot (`aiOn('autumn-tree')`, `drawPic(c, 'autumn-tree', ...)`)
 and fall back to their code art when it has no picture. **To swap a piece's art everywhere, replace that file, same name.** Other tries sit beside it
 as `<slot>~<n>.webp`; the **Art picker** (`?artpick`, `app/src/ui/art-picker.js`) shows every slot with today's code art and each version, lets the
@@ -125,7 +125,7 @@ bg.palette.ground;                              // palette names to draw the gam
 
 **Things kids touch pop (0161).** `drawPop(c, id, x, y, h, o)` draws a painted piece with a soft warm glow behind, a soft shadow under and slightly richer colours; `popBehind(c, x, y, h, w)` adds just the glow and shadow (before a recoloured or code-drawn piece). A theme's `place()` pops the base catch, hit and goal pieces by itself (`{ pop: false }` for a plain one). Scenery never pops.
 
-**The base (0157).** Pieces that look right in any theme live once in the **base**, by kind (`BASE` and `BASE_GROUPS` in `ui/theme-starter.js`: sky, creatures,
+**The base (0157).** Pieces that look right in any theme live once in the **base**, by kind (`BASE` and `BASE_GROUPS` in `toolbox/theme-starter.js`: sky, creatures,
 things to catch, things to hit, things to dodge or jump over, buildings and edges, water, goals to aim at, rides). The 24 play pieces (2026-12-14: star, gem,
 egg, present, orange, cherries; kickball, bubble, bell, drum; log, hurdle, puddle, low bar, cone, stump; hoop, goal, pail, target; boat, kart, sled, plane)
 were painted first and each has a 3D twin matched to it (0158); their slot is their kind. Every theme hands them over with its own swaps: `bg.base` is kind to slot, `bg.place(c, 'bird', x, y, size)`
@@ -135,7 +135,7 @@ creatures like the crab) stay with the theme. In 3D, `BASE_MODELS` (kit3d) names
 The slots kept their names: nothing was moved.
 
 `bg.draw` returns false when the pictures aren't there; the game then draws its own simple code fallback. `themePieces()` lists every theme's pieces by
-view (`THEME_KIT` in `ui/theme-starter.js` holds the palettes and top-down sets). A 3D game uses `startTheme3D(name, { W, H, dpr, pic })` from `kit3d`: the game
+view (`THEME_KIT` in `toolbox/theme-starter.js` holds the palettes and top-down sets). A 3D game uses `startTheme3D(name, { W, H, dpr, pic })` from `kit3d`: the game
 passes its `pic` lookup and gets the theme's 3D place with the painted pieces on it.
 
 New games use existing pieces only. A new piece or a new theme is made only when the owner explicitly asks for it (0147).

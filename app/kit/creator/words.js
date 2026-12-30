@@ -1,6 +1,6 @@
 /* Finding the words no Orlis Play game may have (words.json - the same
    list as the server's, server/src/words.js). Used by Orlis Play's checks
-   (ui/creator-kit.js) and, inside a running game, by the runtime: every
+   (toolbox/creator-kit.js) and, inside a running game, by the runtime: every
    word a game draws on screen goes through it first. */
 import WORDS from './words.json' with { type: 'json' };
 

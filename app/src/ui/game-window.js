@@ -7,8 +7,8 @@
      drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, how: { move, text, quiet (said, not written: 0298), at (seconds since the line began), side } from lineAt, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
      loadPictures(g, big)     -> { land, cover, tile }, filled in as the pictures arrive (all of them are Home's own, already here)
      class WindowShow         the shell's side of a round's start: the preview, then the fresh round's first picture */
-import { cuboFigure, helloWave } from './avatar-art.js';
-import { cardFit, showMove } from './teach-cubo.js';
+import { cuboFigure, helloWave } from '../toolbox/avatar-art.js';
+import { cardFit, showMove } from '../toolbox/teach-cubo.js';
 import { artImage, coverPics, generatedArt } from './covers.js';
 import { homeTheme } from './home-theme.js';
 import { seasonCanvas } from './home-season.js';

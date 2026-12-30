@@ -14,7 +14,7 @@ test('touch-pop is in the kit and quietly does nothing with no picture or canvas
 });
 
 test('touch-pop uses palette names, never raw colour codes', () => {
-  const src = readFileSync(new URL('../src/ui/touch-pop.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const src = readFileSync(new URL('../src/toolbox/touch-pop.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsl/i.test(src));
   assert.match(src, /alpha\('sky\.sun'/); assert.match(src, /alpha\('shade\.shadow'/);
 });

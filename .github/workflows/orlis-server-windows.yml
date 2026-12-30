@@ -13,13 +13,13 @@ on:
       - 'server/**'
       - 'app/kit/**'
       - 'app/src/games/pop-party*.js'
-      - 'app/src/ui/avatar-art.js'
-      - 'app/src/ui/avatars.js'
-      - 'app/src/ui/crew.js'
+      - 'app/src/toolbox/avatar-art.js'
+      - 'app/src/toolbox/avatars.js'
+      - 'app/src/toolbox/crew.js'
       - 'app/src/games/common.js'
       # (the maker makes requested games with the creator kit, as Create does)
-      - 'app/src/ui/creator-kit*.js'
-      - 'app/src/ui/orlis-file.js'
+      - 'app/src/toolbox/creator-kit*.js'
+      - 'app/src/toolbox/orlis-file.js'
       - 'app/src/kit.js'
       - '.github/workflows/orlis-server-windows.yml'
   workflow_dispatch:

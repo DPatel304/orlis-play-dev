@@ -6,7 +6,7 @@
    lengths or where the child stands, so a small child and a grown-up fit the same hole, anywhere in their lane. */
 import { CubeKid } from '../../../kit/index.js';
 
-/* The shapes, the matching and the cube kid's body are shared art (ui/cube-kid.js, the kit's CubeKid; 0140): named here as before. */
+/* The shapes, the matching and the cube kid's body are shared art (toolbox/cube-kid.js, the kit's CubeKid; 0140): named here as before. */
 export const { seededRandom, STAND, POSES, POSE_IDS, posesFor, anglesOf, MATCH, bodyAngles, matchShape, BODY, kidBody, REACH, drawnAngles } = CubeKid;
 
 

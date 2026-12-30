@@ -4,7 +4,7 @@
    the app's - and talks to the app only through these messages:
 
      app -> game   art    { files }              the painted pictures' bytes, by slot (before create; none when the code art is on)
-                   models { models }             a 3D game's models, as geometry arrays by slot (before create; ui/model-slots.js)
+                   models { models }             a 3D game's models, as geometry arrays by slot (before create; toolbox/model-slots.js)
                    create { n }                  start a round for n players
                    frame  { dt, W, H, pose, hands, step, outro }
                                                  (step it,) draw it, send it back
@@ -17,7 +17,7 @@
    The picture is drawn on a canvas of its own and handed over whole, so the
    app puts it on screen - the game never touches the app's screen. */
 import { applyPose } from './pose.js';
-import { setHandsMode } from '../../src/ui/handsmode.js';
+import { setHandsMode } from '../../src/toolbox/handsmode.js';
 
 const plain = (v, depth = 0) => {
   if (v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') return v;
@@ -48,7 +48,7 @@ export function run(game){
     if (e.source !== parent) return;
     const m = e.data || {};
     try {
-      /* (the pictures go to the kit's art slots when the game uses them: ui/art-slots.js leaves its door here; a game that draws no
+      /* (the pictures go to the kit's art slots when the game uses them: toolbox/art-slots.js leaves its door here; a game that draws no
          painted piece does not carry that module, and has nothing to give them to) */
       if (m.t === 'art'){ const give = self.__orlisGivePictures; if (typeof give === 'function'){ const r = give(m.files, m.open); if (r && typeof r.then === 'function') opening = r; } return; }
       if (m.t === 'models'){ const give = self.__orlisGiveModels; if (typeof give === 'function') give(m.models); return; }

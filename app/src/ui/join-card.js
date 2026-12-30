@@ -10,8 +10,8 @@ import { sfx } from '../audio/sound.js';
 import { assets } from '../games/assets/index.js';
 import { qrMatrix, drawQR } from '../session/qr.js';
 import { WIFI_HINT_AFTER } from '../session/pads.js';
-import { iconEl } from './icons.js';
-import { faceChip } from './pad-faces.js';
+import { iconEl } from '../toolbox/icons.js';
+import { faceChip } from '../toolbox/pad-faces.js';
 import { color, alpha } from '../games/assets/palette.js';
 
 const dpr = () => Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);

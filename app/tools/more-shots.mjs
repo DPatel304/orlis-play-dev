@@ -38,9 +38,9 @@ async function main(){
         const { ctx, p } = await appPageDpr(b, w, dpr);
         await css(p);
         if (want('error')){
-          await p.evaluate(async () => { const t = await import('/src/ui/toast.js'); t.toast('We couldn’t reach your Orlis. Check the Wi-Fi and try again.', { bad: true, ms: 60000 }); });
+          await p.evaluate(async () => { const t = await import('/src/toolbox/toast.js'); t.toast('We couldn’t reach your Orlis. Check the Wi-Fi and try again.', { bad: true, ms: 60000 }); });
           await shot(p, 'error', dpr);
-          await p.evaluate(async () => { const t = await import('/src/ui/toast.js'); t.toast('Sent!', { ms: 60000 }); });
+          await p.evaluate(async () => { const t = await import('/src/toolbox/toast.js'); t.toast('Sent!', { ms: 60000 }); });
           await shot(p, 'toast', dpr);
           await p.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
         }

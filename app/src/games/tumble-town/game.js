@@ -278,7 +278,7 @@ class TumbleTown {
     this._snapshot();
     this.fade = { t: 0 }; this.shot = null; this.town = null; this.cheer = 0;
   }
-  /* the last picture of the crash, held under the next shot's first one while it fades (ui/transition.js: the page fade) */
+  /* the last picture of the crash, held under the next shot's first one while it fades (toolbox/transition.js: the page fade) */
   _snapshot(){
     try {
       if (!ART || !ART.canvas) { this.snap = null; return; }

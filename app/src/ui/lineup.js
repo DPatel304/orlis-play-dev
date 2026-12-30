@@ -18,12 +18,12 @@ import { screen, h } from './screens.js';
 import { sfx } from '../audio/sound.js';
 import { pose, MAX_PLAYERS, PLAYER_COLORS } from '../tracking/pose.js';
 import { WaveWatch, handsFrom } from '../tracking/wave.js';
-import { silhouette } from './avatars.js';
-import { portrait } from './avatar-art.js';
-import { normalizeLook } from './look.js';
+import { silhouette } from '../toolbox/avatars.js';
+import { portrait } from '../toolbox/avatar-art.js';
+import { normalizeLook } from '../toolbox/look.js';
 import { color } from '../games/assets/palette.js';
 import { faceOf } from './avatar-maker.js';
-import { crew } from './crew.js';
+import { crew } from '../toolbox/crew.js';
 
 /* seconds to wait for someone to wave before moving on to the next name */
 export const CALL_FOR = 9;

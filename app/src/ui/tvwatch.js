@@ -5,7 +5,7 @@
 import { account } from './account.js';
 import { week } from './week.js';
 import { appMode } from './mode.js';
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 
 let running = false;
 export function watchTests({ onChange }){

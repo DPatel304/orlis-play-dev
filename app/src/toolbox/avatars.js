@@ -18,7 +18,7 @@ import { armsBigger } from '../games/round-start.js';
      pose landmarks, so a child can see themselves standing in the scene. It
      uses the same coordinates as the hands, so the silhouette's arms end
      exactly where the orbs are.
-   - orbs (drawMitts): a glow orb for each hand (ui/handfeel.js, decision 0062): smoothed,
+   - orbs (drawMitts): a glow orb for each hand (toolbox/handfeel.js, decision 0062): smoothed,
      a comet and a trail when it moves fast, a halo that burns bigger on a
      streak - the thing a child actually aims with. A game also tells it
      where things were hit (hit), where its targets are (targets) and asks

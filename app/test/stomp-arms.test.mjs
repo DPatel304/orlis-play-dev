@@ -1,7 +1,7 @@
 /* The stomp's arms (Tiny Dash and Cubo's Run card): straight blocks that pump at the sides and never go across the body or behind it (owner, 2026-11-30: "the fists seem to go behind the back", then "more rectangular"). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stompRig, STOMP_RATE } from '../src/ui/avatar-art.js';
+import { stompRig, STOMP_RATE } from '../src/toolbox/avatar-art.js';
 
 const stills = Array.from({ length: 12 }, (_, i) => ({ i, rg: stompRig((i + 0.01) / STOMP_RATE) }));
 const out = (a, d) => a * d;          /* an angle's sideways direction, positive: away from the body (left arm d = -1, right d = 1) */

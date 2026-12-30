@@ -1,7 +1,7 @@
 """Quick pictures of Blender models from a model script, for a contact sheet to look at before the models go into a game.
 
 Each model is built and baked exactly as its script does, then drawn the way the game draws it (unlit: the palette colour, darkened toward the
-soft lavender shade where the baked light is low; ui/model-slots.js paintPart and SHADE), from a little above and to the side, on a clear background.
+soft lavender shade where the baked light is low; toolbox/model-slots.js paintPart and SHADE), from a little above and to the side, on a clear background.
 
     python3 app/tools/blender/preview.py play-pieces.py --out /tmp/previews [--only base-star,base-gem] [--size 512]
 

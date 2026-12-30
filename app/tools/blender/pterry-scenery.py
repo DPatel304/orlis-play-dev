@@ -8,7 +8,7 @@ Each model is a few soft shapes melted into ONE smooth surface (Blender's metaba
 and a dinosaur is one smooth body, with no seams, scales, ruffles or textures (the calm, smooth look the owner likes).
 Colours are palette NAMES, never codes: every part's material is named for its palette colour ('meadow.deep', 'toy.orange'),
 or 'a>b' for a soft top-to-bottom blend from a (at the foot) to b (at the top). The game colours the model from app's palette
-when it loads it (app/src/ui/model-slots.js), so tuning a colour in palette.js still changes the model. No outlines (undecided).
+when it loads it (app/src/toolbox/model-slots.js), so tuning a colour in palette.js still changes the model. No outlines (undecided).
 
 Sizes and axes are the game's: +y up, the model stands on y = 0, a dinosaur faces +x. The numbers below are those of the code
 models in app/src/games/ptero-flight/sky-3d.js (roundTreeGeo, longneckGeo, trikeGeo, cloudGeo), which stay as the fallback.

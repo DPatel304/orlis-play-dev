@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makePlay } from '../src/games/play/engine.js';
 import { CATCH } from '../src/games/play/examples.js';
-import { setHandsMode } from '../src/ui/handsmode.js';
+import { setHandsMode } from '../src/toolbox/handsmode.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const people = () => ({ players: Array.from({ length: 4 }, (_, i) => ({ present: i < 2, hands: { left: { x: 0.1, y: 1.6, vx: 0, vy: 0, speed: 0 }, right: { x: 0.9, y: 1.6, vx: 0, vy: 0, speed: 0 } } })), mouse: { active: false } });

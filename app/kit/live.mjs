@@ -13,13 +13,15 @@ export const LIVE = [
   'games/common', 'games/hud', 'games/assets/props', 'stage/stage',
   'ui/crew', 'ui/handsmode', 'ui/frame-rate', 'ui/art-slots', 'ui/model-slots', 'ui/avatar-art', 'ui/accessories', 'ui/avatars', 'ui/draw-cache', 'ui/draw-log', 'ui/motion', 'ui/paper-cut'
 ];
-/* the live parts by name: 'ui/crew' -> its file; 'three' -> itself */
-export const liveParts = () => new Map([...LIVE.map(p => [p, join(src, p + '.js')]), ['three', 'three']]);
+/* the live parts by name: 'ui/crew' -> its file; 'three' -> itself. A name is written into every game already out, so it stays when its file moves:
+   the ones called ui/ are in src/toolbox/ now */
+const fileOf = (p) => p.replace(/^ui\//, 'toolbox/') + '.js';
+export const liveParts = () => new Map([...LIVE.map(p => [p, join(src, fileOf(p))]), ['three', 'three']]);
 for (const [p, file] of liveParts()) if (p !== 'three' && !existsSync(file)) throw new Error(`kit/live.mjs: no ${p}`);
 
 /* what each live part exports */
 let names = null;
-const exportsOf = () => (names ||= (async () => {
+export const exportsOf = () => (names ||= (async () => {
   const out = {};
   for (const [p, file] of liveParts()){
     const r = await build({ stdin: { contents: `export * from ${JSON.stringify(file)}`, resolveDir: root }, bundle: true, write: false, metafile: true, format: 'esm', outdir: '/', logLevel: 'silent', external: ['virtual:*'],
@@ -45,4 +47,4 @@ export const fromApp = {
 /* what a packed game asks of the app: ["ui/crew crew", ...] (the app checks it has them all before it starts the game) */
 export const needsOf = (code) => [...new Set([...code.matchAll(/orlis\("([a-z0-9/-]+)","([\w$]+)"\)/gi)].map(m => `${m[1]} ${m[2]}`))].sort();
 /* the app's side (vite.config.js): every live part, loaded when a downloaded game first needs it */
-export const liveModule = (at = (p) => `/src/${p}.js`) => `export default {${[...liveParts().keys()].map(p => `'${p}': () => import('${p === 'three' ? p : at(p)}')`).join(', ')}};`;
+export const liveModule = (at = (file) => `/src/${file}`) => `export default {${[...liveParts().keys()].map(p => `'${p}': () => import('${p === 'three' ? p : at(fileOf(p))}')`).join(', ')}};`;

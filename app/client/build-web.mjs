@@ -19,8 +19,8 @@ const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' · ' +
 await build({
   logLevel: 'warn',
   define: { __BUILD__: JSON.stringify(stamp) },
-  /* only each art slot's own picture, not the Art picker's other tries (src/ui/art-files-tv.js) */
-  resolve: { alias: [{ find: /^\.\/art-files\.js$/, replacement: fileURLToPath(new URL('../src/ui/art-files-tv.js', import.meta.url)) }] },
+  /* only each art slot's own picture, not the Art picker's other tries (src/toolbox/art-files-tv.js) */
+  resolve: { alias: [{ find: /^\.\/art-files\.js$/, replacement: fileURLToPath(new URL('../src/toolbox/art-files-tv.js', import.meta.url)) }] },
   build: { outDir: 'client/dist', emptyOutDir: true, target: 'es2020', chunkSizeWarningLimit: 4000 }
 });
 /* Lighter updates: MediaPipe ships three builds of its tracking engine, and

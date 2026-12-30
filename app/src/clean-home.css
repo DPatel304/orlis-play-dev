@@ -540,7 +540,7 @@ body.remote .home .hcats .btn.hcat.kfocus:not(.tvtile), body:not(.remote) .home 
 .home.bentohome.grows .hcubo{ top:calc(var(--u)*20); height:calc(var(--u)*52); z-index:4; transition:opacity .35s var(--ease), translate .45s var(--ease); }
 .home.bentohome.grows.deep .hcubo{ translate:0 calc(var(--u)*-94); }
 
-/* the heart on a game's tile (ui/hearts.js, 2026-12-16): a red heart on a white disc, top right, on a hearted game; with a mouse a faint one shows on the tile under the pointer (a click hearts it) */
+/* the heart on a game's tile (toolbox/hearts.js, 2026-12-16): a red heart on a white disc, top right, on a hearted game; with a mouse a faint one shows on the tile under the pointer (a click hearts it) */
 .htile .hheart{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); z-index:3; width:calc(var(--u)*4.6); height:calc(var(--u)*4.6); border-radius:50%; background:#fff; color:#e84855;
   display:flex; align-items:center; justify-content:center; box-shadow:0 calc(var(--u)*.3) calc(var(--u)*.8) rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
 .htile .hheart .i{ width:62%; height:62%; display:block; }

@@ -6,7 +6,7 @@ import { GAMES, about, byId } from '../src/games/index.js';
 import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed.mjs';
 import { split } from '../kit/download-build.mjs';
 import { needsOf } from '../kit/live.mjs';
-import { FILES } from '../src/ui/art-slots.js';
+import { FILES } from '../src/toolbox/art-slots.js';
 import { coverPics } from '../src/ui/covers.js';
 import { clipOf } from '../src/ui/tile-clip.js';
 import { songById } from '../src/audio/songs.js';

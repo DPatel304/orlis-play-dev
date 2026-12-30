@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FEEL, euro, pull, nearness, Orb, Bursts, HandFeel, drawOrb, withAlpha, mixHex } from '../src/ui/handfeel.js';
-import { magnet } from '../src/ui/magnet.js';
+import { FEEL, euro, pull, nearness, Orb, Bursts, HandFeel, drawOrb, withAlpha, mixHex } from '../src/toolbox/handfeel.js';
+import { magnet } from '../src/toolbox/magnet.js';
 
 const DT = 1 / 60;
 
@@ -71,7 +71,7 @@ test('the magnet of Cubo\'s Create is this pull, with its own numbers', () => {
   assert.deepEqual(m, p);
   magnet.clear();
   assert.deepEqual(magnet.pull(0.55, 0.5), { x: 0.55, y: 0.5 });
-  const src = readFileSync(new URL('../src/ui/magnet.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/toolbox/magnet.js', import.meta.url), 'utf8');
   assert.match(src, /from '\.\/handfeel\.js'/, 'one pull, not two');
 });
 
@@ -140,7 +140,7 @@ test('four players\' orbs are four different colours, each drawn once', () => {
 test('colours are made from a palette colour, not written here', () => {
   assert.equal(withAlpha('#3da9ff', 0.5).length, 9);
   assert.equal(mixHex('#000000', 255, 1), '#ffffff');
-  const src = readFileSync(new URL('../src/ui/handfeel.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/toolbox/handfeel.js', import.meta.url), 'utf8');
   assert.ok(!/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'no raw colour codes');
 });
 

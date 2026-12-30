@@ -172,7 +172,7 @@ export class Summit {
     if (edge.length > 1){
       const top = Math.min(...edge.map(p => p[1])), hillStops = [[0, '#a3c6a6'], [0.25, L.grass[0]], [1, L.ground[2]]];
       c.beginPath(); c.moveTo(-10, H + 10); edge.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W + 10, H + 10); c.closePath();
-      /* (a gradient over a big shape: the baked gradient laid down inside its edge, see ui/draw-cache.js) */
+      /* (a gradient over a big shape: the baked gradient laid down inside its edge, see toolbox/draw-cache.js) */
       if (!vbandIn(c, -10, top, W + 20, H + 10 - top, top, H, hillStops)){
         const gg = c.createLinearGradient(0, top, 0, H); for (const [o, col] of hillStops) gg.addColorStop(o, col);
         c.fillStyle = gg; c.fill();

@@ -12,14 +12,14 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = join(root, 'test/colour-baseline.json');
 const RAW = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-z])|\b(?:rgb|hsl)a?\s*\(/gi;
-const EXEMPT = new Set(['src/games/assets/palette.js', 'src/ui/creator-kit.gen.js']);
+const EXEMPT = new Set(['src/games/assets/palette.js', 'src/toolbox/creator-kit.gen.js']);
 
 function files(d){
   return readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : p.endsWith('.js') ? [p] : []; });
 }
 function count(){
   const now = {};
-  for (const d of ['src/games', 'src/ui']) for (const p of files(join(root, d))){
+  for (const d of ['src/games', 'src/toolbox', 'src/ui']) for (const p of files(join(root, d))){
     const rel = relative(root, p).split('\\').join('/');
     if (EXEMPT.has(rel)) continue;
     const n = (readFileSync(p, 'utf8').match(RAW) || []).length;

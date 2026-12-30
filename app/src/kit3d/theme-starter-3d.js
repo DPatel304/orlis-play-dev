@@ -1,8 +1,8 @@
-/* The theme starter in 3D (decision 0147; the 2D one is ui/theme-starter.js): a 3D game names a theme and gets its whole 3D place, with the theme's painted
+/* The theme starter in 3D (decision 0147; the 2D one is toolbox/theme-starter.js): a 3D game names a theme and gets its whole 3D place, with the theme's painted
    pieces handed in from the game's own pictures. The kit still loads no file (0144): the game passes `pic`, its art-slots lookup, and the starter asks it for the
    theme's pieces by name.
 
-     import { pic } from '../ui/art-slots.js';
+     import { pic } from '../toolbox/art-slots.js';
      const place = startTheme3D('spring', { W, H, dpr, pic });      // createSpring3D's place: place.add(thing); place.render(t); ...
    Options other than pic go to the place (seed, fov, shadows...). house: true stands the painted-picture house (picture-house.js) in the meadow.
    Name the theme in the game's metadata too (theme: 'spring'): a game with no song of its own then plays the theme's default song (audio/songs.js). */
@@ -16,7 +16,7 @@ export const THEMES_3D = {
   summer: { make: createSummer3D, cloud: ['cloud-puffy', 'cloud-long', 'cloud-small', 'cloud-puffy'], sun: 'sun' }
 };
 
-/* THE BASE in 3D (0157): the Blender model slot for each base kind that has one (the kinds are ui/theme-starter.js's BASE). The slots keep the
+/* THE BASE in 3D (0157): the Blender model slot for each base kind that has one (the kinds are toolbox/theme-starter.js's BASE). The slots keep the
    names they were made under; a kind not listed here has no 3D model yet. */
 export const BASE_MODELS = {
   bird: 'spring-bluebird', butterfly: 'spring-butterfly', strawberry: 'spring-strawberry', ball: 'base-ball',

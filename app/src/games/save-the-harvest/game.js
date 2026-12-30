@@ -43,7 +43,7 @@ const WHEEL_COL = [color('touch.cherry', 'light'), color('touch.sunflower', 'lig
 
 export default {
   id: 'save-the-harvest', moods: ['team'], unit: 'fruit', name: 'Save the Harvest', stars: 1, accent: color('earth.brick'), secs: 150, endless: true,
-  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'jump', 'squat', 'flap'], keepSitters: true,
   cover,
   create(n){ return new SaveTheHarvest(n); }
@@ -198,12 +198,12 @@ class SaveTheHarvest {
   /* ---------- the picture ---------- */
   draw(c, W, H){
     const s = Math.min(W / VW, H / VH), ox = (W - VW * s) / 2, oy = (H - VH * s) / 2;
-    /* sky and meadow fill the whole screen: Spring as a farm late in the day (ui/themes.js PLACES),
+    /* sky and meadow fill the whole screen: Spring as a farm late in the day (toolbox/themes.js PLACES),
        else the code's own (the old orchard picture, its trees painted in, went with 0146) */
     if (drawTheme(c, W, H, 'farm', { t: this.t })){ /* drawn */ }
     else {
     const stops = [[0, color('sky.high')], [0.3, color('sky.low')], [0.31, color('meadow.lawn')], [1, color('meadow.fresh')]];
-    if (!vband(c, 0, 0, W, H, 0, H, stops)){      /* (a gradient over the whole screen: baked once, see ui/draw-cache.js) */
+    if (!vband(c, 0, 0, W, H, 0, H, stops)){      /* (a gradient over the whole screen: baked once, see toolbox/draw-cache.js) */
       const gr = c.createLinearGradient(0, 0, 0, H);
       for (const [o, col] of stops) gr.addColorStop(o, col);
       c.fillStyle = gr; c.fillRect(0, 0, W, H);

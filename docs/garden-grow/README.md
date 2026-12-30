@@ -48,7 +48,7 @@ flower, painted in 2D first on the owner's PC, 0158; the grey bud and petals are
 
 ## Where it is
 - `app/src/games/garden-grow/game.js` (the game) and `orlis.json`; the garden pieces (a flower in three stages, painted and recoloured, with
-  a code fallback; rain; a rain cloud; a petal) are shared in the kit, `app/src/ui/garden.js` (exported from kit2d); registered in `LABS` (`app/src/games/index.js`); the cover in `app/src/ui/covers.js`.
+  a code fallback; rain; a rain cloud; a petal) are shared in the kit, `app/src/toolbox/garden.js` (exported from kit2d); registered in `LABS` (`app/src/games/index.js`); the cover in `app/src/ui/covers.js`.
 - Tests: `app/test/garden-grow.test.mjs`. The playtest brain: `'garden-grow'` in `app/tools/playtest/rig.mjs`.
 - Mock-ups: `app/tools/garden-grow-mock.html` (+ `.mjs`), stills in `docs/garden-grow/mock/`. The brief's timeline: `brief-timeline.json`.
 

@@ -65,7 +65,7 @@ ask the owner before building. A rule changes only by a new decision record.
    ending of your own.
 9. **The standard flow and transitions.** The way in, How to play, Ready Set GO (0091,
    0230), the last ten seconds and Finished! (0087) and the results (0088) are the shell's:
-   the game does nothing for them. Any screen or overlay change uses `ui/transition.js`
+   the game does nothing for them. Any screen or overlay change uses `toolbox/transition.js`
    and its two durations (0113). No fades, timings or countdowns of your own.
    The game does give its lesson: `howTo()` with `teach(n)`, a moment for each move, and `needs(seat)`
    for the small Cubo that helps; no move cards (0298, `docs/game-recipe.md`).
@@ -89,7 +89,7 @@ ask the owner before building. A rule changes only by a new decision record.
     `app/src/games/<id>/` (`game.js`, `orlis.json`, its tests) and imports only its own files and the
     kit. Art goes the other way: anything another game already draws (pieces, characters, toys, the cube
     kid, the river set) comes from the kit, never copied into the folder. If the art you need sits in
-    another game's folder, move it to a shared place (`kit2d/`, `kit3d/`) and export it
+    another game's folder, move it to a shared place (`app/src/toolbox/`, `kit2d/`, `kit3d/`) and export it
     from the kit first. Copying a little code (rules, a round's plan) is fine; copying art is not.
 14. **Blender or painted, by how much it moves** (0153). A 3D game's art is Blender models (a script in
     `app/tools/blender/`, palette names on the materials, `model(slot)` from `kit/3d.js`, the code shape as the
@@ -163,7 +163,8 @@ reply from the owner, and they stop most revision rounds before they start.
    a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
 2. **Mockups.** Cover art and 2-3 look stills; publish privately; wait for the owner's yes.
    Put any feedback back into the brief.
-3. **Build** on its own branch, in the game's own folder (rule 13): mostly data for its game type,
+3. **Build** on its own branch. Start with `node tools/new-game.mjs <id> "<Name>"` in `app/`: it makes the game's own folder (rule 13) with a small game that already
+   plays, its lesson, results, cover, tests and write-up connected, and puts it in `LABS`. Then make it yours: mostly data for its game type,
    shared art from the kit, art only this game uses in its own art file, its line, icon, moods and kind (0303) in its `orlis.json` (then `node tools/build-catalogue.mjs`; never in the menu's files), its cover in its own `cover.js` (then `node tools/cover-pictures.mjs <id>`, 0310), registered in `LABS`. A new detector, a
    new move or a new game type is an engine change: ask first.
 4. **Check.** All must pass; never skip or loosen a test:

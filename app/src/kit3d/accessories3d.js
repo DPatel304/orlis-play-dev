@@ -1,16 +1,16 @@
-/* What a child wears, in 3D: one small model for each of Cubo's accessories (ui/accessories.js, decisions 0106 and 0107), so a 3D game's Cubo wears
+/* What a child wears, in 3D: one small model for each of Cubo's accessories (toolbox/accessories.js, decisions 0106 and 0107), so a 3D game's Cubo wears
    what the 2D Cubo wears (Tiny Dash and the other Run games, Tumble Town, Cubo's Board Game, the sandboxes). Built in code from rounded blocks, spheres,
    cones, cylinders and rings, in the same palette colours as the 2D drawing (0040); no model files. Each model is merged into the head's or the torso's
    own geometry, so a hat tips with the head and a scarf leans with the body, and the character stays the same number of draw calls.
 
-     MODELS3D                        { id: { on: 'head' | 'body', build(p, at) } }: one entry for each item in ui/accessories.js ACCESSORIES
+     MODELS3D                        { id: { on: 'head' | 'body', build(p, at) } }: one entry for each item in toolbox/accessories.js ACCESSORIES
      wearParts(p, wear, on, at)      add the worn items for one part ('head' or 'body') to an LP (toys.js); wear is wornOf(look)
 
    Where things go (`at`, all in RH; the character faces -z, so the FRONT is at negative z and a viewer in front sees local +x on their LEFT):
      head: { w, h, d, top, front, back, eyes: [x, x], gy }   the head's middle is (0, 0, 0); eyes: the two eyes' x; gy: the glasses' height (the 2D EYE_DROP)
      body: { w, h, d, top, front, back, bottom }             the torso's middle is (0, 0, 0)
 
-   ADDING AN ITEM (docs/accessories.md): draw it once in 2D (ui/accessories.js: ACCESSORIES and DRAW), then add its model here, under the same id.
+   ADDING AN ITEM (docs/accessories.md): draw it once in 2D (toolbox/accessories.js: ACCESSORIES and DRAW), then add its model here, under the same id.
    test/accessories-3d.test.mjs fails until every 2D item has a 3D model, and checks each one builds, stays light and sits on the right part. */
 import * as THREE from 'three';
 import { shapes, starGeo, col } from './geo.js';

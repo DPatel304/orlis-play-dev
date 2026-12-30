@@ -26,7 +26,7 @@
 import { account } from './account.js';
 
 /* the maker's tools (check, build, pack, a new game's files): loaded when one is used, so Home starts without them */
-export const creatorKit = () => import('./creator-kit.js');
+export const creatorKit = () => import('../toolbox/creator-kit.js');
 
 const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const asError = (e) => new Error(typeof e === 'string' ? e : (e && e.message) || 'That didn’t work.');

@@ -2,7 +2,7 @@
    Pure logic: no DOM, no WebSocket. It is fed hub events (open, close, message) and calls `send(to, m)` / `send.close(to)`.
    Clock, rng, storage (through the trust store) and transport are all injected, so it is unit-tested with fakes. */
 import { PALETTE } from '../games/assets/palette.js';
-import { FAVS as PLAYER_FAVS } from '../ui/look.js';
+import { FAVS as PLAYER_FAVS } from '../toolbox/look.js';
 
 /* The pictures a join can use: asset ids that both the TV card and the pad page can draw. */
 export const PICTURE_POOL = ['balloon', 'cat', 'star', 'sun', 'fish', 'tree', 'moon', 'house', 'kite', 'tent', 'bear', 'rocket'];

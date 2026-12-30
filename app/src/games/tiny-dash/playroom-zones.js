@@ -1,4 +1,4 @@
-/* The playroom's zones, drawn FLAT (ui/playroom.js has the toolkit, the rules and the toys, tiny-dash-route.js says where everything is). `stage(c, W, H, zoneId, S)` paints a zone's world under the runners and
+/* The playroom's zones, drawn FLAT (toolbox/playroom.js has the toolkit, the rules and the toys, tiny-dash-route.js says where everything is). `stage(c, W, H, zoneId, S)` paints a zone's world under the runners and
    hands back { P, items, run(c) }: P is the camera (use it to lay the moments and the runners over the world), `items` a list of { z, draw } to add to (z = how far ahead, nearer is drawn later),
    and run(c) sorts them and draws them, then the zone's overlays. The game (tiny-dash.js) adds the moments and the runners between.
 

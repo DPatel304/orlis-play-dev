@@ -17,7 +17,7 @@ import PARTS from 'virtual:orlis-live';
 import { GAMES, LABS, SOURCES, byId, listed } from '../games/index.js';
 import { account } from './account.js';
 import { give, inApp } from './game-files.js';
-import { readOrlis, sha256 } from './orlis-file.js';
+import { readOrlis, sha256 } from '../toolbox/orlis-file.js';
 import { newer } from './store.js';
 
 /* what is kept: info (small, all read at the start: { id, version, code (its hash), needs, files, used (last played), bytes } a game, and the list), each game's

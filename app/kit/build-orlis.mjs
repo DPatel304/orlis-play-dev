@@ -66,13 +66,13 @@ export const PACKAGES = {
 };
 
 const SRC = resolve(root, 'src') + '/';
-const KEEP = new Set([resolve(root, 'src/ui/paper-cut.js')]);
+const KEEP = new Set([resolve(root, 'src/toolbox/paper-cut.js')]);
 const VOICE_LINES = resolve(root, 'src/audio/voice-lines.js');
 const standIns = {
   name: 'orlis-stand-ins',
   setup(b){
     /* (the models' WebAssembly decoder: a sealed game runs no WebAssembly (its frame's policy), and never loads a model file; the app hands it
-       the models as geometry, ui/model-slots.js giveModels) */
+       the models as geometry, toolbox/model-slots.js giveModels) */
     b.onResolve({ filter: /meshopt_decoder\.module\.js$/ }, () => ({ path: 'meshopt', namespace: 'orlis-no-wasm' }));
     b.onLoad({ filter: /.*/, namespace: 'orlis-no-wasm' }, () => ({ loader: 'js', contents: 'export const MeshoptDecoder = { supported: false, ready: Promise.resolve(), decodeGltfBuffer(){ throw new Error("no models here"); } };' }));
     b.onResolve({ filter: /.*/ }, (args) => {

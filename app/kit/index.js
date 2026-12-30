@@ -51,18 +51,18 @@ export { ResultsStage, DESIGN_W, DESIGN_H, FONT, lettering, standLandmarks } fro
 export { layoutDocks } from '../src/games/hud.js';                            /* (the rest of the HUD comes with the 2D kit) */
 export { gridOf, slot } from '../src/games/grid.js';
 export { PACING } from '../src/games/pacing.js';
-export { FRAME, FPS_DEFAULT } from '../src/ui/frame-rate.js';            /* how often the app means to draw (FRAME.ms): 30 a second unless a game says fps: 60 */
+export { FRAME, FPS_DEFAULT } from '../src/toolbox/frame-rate.js';            /* how often the app means to draw (FRAME.ms): 30 a second unless a game says fps: 60 */
 export { assets, lock, unwrap } from '../src/games/assets/index.js';
 export { drawSun, sunPainted, SUN_EYES } from '../src/games/assets/props.js';                    /* the painted sun every outdoor game shares */
 
 /* ---------- 5. Avatars and the screen around a game ---------- */
-export { Avatars } from '../src/ui/avatars.js';
-export { awaySign } from '../src/ui/avatar-art.js';
+export { Avatars } from '../src/toolbox/avatars.js';
+export { awaySign } from '../src/toolbox/avatar-art.js';
 export { shown, unseen, seatColour } from '../src/tracking/away.js';                /* a player the camera can't see: still on screen? grey yet? their colour (0279) */
-export { KID_SKINS, drawKid } from '../src/ui/kids.js';
-export { hatHeight, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront } from '../src/ui/accessories.js';   /* what a child wears, for a game that draws its own Cubo (Ninja Course) */
-export { handsMode } from '../src/ui/handsmode.js';
-export { PAGE_S } from '../src/ui/transition.js';
+export { KID_SKINS, drawKid } from '../src/toolbox/kids.js';
+export { hatHeight, wornOf, drawBackLayer, drawTorsoFront, drawHeadFront } from '../src/toolbox/accessories.js';   /* what a child wears, for a game that draws its own Cubo (Ninja Course) */
+export { handsMode } from '../src/toolbox/handsmode.js';
+export { PAGE_S } from '../src/toolbox/transition.js';
 
 /* ---------- 6. Game types: a game written as data plus its art, the engine runs the round ---------- */
 export { createScrollGame } from '../src/games/types/scroll.js';                     /* Scroll: a side-scrolling flyer (Cosmic Cubo) */
@@ -84,8 +84,8 @@ export { bird } from '../src/kit2d/rocket.js';
 export { limbAngles, angleDiff, visOf, SEEN } from '../src/tracking/body-angles.js';
 
 /* ---------- 10. The cube kid: the shapes a child can make, matching a body to one, and the cube kid drawn in a pose (Toy Works, Dance Like Cubo) ---------- */
-export { CubeKid } from '../src/ui/cube-kid.js';
+export { CubeKid } from '../src/toolbox/cube-kid.js';
 
 /* ---------- 11. A canvas to paint on (2026-12-17): the page's own, or an OffscreenCanvas in a downloaded game's sealed worker, so a game that bakes
    a picture of its own (a sprite, a texture, a still) does it the same way built in and downloaded. null where there is no canvas (Node). ---------- */
-export { newCanvas } from '../src/ui/draw-cache.js';
+export { newCanvas } from '../src/toolbox/draw-cache.js';

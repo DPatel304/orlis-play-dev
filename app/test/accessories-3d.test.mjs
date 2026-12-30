@@ -1,11 +1,11 @@
-/* "Add an accessory once, see it everywhere" (docs/accessories.md): every item Cubo can wear (ui/accessories.js) has a small 3D model (kit3d/accessories3d.js),
+/* "Add an accessory once, see it everywhere" (docs/accessories.md): every item Cubo can wear (toolbox/accessories.js) has a small 3D model (kit3d/accessories3d.js),
    so the 3D Cubo wears it in every 3D game, and Ninja Course's three-quarter Cubo draws it with the kit's own 2D drawings. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACCESSORIES } from '../src/ui/accessories.js';
+import { ACCESSORIES } from '../src/toolbox/accessories.js';
 import { MODELS3D, LOOK, buildCharacter, poseCharacter, faceTo, disposeCharacter, lookKey } from '../src/kit3d/index.js';
 import { drawSide } from '../src/games/ninja-course/figure-side.js';
-import { CUBO } from '../src/ui/look.js';
+import { CUBO } from '../src/toolbox/look.js';
 
 const PART = { hat: 'head', face: 'head', neck: 'body', back: 'body' };
 const count = (m) => m.geometry.attributes.position.count;

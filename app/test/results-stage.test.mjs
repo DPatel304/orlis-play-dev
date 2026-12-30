@@ -14,7 +14,7 @@ const { resultsStage } = await import('../src/ui/screens.js');
 const { layoutDocks, numbersShown } = await import('../src/games/hud.js');
 const { GAMES } = await import('../src/games/index.js');
 const { fxState } = await import('../src/games/common.js');
-const { Avatars } = await import('../src/ui/avatars.js');
+const { Avatars } = await import('../src/toolbox/avatars.js');
 const { pose } = await import('../src/tracking/pose.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 

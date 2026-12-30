@@ -3,10 +3,10 @@
    down a long road to a busy junction far away, where real-looking buildings (glass towers, brick, offices, water towers, spires) topple into each other.
    Nobody is in the city. A small 3D painter projects the buildings. Every colour is a palette name. */
 import { color, alpha } from '../src/games/assets/palette.js';
-import { body, portrait } from '../src/ui/avatar-art.js';
+import { body, portrait } from '../src/toolbox/avatar-art.js';
 import { POSES, FRAMES, figureCard } from '../src/games/figure.js';
 import { lettering } from '../src/games/results-stage.js';
-import '../src/ui/paper-cut.js';
+import '../src/toolbox/paper-cut.js';
 
 /* swaying poses for the mock-up only (move-card format; the app's poses are untouched): both hands together, held out to one side at chest height */
 //POSES.swayL = () => ({ lean: -0.18, arms: [[[-0.55, -0.15], [-0.75, -0.42]], [[0.05, -0.2], [-0.62, -0.45]]] });

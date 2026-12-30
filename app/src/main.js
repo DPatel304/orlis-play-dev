@@ -1,15 +1,15 @@
 import './old-names.js';   /* (first: the old Astra Park settings, moved to their Orlis names) */
-import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
+import './toolbox/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
 import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
 import { level } from './ui/family-level.js';
 import { launch } from './ui/launch.js';
 import { WindowShow } from './ui/game-window.js';
-import { calmerMotion } from './ui/motion.js';
+import { calmerMotion } from './toolbox/motion.js';
 /* Calmer motion has no switch any more (the owner, 2026-12-16: "Remove it, keep full motion"): one turned on before is turned off */
 try { localStorage.removeItem('orlis_calmer_motion'); } catch {}
-import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './ui/transition.js';
-import { toast } from './ui/toast.js';
+import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './toolbox/transition.js';
+import { toast } from './toolbox/toast.js';
 import { shortRound, handsUpOn } from './ui/testing.js';
 import { JoinIn } from './ui/join-in.js';
 import { crashLog } from './ui/crash.js';
@@ -26,7 +26,7 @@ import { Helper } from './ui/helper.js';
 import { StartRun, START, howOf, linesOf, lineAt, lineFrom, Opening, drawStartWorld, drawStartOver, drawCountBack, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale, detectLaptop } from './tracking/budget.js';
-import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
+import { FRAME, FPS_DEFAULT, drawGap } from './toolbox/frame-rate.js';
 import { switchOn } from './tracking/switches.js';
 import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
@@ -44,7 +44,7 @@ import { account, welcome } from './ui/account.js';
 import { rememberRound } from './ui/smoothness.js';
 /* ?artpick opens the Art picker over the app (ui/art-picker.js): every art slot and its versions, pick one per slot on this screen */
 if (/[?&]artpick\b/.test(location.search)) import('./ui/art-picker.js').then(m => (document.body ? m.openArtPicker() : addEventListener('DOMContentLoaded', m.openArtPicker)));
-import { buildReport, gpuName } from './ui/perfreport.js';
+import { buildReport, gpuName } from './toolbox/perfreport.js';
 import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';
 import { loadOwn } from './ui/own-games.js';
@@ -63,24 +63,24 @@ import { songPicker } from './ui/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId, GAMES, loadGame } from './games/index.js';
-import { loadArt } from './ui/art-slots.js';
+import { loadArt } from './toolbox/art-slots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
-import { crew } from './ui/crew.js';
+import { crew } from './toolbox/crew.js';
 import { lineUp, whoRow, namePop } from './ui/lineup.js';
 import { MAKING } from './ui/avatar-maker.js';
-import { countText } from './ui/units.js';
+import { countText } from './toolbox/units.js';
 import { usesPads, createPads, padHub, peopleFrom, skipJoinCard, growTrackedSeats } from './session/pads.js';
 import { joinCard } from './ui/join-card.js';
 import { framingCheck } from './ui/framing-check.js';
 import { screenLight } from './ui/screenlight.js';
 import { padWaitPill } from './ui/pause-pill.js';
 import { IdleWatch } from './session/idle.js';
-import { normalizeLook } from './ui/look.js';
+import { normalizeLook } from './toolbox/look.js';
 import { GiftRun, giftAllowed } from './games/gift-present.js';
 import { presentFor, unlock, wear as saveWear, profileById, flushPending } from './ui/gifts.js';
 import { normWear, slotOf } from './ui/gift-rules.js';
 import { showUnwrap } from './ui/unwrap.js';
-import { keepOut } from './ui/keepout.js';
+import { keepOut } from './toolbox/keepout.js';
 
 const stage = document.getElementById('stage');
 const c = stage.getContext('2d');
@@ -142,7 +142,7 @@ const HOMEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who']);
 
 /* The pages that crossfade into each other (and the results page, which fades out over the old one as before) */
 const FADEY = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'results', 'calibrate']);
-/* Every full page changes the same way (ui/transition.js, 0.3 s ease-out): the old page is held whole under the new one, which fades in over it, then the old one goes. Never the paper behind them */
+/* Every full page changes the same way (toolbox/transition.js, 0.3 s ease-out): the old page is held whole under the new one, which fades in over it, then the old one goes. Never the paper behind them */
 const PAGES = new Set(['menu', 'store', 'all', 'create', 'pro', 'who', 'calibrate']);
 /* (a page that is a veil over the painted world, not a page of its own, cannot hold the old one under it: it would show through; there the old page fades out as the veil comes in) */
 const VEIL_PAGE = new Set(['who', 'calibrate']);
@@ -685,7 +685,7 @@ function showResults(){
   }
 }
 
-/* may this game be hearted on its results (ui/hearts.js)? A game on Home: not a try of a sent game, a creator's test, or one played from Create or the board */
+/* may this game be hearted on its results (toolbox/hearts.js)? A game on Home: not a try of a sent game, a creator's test, or one played from Create or the board */
 const lovable = (game) => !!game && !!game.id && !game.trial && !game.back && !game.fromBoard;
 
 /* ---------- pause by gesture ----------

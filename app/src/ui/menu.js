@@ -9,12 +9,12 @@ import { HANDS, handsMode, setHandsMode } from './handshow.js';
 import { testGamesOn, setTestGames, trackingSwitchOn, setTrackingSwitch, shortRoundsOn, setShortRounds, handsUpOn, setHandsUp, SHORT_ROUND_SECS } from './testing.js';
 import { pose } from '../tracking/pose.js';
 import { saveRecording } from '../tracking/recorder.js';
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 import { openTuning } from './tuning-screen.js';
 import { openSpeedCheck } from './speedcheck-screen.js';
 import { color } from '../games/assets/palette.js';
 import { homeLook, setHomeLook, LOOKS } from './home-theme.js';
-import { fadeOutLayer, placeOver } from './transition.js';
+import { fadeOutLayer, placeOver } from '../toolbox/transition.js';
 import { lastRound } from './smoothness.js';
 import { openWardrobe } from './wardrobe.js';
 import { isFamilyHidden, setFamilyHidden, familyHidden } from './family-hidden.js';
@@ -22,7 +22,7 @@ import { GAMES, about } from '../games/index.js';
 import { week } from './week.js';
 import { creations } from '../create/creations.js';
 import { level } from './family-level.js';
-import { icon as drawAccessoryIcon } from './accessories.js';
+import { icon as drawAccessoryIcon } from '../toolbox/accessories.js';
 
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
    how many can play, Settings, and the profile sheet behind the profile face. */
@@ -284,7 +284,7 @@ function settings(onRecalibrate){
 
   group('Screen');
   /* (no Display row: the Windows app is always full screen, the owner 2026-12-16) */
-  /* (no Calmer motion row, the owner 2026-12-16: "Remove it, keep full motion" - ui/motion.js keeps the calm way, off for everyone) */
+  /* (no Calmer motion row, the owner 2026-12-16: "Remove it, keep full motion" - toolbox/motion.js keeps the calm way, off for everyone) */
   /* Home on the season's land (0149, ui/home-season.js): the real season by default, one season held, or off (the highlighted game's art) */
   { const seg = h('div', 'seg');
     const mark = () => LOOKS.forEach(([v], i) => seg.children[i].classList.toggle('chosen', homeLook() === v));
