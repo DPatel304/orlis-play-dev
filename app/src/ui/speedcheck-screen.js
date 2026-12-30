@@ -1,7 +1,7 @@
 /* The Speed check's screens (Settings > Testing > Speed check, owner only): a start card, a small progress panel over the game while it runs
    (Esc stops), and one result card with the plain-text report, copied for the owner to paste to the assistant. The runner and the report are
    in speedcheck.js. Nothing is sent anywhere. */
-import { screen, h } from './screens.js';
+import { screen, h, orlisWord } from './screens.js';
 import { fadeOutLayer, placeOver } from './transition.js';
 import { button, onPick } from './cursor.js';
 import { homeButton } from './brand.js';
@@ -21,9 +21,9 @@ export function openSpeedCheck({ under = null, reopen = null } = {}){
   const card = h('div', 'setcard');
   const close = () => { sfx.back?.(); fadeOutLayer(s); };           /* (Settings, which it replaced, fades back as it goes) */
   placeOver(s, under);
-  const home = homeButton(close); home.classList.add('close');
+  const home = homeButton(close, 'Settings'); home.classList.add('close');
   s.appendChild(home);
-  const head = h('div', 'sethead'); head.append(h('h2', '', 'Speed check'));
+  const head = h('div', 'sethead'); head.append(orlisWord('Speed check', 'h2'));
   const mins = Math.ceil(SPEED_GAMES.length * (SECS + 5) / 60);
   const body = h('div', 'speedintro');
   body.innerHTML = `<p>Plays each of the ${SPEED_GAMES.length} games for about ${SECS} seconds with test players, camera off. About ${mins} minutes.</p>
@@ -66,9 +66,9 @@ export function showResult(res, stopped = false, reopen = null){
   const s = screen('dim'); s.style.zIndex = 5; s.classList.add('setscreen', 'setsheet', 'speedscreen', 'speedresult');
   const card = h('div', 'setcard');
   const close = () => { sfx.back?.(); fadeOutLayer(s); if (reopen) reopen(); };      /* (back to Settings, where it started) */
-  const home = homeButton(close); home.classList.add('close');
+  const home = homeButton(close, 'Settings'); home.classList.add('close');
   s.appendChild(home);
-  const head = h('div', 'sethead'); head.append(h('h2', '', stopped ? 'Speed check (stopped)' : 'Speed check'));
+  const head = h('div', 'sethead'); head.append(orlisWord(stopped ? 'Speed check (stopped)' : 'Speed check', 'h2'));
   card.appendChild(head);
   const by = new Map();
   for (const r of res.runs){ if (!by.has(r.id)) by.set(r.id, { name: r.name }); by.get(r.id)[r.pass] = { r, s: r.error ? null : summarise(r) }; }

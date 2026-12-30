@@ -2,7 +2,7 @@
    (the hands, then each play game). Each slider starts at today's value, shows the value it has and the one it started at, and has its own Reset.
    "Copy my tuning" puts the changed values on the clipboard as plain text for the owner to paste to the assistant. Kept on this PC only
    (tracking/tuning.js); nothing is sent anywhere. */
-import { screen, h } from './screens.js';
+import { screen, h, orlisWord } from './screens.js';
 import { fadeOutLayer, placeOver } from './transition.js';
 import { button, onPick } from './cursor.js';
 import { homeButton } from './brand.js';
@@ -19,9 +19,9 @@ export function openTuning({ under = null } = {}){
   const card = h('div', 'setcard');
   const close = () => { sfx.back?.(); fadeOutLayer(s); };
   placeOver(s, under);          /* (it replaces Settings, which comes back as this closes) */
-  const home = homeButton(close); home.classList.add('close');
+  const home = homeButton(close, 'Settings'); home.classList.add('close');
   s.appendChild(home);
-  const head = h('div', 'sethead'); head.append(h('h2', '', 'Tuning'));
+  const head = h('div', 'sethead'); head.append(orlisWord('Tuning', 'h2'));
   card.appendChild(head);
   const small = (label, fn, cls = '') => onPick(button(label, 'setbtn ' + cls), fn);
 

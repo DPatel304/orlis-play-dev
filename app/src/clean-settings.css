@@ -17,7 +17,7 @@
 .setslider{ width:min(34vw, calc(var(--u)*40)); accent-color:var(--surface); height:calc(var(--u)*3); }
 .setval{ min-width:calc(var(--u)*9); font:700 calc(var(--u)*3.6) var(--ui); color:var(--surface); text-align:right; font-variant-numeric:tabular-nums; }
 body.remote .setslider.kfocus{ outline:calc(var(--u)*.6) solid var(--surface); outline-offset:calc(var(--u)*.8); border-radius:calc(var(--u)*2); }
-.btn.setbtn{ font-family:var(--ui); padding:calc(var(--u)*1.3) calc(var(--u)*3); font-size:calc(var(--u)*3.4); font-weight:700; border:0; border-radius:var(--pill); background:var(--glass); color:var(--surface); box-shadow:none; }
+.btn.setbtn{ font-family:var(--ui); padding:calc(var(--u)*1.3) calc(var(--u)*3); font-size:calc(var(--u)*3.4); font-weight:700; white-space:nowrap; border:0; border-radius:var(--pill); background:var(--glass); color:var(--surface); box-shadow:none; }
 .btn.setbtn .fill{ display:none; }
 .btn.setbtn.hot,.btn.setbtn:hover,body.remote .btn.setbtn.kfocus{ background:var(--glass-hi); box-shadow:var(--ring-lit); transform:none; border-color:transparent; }
 .btn.setbtn.go,.btn.setbtn.go:hover{ background:var(--cream); color:var(--ink); border:0; }

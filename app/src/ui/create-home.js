@@ -54,10 +54,10 @@ export function createHome({ items = [], onMake = () => {}, onPlay = () => {}, o
     }
     const c = s.c, b = onPick(button('', 'cslot full'), () => { sfx.select(); open(c); });
     b.setAttribute('aria-label', `${c.name}: play, change or remove`);
-    const url = madeCover(c, 720, 720, { title: true });      /* (a square cover with its name in the art, as Home's tiles, 0100) */
+    const url = madeCover(c, 720, 720);
     if (url) b.style.backgroundImage = `url(${url})`;
-    b.querySelector('.lbl').replaceWith(h('span', 'cslotname'));
-    b.querySelector('.cslotname').textContent = c.name;
+    b.querySelector('.lbl').replaceWith(h('span', 'hname'));
+    b.querySelector('.hname').textContent = c.name;
     const by = h('span', 'cby'); by.appendChild(makerFace(c.makerId, 96)); b.appendChild(by);
     if (c.pending) b.appendChild(h('span', 'cwait', 'Saving…'));
     return b;

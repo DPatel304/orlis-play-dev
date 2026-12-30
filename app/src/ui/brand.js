@@ -1,7 +1,7 @@
 /* The clean look's brand pieces (decision 0045), each made in one place:
    - the two squares: a blue square lower left and a violet one upper right, tilted a little (no face, no cube);
    - the wordmark "Orlis Play", "Play" in the blue to violet gradient;
-   - the big Home button that takes the logo's place on every screen but Home;
+   - the frosted Home pill that takes the logo's place on every screen but Home;
    - the launch scene: the logo whose two cubes hop in, the glow, the ring and the sparks (ui/launch.js plays it when a game is picked);
    - the small icon set the menus share (line and fill icons in currentColor, no emoji).
    Colours live in style.css (--blue, --violet, --grad); nothing here carries a colour code. */
@@ -62,9 +62,9 @@ export function tok(name, fallback = 'white'){
   try { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return v || fallback; } catch { return fallback; }
 }
 
-/* A big Home button, in the logo's place (top left) on every screen but Home. */
-export function homeButton(fn, label = 'Home', glyph = 'house'){
-  const b = onPick(button(`${icon(glyph)}<span>${label}</span>`, 'homebtn'), () => { sfx.select?.(); fn(); });
+/* The way back, in the logo's place (top left) on every screen but Home: one small frosted pill with a chevron and where it goes. */
+export function homeButton(fn, label = 'Home'){
+  const b = onPick(button(`${icon('back')}<span>${label}</span>`, 'homebtn frost'), () => { sfx.select?.(); fn(); });
   b.setAttribute('aria-label', label);
   return b;
 }

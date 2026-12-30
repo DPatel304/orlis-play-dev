@@ -43,10 +43,10 @@ test('every icon is a drawing in currentColor, and the set has what the screens 
   for (const n of ICON_NAMES) { const s = icon(n); assert.ok(s.startsWith('<svg class="i"') && s.includes('currentColor'), n); }
 });
 
-test('every screen but Home has a big Home button in the logo\'s place', () => {
+test('every screen but Home has the one frosted Home pill in the logo\'s place', () => {
   let went = 0;
   const b = homeButton(() => went++);
-  assert.ok(b.classList.contains('btn') && b.classList.contains('homebtn'));
+  assert.ok(b.classList.contains('btn') && b.classList.contains('homebtn') && b.classList.contains('frost'));
   assert.ok(text(b).includes('Home') || b.innerHTML.includes('Home'));
   b.dispatchEvent(new CustomEvent('pick'));
   assert.equal(went, 1, 'a wave picks it');
@@ -213,7 +213,6 @@ test('the last screens in the new look (0102): headings are the shared .orlis-wo
   assert.match(read('ui/menu.js'), /orlisWord\('Settings', 'h2'\)/, 'Settings heading');
   assert.ok(!/h\('h2'/.test(read('ui/account.js')), 'every account heading is the shared lettering');
   assert.match(read('ui/account.js'), /orlisWord\(fam \|\| /, 'the family name on Who\'s playing?');
-  assert.match(read('ui/menu.js'), /classList\.add\('close', 'frost'\)/, 'Settings has the frosted Home pill');
   const scr = read('clean-screens.css');
   for (const t of ['--glass-lo', '--glass', '--glass-hi', '--dusk', '--shade', '--veil', '--cream', '--lift', '--ring-lit']) assert.ok(scr.includes(t + ':'), t + ' is named once in clean-screens.css');
   for (const f of ['clean-settings.css', 'clean-account.css']){
