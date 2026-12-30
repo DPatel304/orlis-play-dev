@@ -4,5 +4,6 @@
   "by": "Orlis Play",
   "kit": 2,
   "blurb": "Bear cubs pop up from behind the stumps: bop them before they hide!",
-  "moods": ["move", "versus"]
+  "moods": ["move", "versus"],
+  "kind": "pop"
 }

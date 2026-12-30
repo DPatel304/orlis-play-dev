@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Fly through space and splat the silly aliens with paint!",
   "moods": ["move", "versus"],
+  "kind": "build",
   "icon": {"cols": ["touch.tangerine", "touch.lagoon"], "glyph": "wing"},
   "homeTheme": "outer"
 }

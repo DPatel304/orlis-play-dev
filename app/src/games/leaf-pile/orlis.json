@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Sweep the autumn leaves into a big pile - then jump in!",
   "moods": ["move", "versus"],
+  "kind": "pop",
   "icon": {"cols": ["#e07b39", "#f2c14e"], "glyph": "leaf"},
   "prop": ["star"],
   "done": ["leaves", "swept"],

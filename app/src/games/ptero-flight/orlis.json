@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Spread your arms like wings and glide over a world of dinosaurs",
   "moods": ["move", "calm"],
+  "kind": "adventure",
   "icon": {"cols": ["#e0915b", "#6fc3c0"], "glyph": "wing"},
   "prop": ["star"],
   "done": ["wonders", "spotted"],
