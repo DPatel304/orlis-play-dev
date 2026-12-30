@@ -26,6 +26,10 @@ test('picked, downloaded, played, kept; a new game arrives by itself', { timeout
     assert.deepEqual(files(), [], 'nothing is downloaded before it is picked');
     await plays(page, 'leaf-pile'); await plays(page, 'cubo-board'); await plays(page, 'leaf-pile');
     assert.deepEqual(files(), ['leaf-pile', 'cubo-board'], 'each downloaded once');
+    const art = store.calls.filter(c => c.includes('/api/game-files/'));
+    assert.ok(art.length > 5, 'with its music and art'); assert.equal(new Set(art).size, art.length, 'each file once, though the two games share some');
+    assert.match(await page.evaluate(async () => (await import('/src/audio/songs.js')).songFor('leaf-pile').src), /^blob:/);
+    await until(page, async () => !!(await import('/src/ui/model-slots.js')).model('base-bear'), 'its 3D models are up');
     /* a new game */
     await page.evaluate(() => { window.__samePage = true; });
     store.own.list = all; store.bump();

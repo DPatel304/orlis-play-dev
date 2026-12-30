@@ -166,7 +166,8 @@ test('our own games play in the page only from a list signed with the update key
   assert.equal((own.match(/new Function\(/g) || []).length, 1, 'one place starts one');
   assert.match(own, /if \(!text \|\| [^\n]*!\(await io\.signed\(text, sig\)\)\) return null;\s*const came = take\(rec\);/, 'a list is checked before it is taken');
   assert.equal((own.match(/\btake\(/g) || []).length, 3, 'and taken nowhere else but from this PC as the app starts');
-  assert.match(own, /if \(await sha256\(bytes\) === g\.sha256\) return new TextDecoder/, 'a file is read only when it is the one listed');
+  assert.match(own, /if \(await sha256\(bytes\) === sha\) return bytes;/, 'a file is read only when it is the one listed');
+  assert.match(own, /download\(path, f\.sha256[^\n]*\n\s*const script = [^\n]*await get\([^\n]*, g\)/, 'the script with the hash the list gives');
   assert.match(own, /signed: \(text, signature\) => window\.__TAURI__\.core\.invoke\('signed'/, 'the Rust side checks, with the key built into the app');
   assert.match(readFileSync(new URL('../client/src-tauri/src/web.rs', import.meta.url), 'utf8'), /pub fn signed\([^)]*\) -> bool \{ genuine\(/);
 });

@@ -54,7 +54,12 @@ export const BORROWED = { 'apple-catch': 'leaf-pile', 'mirror-me': 'glow-moon-bo
    ukulele, Autumn Leaf Pile's (the owner), and Summer, Winter and Neon Night their own (docs/songs/theme-*.plan.json). A theme with no song here
    leaves its games silent, as before. A theme's song loops and is not held to the game's clock (a round may run past it: Snowman Rescue has no timer). */
 export const THEME_SONGS = { spring: 'sky-painter', summer: 'theme-summer', autumn: 'leaf-pile', winter: 'theme-winter', outer: 'theme-neon' };   /* (Outer World took Neon Night's song when Glow Beats moved there, 2026-12-14) */
-const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => [th, Object.freeze({ ...SONGS[id], theme: th, loop: true })]));
+const THEMED = Object.fromEntries(Object.entries(THEME_SONGS).map(([th, id]) => [th, { ...SONGS[id], theme: th, loop: true }]));
+/* a song this app does not carry, downloaded with the game that plays it (ui/game-files.js); song: what this file would say of it */
+export function giveSong(id, src, song){
+  Object.assign(SONGS[id] ||= { ...song }, { src });
+  for (const [th, from] of Object.entries(THEME_SONGS)) if (from === id) THEMED[th].src = src;
+}
 export const themeSong = (theme) => theme && Object.hasOwn(THEMED, theme) ? THEMED[theme] : null;
 
 /* The games that had no music (the audit, 2026-12-22): their art picks its own world, so they name no theme with a song; each plays the theme song that suits it. */
