@@ -14,7 +14,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const OUT = resolve(process.cwd(), args[0] || '../docs/playtest'), BASE = process.env.BASE || 'http://127.0.0.1:5191';
-const GAMES = (args[1] || 'pop-party,sky-painter,sleepy-bear,leaf-pile,stack-it-high,animal-gym,keep-it-up,ptero-flight,save-the-harvest').split(',');
+const GAMES = (args[1] || 'pop-party,sky-painter,sleepy-bear,leaf-pile,stack-it-high,keep-it-up,ptero-flight,save-the-harvest').split(',');
 const LINEUPS = (args[2] || '1c,4m').split(',');
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });

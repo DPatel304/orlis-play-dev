@@ -6,7 +6,7 @@ import { GAMES, LABS, byId } from '../src/games/index.js';
 import mirrorCubo, { MODES, HOLD_SECS, delayLine } from '../src/games/labs/mirror-cubo.js';
 import {
   A, limbAngles, cuboJoints, bodyFromAngles, matchPose, POSE_TARGETS, jitterOf, JitterMeter, DelayMeter, HoldStill, segAngle, angleDiff, TOL, SEEN
-} from '../src/games/labs/mirror-cubo-math.js';
+} from '../src/tracking/body-angles.js';
 import * as rig from '../tools/playtest/rig.mjs';
 
 /* Mirror Cubo (a tool, opened by ?game=mirror-cubo; in LABS until 2026-12-11): the owner's tracking test. Cubo copies the players' limbs one to one; readouts: delay, jitter, visibility; the hold-still test;
@@ -311,7 +311,7 @@ test('keys: 1 to 4 pick the mode, P cycles the poses and then off, H starts the 
 
 test('the shell\'s own letters do not also fire: Mirror Cubo takes the key (capture phase) and says so; and it asks nothing of the camera or the network', () => {
   const src = readFileSync(new URL('../src/games/labs/mirror-cubo.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/labs/mirror-cubo-art.js', import.meta.url), 'utf8')
-    + readFileSync(new URL('../src/games/labs/mirror-cubo-math.js', import.meta.url), 'utf8');
+    + readFileSync(new URL('../src/tracking/body-angles.js', import.meta.url), 'utf8');
   assert.match(src, /stopImmediatePropagation/);
   assert.doesNotMatch(src, /drawImage\(/, 'nothing draws an image: the camera\'s picture is never shown');
   assert.doesNotMatch(src, /getUserMedia|fetch\(|XMLHttpRequest|WebSocket|import\(['"]https?:/, 'no new camera, no network');

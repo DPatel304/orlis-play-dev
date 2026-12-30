@@ -1,5 +1,5 @@
 /* GENERATED FILE: do not edit by hand.
-   The 2D asset catalogue (app/src/kit2d/assets.js) and a preview picture of each asset (a PNG on a transparent background, 320 px on its
+   The 2D asset catalogue (app/tools/asset-catalogue.js) and a preview picture of each asset (a PNG on a transparent background, 320 px on its
    long side), as base64: the server cannot import the app's drawing code and its exe has no loose files (decisions 0076 and 0077; the same way
    manage-fonts.js carries its font). Made by the app's tool; make it again whenever the catalogue or the drawing code behind it changes:
        cd app && node tools/asset-thumbs.mjs

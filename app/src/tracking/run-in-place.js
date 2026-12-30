@@ -28,7 +28,7 @@
    frame is judged on the knees and hips alone (a little less lift in the picture, the same thresholds).
 
    Slow marching (under about 2 steps a second) is walking, not running: run stays near 0 (the streak needs a step every 0.62 s at the
-   outside). A game that wants the slow march too uses the Animal Gym 'march' count (animal-gym.js triesOf).
+   outside). A game that wants the slow march too uses the 'march' count of Save the Harvest's tries.js.
 
    Used like JumpWatch: one RunWatch per round, step(dt, players, n) each frame with pose.players, read out[i]. Nothing here draws or
    remembers anything beyond the round. */

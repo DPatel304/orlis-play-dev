@@ -1,14 +1,14 @@
-/* The 2D asset catalogue (src/kit2d/assets.js, decision 0076): well-formed, drawn only with existing code, and in step with the module
+/* The 2D asset catalogue (tools/asset-catalogue.js, decision 0076): well-formed, drawn only with existing code, and in step with the module
    the server serves the previews from (server/src/assets-catalogue.gen.js, made by tools/asset-thumbs.mjs). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CATALOGUE, CATEGORIES } from '../src/kit2d/assets.js';
+import { CATALOGUE, CATEGORIES } from '../tools/asset-catalogue.js';
 import { PLAYER_FAVS } from '../src/tracking/pose-shared.js';
 import { CATALOGUE as SERVED, PICTURES } from '../../server/src/assets-catalogue.gen.js';
 
-const src = readFileSync(fileURLToPath(new URL('../src/kit2d/assets.js', import.meta.url)), 'utf8');
+const src = readFileSync(fileURLToPath(new URL('../tools/asset-catalogue.js', import.meta.url)), 'utf8');
 const code = src.replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('every asset has a stable kebab-case id, a name, a known category, the games it comes from and a draw function', () => {
@@ -44,7 +44,7 @@ test('the catalogue file has no raw colour codes, no network, fetch or eval', ()
 });
 
 test('the catalogue takes the player colours from the tracker\'s list, not a copy', () => {
-  assert.match(code, /import \{ PLAYER_FAVS \} from '\.\.\/tracking\/pose-shared\.js'/);
+  assert.match(code, /import \{ PLAYER_FAVS \} from '\.\.\/src\/tracking\/pose-shared\.js'/);
   assert.ok(!/\['sky', 'green', 'yellow', 'pink'/.test(code));
   assert.ok(!/fav\.(?:sky|green|yellow|pink)/.test(code), 'player colours are for players: only the character and the hand orb take them, from the tracker\'s list');
 });

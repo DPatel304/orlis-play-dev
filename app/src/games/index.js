@@ -64,8 +64,8 @@ const entry = (id) => ({ ...(DATA[id] || { id }) });
 
 /* (Rapid Riders (white-water) and Pterry Flight in 3D left LABS for Home on 2026-12-09 (the owner, 0136). The 3D Pterry Flight took the painted one's place and its id,
    'ptero-flight', so covers, Featured slots and what a family has played carry over; the painted game (ptero-flight.js) stays as its no-WebGL picture and is listed nowhere.)
-   (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets"). Its module stays, listed nowhere, because Save the Harvest counts moves with its triesOf.)
-   (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it. Its module stays, because White Water reads the lean with its helpers.) */
+   (Animal Gym was removed on 2026-12-11 (the owner, from the asset review: "I don't like the animal gym game, so I want to remove it and all its assets").)
+   (Rocket Race was removed on 2026-12-08 (the owner): White Water replaces it.) */
 /* (Big Swing, Apple Catch and Toy Works left LABS for Home on 2026-12-15 (the owner, 0176), so the season Featured picks that name them show for every family.) */
 /* (Every LABS game left LABS for Home on 2026-12-16 (the owner: "I want to show them all"); Pop Party 2.5D was deleted the same day (the owner: "Delete pop party 2.5d").
    Cubo's Board Game opens in 3D itself (0216), so its older 3D entry is not listed twice: it stays a fixture, opened with ?game=cubo-board-3d.) */

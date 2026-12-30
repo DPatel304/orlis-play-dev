@@ -12,7 +12,7 @@
    - FEWER CAPTIONS: no hints at all; only one big moment, a home run's distance in feet. Where a ball lands, a little flag says how far it went (the game itself, like Keep It Up's
      count, so it shows even with two or more children: 0088); a new longest for that child sparkles.
 
-   THE SWING is read with River Row's stroke reading (rowing-race.js) in the child's own shoulder widths: a sweep of the hands' middle across the body, or any quick
+   THE SWING is read with River Row's stroke reading (tracking/paddle.js) in the child's own shoulder widths: a sweep of the hands' middle across the body, or any quick
    sideways swing. A swing from EARLY s before the ball reaches the ring to LATE s after hits it; the closer to the middle, the further it goes (over the fence:
    a home run). The nearest fielder runs under every hit in the park and catches it, and the ball is gone (no throw back: the owner, 2026-12-23); nobody is ever out.
    No finger or hand-shape reading, nothing touched on screen (no hand orbs, 0110). */

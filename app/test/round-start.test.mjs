@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { StartRun, START, timesFor, howOf, linesOf, lineAt, stepAt, Opening, armsBigger, ARM_GAIN, drawStartOver, drawStartWorld } from '../src/games/round-start.js';
 import popParty from '../src/games/pop-party/game.js';
-import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
+import cuboKart from '../src/games/turbo-cubo/game.js';
 import { GAMES } from '../src/games/index.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { pose, L, sizeOf, seated, CLOSE, STAY_CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
@@ -99,8 +99,8 @@ test('play again skips How to play: Ready, Set, GO! over the blurred world; the 
   assert.ok(t.some(s => s.startsWith('Ready')), 'Ready... is up at 1 s');
 });
 
-test('Rocket Race: its own countdown is its GO (no Ready, Set, GO!), and its song file starts with the countdown, so there is no second one', () => {
-  assert.equal(rocketRace.ownStart, true);
+test('Cubo Kart: its own countdown is its GO (no Ready, Set, GO!), so there is no second one', () => {
+  assert.equal(cuboKart.ownStart, true);
   const f = timesFor({ how: true, own: true });
   assert.equal(f.ready, f.go); assert.equal(f.set, f.go);
   const s = recorder(), run = new StartRun({ how: true, own: true, sound: s });
@@ -108,10 +108,6 @@ test('Rocket Race: its own countdown is its GO (no Ready, Set, GO!), and its son
   assert.deepEqual(s.log, ['whoosh'], 'no Ready, Set, GO! beeps and no horn: Cubo\'s countdown is the GO');
   const { c, t } = words(); drawStartOver(c, W, H, run);
   assert.ok(!t.some(s => /Ready|Set|GO/.test(s)), 'no lettering');
-  /* the song file: Cubo's countdown at 0 to 10 s, the song from "Blast off!": the round's first moment IS the countdown, so the game's clock and the song start together on GO */
-  assert.equal(BLAST, 10); assert.equal(SPURTS[0].t0, 10);
-  const first = SONG_DATA['rocket-race'].sections[0];
-  assert.ok(first.t0 === 0, 'the file begins at the countdown');
   /* with no How to play (play again) there is nothing to wait for at all: the countdown starts at once */
   const again = new StartRun({ how: false, own: true, sound: recorder() }); again.step(0.0001);
   assert.ok(again.went, 'GO at once'); assert.equal(again.veil, 0, 'and no blur to clear');
@@ -121,8 +117,6 @@ test('Rocket Race: its own countdown is its GO (no Ready, Set, GO!), and its son
 
 test('How to play shows each game\'s first move and words: the game\'s howTo(), else its card() and hud() words at the start', () => {
   assert.deepEqual({ move: 'reach', text: 'Pop the balloons!' }, (({ move, text }) => ({ move, text }))(howOf(popParty.create(1))));
-  const rr = howOf(rocketRace.create(2));
-  assert.equal(rr.move, 'flap'); assert.equal(rr.text, 'Wave your arms!');
   /* a game with no howTo(): the card and words it starts with */
   const plain = { card: () => 'reach', hud: () => ({ words: { text: 'Catch the stars!', icon: 'glowstar' } }) };
   assert.deepEqual(howOf(plain), { move: 'reach', text: 'Catch the stars!', icon: 'glowstar' });

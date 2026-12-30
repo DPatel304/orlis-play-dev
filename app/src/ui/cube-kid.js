@@ -2,10 +2,10 @@
    cube kid drawn from it, with the stars it sees. Shared art: made for Toy Works, used by Dance Like Cubo too, and any game may use it through the kit
    (`CubeKid`), never copied into a game's folder (0140, the owner 2026-12-13: a game's code in its own folder, art shared).
 
-   Angles follow mirror-cubo-math.js: degrees, 0 pointing straight down, +90 toward the screen's right, 180 straight up, -90 toward the screen's left; an arm is
+   Angles follow body-angles.js: degrees, 0 pointing straight down, +90 toward the screen's right, 180 straight up, -90 toward the screen's left; an arm is
    [upper, fore], a leg [thigh, shin]; "L" is the limb on the screen's left (the player's own left: the picture is mirrored). Only directions are compared, never
    lengths or where the child stands, so a small child and a grown-up fit the same hole, anywhere in their lane. */
-import { limbAngles, angleDiff, visOf, SEEN } from '../games/labs/mirror-cubo-math.js';
+import { limbAngles, angleDiff, visOf, SEEN } from '../tracking/body-angles.js';
 import { L } from '../tracking/pose-shared.js';
 import { color } from '../games/assets/palette.js';
 import { BODY as CUBO, jointed } from './avatar-art.js';

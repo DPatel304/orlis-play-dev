@@ -7,7 +7,7 @@ import lastKnownPosition, { story } from '../src/games/last-known-position/game.
 story.on = false;
 import popParty from '../src/games/pop-party/game.js';
 import { RUN } from '../src/games/last-known-position/art.js';
-import { standIn } from '../src/games/moon-art.js';
+import { standIn } from './harness/stand-in.js';
 
 const W = 1920, H = 1080, DT = 1 / 60;
 const run = (inst, secs, each) => { for (let i = 0; i < Math.round(secs / DT); i++){ if (each) each(i * DT); inst.step(DT, W, H); } };

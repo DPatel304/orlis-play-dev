@@ -1,7 +1,7 @@
 /* Strike a Pose (LABS): the numbers. The shapes, how well a child's body matches one, where a body is drawn in a lane, and the round's plan (the walls, the
    surprises, the rests) with the pacing checker's timeline made from it. No drawing and no browser, so every part is tested alone (test/strike-a-pose.test.mjs).
 
-   Angles follow mirror-cubo-math.js: degrees, 0 pointing straight down, +90 toward the screen's right, 180 straight up, -90 toward the screen's left; an arm is
+   Angles follow body-angles.js: degrees, 0 pointing straight down, +90 toward the screen's right, 180 straight up, -90 toward the screen's left; an arm is
    [upper, fore], a leg [thigh, shin]; "L" is the limb on the screen's left (the player's own left: the picture is mirrored). Only directions are compared, never
    lengths or where the child stands, so a small child and a grown-up fit the same hole, anywhere in their lane. */
 import { CubeKid } from '../../../kit/index.js';

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
+import { bodyFromAngles } from '../src/tracking/body-angles.js';
 import { CubeKid } from '../src/ui/cube-kid.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';

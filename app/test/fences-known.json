@@ -1,17 +1,6 @@
 {
  "about": "Older reaches into game folders and older flat game files (test/game-imports.test.mjs). This list may only shrink.",
- "reaches": [
-  "src/games/treasure-trail.js -> src/games/pips-way-home/treasure-trail-art.js",
-  "src/games/treasure-trail.js -> src/games/white-water/game.js",
-  "src/kit2d/assets.js -> src/games/keep-it-up/beach.js",
-  "src/kit2d/assets.js -> src/games/leaf-pile/game.js",
-  "src/kit2d/assets.js -> src/games/pop-party/game.js",
-  "src/kit2d/assets.js -> src/games/sky-painter/game.js",
-  "src/kit2d/assets.js -> src/games/sleepy-bear/game.js",
-  "src/kit2d/assets.js -> src/games/stack-it-high/blocks.js",
-  "src/kit2d/assets.js -> src/games/stack-it-high/game.js",
-  "src/kit3d/bench.js -> src/games/tiny-dash/route.js"
- ],
+ "reaches": [],
  "flatFiles": [
   "balloon-look.js",
   "common.js",
@@ -21,17 +10,12 @@
   "hud.js",
   "index.js",
   "moments.js",
-  "moon-art.js",
   "pacing.js",
   "pop-party-animals.js",
   "pop-party-scene.js",
-  "ptero-dinos.js",
   "reach.js",
   "results-stage.js",
-  "rocket-race.js",
   "round-end.js",
-  "round-start.js",
-  "rowing-race.js",
-  "treasure-trail.js"
+  "round-start.js"
  ]
 }

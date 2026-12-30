@@ -7,11 +7,11 @@
 </style></head>
 <body>
 <script type="module">
-/* The page tools/asset-thumbs.mjs drives: it draws each catalogue asset (src/kit2d/assets.js) on a transparent canvas and hands back a PNG.
+/* The page tools/asset-thumbs.mjs drives: it draws each catalogue asset (tools/asset-catalogue.js) on a transparent canvas and hands back a PNG.
    window.__list is the catalogue's data; window.__render(id, long, colour) draws one asset (a colourable one in `colour`, a fav.* name) so its long side is `long` pixels (supersampled, then
    scaled down); window.__ready is set once the fonts are in. */
 import { installPaperCut } from '../src/kit2d/index.js';
-import { CATALOGUE } from '../src/kit2d/assets.js';
+import { CATALOGUE } from './asset-catalogue.js';
 installPaperCut();
 await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('700 20px Outfit')]).catch(() => {});
 window.__list = CATALOGUE.map(({ id, name, category, from, wide, colours, desc }) => ({ id, name, category, from, wide: !!wide, colours: colours || [], desc: desc || '' }));

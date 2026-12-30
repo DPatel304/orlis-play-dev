@@ -8,7 +8,6 @@ import { MOMENT, MomentRun, MomentSlot, momentLife, momentStamp, cleanMoment, qu
 import { finishedStamp } from '../src/games/round-end.js';
 import { color } from '../src/games/assets/palette.js';
 import popParty from '../src/games/pop-party/game.js';
-import rocketRace, { FREEZES, FINALE } from '../src/games/rocket-race.js';
 import leafPile, { GUST_WARN } from '../src/games/leaf-pile/game.js';
 import skyPainter from '../src/games/sky-painter/game.js';
 import keepItUp from '../src/games/keep-it-up/game.js';
@@ -98,18 +97,6 @@ function playRound(game, n = 2){
   }
   return { moments, hints };
 }
-
-test('Rocket Race: FREEZE! is a big moment, voiced by Cubo (no warning sound), "Off to the moon!" too (with the warning); the spurts\' words stay hints', () => {
-  const { moments, hints } = playRound(rocketRace);
-  const freezes = moments.filter(m => m.text === 'Freeze!');
-  assert.equal(freezes.length, FREEZES.length, 'one for each freeze');
-  assert.ok(freezes.every(m => m.warn === false), 'Cubo says it, so no extra warning sound clashes with the recording (0085)');
-  assert.ok(freezes.every((m, i) => Math.abs(m.at - FREEZES[i].t0) < 0.2), 'at the second the voice starts');
-  const moon = moments.find(m => m.text === 'Off to the moon!'); assert.ok(moon && moon.warn === true && Math.abs(moon.at - FINALE) < 0.2);
-  assert.ok(moments.some(m => /lands on the moon!$/.test(m.text) && m.warn === false), 'the landing has its own fanfare');
-  assert.ok(!hints.includes('Freeze!') && !hints.includes('Off to the moon!'), 'not in the small bubble as well');
-  assert.deepEqual(hints.slice(0, 4), ['Wave your arms!', 'Run on the spot!', 'Jump, jump, jump!', 'Wiggle everything!']);
-});
 
 test('Leaf Pile: "Get ready to jump!", and JUMP IN! are big moments; the golden leaf, the gust, the leaf shower (owner, 2026-12-07) and the squirrel (2026-12-08) have no words; "Sweep to the pile!" stays a hint', () => {
   const { moments, hints } = playRound(leafPile);

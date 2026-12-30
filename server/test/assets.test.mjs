@@ -295,7 +295,7 @@ test('"Copy for Claude" on the review page: one prompt with every asset that has
     assert.ok(!t.includes(`[${B}]`), 'kept with no feedback: left out');
     assert.ok(t.indexOf('## Used in several games') < t.indexOf('## ' + GAME_NAMES[one.from[0]]), 'the shared ones first');
     assert.ok(t.includes(`- ${one.name} [${one.id}]`) && t.includes('  Feedback: Make it rounder.\n    And brighter.'), 'feedback keeps its lines, indented');
-    assert.ok(t.includes(`drawn in code, id '${one.id}' in app/src/kit2d/assets.js`));
+    assert.ok(t.includes(`drawn in code, id '${one.id}' in app/tools/asset-catalogue.js`));
     assert.ok(t.includes(`- ${many.name} [${many.id}]`) && t.includes('Decision: Not now'));
     assert.ok(t.includes(`Used in: ${many.from.map(g => GAME_NAMES[g] || g).join(', ')}`) || many.from.some(g => !GAME_NAMES[g]));
     assert.ok(t.includes(file.file) && t.includes('Softer edges') && t.includes('Decision: Keep'));

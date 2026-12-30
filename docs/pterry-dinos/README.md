@@ -1,6 +1,6 @@
 # Pterry Flight: the dinosaurs (design mock-up for 0104, point 4)
 
-Stills only, for the owner to approve. Nothing is wired into the game: `app/src/games/ptero-dinos.js` is imported by nothing but the still-maker.
+Stills only, for the owner to approve. Nothing is wired into the game: `app/tools/ptero-dinos.js` is imported by nothing but the still-maker.
 
 ## The stills
 
@@ -36,7 +36,7 @@ Distinct at a glance (checked at 480x270, the size of the contact thumbnails): e
 
 ## How the module is built (for when the game uses it)
 
-`app/src/games/ptero-dinos.js` exports one drawer per kind, all `draw<Kind>(c, x, y, size, pose = 0, t = 0, flip = false)`:
+`app/tools/ptero-dinos.js` exports one drawer per kind, all `draw<Kind>(c, x, y, size, pose = 0, t = 0, flip = false)`:
 `drawLongneck`, `drawTrikes`, `drawNapper`, `drawRoarer`, `drawBabyPteros`, `drawDuckbill`, `drawRoller`, `drawRunner`, and `DINOS`, a list with each kind's id, name, reaction line and size (`h` calm height, `hr` tallest, `w` width, `cx` middle, `air` for the flock) in drawing units (100 units = `size` pixels).
 
 - `(x, y)` is where it stands (the flock: its middle); `pose` 0 is calm, 1 is the reaction, anything between is the way there (ease it in as Pterry comes near); `t` is seconds for the idle motion and the repeating reaction motion; `flip` faces it left.

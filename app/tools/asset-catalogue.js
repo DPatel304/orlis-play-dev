@@ -12,20 +12,20 @@
    exception: it is a whole background, drawn 16:9 and fitted into the box (`wide: true`); the box is then taller than the picture.
    Ids are stable kebab-case strings: the owner's picks are stored against them, so never rename one (add a new one).
    Palette by name only. How to add a candidate, and how the previews are made: docs/kit-2d.md, "The asset library".
-   The kit's index (index.js) is plain re-exports only (app/test/kit2d.test.mjs), so this file sits beside it and is imported by its own path:
-   import { CATALOGUE } from '../kit2d/assets.js'. */
-import { color, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from './index.js';
-import { PLAYER_FAVS } from '../tracking/pose-shared.js';
-import popParty from '../games/pop-party/game.js';
-import { Scene } from '../games/pop-party-scene.js';
-import { lookOfColour } from '../games/balloon-look.js';
-import { AUTUMN, leaf } from '../games/leaf-pile/game.js';
-import { bearHead } from '../games/sleepy-bear/game.js';
-import { drawBlock } from '../games/stack-it-high/game.js';
-import { SHAPES } from '../games/stack-it-high/blocks.js';
-import { background as skyBackground, whale, hotAir } from '../games/sky-painter/game.js';
-import { assets as library } from '../games/assets/index.js';
-import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from '../games/keep-it-up/beach.js';
+   The kit's index (index.js) is plain re-exports only (app/test/kit2d.test.mjs), and nothing the app ships uses this, so it is a tool:
+   import { CATALOGUE } from './asset-catalogue.js'. */
+import { color, GENERIC, normalizeLook, body, ANIMALS, drawAnimal, putXY, Orb, drawOrb, createFx, createFlyUps } from '../src/kit2d/index.js';
+import { PLAYER_FAVS } from '../src/tracking/pose-shared.js';
+import popParty from '../src/games/pop-party/game.js';
+import { Scene } from '../src/games/pop-party-scene.js';
+import { lookOfColour } from '../src/games/balloon-look.js';
+import { AUTUMN, leaf } from '../src/games/leaf-pile/game.js';
+import { bearHead } from '../src/games/sleepy-bear/game.js';
+import { drawBlock } from '../src/games/stack-it-high/game.js';
+import { SHAPES } from '../src/games/stack-it-high/blocks.js';
+import { background as skyBackground, whale, hotAir } from '../src/games/sky-painter/game.js';
+import { assets as library } from '../src/games/assets/index.js';
+import { beachScene, giantBall, seagull, crab, sandMound, dolphin, sandcastle } from '../src/games/keep-it-up/beach.js';
 
 /* ---------- fitting ---------- */
 const SCRATCH = 960;                         /* the size of the sheet an object is painted on before it is cropped and fitted */

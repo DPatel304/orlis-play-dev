@@ -29,7 +29,7 @@ export const assetsData = () => loading || (loading = Promise.all([import('./ass
     /* every asset, the drawn ones first (as the catalogue orders them), then the files */
     ASSETS = [
       /* (a game that has left the lists since the catalogue was made is not counted as using it) */
-      ...CATALOGUE.map(a => ({ ...a, from: a.from.filter(g => Object.hasOwn(GAME_NAMES, g)), kind: 'picture', source: 'drawn', file: 'app/src/kit2d/assets.js', versions: [], keys: [] })),
+      ...CATALOGUE.map(a => ({ ...a, from: a.from.filter(g => Object.hasOwn(GAME_NAMES, g)), kind: 'picture', source: 'drawn', file: 'app/tools/asset-catalogue.js', versions: [], keys: [] })),
       ...MEDIA.map(a => ({ ...a, colours: [], source: 'file' }))
     ];
     BY_ID = new Map(ASSETS.map(a => [a.id, a]));
