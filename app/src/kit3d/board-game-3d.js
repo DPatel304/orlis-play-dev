@@ -133,7 +133,7 @@ export class Board3D {
       const jump = kd.pose === 'jump', pose = jump ? 'jump' : kd.pose || 'stand';
       /* feet on top of a space, never sunk into it (the owner, 2026-12-15: "cubos feet disappear into the pieces") */
       const onTile = !kd.aloft && (this.dry || []).some(sp => Math.hypot(sp.X - kd.X, sp.Z - kd.Z) < (this.onTile || 0.64)) ? BOARD3D.tileTop : 0;
-      poseCharacter(k.R, LOOK, { X: kd.X, Z: -kd.Z, t: jump ? 0.4 : t + kd.seat, pose, air: this.groundY(kd.X, kd.Z) + 0.02 + onTile + (kd.air || 0), scale: kd.scale || 1.2, turn: kd.turn }, dt, kd.lean);
+      poseCharacter(k.R, LOOK, { X: kd.X, Z: -kd.Z, t: jump ? 0.4 : t + kd.seat, pose, air: this.groundY(kd.X, kd.Z) + 0.02 + onTile + (kd.air || 0), scale: kd.scale || 1.2, turn: kd.turn, reach: kd.reach }, dt, kd.lean);
       const { m, root } = k.R, only = kd.head != null; for (const part of ['body', 'armL', 'armR', 'legL', 'legR']) m[part].visible = !only;
       m.head.rotation.x = only ? 0.6 : 0; if (only) root.position.y = kd.head - (m.head.position.y - CHIN) * root.scale.y;
     }

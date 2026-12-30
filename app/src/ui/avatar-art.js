@@ -406,6 +406,8 @@ const MOVES = {
     const up = dip ? [-sg * 130, -sg * 160] : [-sg * 70, -sg * 110], low = dip ? [sg * 35, sg * 55] : [sg * 70, sg * 110];
     const arms = sg > 0 ? [AR(up[0], up[1], 0.85), AR(low[0], low[1], 0.95)] : [AR(low[0], low[1], 0.95), AR(up[0], up[1], 0.85)];
     return rig({ k: dip ? 0.92 : 0.97, rot: (dip ? 0.16 : 0.05) * sg, sho: { x: 0.2, y: 0.12 }, armsFront: true, mark: 'paddle', frame: i, side: sg, dip, arms }); },
+  /* steering a kart: both arms held out at the viewer (as the 3D Cubo shows it from the front: short, at the shoulders, the hands nearest), and the whole body leaning from side to side */
+  steer: (i) => rig({ rot: Lp(-0.26, 0.26, P('steer', i)), sho: { x: 0.215, y: 0.1 }, armsFront: true, arms: [AR(180, 180, 0), AR(180, 180, 0)] }),
   scrub: (i) => { const a = P('scrub', i) * 2 * Math.PI, f = Math.cos(a), g = Math.sin(a);
     return rig({ sho: { x: 0.2, y: 0.09 }, armsFront: true, mark: 'scrub', frame: i, arms: [AR(-62 + 8 * g, 95 + 62 * f, 0.8 + 0.2 * g), AR(62 - 8 * g, -95 - 62 * f, 0.8 + 0.2 * g)] }); }
 };
@@ -536,6 +538,11 @@ export function poseBounds(pose, arrows = true){
 /* opts.arrows: he is showing a move to copy (a move card, a story beat that says "do this"): a bold arrow beside each straight, stretched-out arm
    (freeze, the arms-up V, a cheer, a reach, a flap), parallel to it, makes the reach read bigger than the stubby arms. Acting in a story beat has none. */
 export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false, leaves = true } = {}){
+  /* (arms held out in front are only seen from the side: Cubo turned, 0250) */
+  if (pose === 'armsout' && !back){
+    c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(x, base, h * 0.3, h * 0.04, 0, 0, Math.PI * 2); c.fill();
+    const { p } = frameAt(pose, t); return sideBody(c, x, base, h, look, null, { reach: p, arrow: arrows && p ? BODY.armLen * (still ? 1 : 1 + 0.15 * Math.sin(Math.round(t * 12) / 12 * Math.PI * 3.2)) : 0 });
+  }
   const a0 = resolve(look), S = h, { hh, bw, bh } = SIZE(S), wear = wornOf(look);
   /* (the arrows' pulse is drawn in steps of a twelfth of a second: no one can see the steps, and the same picture comes round again and again,
      so the paper cut keeps it) */
@@ -787,8 +794,8 @@ export function figure(c, lm, W, H, look, t = 0, { lift = 0 } = {}){
 }
 
 /* The whole character running to the right, turned a little towards us so his face shows (the 3D Cubo turned, and made 2D again: 0220, 0250).
-   ph: the run's clock in radians, a step every PI (null: standing); rot: his lean; squash: 0..1 */
-export function sideBody(c, x, base, h, look, ph = null, { rot = 0, squash = 0 } = {}){
+   ph: the run's clock in radians, a step every PI (null: standing); rot: his lean; squash: 0..1; reach: how far both arms are held out in front of him, 0..1; arrow: how long the arrow over them is (0: none) */
+export function sideBody(c, x, base, h, look, ph = null, { rot = 0, squash = 0, reach = 0, arrow = 0 } = {}){
   const a = resolve(look), S = h, wear = wornOf(look), { hw, hh, bw, bh } = SIZE(S), run = ph != null, q = Math.round((ph || 0) / (Math.PI / 8)) * Math.PI / 8;
   const sw = run ? Math.sin(q) : 0, cw = run ? Math.cos(q) : 0, tw = bw * 0.9, hipY = -S * (BODY.legLen * (run ? 0.97 : 1) + Math.abs(cw) * 0.035), top = hipY - bh;
   c.save(); c.translate(x, base);
@@ -796,12 +803,13 @@ export function sideBody(c, x, base, h, look, ph = null, { rot = 0, squash = 0 }
     cc.scale(1 + squash * 0.7, 1 - squash); cc.rotate(rot);
     /* (k: how far the leg is folded behind him on its way forward) */
     const leg = (s, k, dx) => { const t = s * 46; drawLeg(cc, a, S, dx, hipY, t, run ? t - 8 - 34 * Math.max(0, k) : t, 1); };
-    const arm = (s, dx, far) => { const t = s * -42; drawArm(cc, a, S, dx, top + S * BODY.armW / 2, t, run ? t + 48 : t, far); };
+    const arm = (s, dx, far) => { const t = s * -42 + reach * (far ? 95 : 86); drawArm(cc, a, S, dx, top + S * BODY.armW / 2, t, run ? t + 48 : t, far); };
     const at = (dx, y, draw) => { cc.save(); cc.translate(dx, y); draw(); cc.restore(); };
     if (wear) at(0, top, () => drawBackLayer(cc, wear, S));
     arm(-sw, tw * 0.49, true); leg(-sw, -cw, S * 0.05); leg(sw, cw, -S * 0.05);
     at(0, top, () => { drawTorso(cc, a, S, tw, bh); if (wear) drawTorsoFront(cc, wear, S); });
-    arm(sw, -tw * 0.36, false);
+    arm(sw, -tw * 0.36 + reach * tw * 0.6, false);
+    if (arrow) motionArrow(cc, S, S * 0.32, top + S * 0.3, 90, S * arrow);
     at(S * 0.012, top + S * 0.015 - hh, () => {
       drawHead(cc, a, S, true, 0);
       /* the front of his head, a little darker, and the face on it */

@@ -135,7 +135,7 @@ test('a song already in place wins, and every other game with a theme plays its 
   const main = readFileSync(here('../src/main.js'), 'utf8');
   assert.match(main, /songPlayer\.prepare\(game\.id, game\.theme\)/);
   assert.match(main, /songPlayer\.start\(game\.id, game\.theme\)/);
-  assert.match(main, /songPlayer\.follow\(played\)/);
+  assert.match(main, /songPlayer\.follow\(played - \(played >= game\.lead \? game\.lead : 0\)\)/);
   assert.match(main, /songPlayer\.stop\(\)/);
   const sound = readFileSync(here('../src/audio/sound.js'), 'utf8');
   assert.match(sound, /songPlayer\.setVolume\(state\.vol, state\.muted\)/, 'the app\'s volume and mute reach the song');

@@ -26,6 +26,10 @@ export const POSES = {
   flap:   (p) => ({ arms: [[[-0.9, L(0.05, -0.85, p)]], [[0.9, L(0.05, -0.85, p)]]] }),
   /* both arms lifting something big: out at the sides and low, then up and in under it (the elbows stay out) */
   lift:   (p) => ({ yOff: -p * 0.04, arms: [[[L(-0.85, -0.7, p), L(0.1, -0.45, p)], [L(-0.95, -0.3, p), L(0.35, -1.05, p)]], [[L(0.85, 0.7, p), L(0.1, -0.45, p)], [L(0.95, 0.3, p), L(0.35, -1.05, p)]]] }),
+  /* both arms held straight out in front, and down again (Cubo Kart: out goes, down stops). avatar-art.js draws it with him turned to the side; this is about the room it takes */
+  armsout: (p) => ({ arms: [[[L(-0.42, -0.95, p), L(0.3, -0.64, p)]], [[L(0.42, 0.95, p), L(0.3, -0.64, p)]]] }),
+  /* both arms straight up over the head (Cubo Kart: use what you hold) */
+  armsup: (p) => ({ yOff: -p * 0.04, arms: [[[L(-0.42, -0.95, p), L(0.3, -1.55, p)]], [[L(0.42, 0.95, p), L(0.3, -1.55, p)]]] }),
   wave:   (p) => ({ arms: [[[-0.3, 0.2]], [[0.5, -0.5], [L(0.25, 0.8, p), -1.0]]] }),
   clap:   (p) => ({ arms: [[[-0.5, -0.2], [L(-0.6, -0.05, p), -0.38]], [[0.5, -0.2], [L(0.6, 0.05, p), -0.38]]] }),
   hug:    (p) => ({ arms: [[[-0.55, -0.3], [L(0.2, 0.3, p), -0.5]], [[0.55, -0.3], [L(-0.2, -0.3, p), -0.42]]] }),
@@ -36,6 +40,8 @@ export const POSES = {
   march:  (p) => { const l = p > 0.25 && p < 0.75, r = p >= 0.75; return { arms: [[[-0.45, 0]], [[0.45, 0]]],
     legs: [[[l ? -0.45 : -0.15, l ? 0.15 : 0.32], [l ? -0.45 : -0.2, l ? 0.5 : 0.7]], [[r ? 0.45 : 0.15, r ? 0.15 : 0.32], [r ? 0.45 : 0.2, r ? 0.5 : 0.7]]] }; },
   lean:   (p) => { const l = L(-0.4, 0.4, p); return { lean: l, arms: [[[-0.5 + l, 0.1]], [[0.5 + l, 0.1]]] }; },
+  /* leaning to steer with both arms held out in front (Cubo Kart) */
+  steer:  (p) => { const l = L(-0.5, 0.5, p); return { lean: l, arms: [[[-0.25 + l, -0.3]], [[0.25 + l, -0.3]]] }; },
   duck:   (p) => ({ yOff: L(0.4, 0.5, p), lean: 0.3, arms: [[[-0.7, -0.55], [-0.5, -1.0]], [[0.7, -0.55], [0.5, -1.0]]],
     legs: [[[-0.5, 0.3], [-0.3, 0.7]], [[0.5, 0.3], [0.3, 0.7]]] }),
   run:    (p) => { const a = L(-1, 1, p), up = (v) => 0.22 * Math.max(0, -v); return { lean: 0.25,
@@ -63,6 +69,8 @@ export const FRAMES = {
   reach:  [[0, 'smile'], [0.5, 'grin'], [1, 'wow'], [1, 'wow']],
   flap:   [[0, 'smile'], [0.5, 'grin'], [1, 'joy'], [0.5, 'grin']],
   lift:   [[0, 'smile'], [0.5, 'grin'], [1, 'wow'], [1, 'grin']],
+  armsout: [[0, 'smile'], [1, 'grin'], [1, 'joy'], [1, 'grin']],
+  armsup: [[0, 'smile'], [1, 'grin'], [1, 'joy'], [1, 'grin']],
   wave:   [[0, 'grin'], [1, 'smile'], [0, 'grin'], [1, 'wink']],
   clap:   [[0, 'smile'], [0.5, 'grin'], [1, 'joy'], [0.5, 'grin']],
   hug:    [[0, 'smile'], [0.5, 'joy'], [1, 'joy'], [1, 'joy']],
@@ -70,6 +78,7 @@ export const FRAMES = {
   squat:  [[0, 'smile'], [0.5, 'smirk'], [1, 'tongue'], [1, 'tongue']],
   march:  [[0, 'grin'], [0.5, 'smile'], [0, 'grin'], [1, 'smile']],               /* down, left knee up, down, right knee up */
   lean:   [[0, 'smile'], [0.5, 'grin'], [1, 'smirk'], [0.5, 'grin']],
+  steer:  [[0, 'smile'], [0.5, 'grin'], [1, 'smirk'], [0.5, 'grin']],
   duck:   [[0, 'smile'], [0.5, 'wink'], [1, 'wink'], [1, 'wink']],
   run:    [[0, 'grin'], [0.5, 'smile'], [1, 'grin'], [0.5, 'smile']],
   dance:  [[0, 'joy'], [0.5, 'grin'], [1, 'joy'], [0.5, 'tongue']],

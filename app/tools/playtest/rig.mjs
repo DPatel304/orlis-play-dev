@@ -1516,7 +1516,10 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const g = ctx.inst, seat = p.slot >= 0 ? p.slot : p.idx, k = g.karts[seat], m = p.mem; m.now = now; p.cmd.hold = false; p.state = 'on'; if (!k) return;
       if (g.count > 0) return doMove(p, 'run', now, dt);                    /* (the countdown: revving up) */
-      if (k.item && k.held > (p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
+      /* (the loading screen names a move: arms out for a moment and then down, so the kart stops; and something to use with the arms up) */
+      if (ctx.cue !== m.cue){ m.cue = ctx.cue; m.since = now; if (ctx.cue === 'armsup'){ g._give(k); k.item = 'rocket'; k.held = -0.6; } }
+      if (k.item && k.held > (ctx.cue ? 0.2 : p.isChild ? 1.4 : 1)) return doMove(p, 'armsup', now, dt);
+      if (ctx.cue === 'armsout' && now - m.since > 0.7){ p.L.release(now); p.R.release(now); return; }
       /* hands out in front, a little apart, and a lean the way the road goes */
       const x = (p.J.lSh.x + p.J.rSh.x) / 2, y = p.J.shY + p.armLen * p.k * 0.3, r = p.armLen * p.k * 0.4 / A;
       p.L.goal(x - r, y, now); p.R.goal(x + r, y, now);

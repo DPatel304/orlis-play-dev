@@ -8,6 +8,7 @@
      faceTo(R, 'front' | 'back')                    a runner is seen from BEHIND by default (it runs away from the camera); 'front' turns it to face the viewer
    Poses: 'stand', 'run' (the stomp: 3 steps a second, on the same clock as the 2D one, avatar-art.js stompRig), 'jump' (a hop: t seconds into a 0.8 s hop), 'duck' (a crouch: depth (t - 0.3) / 0.3), 'lean' (a side
    step, tilted by `lean`) and 'cheer'. The old names the Run engine uses ('stomp', 'hop', 'crouch', 'side') work too. The runner stands with its feet at y = 0, faces -z, and is placed at (X, air, -Z).
+   reach (in the third argument): both arms held out in front of him, 0..1, in 'stand' and 'lean'.
    Free it with disposeCharacter(R). Colours are palette names only. */
 import * as THREE from 'three';
 import { LP } from './toys.js';
@@ -223,7 +224,7 @@ export function poseCharacter(R, style, rec, dt, lean = 0){
   m.head.position.y -= headDrop;
   m.faceWow.visible = wow; m.face.visible = !wow;
   for (const [i, n, s] of [[0, 'armL', -1], [1, 'armR', 1]]){
-    const a = m[n]; a.position.set(s * ARM_X, SHOULDER + dy * 0.6, armFwd[i] * 0.3); a.rotation.z = armRot[i]; a.scale.set(1, armS[i], 1);
+    const a = m[n]; a.position.set(s * ARM_X, SHOULDER + dy * 0.6, armFwd[i] * 0.3); a.rotation.set((rec.reach || 0) * Math.PI / 2, 0, armRot[i] * (1 - (rec.reach || 0))); a.scale.set(1, armS[i], 1);
   }
   for (const [i, n, s] of [[0, 'legL', -1], [1, 'legR', 1]]){
     const l = m[n]; l.position.set(s * (LEG_X + footSpread), HIP + dy * 0.2, 0.0); l.scale.set(1, legS[i], 1); l.rotation.x = legSwing[i];

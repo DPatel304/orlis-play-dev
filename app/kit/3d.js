@@ -3,7 +3,7 @@
    Same rules as kit/index.js: names are added, never broken, and each is the very object in the module it comes from. */
 export * from '../src/kit3d/index.js';
 export { loadThree, Stage, WORLD_H, FG_Z, toWorld, fromWorld } from '../src/stage/stage.js';
-export { brush, inked, paint, puffs, sky, softShape, sunOnce } from '../src/kit3d/painted.js';   /* painted 3D: brush strokes, ink lines, cool shade (a trial, 2026-12-29) */
+export { brush, cloudySky, inked, paint, puffs, sky, softShape, sunOnce } from '../src/kit3d/painted.js';   /* painted 3D: brush strokes, ink lines, cool shade (a trial, 2026-12-29) */
 export { strong } from '../src/kit3d/look.js';                                     /* a strong colour by palette name, for small bright 3D parts */
 export { model, modelsOn, MODEL_FILES } from '../src/ui/model-slots.js';           /* Blender-made models by slot (geometry or null: keep the code model) */
 export { createSandboxGame, Sandbox, MOVE as SANDBOX_MOVE, stepCubo, newCubo, floorAt, solidsOf } from '../src/games/types/sandbox.js';   /* the Sandbox viewer: walk Cubo round a theme's 3D things with the arrow keys (Spring Sandbox) */

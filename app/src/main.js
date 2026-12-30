@@ -1035,7 +1035,7 @@ function frame(now){
     roundLeft -= dt; played += dt;
     moving.step(dt, pose.players, players, pose.mouse);
     if (moving.still < STILL_AFTER && !game.passive && !game.trial) active += dt;
-    songPlayer.follow(played);
+    songPlayer.follow(played - (played >= game.lead ? game.lead : 0));       /* (lead: a game with something to show first, Cubo Kart Polished; its song then starts again) */
     /* the owner trying a game that's waiting for their OK: once they've
        played it long enough, the server's told (Approve comes on) */
     if (game.trial && !game.trialSent && played >= TRY_SECS){
