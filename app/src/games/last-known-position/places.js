@@ -143,8 +143,8 @@ export function worldDepot(c, W, H, rel, t, L){
   /* a fence either side, running off */
   c.strokeStyle = 'rgba(40,36,70,.8)'; c.lineWidth = Math.max(1, 4 * m);
   for (const [x0, x1] of [[-W, at(Lx - 40)], [at(Rx + 40), W * 2]]){
-    for (let x = x0; x < x1; x += 40 * m){ c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - 70 * m); c.stroke(); }
-    for (const y of [60, 30]){ c.beginPath(); c.moveTo(x0, base - y * m); c.lineTo(x1, base - y * m); c.stroke(); }
+    c.beginPath(); for (let x = x0; x < x1; x += 40 * m){ c.moveTo(x, base); c.lineTo(x, base - 70 * m); }
+    for (const y of [60, 30]){ c.moveTo(x0, base - y * m); c.lineTo(x1, base - y * m); } c.stroke();
   }
   /* side towers, hazard-banded, a warning light on each */
   for (const [x, w, h] of [[Lx - 40, 130, 420], [Rx - 90, 130, 380]]){
@@ -158,7 +158,7 @@ export function worldDepot(c, W, H, rel, t, L){
   /* the hangar */
   const hg = c.createLinearGradient(at(Lx), 0, at(Rx), 0); hg.addColorStop(0, '#9e9aae'); hg.addColorStop(0.5, '#726f84'); hg.addColorStop(1, '#474452');
   c.fillStyle = hg; c.fillRect(at(Lx + 80), top, (Rx - Lx - 160) * m, base - top);
-  c.fillStyle = 'rgba(0,0,0,.12)'; for (let x = Lx + 80; x < Rx - 80; x += 28) c.fillRect(at(x), top, 12 * m, base - top);
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); for (let x = Lx + 80; x < Rx - 80; x += 28) c.rect(at(x), top, 12 * m, base - top); c.fill();
   const rg = c.createLinearGradient(at(Lx), 0, at(Rx), 0); rg.addColorStop(0, '#ccc8d6'); rg.addColorStop(1, '#615e72');
   c.fillStyle = rg; c.beginPath(); c.moveTo(at(Lx + 50), top + 10 * m); c.quadraticCurveTo(X, top - 170 * m, at(Rx - 50), top + 10 * m); c.lineTo(at(Rx - 50), top + 30 * m); c.quadraticCurveTo(X, top - 140 * m, at(Lx + 50), top + 30 * m); c.fill();
   c.strokeStyle = rgba(L.rim, 0.7); c.lineWidth = Math.max(1, 4 * m); c.beginPath(); c.moveTo(at(Lx + 50), top + 10 * m); c.quadraticCurveTo(at(-300), top - 120 * m, X, top - 80 * m); c.stroke();
@@ -173,7 +173,7 @@ export function worldDepot(c, W, H, rel, t, L){
   c.fillStyle = ig; c.fillRect(at(bx), by, bw * m, bh * m);
   c.save(); c.beginPath(); c.rect(at(bx - 10), by - 34 * m, (bw + 20) * m, 34 * m); c.clip();
   c.fillStyle = '#c8ad61'; c.fillRect(at(bx - 10), by - 34 * m, (bw + 20) * m, 34 * m);
-  c.fillStyle = '#353539'; for (let k = -2; k < 24; k++){ c.beginPath(); c.moveTo(at(bx + k * 30), by); c.lineTo(at(bx + k * 30 + 15), by); c.lineTo(at(bx + k * 30 + 49), by - 34 * m); c.lineTo(at(bx + k * 30 + 34), by - 34 * m); c.fill(); }
+  c.fillStyle = '#353539'; c.beginPath(); for (let k = -2; k < 24; k++){ c.moveTo(at(bx + k * 30), by); c.lineTo(at(bx + k * 30 + 15), by); c.lineTo(at(bx + k * 30 + 49), by - 34 * m); c.lineTo(at(bx + k * 30 + 34), by - 34 * m); } c.fill();
   c.restore();
   c.fillStyle = '#514e5d'; c.beginPath(); c.roundRect(at(-50), base - 80 * m, 100 * m, 80 * m, 8 * m); c.fill();
   /* old robots slumped along the front */

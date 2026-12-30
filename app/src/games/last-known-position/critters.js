@@ -14,6 +14,7 @@
 
    Both gentle: kid-sized wonder, never scary. */
 import { P, FOG } from './art.js';
+import { stamp, dots, inView } from './stamps.js';
 import { glow } from './world.js';
 import { pic } from '../../../kit/index.js';
 
@@ -292,6 +293,8 @@ export function driftJellies(c, W, H, t, vt, a = 1){
    run into one mass, only those along its near edge clear. */
 export function glimmerback(c, x, y, s, t, side = 0, deep = 0, hop = 0){
   /* (hop: bouncing along happily - bigger, springier bounces) */
+  if (!inView(x, y, s)) return;
+  deep = Math.round(deep * 20) / 20;
   const run = t * (14 - 5 * hop), bob = Math.abs(Math.sin(run)) * s * (0.05 + 0.14 * hop), by = y - s * 0.3 - bob;
   /* (deeper in: softer and paler, into the herd's own haze - one mass) */
   const body = mixHex('#7b73ad', '#a19cbd', deep * 0.75), belly = mixHex('#6bb9b0', '#b2bacd', deep * 0.8), top = mixHex('#beb5e9', '#c3bed6', deep * 0.7);
@@ -299,36 +302,34 @@ export function glimmerback(c, x, y, s, t, side = 0, deep = 0, hop = 0){
   if (deep < 0.5){ c.fillStyle = 'rgba(20,15,45,.25)'; c.beginPath(); c.ellipse(x, y, s * 0.42, s * 0.08, 0, 0, TAU); c.fill(); }
   /* little stubby feet, pattering (only the near ones' showing) */
   if (deep < 0.55){
-    c.fillStyle = mixHex('#595280', '#827ca0', deep);
+    c.fillStyle = mixHex('#595280', '#827ca0', deep); c.beginPath();
     for (let k = 0; k < 6; k++){
-      const d = k < 3 ? -1 : 1, j = k % 3, ph = Math.sin(run + j * 2.1 + (d < 0 ? 0 : Math.PI));
-      c.beginPath(); c.ellipse(x + d * s * (0.1 + 0.1 * j), y - Math.max(0, ph) * s * 0.07 - s * 0.03, s * 0.055, s * 0.04, 0, 0, TAU); c.fill();
+      const d = k < 3 ? -1 : 1, j = k % 3, ph = Math.sin(run + j * 2.1 + (d < 0 ? 0 : Math.PI)), fx = x + d * s * (0.1 + 0.1 * j), fy = y - Math.max(0, ph) * s * 0.07 - s * 0.03;
+      c.moveTo(fx + s * 0.055, fy); c.ellipse(fx, fy, s * 0.055, s * 0.04, 0, 0, TAU);
     }
+    c.fill();
   }
   /* the body: a soft round hump, turned a little as it veers off */
   c.translate(x, by); c.rotate(side * 0.35);
   /* (as the world's drawn: two flat tones - shaded under, lit on top - and the sun's rim on its left) */
-  c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, s * 0.38, s * 0.3, 0, 0, TAU); c.fill();
-  c.fillStyle = top; c.beginPath(); c.ellipse(-s * 0.06, -s * 0.07, s * 0.3, s * 0.2, -0.2, 0, TAU); c.fill();
-  c.fillStyle = belly; c.beginPath(); c.ellipse(0, s * 0.2, s * 0.26, s * 0.08, 0, 0, TAU); c.fill();
-  if (deep < 0.5){ c.strokeStyle = `rgba(255,240,215,${0.55 * (1 - deep * 2)})`; c.lineWidth = s * 0.03; c.beginPath(); c.ellipse(0, 0, s * 0.38, s * 0.3, 0, Math.PI * 0.95, Math.PI * 1.5); c.stroke(); }
+  stamp(c, 'glimmerback|' + deep, 0, 0, s, [0.42, 0.34, 0.42, 0.34], (g, s) => {
+    g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, s * 0.38, s * 0.3, 0, 0, TAU); g.fill();
+    g.fillStyle = top; g.beginPath(); g.ellipse(-s * 0.06, -s * 0.07, s * 0.3, s * 0.2, -0.2, 0, TAU); g.fill();
+    g.fillStyle = belly; g.beginPath(); g.ellipse(0, s * 0.2, s * 0.26, s * 0.08, 0, 0, TAU); g.fill();
+    if (deep < 0.5){ g.strokeStyle = `rgba(255,240,215,${0.55 * (1 - deep * 2)})`; g.lineWidth = s * 0.03; g.beginPath(); g.ellipse(0, 0, s * 0.38, s * 0.3, 0, Math.PI * 0.95, Math.PI * 1.5); g.stroke(); }
+  });
   if (deep < 0.75){
     /* a ridge of glowing fronds along its back, swaying */
-    for (let k = 0; k < 4; k++){
-      const fx = (k - 1.5) * s * 0.1, sw = Math.sin(t * 5 + k) * s * 0.03;
-      c.strokeStyle = mixHex('#a2dfe3', '#c8d8e3', deep); c.lineWidth = s * 0.05; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(fx, -s * 0.25); c.quadraticCurveTo(fx + sw, -s * 0.37, fx + sw * 2 - s * 0.02, -s * 0.43); c.stroke();
-    }
+    c.strokeStyle = mixHex('#a2dfe3', '#c8d8e3', deep); c.lineWidth = s * 0.05; c.lineCap = 'round'; c.beginPath();
+    for (let k = 0; k < 4; k++){ const fx = (k - 1.5) * s * 0.1, sw = Math.sin(t * 5 + k) * s * 0.03; c.moveTo(fx, -s * 0.25); c.quadraticCurveTo(fx + sw, -s * 0.37, fx + sw * 2 - s * 0.02, -s * 0.43); }
+    c.stroke();
     /* glowing spots */
-    c.fillStyle = `rgba(160,255,235,${0.85 * (1 - deep)})`;
-    for (let k = 0; k < 5; k++) circ0(c, (hash(k + 300) - 0.5) * s * 0.5, (hash(k + 301) - 0.3) * s * 0.32, s * 0.03);
+    dots(c, `rgba(160,255,235,${0.85 * (1 - deep)})`, 5, (k) => [(hash(k + 300) - 0.5) * s * 0.5, (hash(k + 301) - 0.3) * s * 0.32, s * 0.03]);
     /* two feelers, out in front (up the screen: the way it's going), a light on each tip */
-    for (const d of [-1, 1]){
-      const wv = Math.sin(t * 4 + d) * s * 0.05, tx = d * s * 0.2 + wv, ty = -s * 0.62;
-      c.strokeStyle = body; c.lineWidth = s * 0.035;
-      c.beginPath(); c.moveTo(d * s * 0.08, -s * 0.22); c.quadraticCurveTo(d * s * 0.12, -s * 0.45, tx, ty); c.stroke();
-      c.fillStyle = '#e6d59b'; circ0(c, tx, ty, s * 0.045);
-    }
+    const tips = [-1, 1].map(d => [d * s * 0.2 + Math.sin(t * 4 + d) * s * 0.05, -s * 0.62, s * 0.045]);
+    c.strokeStyle = body; c.lineWidth = s * 0.035; c.beginPath();
+    tips.forEach(([tx, ty], i) => { const d = i * 2 - 1; c.moveTo(d * s * 0.08, -s * 0.22); c.quadraticCurveTo(d * s * 0.12, -s * 0.45, tx, ty); }); c.stroke();
+    dots(c, '#e6d59b', 2, (i) => tips[i]);
   }
   c.restore();
 }

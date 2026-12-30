@@ -186,7 +186,7 @@ export class Summit {
 
     for (const [x, z, rx, rz, cols] of PLACE.meadows){
       ellipse(x, z, rx, rz, '#a2c59e');
-      for (let k = 0; k < 40; k++){ const a = hash(k + x) * 6.28, r = Math.sqrt(hash(k + z)), p = S(x + Math.cos(a) * rx * r * 0.9, 0, z + Math.sin(a) * rz * r * 0.9); if (p){ c.fillStyle = cols[k % 2]; c.beginPath(); c.arc(p[0], p[1], Math.max(1, p[2] * 0.06), 0, 6.2832); c.fill(); } }
+      for (const odd of [0, 1]){ c.fillStyle = cols[odd]; c.beginPath(); for (let k = odd; k < 40; k += 2){ const a = hash(k + x) * 6.28, r = Math.sqrt(hash(k + z)), p = S(x + Math.cos(a) * rx * r * 0.9, 0, z + Math.sin(a) * rz * r * 0.9); if (p){ const q = Math.max(1, p[2] * 0.06); c.moveTo(p[0] + q, p[1]); c.arc(p[0], p[1], q, 0, 6.2832); } } c.fill(); }
     }
     ribbon(PLACE.stream, 0.75, '#dcd3b7'); ribbon(PLACE.stream, 0.45, '#88cdd3');
     ellipse(PLACE.pond[0], PLACE.pond[1], PLACE.pond[2] * 1.15, PLACE.pond[3] * 1.15, '#dcd3b7'); ellipse(...PLACE.pond, '#88cdd3');
