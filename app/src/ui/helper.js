@@ -1,4 +1,4 @@
-/* Help in play, in a game that has no move cards (0293): inst.needs(seat) says which move child `seat` should be doing now, or null, and a small Cubo of their own does it at their feet when
+/* Help in play, in a game that has no move cards (0293): inst.needs(seat) says which move child `seat` should be doing now, or null, and a small Cubo of their own does it beside their feet when
    the move is new to them, or when they have stood still for STUCK seconds while it is wanted. It goes when they move, or when the move is no longer wanted.
 
      step(dt, players, n, needs)   once a frame       draw(c, W, H, players, lookOf)
@@ -6,8 +6,8 @@
 import { IdleWatch } from '../session/idle.js';
 import { drawHelper } from '../games/figure.js';
 
-export const STUCK = 4, SHOWN = 1.2, NEW_FOR = 4;      /* s: standing still for so long is stuck; help stays this long at least; and a new move is shown for so long at most */
-const TALL = 0.2, FEET = 0.97;                         /* how tall, and where it stands (shares of the screen's height) */
+export const STUCK = 4, SHOWN = 1.2;      /* s: standing still for so long is stuck; help stays this long at least */
+const TALL = 0.2, FEET = 0.97, BESIDE = 0.1;           /* how tall, where it stands (shares of the screen's height), and how far to the side of the child, clear of the Cubo they play (of its width) */
 
 export class Helper {
   /* first: the move the round starts with, which the loading screen has just taught */
@@ -18,11 +18,11 @@ export class Helper {
       k.watch.step(dt, [p], 1);
       if (want !== k.want){ k.want = want; k.move = null; k.watch.still = 0; }
       if (!want) continue;
-      if (!k.move){ k.fresh = !k.known.has(want); k.known.add(want); k.age = 0; if (k.fresh || k.watch.still > STUCK) k.move = want; continue; }
-      k.age += dt; if (k.age > SHOWN && (k.watch.still < 0.3 || k.fresh && k.age > NEW_FOR)){ k.move = null; k.watch.still = 0; }
+      if (!k.move){ const fresh = !k.known.has(want); k.known.add(want); k.age = 0; if (fresh || k.watch.still > STUCK) k.move = want; continue; }
+      k.age += dt; if (k.age > SHOWN && k.watch.still < 0.3){ k.move = null; k.watch.still = 0; }
     }
   }
   draw(c, W, H, players, lookOf){
-    this.kids.forEach((k, i) => { if (k.move) drawHelper(c, k.move, Math.min(0.9, Math.max(0.1, players[i].centre?.x ?? 0.5)) * W, FEET * H, TALL * H, k.age, lookOf(i)); });
+    this.kids.forEach((k, i) => { if (!k.move) return; const x = players[i].centre?.x ?? 0.5; drawHelper(c, k.move, Math.min(0.92, Math.max(0.08, x + (x < 0.5 ? -BESIDE : BESIDE))) * W, FEET * H, TALL * H, k.age, lookOf(i)); });
   }
 }

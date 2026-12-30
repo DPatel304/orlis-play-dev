@@ -180,7 +180,7 @@ export class BigSticky {
   /* the loading screen names a move and the pretend children do it (tools/playtest/rig.mjs, 0293) */
   teach(){ return false; }
   /* the move a child is stuck on: running, or the lean they have hardly used. A small Cubo does it in their own part of the screen (view3d.js) */
-  helpFor(b){ return this.teaching || this.fin ? null : b.still > 3 ? 'run' : this.t > 14 && b.leant < 0.8 ? 'steer' : null; }
+  helpFor(b){ return this.teaching || this.fin ? null : b.still > 3 && this.t > 3 ? 'run' : this.t > 14 && b.leant < 0.8 ? 'steer' : null; }
   /* a ball's width in feet */
   _sizes(){ return Array.from({ length: this.players }, (_, i) => this.seen[i] || !this.order.length ? Math.round(this.balls[i].size * 2 * 3.28) : 0); }
   get score(){ return this.final || this._sizes(); }
