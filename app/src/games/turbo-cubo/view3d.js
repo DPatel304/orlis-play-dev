@@ -54,7 +54,7 @@ function raceSigns(c, p, race, k){
     return;
   }
   if (race.t < 0.9) return bigWord(c, 'GO!', x, p.y + u * 0.45, size * 1.5, race.t, 'touch.sunflower');
-  if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * 0.38, size * 1.2, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
+  if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * (p.h < race.H ? 0.38 : 0.24), size * 1.2, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
   if (race.painted && k.turbo && race.t - k.boom?.t < BOOM) comicWord(c, p, k.boom, race.t - k.boom.t);
   const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; speedDial(c, k, p.x + p.w - u * 0.13, p.y + u * 0.87, u * 0.085);
   if (race.teaching) return;
