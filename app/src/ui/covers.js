@@ -9,7 +9,7 @@
    below the words a game shows while it plays. The title goes on top in one of
    five styles: all cream with a dark outline (one family), each with its own
    tilt, layout and a touch of the game's colour. */
-import { GAMES, LABS, about, byId, loadGame } from '../games/index.js';
+import { GAMES, LABS, SOURCES, about, byId, loadGame } from '../games/index.js';
 import { artIsDefault, loadArt } from './art-slots.js';
 import { still as stillOf } from './trailer.js';
 
@@ -19,8 +19,8 @@ const TAU = Math.PI * 2;
 let FILES = {};
 try { FILES = import.meta.glob('../games/*/cover*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
 const file = (id, which = '') => FILES[`../games/${id}/cover${which}.webp`] || null;
-/* does the game have cover art of its own (every game on Home and in LABS)? */
-export const hasArt = (id) => [...GAMES, ...LABS].some(g => g.id === id);
+/* does the game have cover art of its own (every game of ours on Home and in LABS; never a Store game, nor one made in Create)? */
+export const hasArt = (id) => !!file(id) || (id in SOURCES && [...GAMES, ...LABS].some(g => g.id === id));
 /* its pictures: { square (the tile's close-up, 0174), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one), wide (the whole scene, 16:9) }, or null when
    there are none to use (in Node, or the Art picker is showing other versions than the pictures were drawn with): the cover is then drawn here (liveArt, drawCover) */
 export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), big: file(id, '-big'), wide: file(id, '-wide') } : null);
