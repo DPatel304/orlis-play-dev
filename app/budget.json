@@ -8,8 +8,8 @@
  "slowerFactor": 1.6,
  "slowerMs": 6000,
  "units": {
-  "about": "Each game (its folder in src/games/) and each screen (its folder in src/ui/) has its own limit, in KB as written: code, and pictures and the rest. own: the ones allowed more, each with its number.",
-  "game": { "code": 140, "other": 200 },
+  "about": "Each game (its folder in src/games/) and each screen (its folder in src/ui/) has its own limit, in KB as written: code, and pictures and the rest. A game on Home also has one for what a TV downloads when it is picked: download (its packed code, and the pictures and models only it uses) and song (a song only it plays). own: the ones allowed more, each with its number.",
+  "game": { "code": 140, "other": 200, "download": 500, "song": 1500 },
   "screen": { "code": 120, "other": 60 },
   "own": { "last-known-position": { "code": 660 } }
  },
