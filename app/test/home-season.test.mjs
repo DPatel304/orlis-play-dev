@@ -127,7 +127,7 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.ok(!box.some(t => t.classList.contains('door')), 'no group tiles in the box: a group must not look like a game (the owner, 2026-12-16, "section rows")');
     const groups = page.rows.filter(r => r.group);
     assert.ok(groups.length >= 2 && page.rows[1].group, 'the groups are the rows below the box');
-    assert.ok(groups.every(r => r.title && r.items.length && r.items.every(it => it.kind === 'game' || it.kind === 'slot')), 'each a title over its games');
+    assert.ok(groups.every(r => r.title && r.items.length && r.items.every(it => it.kind === 'game' || it.kind === 'more')), 'each a title over its games');
     assert.ok(s.classList.contains('grows'));
     assert.ok(q(s, '.hblur'), 'below the box, the same land blurred (the owner, 2026-12-16)');
     assert.ok(q(s, '.hcubo') && !q(s, '.hbubble'), 'Cubo, and no bubble');
@@ -141,13 +141,13 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
   try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo')); } finally { page.leave(); }
 });
 
-test('Favorites (the owner, 2026-12-16): no tile on Home; a Favorites row last, while the family has favourites', () => {
+test('Favorites (the owner, 2026-12-16): no tile on Home; a Favorites row first under the box, while the family has favourites (0300)', () => {
   const ui = resetDom(); El.prototype.getContext = () => null;
   localStorage.setItem('orlis.plays', JSON.stringify({ 'pop-party': 5, 'sky-painter': 2 }));
   setHomeLook('winter');
   const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
   const s = q(ui, '.home'), secs = qa(s, '.hsec');
   try {
-  assert.equal(secs[secs.length - 1].getAttribute('data-row'), 'grp:fav', 'the Favorites row is last');
+  assert.equal(secs[1].getAttribute('data-row'), 'grp:fav', 'the Favorites row is first');
   } finally { page.leave(); localStorage.removeItem('orlis.plays'); }
 });

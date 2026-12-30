@@ -314,3 +314,4 @@ Date: YYYY-MM-DD
 | 0297 | Each line of Home's side menu opens its thing at once: Profile, Settings, Quit | Accepted by Claude; the owner has not seen it yet |
 | 0298 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |
 | 0299 | The places to join say how many can play; no "1-4 players" label (amends 0200, 0285) | Accepted |
+| 0300 | Home shows 500 games as short rows, and See all opens a whole group (replaces the All games page of 0098, amends 0101, 0288, 0289) | Accepted |
