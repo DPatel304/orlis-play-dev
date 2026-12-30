@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { StartRun, START, timesFor, howOf, linesOf, stepAt, Opening, armsBigger, ARM_GAIN, drawStartOver, drawStartWorld } from '../src/games/round-start.js';
+import { StartRun, START, timesFor, howOf, linesOf, lineAt, stepAt, Opening, armsBigger, ARM_GAIN, drawStartOver, drawStartWorld } from '../src/games/round-start.js';
 import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
 import leafPile from '../src/games/leaf-pile/game.js';
@@ -220,7 +220,7 @@ test('main.js wiring (0230): every fresh round takes the window over from the pa
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker && !playAgain\) launch\.begin\(\{ g: game, under: launch\.snapshot\(\), sting: false \}\);\s*const art = viaPicker \|\| playAgain \? null : launch\.takeCover\(\);/);
   assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
-  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), blurred: playAgain, steps: hw\.steps \? hw\.steps\.length : 1, wait: !keep && joins\(\) \}\)/);
+  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), blurred: playAgain, lines: linesOf\(hw\), wait: !keep && joins\(\) \}\)/);
   assert.match(startRound, /show = art \? new WindowShow\(\{ start, art, preview: demo, fresh: \(\) => \(demo \? newRound\(\) : inst\) \}\) : null;/, 'the round that is played is a fresh one, never the one the preview used');
   assert.match(main, /show\.draw\(c, W, H, startEnv\(\)\)\)\{\s*if \(launch\.el\) launch\.release\(true\);/);
 });
@@ -251,8 +251,10 @@ test('0197: a game with more than one rule shows them one after another (Cubo do
   const hw = howOf({ howTo: () => ({ move: 'jump', text: 'Jump to roll, lean to go', steps: [{ move: 'jump', text: 'Jump to roll!' }, { move: 'lean', text: 'Lean to go!' }] }) });
   assert.deepEqual(linesOf(hw).map(l => l.text), ['Jump to roll!', 'Lean to go!']);
   assert.deepEqual(linesOf(howOf({ howTo: () => ({ move: 'jump', text: 'Jump!' }) })).map(l => l.text), ['Jump!'], 'one rule: one line');
-  assert.equal(stepAt(START.lineAt + 0.1, 2), 0); assert.equal(stepAt(START.lineAt + START.step + 0.1, 2), 1); assert.equal(stepAt(60, 2), 1);
-  for (const steps of [2, 3]) assert.ok(timesFor({ steps }).still >= START.lineAt + steps * START.step - 1e-9, 'each rule has its whole step'); assert.equal(timesFor({ how: false, steps: 2 }).ready, timesFor({ how: false }).ready, 'Play again: no steps');
+  assert.equal(stepAt(0, hw.steps), 0); assert.equal(stepAt(START.lineAt + 0.1, hw.steps), 0); assert.equal(stepAt(START.lineAt + START.step + 0.1, hw.steps), 1); assert.equal(stepAt(60, hw.steps), 1);
+  for (const lines of [[{}, {}], [{}, { secs: 4 }, {}]]) assert.ok(timesFor({ lines }).still >= START.lineAt + lines.reduce((a, l) => a + (l.secs || START.step), 0) - 1e-9, 'each rule has its whole step');
+  const own = { steps: [{ move: 'run', secs: 4 }, { move: 'lean' }] }; assert.equal(lineAt(START.lineAt + 3.9, own).move, 'run'); const l = lineAt(START.lineAt + 4.5, own); assert.ok(l.move === 'lean' && Math.abs(l.at - 0.5) < 1e-9);
+  assert.equal(timesFor({ how: false, lines: [{}, {}] }).ready, timesFor({ how: false }).ready, 'Play again: no steps');
   assert.match(readFileSync(new URL('../src/games/snowman-rescue/game.js', import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!' \}, \{ move: 'lean'/);
 });
 

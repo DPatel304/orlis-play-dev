@@ -3,7 +3,7 @@
    Most are the 2D Cubo. The moves whose arms come out in front of him cannot be read from the front, so there he is the 3D Cubo, turned and made 2D again: rounded blocks in the 3D Cubo's own
    proportions, projected, with the 2D Cubo's ink line, paper edge and hat.
 
-     showMove(c, x, base, h, move, t, opts)    opts: cuboFigure's; a move with no drawing here is cuboFigure's own, with its arrows
+     showMove(c, x, base, h, move, t, opts)    opts: cuboFigure's, and side: -1 or 1, the only way to lean; hold: true, arms that are out or up stay there (while a game teaches, 0293); a move with no drawing here is cuboFigure's own, with its arrows
      cardFit(move)                             how it sits on a move card, [x, y, size], or null (the loading screen keeps to the same side, clear of the game's window) */
 import { color, alpha } from '../games/assets/palette.js';
 import { cuboFigure, mixHex, paper } from './avatar-art.js';
@@ -110,8 +110,8 @@ const broom = (h, s) => (c, hands, view) => {
 const DOWN = [[-0.12, -1, 0], [0.12, -1, 0]], AHEAD = [[-0.1, 0.02, 1], [0.1, 0.02, 1]], flat = (c, h, pose, look, o) => cuboFigure(c, 0, 0, h, { of: 'stand', ...pose }, 0, look, o);
 const raised = (d, k = 1) => [[-166 + d, -172 + d, 1 + 2.9 * k], [166 + d, 172 + d, 1 + 2.9 * k]];
 const SHOW = {
-  lean(c, h, i, o){ const d = i < 2 ? -1 : 1, k = i % 2 ? 1 : 0.86; flat(c, h, { rot: d * 0.36 * k, dx: d * 0.05, legs: [[-d * 9 * k], [-d * 9 * k]], arms: [[-34], [34]] }, i % 2 ? 'grin' : 'smile', o); arrows(c, h, tilt(d, o)); },
-  steer(c, h, i, o){ const d = i < 2 ? -1 : 1; turned(c, h, { arms: AHEAD, roll: d * (i % 2 ? 0.36 : 0.31), reach: 1.7 }, o); arrows(c, h, tilt(d, o)); },
+  lean(c, h, i, o){ const d = o.side || (i < 2 ? -1 : 1), k = i % 2 ? 1 : 0.86; flat(c, h, { rot: d * 0.36 * k, dx: d * 0.05, legs: [[-d * 9 * k], [-d * 9 * k]], arms: [[-34], [34]] }, i % 2 ? 'grin' : 'smile', o); arrows(c, h, tilt(d, o)); },
+  steer(c, h, i, o){ const d = o.side || (i < 2 ? -1 : 1); turned(c, h, { arms: AHEAD, roll: d * (i % 2 ? 0.36 : 0.31), reach: 1.7 }, o); arrows(c, h, tilt(d, o)); },
   armsout(c, h, i, o){ turned(c, h, i ? { arms: AHEAD.map(([x]) => [x, i > 1 ? 0.02 : -0.4, 1]), reach: 1.75 } : { arms: DOWN }, o); if (i > 1) arrows(c, h, [0.5, -0.34, 0.64 + i * 0.02, -0.34]); },
   armsup(c, h, i, o){ flat(c, h, { arms: i ? raised(0, [0, 0.6, 1, 0.94][i]) : [[-8], [8]] }, ['smile', 'grin', 'joy', 'joy'][i], o); if (i > 1) arrows(c, h, ...[-0.53, 0.53].map(x => [x, -0.72, x, -1.02 - i * 0.01])); },
   wiggle(c, h, i, o){ const d = [-1, 0, 1, 0][i]; flat(c, h, { rot: d * 0.2, arms: raised(d * 12) }, 'joy', o); const y = -1.24 - over(o); arrows(c, h, ...(d ? [[-d * 0.13, y, d * 0.16, y]] : [[0, y, 0.18, y], [0, y, -0.18, y]])); },
@@ -129,11 +129,12 @@ const SHOW = {
 /* on a move card: how far his feet are from the middle across, and from their usual line down (shares of h), and h (a share of the card) */
 const FIT = { lean: [0, 0.03, 0.66], steer: [0, 0.03, 0.72], armsout: [-0.2, 0, 0.74], armsup: [0, 0.03, 0.64], wiggle: [0, 0.05, 0.6], squat: [0, 0, 0.72], roll: [-0.2, 0, 0.72], shoot: [-0.16, 0.02, 0.65], hold: [-0.18, 0, 0.74], swing: [0, -0.03, 0.65], broom: [0, -0.12, 0.7], tag: [-0.14, 0.05, 0.65] };
 const FRONT = new Set(['lean', 'armsup', 'wiggle', 'squat']);      /* (the 2D Cubo, who is FLAT of his h tall; the turned one is made as tall) */
+const HELD = new Set(['armsout', 'armsup']);
 export const SHOWN = Object.keys(SHOW), cardFit = (move) => FIT[move] || null;
 
 export function showMove(c, x, base, h, move, t = 0, { face: look = null, ...o } = {}){
   if (!SHOW[move]) return cuboFigure(c, x, base, h, move, t, look, { ...o, arrows: true });
   const s = FRONT.has(move) ? h : h * FLAT; c.save(); c.translate(x, base);
   if (s !== h){ c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(0, 0, s * 0.3, s * 0.045, 0, 0, PI * 2); c.fill(); }
-  SHOW[move](c, s, Math.floor(Math.max(0, t) * FPS) % 4, o); c.restore();
+  const n = Math.floor(Math.max(0, t) * FPS); SHOW[move](c, s, o.hold && HELD.has(move) && n > 3 ? 2 + (n >> 1) % 2 : n % 4, o); c.restore();
 }

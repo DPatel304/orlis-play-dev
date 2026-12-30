@@ -146,6 +146,13 @@ export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
 }
 
 
+/* A small Cubo doing the move, for one child, in their own part of the screen: when they are stuck, or the move is new (0293). No card and no words, and it goes when they do the move.
+   x, base: the middle of his feet; h: how tall; age: seconds since it came; look: the child's own Cubo ({ colour, wear }) */
+export function drawHelper(c, pose, x, base, h, age, look = {}){
+  const fit = cardFit(pose) || [0, 0], pop = 1 - 0.5 * Math.exp(-age * 9) * Math.cos(age * 14);
+  c.save(); c.globalAlpha *= Math.min(1, age * 8); c.translate(x, base); c.scale(pop, pop); showMove(c, fit[0] * h, 0, h, pose, age, look); c.restore();
+}
+
 /* the card where every game puts it: the same spot on the screen, the same size. age: seconds since the move began (it
    slides in from the side); left: seconds until it ends (it slides back out). */
 export function figureCard(c, W, H, pose, t, { alpha = 1, age = Infinity, left = Infinity } = {}){

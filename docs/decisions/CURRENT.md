@@ -1,6 +1,6 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-30 (0102-0292).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-30 (0102-0293).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
@@ -213,6 +213,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - A game with more than one rule shows them in How to play one at a time, 2.6 s each (Cubo doing that move, its line), and Cubo says each; How to play is that much longer. The pretend players in the window do each move as it is named. Snowman Rescue, Dance Like Cubo and Sandcastle Guard. ([0197](0197-how-to-play-steps.md), amends 0194, 0196; the dots went with 0230; [0248](0248-cubo-stays-the-preview-shows-how.md))
 - In play, a move card shows only for a move the loading screen has not shown: one that comes later in the round. A game with its cover in the window instead of a preview keeps its first card. ([0233](0233-move-cards-only-for-new-moves.md), amends 0109)
 - On the move cards and the loading screen Cubo does exactly what the player's body does, big, with an arrow for the way; when the arms come out in front he is turned to the side. ([0292](0292-cubo-shows-the-real-move.md))
+- Games are changing, one by one, to teach by showing: on the loading screen each move has its own moment of the game, with a big Cubo beside it doing the same, said and not written. In play such a game has no move cards; a small Cubo of the child's own shows the move only to a child who is stuck (3 seconds) or meets it for the first time. Cubo Kart is the first. ([0293](0293-teach-by-showing.md))
 - Sky Painter shows no move card in play, only Cubo scrubbing on How to play. ([0227](0227-sky-painter-no-move-card-no-what-is-it.md))
 - Ready… Set… GO! stand alone: the window has grown into the game before Ready… (0096, 0230).
 - The first move card and hint are not shown again over the opening of play; later ones come in as always. Rocket Race has no Ready, Set, GO!: its own countdown from 10 and "Blast off!" are its GO (its song starts with the countdown). ([0091](0091-the-standard-round-start.md), [0085](0085-cubo-recorded-cues.md))

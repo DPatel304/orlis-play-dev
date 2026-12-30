@@ -307,3 +307,4 @@ Date: YYYY-MM-DD
 | 0290 | Home says "Trending" over the trending games and "All games" on the down arrow (amends 0289) | Accepted |
 | 0291 | Two-Headed Cubo is the 3D one on Home, and one child can play it (amends 0284) | Accepted |
 | 0292 | Cubo shows the real move, on the move cards and the loading screen | Accepted |
+| 0293 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |

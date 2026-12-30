@@ -21,7 +21,7 @@ test('the window has the screen\'s own shape and is wholly on it, on any screen'
     assert.ok(Math.abs(r.w / r.h - W / H) < 1e-6, `${W}x${H}: the same shape`);
     assert.ok(r.x > 0 && r.y > 0 && r.x + r.w < W && r.y + r.h < H, `${W}x${H}: on the screen`);
   }
-  assert.ok(windowRect(1920, 1080).w >= 1400, 'large (the owner: "make the window larger")');
+  assert.ok(windowRect(1920, 1080).w >= 1240, 'large, with room for a Cubo big enough to teach from beside it (the owner picked "At the side", 0293)');
 });
 
 test('it grows from the tile to its place, and from there to exactly the whole screen: the game\'s first picture lands where the game will draw it', () => {
@@ -58,7 +58,7 @@ test('hands up to play (0285): once How to play is over the game stands still an
     const run = (s) => { let log; for (let i = 0; i < s * 60; i++){ start.step(1 / 60); show.step(1 / 60, 1920, 1080); const p = paper(); log = p.log; show.draw(p.c, 1920, 1080, { name: 'Pop Party', players: '1–4 players', step: { move: 'reach', text: 'Pop the balloons!' }, join }); } return log.words; };
     assert.equal(run(3).length, 3); run(4); join.asked = 1; const was = [steps, draws];
     assert.deepEqual(run(5).filter(w => w[1] > 0).map(w => w[0]), ['Pop Party']); assert.deepEqual([steps, draws], was, 'the game stands still'); assert.equal(fresh, 0);
-    assert.ok(join.at[0] < 1920 && join.at[0] > 1300, 'the places are in the window'); start.open(); run(0.5); assert.equal(fresh, 1);
+    assert.ok(join.at[0] < 1920 && join.at[0] > 1200, 'the places are in the window'); start.open(); run(0.5); assert.equal(fresh, 1);
   } finally { globalThis.document = doc; }
 });
 
@@ -78,7 +78,7 @@ test('the window keeps its words when the fresh round takes the preview\'s place
 });
 
 test('in a game with more than one rule the preview is told the move being named, and starts as a turn begins', () => {
-  const start = new StartRun({ how: true, steps: 2 }), cues = []; start.hw = { steps: [{ move: 'jump', text: 'a' }, { move: 'lean', text: 'b' }] };
+  const start = new StartRun({ how: true, lines: [{}, {}] }), cues = []; start.hw = { steps: [{ move: 'jump', text: 'a' }, { move: 'lean', text: 'b' }] };
   const doc = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => paper().c }) };
   const show = new WindowShow({ start, art: {}, preview: { step: (dt, W, H, cue) => { cues.push(cue); return true; }, draw(){} }, fresh: () => ({ draw(){} }) }); globalThis.document = doc;
   while (start.t < start.times.still - 0.1){ start.step(1 / 30); show.step(1 / 30, 1920, 1080); }
