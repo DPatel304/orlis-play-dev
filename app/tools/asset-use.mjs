@@ -26,7 +26,7 @@ export const songIds = () => [...list('assets/songs').map(slotOf), ...list('game
 
 let said = null;
 const code = () => said ||= list('.').filter(f => f.endsWith('.js')).map(f => f.replace(/^\.\//, '')).filter(f => !LISTS.test(f)).map(f => {
-  const s = fs.readFileSync(SRC + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, '');
+  const s = fs.readFileSync(SRC + f, 'utf8').replace(/(?<![\w.*~'"`])\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, '');
   return { by: gameOf(f) || 'toolbox', words: new Set(s.match(/[A-Za-z0-9][\w-]*(@\w+)?/g)), starts: [...s.matchAll(/['"`]([a-z][\w-]*-)(?:\$\{|['"] *\+)/g)].map(m => m[1]) };
 });
 /* who uses a slot: game ids, and 'toolbox' for shared code. A picture for one theme (layer-far@winter) is used by whoever uses the plain one */
