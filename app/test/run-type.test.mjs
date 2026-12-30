@@ -6,6 +6,7 @@ import { createRunGame, runTimeline } from '../src/games/types/run.js';
 import { makeRoute, M, MOVE_OF, HANDLE } from '../src/games/types/run-route.js';
 import { ZONES, MOMENTS, SURPRISES, CELEBRATE, ROUND, route } from '../src/games/tiny-dash/route.js';
 import { art, LEAP } from '../src/games/tiny-dash/stages.js';
+import { pose } from '../src/tracking/pose.js';
 import tinyDash from '../src/games/tiny-dash/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
@@ -81,4 +82,12 @@ test('a player who does nothing still finishes the new game: no-fail comes with 
   const g = mini().create(3); g.auto = 'idle';
   while (!g.over) g.step(1 / 30, 1920, 1080);
   assert.ok(g.t >= 24); assert.equal(g.cleared.reduce((a, b) => a + b, 0), 0); assert.equal(g.value() >= 0, true);
+});
+
+/* the shell makes every round for four players */
+test('only the children who joined run', () => {
+  pose.admit = new Set([0, 1]);
+  try { const g = tinyDash.create(4), two = tinyDash.create(2); g.step(1 / 60, 1920, 1080);
+    assert.equal(g.players, 2); assert.equal(g.obs.length, two.obs.length); assert.equal(g._lane(0), two._lane(0));
+  } finally { pose.admit = null; }
 });

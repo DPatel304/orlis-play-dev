@@ -94,7 +94,7 @@ class RunGame {
     this.inp = Array.from({ length: N }, () => ({ present: false, run: 0, steps: 0, jump: false, stepped: false, stepDir: 0, duck: false, lean: 0, leanDir: 0, armsFired: false, armsHeld: false }));
     this.pl = Array.from({ length: N }, () => ({ off: 0, offV: 0, air: 0, hop: null, hopQ: null, crouch: 0, bump: 0, slow: 0, clk: 0, zr: 0, duckAcc: 0, wait: 0, away: 0, was: false, turbo: 0, cool: 0, dip: 0, hopT: 0, seen: false, joined: 0 }));
     this.extra = 0;                                                     /* the train's turbo: a little extra distance for the scenery to slide by (looks only) */
-    this.obs = this.R.momentsFor(n).map(o => ({ ...o, s: Array.from({ length: N }, () => 0), ice: Array.from({ length: N }, () => 0), seq: 0 }));
+    this._deal(n);
     /* the tally of the moments: offered and cleared, per player */
     this.offered = Array.from({ length: N }, () => 0); this.cleared = Array.from({ length: N }, () => 0); this.bumps = Array.from({ length: N }, () => 0);
     this.say = { icon: this.R.ZONES[0].hint[0], text: this.R.ZONES[0].hint[1], t: 0 };
@@ -111,6 +111,11 @@ class RunGame {
   }
 
   /* ---------- who is there ---------- */
+  /* the moments for n runners */
+  _deal(n){
+    this.players = n;
+    this.obs = this.R.momentsFor(n).map(o => ({ ...o, s: Array.from({ length: N }, () => 0), ice: Array.from({ length: N }, () => 0), seq: 0 }));
+  }
   _here(i){ const p = pose.players[i]; return this.auto ? i < this.players : i < this.players && !!p && p.present; }
   _lane(i){ return lanesFor(this.players)[i] * LANE; }
   /* where a runner stands across the aisle (RH from the middle), with the shift of a lean or a step */
@@ -149,6 +154,7 @@ class RunGame {
   step(dt, W, H){
     dt = Math.min(dt, 1 / 15);
     if (W) this.W = W; if (H) this.H = H;
+    if (!this.t && pose.admit?.size) this._deal(Math.max(...pose.admit) + 1);        /* (GO: the shell makes every round for four; only who joined runs) */
     this.t += dt; this.say.t += dt;
     if (this.t >= this.R.ROUND) this.over = true;
     this.j.step(dt);
