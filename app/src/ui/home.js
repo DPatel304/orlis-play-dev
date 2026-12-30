@@ -48,6 +48,7 @@ import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure, helloWave } from './avatar-art.js';
 import { cuboSpot } from './game-window.js';
+import { tileClip } from './tile-clip.js';
 import { frameAt } from '../games/figure.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
@@ -502,7 +503,9 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     try { void layer.el.offsetWidth; } catch {}               /* (the tucked look is laid out first, so the step out is a transition) */
     layer.el.classList.add('go');
   }
+  const clip = calm || reduced() ? null : tileClip();      /* (the lit game plays a short clip of itself, 0294) */
   function syncPops(lit){
+    clip?.light(lit);
     for (const t of popped) if (t !== lit && t.pop && t.pop.off == null) t.pop.off = clock + POP_OFF;
     popOn(lit);
     clearTitles(lit);
@@ -690,7 +693,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       catch (e){ getting = false; t.el.classList.remove('getting'); t.el.style.removeProperty('--got'); toast(e.message || 'That didn’t download. Try again.', { bad: true }); return; }
       getting = false; t.el.classList.remove('getting');
     }
-    going = { t: 0, g };
+    going = { t: 0, g }; clip?.light(null);
     s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
     remember(g.id, !!g.made);
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
@@ -922,6 +925,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     tick(dt){
       clock += dt;
       if (popped.size) dropPops();
+      if (!going && !sheet && !closet) clip?.tick(clock);
       if (!still && clock - lastMove >= 0.19){ lastMove = clock; drift(); }
       if (going){
         going.t += dt;

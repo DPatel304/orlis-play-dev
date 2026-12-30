@@ -291,8 +291,11 @@ body.remote .htile.kfocus{ outline:none; }
   box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); }
 .home:not(.discover) .htile.sq .hname{ font-size:calc(var(--u)*3.2); }
 /* the name is in the art: kept for screen readers, not drawn (a tile without a cover yet, and the open slot, All games and Discover tiles, show theirs) */
-.home:not(.discover) .htile .tdim{ position:absolute; inset:0; border-radius:inherit; background:rgba(16,10,40,.22); pointer-events:none; transition:opacity .25s var(--ease); z-index:1; }
+/* (a game's cover is never dimmed, lit or not: the owner, 2026-12-30, 0294; the ring and the lift say which is lit) */
+.home:not(.discover) .htile .tdim{ position:absolute; inset:0; border-radius:inherit; pointer-events:none; transition:opacity .25s var(--ease); z-index:1; }
 .home:not(.discover) .htile.on .tdim{ opacity:0; }
+/* the lit game's clip, over its cover and under its name (tile-clip.js, 0294) */
+.htile .hclip{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; opacity:0; pointer-events:none; transition:opacity .25s var(--ease); } .htile .hclip.on{ opacity:1; }
 .home:not(.discover) .htile.on{ z-index:3; transform:translateY(calc(var(--u)*-.93)) scale(1.1);
   box-shadow:0 0 0 calc(var(--u)*.46) #fff, 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); }
 .btn.htile.slot.on, .home:not(.discover) .btn.htile.slot.on{ box-shadow:0 0 0 calc(var(--u)*.46) #fff, 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); }
