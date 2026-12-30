@@ -160,7 +160,7 @@ test('takeCover() is what the shell needs to draw the same picture, only while a
     assert.equal(launch.takeCover(), null);
     launch.begin({ g: { id: 'pop-party', name: 'Pop Party' } });
     while (!launch.clock.painted) raf.frame(16);
-    const art = launch.takeCover(); assert.equal(art.name, 'Pop Party'); assert.equal(art.players, '1–4 players'); assert.ok('land' in art && 'cover' in art);
+    const art = launch.takeCover(); assert.equal(art.name, 'Pop Party'); assert.ok('land' in art && 'cover' in art);
     launch.release(true); assert.equal(launch.el, null);
   } finally { back(); raf.restore(); launch.release(true); }
 });

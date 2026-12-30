@@ -3,7 +3,6 @@ import './ui/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art
 import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
 import { level } from './ui/family-level.js';
-import { playersLine } from './ui/home-model.js';
 import { launch } from './ui/launch.js';
 import { WindowShow } from './ui/game-window.js';
 import { calmerMotion } from './ui/motion.js';
@@ -574,7 +573,7 @@ function beginPlay(){
   giftRun = gift ? new GiftRun({ gift, onShow: () => { sfx.giftIn && sfx.giftIn(); }, onPop: (info) => { giftPop = { item: info.item, seat: info.seat, n: info.n }; unlock(info.item, game.id); sfx.giftPop && sfx.giftPop(); } }) : null;
 }
 /* what the window on the game says: the game's name, how many play, and what to do now (0197: each step in turn) */
-const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), join, step: lineAt(start.t, start.hw) });
+const startEnv = () => ({ name: game.name, calm: calmerMotion(), join, step: lineAt(start.t, start.hw) });
 
 /* A game can end on a moment of its own before the scores - Pop Party's
    bouquets - and the shell runs it until it says it's done. */

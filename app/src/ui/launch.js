@@ -24,8 +24,6 @@ import { STING_STRIKE } from '../audio/cues.js';
 import { calmerMotion } from './motion.js';
 import { PAGE_MS } from './transition.js';
 import { lerp } from '../math.js';
-import { pose } from '../tracking/pose.js';
-import { playersLine } from './home-model.js';
 import { drawWindow, loadPictures, cuboSpot } from './game-window.js';
 import { account } from './account.js';
 import { dressOf } from './gifts.js';
@@ -182,7 +180,7 @@ export const launch = {
     const lift = (el) => { if (!this.lifted.includes(el)){ el.style.visibility = 'hidden'; this.lifted.push(el); } };
     let c = null; try { c = cv.getContext('2d'); } catch { /* (no canvas in the tests' little DOM) */ }
     const pics = loadPictures(g, rect, () => draw());
-    const art = this.art = { name: g ? g.name : '', players: g ? playersLine(g, { cap: pose.cap }) : '', calm: calmerMotion(), lineA: 0, t: 0, cubo: spot, dress: dressOf(account.signedIn && account.current && account.current.id), get land(){ return pics.land; }, get cover(){ return pics.cover; }, get tile(){ return rect && { rect, pic: pics.tile }; } };
+    const art = this.art = { name: g ? g.name : '', calm: calmerMotion(), lineA: 0, t: 0, cubo: spot, dress: dressOf(account.signedIn && account.current && account.current.id), get land(){ return pics.land; }, get cover(){ return pics.cover; }, get tile(){ return rect && { rect, pic: pics.tile }; } };
     const draw = () => {
       if (!c || !this.clock || this.art !== art) return;
       art.t = t0 + this.clock.elapsed;
