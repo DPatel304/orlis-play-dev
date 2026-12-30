@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Watch a puppet show about Pip the baby penguin, and join in to bring Pip home",
   "moods": ["team"],
+  "kind": "adventure",
   "icon": {"cols": ["fav.sky", "thing.scarlet"], "glyph": "sprint"},
   "coverClose": [0.1, 0.3, 0.7]
 }

@@ -3,5 +3,6 @@
   "name": "Summer Sandbox",
   "by": "Orlis Play",
   "kit": 2,
-  "moods": ["calm"]
+  "moods": ["calm"],
+  "kind": "adventure"
 }

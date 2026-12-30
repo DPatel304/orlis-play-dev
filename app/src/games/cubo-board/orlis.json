@@ -4,5 +4,6 @@
   "by": "Orlis Play",
   "kit": 2,
   "blurb": "Jump to roll the die, then hop round the board and collect the crystals",
-  "moods": ["versus", "move"]
+  "moods": ["versus", "move"],
+  "kind": "adventure"
 }

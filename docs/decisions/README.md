@@ -315,4 +315,5 @@ Date: YYYY-MM-DD
 | 0298 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |
 | 0299 | The places to join say how many can play; no "1-4 players" label (amends 0200, 0285) | Accepted |
 | 0300 | A game downloads when it is picked and stays on the TV; it carries its own kit and plays in the page, signed (replaces most of 0187's TV side and 0190; amends 0081, 0090) | Accepted |
+| 0301 | Home shows 500 games as short rows, and See all opens a whole group (replaces the All games page of 0098, amends 0101, 0288, 0289) | Accepted |
 | 0302 | Each game's folder holds what Home shows of it: its words, icon, cover and cover pictures (amends 0174, 0181, 0198) | Accepted |

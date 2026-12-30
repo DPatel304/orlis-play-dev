@@ -11,7 +11,7 @@ test('the build stamp: the Windows build always stamps it, a release hides it, "
   assert.match(web, /define: \{ __BUILD__: JSON\.stringify\(stamp\) \}/, 'the Windows app\'s build defines the stamp (so it never reads "dev")');
   const tauri = read('../client/src-tauri/src/main.rs');
   assert.match(tauri, /const beta = \/beta\/i\.test\(document\.title \+ ' ' \+ \(window\.ORLIS_PRODUCT \|\| ''\)\);/, 'the app knows beta from its product name');
-  for (const f of ['../src/ui/home.js', '../src/ui/all-games.js']){
+  for (const f of ['../src/ui/home.js']){
     const src = read(f);
     assert.match(src, /const beta = typeof window === 'undefined' \|\| !window\.ORLIS_LABEL \|\| window\.ORLIS_LABEL\.beta;/, f + ': shown only with no app label (dev) or on the beta');
     assert.match(src, /if \(beta\) s\.appendChild\(h\('div', 'buildstamp', typeof __BUILD__ === 'string' \? __BUILD__ : 'dev'\)\);/, f + ': the stamp, "dev" only when unstamped');
