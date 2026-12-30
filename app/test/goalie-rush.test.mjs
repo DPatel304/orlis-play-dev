@@ -90,3 +90,11 @@ test('it draws at every stage with the save stack balanced, before the first ste
   for (const n of [1, 4]){ players(n); const g = game.create(n); g.draw(c, W, H); for (const t of [5, 14, 24, 46, 80, 89]){ run(g, t, keeper(0, n)); g.draw(c, W, H); } g.holdStep(DT, W, H); g.resultsView(true); g.draw(c, W, H); }
   assert.equal(depth, 0);
 });
+
+/* the shell makes every round for four players: a child alone still has the whole goal */
+test('only the children who joined share the goal', () => {
+  players(1); pose.admit = new Set([0]);
+  try { const g = run(game.create(4), 1), alone = game.create(1);
+    assert.equal(g.players, 1); assert.equal(g.lane, alone.lane); assert.deepEqual(g.shots, alone.shots);
+  } finally { pose.admit = null; }
+});
