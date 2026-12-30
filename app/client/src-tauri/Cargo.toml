@@ -32,8 +32,8 @@ panic = "abort"
 strip = true
 
 # Windows only: the browser engine's own controls, to let the game use the
-# camera without asking.
+# camera without asking; and how big the disk is.
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
-windows = "0.62"
+windows = { version = "0.62", features = ["Win32_Storage_FileSystem"] }
 windows-core = "0.62"
