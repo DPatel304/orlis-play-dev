@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Play Home and every game for a moment, on the real page in headless Chromium, and keep a picture of each (the safeguards, 2026-12-13).
 
-   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms] [--laptop]
+   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms] [--laptop] [--packed]
 
    For Home, the All games page and each game in GAMES and LABS: a fresh page, on a stopped clock with a seeded Math.random (so the same build
    draws the same picture every time), a scripted person standing in the middle; the game is started the way Home starts it, played through
@@ -22,7 +22,7 @@ const JOBS = Number(arg('jobs', 3));
 const PLAY_MS = Number(arg('play', 3000));        /* (page time played after GO: 3 s on a PR, longer at night) */
 fs.mkdirSync(OUT, { recursive: true });
 
-const rig = await startCuboRig();
+const rig = await startCuboRig({ packed: process.argv.includes('--packed') });      /* (packed: each game downloaded when picked, as on a TV) */
 const report = { at: new Date().toISOString(), targets: [] };
 
 /* run the page's clock until fn() is true, in 100 ms steps; false if it never is within `limit` ms of page time */

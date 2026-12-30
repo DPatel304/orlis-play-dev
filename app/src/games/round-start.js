@@ -24,7 +24,7 @@ export const START = {
   lightVeil: 0.4,            /* (0194) the white wash over the blurred world behind Ready, Set, GO! (light, so it reads as the game, softly) */
   goShown: 0.5,              /* GO! stays this long, then lifts away (0.85 s until the playtest, 2026-12-16: a faded GO! hung over the first second of play) */
   goLift: 0.25,              /* ...over this long */
-  back: 3,                   /* (0300) 3, 2, 1 after a pause: a second each */
+  back: 3,                   /* (0302) 3, 2, 1 after a pause: a second each */
   clear: 0.4,                /* the clock and the faces come in this fast on GO */
   winStill: 5.4, winStillA: 0.45, winZoom: 0.85, winRest: 0.1,   /* (0230) the window on the game: the preview until winStill, the round's first picture settles in it, it grows to the whole screen, a breath */
   blurPx: 11,                /* the same blur as the results stage's */
@@ -206,7 +206,7 @@ function say(c, text, age, sk, a, dy = 0){
   c.restore();
 }
 
-/* 3, 2, 1 after a pause (0300), over the game standing still: left counts down from START.back, a number a second */
+/* 3, 2, 1 after a pause (0302), over the game standing still: left counts down from START.back, a number a second */
 export function drawCountBack(c, W, H, left){
   const { k, ox, oy } = frameOf(W, H), n = Math.ceil(left), age = n - left;
   c.save(); c.translate(ox, oy); c.scale(k, k);

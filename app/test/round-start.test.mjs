@@ -271,7 +271,7 @@ test('the game\'s own players are there from Ready: only the hand orbs wait for 
   assert.match(main, /fxState\.noHands = .* \|\| !!\(start && !start\.went\);/);
 });
 
-test('after a pause 3, 2, 1 is counted before anything moves (0300): the game, its clock and its song wait, and a pause before GO needs none', () => {
+test('after a pause 3, 2, 1 is counted before anything moves (0302): the game, its clock and its song wait, and a pause before GO needs none', () => {
   const said = (left) => { const { c, t } = words(); drawCountBack(c, W, H, left); return t.join(''); };
   assert.match(said(START.back - 0.5), /3/); assert.match(said(1.5), /2/); assert.match(said(0.5), /1/);
   const resume = main.slice(main.indexOf('function resume(){'), main.indexOf('let pauseVeil'));
