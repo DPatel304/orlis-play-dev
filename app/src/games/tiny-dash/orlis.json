@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Run, jump and duck through a giant playroom, all the way to the toy box!",
   "moods": ["move", "team"],
+  "kind": "race",
   "icon": {"cols": ["touch.tangerine", "touch.skyBlue"], "glyph": "sprint"},
   "homeTheme": "playroom",
   "coverClose": [0.1, 0.35, 0.65]

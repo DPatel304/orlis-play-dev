@@ -128,7 +128,7 @@ test('landed() (0089 kept): the camera may start only after the window is in AND
 
 test('the order of a launch in main.js: launch.begin (from Home, All games or Create), then launch.landed(), then the camera (inside start()), then the round; the phones wait too', () => {
   const main = read('main.js');
-  for (const f of ['ui/home.js', 'ui/all-games.js']) assert.match(read(f), /doors\.into\(\{ g, from: t\.el\b/, f + ' begins the standard way in');
+  for (const f of ['ui/home.js', 'ui/game-wall.js']) assert.match(read(f), /doors\.into\(\{ g, from: t/, f + ' begins the standard way in');
   assert.match(read('main.js'), /into: \(o\) => launch\.begin\(o\)/);
   assert.match(read('ui/create/create-page.js'), /doors\.into\(\{ g \}\)/, 'ui/create/create-page.js begins the standard way in');
   const toGame = main.slice(main.indexOf('function toGame(g){'), main.indexOf("/* Who's who, once a session"));

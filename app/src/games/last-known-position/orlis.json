@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Run, jump and explore a strange planet",
   "moods": ["team", "move"],
+  "kind": "adventure",
   "icon": {"cols": ["#7fb8c9", "#b4c79a"], "glyph": "rocket"},
   "homeTheme": "outer",
   "coverTitle": ["tilt", "bl", "#2fa36b"],

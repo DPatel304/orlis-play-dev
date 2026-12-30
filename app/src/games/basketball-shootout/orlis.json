@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Hold the ball in both hands, push it up at the hoop, and score all the baskets you can!",
   "moods": ["move", "versus"],
+  "kind": "sport",
   "icon": {"cols": ["thing.orange", "beach.sky"], "glyph": "ball"},
   "coverClose": [0.06, 0.03, 0.9]
 }
