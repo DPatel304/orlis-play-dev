@@ -18,7 +18,7 @@ const SLICE = 9;             /* ...and gets there this many milliseconds a frame
 const DT = 1 / 30;
 
 /* (split screens: two halves in the window, so what each driver does is big enough to see, and half the drawing) */
-const TWO = ['turbo-cubo', 'turbo-cubo-painted'];
+const TWO = ['turbo-cubo', 'turbo-cubo-painted', 'big-sticky'];
 export function preview(game, inst){
   const brain = BRAINS[game.id]; if (!brain || game.passive) return null;
   const fake = Object.assign(Object.create(pose), { players: fakePlayers(), mouse: { active: false, x: 0.5, y: 0.5, clicks: 0 }, admit: null, door: null });

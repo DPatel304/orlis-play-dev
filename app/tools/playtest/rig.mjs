@@ -1526,6 +1526,14 @@ export const BRAINS = {
       m.leanNow = (m.leanNow || 0) + (g.wantFor(seat, p.delay) * (p.isChild ? 0.85 : 1) * LEAN_SIGN - (m.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.leanNow * p.amp.lean;
     }
   },
+  /* ------------------------------------------------------------ Big Sticky: run on the spot, and lean towards the best thing near; a child runs less hard and leans late */
+  'big-sticky': {
+    act(ctx, p, now, dt){
+      const seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem; doMove(p, 'run', now, dt); p.state = 'on';
+      if (!(now < m.bsNext)){ m.bsNext = now + (p.isChild ? 0.45 : 0.25); m.bsWant = ctx.inst.wantFor(seat, p.isChild ? 0.5 : 0.35); }
+      m.bsLean = (m.bsLean || 0) + ((m.bsWant || 0) * LEAN_SIGN * (p.isChild ? 0.8 : 1) - (m.bsLean || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.bsLean * p.amp.lean;
+    }
+  },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */
   'crumbs': {
     act(ctx, p, now){
