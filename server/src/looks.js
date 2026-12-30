@@ -1,6 +1,6 @@
 /* A profile's look: how their avatar is drawn - what the avatar maker saves (decision 0042: one cube character).
    { colour, face: { eyes, mouth }, top, outfit, outfitColour, extra } - names, never raw colours (0040): colour is one of the five player colours (0108: blue, green,
-   yellow, pink, purple), outfitColour a palette name ('ui.gold'). The choices are the app's (app/src/ui/look.js PARTS; a test keeps the two lists equal).
+   yellow, pink, purple), outfitColour a palette name ('ui.gold'). The choices are the app's (app/src/toolbox/look.js PARTS; a test keeps the two lists equal).
 
    Looks saved before 0042 (skin, hair, hairColor, eyes, mouth, color, outfit, extra) stay as they are in the database; the app carries
    them over to the new character when it reads them (look.js normalizeLook). They are still accepted here, so an old client or an old

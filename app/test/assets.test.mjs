@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assets, missing, lock, unwrap } from '../src/games/assets/index.js';
-import { RUNTIME, TEMPLATE } from '../src/ui/creator-kit.gen.js';
+import { RUNTIME, TEMPLATE } from '../src/toolbox/creator-kit.gen.js';
 import { readFileSync } from 'node:fs';
 
 /* the pieces drawn on a canvas that does nothing: what matters is that every piece draws, in every pose, without throwing */

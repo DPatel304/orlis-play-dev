@@ -10,12 +10,12 @@
 import { screen, h, orlisWord } from './screens.js';
 import { sfx } from '../audio/sound.js';
 import { voice } from '../audio/voice.js';
-import { iconHTML } from './icons.js';
+import { iconHTML } from '../toolbox/icons.js';
 import { PICTURES } from '../create/pictures.js';
 import { color } from '../games/assets/palette.js';
-import { body } from './avatar-art.js';
-import { wornOf } from './accessories.js';
-import { present, sparkle, streamer, rays, nightBackdrop, rnd, rr, INK, PAPERS } from './gift-art.js';
+import { body } from '../toolbox/avatar-art.js';
+import { wornOf } from '../toolbox/accessories.js';
+import { present, sparkle, streamer, rays, nightBackdrop, rnd, rr, INK, PAPERS } from '../toolbox/gift-art.js';
 
 const W = 1920, H = 1080;
 export const UNWRAP = { burst: 1.0, settle: 1.9, hold: 5.6, cards: 7.5, fade: 0.45, skipAfter: 1.1 };

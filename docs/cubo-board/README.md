@@ -35,7 +35,7 @@ The owner, 2026-12-15: "make the board a square with 5 pieces on each edge ... n
 `BOARD_KIND = 'square'` in `board.js`: 16 spaces round a square (5 on each edge, corners shared), on a flat meadow with no river or high ground, no forks. Everyone begins on the grass just off the top-left corner (no tile) and steps onto the corner. Turns go one child at a time: roll, hop, land, then the next child. Cubos sharing a spot stand apart (in a row at the start, a shallow V on a tile).
 The full board is kept as `makeBoard('meadow')`; set `BOARD_KIND` back to `'meadow'` to bring it back. Pictures: `square-25d.jpg`, `square-3d.jpg`.
 
-The board look is shared with Snowman Rescue (0216, `app/src/ui/board-game.js`). Since the one-by-one review (2026-12-22) the whole board stays on the screen with a
+The board look is shared with Snowman Rescue (0216, `app/src/toolbox/board-game.js`). Since the one-by-one review (2026-12-22) the whole board stays on the screen with a
 still camera, the pond is its middle, birds keep to the sides, and the move card shows only the first time a move is asked for.
 
 ## The handover between goes (the owner, 2026-12-26)
@@ -68,7 +68,7 @@ The owner, 2026-12-14: "I want to be able to move with the arrow keys ... I pres
 - **The prize: rainbow crystal cubes (the owner, 2026-12-26; no eggs at all since 2026-12-25):** one crystal cube waits, floating and twinkling, over a glowing space.
   It is free: the first Cubo to reach or pass it takes it, with a little party (a hop, confetti), and it joins their crystals: on their go these circle them slowly on the ground, just outside the turn ring, and move with them (the owner:
   "Rainbow cubes should circle around the active player on the ground"); between goes they sit still and small in a row behind their Cubo; a new one appears elsewhere, at least 3 hops ahead of everyone if there is room. It is a treasure from Cubo's homeland, made for any game (the owner: "something
-  I can use in other games too"): the kit's `crystalCube3D()` (kit3d/crystal.js) and `crystalCube(c, x, y, size, t)` (ui/crystal.js, in the 2D kit). Rainbow, so it is no
+  I can use in other games too"): the kit's `crystalCube3D()` (kit3d/crystal.js) and `crystalCube(c, x, y, size, t)` (toolbox/crystal.js, in the 2D kit). Rainbow, so it is no
   one child's colour. Before it: Golden Cubos ("gold looks similar to yellow"), then Silver Cubos; the owner picked the crystal cube over a rainbow diamond and a rainbow
   balloon. The corners count crystals.
 - **Game time:** after each turn the wheel picks a game the family has not had yet this play (Home's games with a clock and no phones). Its winner goes first in the

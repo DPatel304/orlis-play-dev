@@ -1,7 +1,7 @@
 /* The rainbow crystal cube: a treasure from Cubo's homeland (the owner, 2026-12-26: "something I can use in other games too ... something from cubos homeland that
    is very valuable"). A solid cube balanced on a corner, each face a 3 x 3 grid of bright tiles running through the rainbow, in a thick white grid (the owner,
    2026-12-26: "opaque with more solid colors and less blurring", then "each side should be rainbow colored ... Rubik's cube esque"). First used as the prize in
-   Cubo's Board Game; its 2D twin is ui/crystal.js. crystalCube3D() gives a new THREE.Group (edge 0.5 at scale 1) that shares its geometry and materials. */
+   Cubo's Board Game; its 2D twin is toolbox/crystal.js. crystalCube3D() gives a new THREE.Group (edge 0.5 at scale 1) that shares its geometry and materials. */
 import * as THREE from 'three';
 import { strong } from './look.js';
 

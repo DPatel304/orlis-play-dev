@@ -5,7 +5,7 @@
 let a = 1;   /* (a seeded Math.random, so the same game makes the same clip) */
 Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
 await Promise.all([...document.fonts].map(f => f.load()));
-await import('../src/ui/paper-cut.js');
+await import('../src/toolbox/paper-cut.js');
 const { GAMES, LABS, loadGame } = await import('../src/games/index.js');
 const { preview } = await import('../src/ui/preview.js');
 const { quietly } = await import('../src/audio/sound.js');

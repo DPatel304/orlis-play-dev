@@ -1,12 +1,12 @@
 /* The WebGL side of the 3D kit: the one offscreen canvas and its renderer (made once, reused every frame, freed on dispose), the soft material of the D look (standard lighting with a rim glow), the flat
    translucent material and the soft blob texture of the shadows under things, and the quality governor that steps down when frames run slow (a smaller shadow map, then no shadows, then a lower pixel ratio of the
    offscreen picture). A look may bring its own lit material (`look.makeLit`): the look-off's toon style C did (removed in 0119), so nothing of C lives here. Nothing here reads the camera video. */
-import { FRAME } from '../ui/frame-rate.js';
+import { FRAME } from '../toolbox/frame-rate.js';
 import * as THREE from 'three';
 import { col } from './geo.js';
 import { alpha } from '../games/assets/palette.js';
 import { isLaptop, integratedGpu } from '../tracking/budget.js';
-import { newCanvas } from '../ui/draw-cache.js';
+import { newCanvas } from '../toolbox/draw-cache.js';
 
 /* quality tiers (the governor walks down them when frames run slow): shadow map size (0: none) and the pixel ratio of the offscreen picture */
 export const TIERS = [

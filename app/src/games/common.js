@@ -26,10 +26,10 @@ export const scores = {
 /* While the pause card is up the game's own state stays as it is, but its bursts, sparks and "+1" pop-ups (frozen mid-air) are not
    drawn: main.js sets hidden each frame, and every effects layer (Juice here, Bursts and the sparks in ui/) checks it. */
 export const fxState = { hidden: false, hidePlayers: false, noHands: false };
-/* noHands (0110): the game being played says `noHands: true` (a whole-body game: nothing is touched) and the shell sets this each frame; ui/avatars.js then draws no hand orbs
+/* noHands (0110): the game being played says `noHands: true` (a whole-body game: nothing is touched) and the shell sets this each frame; toolbox/avatars.js then draws no hand orbs
    (drawMitts). The shell's own cursor (the pause card, the menus) is not affected: a child still points at Resume. */
 /* hidePlayers (0088): the results stage is up and the live game is only its blurred backdrop - the children stand on the stands, so the game draws no player
-   (no hand orbs or bodies from ui/avatars.js, which honours this; a game that draws a figure of its own, like Rocket Race's rockets, honours it too, or says so
+   (no hand orbs or bodies from toolbox/avatars.js, which honours this; a game that draws a figure of its own, like Rocket Race's rockets, honours it too, or says so
    with the optional hook `resultsView(on)` the shell calls). */
 
 /* The scoring pop-up (0092): one look for every game. */

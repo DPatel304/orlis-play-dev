@@ -14,9 +14,9 @@
    Nothing here needs a grown-up: a child opens, puts on and takes off by themselves (0106). */
 import { account } from './account.js';
 import { FLAGS } from '../flags.js';
-import { crew } from './crew.js';
+import { crew } from '../toolbox/crew.js';
 import { giftsLeft, presentFor as rulePresent, normWear, known, slotOf, pendingEmpty, lookWith } from './gift-rules.js';
-import { normalizeLook, PARTS } from './look.js';
+import { normalizeLook, PARTS } from '../toolbox/look.js';
 
 export const gifts = { week: null };
 

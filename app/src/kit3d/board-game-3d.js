@@ -1,4 +1,4 @@
-/* THE BOARD GAME LOOK IN 3D (0216): the same board as ui/board-game.js (one smooth road with rounded corners, round spaces with a white rim, open ground, a still
+/* THE BOARD GAME LOOK IN 3D (0216): the same board as toolbox/board-game.js (one smooth road with rounded corners, round spaces with a white rim, open ground, a still
    camera that shows it all), built in soft 3D for every board game. A game's view extends Board3D and gives:
      land(world)          the ground and the board, made once (road3D and spaces3D below)
      stand()              the standing things that wait for pictures or models: true once they are in
@@ -10,9 +10,9 @@
    returns false and never throws, so a game can draw its 2D look instead. */
 import * as THREE from 'three';
 import { color } from '../games/assets/palette.js';
-import { SEASONS } from '../ui/board-game.js';
-import { crew } from '../ui/crew.js';
-import { awaySign } from '../ui/avatar-art.js';
+import { SEASONS } from '../toolbox/board-game.js';
+import { crew } from '../toolbox/crew.js';
+import { awaySign } from '../toolbox/avatar-art.js';
 import { unseen } from '../tracking/away.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';
 import { LOOK, strong } from './look.js';

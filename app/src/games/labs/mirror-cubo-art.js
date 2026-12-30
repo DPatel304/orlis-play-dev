@@ -1,4 +1,4 @@
-/* Mirror Cubo (LABS): the drawing. A jointed version of the 2D kit's cube character (ui/avatar-art.js): a head cube with its tall eyes and soft smile,
+/* Mirror Cubo (LABS): the drawing. A jointed version of the 2D kit's cube character (toolbox/avatar-art.js): a head cube with its tall eyes and soft smile,
    a short boxy torso, and arms and legs of two blocks that share one ink outline, so an elbow or a knee bends without a seam. Unlike the kit's figure
    (which keeps its blocks a fixed length and turns them to point the right way) every joint here is exactly where the tracker says it is: the limbs
    are as long as the player's own limbs look in the picture. The colour of the player's band is on the head, the belt, the wrists and the ankles.

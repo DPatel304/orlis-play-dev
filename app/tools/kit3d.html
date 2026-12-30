@@ -14,10 +14,10 @@
      tools/kit3d.html?view=poses   the 3D character's poses (stand, run, jump, duck, lean, cheer) from the front and behind, in one colour
      tools/kit3d.html?view=scene   the playroom rug scene of the 3D check: four runners, toys, balls and treats, as Tiny Dash in 3D would draw it   (&t=seconds into the round)
    window.__ready is set when the picture is done; window.__info says what it cost (draw calls, triangles). */
-import '../src/ui/paper-cut.js';
+import '../src/toolbox/paper-cut.js';
 import { color } from '../src/games/assets/palette.js';
-import { body } from '../src/ui/avatar-art.js';
-import { GENERIC } from '../src/ui/crew.js';
+import { body } from '../src/toolbox/avatar-art.js';
+import { GENERIC } from '../src/toolbox/crew.js';
 import { LOOK, createStudio, buildCharacter, poseCharacter, faceTo, createBench } from '../src/kit3d/index.js';
 
 const q = new URLSearchParams(location.search), view = q.get('view') || 'sheet';

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SONGS, songFor, hasSong, createSongPlayer, DRIFT, BORROWED, PLAYS_THEME, THEME_SONGS, themeSong } from '../src/audio/songs.js';
-import { THEMES } from '../src/ui/themes.js';
+import { THEMES } from '../src/toolbox/themes.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { sectionsOf, sectionsOfTimes, songStages, gridsOf, secsOf } from '../tools/build-song.mjs';
 import popParty, { SCHEDULE, ZONES, ROUND, FINALE } from '../src/games/pop-party/game.js';
@@ -114,14 +114,14 @@ test('a song already in place wins, and every other game with a theme plays its 
   /* each live theme's song: Autumn is Leaf Pile's (the owner), Spring Sky Painter's, and Summer and Winter their own, and Outer World Neon Night's old song (2026-12-14) */
   assert.deepEqual(Object.keys(THEME_SONGS).sort(), ['autumn', 'outer', 'spring', 'summer', 'winter']);
   assert.equal(themeSong('outer').src, SONGS['theme-neon'].src);
-  for (const th of Object.keys(THEME_SONGS)) assert.ok(THEMES[th], `${th} is a theme (ui/themes.js)`);
+  for (const th of Object.keys(THEME_SONGS)) assert.ok(THEMES[th], `${th} is a theme (toolbox/themes.js)`);
   assert.equal(themeSong('autumn').src, SONGS['leaf-pile'].src);
   assert.equal(themeSong('spring').src, SONGS['sky-painter'].src);
   assert.equal(themeSong('winter').src, SONGS['theme-winter'].src);
   for (const th of Object.keys(THEME_SONGS)){ const s = themeSong(th); assert.equal(s.loop, true); assert.deepEqual(s.sections, [], 'a theme\'s song has no sections: nothing follows it'); }
   assert.equal(SONGS['leaf-pile'].loop, undefined, 'the song itself is untouched: Leaf Pile\'s own round does not loop it');
   /* games say which theme they are in, and only themes that exist */
-  for (const g of all) if (g.theme) assert.ok(THEMES[g.theme], `${g.id}: theme "${g.theme}" is not in ui/themes.js`);
+  for (const g of all) if (g.theme) assert.ok(THEMES[g.theme], `${g.id}: theme "${g.theme}" is not in toolbox/themes.js`);
   for (const [id, th] of [['pips-way-home', 'winter'], ['snowman-rescue', 'winter'], ['save-the-harvest', 'spring'], ['leaf-pile', 'autumn'], ['keep-it-up', 'summer'], ['glow-beats', 'outer']])
     assert.equal(all.find(g => g.id === id).theme, th, `${id} is ${th}`);
   assert.equal(songFor('home'), null);

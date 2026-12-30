@@ -1,4 +1,4 @@
-/* One standard for every screen and menu change (owner, 2026-12-06; ui/transition.js, docs/transition-audit):
+/* One standard for every screen and menu change (owner, 2026-12-06; toolbox/transition.js, docs/transition-audit):
    pages crossfade 0.3 s, overlays fade in AND out 0.2 s, the lengths live in one place, Escape closes the top overlay and returns to the one it came from,
    and the operating system's reduced-motion setting keeps the fades. The look itself is measured in the real app by tools/transition-audit-shots.mjs. */
 import test from 'node:test';
@@ -16,7 +16,7 @@ const keyHandlers = [];
 globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandlers.push(fn); };
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 
-const { PAGE_S, OVERLAY_S, PAGE_MS, OVERLAY_MS, fadeOutLayer, placeOver } = await import('../src/ui/transition.js');
+const { PAGE_S, OVERLAY_S, PAGE_MS, OVERLAY_MS, fadeOutLayer, placeOver } = await import('../src/toolbox/transition.js');
 const { screen } = await import('../src/ui/screens.js');
 const { remote } = await import('../src/ui/remote.js');
 const { openTrustedPhones } = await import('../src/ui/trusted-phones.js');
@@ -100,5 +100,5 @@ test('the operating system\'s reduced-motion setting keeps the crossfades: it ne
   /* nothing in the page change or the overlays asks the operating system (only Calmer motion and the launch have their own say, 0095) */
   const main = read('main.js'), go = main.slice(main.indexOf('function go(next, build)'), main.indexOf('/* The results stage (0088) hides'));
   assert.ok(!/reduced\(|matchMedia|calmerMotion/.test(go), 'go() has one behaviour');
-  assert.ok(!/reduced\(\)/.test(read('ui/transition.js') + read('ui/menu.js')), 'the overlays do not branch on it');
+  assert.ok(!/reduced\(\)/.test(read('toolbox/transition.js') + read('ui/menu.js')), 'the overlays do not branch on it');
 });

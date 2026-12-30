@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentFor, giftRow, giftsLeft, toggled, normWear, applyPending, pendingEmpty, slotOf, SPOTS } from '../src/ui/gift-rules.js';
-import { ACCESSORIES } from '../src/ui/accessories.js';
+import { ACCESSORIES } from '../src/toolbox/accessories.js';
 import { giftItems, homeRows, ROW_ORDER, titled } from '../src/ui/home-model.js';
 
 const G = [

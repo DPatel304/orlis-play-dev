@@ -1,9 +1,9 @@
 /* The three-quarter cube character (decision 0103, point 9; turned from full profile to three-quarter on the owner's word, 2026-12-04): the same plain cube
-   character as the 2D kit's front-on and from-behind figure (ui/avatar-art.js), heading right but turned about 35 degrees toward the viewer: the head shows its
+   character as the 2D kit's front-on and from-behind figure (toolbox/avatar-art.js), heading right but turned about 35 degrees toward the viewer: the head shows its
    narrowed front face (BOTH eyes, the far one narrower, the smile shifted right) and a darker slice of its right side; the near limbs are in front, the far ones
    a little smaller, darker and behind. (The file keeps its name and exports from the first, full-profile version.) For the Course type (Ninja Course).
    Same cube head (rounded corners, a shaded side, the kit's painted light), the same short boxy torso with no neck, the same straight block arms (light square hands) and legs (dark feet), the same tall oval eyes with their white shine and the same
-   soft smile, the same thin ink edge and the paper cut round it, and what the child wears (0106: the kit's own accessory drawings, ui/accessories.js, so a new
+   soft smile, the same thin ink edge and the paper cut round it, and what the child wears (0106: the kit's own accessory drawings, toolbox/accessories.js, so a new
    item shows here with nothing to add). No cheeks (0075). Palette by name only (0040); no network; no deps.
 
      drawSide(c, x, base, S, look, pose, t, opts)    one figure, feet at (x, base), S its size (as `body` in avatar-art.js: it stands 0.875 S tall)

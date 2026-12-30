@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check } from '../src/ui/creator-kit.js';
+import { check } from '../src/toolbox/creator-kit.js';
 
 const dir = fileURLToPath(new URL('../kit/games/', import.meta.url));
 for (const id of readdirSync(dir).filter(f => statSync(join(dir, f)).isDirectory())){

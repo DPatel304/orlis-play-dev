@@ -36,8 +36,8 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **Create** (`app/src/create/`, `app/src/ui/cubo-create.js`): Cubo's Create, a game made with your body (0060, 0061, 0242): it opens on a game already playing (`create/preview.js`), and each
   thing held in the comfort zone changes it. What is picked becomes a *description* of a game (`create/recipe.js`) that the one shared Play engine runs (`app/src/games/play/`), so a made game is data,
   not code (0056, 0057, 0059). Shared (0249), the server freezes a copy in `submissions.made`, checks it (`server/src/sharing.js`, `made-checks.js`), and sends the approved ones with `/api/store` (`made`).
-- **Weekly gifts** (0106, 0107): the server's week (`server/src/gifts.js`, `weekly.js`) picks three accessories a week (two with the featured games, one for any game) and keeps the family's wardrobe; each child's worn items are on their profile. The app keeps both with the family (`ui/gifts.js`, offline from the last sync). The shell floats the present into any round (`games/gift-present.js`, on its own layer, popped on the tracker's hands), `ui/unwrap.js` opens it after the results, `ui/wardrobe.js` is Customise Cubo, and the character draws what a child wears itself (`ui/avatar-art.js` with `ui/accessories.js`), so every avatar path shows it.
-- **Hands on screen** (`app/src/ui/handfeel.js`, `avatars.js`): each hand is a smoothed glow orb with a trail, impact burst, pull toward targets and hover glow (0062).
+- **Weekly gifts** (0106, 0107): the server's week (`server/src/gifts.js`, `weekly.js`) picks three accessories a week (two with the featured games, one for any game) and keeps the family's wardrobe; each child's worn items are on their profile. The app keeps both with the family (`ui/gifts.js`, offline from the last sync). The shell floats the present into any round (`games/gift-present.js`, on its own layer, popped on the tracker's hands), `ui/unwrap.js` opens it after the results, `ui/wardrobe.js` is Customise Cubo, and the character draws what a child wears itself (`toolbox/avatar-art.js` with `toolbox/accessories.js`), so every avatar path shows it.
+- **Hands on screen** (`app/src/toolbox/handfeel.js`, `avatars.js`): each hand is a smoothed glow orb with a trail, impact burst, pull toward targets and hover glow (0062).
 - **The kit** (`app/src/games/assets`, the creator kit): the closed library of pictures, behaviours and stage pieces that every
   game draws from.
 
@@ -48,7 +48,7 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
      |
   parts           intro | main menu | loading, How to play | pause | results | Create | profiles, settings | each game (src/games/<id>/)
      |            (no part uses another part)
-  toolbox         kit/, kit2d/, kit3d/, tracking/, audio/, stage/, games/types/ and the shared art
+  toolbox         kit/, toolbox/, kit2d/, kit3d/, tracking/, audio/, stage/, games/types/ and the shared art
 ```
 
 The menu reads only the catalogue, made from each game's `orlis.json`; a game's code is loaded when it is picked. `app/test/game-imports.test.mjs` checks what may use what,

@@ -2,7 +2,7 @@
    headless(picks, secs): a round with no canvas on a scripted hand, for the tests (what the hand did, and the round). */
 import { makePlay } from '../games/play/engine.js';
 import { assets } from '../games/assets/index.js';
-import { BODY, CUBO_LOOKS, figure } from '../ui/avatar-art.js';
+import { BODY, CUBO_LOOKS, figure } from '../toolbox/avatar-art.js';
 import { L } from '../tracking/pose-shared.js';
 import { clamp } from '../math.js';
 import { build, clean } from './recipe.js';

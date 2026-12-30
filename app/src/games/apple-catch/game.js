@@ -122,7 +122,7 @@ export const goalFor = (n) => GOAL[clamp(n || 1, 1, MAX_PLAYERS) - 1] * clamp(n 
 
 export default {
   id: 'apple-catch', moods: ['team'], unit: 'apples', name: 'Apple Catch', stars: 1, accent: color('thing.scarlet'),
-  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['lean'], noHands: true,
   cover,
   create(n){ return new AppleCatch(n); },

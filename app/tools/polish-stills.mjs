@@ -55,8 +55,8 @@ await p.goto(BASE + `?game=${ID}&splash=0${process.env.QUERY || ""}`);
 /* hold the quality a round starts at: drawing in software is slow, so the governor would step down to no shadows, no glow and no grade, which is not what a TV shows */
 await p.evaluate(async () => { (await import('/src/kit3d/gl.js')).Governor.prototype.frame = () => false; });
 const pump = (n) => p.evaluate((n) => window.__pump(n), n);
-/* the Blender models (ui/model-slots.js) load in real time while the page's clock is moved by hand: wait for them before the game starts */
-await p.evaluate(() => import('/src/ui/model-slots.js')).catch(() => {});
+/* the Blender models (toolbox/model-slots.js) load in real time while the page's clock is moved by hand: wait for them before the game starts */
+await p.evaluate(() => import('/src/toolbox/model-slots.js')).catch(() => {});
 for (let i = 0; i < 150 && !(await p.evaluate(() => !window.__modelsReady || window.__modelsReady())); i++){ await pump(1); await p.waitForTimeout(100); }
 for (let i = 0; i < 600 && !(await p.evaluate(() => !!(window.__pose && window.__go))); i++){ await pump(5); await p.waitForTimeout(20); }
 for (let i = 0; i < 400 && !(await p.evaluate(() => window.__mode && ['play', 'starting', 'lineup'].includes(window.__mode()))); i++){ await pump(5); await p.waitForTimeout(10); }

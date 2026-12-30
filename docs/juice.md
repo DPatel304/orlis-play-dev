@@ -1,6 +1,6 @@
 # Juice: motion effects and polish for the flat 2D games
 
-`app/src/ui/juice.js` is a small, dependency-free toolkit. It adds the little motions that make a flat game feel alive (squash and stretch, bursts, fly-ups, a touch of hit-stop and camera life) without changing what the game counts. Nothing here changes a hit, a score or a jump: it only changes how things are drawn, and (hit-stop only) the dt the step is given.
+`app/src/toolbox/juice.js` is a small, dependency-free toolkit. It adds the little motions that make a flat game feel alive (squash and stretch, bursts, fly-ups, a touch of hit-stop and camera life) without changing what the game counts. Nothing here changes a hit, a score or a jump: it only changes how things are drawn, and (hit-stop only) the dt the step is given.
 
 - **See it:** `app/tools/juice-lab.html` (dev server: `cd app && npx vite --port 5191 --strictPort`, then open `/tools/juice-lab.html`). Every effect, plain on the left and with juice on the right, on the real playroom, runners, toys, figure card and clock. Buttons choose one, or let it auto-cycle; `?clean=1` hides the buttons, `?only=jump` loops one.
 - **Video:** `node tools/juice-video.mjs` writes a 1280x720 webm (about 50 s, 5.6 MB) to the scratchpad; `--shots docs/juice` writes the stills; `--bench` prints the costs below. Not committed.
@@ -12,7 +12,7 @@ House rules kept: flat fills only (a particle is one flat colour; no gradients, 
 ## Wiring in a game (the shape of it)
 
 ```js
-import * as J from '../ui/juice.js';
+import * as J from '../toolbox/juice.js';
 
 // create (once per round)
 const fx = J.createFx({ scale: H / 1080, seed: 1, reduced: false });

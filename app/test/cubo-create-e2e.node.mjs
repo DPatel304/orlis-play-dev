@@ -243,7 +243,7 @@ async function bodyFlow(s){
   /* (sampled in the page the moment the ring is a third full: a picture taken first would outlast the hold) */
   let pulled = null;
   await until(async () => (pulled = await s.page.evaluate(async () => {
-    const { magnet } = await import('/src/ui/magnet.js'), h = document.querySelector('.cc').holding;
+    const { magnet } = await import('/src/toolbox/magnet.js'), h = document.querySelector('.cc').holding;
     if (!h || h.k <= 0.3 || !magnet.targets.length) return null;
     const p = magnet.pull(h.x, h.y), t = magnet.targets.reduce((a, c) => (Math.hypot(c.x - h.x, c.y - h.y) < Math.hypot(a.x - h.x, a.y - h.y) ? c : a));
     return { before: Math.hypot(t.x - h.x, t.y - h.y), after: Math.hypot(t.x - p.x, t.y - p.y), grown: parseFloat(document.querySelector('.cc [data-t=game]').style.getPropertyValue('--near')) };

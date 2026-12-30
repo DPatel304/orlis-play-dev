@@ -188,9 +188,9 @@ const sheetBody = async (T, P = '') => {
     T.skip(P + 'settings-to-camera-check', 'no way in: onRecalibrate is passed to the profile sheet and Settings but nothing calls it (the camera check screen is built by calibration() in ui/screens.js, reached only through toCalibration in main.js)');
     /* a toast */
     T.mark(P + 'toast-in-out', { dur: 4.6, stride: 4, n: 16, note: 'in 0.4 s, 3.5 s, out 0.35 s' });
-    await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Sent!', { ms: 2500 }); }); await T.wait(4200);
+    await p.evaluate(async () => { const { toast } = await import('/src/toolbox/toast.js'); toast('Sent!', { ms: 2500 }); }); await T.wait(4200);
     T.mark(P + 'toast-bad-in-out', { dur: 4.6, stride: 4, n: 16 });
-    await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Something went wrong', { bad: true, ms: 2500 }); }); await T.wait(4200);
+    await p.evaluate(async () => { const { toast } = await import('/src/toolbox/toast.js'); toast('Something went wrong', { bad: true, ms: 2500 }); }); await T.wait(4200);
   };
 const S = {
   /* power-on signature to Home */

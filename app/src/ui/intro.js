@@ -4,11 +4,11 @@
    the camera starts up in the sky and tilts down to the land, then Cubo and every tile rise into place together (the owner, 2026-12-17: "I want everything to appear at once").
    The doors open once Home's land is painted behind them, so they never open onto a dark page.
    About 6 seconds from power-on to Home, every time (the owner, 2026-12-17: the middle cut). A key or a click skips: on the logo it goes straight to the doors, during the arrival it puts everything in place.
-   Calmer motion (ui/motion.js): none of this, the logo fades in and fades away as before (0095).
+   Calmer motion (toolbox/motion.js): none of this, the logo fades in and fades away as before (0095).
 
    boot.js calls introOpened() as the doors open (the router is making the next page then); Home calls introArrive(its screen) when it is built.
    Home is the page the arrival plays on; when another page came first (Who's playing?, signing in), Home comes in the quick way. */
-import { calmerMotion } from './motion.js';
+import { calmerMotion } from '../toolbox/motion.js';
 
 let pending = null;
 

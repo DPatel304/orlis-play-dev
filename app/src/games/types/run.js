@@ -13,7 +13,7 @@
 
    BODY. Detectors on body points only (src/tracking): run in place (RunWatch: how fast the world goes, the team's average with a walking floor), jump (JumpWatch, stricter while
    running), duck (held: DuckWatch), lean (LeanWatch: steers on a 'free' zone and on a 'ride'), step (StepWatch: the paint, a kind a game may use), both arms up (ArmsUpWatch: the whistle of a zone with
-   `whistle: true`). Treats (sweets, stars) need no move: they are collected by running (or leaning, in a 'free' zone) through them, in your lane. The glow orbs of ui/avatars.js are drawn over everything.
+   `whistle: true`). Treats (sweets, stars) need no move: they are collected by running (or leaning, in a 'free' zone) through them, in your lane. The glow orbs of toolbox/avatars.js are drawn over everything.
 
    NO-FAIL. A thing that is missed is a bump: the runner wobbles and slows for a second (half speed), no point for it, never out, never a restart. A player the camera loses stands
    faded and their things wait. Everyone's moments are their own (their own lane, their own balls); the lane-clear rule holds in every zone (test/tiny-dash-route.test.mjs).
@@ -28,10 +28,10 @@ import { ArmsUpWatch } from '../../tracking/arms-up.js';
 import { DuckWatch } from '../../tracking/duck.js';
 import { StepWatch } from '../../tracking/side-step.js';
 import { Juice, clamp, skipTo } from '../common.js';
-import { Avatars } from '../../ui/avatars.js';
+import { Avatars } from '../../toolbox/avatars.js';
 import { unseen } from '../../tracking/away.js';
-import { body } from '../../ui/avatar-art.js';
-import { crew } from '../../ui/crew.js';
+import { body } from '../../toolbox/avatar-art.js';
+import { crew } from '../../toolbox/crew.js';
 import { sfx } from '../../audio/sound.js';
 import { zoneDist, isMoment, CUE, CUE_AHEAD, CUE_EARLY, WALK, LAG_MAX, LAG_EASE, ZONE_BONUS, TURBO, HOP as HOPC, hopAir, JUMP_WINDOW, duckWindow, MOVE_OF, HANDLE,
   RUN_JUMP, LEAN_GAIN, STEP, LANE, WORLD, steerRange, TOWER_OFF, lanesFor, TREAT } from './run-route.js';

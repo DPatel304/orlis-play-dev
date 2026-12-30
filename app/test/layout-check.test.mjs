@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkLayout, hudShares, BACKDROP } from '../src/ui/layout-check.js';
 import { hudZones } from '../src/games/hud.js';
-import { drawLog } from '../src/ui/draw-log.js';
+import { drawLog } from '../src/toolbox/draw-log.js';
 
 const box = (id, cx, cy, w, h, kind = 'piece', n = 0) => ({ id, kind, x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2, n });
 /* secs of frames, 4 a second; each frame from make(t) */

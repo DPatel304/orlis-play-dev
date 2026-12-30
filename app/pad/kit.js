@@ -6,8 +6,8 @@
      kit.character(look)  the player's block-limb character painted into one atlas canvas (see characterAtlas) */
 import { assets } from '../src/games/assets/index.js';
 import { color } from '../src/games/assets/palette.js';
-import { body } from '../src/ui/avatar-art.js';
-import { normalizeLook } from '../src/ui/look.js';
+import { body } from '../src/toolbox/avatar-art.js';
+import { normalizeLook } from '../src/toolbox/look.js';
 
 /* The atlas: every drawing a hider card needs, in a grid of equal cells (one texture, nothing painted per frame).
    frames: { back: { stand, march: [4], run: [4] }, front: { stand, march: [4], run: [4], cheer, wave: [2] } }, each a cell number;

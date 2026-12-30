@@ -11,7 +11,7 @@ the server once a family's Box has taken its kids.
   saved state still match), `name`, `avatar`, `look`, `createdAt`. Progress already lives on the Box.
 
 ## On the Box
-- `app/src/ui/kids.js`: `createKids(storage = localStorage)` with `list()`, `add({name, look})`, `update(id, patch)`, `remove(id)`,
+- `app/src/toolbox/kids.js`: `createKids(storage = localStorage)` with `list()`, `add({name, look})`, `update(id, patch)`, `remove(id)`,
   `importFromServer(profiles)` (adds the ones not already there, keeps ids), `exportFile()` / `importFile(text)` (a JSON backup the parent
   can keep, 0011; versioned `{ v:1, kids:[...] }`). Storage key `orlis.kids.<householdId>`. Same name rules as the server (first name or
   nickname: the server's `name` check, moved into a shared helper or copied with its tests); the 8-per-family limit counts grown-ups too.

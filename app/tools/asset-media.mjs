@@ -1,8 +1,8 @@
 /* The asset review page's files (server/src/assets-media.gen.js): every picture, 3D model and sound that is a real file in the app, for the owner to
    look at and listen to on the server's asset review page (/assets) and write feedback under. The drawn-in-code 2D assets have their own
    module (tools/asset-thumbs.mjs -> assets-catalogue.gen.js). Each has its size (the file the app ships) and the games that use it (tools/asset-use.mjs).
-     - the art slots (src/art/pilot/*.webp, ui/art-slots.js): one asset per slot, with every version (slot~2.webp...);
-     - the 3D models (src/art/models/*.glb, ui/model-slots.js), each shown as a picture;
+     - the art slots (src/art/pilot/*.webp, toolbox/art-slots.js): one asset per slot, with every version (slot~2.webp...);
+     - the 3D models (src/art/models/*.glb, toolbox/model-slots.js), each shown as a picture;
      - the songs (audio/songs.js), the recorded cues and spoken lines (audio/cues.js, voice-lines.js) and the recorded hits.
    Sounds are made smaller for the page (mono MP3 at 32 kbps, which every browser plays, and a long song's first 60 s), and pictures bigger than 1024 x 512 are shrunk to fit it: the page is for listening and judging, not for
    shipping. The server cannot import the app and its exe has no loose files, so the bytes are in the module as base64.
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { artFiles, usersOf, usersOfText } from './asset-use.mjs';
 import { GAMES, LABS } from '../src/games/index.js';
-import { DERIVED } from '../src/ui/art-slots.js';
+import { DERIVED } from '../src/toolbox/art-slots.js';
 import { SONGS, songFor } from '../src/audio/songs.js';
 import { CUES } from '../src/audio/cues.js';
 import { HOWTO_VOICE } from '../src/audio/howto-voice.js';

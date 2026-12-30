@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createPads, usesPads, padHub, padPageUrl, peopleFrom, colourFor, waitingText, skipJoinCard, growTrackedSeats, pauseWatch, STATE_GAP_MS, WIFI_HINT_AFTER, currentPads } from '../src/session/pads.js';
 import { createTrust } from '../src/session/trust.js';
 import { whenText, phoneRows } from '../src/ui/trusted-phones.js';
-import { personOf } from '../src/ui/pad-faces.js';
+import { personOf } from '../src/toolbox/pad-faces.js';
 import { GAMES, LABS, byId } from '../src/games/index.js';
 import padLab from '../src/games/labs/pad-lab.js';
 

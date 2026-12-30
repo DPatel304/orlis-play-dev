@@ -251,7 +251,7 @@ function paintBeach(c, W, H, warm, props){
 /* ---------- the painted beach (the art slots, batch 3, 2026-12-11): the picture's sea and sand under the scene's own sky, the shared sun and
    the soft clouds (its own sky was made clear, so the finale can still warm the sky); on the beat the sun and clouds move as in beachDance; the sea
    and sand stay still. Each layer is baked once and copied. Returns false when there's nothing to bake on. */
-/* the shared Summer theme (ui/themes.js) when its pictures are here: the beach's own sky (warmer at the finale), the sun, then the theme's painted
+/* the shared Summer theme (toolbox/themes.js) when its pictures are here: the beach's own sky (warmer at the finale), the sun, then the theme's painted
    clouds, sea, sand and palms, and the sandcastle; the ground never moves on the beat (the owner, 2026-12-21: "why does the level shake") */
 function summerBeach(c, W, H, warm, props, beat){
   if (!themeOn('summer')) return false;

@@ -1,6 +1,6 @@
 /* "See it in a game" for the server's asset review page (/assets): real frames of the games, made with the playtest rig (the same seed, the
    page's clock moved by hand), written to server/src/assets-scenes.gen.js as JPEGs in base64.
-     - every art slot (ui/art-slots.js), in each of its versions and in today's code art: the frame of a game that draws it, at a moment it is
+     - every art slot (toolbox/art-slots.js), in each of its versions and in today's code art: the frame of a game that draws it, at a moment it is
        on screen, with only that slot switched (the Art picker's own switch: setPick), so the versions can be compared in place;
      - one frame of each game the drawn 2D assets come from (assets-catalogue.gen.js), for their "see it in a game".
        cd app && node tools/asset-scenes.mjs [--only apple-catch,pop-party]
@@ -55,7 +55,7 @@ try {
     const pump = (n) => p.evaluate((n) => window.__pump(n), n);
     for (let i = 0; i < 600 && !(await p.evaluate(() => !!(window.__pose && window.__go))); i++){ await pump(5); await p.waitForTimeout(20); }
     await p.waitForTimeout(1200);
-    await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); window.__slots = await import('/src/ui/art-slots.js'); });
+    await p.evaluate(async () => { window.__ptm = await import('/tools/playtest/page.mjs'); window.__slots = await import('/src/toolbox/art-slots.js'); });
     const started = p.evaluate(({ id }) => window.__ptm.start({ lineup: '2m', seed: 1, id }), { id });
     let ok = false;
     for (let i = 0; i < 4000; i++){ await pump(2); await p.waitForTimeout(2); if (await Promise.race([started.then(() => true, () => 'fail'), new Promise(r => setTimeout(() => r(false), 0))])){ ok = true; break; } }

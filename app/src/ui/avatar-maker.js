@@ -7,11 +7,11 @@
      faceOf(profile, size)            an element for their face: their character's portrait (while making is off, the plain cube with no accessories: 0075) */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
-import { fadeOutLayer } from './transition.js';
+import { fadeOutLayer } from '../toolbox/transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
-import { body, head, portrait } from './avatar-art.js';
-import { PARTS, normalizeLook, storable, surprise } from './look.js';
+import { body, head, portrait } from '../toolbox/avatar-art.js';
+import { PARTS, normalizeLook, storable, surprise } from '../toolbox/look.js';
 import { color } from '../games/assets/palette.js';
 import { assets } from '../games/assets/index.js';
 

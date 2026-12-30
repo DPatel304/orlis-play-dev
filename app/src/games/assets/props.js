@@ -4,7 +4,7 @@
    Each is a function (c, s, o): c is already moved to the middle of the asset, s is its height in pixels, o its options
    (o.color for the ones that take a colour; o.t for the ones that move). Widths follow from `aspect` in the table. */
 import { color as pal, alpha as palAlpha } from './palette.js';
-import { drawOrb, drawTrail } from '../../ui/handfeel.js';
+import { drawOrb, drawTrail } from '../../toolbox/handfeel.js';
 import { paintLook } from '../balloon-look.js';
 const INK = pal('shade.ink'), SHADOW = pal('shade.shadow'), SNOW = pal('earth.snow');
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
@@ -28,7 +28,7 @@ const toWhite = (v, t) => v.map(x => x + (255 - x) * t);
 export const SUN_EYES = [-0.32, 0.32];
 /* the painted sun (the slot 'sun', the owner's pick of eight, 2026-12-11: "Sun 4 it is!"): its face's radius is this share of the picture's height */
 export const SUN_PIC = 0.283;
-/* (the painting is handed in by ui/art-slots.js, so this file, which made games carry, never reaches for the app's pictures itself):
+/* (the painting is handed in by toolbox/art-slots.js, so this file, which made games carry, never reaches for the app's pictures itself):
    painted(c, h, rot, col) draws it and says whether it did */
 let painted = null, paintedOn = () => false;
 export const setPaintedSun = (fn, on) => { painted = fn; paintedOn = on || paintedOn; };
@@ -159,7 +159,7 @@ export const PROPS = {
   /* a player's hand: the glowing mitt every Orlis game shows (o.color: the player's colour). The soft glow is an effect, so it stays a gradient. */
   hand: ['Hand', 'player hand', 1, (c, s, o) => {
     const r = s * 0.25, col = o.color || pal('fav.sky');
-    /* with o.orb (the engine's: ui/handfeel.js) it is the glow orb every Orlis game shows, with its trail; o.W and o.H are the picture's size */
+    /* with o.orb (the engine's: toolbox/handfeel.js) it is the glow orb every Orlis game shows, with its trail; o.W and o.H are the picture's size */
     if (o.orb && o.H){
       const orb = o.orb, W = o.W || o.H, here = { ...orb, x: 0, y: 0, trail: orb.trail.map(p => ({ x: p.x - orb.x, y: p.y - orb.y })) };
       drawTrail(c, W, o.H, here, col); drawOrb(c, W, o.H, here, col, { phase: o.phase || 0 });

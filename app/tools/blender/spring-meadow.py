@@ -9,7 +9,7 @@ with no lighting at all (unlit, like a 2D picture), which is both the flat paint
     python3 app/tools/blender/spring-meadow.py               (writes app/src/art/models/spring-*.glb)
 
 Colours are palette NAMES on the materials (see pterry-scenery.py); the baked light goes in the colour attribute as grey (1 = full sun,
-0 = deepest shade), and app/src/ui/model-slots.js colours each vertex: the palette colour, darkened toward a soft lavender shade where
+0 = deepest shade), and app/src/toolbox/model-slots.js colours each vertex: the palette colour, darkened toward a soft lavender shade where
 the light is low. Axes are the game's (+y up, the camera looks toward -z); 1 unit is about a child's height.
 """
 import sys, os, math, random, argparse

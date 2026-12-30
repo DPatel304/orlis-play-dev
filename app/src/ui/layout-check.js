@@ -1,5 +1,5 @@
 /* The layout check: finds pieces that are badly placed on a game's screen (the owner, 2026-12-17: "What I really want to avoid is any bugs
-   in the final product (overlapping assets, weird placement of things, etc.)"). Pure: it judges frames the draw log (ui/draw-log.js)
+   in the final product (overlapping assets, weird placement of things, etc.)"). Pure: it judges frames the draw log (toolbox/draw-log.js)
    recorded while a round played in the real page. tools/layout-check.mjs plays the rounds and calls checkLayout.
 
    frames: [{ t, pieces, targets }] in time order (t: seconds into the round), as drawLog left them, a few a second.

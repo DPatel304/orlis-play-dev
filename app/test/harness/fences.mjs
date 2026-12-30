@@ -44,10 +44,10 @@ export function crossGame(){
 export const flatFiles = () => readdirSync(GAMES).filter(f => f.endsWith('.js') && statSync(path.join(GAMES, f)).isFile()).sort();
 
 /* The toolbox: what games and the UI are both built from (the kit, the drawing kits, tracking, sound, the shared files beside the games). It knows no
-   part of the UI, so a UI part can change without a game noticing. The shared files still in src/ui/ are listed in fences-known.json until they move out. */
-const TOOLBOX = /^(kit\/|src\/(kit2d|kit3d|tracking|audio|stage)\/|src\/games\/((types|play|assets|labs)\/|[^/]+\.js$)|src\/(math|kit|flags|old-names)\.js$)/;
-export function toolboxReaches(sharedUi){
-  const ok = (f) => TOOLBOX.test(f) || sharedUi.includes(f), out = [];
+   part of the UI, so a UI part can change without a game noticing. */
+const TOOLBOX = /^(kit\/|src\/(kit2d|kit3d|tracking|audio|stage|toolbox)\/|src\/games\/((types|play|assets|labs)\/|[^/]+\.js$)|src\/(math|kit|flags|old-names)\.js$)/;
+export function toolboxReaches(){
+  const ok = (f) => TOOLBOX.test(f), out = [];
   for (const f of [...jsIn(SRC), ...jsIn(KIT)].filter(f => f.endsWith('.js') && f !== CATALOGUE && !f.includes('.gen.') && ok(rel(f)))) for (const to of importsOf(f)) if (/\.m?js$/.test(to) && !ok(rel(to))) out.push(`${rel(f)} -> ${rel(to)}`);
   return out;
 }
@@ -64,7 +64,7 @@ export function pageUses(){
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--write')){
   const file = path.join(APP, 'test', 'fences-known.json');
   const old = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-  const now = { reaches: reachesIntoGames(), flatFiles: flatFiles(), pageUses: pageUses(), sharedUi: jsIn(path.join(SRC, 'ui')).map(rel) };
+  const now = { reaches: reachesIntoGames(), flatFiles: flatFiles(), pageUses: pageUses() };
   /* (only ever shrinks: a line not already known is never added here; the test names it instead) */
   const keep = Object.fromEntries(Object.entries(now).map(([k, v]) => [k, v.filter(x => !old || old[k].includes(x))]));
   writeFileSync(file, JSON.stringify({ about: 'What the fences still let through from before them (test/game-imports.test.mjs). This list may only shrink.', ...keep }, null, 1) + '\n');

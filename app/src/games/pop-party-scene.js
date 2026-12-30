@@ -17,11 +17,11 @@
 
 import { color, alpha } from './assets/palette.js';
 import { drawSun } from './assets/props.js';
-import { aiOn, pic, tinted } from '../ui/art-slots.js';
-import { drawTheme, themeOn, fullBelow } from '../ui/themes.js';
-import { vband, scaledTo, newCanvas, sprite } from '../ui/draw-cache.js';
-import { litCloud } from '../ui/sunlight.js';
-import { FRAME } from '../ui/frame-rate.js';
+import { aiOn, pic, tinted } from '../toolbox/art-slots.js';
+import { drawTheme, themeOn, fullBelow } from '../toolbox/themes.js';
+import { vband, scaledTo, newCanvas, sprite } from '../toolbox/draw-cache.js';
+import { litCloud } from '../toolbox/sunlight.js';
+import { FRAME } from '../toolbox/frame-rate.js';
 
 const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 /* a palette colour (with its tone) as the [r, g, b] this scene works in */
@@ -89,7 +89,7 @@ const NO_BEAT = { on: false, n: 0, pulse: 0, accent: 0 };
 
 export class Scene {
   /* theme: { ground: colours to use instead of GROUND's (an autumn meadow,
-     say), petals: the colours drifting on the wind, place: one of ui/themes.js PLACES instead of the meadow and its day } */
+     say), petals: the colours drifting on the wind, place: one of toolbox/themes.js PLACES instead of the meadow and its day } */
   constructor(theme = {}){
     this.G = { ...GROUND, ...(theme.ground || {}) };
     this.petalCols = theme.petals || null; this.place = theme.place;
@@ -162,7 +162,7 @@ export class Scene {
     const L = lighting(this.p);
     const ground = (base) => mix(mix(base, L.light, L.amt), BLACK, L.dark);
 
-    /* (the sky, the mists and the horizon haze are gradients over big areas: baked once, see ui/draw-cache.js vband) */
+    /* (the sky, the mists and the horizon haze are gradients over big areas: baked once, see toolbox/draw-cache.js vband) */
     const skyStops = [[0, css(L.top)], [0.55, css(L.mid)], [1, css(L.low)]];
     /* (under the painted Spring land, which is opaque below its first strip, only the sky above that is painted) */
     const to = this.paintable && !this.cam && themeOn('spring') ? fullBelow('spring', H) : H;

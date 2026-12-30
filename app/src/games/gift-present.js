@@ -8,7 +8,7 @@
                                "any game" present only in a round of a game with none of its own); .step(dt, { allowed, hands, roundLeft, endless, paused }), .draw(c, W, H)
    It is drawn on the shell's own layer over the game (the same layer as the hand orbs' cursor on other pages), and pops on the hands the tracker gives (a hand is { x, y, seat }, shares of the
    picture), so it needs nothing from the game. The state is a plain object and every time is the shell's clock, so it is tested without a screen (test/gift-round.test.mjs). */
-import { present, sparkle, confetti, PAPERS } from '../ui/gift-art.js';
+import { present, sparkle, confetti, PAPERS } from '../toolbox/gift-art.js';
 import { color } from './assets/palette.js';
 import { clamp } from './common.js';
 

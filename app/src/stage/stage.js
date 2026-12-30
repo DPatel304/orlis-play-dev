@@ -15,7 +15,7 @@
    in between, on a locked camera) and by painting the same pictures straight onto the canvas where it can't (no 3D yet,
    or none on this machine), so a game always draws. */
 import { assets } from '../games/assets/index.js';
-import { newCanvas } from '../ui/draw-cache.js';
+import { newCanvas } from '../toolbox/draw-cache.js';
 
 export const WORLD_H = 12;     /* the flat view is 12 units tall; its width follows the screen */
 export const FG_Z = 2;         /* actors with a larger z draw over the painted foreground; the rest draw behind it */

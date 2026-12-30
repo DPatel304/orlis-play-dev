@@ -5,7 +5,7 @@
    the avatar art (body), the hint bubble (sayBubble from games/hud.js), the palette by name (color), the app's font, and "Finished!"'s lettering style.
    The seconds after GO are pictures of the REAL Pop Party (real-run.mjs), with no card and no hint words over them. */
 import { color as pal, alpha as palAlpha } from '/src/games/assets/palette.js';
-import { body, blinkAt } from '/src/ui/avatar-art.js';
+import { body, blinkAt } from '/src/toolbox/avatar-art.js';
 import { drawCard } from '/src/games/figure.js';
 import { sayBubble, hud } from '/src/games/hud.js';
 import { Scene } from '/src/games/pop-party-scene.js';

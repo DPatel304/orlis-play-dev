@@ -5,8 +5,8 @@
    { hat, face, neck, back }, an item id each: "face" is the eyes), both brought up to date with /api/me and kept for offline like the rest of the family's data. Things done while the
    server was out of reach wait in `pending` ({ unlocks: [item], wear: { profileId: wear }, colour: { profileId: favourite } }) and go up when it is back; until then they are laid over what the server last said (applyPending).
    A child's colour (0108) is the favourite on their profile's look (look.colour), one of the five player colours; it is picked in the wardrobe and kept the same way as what they wear. */
-import { ACCESSORIES } from './accessories.js';
-import { PARTS, storable } from './look.js';
+import { ACCESSORIES } from '../toolbox/accessories.js';
+import { PARTS, storable } from '../toolbox/look.js';
 
 export const SPOTS = ['hat', 'face', 'neck', 'back'];
 export const slotOf = (id) => { const a = ACCESSORIES.find(x => x.id === id); return a ? a.slot : null; };

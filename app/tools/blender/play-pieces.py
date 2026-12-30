@@ -1,6 +1,6 @@
 """The base play pieces in 3D (decision 0157; the owner, 2026-12-14: "Yes" to the play pieces pack). Twenty-four things that any game, in any theme,
 can use for its play: six to catch, four to hit, six to dodge or jump over, four goals to aim at and four rides. They are base pieces, so they
-belong to no season: a theme tints them where it wants to (ui/theme-starter.js, THEME_KIT[name].tint).
+belong to no season: a theme tints them where it wants to (toolbox/theme-starter.js, THEME_KIT[name].tint).
 
 Made like the Spring things (spring-things.py, whose helpers this uses): soft rounded shapes, the light baked into each vertex, drawn unlit by
 the game; colours are palette NAMES on the materials. Things to catch and hit wear the bright touch colours (kit rule 4); things to dodge stay in

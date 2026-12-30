@@ -132,7 +132,7 @@ export function weekly(db, { now = () => new Date() } = {}){
           }
           return { ok: true };
         }],
-        /* a heart pressed or let go on the family's TV (app ui/hearts.js): which game, on or off; kept per family only (the Games page's Hearts) */
+        /* a heart pressed or let go on the family's TV (app toolbox/hearts.js): which game, on or off; kept per family only (the Games page's Hearts) */
         ['POST', '/api/hearts', ({ headers, body }) => {
           const a = who(headers, { waiting: true });
           const id = String(body.gameId || '').slice(0, 80);

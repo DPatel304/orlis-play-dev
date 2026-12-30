@@ -8,7 +8,7 @@ import { account } from './account.js';
 import { week } from './week.js';
 import { refreshOwn, updateOwn } from './own-games.js';
 import { appMode } from './mode.js';
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 /* changed(names): Home's games changed; names: the ones that are new */

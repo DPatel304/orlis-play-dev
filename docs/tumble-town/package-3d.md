@@ -54,7 +54,7 @@ Where this page and the skill differ, this page wins, because the owner decided 
 - Keep the physics world and game logic separate from three.js, so tests can run a whole shot in Node:
   for example `app/src/games/tumble-town/world.js` (the town layout, the cannon-es world, the chain, the scoring events) and `app/src/games/tumble-town/game.js` (turns, phases, detectors, HUD, shell hooks).
 - Reuse the shell hooks the 2D version already has: `card`, `hud`, `tally`, `winner`, `summary`, `moves`, how-to-play, and the HUD rails (gold, rose or indigo only).
-  Use `ui/transition.js` for any screen change, for example rebuilding the town between shots.
+  Use `toolbox/transition.js` for any screen change, for example rebuilding the town between shots.
 - Power (how well the child cranks, runs and raises their arms in time) sets the flight's distance and the ball's speed at landing.
   A weak shot still reaches the town and still starts a chain, because nothing is lost (0013, 0070).
   Leaning picks where in the plaza the ball lands, and so which shop and lane it hits first.

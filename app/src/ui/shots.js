@@ -4,7 +4,7 @@
    memory, and between launches; by game and version, so a new version gets
    a new cover). */
 import { loadGame } from '../games/index.js';
-import { loadArt } from './art-slots.js';
+import { loadArt } from '../toolbox/art-slots.js';
 import { makeCover, hasArt, svgImage, generatedArt, artImage } from './covers.js';
 
 const KEY = 'orlis.covers3', MAX = 24;

@@ -19,14 +19,14 @@ export const split = () => (once ||= (async () => {
 export const download = {
   name: 'orlis-download', enforce: 'pre',
   async transform(code, id){
-    const file = DOWNLOAD && id.split('?')[0].match(/\/src\/(games\/index|ui\/art-files(?:-tv)?|ui\/model-files|audio\/songs)\.js$/)?.[1];
+    const file = DOWNLOAD && id.split('?')[0].match(/\/src\/(games\/index|toolbox\/art-files(?:-tv)?|toolbox\/model-files|audio\/songs)\.js$/)?.[1];
     if (!file) return null;
     if (file === 'games/index'){
       const home = homeGames(code);
       return { code: code.replace(/^  '([a-z0-9-]+)': \(\) => import\(.*\),?$/gm, (line, g) => home.has(g) && !STARTERS.includes(g) ? '' : line), map: null };
     }
     /* (each file left out, as this module names it) */
-    const { away } = await split(), out = away.filter(f => f.path.endsWith({ 'audio/songs': '.ogg', 'ui/model-files': '.glb' }[file] || '.webp')).map(f => './' + relative(dirname(id.split('?')[0]), f.path).replace(/\\/g, '/'));
+    const { away } = await split(), out = away.filter(f => f.path.endsWith({ 'audio/songs': '.ogg', 'toolbox/model-files': '.glb' }[file] || '.webp')).map(f => './' + relative(dirname(id.split('?')[0]), f.path).replace(/\\/g, '/'));
     if (file === 'audio/songs') return { code: out.reduce((c, f) => c.replace(`new URL('${f}', import.meta.url).href`, "''"), code), map: null };
     return { code: code.replace(/import\.meta\.glob\(\[?('[^\]]*?')\]?, \{/, (_, had) => `import.meta.glob([${had}, ${out.map(f => `'!${f}'`).join(', ')}], {`), map: null };
   }

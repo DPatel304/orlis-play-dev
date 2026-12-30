@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HANDS, handsMode, setHandsMode, cycleHands, handsName } from '../src/ui/handshow.js';
-import { useHandsStore } from '../src/ui/handsmode.js';
-import { Avatars } from '../src/ui/avatars.js';
+import { useHandsStore } from '../src/toolbox/handsmode.js';
+import { Avatars } from '../src/toolbox/avatars.js';
 import { cursor } from '../src/ui/cursor.js';
 import { pose, L } from '../src/tracking/pose.js';
 
