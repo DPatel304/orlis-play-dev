@@ -4,4 +4,7 @@ import base, { coverOf, TwoHeaded3D } from '../3d/game.js';
 
 class PaintedHouse extends TwoHeaded3D { get painted(){ return true; } }
 const create = (n) => new PaintedHouse(n);
-export default { ...base, id: 'two-headed-cubo-painted', name: 'Two-Headed Cubo Polished', create, cover: coverOf(create) };
+export default { ...base, id: 'two-headed-cubo-painted',
+  blurb: 'The 3D morning with painted colours and ink lines: one arm and one leg each!',
+  icon: { cols: ['thing.teal', 'spring.leaf'], glyph: 'ball' },
+  name: 'Two-Headed Cubo Polished', create, cover: coverOf(create) };

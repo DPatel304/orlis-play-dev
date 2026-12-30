@@ -39,6 +39,7 @@ export const ALONE = 1.75;
    in it punishes: no lives, nothing to avoid, only things to chase. */
 export default {
   id:'pop-party', moods: ['move', 'versus'], unit: 'points', name:'Pop Party', stars:1, accent:color('fav.pink'), secs:ROUND,
+  previewFrom: 20,
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   bestId: 'pop-party-harder',   /* the best score is shown at the end (0272), kept apart from the ones of the easier game before 0271 */
   /* The moves it uses, shown as pictures on the home screen. */

@@ -2,5 +2,11 @@
   "id": "stack-it-high",
   "name": "Stack It High",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Build the tallest tower together, and mind it does not topple",
+  "moods": ["team", "calm"],
+  "icon": {"cols": ["#4fb3a8", "#a98bff"], "glyph": "blocks"},
+  "prop": ["block"],
+  "done": ["blocks", "tall"],
+  "coverTitle": ["sparkle", "tl", "#18a596"]
 }

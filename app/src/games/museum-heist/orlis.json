@@ -2,5 +2,8 @@
   "id": "museum-heist",
   "name": "Museum Heist on Skates",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Skate out with the vase together, and both jump to catch it if it slips!",
+  "moods": ["team", "versus"],
+  "icon": {"cols": ["sea.deep", "thing.scarlet"], "glyph": "sprint"}
 }

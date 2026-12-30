@@ -60,6 +60,7 @@ export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 
 export default {
   id: 'tumble-town', moods: ['move', 'versus'], unit: 'points', name: 'Tumble Town', stars: 1, accent: color('thing.orange'),
+  previewFrom: g => g.shot?.phase === 'crank',
   secs: 90, endless: true, moves: ['scrub', 'run', 'reach', 'lean', 'jump'], noHands: true,
   create(n, opts = {}){ return new TumbleTown(n, opts); }
 };

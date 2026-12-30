@@ -2,5 +2,8 @@
   "id": "ice-hop",
   "name": "Ice Hop",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Step to the ice with the matching picture before the rest goes splash!",
+  "moods": ["move", "team"],
+  "icon": {"cols": ["sea.far", "sky.bright"], "glyph": "sprint"}
 }

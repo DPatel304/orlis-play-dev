@@ -2,5 +2,11 @@
   "id": "sleepy-bear",
   "name": "Sleepy Bear",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Dance to the music - then freeze before the bear peeks!",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["#b07a4f", "#f2c48a"], "glyph": "bear"},
+  "prop": ["star"],
+  "done": ["stars", "earned"],
+  "coverTitle": ["stack", "bl", "#8a5a3b"]
 }

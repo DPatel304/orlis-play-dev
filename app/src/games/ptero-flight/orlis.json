@@ -2,5 +2,12 @@
   "id": "ptero-flight",
   "name": "Pterry Flight",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Spread your arms like wings and glide over a world of dinosaurs",
+  "moods": ["move", "calm"],
+  "icon": {"cols": ["#e0915b", "#6fc3c0"], "glyph": "wing"},
+  "prop": ["star"],
+  "done": ["wonders", "spotted"],
+  "homeTheme": "outer",
+  "coverTitle": ["deep", "bc", "#d4743a"]
 }

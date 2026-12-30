@@ -2,5 +2,11 @@
   "id": "save-the-harvest",
   "name": "Save the Harvest",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Pick the fruit before the cheeky raven gets it!",
+  "moods": ["team"],
+  "icon": {"cols": ["#e0603a", "#ffd35c"], "glyph": "apple"},
+  "prop": ["basket"],
+  "done": ["fruit", "picked"],
+  "coverTitle": ["sparkle", "tl", "#d9532c"]
 }
