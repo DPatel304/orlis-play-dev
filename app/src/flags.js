@@ -6,7 +6,7 @@
 
      CREATE_PRO      Create Pro (grown-up creators, Claude Code): its page and tab, "Open in Claude Code", the Creator app mode (Settings'
                      Mode switch, ORLIS_MODE=creator, ?mode=creator), the Connect Claude Code walkthrough on joining, and the TV's
-                     listening for "Test on the TV" (ui/tvwatch.js). The server's endpoints stay (stamp-protected, 0090).
+                     listening for "Test on the TV" (services/tvwatch.js). The server's endpoints stay (stamp-protected, 0090).
      GIFTS           The weekly gifts (0106, 0107; hidden by 0109 until Phase 2): Home's gifts row, the present that floats into a round, the unwrap
                      after the results, every gift call to the server (GET /api/gifts, the wardrobe unlock), and the accessory tiles in Customise
                      Cubo (the colour row stays: Cubo's face still opens it). The week's picks on the server, the 30 accessories and their tests stay.

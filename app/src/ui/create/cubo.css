@@ -1,0 +1,55 @@
+/* ---------- Cubo's Create (decisions 0060, 0242): the family's game plays on the main canvas behind; everything here is the big things to hold a hand on, over it.
+   The box is the same 16:9 stage as the start screen (177.78 x 100 --u), so the layout holds at 1920x1080 and 1280x720 alike. Where the targets go is worked out
+   in the page (ui/create/cubo-create.js layout(): round Cubo, in the first player's reach), which gives each its left/top/width/height and --s, its smaller side in px:
+   sizes inside a target are shares of --s, so they follow the target. A hand near a target grows and glows it (--near, 0..1); the ring round it fills
+   while a hand is held on it (--dw). Back sits in the same corner always. */
+.cc{ position:absolute; inset:0; z-index:5; font-family:var(--ui); color:var(--ink); text-align:left; pointer-events:none; }
+.cc.hide{ display:none; }
+.cclayer{ position:absolute; inset:0; animation:ccfade var(--t-overlay, .2s) ease-out both; }
+.cclayer.out{ animation:ccfadeout var(--t-overlay, .2s) ease-out both; pointer-events:none; }
+@keyframes ccfade{ from{ opacity:0; } to{ opacity:1; } } @keyframes ccfadeout{ from{ opacity:1; } to{ opacity:0; } }
+.cc .btn{ pointer-events:auto; border:0; font-family:var(--ui); color:var(--ink); }
+.cc .btn .fill{ display:none; }
+.cc .btn.hide,.cc .hide{ display:none!important; }
+
+/* every target: placed by the page, grows and glows as a hand comes near, rings while held */
+.cc [data-t]:not(.orlis-word){ position:absolute; margin:0; padding:0; box-sizing:border-box; scale:calc(1 + .12 * var(--near, 0));
+  box-shadow:0 0 calc(var(--s, 100px) * .32 * var(--near, 0)) calc(var(--s, 100px) * .06 * var(--near, 0)) rgba(255,224,110,calc(.95 * var(--near, 0))), var(--soft-sm);
+  transition:scale .12s ease-out; }
+.cc [data-t]:not(.orlis-word)::after{ content:''; position:absolute; inset:calc(var(--s, 100px) * -.06); border-radius:inherit; padding:calc(var(--s, 100px) * .05); pointer-events:none;
+  background:conic-gradient(var(--violet) var(--dw,0%), transparent 0);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* the remote's focus: it grows about a tenth and wears the white ring, as Home's tiles; exactly one thing wears .sel, and only while the remote is in use */
+body.remote .cc .btn.sel{ z-index:3; box-shadow:0 0 0 calc(var(--u)*.7) #fff, 0 0 calc(var(--u)*4) calc(var(--u)*1.2) rgba(255,224,110,.95), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); scale:1.08; }
+
+/* the one look of every screen (0102): a big white word with an ink outline, and one plain line of hint, at the bottom */
+.cchead{ position:absolute; left:calc(var(--u)*5); right:calc(var(--u)*5); bottom:calc(var(--u)*2.4); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*1.3); pointer-events:none; text-align:center; }
+.cchead .orlis-word{ font-size:calc(var(--u)*9); padding:0 calc(var(--u)*2); }
+[data-step=name] .cchead{ left:calc(var(--u)*38); }      /* (Cubo stands at the left there) */
+.cchint{ font:700 calc(var(--u)*4)/1.15 var(--ui); color:#fff; text-shadow:0 0 calc(var(--u)*1) var(--ink), 0 calc(var(--u)*.3) calc(var(--u)*1.6) rgba(29,27,46,.7); }
+
+.cc .btn.ccback{ left:calc(var(--u)*2.4); top:calc(var(--u)*2); width:calc(var(--u)*28); height:calc(var(--u)*11); border-radius:var(--pill); background:rgba(255,255,255,.96); --s:calc(var(--u)*11); }
+.cc .btn.ccback .lbl{ display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*1.4); width:100%; height:100%; font:700 calc(var(--u)*4.6)/1 var(--ui); }
+.cc .btn.ccback svg.i{ width:calc(var(--u)*5); height:calc(var(--u)*5); }
+
+/* a card: a picture and its word. One that is in the game now (.on) wears a violet ring and a tick */
+.cc .btn.cccard{ border-radius:calc(var(--u)*3.6); background:var(--chip, #fff); }
+.btn .lbl.cccardin{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:calc(var(--s)*.05); width:100%; height:100%; padding:calc(var(--s)*.07); box-sizing:border-box; }
+.ccpic{ flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; }
+.ccpic canvas,.ccpic svg{ width:100%; height:100%; display:block; object-fit:contain; }
+.ccscene canvas{ object-fit:cover; border-radius:calc(var(--u)*2.2); }
+.ccpic .oicon{ flex:0 1 auto; min-width:0; height:100%; aspect-ratio:1; object-fit:contain; } .ccpic .oicon + .oicon{ margin-left:calc(var(--s)*-.22); }
+.ccword{ font:700 min(calc(var(--s)*.18), calc(var(--w)*1.5/var(--len)))/1 var(--ui); }
+.cc .btn.on::before{ content:'✓'; position:absolute; z-index:1; right:calc(var(--u)*-1.4); top:calc(var(--u)*-1.4); width:calc(var(--u)*5); height:calc(var(--u)*5); border-radius:50%; background:var(--violet); color:#fff; font:700 calc(var(--u)*3.4)/calc(var(--u)*5) var(--ui); text-align:center; }
+.cc .btn.on{ outline:calc(var(--u)*.7) solid var(--violet); }
+.cc .btn.cctitlecard .ccword{ font-size:calc(var(--s)*.128); line-height:1.08; text-wrap:balance; padding-bottom:calc(var(--s)*.03); }
+
+/* Play and Done: one green button, always over Cubo's head; More turns the page beside it */
+.cc .btn.ccround{ border-radius:50%; background:var(--go,#22c55e); color:#fff; border:calc(var(--u)*.9) solid #fff; }
+.cc .btn.ccmore{ background:#fff; color:var(--ink); }
+.cc .btn.ccround .cccardin{ padding:0; }
+
+.ccgo{ position:absolute; left:0; right:0; top:calc(var(--u)*30); text-align:center; font:700 calc(var(--u)*30)/1 var(--ui); color:#fff; text-shadow:0 0 calc(var(--u)*1.4) var(--ink), 0 calc(var(--u)*.4) calc(var(--u)*3) rgba(29,27,46,.6); }
+
+@media (prefers-reduced-motion: reduce){ .cc [data-t]:not(.orlis-word){ transition:none; } }
+.ccghost *{ pointer-events:none!important; }

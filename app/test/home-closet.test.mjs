@@ -16,12 +16,13 @@ globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(f
 const pressIn = (key) => { const e = { key, preventDefault(){}, stopImmediatePropagation(){}, target: null }; keyHandlers[keyHandlers.length - 1](e); };
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
-const { setHomeLook } = await import('../src/ui/home-theme.js');
+const { setHomeLook } = await import('../src/toolbox/home-theme.js');
 const { menu, hooks } = await import('../src/ui/home.js');
-const { account } = await import('../src/ui/account.js');
-const { remote } = await import('../src/ui/remote.js');
-const { colourOf, wearOf } = await import('../src/ui/gifts.js');
-const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet.js');
+const { doors } = await import('../src/services/doors.js'); doors.closet = (await import('../src/ui/closet/closet.js')).openCloset;      /* (as main.js does) */
+const { account } = await import('../src/services/account.js');
+const { remote } = await import('../src/toolbox/remote.js');
+const { colourOf, wearOf } = await import('../src/services/gifts.js');
+const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet/closet.js');
 const { PARTS } = await import('../src/toolbox/look.js');
 const { color } = await import('../src/games/assets/palette.js');
 hooks.world = (g) => `world:${g.id}`;
@@ -214,7 +215,7 @@ test('Outfits (0182): no outfit and the first pack; the lit one is on Cubo live;
     assert.equal(k.group.id, 'outfit');
     pressIn('ArrowRight');
     assert.equal(remote.cur.getAttribute('aria-label'), 'mix and match', 'Right: into the outfits, on the mirror (0183)');
-    const { OUTFITS, outfitOf } = await import('../src/ui/outfits.js');
+    const { OUTFITS, outfitOf } = await import('../src/ui/closet/outfits.js');
     const tiles = qa(c, '.cltile');
     assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['mix and match', 'no outfit', ...OUTFITS.map(o => o.name)], 'the mirror first (0183), then no outfit and the outfits');
     assert.ok(tiles[0].classList.contains('clmirror'));
@@ -250,8 +251,8 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
   try {
     page.openCubo();
     const c = q(ui, '.closet'), k = c.__closet;
-    const { OUTFITS, PACKS, outfitOf, wearingOutfit } = await import('../src/ui/outfits.js');
-    const { spotOptions } = await import('../src/ui/mirror.js');
+    const { OUTFITS, PACKS, outfitOf, wearingOutfit } = await import('../src/ui/closet/outfits.js');
+    const { spotOptions } = await import('../src/ui/closet/mirror.js');
     k.showGroup(GROUPS[2]);
     const mt = qa(c, '.cltile')[0];
     mt.dispatchEvent(new CustomEvent('pick'));
@@ -334,7 +335,7 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
 });
 
 test('every outfit is made of accessories, each in its own spot, all drawn in 2D and 3D; the server keeps the same outfits and lets a child wear them without the gifts', async () => {
-  const { OUTFITS, PACKS, outfitItems, slotOf, wearingOutfit } = await import('../src/ui/outfits.js');
+  const { OUTFITS, PACKS, outfitItems, slotOf, wearingOutfit } = await import('../src/ui/closet/outfits.js');
   const { MODELS3D } = await import('../src/kit3d/accessories3d.js');
   const server = await import('../../server/src/gifts.js');
   assert.ok(OUTFITS.length >= 6, 'a pack worth having');
@@ -346,7 +347,7 @@ test('every outfit is made of accessories, each in its own spot, all drawn in 2D
     assert.equal(wearingOutfit(o.wear), o, `${o.id} is told apart from the others`);
     assert.ok(PACKS.some(p => p.outfits.includes(o.id)), `${o.id} is in a pack`);
   }
-  assert.deepEqual(Object.fromEntries(OUTFITS.map(o => [o.id, Object.values(o.wear)])), Object.fromEntries(Object.entries(server.OUTFITS).map(([k, v]) => [k, v])), 'server/src/gifts.js OUTFITS is ui/outfits.js OUTFITS');
+  assert.deepEqual(Object.fromEntries(OUTFITS.map(o => [o.id, Object.values(o.wear)])), Object.fromEntries(Object.entries(server.OUTFITS).map(([k, v]) => [k, v])), 'server/src/gifts.js OUTFITS is ui/closet/outfits.js OUTFITS');
   for (const id of outfitItems()) assert.ok(server.CLOSET_FREE.includes(id), `the server lets a child wear ${id}`);
 });
 
@@ -363,10 +364,10 @@ test('not signed in: Cubo is only a picture and Left at the edge stays put', () 
 });
 
 test('the closet\'s CSS: the card, Cubo and the ways in and out; Home\'s Cubo has a lit look; reduced motion is a crossfade', () => {
-  const css = readFileSync(new URL('../src/clean-closet.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/closet/closet.css', import.meta.url), 'utf8');
   for (const sel of ['.closet .clcard', '.closet .clcubo', '.closet .clrail', '.closet .clgrid', '.closet.go.in .cltile', '.closet.still', '.home.closeting .hrows', '.btn.hcubo.kfocus::before'])
     assert.ok(css.includes(sel), sel);
-  assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './clean-closet.css'"));
+  assert.ok(readFileSync(new URL('../src/clean.css', import.meta.url), 'utf8').includes("@import './ui/closet/closet.css'"));
 });
 
 test('Down from the box goes to the group rows; the rows are the whole library: Down past the last row stays on Home, no All games page (the owner, 2026-12-16, "get rid of all games")', () => {

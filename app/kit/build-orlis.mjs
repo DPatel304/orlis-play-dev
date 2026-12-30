@@ -163,7 +163,7 @@ export async function bundleGame(id, { shared = true } = {}){
   return { pkg, code: out.outputFiles[0].text, kit: FULL_KIT };
 }
 
-/* One of Orlis Play's own games, for the games feed (kit/build-feed.mjs): it plays in the app's page as a built-in game does (ui/own-games.js), carrying the kit
+/* One of Orlis Play's own games, for the games feed (kit/build-feed.mjs): it plays in the app's page as a built-in game does (services/own-games.js), carrying the kit
    parts it uses; the live ones (kit/live.mjs) it asks the app for as it starts. */
 export async function bundleOwn(entry){
   const out = await build({ ...common, globalName: 'game', plugins: [fromApp],

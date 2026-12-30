@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resetDom, FakeEl } from './harness/browser.mjs';
-import { remote } from '../src/ui/remote.js';
-import { boot, HOLD_T, BOOT_T, SETTLE_T } from '../src/ui/boot.js';
+import { remote } from '../src/toolbox/remote.js';
+import { boot, HOLD_T, BOOT_T, SETTLE_T } from '../src/ui/intro/intro.js';
 import { songPlayer } from '../src/audio/songs.js';
-import { STING, TIMES } from '../src/ui/launch.js';
+import { STING } from '../src/audio/launch-sting.js';
+import { TIMES } from '../src/ui/intro/signature.js';
 import { readFileSync } from 'node:fs';
 import { sfx } from '../src/audio/sound.js';
 
@@ -122,7 +123,7 @@ test('the power-on intro is the launch signature: the launch scene and clock, th
     show.leave();
     assert.equal(boot().camReady, true, 'nothing to wait for now: the camera starts with a game');
     /* the same code as the launch, not a copy */
-    const src = readFileSync(new URL('../src/ui/boot.js', import.meta.url), 'utf8');
+    const src = readFileSync(new URL('../src/ui/intro/intro.js', import.meta.url), 'utf8');
     assert.match(src, /launchScene\(\)/); assert.match(src, /new Signature\(/); assert.ok(!/sfx\./.test(src), 'no sound of its own');
   } finally { delete sfx.boot; songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; }
 });

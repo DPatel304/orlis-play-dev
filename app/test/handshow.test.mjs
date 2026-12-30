@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HANDS, handsMode, setHandsMode, cycleHands, handsName } from '../src/ui/handshow.js';
+import { HANDS, handsMode, setHandsMode, cycleHands, handsName } from '../src/services/handshow.js';
 import { useHandsStore } from '../src/toolbox/handsmode.js';
 import { Avatars } from '../src/toolbox/avatars.js';
-import { cursor } from '../src/ui/cursor.js';
+import { cursor } from '../src/toolbox/cursor.js';
 import { pose, L } from '../src/tracking/pose.js';
 
 /* a canvas that remembers what it was asked to do */
@@ -77,7 +77,7 @@ test('the orb cursor on menus is drawn only in the orb way', () => {
 });
 
 test('only the drawing changes: picking and pointing never ask which way hands are shown', () => {
-  const src = readFileSync(new URL('../src/ui/cursor.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/toolbox/cursor.js', import.meta.url), 'utf8');
   const update = src.slice(src.indexOf('  update(dt, root){'), src.indexOf('  /* The wave:'));
   assert.ok(!/handsMode/.test(update), 'cursor.update (pointing, waves, picks) does not look');
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
@@ -85,7 +85,7 @@ test('only the drawing changes: picking and pointing never ask which way hands a
 });
 
 test('Settings > Testing has the choice for the owner, and H does it in play', () => {
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.match(menu, /account\.isOwner[\s\S]{0,400}Hands on screen/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /e\.key === 'h'[^\n]*account\.isOwner[^\n]*cycleHands/);

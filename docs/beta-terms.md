@@ -1,6 +1,6 @@
 # Orlis Play beta: the short note (rewritten 2026-12-25, decision 0261; waiting for the owner's yes on the words)
 
-Shown once in the app, after a new family types its email and before "Make an account" (`BETA_NOTE` in `app/src/ui/account.js`). Plain words, one screen.
+Shown once in the app, after a new family types its email and before "Make an account" (`BETA_NOTE` in `app/src/ui/profiles/welcome.js`). Plain words, one screen.
 
 **Thanks for testing!**
 

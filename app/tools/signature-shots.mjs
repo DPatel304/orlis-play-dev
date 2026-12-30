@@ -4,7 +4,7 @@
        l1..l4  a game's launch: the hops, the landing, the card settled (the freeze screen), the game starting
        stall-1, stall-2  the launch with the CPU slowed (CDP Emulation.setCPUThrottlingRate 6) and the main thread blocked for 2 s right when the camera starts
    Starts vite on port 6199 itself and stops it afterwards. A signed-in family is faked in the page's storage. The sequence is held at exact moments with globalThis.__sigGate
-   (ui/launch.js: the clock does not go past it). The stall test logs whether the sting's play() was called (and when, on the sequence's clock). */
+   (ui/loading/launch.js: the clock does not go past it). The stall test logs whether the sting's play() was called (and when, on the sequence's clock). */
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,7 +58,7 @@ try {
   await focus(); await p.waitForTimeout(800);
   await p.evaluate(async () => {
     globalThis.__sigGate = -0.75;
-    window.__launchMod = await import('/src/ui/launch.js');
+    window.__launchMod = await import('/src/ui/loading/launch.js');
     /* (the pick's game would start the moment the card is painted, with the fake camera and the debug mouse; here it is held 3.5 s so the still card can be shot) */
     const L = window.__launchMod.launch, orig = L.landed.bind(L);
     L.landed = () => orig().then(() => new Promise(r => setTimeout(() => r(true), 3500)));

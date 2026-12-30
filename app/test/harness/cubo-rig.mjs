@@ -197,7 +197,7 @@ function fakeServer(opts){
     if (u.pathname.startsWith('/api/creations/') && method === 'DELETE'){ store.creations = store.creations.filter(c => c.id !== decodeURIComponent(u.pathname.split('/').pop())); return json(route, 200, {}); }
     if (u.pathname === '/api/me') return json(route, 200, { account: { id: 'a1', email: 'mum@example.com', role: 'owner' }, household: householdOf(opts.first, store.playSecs), profiles: opts.profiles });
     if (u.pathname === '/api/playtime') return json(route, 200, { playSecs: store.playSecs = (store.playSecs || 0) + JSON.parse(req.postData()).secs });
-    /* the Store, live (opts.live: ui/live-games.js): store.games is the list, store.files the files by id, store.bump() tells the waiting TV */
+    /* the Store, live (opts.live: services/live-games.js): store.games is the list, store.files the files by id, store.bump() tells the waiting TV */
     if (opts.live && u.pathname === '/api/store' && method === 'GET') return json(route, 200, { games: store.games, featured: [], featuredSlots: [] });
     if (opts.live && u.pathname === '/api/store/wait'){
       const since = Number(u.searchParams.get('since')) || 0;
@@ -215,7 +215,7 @@ function fakeServer(opts){
   return { store, handler };
 }
 
-/* packed: Home's games are not in the app: each is downloaded from the (pretend) server when picked, as on a TV (ui/own-games.js) */
+/* packed: Home's games are not in the app: each is downloaded from the (pretend) server when picked, as on a TV (services/own-games.js) */
 export async function startCuboRig({ packed = false } = {}){
   let own = null;
   if (packed){
@@ -272,6 +272,7 @@ export async function startCuboRig({ packed = false } = {}){
         HTMLMediaElement.prototype.play = function(){ return Promise.reject(new DOMException('no sound in the check', 'NotAllowedError')); };
       });
       await page.clock.install({ time: new Date('2026-06-01T10:00:00Z') });
+      await page.clock.pauseAt(new Date('2026-06-01T10:00:01Z'));      /* (install alone lets the clock run on between the jumps, further on a busy machine) */
       /* (files on their way in arrive before the clock moves on, so a picture or a module always lands at the same moment of the page's time) */
       let inflight = 0;
       page.on('request', () => { inflight++; }); page.on('requestfinished', () => { inflight--; }); page.on('requestfailed', () => { inflight--; });
@@ -293,7 +294,7 @@ export async function startCuboRig({ packed = false } = {}){
       for (const k of ['rise', 'pop', 'whoosh']){ const o = sfx[k].bind(sfx); sfx[k] = (...a) => { if (k === 'rise') window.__sfx.rise.push(a[0]); else window.__sfx[k]++; return o(...a); }; }
       voice.say = (line, ...r) => { window.__said.push({ t: Math.round(performance.now()), line, step: (document.querySelector('.cc') || {}).dataset ? document.querySelector('.cc').dataset.step : null }); return say(line, ...r); };
     });
-    if (own) await page.evaluate(async () => { (await import('/src/ui/own-games.js')).io.signed = async () => true; });      /* (the app's Rust side says so on a TV) */
+    if (own) await page.evaluate(async () => { (await import('/src/services/own-games.js')).io.signed = async () => true; });      /* (the app's Rust side says so on a TV) */
     if (!opts.stayHome) await s.toCreate();
     return s;
   };

@@ -1,18 +1,18 @@
 /* The wall: one group of games (or all of them, A to Z) as a grid, PER_LINE across. Only the lines near the screen are on the page, so 500 games cost the same as 30.
    Holding Up or Down goes faster the longer it is held; A to Z shows the letter it is passing. */
-import { button, onPick } from './cursor.js';
-import { screen, h, clearUI } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h, clearUI } from '../toolbox/page.js';
 import { sfx, ambience } from '../audio/sound.js';
-import { remote } from './remote.js';
-import { launch } from './launch.js';
-import { getFirst } from './one-list.js';
+import { remote } from '../toolbox/remote.js';
+import { doors } from '../services/doors.js';
+import { getFirst } from '../services/one-list.js';
 import { toast } from '../toolbox/toast.js';
 import { squareOf, makeSquare } from './squares.js';
 import { dressTile } from './game-tile.js';
 import { calmerMotion } from '../toolbox/motion.js';
-import { homeTheme } from './home-theme.js';
-import { homeButton } from './brand.js';
-import { softSeason } from './home-season.js';
+import { homeTheme } from '../toolbox/home-theme.js';
+import { homeButton } from '../toolbox/brand.js';
+import { softSeason } from '../toolbox/home-season.js';
 import { remember, hooks as homeHooks } from './home.js';
 
 export const PER_LINE = 6;
@@ -65,7 +65,7 @@ export function gameWall({ groups, key, onPlay, onBack = () => {} }){
       try { g = await getFirst(g, tiles.get(i)); } catch (e){ toast(e.message || 'That didn’t download. Try again.', { bad: true }); return; } finally { getting = false; }
       if (!s.isConnected || !g) return;
     }
-    going = { t: 0, g }; remember(g.id, !!g.made); homeHooks.pick(g.id); launch.begin({ g, from: tiles.get(i) });
+    going = { t: 0, g }; remember(g.id, !!g.made); homeHooks.pick(g.id); doors.into({ g, from: tiles.get(i) });
   }
   /* up or down d lines, in the same column (the last line may be shorter) */
   const lines = (d) => Math.min(n - 1, Math.max(0, Math.min(last, Math.floor(pos / PER_LINE) + d)) * PER_LINE + pos % PER_LINE);

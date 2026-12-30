@@ -2,7 +2,7 @@
      node docs/launch/zoom-mock/render.mjs [--work DIR] [--only plate|into|back|power|stills]
    Needs ffmpeg and Playwright (as the app's tools do). Starts the app's vite dev server itself (port 6294) and stops it afterwards.
    1. The REAL Home (a signed-in family faked in storage, as app/tools/home-shots.mjs does) is shot with the Pop Party tile picked; the tile's rectangle and corner radius are measured.
-      The same page then plays the REAL power-on signature (ui/launch.js drawSignature, ui/brand.js launchScene) frame by frame over that Home.
+      The same page then plays the REAL power-on signature (ui/loading/launch.js drawSignature, toolbox/brand.js launchScene) frame by frame over that Home.
    2. real-start.mjs plays the REAL start of Pop Party (decision 0091: How to play, Ready Set GO, 2 s of play), a picture every 1/30 s, with the name not drawn (kept in --work and reused).
    3. zoom.html / zoom.mjs draw the rest (a pure function of time, so each frame is exact): 1920x1080, 30 fps, no sound. */
 import { spawn, execFileSync } from 'node:child_process';
@@ -62,7 +62,7 @@ try {
       /* the power-on: the real launch scene, drawn by the app's own drawSignature at exact moments, over this Home, then handed over the way boot.js does (the dark scene fades away) */
       rmSync(pwr, { recursive: true, force: true }); mkdirSync(pwr, { recursive: true });
       await p.evaluate(async () => {
-        const { drawSignature } = await import('/src/ui/launch.js'), { launchScene } = await import('/src/ui/brand.js');
+        const { drawSignature } = await import('/src/ui/intro/signature.js'), { launchScene } = await import('/src/toolbox/brand.js');
         const veil = document.createElement('div'); veil.className = 'launchveil bootveil'; veil.style.animation = 'none'; veil.style.transition = 'none';
         const sc = launchScene(); sc.el.style.transition = 'none'; veil.appendChild(sc.el); document.body.appendChild(veil);
         window.__pwr = (T, fade) => { drawSignature(sc, T, false); veil.style.opacity = String(1 - fade); sc.el.style.transform = `scale(${1 + 0.1 * fade})`; };

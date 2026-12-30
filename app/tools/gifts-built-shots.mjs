@@ -98,7 +98,7 @@ async function main(){
       for (const g of gifts.gifts) await owner('POST', '/api/wardrobe/unlock', { item: g.item });
       const { ctx, p } = await appPage(b, w, { current: 'Mia', played: PLAYED });
       await p.evaluate(async () => {
-        const { account } = await import('/src/ui/account.js'), gf = await import('/src/ui/gifts.js');
+        const { account } = await import('/src/services/account.js'), gf = await import('/src/services/gifts.js');
         /* (the stills show a family some weeks in: the owner's six, not just this week's three) */
         account.set({ household: { ...account.state.household, wardrobe: ['party-hat', 'sun-hat', 'star-glasses', 'bow-tie', 'beanie', 'round-glasses', 'cowboy-hat'] } });
         const mia = account.state.profiles.find(x => x.name === 'Mia');
@@ -118,7 +118,7 @@ async function main(){
     /* children wearing things on How to play and on the results stands (the crew knows who is who: the line-up's answer is set by hand) */
     if (want('wear')){
       const dress = async (p) => p.evaluate(async () => {
-        const { account } = await import('/src/ui/account.js'), gf = await import('/src/ui/gifts.js'), { ACCESSORIES } = await import('/src/toolbox/accessories.js');
+        const { account } = await import('/src/services/account.js'), gf = await import('/src/services/gifts.js'), { ACCESSORIES } = await import('/src/toolbox/accessories.js');
         account.set({ household: { ...account.state.household, wardrobe: ACCESSORIES.map(a => a.id) } });
         const ids = account.state.profiles.map(x => x.id);
         const sets = [{ hat: 'party-hat', face: 'star-glasses', neck: 'bow-tie', back: 'cape' }, { hat: 'chef-hat', face: 'round-glasses' }, { hat: 'beanie', neck: 'scarf', back: 'cape' }];

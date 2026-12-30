@@ -4,7 +4,7 @@ import { assets } from '../app/src/games/assets/index.js';
 import { color } from '../app/src/games/assets/palette.js';
 import { body, portrait } from '../app/src/toolbox/avatar-art.js';
 import { CUBO } from '../app/src/toolbox/look.js';
-import { drawCover as makeCover, liveArt } from '../app/src/ui/covers.js';
+import { drawCover as makeCover, liveArt } from '../app/src/toolbox/covers.js';
 import { Scene } from '../app/src/games/pop-party-scene.js';
 
 /* three kids, in the colours of players 1 to 3 (decision 0042: a colour, a face, a top, an outfit, an extra) */

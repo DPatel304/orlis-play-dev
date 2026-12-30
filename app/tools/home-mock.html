@@ -76,15 +76,16 @@
    profile face and loading card. Time-driven: window.__home(t, o) / window.__launch(t, o) draw the page as it is at second t, so stills and the video
    are exact (tools/home-mock.mjs). ?faces=1 draws Cubo's idle faces. */
 import { GAMES } from '../src/games/index.js';
-import { makeCover, hasArt, generatedArt, drawCover, liveArt } from '../src/ui/covers.js';
-import { blurbOf, iconOf, HIDDEN } from '../src/ui/menu.js';
+import { makeCover, hasArt, generatedArt, drawCover, liveArt } from '../src/toolbox/covers.js';
+import { blurbOf, iconOf } from '../src/toolbox/game-icon.js';
+import { HIDDEN } from '../src/services/shown-games.js';
 import { howYouPlay } from '../src/ui/home-model.js';
 import { iconEl } from '../src/toolbox/icons.js';
-import { brandBar } from '../src/ui/tabs.js';
-import { faceOf } from '../src/ui/avatar-maker.js';
-import { button } from '../src/ui/cursor.js';
-import { icon, twoSquares } from '../src/ui/brand.js';
-import { screen, h } from '../src/ui/screens.js';
+import { brandBar } from '../src/ui/create/tabs.js';
+import { faceOf } from '../src/toolbox/faces.js';
+import { button } from '../src/toolbox/cursor.js';
+import { icon, twoSquares } from '../src/toolbox/brand.js';
+import { screen, h } from '../src/toolbox/page.js';
 import { EXPRESSIONS } from '../src/ui/cubo-idle.js';
 import { color } from '../src/games/assets/palette.js';
 

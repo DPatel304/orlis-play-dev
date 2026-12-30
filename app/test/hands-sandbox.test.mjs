@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { handsMode, setHandsMode } from '../src/ui/handshow.js';
+import { handsMode, setHandsMode } from '../src/services/handshow.js';
 import { buildOrlis } from '../kit/build-orlis.mjs';
 import { readOrlis } from '../../server/src/orlis-file.js';
 
@@ -29,7 +29,7 @@ function shellRig(){
 }
 
 test('the shell tells a sandboxed round how hands are shown: at the start and with every frame', async () => {
-  const { sandboxed } = await import('../src/ui/sandbox.js');
+  const { sandboxed } = await import('../src/services/sandbox.js');
   const rig = shellRig();
   try {
     setHandsMode('body');

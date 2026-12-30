@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { resetDom } from './harness/browser.mjs';
 resetDom();
 const { GAMES, LABS } = await import('../src/games/index.js');
-const { onShow, themeOf, HIDDEN } = await import('../src/ui/menu.js');
-const testing = await import('../src/ui/testing.js');
+const { onShow, themeOf, HIDDEN } = await import('../src/services/shown-games.js');
+const testing = await import('../src/services/testing.js');
 
 test('every game has a theme', () => {
   for (const g of GAMES.concat(LABS)) assert.ok(themeOf(g), `${g.id} has no theme`);
@@ -23,6 +23,6 @@ test('every game shows, whatever its theme, even with the old theme focus settin
 
 test('no Theme focus switch is left in Settings > Testing', () => {
   assert.equal(testing.themeFocusOn, undefined); assert.equal(testing.setThemeFocus, undefined);
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.ok(!/Theme focus/.test(menu.replace(/\/\*[\s\S]*?\*\//g, '')));
 });

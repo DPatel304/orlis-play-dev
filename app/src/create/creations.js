@@ -12,7 +12,7 @@
    Only the family's own (decision 0090): each game the server hands out carries its stamp (HMAC of the server's secret, the family and the
    game) and the server's id. A copy kept here that has none, or has another server's, is not one of the games (it is not listed, and so
    not played); the only exception is a game made in this very app and still waiting to go up (`pending`, with a local- id). */
-import { account } from '../ui/account.js';
+import { account } from '../services/account.js';
 import { build, clean, NAME_MAX } from './recipe.js';
 import { MAX_SLOTS, FULL_LINE } from './slots.js';
 

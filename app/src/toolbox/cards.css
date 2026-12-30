@@ -1,0 +1,119 @@
+/* ---------- Pause and results: a clean card over the game ---------- */
+.screen.gamecard{ display:block; padding:0; text-align:left; background:none; font-family:var(--ui); color:var(--ink); }
+.screen.dim.pause.gamecard{ background:rgba(29,27,46,.4); -webkit-backdrop-filter:none; backdrop-filter:none; }
+.gcard{ position:absolute; left:calc(var(--u)*5); top:50%; transform:translateY(-50%); width:calc(var(--u)*79); max-width:92vw; padding:calc(var(--u)*4) calc(var(--u)*5) calc(var(--u)*5.4); background:var(--surface); border-radius:calc(var(--u)*3); box-shadow:var(--soft); animation:cardin var(--t-base) var(--ease) both; }
+@keyframes cardin{ from{ opacity:0; transform:translateY(-46%); } }
+.gk{ font:700 calc(var(--u)*2.9) var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); }
+.newbest{ display:inline-flex; align-items:center; gap:calc(var(--u)*1); margin-left:calc(var(--u)*1.6); padding:calc(var(--u)*.5) calc(var(--u)*2) calc(var(--u)*.5) calc(var(--u)*.8); border-radius:var(--pill); background:var(--paper); font:700 calc(var(--u)*3.2) var(--ui); letter-spacing:0; text-transform:none; color:var(--ink); vertical-align:middle; }
+.newbest .bestico{ width:calc(var(--u)*4.4); height:calc(var(--u)*4.4); display:block; }
+.gcard h3{ margin:calc(var(--u)*.4) 0 calc(var(--u)*.6); font:700 calc(var(--u)*9)/1 var(--ui); color:var(--ink); }
+.gleft{ margin:0 0 calc(var(--u)*2.6); font-size:calc(var(--u)*3.7); color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+.gbig{ display:flex; align-items:center; gap:calc(var(--u)*2.4); margin:calc(var(--u)*1.6) 0 calc(var(--u)*3.6); }
+.gbig b{ font:700 calc(var(--u)*19)/.9 var(--ui); color:var(--ink); font-variant-numeric:tabular-nums; }
+.gbig .gico{ width:calc(var(--u)*17); height:calc(var(--u)*17); display:block; flex:none; }
+.gbig .sicon.gico{ border-radius:28%; }
+.gbig span{ font:400 calc(var(--u)*4.8)/1.1 var(--ui); color:var(--ink-soft); min-width:0; overflow-wrap:break-word; }
+/* a big count (757) left no room beside it for "balloons popped", which ran to within 10 px of the card's edge: the count steps down a size
+   for three digits and again for four, and if its words still do not fit they go under it, inside the card's padding */
+.gbig[data-digits="3"] b{ font-size:calc(var(--u)*16); }
+.gbig[data-digits="4"] b{ font-size:calc(var(--u)*13); }
+.gbig{ flex-wrap:wrap; row-gap:calc(var(--u)*.4); }
+.gline{ margin:calc(var(--u)*-2) 0 calc(var(--u)*3); font-size:calc(var(--u)*3.4); color:var(--ink-soft); }
+.gline.big{ margin:calc(var(--u)*1.6) 0 calc(var(--u)*3.6); font-size:calc(var(--u)*5); color:var(--ink); font-weight:700; line-height:1.15; }
+.btnrow{ display:flex; gap:calc(var(--u)*3); flex-wrap:wrap; }
+.btn.cbtn{ display:inline-flex; align-items:center; justify-content:center; padding:calc(var(--u)*2.1) calc(var(--u)*4.2); border:0; border-radius:var(--pill); background:var(--ink); color:#fff; font:700 calc(var(--u)*4.4) var(--ui); box-shadow:var(--soft); white-space:nowrap; }
+.btn.cbtn .lbl{ display:inline-flex; align-items:center; gap:calc(var(--u)*1.8); }
+.btn.cbtn svg.i{ width:calc(var(--u)*5); height:calc(var(--u)*5); }
+.btn.cbtn.ghost{ background:var(--surface); color:var(--ink); }
+.btn.cbtn:hover,.btn.cbtn.hot,body.remote .btn.cbtn.kfocus{ transform:scale(1.04); box-shadow:0 0 0 calc(var(--u)*.6) var(--who,var(--blue)), var(--soft); }
+.btn.cbtn.ringed.hot{ transform:scale(1.04); box-shadow:var(--soft); }
+.gbcubo{ position:absolute; right:calc(var(--u)*12); bottom:calc(var(--u)*3); top:auto; width:calc(var(--u)*61); height:calc(var(--u)*66); pointer-events:none; z-index:1; }
+/* who's who: each child's face and name in their colour */
+.whorow{ margin-top:calc(var(--u)*1.4); }
+.whorowlbl{ font:700 calc(var(--u)*2.9) var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 calc(var(--u)*1.2); opacity:1; }
+.whochips{ display:flex; gap:calc(var(--u)*2); flex-wrap:wrap; }
+.btn.whochip2{ display:inline-flex; padding:calc(var(--u)*.6) calc(var(--u)*2.4) calc(var(--u)*.6) calc(var(--u)*.6); border:0; border-radius:var(--pill); background:var(--paper); color:var(--ink); font:700 calc(var(--u)*3.8) var(--ui); box-shadow:none; }
+.btn.whochip2 .lbl{ display:flex; align-items:center; gap:calc(var(--u)*1.2); }
+.btn.whochip2 canvas.avface,.btn.whochip2 .av{ width:calc(var(--u)*6.8); height:calc(var(--u)*6.8); border-radius:30%; box-shadow:0 0 0 calc(var(--u)*.5) var(--who,var(--blue)); background:var(--surface); display:block; }
+.btn.whochip2 .fill{ display:none; }
+.btn.whochip2:hover,.btn.whochip2.hot{ background:var(--surface); box-shadow:0 0 0 calc(var(--u)*.5) var(--who,var(--blue)); transform:none; }
+/* results: each child's face, name and count along the bottom, in their colour; one column each, the row centred (the figures above stand
+   in the same columns: ui/results-row.js). With one or two the chip is on one line; with three or four it is two (name over count). */
+.gkids{ --col:calc(var(--u)*38); position:absolute; left:0; right:0; bottom:calc(var(--u)*2); display:flex; justify-content:center; gap:calc(var(--u)*2); z-index:2; pointer-events:none; }
+.gkids[data-n="3"]{ --col:calc(var(--u)*28); }
+.gkids[data-n="4"]{ --col:calc(var(--u)*22); }
+.gkid{ box-sizing:border-box; flex:none; width:var(--col); display:flex; align-items:center; gap:calc(var(--u)*1); padding:calc(var(--u)*.5) calc(var(--u)*2) calc(var(--u)*.5) calc(var(--u)*.5); font:400 calc(var(--u)*4.2) var(--ui); white-space:nowrap; border-radius:var(--pill); background:var(--surface); box-shadow:var(--soft); overflow:hidden; }
+.gkid .gkface{ display:block; width:calc(var(--u)*7); height:calc(var(--u)*7); border-radius:30%; box-shadow:0 0 0 calc(var(--u)*.5) var(--c); overflow:hidden; background:var(--paper); flex:none; } .gkid .gkface canvas{ width:100%; height:100%; display:block; }
+.gkid .gktext{ flex:1 1 auto; min-width:0; display:flex; align-items:baseline; justify-content:space-between; gap:calc(var(--u)*1); }
+.gkid .gkname{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.gkid b{ font-weight:700; flex:none; }
+/* a Dodge game's results: each player's bar as it ended, or Out and when (no number) */
+.gkid .ghealth{ display:flex; align-items:center; gap:calc(var(--u)*.7); flex:none; }
+.gkid .ghtrack{ position:relative; display:block; flex:none; width:calc(var(--u)*10); height:calc(var(--u)*2.6); border-radius:var(--pill); background:var(--line); overflow:hidden; }
+.gkid .ghfill{ position:absolute; left:0; top:0; bottom:0; display:block; border-radius:var(--pill); }
+.gkid .ghealth b.ghout{ font-size:calc(var(--u)*2.8); line-height:1; white-space:nowrap; }
+.gkids[data-n="3"] .gkid .ghealth b.ghout,.gkids[data-n="4"] .gkid .ghealth b.ghout{ font-size:calc(var(--u)*1.9); }
+.gkid:has(.ghealth.out) .gkface{ filter:grayscale(1); opacity:.7; }
+.gkids[data-n="3"] .gkid .ghtrack,.gkids[data-n="4"] .gkid .ghtrack{ width:calc(var(--u)*5.2); }
+.gkids[data-n="3"] .gkid,.gkids[data-n="4"] .gkid{ padding-right:calc(var(--u)*1.4); }
+.gkids[data-n="3"] .gktext,.gkids[data-n="4"] .gktext{ flex-direction:column; align-items:flex-start; justify-content:center; gap:0; line-height:1.05; }
+.gkids[data-n="3"] .gkname,.gkids[data-n="4"] .gkname{ font-size:calc(var(--u)*3); max-width:100%; }
+.gkids[data-n="3"] .gkid b,.gkids[data-n="4"] .gkid b{ font-size:calc(var(--u)*4.6); }
+/* the results card sits high enough that the figures standing in the row below it are never behind it */
+.screen.end.gamecard .gcard{ top:33%; }
+
+/* ---------- the results stage (decision 0088): only the way on lives in the page; the stands, the numbers and the lettering are drawn on the canvas ----------
+   The buttons sit on a cream bar along the bottom (so Play again, the dark one, reads over the dimmed world), a little smaller than on the cards; the round's own
+   line and the owner's smoothness line are on its left. All of it fades in after the reveal (results-stage.js). */
+.screen.rstage{ display:block; padding:0; background:none; text-align:left; font-family:var(--ui); color:#fff; }
+/* (0202) Play again alone at the bottom middle; Home (and Change it) small at the top left */
+.rstage .rfoot{ --u:calc(min(1vh,.5625vw)*.8); position:absolute; inset:0; }
+.rstage .ragain{ position:absolute; left:0; right:0; bottom:calc(var(--u)*3.2); display:flex; justify-content:center; }
+.rstage .rcorner{ --u:calc(min(1vh,.5625vw)*.65); position:absolute; left:calc(var(--u)*6); top:calc(var(--u)*5); display:flex; gap:calc(var(--u)*2.4); }
+
+/* ---------- 0102: Orlis's own words ----------
+   `.orlis-word` is the one shared lettering for words Orlis itself says (Paused, Still there?, and later sign-in, error and settings headings): Outfit 800, white, with a rounded dark ink outline (--ink) and only a soft
+   drop shadow. Yellow lettering is the game talking (Ready, Set, GO, Finished!, Winner!, 0087, 0091, 0092). Built by toolbox/page.js `orlisWord(text)`: <div class="orlis-word" data-t="Paused"><span>Paused</span></div>
+   (the outline is the word drawn again behind it in a ring of shadows, because a text stroke has sharp corners). To change the look everywhere, change only these rules. */
+.orlis-word{ position:relative; isolation:isolate; font:800 calc(var(--u)*15)/1.05 var(--ui); letter-spacing:.005em; padding:0 calc(var(--u)*2); filter:drop-shadow(0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45)); }
+.orlis-word span{ display:block; color:var(--surface); }
+.orlis-word::after{ content:attr(data-t); position:absolute; left:calc(var(--u)*2); top:0; z-index:-1; color:var(--ink); text-shadow:calc(var(--u)*1.30) calc(var(--u)*0.00) .12px var(--ink),calc(var(--u)*1.28) calc(var(--u)*0.20) .12px var(--ink),calc(var(--u)*1.24) calc(var(--u)*0.40) .12px var(--ink),calc(var(--u)*1.16) calc(var(--u)*0.59) .12px var(--ink),calc(var(--u)*1.05) calc(var(--u)*0.76) .12px var(--ink),calc(var(--u)*0.92) calc(var(--u)*0.92) .12px var(--ink),calc(var(--u)*0.76) calc(var(--u)*1.05) .12px var(--ink),calc(var(--u)*0.59) calc(var(--u)*1.16) .12px var(--ink),calc(var(--u)*0.40) calc(var(--u)*1.24) .12px var(--ink),calc(var(--u)*0.20) calc(var(--u)*1.28) .12px var(--ink),calc(var(--u)*0.00) calc(var(--u)*1.30) .12px var(--ink),calc(var(--u)*-0.20) calc(var(--u)*1.28) .12px var(--ink),calc(var(--u)*-0.40) calc(var(--u)*1.24) .12px var(--ink),calc(var(--u)*-0.59) calc(var(--u)*1.16) .12px var(--ink),calc(var(--u)*-0.76) calc(var(--u)*1.05) .12px var(--ink),calc(var(--u)*-0.92) calc(var(--u)*0.92) .12px var(--ink),calc(var(--u)*-1.05) calc(var(--u)*0.76) .12px var(--ink),calc(var(--u)*-1.16) calc(var(--u)*0.59) .12px var(--ink),calc(var(--u)*-1.24) calc(var(--u)*0.40) .12px var(--ink),calc(var(--u)*-1.28) calc(var(--u)*0.20) .12px var(--ink),calc(var(--u)*-1.30) calc(var(--u)*0.00) .12px var(--ink),calc(var(--u)*-1.28) calc(var(--u)*-0.20) .12px var(--ink),calc(var(--u)*-1.24) calc(var(--u)*-0.40) .12px var(--ink),calc(var(--u)*-1.16) calc(var(--u)*-0.59) .12px var(--ink),calc(var(--u)*-1.05) calc(var(--u)*-0.76) .12px var(--ink),calc(var(--u)*-0.92) calc(var(--u)*-0.92) .12px var(--ink),calc(var(--u)*-0.76) calc(var(--u)*-1.05) .12px var(--ink),calc(var(--u)*-0.59) calc(var(--u)*-1.16) .12px var(--ink),calc(var(--u)*-0.40) calc(var(--u)*-1.24) .12px var(--ink),calc(var(--u)*-0.20) calc(var(--u)*-1.28) .12px var(--ink),calc(var(--u)*-0.00) calc(var(--u)*-1.30) .12px var(--ink),calc(var(--u)*0.20) calc(var(--u)*-1.28) .12px var(--ink),calc(var(--u)*0.40) calc(var(--u)*-1.24) .12px var(--ink),calc(var(--u)*0.59) calc(var(--u)*-1.16) .12px var(--ink),calc(var(--u)*0.76) calc(var(--u)*-1.05) .12px var(--ink),calc(var(--u)*0.92) calc(var(--u)*-0.92) .12px var(--ink),calc(var(--u)*1.05) calc(var(--u)*-0.76) .12px var(--ink),calc(var(--u)*1.16) calc(var(--u)*-0.59) .12px var(--ink),calc(var(--u)*1.24) calc(var(--u)*-0.40) .12px var(--ink),calc(var(--u)*1.28) calc(var(--u)*-0.20) .12px var(--ink); }
+
+/* ---------- 0102: the pause card and "Still there?" in the new Home look ----------
+   The game blurred behind (main.js, as results and How to play do), Cubo small above, the big word, the game's name and the time left (or the card's own line), Keep playing (dark) and Home on the results
+   stage's cream bar. The game's HUD is not drawn under it (main.js drawHUD). */
+.screen.dim.pause.gamecard{ display:flex; align-items:center; justify-content:center; background:rgba(26,20,52,.30); }
+/* "Quit Orlis?" over Home (main.js): Home is busy behind it, so the veil is deeper than over a paused game */
+.screen.dim.pause.gamecard.quitcard{ background:rgba(26,20,52,.6); }
+.pause .gcard{ position:static; left:auto; top:auto; transform:none; width:auto; max-width:none; padding:0; background:none; border-radius:0; box-shadow:none; display:flex; flex-direction:column; align-items:center; text-align:center; color:#fff; margin-top:calc(var(--u)*-2); }
+.pause .gbcubo{ position:relative; right:auto; bottom:auto; top:auto; width:calc(var(--u)*17); height:calc(var(--u)*19); margin-bottom:calc(var(--u)*1.2); filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*1.4) rgba(8,4,28,.4)); }
+.pause .gcard h3{ margin:calc(var(--u)*1.4) 0 0; font:700 calc(var(--u)*3.2)/1.1 var(--ui); color:#fff; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.1) rgba(20,14,50,.7); }
+.pause .gleft{ margin:calc(var(--u)*.6) 0 0; font:600 calc(var(--u)*2.4)/1.2 var(--ui); color:rgba(255,255,255,.85); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(20,14,50,.7); }
+.pause .pwho{ margin-top:calc(var(--u)*2); }
+.pause .rbar{ --u:calc(min(1vh,.5625vw)*.9); margin-top:calc(var(--u)*4.4); padding:calc(var(--u)*2) calc(var(--u)*3.6); border-radius:calc(var(--u)*8); background:rgba(250,246,236,.94); box-shadow:0 1vh 4vh rgba(20,14,50,.35); }
+.pause .rbar .btnrow{ flex-wrap:nowrap; margin:0; gap:calc(var(--u)*2.4); }
+
+/* ---------- 0102 family: the frosted tokens the last screens share (Settings, the profile sheet, sign-in and its cards, the pop-up) ----------
+   The same values Home, Create and the pause card already use (the frosted pill 0.2, the dimmed scrim, the cream bar, the tile shadow); named once here so a change is one edit.
+   --glass-lo a resting row, --glass a resting button, --glass-hi a lit one; --dusk a frosted card, --shade a full-screen sheet over a dimmed Home, --veil a light dim over a world; --cream the way on;
+   --lift a card's shadow; --ring-lit the lit ring (white, then violet; a pointing hand's colour in --who when there is one). */
+:root{
+  --glass-lo:rgba(255,255,255,.12); --glass:rgba(255,255,255,.2); --glass-hi:rgba(255,255,255,.3);
+  --dusk:rgba(26,20,52,.86); --shade:rgba(20,14,44,.72); --veil:rgba(20,14,44,.42); --cream:rgba(250,246,236,.94);
+  --lift:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42);
+  --ring-lit:0 0 0 calc(var(--u)*.5) var(--surface), 0 0 0 calc(var(--u)*1.1) var(--who,var(--violet));
+}
+
+/* ---------- 0102 family: the one pop-up (toast.js) ----------
+   A frosted dark pill under the top bar, white Outfit. News is plain; a problem (.bad) keeps its red: a red ring round the pill, a red "!" disc before the words, the pill tinted with --bad. */
+.toast{ background:var(--dusk); color:var(--surface); -webkit-backdrop-filter:blur(calc(var(--u)*1.4)); backdrop-filter:blur(calc(var(--u)*1.4)); font:700 calc(var(--u)*2.9)/1.3 var(--ui); padding:calc(var(--u)*1.7) calc(var(--u)*3.2); border-radius:calc(var(--u)*3); box-shadow:var(--lift); }
+.toast.bad{ background:color-mix(in srgb,var(--bad) 32%,rgba(26,20,52,.82)); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.35) var(--bad), var(--lift); }
+.toast.bad::before{ content:'!'; display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-right:.6em; border-radius:50%; background:var(--bad); color:var(--ink); font-weight:800; vertical-align:middle; }
+.ferr{ background:color-mix(in srgb,var(--bad) 30%,transparent); color:var(--surface); box-shadow:0 0 0 calc(var(--u)*.3) var(--bad); }
+/* The painted light (the art rollout, 2026-12-11): the cream bar of the pause card and the results stage is lit like Cubo and the HUD's paper
+   pieces, a little lighter at the top left and a little shaded (the palette's shadow, shade.shadow) at the bottom right. */
+.pause .rbar{ background-image:linear-gradient(135deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 45%, rgba(52,40,96,0) 60%, rgba(52,40,96,.12) 100%); }
+
+/* the heart on the results (toolbox/hearts.js, 2026-12-16): an outline-free heart in ink until pressed, then the heart goes red */
+.cbtn.heartbtn .i{ color:var(--ink); opacity:.55; transition:color var(--t-base) var(--ease), opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
+.cbtn.heartbtn.loved .i{ color:#e84855; opacity:1; transform:scale(1.12); }

@@ -1,4 +1,4 @@
-/* The camera check in "get ready" (ui/framing-check.js), in pictures: too close, off to the side, feet cut, and the first-time "Great" moment,
+/* The camera check in "get ready" (ui/loading/framing-check.js), in pictures: too close, off to the side, feet cut, and the first-time "Great" moment,
    at 1920x1080 and 1280x720. Not part of `npm test`; run by hand with the dev server up:
 
      cd app && npx vite --port 5191 --strictPort &

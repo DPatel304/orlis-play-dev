@@ -190,7 +190,7 @@ The plan for creating (decided):
   on the TV (Play, Discover, Create) and is what a hardware box would be locked to.
   Mode 2, *Creator*, is for a grown-up's laptop or phone: only Create and Create Pro, and it
   can't play games (no Try it - send the game, then try it on the TV). The build decides the
-  mode (`ORLIS_MODE=player|creator`, read by `src/ui/mode.js`; `?mode=` in a browser), and
+  mode (`ORLIS_MODE=player|creator`, read by `src/services/mode.js`; `?mode=` in a browser), and
   nothing in the app switches it. **A build that is told its mode is locked to it; one that isn't (the Beta, a browser)
   has a Mode switch in Settings, for testing, and starts as `player`.** Create Pro is the old Dev Kit (Claude Code connect, build, Check and send). Still to
   do:
@@ -310,7 +310,7 @@ family's Orlis Server as a *draft*; the Player app on the TV shows it in Play's 
 plays it without keeping it), then **Publish** (the server checks it again and stores it
 family-only; the Player app downloads it by itself and it sits under Play). All between the
 creator's laptop and the family's own server - the owner isn't involved. "Send" is gone from
-Create Pro. Server: `drafts.js` (`/api/drafts`), `mine` flag on `/api/store`. App: `ui/tv.js`, `ui/tvwatch.js`.
+Create Pro. Server: `drafts.js` (`/api/drafts`), `mine` flag on `/api/store`. App: `services/tv.js`, `services/tvwatch.js`.
 The TV holds one request open (`/api/drafts/wait`); the server answers only on a Test, a removal, a publish, or a creator arriving/leaving (Create Pro sends "still here" every 10s while open). Idle costs nothing. Not done: starting the game on the TV by itself on a new Test.
 
 **Phase 2 (on hold):** submit a game to the owner, and maybe into Discover for everyone.
@@ -766,7 +766,7 @@ A fourth view takes the static look from the game's own 2D painter (`Scene.drawB
 ### M1 progress (Nov 20, 2026): the stage layer
 `app/src/stage/stage.js` (the Stage: a painted 2D backdrop and foreground as pictures, the asset library's pictures as paper cutouts in between on a locked camera, confetti; falls back to painting on the canvas when 3D isn't available; three.js is a lazy chunk, loaded only when a stage game starts) and `app/src/games/labs/pop-party-stage.js` (Pop Party's core loop on it, reachable with `?game=pop-party-stage` or in the owner's menu as "Pop Party (stage lab)"; not in the catalogue the tests walk). Tests: `test/stage.test.mjs`. Verified visually in the app against the real Pop Party. Still to do: measure on the owner's laptop and a weaker GPU; see decision 0020. Colour note: canvas textures need `colorSpace = SRGBColorSpace` in current three.js or everything looks washed out.
 
-**How to measure (M1):** as owner, play a full round of "Pop Party (stage lab)" and of the real Pop Party; the results screen now ends with "Smoothness: N frames a second on average, the slowest 5% over X ms (3D stage)". Compare the two lines, then repeat with the integrated GPU forced on (Windows Settings, System, Display, Graphics, pick the app, Power saving). Code: `app/src/ui/smoothness.js`, kept in the shell's `frameMs`; shown only to the owner.
+**How to measure (M1):** as owner, play a full round of "Pop Party (stage lab)" and of the real Pop Party; the results screen now ends with "Smoothness: N frames a second on average, the slowest 5% over X ms (3D stage)". Compare the two lines, then repeat with the integrated GPU forced on (Windows Settings, System, Display, Graphics, pick the app, Power saving). Code: `app/src/services/smoothness.js`, kept in the shell's `frameMs`; shown only to the owner.
 
 **Stage lab lag (Nov 20, 2026):** the owner found "Pop Party (stage lab)" really laggy on the Legion; the real Pop Party was fine. Suspects, from reading the code (not measured): (1) uploading two full-size canvas textures (backdrop and foreground) to the GPU every other frame; (2) copying the 3D canvas onto the 2D canvas every frame (a full-screen copy, and a stall if that 2D canvas is not GPU-backed); (3) full-resolution drawing with edge smoothing at the screen's scale; (4) one-off stalls when a balloon colour appears for the first time (its cutout is painted, 16 passes for the edge). Added: a second lab game "Pop Party (stage lab, light)" (backdrop repainted every 4th frame at 75% size, 3D drawn at 70% with no edge smoothing), and the owner's results line now also says where the time went per frame (backdrop painting, 3D drawing, copying). Likely next fix, if the copy is the cost: show the 3D canvas as its own layer under a transparent 2D canvas, so there is no per-frame copy (a change in the shell).
 

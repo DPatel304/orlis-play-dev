@@ -8,8 +8,8 @@ import { readFileSync } from 'node:fs';
 const src = (f) => readFileSync(new URL('../src/ui/' + f, import.meta.url), 'utf8');
 const PLACES = [
   ['home.js', /faceCv = faceOf\(([^)]*\)?[^;]*)\);/],
-  ['create-page.js', /\.hface'\)\.appendChild\(faceOf\(([^;]*)\)\);/],
-  ['account.js', /el\.appendChild\(faceOf\(\{ look: \{ \.\.\.CUBO([^;]*)\)\);/]
+  ['create/create-page.js', /\.hface'\)\.appendChild\(faceOf\(([^;]*)\)\);/],
+  ['profiles/welcome.js', /el\.appendChild\(faceOf\(\{ look: \{ \.\.\.CUBO([^;]*)\)\);/]
 ];
 
 test('every floating Cubo head is drawn bare: no tile, no white paper edge', () => {

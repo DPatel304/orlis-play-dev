@@ -2,7 +2,7 @@
    pieces and things to touch that are hidden, piled up, at the edge or under the shell's areas, and lets a thing pass through for a moment. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkLayout, hudShares, BACKDROP } from '../src/ui/layout-check.js';
+import { checkLayout, hudShares, BACKDROP } from '../src/toolbox/layout-check.js';
 import { hudZones } from '../src/games/hud.js';
 import { drawLog } from '../src/toolbox/draw-log.js';
 

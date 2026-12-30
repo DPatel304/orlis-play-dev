@@ -287,7 +287,7 @@ async function zoomStills(){
   { const { ctx, p, pos } = await openHome();
     await shot(p, 'home-tile-focused');
     await pick(p, pos); await sleep(40);
-    await p.evaluate(async () => { const { launch } = await import('/src/ui/launch.js'); launch.seek(-0.5); });
+    await p.evaluate(async () => { const { launch } = await import('/src/ui/loading/launch.js'); launch.seek(-0.5); });
     await shot(p, 'tile-zoom-midway', 200);
     await ctx.close(); }
   { const { ctx, p, pos } = await openHome();

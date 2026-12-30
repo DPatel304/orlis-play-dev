@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connectSteps, claudeSteps, claudeConnected } from '../src/ui/setup.js';
+import { connectSteps, claudeSteps, claudeConnected } from '../src/services/setup.js';
 
 const states = (steps) => steps.map(s => [s.key, s.state, s.action]);
 

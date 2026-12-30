@@ -117,16 +117,16 @@ export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'crumb-clash', 'two-he
 /* Phone camera (lag test: is a phone a good wireless camera?) is a tool too: off Home and All games since 2026-12-27 (the owner). Still opened by its address, ?game=phone-cam. */
 const FIXTURES = ['phone-cam', 'pad-lab', 'mirror-cubo', 'cubo-board-3d', 'two-headed-cubo-2d', 'spring-sandbox', 'summer-sandbox'].map(entry);
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id) || FIXTURES.find(g => g.id === id);
-/* the catalogue's say on a game, replaced by the signed list's (ui/own-games.js) */
+/* the catalogue's say on a game, replaced by the signed list's (services/own-games.js) */
 export const listed = (g) => { DATA[g.id] = g; };
 /* what one of our own games says about itself (blurb, icon, prop, done...: its orlis.json), for anything that has only its id; any other game, itself */
 export const about = (g) => (g && DATA[g.id]) || g || {};
-/* The game with its code, a promise of it: its code is loaded the first time, from the app or downloaded (ui/own-games.js; progress: 0..1), and fills in what the
+/* The game with its code, a promise of it: its code is loaded the first time, from the app or downloaded (services/own-games.js; progress: 0..1), and fills in what the
    entry lacks (create, timeline...). A copy of an entry (the board's child game) is filled in too, and so is the entry it came from. A Store or made game has its code already. */
 const filled = new WeakSet();      /* (the create()s put in here: a newer version of the game takes their place) */
 export async function loadGame(g, progress){
   if (!g || typeof g.create === 'function' && !filled.has(g.create)) return g;
-  const own = typeof indexedDB !== 'undefined' && await (await import('../ui/own-games.js')).ownGame(g.id, progress);
+  const own = typeof indexedDB !== 'undefined' && await (await import('../services/own-games.js')).ownGame(g.id, progress);
   const code = own || (await SOURCES[g.id]()).default;
   filled.add(code.create);
   for (const e of new Set([g, byId(g.id)])) if (e) for (const [k, v] of Object.entries(code)) if (!(k in e) || typeof v === 'function') e[k] = v;

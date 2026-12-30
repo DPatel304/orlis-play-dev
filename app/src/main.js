@@ -1,86 +1,98 @@
 import './old-names.js';   /* (first: the old Astra Park settings, moved to their Orlis names) */
 import './toolbox/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
-import { week } from './ui/week.js';
-import { countRound } from './ui/family-challenge.js';
-import { level } from './ui/family-level.js';
-import { launch } from './ui/launch.js';
-import { WindowShow } from './ui/game-window.js';
+import { week } from './services/week.js';
+import { countRound } from './services/family-challenge.js';
+import { level } from './services/family-level.js';
+import { launch } from './ui/loading/launch.js';
+import { WindowShow } from './ui/loading/game-window.js';
 import { calmerMotion } from './toolbox/motion.js';
 /* Calmer motion has no switch any more (the owner, 2026-12-16: "Remove it, keep full motion"): one turned on before is turned off */
 try { localStorage.removeItem('orlis_calmer_motion'); } catch {}
 import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './toolbox/transition.js';
 import { toast } from './toolbox/toast.js';
-import { shortRound, handsUpOn } from './ui/testing.js';
-import { JoinIn } from './ui/join-in.js';
-import { crashLog } from './ui/crash.js';
+import { shortRound, handsUpOn } from './services/testing.js';
+import { JoinIn } from './ui/loading/join-in.js';
+import { crashLog } from './services/crash.js';
 import { pose } from './tracking/pose.js';
 import { shown, unseen } from './tracking/away.js';
 import { saveRound, autoRecordOn } from './tracking/recorder.js';
-import { appMode } from './ui/mode.js';
+import { appMode } from './services/mode.js';
 import { FLAGS } from './flags.js';
-import { watchTests } from './ui/tvwatch.js';
+import { watchTests } from './services/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun, quietHud } from './games/moments.js';
-import { Helper } from './ui/helper.js';
+import { Helper } from './session/helper.js';
 import { StartRun, START, howOf, linesOf, lineAt, lineFrom, Opening, drawStartWorld, drawStartOver, drawCountBack, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale, detectLaptop } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './toolbox/frame-rate.js';
 import { switchOn } from './tracking/switches.js';
-import './ui/tuning-apply.js';
+import './services/tuning-apply.js';
 import { placement } from './tracking/placement.js';
-import { cursor, inFront } from './ui/cursor.js';
-import { cycleHands, handsName } from './ui/handshow.js';
-import { toggleFullscreen, played as playedLately, appWindow, openSettings, testingHooks } from './ui/menu.js';
-import { placeTwoScreen } from './ui/place-two.js';
+import { cursor, inFront } from './toolbox/cursor.js';
+import { cycleHands, handsName } from './services/handshow.js';
+import { toggleFullscreen, appWindow } from './services/app-window.js';
+import { played as playedLately } from './services/shown-games.js';
+import { openCloset } from './ui/closet/closet.js';
+import { doors } from './services/doors.js';
+import { openProfileSheet, openSettings, testingHooks } from './ui/profiles/settings.js';
+import { placeTwoScreen } from './ui/loading/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { gameWall } from './ui/game-wall.js';
 import { familyGroups } from './ui/home.js';
-import { PAPER } from './ui/boot.js';
-import { remote, typing } from './ui/remote.js';
-import { installGamepad } from './ui/gamepad.js';
-import { account, welcome } from './ui/account.js';
-import { rememberRound } from './ui/smoothness.js';
-/* ?artpick opens the Art picker over the app (ui/art-picker.js): every art slot and its versions, pick one per slot on this screen */
-if (/[?&]artpick\b/.test(location.search)) import('./ui/art-picker.js').then(m => (document.body ? m.openArtPicker() : addEventListener('DOMContentLoaded', m.openArtPicker)));
+import { PAPER } from './toolbox/brand.js';
+import { remote, typing } from './toolbox/remote.js';
+import { installGamepad } from './toolbox/gamepad.js';
+import { account } from './services/account.js';
+import { welcome } from './ui/profiles/welcome.js';
+import { rememberRound } from './services/smoothness.js';
+/* ?artpick opens the Art picker over the app (ui/art-picker/art-picker.js): every art slot and its versions, pick one per slot on this screen */
+if (/[?&]artpick\b/.test(location.search)) import('./ui/art-picker/art-picker.js').then(m => (document.body ? m.openArtPicker() : addEventListener('DOMContentLoaded', m.openArtPicker)));
 import { buildReport, gpuName } from './toolbox/perfreport.js';
-import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
-import { library } from './ui/library.js';
-import { loadOwn } from './ui/own-games.js';
-import { watchLive, sayArrived } from './ui/live-games.js';
-import { createPage } from './ui/create.js';
-import { boot as bootShow } from './ui/boot.js';
-import { idleUpdates, quietStart } from './ui/idle-updates.js';
-import { calibration, results, resultsStage, pauseOverlay, stillOverlay, quitOverlay,
-         clearUI, drawSkeletons } from './ui/screens.js';
+import { installTitlebar, titlebarPlaying } from './ui/titlebar/titlebar.js';
+import { library } from './services/library.js';
+import { loadOwn } from './services/own-games.js';
+import { watchLive, sayArrived } from './services/live-games.js';
+import { createPage } from './ui/create/create.js';
+import { claudeChecklist } from './ui/create/connect-claude.js';
+import { boot as bootShow } from './ui/intro/intro.js';
+import { introArrive } from './ui/intro/arrival.js';
+import { idleUpdates, quietStart } from './services/idle-updates.js';
+import { calibration, drawSkeletons } from './ui/loading/calibration.js';
+import { results, resultsStage } from './ui/results/results.js';
+import { pauseOverlay, stillOverlay, quitOverlay } from './ui/pause/pause.js';
+import { clearUI } from './toolbox/page.js';
 import { planFrom } from './games/results-stage.js';
 import { audio, music, sfx, ambience } from './audio/sound.js';
 import { songPlayer, songById, pickSong, pickedSong } from './audio/songs.js';
 import { howtoVoice } from './audio/howto-voice.js';
 /* (0194) when Cubo says How to play's line: as it appears (the line fades in from 1.0 s) */
-import { songPicker } from './ui/song-picker.js';
+import { songPicker } from './ui/loading/song-picker.js';
 import { voice } from './audio/voice.js';
 import { scores, fxState } from './games/common.js';
 import { byId, GAMES, loadGame } from './games/index.js';
 import { loadArt } from './toolbox/art-slots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './toolbox/crew.js';
-import { lineUp, whoRow, namePop } from './ui/lineup.js';
-import { MAKING } from './ui/avatar-maker.js';
+import { lineUp, whoRow, namePop } from './ui/loading/lineup.js';
+import { MAKING } from './toolbox/faces.js';
 import { countText } from './toolbox/units.js';
 import { usesPads, createPads, padHub, peopleFrom, skipJoinCard, growTrackedSeats } from './session/pads.js';
-import { joinCard } from './ui/join-card.js';
-import { framingCheck } from './ui/framing-check.js';
-import { screenLight } from './ui/screenlight.js';
-import { padWaitPill } from './ui/pause-pill.js';
+import { joinCard } from './ui/loading/join-card.js';
+import { framingCheck } from './ui/loading/framing-check.js';
+import { screenLight } from './toolbox/screenlight.js';
+import { padWaitPill } from './ui/pause/pause-pill.js';
 import { IdleWatch } from './session/idle.js';
 import { normalizeLook } from './toolbox/look.js';
 import { GiftRun, giftAllowed } from './games/gift-present.js';
-import { presentFor, unlock, wear as saveWear, profileById, flushPending } from './ui/gifts.js';
-import { normWear, slotOf } from './ui/gift-rules.js';
-import { showUnwrap } from './ui/unwrap.js';
+import { presentFor, unlock, wear as saveWear, profileById, flushPending } from './services/gifts.js';
+import { normWear, slotOf } from './services/gift-rules.js';
+import { showUnwrap } from './ui/results/unwrap.js';
 import { keepOut } from './toolbox/keepout.js';
+
+/* what one part opens of another (services/doors.js) */
+Object.assign(doors, { into: (o) => launch.begin(o), arrive: introArrive, framingCheck, profileSheet: openProfileSheet, settings: openSettings, closet: openCloset, claudeChecklist });
 
 const stage = document.getElementById('stage');
 const c = stage.getContext('2d');
@@ -105,15 +117,15 @@ detectLaptop().then(l => l && resize());      /* (a laptop draws a smaller pictu
 /* ---------- router ---------- */
 let scene = null, mode = 'boot';
 let game = null, inst = null, players = 1, roundLeft = 0, played = 0;
-let shortPlan = null;      /* (this round's Short rounds plan, ui/testing.js: null in every family round) */
+let shortPlan = null;      /* (this round's Short rounds plan, services/testing.js: null in every family round) */
 let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
 /* The standard start of a round (0091): `start` is the run of How to play / Ready, Set, GO! (null once it is over, and outside a round); `opening` keeps the first move card and hint
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
-let show = null, previewOf = null, previewed = false;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/preview.js, loaded with the game); previewed: it did, for this game (kept for Play again) */
+let show = null, previewOf = null, previewed = false;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/loading/preview.js, loaded with the game); previewed: it did, for this game (kept for Play again) */
 let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
-/* The weekly gifts (0106, 0107): this round's present (at most one, ui/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
-   after the results), and the unwrap while it is up (ui/unwrap.js). */
+/* The weekly gifts (0106, 0107): this round's present (at most one, services/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
+   after the results), and the unwrap while it is up (ui/results/unwrap.js). */
 let giftRun = null, giftPop = null, pendingUnwrap = null, unwrapUp = null, resultsT = 0;
 let askLevel = false;        /* a round is over: a new level of Create (0243) is celebrated the same way, when no gift is being unwrapped */
 account.beforeRefresh = () => Promise.all([flushPending(), level.flush()]);      /* (what a child did while the server was out of reach goes up before the family is read again) */
@@ -152,7 +164,7 @@ const NOFX = /[?&]fx=0\b/.test(location.search);
 /* The "step in the frame" camera check before a round is OFF (owner, 2026-12-01): games start straight away. It is kept for testing
    with ?framing=1 (and Cubo's Create still uses its own). The rehearsals and rigs (fx=0) never get it. */
 const NOFRAMING = NOFX || !/[?&]framing=1\b/.test(location.search);
-/* The song picker (ui/song-picker.js) for a game that lists `songs` (Glow Beats, owner 2026-12-17). The rehearsals and rigs (fx=0, or a game opened straight from the address with ?game=) go straight on
+/* The song picker (ui/loading/song-picker.js) for a game that lists `songs` (Glow Beats, owner 2026-12-17). The rehearsals and rigs (fx=0, or a game opened straight from the address with ?game=) go straight on
    with the song picked before (or the game's own), as with the camera check; ?songpick=1 shows it there too. */
 const NOSONGPICK = (NOFX || /[?&]game=/.test(location.search)) && !/[?&]songpick=1\b/.test(location.search);
 let songPicked = false;
@@ -329,7 +341,7 @@ function toWho(arrive, glide = false){
 function toCalibration(){
   go('calibrate', () => calibration(toMenu));
 }
-/* Two cameras: Place camera 2 (Settings > Testing; ui/place-two.js), with the camera on */
+/* Two cameras: Place camera 2 (Settings > Testing; ui/loading/place-two.js), with the camera on */
 function toPlaceTwo(){
   go('placetwo', () => placeTwoScreen(toMenu));
 }
@@ -348,7 +360,7 @@ function toGame(g){
   if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
   playedLately(g.id);
   /* (its code and the painted pictures arrive while the tile grows: only the catalogue and Home's own pictures are loaded at start) */
-  const loaded = Promise.all([loadGame(g, (k) => { if (game === g) launch.getting(k); }), loadArt(), playAgain ? null : import('./ui/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
+  const loaded = Promise.all([loadGame(g, (k) => { if (game === g) launch.getting(k); }), loadArt(), playAgain ? null : import('./ui/loading/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
   ambience.stop();
   players = pose.cap;
   /* The order (decision 0089): the window grows from the tile and lands on the sting; it is painted (launch.landed() says so, two frames after it landed); ONLY THEN does the camera and body
@@ -637,7 +649,7 @@ function showResults(){
   if (account.isOwner && joined.size >= 2 && pose.recorder && pose.recorder.count && autoRecordOn()) saveRound(pose.recorder);
   if (account.isOwner && !game.passive) rememberRound({ game: game.name, ms: frameMs, mode: inst.stage ? (inst.stage.mode === 'gl' ? '3D stage' : 'stage, painted on the canvas') : '', extra: inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '' });
   /* told to the family's server, for the management page's numbers (not a game being tried out - from Create, or waiting for the owner's OK) */
-  /* this week's Family challenge (ui/family-challenge.js) counts it too: everyone's total in the challenge's game, or the round itself */
+  /* this week's Family challenge (services/family-challenge.js) counts it too: everyone's total in the challenge's game, or the round itself */
   if (!game.back && !game.trial && !game.passive && !game.made && !game.fromBoard && countRound({ gameId: game.id, total })?.done) level.boost();
   if (!game.back && !game.trial && !game.passive && !game.made) week.played({ gameId: game.id, value: inst.value(), secs: Math.round(played), players: Math.max(1, joined.size) });
   /* (a game being tried goes back where it came from: Create) */
@@ -907,7 +919,7 @@ let lastFrame = 0, wasAway = false;
    screen): smooth, and it leaves the graphics chip free for the camera tracker, which otherwise waits behind extra frames. */
 let vsync = 1000 / 60, lastRaf = 0, vsyncN = 0;
 const drawEvery = () => Math.max(1, Math.floor(1000 / vsync / 60 + 0.1));
-/* The crash catcher (the safeguards, 2026-12-13; ui/crash.js): a problem in a frame never stops the loop. In a game, the app writes it down and goes
+/* The crash catcher (the safeguards, 2026-12-13; services/crash.js): a problem in a frame never stops the loop. In a game, the app writes it down and goes
    back to Home with a short note, instead of freezing on the TV; anywhere else it is written down and the next frame carries on. */
 const crashes = window.__crashes = crashLog();
 const sendCrashes = () => { if (account.needed && account.signedIn) crashes.send(e => account.call('POST', '/api/crashes', { ...e, build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev' })); };
@@ -1226,7 +1238,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- an update while the app is on ----------
-   Once Home (or All games, Discover, Who's playing) has been left alone for a while (ui/idle-updates.js, 0232). Never in Create or while
+   Once Home (or All games, Discover, Who's playing) has been left alone for a while (services/idle-updates.js, 0232). Never in Create or while
    signing in: a restart would lose what was being made or typed. */
 if (window.orlisApp){
   const updates = idleUpdates({ app: window.orlisApp, free: () => ['menu', 'all', 'store', 'who'].includes(mode) && account.signedIn && inFront() });
@@ -1286,7 +1298,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
       if (!INTO_GAME.has(mode) && mode !== 'outro' && mode !== 'results') toast(`${g.name} updated`, { ms: 2500 });
     }
   }).catch(() => {});
-  /* Live games (ui/live-games.js): Orlis Play's own games, new and updated, come from the family's server while the app runs, in the
+  /* Live games (services/live-games.js): Orlis Play's own games, new and updated, come from the family's server while the app runs, in the
      background after Home is up, and show on Home with no restart. Never at start-up: start-up plays from the games already here. */
   watchLive({
     changed: (names) => {

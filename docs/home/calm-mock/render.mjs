@@ -63,7 +63,7 @@ try {
     await p.addStyleTag({ content: CSS });
     await p.evaluate(async ({ variant, made, focus }) => {
       const s = document.querySelector('.screen.home'); s.classList.add('mock' + variant);
-      const { twoSquares } = await import('/src/ui/brand.js');
+      const { twoSquares } = await import('/src/toolbox/brand.js');
       if (variant === 'B'){ const m = document.createElement('span'); m.className = 'markb'; m.innerHTML = twoSquares(); document.querySelector('.btn.hme').appendChild(m); }
       const rowsEl = s.querySelector('.hrows'), sec = document.createElement('section'), lab = document.createElement('div'), row = document.createElement('div');
       sec.className = 'hsec'; lab.className = 'hlab'; row.className = 'hrow'; lab.textContent = 'Create'; sec.append(lab, row); rowsEl.appendChild(sec);

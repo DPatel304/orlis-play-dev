@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resetDom } from './harness/browser.mjs';
 import { pose, L } from '../src/tracking/pose.js';
-import { calibration } from '../src/ui/screens.js';
+import { calibration } from '../src/ui/loading/calibration.js';
 
 function body(over = {}){
   const lm = Array.from({ length: 33 }, () => ({ x:0.5, y:0.5, z:0, v:0.9 }));

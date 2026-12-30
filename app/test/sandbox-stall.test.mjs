@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 test('a round whose game stops answering ends as failed, and its frame goes', async () => {
-  const { sandboxed, STALL_MS } = await import('../src/ui/sandbox.js');
+  const { sandboxed, STALL_MS } = await import('../src/services/sandbox.js');
   const listeners = {}, frames = [], removed = [];
   const realAdd = globalThis.addEventListener, realRemove = globalThis.removeEventListener, realCreate = document.createElement, realNow = performance.now;
   let clock = 1000;

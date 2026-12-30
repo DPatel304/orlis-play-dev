@@ -184,7 +184,7 @@ export function extraSpots(x, heat){
 }
 
 /* ---------- the songs (the song picker, owner 2026-12-17: "When I select glow beats, it should bring me to a menu where I can pick different songs") ----------
-   The shell shows the picker (ui/song-picker.js) for a game that lists `songs`, and the game is made with the picked one (create(n, { song })). A song with Glow Beats' shape (eight sections, 120 bpm: 'glow-beats',
+   The shell shows the picker (ui/loading/song-picker.js) for a game that lists `songs`, and the game is made with the picked one (create(n, { song })). A song with Glow Beats' shape (eight sections, 120 bpm: 'glow-beats',
    'glow-sky-high', 'glow-moon-bounce') gets the owner's dance beat for beat, and its surprises on its own sections. Any other song (another game's or a theme's) gets the same chart SNAPPED to its own beat grid
    (snapChart: every pad at the nearest beat to its time in Glow Glow), and its surprises at Glow Beats' section times.
 */
@@ -302,7 +302,7 @@ export default {
   id: 'glow-beats', moods: ['move', 'team'], unit: 'points', name: 'Glow Beats', stars: 1, accent: color('space.nebula'), secs: ROUND,
   theme: 'outer',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'lean'],
-  songs: SONG_LIST,   /* the song picker (ui/song-picker.js) before the round */
+  songs: SONG_LIST,   /* the song picker (ui/loading/song-picker.js) before the round */
   /* the world behind the song picker: the party at the intro, the moon out */
   backdrop(c, W, H, t){ party(c, W, H, { t: t % 8, grid: SONG, reduced: reducedMotion(), wild: 0.15, calm: 0.6, moon: 1 }); },
   cover,
