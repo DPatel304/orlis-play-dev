@@ -1,7 +1,7 @@
 import { OUTFIT_REGULAR, OUTFIT_BOLD } from './manage-fonts.js';
 /* The asset review page (/assets; the owner, 2026-12-11: "log into the server, view each asset and paste feedback under each one. Then I can
    click 'copy for Claude' and generate one big prompt"). Every asset Orlis Play has (assets.js: the 2D assets drawn in code, the AI art slots
-   with their versions, the songs and the cues), grouped by the games that use them. Under each: Keep / Not now, and a feedback box that saves
+   with their versions, the 3D models, the songs and the other sounds), grouped by the games that use them. Under each: Keep / Not now, and a feedback box that saves
    itself. An art slot shows today's code art and every version side by side, as the Art picker (?artpick) does: click one to pick it (kept on
    the server). "See it in a game" shows the versions in the same moment of a game (frames made by app/tools/asset-scenes.mjs), or a frame of
    each game that uses a drawn piece. "Copy for Claude" copies one prompt with every asset that has feedback, a pick, or is marked Not now
@@ -48,6 +48,7 @@ h2 .sub{ font-weight:400; margin-left:6px }
 .card.has{ box-shadow:0 0 0 3px rgba(61,169,255,.18) }
 .pic{ position:relative; aspect-ratio:4/3; border-radius:10px; background:#eeeef4; overflow:hidden; display:grid; place-items:center }
 .pic img{ max-width:calc(100% - 16px); max-height:calc(100% - 16px); object-fit:contain }
+.pic:not(.sound){ grid-template:100%/100% }
 .pic.sound{ aspect-ratio:auto; padding:14px 10px; gap:8px }
 .pic.sound audio{ width:100% }
 .vers{ display:flex; gap:6px; flex-wrap:wrap }
@@ -147,7 +148,7 @@ const SCRIPT = String.raw`
   /* ---------- the assets ---------- */
   var S = { rows: [], games: [], game: '', kind: '', show: 'all', col: {} }, DATA = {};
   var SHOWS = [['all', 'All'], ['notes', 'With feedback'], ['new', 'Not looked at'], ['kept', 'Kept'], ['not-now', 'Not now']];
-  var KINDS = [['', 'Everything'], ['picture', 'Pictures'], ['sound', 'Sounds']];
+  var KINDS = [['', 'Everything'], ['picture', 'Pictures'], ['model', '3D models'], ['sound', 'Sounds']];
   var DOTS = { 'fav.sky': ['Blue', '#3da9ff'], 'fav.green': ['Green', '#22c55e'], 'fav.yellow': ['Yellow', '#facc15'], 'fav.pink': ['Pink', '#ff5d8f'], 'fav.purple': ['Purple', '#a855f7'], 'thing.orange': ['Orange', '#ff8a3d'], 'thing.teal': ['Teal', '#14b8a6'], 'thing.cocoa': ['Cocoa', '#803f1e'], 'thing.scarlet': ['Scarlet', '#e23b3b'] };
   function start(){
     $('signin').hidden = true; $('app').hidden = false;
@@ -201,6 +202,7 @@ const SCRIPT = String.raw`
       var dots = a.colours.length ? '<div class="dots">' + a.colours.map(function(c){ var d = DOTS[c] || [c, '#ccc']; return '<button class="dot" data-act="colour" data-id="' + esc(a.id) + '" data-c="' + esc(c) + '" style="--dot:' + d[1] + '" title="' + d[0] + '" aria-label="' + d[0] + '" aria-pressed="' + (c === col) + '"></button>'; }).join('') + '</div>' : '';
       return '<div class="pic"><img data-src="' + esc('/api/admin/assets/' + enc(a.id) + '.png' + (col ? '?colour=' + enc(col.slice(col.indexOf('.') + 1)) : '')) + '" alt="' + esc(a.name) + '"></div>' + dots;
     }
+    if (a.kind === 'model') return '<div class="pic"><img data-src="/api/admin/media/' + enc(a.keys[0]) + '" alt="' + esc(a.name) + '"></div>';
     /* an art slot (the Art picker's row): today's code art and every version side by side; the one in use is ringed; click one to pick it */
     var on = current(a), o = optionOf(a, on) || a.options[1];
     var big = o.key ? '<img data-src="/api/admin/media/' + enc(o.key) + '" alt="' + esc(a.name + ', ' + o.label) + '">' : o.scene ? '<img class="frame" data-src="/api/admin/scenes/' + enc(o.scene) + '" alt="' + esc(a.name) + ' in a game, code art">' : '<span class="sub">Code art (no picture of it alone)</span>';
@@ -230,9 +232,10 @@ const SCRIPT = String.raw`
     var st = a.status;
     var games = a.games.length ? a.games.map(function(g){ return '<span class="g">' + esc(g.name) + '</span>'; }).join('') : '<span class="g none">Not used by any game</span>';
     var ver = a.keys.length > 1 ? ' · ' + a.keys.length + ' versions' : '';
+    var size = a.size ? ' · ' + (a.size < 1e6 ? Math.max(1, Math.round(a.size / 1000)) + ' KB' : (a.size / 1e6).toFixed(1) + ' MB') : '';
     var see = hasScenes(a) ? '<button class="btn see" data-act="see" data-id="' + esc(a.id) + '">See it in a game</button>' : '';
     return '<article class="card' + (st === 'keep' ? ' kept' : st === 'not-now' ? ' no' : '') + (a.note || picked(a) ? ' has' : '') + '" data-aid="' + esc(a.id) + '">' + preview(a) +
-      '<h3>' + esc(a.name) + '</h3><div class="meta">' + (a.kind === 'sound' ? 'Sound' : 'Picture') + ' · ' + esc(a.category) + (a.source === 'drawn' ? ' · drawn in code' : '') + ver + '</div>' +
+      '<h3>' + esc(a.name) + '</h3><div class="meta">' + (a.kind === 'model' ? '3D model' : (a.kind === 'sound' ? 'Sound' : 'Picture') + ' · ' + esc(a.category)) + (a.source === 'drawn' ? ' · drawn in code' : size) + ver + '</div>' +
       (a.desc ? '<div class="desc">' + esc(a.desc) + '</div>' : '') +
       '<div class="games">' + games + '</div><div class="file" title="Where it lives">' + esc(a.file) + (a.source === 'drawn' ? ' · ' + esc(a.id) : '') + '</div>' + see +
       '<div class="btns"><button class="btn keep" data-act="keep" data-id="' + esc(a.id) + '" aria-pressed="' + (st === 'keep') + '">' + (st === 'keep' ? '&#9829;' : '&#9825;') + ' Keep</button>' +
