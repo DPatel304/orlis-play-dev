@@ -1,4 +1,12 @@
 /* The app's styles after style.css, in this order (where two meet, the later wins). Each part of the UI keeps its own beside its code; what they share is in toolbox/. */
+@import './ui/art-picker/base.css';
+@import './ui/create/base.css';
+@import './ui/intro/base.css';
+@import './ui/loading/base.css';
+@import './ui/menu/base.css';
+@import './ui/pause/base.css';
+@import './ui/profiles/base.css';
+@import './ui/titlebar/base.css';
 @import './ui/menu/home.css';
 @import './ui/closet/closet.css';
 @import './ui/closet/mirror.css';

@@ -1,0 +1,9 @@
+.titlebar .tbmark{ width:16px; height:16px; display:inline-flex; }
+.titlebar .tbname{ font-weight:600; }
+.titlebar .tbspace{ flex:1; align-self:stretch; }
+.titlebar .tbbtn{ width:46px; height:34px; border:none; background:transparent; display:inline-flex; align-items:center; justify-content:center; cursor:default; color:inherit; }
+.titlebar .tbbtn:hover{ background:rgba(20,24,50,.07); }
+.titlebar .tbbtn.close:hover{ background:#e81123; color:#fff; }
+/* in a game it tucks away, and peeks back when the mouse comes to the top */
+.titlebar.tucked{ transform:translateY(-100%); opacity:0; }
+.titlebar.tucked.peek{ transform:none; opacity:1; }

@@ -1,0 +1,8 @@
+/* ---------- game picker ----------
+   Picture tiles on the same park as the title. Sized so the whole catalogue
+   is on screen at once: a child who has to scroll to find a game picks
+   whichever one is already visible. */
+.screen.picker{
+  justify-content:center; gap:clamp(8px,1.8vh,22px);
+  padding:clamp(60px,11vh,130px) var(--safe) var(--safe);
+}
