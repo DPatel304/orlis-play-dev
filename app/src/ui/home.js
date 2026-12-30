@@ -34,7 +34,7 @@ import { appMode } from './mode.js';
 import { library, isBuiltIn } from './library.js';
 import { notHereGames } from './one-list.js';
 import { toast } from './toast.js';
-import { wardrobe, colourOf, dressOf } from './gifts.js';
+import { wardrobe, dressOf } from './gifts.js';
 import { openCloset } from './closet.js';
 import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from './gift-art.js';
@@ -53,24 +53,20 @@ import { frameAt } from '../games/figure.js';
 import { reduced } from './reduced.js';
 import { calmerMotion } from './motion.js';
 import { SECTION_DOT, SECTION_ICON, sectionOf } from './section-colours.js';
-import { FILES as ART } from './art-slots.js';
 import { heartedIds } from './hearts.js';
 import { dressTile } from './game-tile.js';
-import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, allGroups, groupRows, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, allGroups, groupRows, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
-/* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { layout as storeLayout, newer } from './store.js';
 import { seesWaiting, tryIt } from './submissions.js';
 import { color, alpha } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
 import { sharedGame, madeGame, madeWorld } from '../create/made-game.js';
-import { makerFace } from '../create/maker.js';
 import { homeTheme } from './home-theme.js';
 import { introArrive } from './intro.js';
-import { seasonReady, seasonPicture } from './home-season.js';
+import { seasonReady, seasonPicture, softSeason } from './home-season.js';
 import { seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } from './season-games.js';
 
-const MOCK_B = typeof location !== 'undefined' && /mockb/.test(location.search);      /* PROTOTYPE */
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 10;                     /* where the bento box's top sits while it is in view (0156, 0289; units of the screen height) */
@@ -137,7 +133,7 @@ function familyGames(){
 /* every group of them (home-model.js allGroups), for Home's rows and the wall each opens */
 export function familyGroups({ pool, madeGames, shared } = familyGames()){
   const all = pool.concat(madeGames, shared), played = playedMap();
-  return allGroups({ pool: all, played, fav: favouriteGames({ pool: all, plays: playsMap(), played, hearts: heartedIds(), max: 60 }) });
+  return allGroups({ pool: all, played, fav: favouriteGames({ pool: all, plays: playsMap(), played, hearts: heartedIds(), max: 60 }), worlds: worldSections(all) });
 }
 
 /* nav: { home(), store(), create() } */
@@ -219,14 +215,11 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     const box = bentoItems({ big, trending: trendingGames({ pool: pool.concat(madeGames, shared), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: big ? [big.id] : [], picks: rowPicks(pool), fresh: newGames }) });
     const groups = [...(seesWaiting() && !appMode.creator() ? [{ key: 'waiting', title: TITLES.waiting, items: (week.waiting || []).map(e => ({ kind: 'try', g: waitingTile(e) })) }] : []),
       { key: 'families', title: TITLES.families, items: shared.map(g => ({ kind: 'game', g, made: true })) }, ...groupRows(familyGroups({ pool, madeGames, shared }))];
-    if (MOCK_B) groups.length = 0;
     rows = homeRows({ bento: box, groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames, shared), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
   const grows = bentoOn && !discovering && rows.some(x => x.group);   /* (Home's section rows: groups of games as titled rows under the box) */
-  /* (with the section rows there is no All games page below Home: the owner, 2026-12-16, "the section rows is the only way to see all games") */
-  const toAllGames = grows ? null : nav.all;
   const bigRows = PLAY_BIG;           /* (Discover is Home's own page, 0102: the same small top and the same rows) */
 
   /* ---------- the page ---------- */
@@ -235,19 +228,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const art = h('div', 'hbgart'); art.append(...layers);
   /* below the box, the same land, blurred (the owner, 2026-12-16): a copy drawn small and back up (a soft blur with no CSS filter, which would cost every frame), made once, faded in over the land */
   const blurEl = h('div', 'hblur'); blurEl.setAttribute('aria-hidden', 'true');
-  const blurLand = (url) => {
-    if (!url || typeof Image === 'undefined' || typeof document === 'undefined') return;
-    const im = new Image();
-    im.onload = () => {
-      const a = document.createElement('canvas'); a.width = 64; a.height = 36;
-      const b = document.createElement('canvas'); b.width = 320; b.height = 180;
-      const ga = a.getContext('2d'), gb = b.getContext('2d'); if (!ga || !gb) return;
-      ga.imageSmoothingQuality = 'high'; ga.drawImage(im, 0, 0, 64, 36);
-      gb.imageSmoothingQuality = 'high'; gb.drawImage(a, 0, 0, 320, 180);
-      try { blurEl.style.backgroundImage = `url(${b.toDataURL('image/jpeg', 0.85)})`; } catch {}
-    };
-    im.src = url;
-  };
+  const blurLand = () => { const soft = softSeason(season); if (soft) blurEl.style.backgroundImage = `url(${soft})`; };
   bgwrap.append(art, blurEl, h('div', 'htint'), h('div', 'hscrim'));
   /* the season, shown and never said (0156): a sky tint and, for summer a sun, for spring a few blossoms and petals; drawn once, still */
   if (bentoOn){
@@ -261,7 +242,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   let seasonWorld = null, seasonLand = null, seaT = null, seaTries = 0, heroAgain = null;
   if (season){
     /* (behind the box the land is a little livelier: drawn into its picture once, not a CSS filter, which the browser works out again every frame) */
-    const landed = () => { seasonLand = bentoOn ? seasonPicture(season, WORLD.w, WORLD.h, 'saturate(1.25) brightness(1.04)') : seasonWorld; s.classList.add('landed'); blurLand(seasonWorld); };
+    const landed = () => { seasonLand = bentoOn ? seasonPicture(season, WORLD.w, WORLD.h, 'saturate(1.25) brightness(1.04)') : seasonWorld; s.classList.add('landed'); blurLand(); };
     const land = () => {
       seaT = null;
       if (!seasonReady(season)){ if (seaTries++ < 60) seaT = setTimeout(land, 250); return; }
@@ -384,15 +365,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   /* (a mini cover is there once its square cover is made: repaint() calls this again as each one is) */
   const fillFan = (fan, games) => [...fan.children].forEach((m, k) => { const e = games[k] && squareOf(games[k]); if (e && e.cover) m.style.backgroundImage = `url(${e.cover})`; });
   /* a door's four little covers, once each square cover is made (repaint() calls this again as each one is) */
-  const fillDoor = (t) => [...t.dcl.children].forEach((m, k) => { const g = t.item.games[k], e = g && squareOf(g); if (e && e.cover) m.style.backgroundImage = `url(${e.cover})`; });
-  /* Made by us's door is the painted playroom (the owner, 2026-12-16): its wall, a strip of floor, the blocks and the teddy (art slots, so a swapped picture follows) */
-  const playroomDoor = () => {
-    const sc = h('span', 'dscene'); sc.setAttribute('aria-hidden', 'true');
-    const u = (n) => ART[n] ? `url(${ART[n]})` : 'none';
-    sc.style.backgroundImage = `${u('floor-playroom')}, ${u('wall-playroom')}`;
-    for (const [n, cls] of [['toy-blocks', 'dblocks'], ['playroom-teddy', 'dteddy']]) if (ART[n]){ const im = h('img', cls); im.src = ART[n]; im.alt = ''; im.draggable = false; sc.appendChild(im); }
-    return sc;
-  };
   const makeTile = (item) => {
     const el = button('', 'htile ' + item.kind + ' sq');
     el.appendChild(h('i', 'tdim'));
@@ -423,13 +395,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     } else if (item.kind === 'giftbox'){
       el.classList.add('bento', 'gbox'); el.querySelector('.hname').textContent = item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`;
       el.appendChild(presentEl({ n: 1 }));
-    } else if (item.kind === 'door'){
-      /* a world door (2026-12-15): its group's colour, ONE picture (the owner, 2026-12-16, "go with one picture": its lead game's cover; Made by us, the painted playroom),
-         and its name. No count of its games (the owner: "I don't want to say '4 games'"). */
-      el.classList.add('door'); el.style.setProperty('--m', color(SECTION_DOT[item.sec] || 'touch.lagoon')); el.querySelector('.hname').textContent = item.title;
-      if (item.sec === 'made'){ el.classList.add('made'); el.appendChild(playroomDoor()); }
-      else { const cl = h('span', 'dcl'); cl.setAttribute('aria-hidden', 'true'); cl.appendChild(h('i')); el.appendChild(cl); t.dcl = cl; fillDoor(t); }
-      el.setAttribute('aria-label', item.make ? `${item.title}: Make a game` : item.title);
     } else if (item.kind === 'more'){
       el.classList.add('more'); const n = h('b'); n.textContent = item.n; el.querySelector('.hname').append('See all', n);
     } else if (item.kind === 'all'){
@@ -681,16 +646,14 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     focusAt({ row: t.row, col: t.col }, { quiet: true, pointer: true });
     sfx.select();
     if (it.kind === 'discover') return nav.store && nav.store();
-    if (it.kind === 'more') return nav.all && nav.all(it.key);
-    if (it.kind === 'all' || it.kind === 'season') return nav.all && nav.all();
+    if (it.kind === 'more' || it.kind === 'all' || it.kind === 'season') return nav.all && nav.all(it.key);
     /* a world door: All games with only its group (a Made by us door with no made games yet: Create) */
-    if (it.kind === 'door') return it.make ? nav.create && nav.create() : nav.all && nav.all(it.key);
     /* the bento row's gifts tile: up to the gifts row, the first present */
     if (it.kind === 'giftbox'){ const r = rows.findIndex(x => x.id === 'gifts'); return r >= 0 && focusAt({ row: r, col: 0 }, { remote: true }); }
     if (it.kind === 'slot') return nav.create && nav.create();
     if (it.kind === 'settings') return openMe();
     /* the present for any game: any game will do, so Home's next row is where to pick (All games when there is the page) */
-    if (it.kind === 'gift' && it.any) return toAllGames ? toAllGames() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
+    if (it.kind === 'gift' && it.any) return !grows && nav.all ? nav.all() : focusAt({ row: Math.min(pos.row + 1, rows.length - 1), col: 0 }, { remote: true });
     if (it.kind === 'test') return tryDraft(it.d);
     if (it.kind === 'try') return trySent(it.g.discover);
     let g = it.g;
@@ -845,8 +808,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       const to = pos.col + ({ left: -1, right: 1 }[dir] || 0);
       if (to !== pos.col && tiles[pos.row][to]) focusAt({ row: pos.row, col: to }, { remote: true });
       else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: under(pos.row + 1) }, { remote: true });
-      /* down past the doors: All games, the whole library, right below Home (the owner, 2026-12-15) */
-      else if (dir === 'down' && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }
       else if (dir === 'up') toFace();
       else if (dir === 'left' && cuboBtn) toCubo();
       return;
@@ -856,7 +817,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     const to = step(rows, pos, dir, mem);
     stop();
     if (to) focusAt(to, { remote: true });
-    else if (dir === 'down' && bentoOn && !discovering && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }   /* (below the last row: All games, when Home has no section rows) */
     else if (dir === 'up') toFace();
   };
   addEventListener('keydown', keys, true);
@@ -868,7 +828,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     if (to < 0) return;
     wheelAt = e.timeStamp;
     if (rows[to]) focusAt({ row: to, col: under(to) }, { remote: true });
-    else if (bentoOn && !discovering && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }
   }, { passive: true });
 
   /* ---------- the first look ---------- */
@@ -891,8 +850,8 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const bakeNext = () => { bakeT = null; const g = toBake.shift(); if (!g || left) return; try { worldOf(g); } catch {} bakeT = setTimeout(bakeNext, 600); };
   bakeT = setTimeout(bakeNext, 1800);
   /* the pictures still to make (one at a time, between frames) */
-  const gamesHere = [...new Map([...items.filter(t => t.item.g && !t.item.g.made).map(t => t.item.g), ...items.flatMap(t => t.dcl ? t.item.games.filter(g => !g.made) : [])].map(g => [g.id, g])).values()];
-  const repaint = (g) => items.forEach(t => { if (t.dcl && t.item.games.some(x => x.id === g.id)) fillDoor(t); if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.item.any || t.fan){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, t.fan || pool); } });
+  const gamesHere = [...new Map([...items.filter(t => t.item.g && !t.item.g.made).map(t => t.item.g), ].map(g => [g.id, g])).values()];
+  const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.item.any || t.fan){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, t.fan || pool); } });
   /* The square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
      has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
   const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });

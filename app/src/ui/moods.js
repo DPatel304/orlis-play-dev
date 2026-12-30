@@ -6,7 +6,7 @@ export const MOODS = ['move', 'team', 'versus', 'calm'];
 export const MOOD_TITLES = { move: 'Get moving', team: 'Play as a team', versus: 'Head to head', calm: 'Wind down' };
 /* What you do in a game: each is one kind (`kind` in its orlis.json), shown as rows of their own once there are enough games (home-model.js groupRows) */
 export const KINDS = { dance: 'Dance', race: 'Races', sport: 'Sports', jump: 'Jump and dodge', pop: 'Pop and catch', build: 'Build and make', adventure: 'Adventures' };
-export const kindOf = (g) => g.kind || (g.store && g.store.kind) || null;
+export const kindOf = (g) => { const k = g && (g.kind || (g.store && g.store.kind)); return KINDS[k] ? k : null; };
 /* the made-by-us section is not a mood: it is every game made here */
 export const MADE_TITLE = 'Made by us';
 

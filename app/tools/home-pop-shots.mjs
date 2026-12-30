@@ -90,8 +90,8 @@ try {
   /* the All games page */
   ({ p, ctx } = await page());
   await p.evaluate(() => window.__go.toAll());
-  await p.waitForFunction(() => document.querySelector('.screen.allgames .htile'), null, { timeout: 30000 });
-  await p.waitForFunction(() => [...document.querySelectorAll('.screen.allgames .htile')].slice(0, 7).every(t => t.classList.contains('covered')), null, { timeout: 90000 });
+  await p.waitForFunction(() => document.querySelector('.screen.wall .htile'), null, { timeout: 30000 });
+  await p.waitForFunction(() => [...document.querySelectorAll('.screen.wall .htile')].slice(0, 7).every(t => t.classList.contains('covered')), null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   await shot(p, 'q8-all-games.jpg');
   await ctx.close();

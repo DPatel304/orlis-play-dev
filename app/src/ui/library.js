@@ -52,7 +52,7 @@ async function start(rec){
   if (!runsKit(rec.manifest.kit || 1)) throw Object.assign(new Error('built for another kit'), { stale: true });
   const g = await sandboxed(rec);
   /* what the Store said about it, for the home screen */
-  g.store = { version: rec.version, blurb: rec.manifest.blurb, icon: rec.manifest.icon, cover: rec.manifest.cover || '', moods: cleanMoods(rec.manifest.moods) };
+  g.store = { version: rec.version, blurb: rec.manifest.blurb, icon: rec.manifest.icon, cover: rec.manifest.cover || '', moods: cleanMoods(rec.manifest.moods), kind: rec.manifest.kind };
   g.moods = cleanMoods(rec.manifest.moods);
   return g;
 }

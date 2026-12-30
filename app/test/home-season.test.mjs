@@ -83,7 +83,6 @@ test('the CSS lightens the scrim on Home only once the land is in, and Settings 
 /* ---------- the bento row (0150) ---------- */
 const { waysItems, homeRows, heroOf } = await import('../src/ui/home-model.js');
 const { seasonGames, SEASON_GAMES, SEASON_TITLES } = await import('../src/ui/season-games.js');
-const { sectionsOf } = await import('../src/ui/all-games-model.js');
 
 test('the bento row: the season\'s games, All games, the gifts while any is left, Make a game; none with no season', () => {
   const g = (id) => ({ id, name: id });
@@ -101,13 +100,11 @@ test('the bento row: the season\'s games, All games, the gifts while any is left
   assert.ok(homeRows({ play, all: true }).find(r => r.id === 'play').items.some(i => i.kind === 'all'), 'with no season, Play ends with All games as before');
 });
 
-test('the season\'s games: a hand-picked list per season, only the family\'s games, in the list\'s order; they lead All games while the season is on', () => {
+test('the season\'s games: a hand-picked list per season, only the family\'s games, in the list\'s order', () => {
   for (const s of SEASONS){ assert.ok(SEASON_GAMES[s].length >= 3, s); assert.ok(SEASON_TITLES[s], s); }
   const pool = ['leaf-pile', 'pop-party', 'nope'].map(id => ({ id, name: id }));
   assert.deepEqual(seasonGames('autumn', pool).map(x => x.id), ['leaf-pile', 'pop-party']);
   assert.deepEqual(seasonGames(null, pool), []);
-  const secs = sectionsOf({ pool, season: { title: 'Autumn games', games: seasonGames('autumn', pool) } });
-  assert.equal(secs[0].id, 'season'); assert.equal(secs[0].title, 'Autumn games');
 });
 
 test('Home with a season is the bento box (0156, in place of 0150\'s bento row): the box first, Cubo (no bubble), the groups of games as titled rows under it (2026-12-16); off, and Discover, are today\'s Home', () => {

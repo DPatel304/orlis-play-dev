@@ -209,53 +209,6 @@ body.remote .htile.kfocus{ outline:none; }
 .htile.allg .agrid i{ display:block; border-radius:calc(var(--u)*.7); background:rgba(255,255,255,.85); } .htile.allg .agrid i:nth-child(odd){ background:#fff; } .htile.allg .agrid i:nth-child(3n){ background:rgba(255,255,255,.55); }
 .htile.allg .hname{ font-size:calc(var(--u)*4.6); }
 
-/* ---------- 0098: the All games page (ui/all-games.js; the mock-up is docs/home/all-games-mock/) ---------- */
-.screen.allgames{ display:block; padding:0; text-align:left; background:var(--ink); overflow:hidden; color:#fff; font-family:var(--ui); }
-.allgames .agbg{ position:absolute; inset:-8%; overflow:hidden; filter:blur(calc(var(--u)*5)) saturate(1.1); transform:scale(1.15); opacity:.42; }
-.allgames .agl{ position:absolute; inset:0; background:center/cover no-repeat; opacity:0; transition:opacity .5s var(--ease); }
-.allgames .agl.on{ opacity:1; z-index:2; } .allgames .agl.was{ opacity:1; transition:none; z-index:1; }
-.allgames .agtint{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(29,27,46,.55) 0, color-mix(in srgb, var(--accent,var(--blue)) 16%, var(--ink)) 100%); opacity:.9; pointer-events:none; }
-.allgames .agscrim{ position:absolute; inset:0; background:radial-gradient(120% 90% at 30% 20%, transparent 40%, rgba(20,18,36,.55) 100%); pointer-events:none; }
-.allgames .agview{ position:absolute; left:0; right:0; top:0; bottom:0; overflow:hidden; }
-.allgames .aginner{ position:relative; padding:calc(var(--u)*24) calc(var(--u)*5) calc(var(--u)*16); transition:transform .3s var(--ease); }
-.allgames .aginner.snap, .allgames .aginner.snap *{ transition:none !important; }
-.allgames .agnone{ margin-top:calc(var(--u)*20); font:600 calc(var(--u)*4)/1.2 var(--ui); opacity:.8; }
-.allgames .aghead{ position:absolute; left:0; right:0; top:0; z-index:6; height:calc(var(--u)*22.5); pointer-events:none; background:linear-gradient(180deg, #1d1b2e 0, #1d1b2e 80%, rgba(29,27,46,0) 100%); }
-.allgames .aghead > *{ pointer-events:auto; }
-.allgames .agtitle{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*2.6); font:700 calc(var(--u)*6.4)/1 var(--ui); letter-spacing:-.015em; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.45); }
-.allgames .agchips{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*11.4); display:flex; gap:calc(var(--u)*1.4); }
-.allgames .btn.agchip{ display:inline-flex; height:calc(var(--u)*4.8); padding:0 calc(var(--u)*2.2) 0 calc(var(--u)*1.5); border:0; border-radius:var(--pill); background:rgba(255,255,255,.09); color:rgba(255,255,255,.88); font:600 calc(var(--u)*2.5)/1 var(--ui);
-  box-shadow:inset 0 0 0 calc(var(--u)*.22) rgba(255,255,255,.22); transition:background var(--t-fast) var(--ease); }
-.allgames .btn.agchip .fill{ display:none; }
-.allgames .btn.agchip .lbl{ display:inline-flex; align-items:center; gap:calc(var(--u)*1); }
-.allgames .btn.agchip i{ width:calc(var(--u)*1.5); height:calc(var(--u)*1.5); border-radius:50%; background:var(--m); }
-.allgames .btn.agchip.now{ background:rgba(255,255,255,.24); color:#fff; box-shadow:inset 0 0 0 calc(var(--u)*.3) rgba(255,255,255,.8); }
-.allgames .btn.agchip:hover,.allgames .btn.agchip.hot,body.remote .allgames .btn.agchip.kfocus{ transform:none; background:rgba(255,255,255,.34); box-shadow:0 0 0 calc(var(--u)*.45) #fff, 0 0 0 calc(var(--u)*1) var(--m); }
-/* (the way back is the frosted "Home" pill top left, .btn.homebtn.frost in clean-make.css, as the closet and Discover: consistency audit, 2026-12-15) */
-.allgames .btn.agme{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.2); }
-/* a mood section: a heading in a band of its own (so a lit first tile never covers it), then its tiles wrapping, 7 to a line */
-.allgames .agsec{ margin-bottom:calc(var(--u)*3.6); }
-.allgames .agsec h2{ color:#fff; margin:0 0 calc(var(--u)*5.4); display:flex; align-items:center; gap:calc(var(--u)*1.3); font:700 calc(var(--u)*3.9)/1.1 var(--ui); text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(0,0,0,.5); }
-.allgames .agsec h2 i{ width:calc(var(--u)*.9); height:calc(var(--u)*3.4); border-radius:999px; background:var(--m); }
-.allgames .agsec h2 small{ font:500 calc(var(--u)*2.4)/1 var(--ui); opacity:.6; }
-.allgames .aggrid{ display:grid; grid-template-columns:repeat(7,1fr); gap:calc(var(--u)*2.2); }
-.allgames .btn.htile{ width:auto; border-radius:calc(var(--u)*1.9); }
-.allgames .btn.htile .hname{ left:calc(var(--u)*1.5); right:calc(var(--u)*1.5); bottom:calc(var(--u)*1.2); font-size:calc(var(--u)*3.1); }
-.allgames .btn.htile.hlong .hname{ font-size:calc(var(--u)*2.6); }
-.allgames .btn.htile.bare{ background:linear-gradient(135deg,var(--c1,var(--blue)),var(--c2,var(--violet))); }
-.allgames .btn.htile.on{ transform:translateY(calc(var(--u)*-1.7)) scale(1.08); box-shadow:0 0 0 calc(var(--u)*.55) #fff, 0 0 0 calc(var(--u)*1.2) var(--accent,var(--blue)), 0 0 calc(var(--u)*5.5) calc(var(--u)*1.2) color-mix(in srgb, var(--accent,var(--blue)) 58%, transparent), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(0,0,0,.45); }
-.allgames.calm .btn.htile.on{ transform:none; }
-.allgames.calm .aginner{ transition:none; }
-.allgames .tabmark{ width:calc(var(--u)*4.2); height:calc(var(--u)*4.2); } .allgames .tabmark .oicon{ width:calc(var(--u)*3.1); height:calc(var(--u)*3.1); }
-/* the caption bar: the focused game's name and its one line, at the bottom */
-.allgames .agcap{ position:absolute; left:0; right:0; bottom:0; z-index:6; height:calc(var(--u)*10.4); display:flex; align-items:center; gap:calc(var(--u)*3); padding:calc(var(--u)*1.2) calc(var(--u)*5) 0; pointer-events:none;
-  background:linear-gradient(0deg, rgba(20,18,36,.97) 0, rgba(20,18,36,.9) 70%, rgba(20,18,36,0) 100%); }
-.allgames .agacc{ position:absolute; top:calc(var(--u)*1.6); left:calc(var(--u)*5); width:calc(var(--u)*5); height:calc(var(--u)*.7); border-radius:999px; background:var(--accent,var(--blue)); }
-.allgames .agcap b{ font:700 calc(var(--u)*4)/1 var(--ui); white-space:nowrap; }
-.allgames .agcap span{ font:500 calc(var(--u)*2.9)/1.2 var(--ui); opacity:.88; }
-.allgames .agcap em{ margin-left:auto; font:600 calc(var(--u)*2.4)/1 var(--ui); font-style:normal; opacity:.75; white-space:nowrap; }
-.allgames .buildstamp{ position:absolute; right:calc(var(--u)*5); bottom:calc(var(--u)*.5); font:400 calc(var(--u)*1.5) var(--ui); opacity:.45; z-index:7; }
-
 /* ---------- 0100: the pop-out Home (the approved mock-up is docs/home/pop-mock/) ----------
    Square tiles with the title lettering in the art, no text label; the lit game's art fills the screen, dimmed; the top is the name, small, with the players next to it; Play has no title; a lit tile grows
    10% about its bottom middle with a white ring, and, if its game's cover recipe has a pop-out, pieces of its art step out over it. Discover is the same page (0102). */
@@ -317,8 +270,6 @@ body.remote .htile.kfocus{ outline:none; }
 .home.launching:not(.discover) .popl{ opacity:0; }
 .home.calm .popl, .home.calm .tvac{ display:none; }
 
-/* ---------- 0100: the All games tiles are the same square covers as Home (7 across), the title lettering in the art ---------- */
-.allgames .btn.htile{ aspect-ratio:1/1; }
 /* the "Play again" tag is the word Play on a tile: gone (the game last played is still first in the row, and the tile still says it to screen readers) */
 .home:not(.discover) .htile.again .getpill.again{ display:none; }
 
@@ -473,27 +424,16 @@ body.remote .htile.kfocus{ outline:none; }
 /* ---------- one look for every game's name (the owner, 2026-12-14: "make the titles consistent", mock-up D) ----------
    The covers carry no painted title any more (squares.js): every game tile on Home and All games shows the name itself, in the app's font, bottom left, over a soft shade, the same size on
    every tile of a kind, so a name is never cut off by the tile's shape. The big Play again spot in the box has it bigger. */
-.home:not(.discover) .htile.covered::before, .allgames .btn.htile.covered::before{ display:block; height:45%; background:linear-gradient(180deg,rgba(12,10,30,0),rgba(12,10,30,.6)); border-radius:inherit; z-index:1; }
-.home:not(.discover) .htile.covered .hname, .allgames .btn.htile.covered .hname{ position:absolute; left:calc(var(--u)*1.6); right:calc(var(--u)*1.6); bottom:calc(var(--u)*1.3); top:auto; z-index:2;
+.home:not(.discover) .htile.covered::before{ display:block; height:45%; background:linear-gradient(180deg,rgba(12,10,30,0),rgba(12,10,30,.6)); border-radius:inherit; z-index:1; }
+.home:not(.discover) .htile.covered .hname{ position:absolute; left:calc(var(--u)*1.6); right:calc(var(--u)*1.6); bottom:calc(var(--u)*1.3); top:auto; z-index:2;
   font:800 calc(var(--u)*3.1)/1.05 var(--ui); color:#fff; text-align:left; text-shadow:0 calc(var(--u)*.25) calc(var(--u)*.8) rgba(0,0,0,.55); white-space:normal; text-wrap:balance; }
-.home:not(.discover) .htile.covered.hlong .hname, .allgames .btn.htile.covered.hlong .hname{ font-size:calc(var(--u)*2.7); }
+.home:not(.discover) .htile.covered.hlong .hname{ font-size:calc(var(--u)*2.7); }
 
 /* ---------- one look for Home and the All games page (the consistency audit, 2026-12-15) ---------- */
 /* One focus ring for a lit tile, with the remote or a hand, on Home (the box and the rows below it), Discover and All games: the purple ring (style.css --focus-ring), the closet's too */
-.htile.on, .htile.hot, .htile.lit, .home:not(.discover) .htile.on, .btn.htile.slot.on, .home:not(.discover) .btn.htile.slot.on, .allgames .btn.htile.on{ box-shadow:var(--focus-ring); }
+.htile.on, .htile.hot, .htile.lit, .home:not(.discover) .htile.on, .btn.htile.slot.on, .home:not(.discover) .btn.htile.slot.on{ box-shadow:var(--focus-ring); }
 
-/* All games: "All games" after the Home pill, on its line */
-.allgames .agtitle{ left:calc(var(--u)*25); top:calc(var(--u)*2.8); }
-/* the caption bar is solid where its words are, so nothing scrolled under it shows through (a section's heading did); it fades in only above them */
-.allgames .agcap{ background:linear-gradient(0deg, #141224 0, #141224 82%, rgba(20,18,36,0) 100%); }
-/* how many play, in the caption bar, at its right (the owner, 2026-12-15: not on the tiles) */
-.allgames .agcap .agwho, .home.bentohome.hgrid .hinfo .hhows{ margin-left:auto; display:inline-flex; align-items:center; gap:calc(var(--u)*.8); font:700 calc(var(--u)*2.9)/1 var(--ui); opacity:1; white-space:nowrap; }
-.allgames .agcap .agwho:empty{ display:none; }
-.allgames .agcap .agwho .oicon{ width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); }
-.allgames .agcap .agwho ~ em{ margin-left:calc(var(--u)*2); }
-/* six across, as Home's rows (all-games-model.js PER_LINE), so the tiles are the same size on both */
-.allgames .aggrid{ grid-template-columns:repeat(6,1fr); }
-
+.home.bentohome.hgrid .hinfo .hhows{ margin-left:auto; display:inline-flex; align-items:center; gap:calc(var(--u)*.8); font:700 calc(var(--u)*2.9)/1 var(--ui); opacity:1; white-space:nowrap; }
 /* Home below the box: the focused game's name, its line and the players are a bar along the bottom, as All games' caption bar (it was a small name at the top, where a lit tile's pop-out could cover it) */
 .home.bentohome.hgrid:not(.discover) .hinfo{ position:absolute; left:0; right:0; top:auto; bottom:0; width:auto; max-width:none; height:calc(var(--u)*10.4); z-index:7; display:flex; align-items:center; gap:calc(var(--u)*3);
   padding:calc(var(--u)*1.2) calc(var(--u)*5) 0; pointer-events:none; background:linear-gradient(0deg, #141224 0, #141224 82%, rgba(20,18,36,0) 100%); }
@@ -507,12 +447,11 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome .hsec[data-row] .hlab[data-n]::after{ content:attr(data-n); margin-top:calc(var(--u)*.55); font:500 calc(var(--u)*2)/1 var(--ui); opacity:.6; }
 
 /* a game's name stays on one line on every tile: a long one is a little smaller, never wrapped; the wide spot in the box has room for it at full size */
-.home:not(.discover) .htile.covered .hname, .allgames .btn.htile.covered .hname{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.home:not(.discover) .htile.covered.hlong .hname, .allgames .btn.htile.covered.hlong .hname{ font-size:calc(var(--u)*2.6); }
+.home:not(.discover) .htile.covered .hname{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.home:not(.discover) .htile.covered.hlong .hname{ font-size:calc(var(--u)*2.6); }
 .home.bentohome .htile.covered.hlong[data-slot="wide"] .hname{ font-size:calc(var(--u)*3.1); }
 .home.bentohome.hgrid .hinfo.in{ animation:none; }
 /* the caption's one line stays on one line beside the players (a long one ends in "...", as Home's bottom bar) */
-.allgames .agcap > span:not(.agwho){ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* the Grown-ups row's Settings tile (2026-12-15): a calm slate tile, a big gear, "Settings" bottom left like a game's name */
 .btn.htile.settings{ background:linear-gradient(180deg,#5d6596,#3d4275); }
 .htile.settings .sgear{ position:absolute; left:50%; top:42%; width:42%; height:42%; transform:translate(-50%,-50%); color:#eef0fa; }
@@ -563,47 +502,9 @@ body.remote .home .hcats .btn.hcat.kfocus:not(.tvtile), body:not(.remote) .home 
 .home.bentohome .hsec[data-row="bento"] .htile.allg .agrid i{ border-radius:calc(var(--u)*1.2); }
 .home.bentohome .hsec[data-row="bento"] .htile.allg .hname{ left:calc(var(--u)*2.6); right:auto; bottom:calc(var(--u)*2.4); top:auto; font:800 calc(var(--u)*3.8)/1 var(--ui); color:#fff; }
 
-/* ---------- a Home world door's page (2026-12-15): All games with one group; its name is the title, so no mood buttons and no heading ---------- */
-.allgames.one .agchips, .allgames.one .agsec h2{ display:none; }
-.allgames.one .aginner{ padding-top:calc(var(--u)*22); }
-
-/* ---------- the doors Home (the owner, 2026-12-15, "option 5" with Cubo on the left; home-model.js bentoItems) ----------
-   The box is 60 narrow columns: the big games in the top two rows, the world doors sharing the bottom row. Cubo stands to the left of the big games, his name under him. */
-.home.bentohome .hsec[data-row="bento"] .htile.door{ grid-row:3; background:var(--m); overflow:hidden; }
 /* (2026-12-16, the owner: "cubo should be lower on the left side": he stands level with the big games and the doors, not up by the top edge) */
 .home.bentohome .hcubo{ top:calc(var(--u)*30); height:calc(var(--u)*50); }
-/* one picture per door (the owner, 2026-12-16): its lead game's cover, whole; the group's colour only at the bottom, under its name */
-.htile.door .dcl{ position:absolute; inset:0; display:block; z-index:0; }
-.htile.door .dcl i{ position:absolute; inset:0; display:block; background:var(--m) center/cover no-repeat; }
-.htile.door::after{ content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:linear-gradient(180deg, transparent 0%, transparent 45%, color-mix(in srgb, var(--m) 85%, transparent) 78%, var(--m) 100%); }
-/* Made by us: the painted playroom (wall, a strip of floor, the blocks and the teddy) */
-.htile.door .dscene{ position:absolute; inset:0; z-index:0; background-color:#f3d9d9; background-repeat:repeat-x, repeat-x; background-position:left bottom, center top; background-size:auto 24%, auto 80%; }
-.htile.door .dscene img{ position:absolute; bottom:30%; height:auto; filter:drop-shadow(0 calc(var(--u)*.3) calc(var(--u)*.4) rgba(0,0,0,.18)); }
-.htile.door .dscene .dblocks{ left:8%; width:44%; }
-.htile.door .dscene .dteddy{ left:50%; width:42%; }
-.home.bentohome .hsec[data-row="bento"] .btn.htile.door{ display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:calc(var(--u)*.7); padding:calc(var(--u)*1.8) calc(var(--u)*1.6) calc(var(--u)*1.9) calc(var(--u)*2); }
-.home.bentohome .hsec[data-row="bento"] .htile.door .hname{ position:relative; inset:auto; z-index:2; order:2; text-align:left;
-  color:#fff; font:800 calc(var(--u)*3.2)/1.05 var(--ui); text-shadow:0 calc(var(--u)*.25) calc(var(--u)*.9) rgba(0,0,0,.45); }
-.htile.door .tdim{ display:none; }
 .home.bentohome:not(.deep):not(.catsopen) .hcatstab{ display:block; position:absolute; left:0; top:50%; width:calc(var(--u)*1.6); height:calc(var(--u)*12); margin-top:calc(var(--u)*-6); border-radius:0 999px 999px 0; background:rgba(255,255,255,.4); z-index:8; }
-/* the way down to All games, under the doors (2026-12-15): a small pill with the arrow, "All games" */
-
-/* All games below Home (2026-12-15): an up arrow above its rows, in place of the Home pill, is the way back up */
-.allgames .btn.homebtn.frost.agback.agup{ left:50%; top:calc(var(--u)*1.2); width:calc(var(--u)*6.4); height:calc(var(--u)*6.4); min-width:0; padding:0; margin-left:calc(var(--u)*-3.2); border-radius:50%; justify-content:center; }
-.allgames .btn.homebtn.frost.agback.agup .lbl{ display:none; }
-.allgames .btn.homebtn.frost.agback.agup::before{ content:''; position:absolute; left:50%; top:58%; width:calc(var(--u)*2); height:calc(var(--u)*2); border:solid #fff; border-width:calc(var(--u)*.6) 0 0 calc(var(--u)*.6);
-  border-radius:calc(var(--u)*.25); transform:translate(-50%,-50%) rotate(45deg); }
-.allgames.below .agtitle{ left:calc(var(--u)*5); }
-
-/* One sky from Home down to All games (2026-12-16, the owner: "the background changes too abruptly ... smooth and seamless both ways").
-   Going down, Home's land dusks into the same night blue as the grid below the box (and the top of All games) while it slides away, so the edge where the two pages meet is
-   blue on blue; coming back up, Home arrives in that blue and its land comes up out of it. The top of All games below Home is that same blue. */
-#ui.scroll-down > .screen.home.bentohome .hbgwrap::after{ opacity:1; transition:opacity .3s var(--ease); }
-#ui.scroll-down > .screen.home.bentohome .hdeco{ opacity:0; }
-#ui.scroll-up > .screen.home.bentohome:not(.ghost) .hbgwrap::after{ animation:duskaway .6s cubic-bezier(.45,0,.2,1) both; }
-@keyframes duskaway{ 0%,35%{ opacity:1; } 100%{ opacity:0; } }
-.allgames.below .aghead{ background:linear-gradient(180deg, #1a1730 0, #1a1730 80%, rgba(26,23,48,0) 100%); }
 
 /* Section rows Home (the owner, 2026-12-16, "section rows"): below the box, reached by the down arrow (0289), each group of games is a row, a title over its games. */
 /* the rows: a title (its group's colour bar) over the group's games, every tile in full colour with its name, the lit one a little bigger with the focus ring */
@@ -698,16 +599,12 @@ body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
 .wall .btn.htile.on{ transform:translateY(calc(var(--u)*-.6)); box-shadow:var(--focus-ring), 0 calc(var(--u)*1.4) calc(var(--u)*3) rgba(8,4,24,.45); }
 .wall .htile .hname{ font-size:calc(var(--u)*3.4); line-height:1.08; }
 .wall .htile.covered::before{ border-radius:0 0 calc(var(--u)*2.2) calc(var(--u)*2.2); }
-.wall .wtitle{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*4); font:800 calc(var(--u)*5.6)/1 var(--ui); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(0,0,0,.45); }
+.wall .wtitle{ position:absolute; left:calc(var(--u)*24); top:calc(var(--u)*3.2); font:800 calc(var(--u)*5.6)/1 var(--ui); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(0,0,0,.45); }
 .wall .wletter{ position:absolute; right:calc(var(--u)*8); top:50%; width:calc(var(--u)*30); height:calc(var(--u)*30); margin-top:calc(var(--u)*-15); display:grid; place-items:center; border-radius:calc(var(--u)*6); background:rgba(29,27,46,.82); font:800 calc(var(--u)*20)/1 var(--ui); opacity:0; transition:opacity .2s; pointer-events:none; } .wall .wletter.on{ opacity:1; }
-.wall .wchips{ position:absolute; left:calc(var(--u)*37); right:calc(var(--u)*5); top:calc(var(--u)*3.6); display:flex; gap:calc(var(--u)*1.2); }
-.wall .btn.agchip{ flex:none; width:auto; min-width:0; height:calc(var(--u)*6); padding:0 calc(var(--u)*1.7); border:0; border-radius:var(--pill); background:rgba(29,27,46,.45); color:#fff; font:700 calc(var(--u)*2.5)/1 var(--ui); box-shadow:none; white-space:nowrap; } .wall .btn.agchip .fill{ display:none; }
-.wall .btn.agchip.now{ background:#fff; color:#2a2350; } body.remote .wall .btn.agchip.kfocus{ box-shadow:var(--focus-ring); transform:none; }
 /* a row's last tile: every game of its group */
-.home.bentohome.grows:not(.discover) .btn.htile.more{ background:rgba(29,27,46,.5); box-shadow:none; }
+.home.bentohome.grows:not(.discover) .btn.htile.more{ background:rgba(29,27,46,.5); } .home .btn.htile.more:not(.on){ box-shadow:none; }
 .home.bentohome.grows:not(.discover) .htile.more .hname{ inset:0; display:grid; place-content:center; justify-items:center; gap:calc(var(--u)*1.2); text-align:center; font-size:calc(var(--u)*3.9); }
 .home .htile.more .hname b{ font:800 calc(var(--u)*9)/1 var(--ui); }
 .home .hcats.many{ gap:calc(var(--u)*.5); padding-block:calc(var(--u)*2.5); } .home .hcats.many .hcat .i{ height:86%; padding:calc(var(--u)*.6); border-radius:calc(var(--u)*1.2); }
 .home .hcats .hcat .lbl{ white-space:nowrap; }
 .home.snap .hsec, .home.snap .hrow, .home.snap .hall{ transition:none !important; } .home.snap .hrows{ animation:hsnap .3s var(--ease); } @keyframes hsnap{ from{ opacity:0; } }
-#ui.scroll-down > .screen.home.bentohome.grows .hbgwrap::after{ opacity:0; } #ui.scroll-down > .screen.home.bentohome.grows .hblur{ opacity:1; }
