@@ -43,7 +43,7 @@ from the cache). `app/tools/games-check.mjs` then judges:
   check comments on the PR with the list and the before-and-after pictures inline (kept on the branch
   `pictures/pr-<n>`, replaced each run). **Claude looks at those pictures for every kit or shared-art PR it opens
   before calling it done** (`git fetch origin pictures/pr-<n>`). Only then: no tokens are spent on other PRs.
-- **Performance budget** (`app/budget.json`): app size, biggest code file, biggest file, growth in one PR, and a game
+- **Performance budget** (`app/budget.json`): app size, the songs, pictures and models games share, biggest code file, biggest file, growth in one PR, and a game
   that takes much longer to start and play than on main. Each game and each screen also has a limit of its own (`units`;
   `node tools/sizes.mjs` lists them, the fullest first; test/size-limits.test.mjs). Slowdowns are caught by counting, not timing: the drawing calls, blurs and
   triangles a frame (`work`; `tools/frame-work.mjs`) and what loads before Home (`startKB`) hardly depend on the machine. The real frame rate still needs a look on the TV. Raising a limit is a deliberate change, said in the PR.
@@ -60,10 +60,14 @@ Try it locally from `app/`: `npm run check:games` (pictures in `.games-check/`).
 **Move it after a good TV playtest.** GitHub > Actions > **Mark stable** > Run workflow, with the build number the
 app shows (e.g. "0.1 Beta - build 27" -> 27). Or tell Claude "build 27 was good" and Claude runs it. Leave the build
 empty to mark main as it is now, or give a commit instead. It finds the commit that build came from, moves `stable`
-there, and leaves a `played-YYYY-MM-DD` tag beside it.
+there, and leaves a `played-YYYY-MM-DD` tag beside it. The games' versions at that moment are kept with it.
 
 **Roll the TV back** (fastest, main untouched): GitHub > Actions > **Orlis Play for Windows** > Run workflow >
 "Use workflow from": **Tags: stable**, channel **beta** > Run. The beta app updates itself to the stable build on its next start.
+
+**Put one game back** (0305), when only that game is bad: tell Claude, who runs `node tools/undo-game.mjs <game>` from `app/` (add a version, or
+`stable`; `all stable` for every game) and opens a pull request with the one line it changes. Minutes after it merges, TVs have the older version. The game stays
+there, whatever changes in its code, until `node tools/undo-game.mjs <game> off`, so do that in the pull request that fixes it.
 
 **Roll the code back** when main itself is bad: Claude opens a pull request that reverts the bad PRs (or, for a bigger
 mess, puts main's files back to `stable`: `git checkout stable -- . && git commit`). It goes through the Checks like any
