@@ -125,6 +125,11 @@ test('a child away for more than a moment rests in grey: their Cubo stands still
   p.present = true; to(g, BEATS[2].t + 1); assert.equal(g.kids[0].fly, null); to(g, BEATS[3].t + 1); assert.ok(g.kids[0].fly, 'and is caught by the next one'); pose.admit = null;
 });
 
+test('the shell makes every round for four: only who joined has a Cubo, in the middle between the robots', () => {
+  players(2); pose.admit = new Set([0, 1]);
+  try { const g = to(make(4), 1); assert.deepEqual(g._seats(), [0, 1]); assert.ok(Math.abs(g._spot(0) + g._spot(1) - 1) < 1e-9); } finally { pose.admit = null; }
+});
+
 test('arms and legs are never read: the same Cubo whatever the hands do', () => {
   players(1); const g = to(make(1), 2), still = JSON.stringify(g._cubo(0, 0.28)); for (const a of [13, 14, 15, 16, 25, 26]) pose.players[0].lm[a] = { x: 0.1, y: 0.1, v: 1 };
   g.step(DT, W, H); assert.equal(JSON.stringify(g._cubo(0, 0.28)), still);

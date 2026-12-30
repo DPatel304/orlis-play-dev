@@ -69,13 +69,14 @@ class RobotRope {
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
-  _seats(){ return Array.from({ length: this.players }, (_, i) => i); }
+  /* who joined (the shell makes every round for four): the row they stood in when the round began, once it has */
+  _seats(){ return this.order || Array.from({ length: this.players }, (_, i) => i).filter(i => !pose.admit?.size || pose.admit.has(i)); }
   _all(){ return this._seats().filter(i => this._here(i)); }
   /* the children in a row between the robots, in the order they stood when the round began */
   _spot(i){
     const at = (k) => pose.players[k].centre?.x ?? (k + 0.5) / this.players;
     const row = this.order || this._seats().sort((a, b) => at(a) - at(b));
-    return 0.5 + (row.indexOf(i) - (this.players - 1) / 2) * 0.125;
+    return 0.5 + (row.indexOf(i) - (row.length - 1) / 2) * 0.125;
   }
 
   step(dt, W, H){
@@ -174,7 +175,7 @@ class RobotRope {
   draw(c, W, H){
     this.W = W; this.H = H;
     const t = this.t + this.idle, angle = ropeAt(this.turns, this.t), b = this.turns.find(o => this.t <= o.t + 0.4) || this.turns.at(-1), look = { gold: b.gold || this.t >= FINALE };
-    const size = this.players > 2 ? 0.225 : 0.28, h = size * H;       /* (four fit between the robots without touching) */
+    const size = this._seats().length > 2 ? 0.225 : 0.28, h = size * H;       /* (four fit between the robots without touching) */
     const cubos = this.hidePlayers ? [] : this._seats().map(i => [i, this._cubo(i, size)]).filter(([, k]) => k), kids = (layer) => { for (const [i, k] of cubos) if (k.layer === layer) this._drawCubo(c, i, k, h, t); };
     scene(c, W, H, t);
     const j = (this.t - JELLY[0]) / (JELLY[1] - JELLY[0]); if (j > 0 && j < 1) drawPic(c, 'sky-jelly', (1.1 - j * 1.2) * W, (0.3 + 0.02 * Math.sin(t * 2)) * H, H * 0.16);
@@ -200,7 +201,7 @@ class RobotRope {
   howTo(){ return { move: 'jump', text: 'Jump over the rope!', quiet: true, at: Math.max(0, 0.6 - (this.untilRope() ?? 9)) }; }       /* (at: Cubo jumps as the rope comes, 0298) */
   needs(i){ return this.fin || this.kids[i].fly || this.kids[i].jumped != null || this.score[i] ? null : 'jump'; }
   /* (the team's count under the clock, as the stars come in; a child alone has it on their own pill) */
-  hud(){ return { score: this.score, scoreStyle: 'face', showLives: false, top: this.players > 1 ? { badges: [{ icon: 'star', value: this.teamTotal() }] } : null }; }
+  hud(){ return { score: this.score, scoreStyle: 'face', showLives: false, top: this._seats().length > 1 ? { badges: [{ icon: 'star', value: this.teamTotal() }] } : null }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i], quiet: true })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }
   winner(){ return null; }
