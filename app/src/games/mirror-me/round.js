@@ -1,7 +1,7 @@
 /* Dance Like Cubo: the numbers. The turns of a round (which pose, the surprises), Cubo's dances, how well a body matches a pose, and the pacing checker's timeline made
    from the same plan. No drawing and no browser, so every part is tested alone (test/mirror-me.test.mjs).
 
-   Angles are the kit's CubeKid's (from mirror-cubo-math.js): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an arm is [upper, fore],
+   Angles are the kit's CubeKid's (from body-angles.js): degrees, 0 straight down, +90 toward the screen's right, 180 straight up; an arm is [upper, fore],
    a leg [thigh, shin]. The children see themselves mirrored, so copying Cubo as he looks on screen is copying him as a mirror would. Only directions are
    compared, never sizes or places, so a small child copies as well as a grown-up. */
 import { angleDiff, CubeKid } from '../../../kit/index.js';

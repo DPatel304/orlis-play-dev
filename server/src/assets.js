@@ -2,18 +2,18 @@
    that use it, and the owner's word on each: Keep, Not now or not looked at yet, and feedback in their own words. The kept ones are "the Orlis set".
    Two kinds of asset:
      - the 2D assets drawn in code (assets-catalogue.gen.js, made from the app's drawing code by app/tools/asset-thumbs.mjs), a PNG preview each;
-     - the pictures and sounds that are files (assets-media.gen.js, made by app/tools/asset-media.mjs): the AI art slots with their versions,
-       the songs and the recorded cues.
+     - the pictures, 3D models and sounds that are files (assets-media.gen.js, made by app/tools/asset-media.mjs), each with its size: the AI
+       art slots with their versions, the models (shown as pictures), the songs, the recorded cues, spoken lines and hits.
    Everything here is the owner's (owner(headers, ip): signed in as the owner from anywhere, or the management page on the server's laptop).
    The picks are in the database (table asset_picks), so they are in its backups.
 
-     GET  /api/admin/assets             ?cat= &game= &kind=picture|sound &status=all|kept|new|not-now|notes
+     GET  /api/admin/assets             ?cat= &game= &kind=picture|model|sound &status=all|kept|new|not-now|notes
                                         -> { total, counts, kept, of, feedback, categories, games, rows }
      POST /api/admin/assets/:id         { status?: 'keep' | 'not-now' | null, note?, version?: an art slot's version ('autumn-tree~2', 'code') | null }
                                         (what is left out stays as it is; the version is the Art picker's pick, kept here for Claude)
      GET  /api/admin/scenes/:key        "see it in a game": a frame of a game (assets-scenes.gen.js, made by app/tools/asset-scenes.mjs)
      GET  /api/admin/assets/:id.png     ?colour=  a drawn asset's preview (a colourable one, decisions 0077 and 0078, defaults to its first colour)
-     GET  /api/admin/media/:key         a file asset's picture (webp) or sound (a mono MP3 copy), by its key: art.<slot>[~n], song.<id>, cue.<id>
+     GET  /api/admin/media/:key         a file asset's picture (webp) or sound (a mono MP3 copy), by its key: art.<slot>[~n], model.<slot>, song.<id>, cue.<id>, hit.<id>
      GET  /api/admin/assets.txt         the kept assets, one line each: id - name (category) - note [colours: ...]
      GET  /api/admin/assets/feedback.txt  "Copy for Claude" on the review page: one prompt with every asset the owner wrote feedback on or
                                         marked Not now, grouped by game, with where each lives and which games use it */
@@ -29,7 +29,7 @@ export const assetsData = () => loading || (loading = Promise.all([import('./ass
     /* every asset, the drawn ones first (as the catalogue orders them), then the files */
     ASSETS = [
       /* (a game that has left the lists since the catalogue was made is not counted as using it) */
-      ...CATALOGUE.map(a => ({ ...a, from: a.from.filter(g => Object.hasOwn(GAME_NAMES, g)), kind: 'picture', source: 'drawn', file: 'app/src/kit2d/assets.js', versions: [], keys: [] })),
+      ...CATALOGUE.map(a => ({ ...a, from: a.from.filter(g => Object.hasOwn(GAME_NAMES, g)), kind: 'picture', source: 'drawn', file: 'app/tools/asset-catalogue.js', versions: [], keys: [] })),
       ...MEDIA.map(a => ({ ...a, colours: [], source: 'file' }))
     ];
     BY_ID = new Map(ASSETS.map(a => [a.id, a]));
@@ -39,7 +39,7 @@ export const assetsData = () => loading || (loading = Promise.all([import('./ass
 
 export const STATUSES = ['keep', 'not-now'];
 export const FILTERS = ['all', 'kept', 'new', 'not-now', 'notes'];
-export const KINDS = ['picture', 'sound'];
+export const KINDS = ['picture', 'model', 'sound'];
 /* feedback is the owner's own words to Claude: a few paragraphs at most */
 export const NOTE_MAX = 2000;
 export const gameName = (id) => GAME_NAMES[id] || id.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
@@ -72,8 +72,8 @@ export function assetLibrary(db, now = () => new Date()){
     return m;
   };
   const row = (a, p) => ({ id: a.id, name: a.name, kind: a.kind, source: a.source, category: a.category, from: a.from, games: a.from.map(g => ({ id: g, name: gameName(g) })), colours: a.colours || [], desc: a.desc || '',
-    file: a.file, versions: a.versions || [], keys: a.keys || [], width: a.width || null, height: a.height || null, status: p && p.status || null, note: p ? p.note : '', updatedAt: p ? p.updated_at : null,
-    options: optionsOf(a), version: p && p.version || null, scenes: slotOf(a) || a.kind !== 'picture' ? [] : gameScenes(a) });
+    file: a.file, size: a.size || null, versions: a.versions || [], keys: a.keys || [], width: a.width || null, height: a.height || null, status: p && p.status || null, note: p ? p.note : '', updatedAt: p ? p.updated_at : null,
+    options: optionsOf(a), version: p && p.version || null, scenes: slotOf(a) || a.kind === 'sound' ? [] : gameScenes(a) });
   /* a pick that is not the slot's own file (the one the games draw now) */
   const picked = (a, x) => !!(x && x.version && slotOf(a) && x.version !== a.keys[0].slice(4));
   const kept = () => { const p = picks(); return ASSETS.filter(a => p.get(a.id) && p.get(a.id).status === 'keep').map(a => row(a, p.get(a.id))); };

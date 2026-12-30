@@ -73,14 +73,15 @@ export { makeRoute, M, speedOf, steerRange, lanesFor, LANE, WAGON, WORLD, RUN_JU
 export { lookFor, randomLook, lookOfColour, drawLook, paintRainbow, lookBit, objectColours, OBJECT, PATTERN } from '../src/games/balloon-look.js';
 
 /* ---------- 8. The river set (Rapid Riders, Big Swing, Apple Catch, Pip's Way Home, Tumble Town): rowing and leaning, the river and its things ---------- */
-export { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from '../src/games/rowing-race.js';   /* reading a paddle stroke */
-export { torsoLean, leanUnit, leanOf as riderLeanOf } from '../src/games/rocket-race.js';   /* a child's lean, -1..1 (riderLeanOf: with the shoulders' drift and the mouse; not tracking's leanOf) */
+export { hearKeys } from '../src/tracking/keys.js';   /* a game's testing keys */
+export { newPaddler, paddleStep, swingOf, readFlow, shoulders, handsMid, ramp, STROKE, GLIDE, FLOW_SHARE, SIDE, ANY } from '../src/tracking/paddle.js';   /* reading a paddle stroke */
+export { torsoLean, leanUnit, leanOf as riderLeanOf } from '../src/tracking/rider-lean.js';   /* a child's lean, -1..1 (riderLeanOf: with the shoulders' drift and the mouse; not tracking's leanOf) */
 export { riverWorld, fishJump, dock, mist, splash, lilyPad, reeds } from '../src/kit2d/rowing.js';
 export { raft, seatsFor, bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../src/kit2d/raft.js';
 export { bird } from '../src/kit2d/rocket.js';
 
 /* ---------- 9. Body angles: a body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the tracking test) ---------- */
-export { limbAngles, angleDiff, visOf, SEEN } from '../src/games/labs/mirror-cubo-math.js';
+export { limbAngles, angleDiff, visOf, SEEN } from '../src/tracking/body-angles.js';
 
 /* ---------- 10. The cube kid: the shapes a child can make, matching a body to one, and the cube kid drawn in a pose (Toy Works, Dance Like Cubo) ---------- */
 export { CubeKid } from '../src/ui/cube-kid.js';

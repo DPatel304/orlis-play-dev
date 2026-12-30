@@ -11,14 +11,14 @@
    Waiting is short: the wheel spins for a second, the cheer is over in a second and a bit, and the next move starts. The pear's
    hop relies on the jump detector, so if no try has come in HOP_FALLBACK seconds a reach up counts as well (and the words say so).
 
-   Moves are the body's, from the camera's landmarks, by the same detectors Animal Gym uses (with no landmarks - the mouse,
+   Moves are the body's, from the camera's landmarks, counted by tries.js (with no landmarks - the mouse,
    in testing - a fast hand is a try). A try is a try: anyone's counts toward the same bar. */
 import {
   color, alpha, assets, Juice, tuned, Avatars, vband, aiOn, drawPic, drawRecoloured, drawSun, drawTheme, themeOn, pose, PLAYER_COLORS,
   MAX_PLAYERS, sfx, JumpWatch, HOP, popBehind, drawPop
 } from '../../../kit/index.js';
 
-import { triesOf } from './animal-gym.js';
+import { triesOf } from './tries.js';
 import { cover } from './cover.js';
 
 export const FRUIT_EACH = 4, PER_PICK = 2, RAVEN_STEPS = 6, RAVEN_START = 1;

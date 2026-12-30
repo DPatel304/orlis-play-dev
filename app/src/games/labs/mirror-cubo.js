@@ -7,13 +7,13 @@
    What it measures (all from the tracker's own numbers; nothing new is loaded, nothing leaves the page, and the camera's picture is never drawn):
      - the tracker's frames a second and inference time (shared: one camera), and each player's own pose updates a second;
      - the delay from the camera to the drawn pose: measured where it can be (camera frame -> pose landed, smoothing lag), assumed where not (the screen), and
-       NOT including the TV's own processing. See mirror-cubo-math.js DelayMeter, and docs/mirror-cubo/README.md;
+       NOT including the TV's own processing. See body-angles.js DelayMeter, and docs/mirror-cubo/README.md;
      - the wobble (jitter) of each limb joint over the last second, raw and smoothed, in pixels of a 1080-high picture;
      - the model's confidence (visibility) in each joint, so a dropped-out leg shows.
    Players stand in columns, left to right as they stand; one player gets the whole screen. */
 import { pose, MAX_PLAYERS, PLAYER_COLORS } from '../../tracking/pose.js';
 import { color, alpha } from '../assets/palette.js';
-import { A, JOINT, POSE_TARGETS, JitterMeter, DelayMeter, HoldStill, cuboJoints, bodyFromAngles, matchPose, torsoOf, visOf } from './mirror-cubo-math.js';
+import { A, JOINT, POSE_TARGETS, JitterMeter, DelayMeter, HoldStill, cuboJoints, bodyFromAngles, matchPose, torsoOf, visOf } from '../../tracking/body-angles.js';
 import { drawCubo, drawSilhouette, drawGhost, card, text, font, visColour } from './mirror-cubo-art.js';
 
 export const MODES = [

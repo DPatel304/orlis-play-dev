@@ -7,6 +7,8 @@
    home    Home and the screens around it (the catalogue, the shell, Home's pages and styles)
    kit     the kit and shared art: app/kit/, kit2d/, kit3d/, the shared asset files, app/art/, app/src/art/, app/public/
    shared  anything else in the app that more than one game can reach (app/src outside a game's folder, the build, packages)
+   With --one-thing it checks instead that the change keeps to one game, or to none (0311): a change to a game's folder that also edits another game's, the UI
+   or shared code fails, unless the pull request's description (PR_BODY) has a line "Shared on purpose: <why>". New files break nothing, so they never count.
    Used by the Owner OK workflow (labels) and by the Games and Home check (which pictures may change). */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -17,6 +19,9 @@ const HOME = [/^app\/src\/ui\/(home|menu|all-games|front|backdrop|covers|season-
 const KIT = [/^app\/kit\//, /^app\/src\/kit2d\//, /^app\/src\/kit3d\//, /^app\/src\/kit\.js$/, /^app\/src\/games\/assets\//, /^app\/art\//, /^app\/src\/art\//, /^app\/public\//,
   /^app\/src\/ui\/(cube-kid|playroom|themes?|theme-[^/]*|paper-cut|icons|figure)[^/]*$/];
 const SHARED = [/^app\/src\//, /^app\/package(-lock)?\.json$/, /^app\/vite[^/]*\.js$/];
+
+/* a game's lines in the app's lists: the catalogue, its song and its sounds; and the generated kit guide */
+const LISTS = /^app\/src\/(games\/(index\.js|catalogue\.gen\.json)$|audio\/(songs|loudness|sfx-levels|cues|voice)|ui\/creator-kit\.gen\.js$)/;
 
 const GAMES_DIR = 'app/src/games';
 const gameIds = () => existsSync(GAMES_DIR) ? readdirSync(GAMES_DIR).filter(d => existsSync(`${GAMES_DIR}/${d}/game.js`)) : [];
@@ -44,9 +49,28 @@ export function classify(files){
   return { ...r, games: [...r.games].sort() };
 }
 
+/* What a change mixes: null when it keeps to one game (or touches no game), else the games and the shared files it edits. */
+export function mixed(files){
+  const gameOf = (f) => { const id = (f.match(/^app\/src\/games\/([^/]+)\//) || [])[1]; return id && existsSync(`${GAMES_DIR}/${id}/game.js`) ? id : null; };
+  const games = [...new Set(files.map(gameOf).filter(Boolean))];
+  const shared = files.filter(f => !gameOf(f) && !LISTS.test(f) && [...HOME, ...KIT, ...SHARED].some(x => x.test(f)));
+  return games.length > 1 || (games.length && shared.length) ? { games, shared } : null;
+}
+export const onPurpose = (body) => /^\s*\**Shared on purpose:\**\s*\S/im.test(body || '');
+
 if (process.argv[1] === fileURLToPath(import.meta.url)){
-  const [base, head = 'HEAD'] = process.argv.slice(2);
-  if (!base) { console.error('usage: node tools/touches.mjs <base> [head]'); process.exit(2); }
-  const files = execFileSync('git', ['diff', '--name-only', base, head], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
-  console.log(JSON.stringify(classify(files)));
+  const oneThing = process.argv.includes('--one-thing');
+  const [base, head = 'HEAD'] = process.argv.slice(2).filter(a => a !== '--one-thing');
+  if (!base) { console.error('usage: node tools/touches.mjs <base> [head] [--one-thing]'); process.exit(2); }
+  const files = execFileSync('git', ['diff', '--name-only', '--no-renames', ...(oneThing ? ['--diff-filter=MD'] : []), base, head], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  if (!oneThing) console.log(JSON.stringify(classify(files)));
+  else {
+    const m = mixed(files);
+    if (!m) console.log('One thing at a time: yes.');
+    else {
+      console.log(`This change edits ${m.games.length > 1 ? `${m.games.length} games (${m.games.join(', ')})` : m.games[0]}${m.shared.length ? ` and also shared code or the UI:\n  ${m.shared.join('\n  ')}` : ''}`);
+      if (onPurpose(process.env.PR_BODY)) console.log('It says it is on purpose, so it may.');
+      else { console.log('::error::Split it (the shared change first, then each game), or add a line "Shared on purpose: <why>" to the pull request\'s description.'); process.exit(1); }
+    }
+  }
 }

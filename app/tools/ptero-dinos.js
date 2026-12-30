@@ -12,8 +12,8 @@
    Colours are palette names only (object colours, never the four player colours; 0078). The edge goes on the characters only (0041);
    a tree top or a lake a dinosaur stands in is scenery and has none. No allocation worth the name is meant to be kept: the game should
    bake each pose into a sprite (kit2d `sprite`) and re-bake only while a reaction plays (README: cost). */
-import { color, tone } from './assets/palette.js';
-import { lerp } from './common.js';
+import { color, tone } from '../src/games/assets/palette.js';
+import { lerp } from '../src/games/common.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;

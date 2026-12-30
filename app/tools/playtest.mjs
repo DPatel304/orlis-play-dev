@@ -72,7 +72,7 @@ if (opt('nolead')) (await import('../src/tracking/pose.js')).setLead(false);    
 const DT = 1 / 30;
 let PALM = 0;      /* (--palm: the bodies' hands are a palm's length past the wrist the model reports; see tools/playtest/palmcmp.mjs) */
 const { palmHander } = await import('./playtest/palmcmp.mjs');
-const GAME_IDS = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight', 'save-the-harvest'];
+const GAME_IDS = ['pop-party', 'sky-painter', 'sleepy-bear', 'leaf-pile', 'stack-it-high', 'keep-it-up', 'ptero-flight', 'save-the-harvest'];
 const games = String(opt('games', GAME_IDS.join(','))).split(',');   /* (--games made adds the four made-* games) */
 if (games.includes('made')) games.splice(games.indexOf('made'), 1, ...madeMod.MADE_IDS);
 const lineups = String(opt('lineups', '1c,1a,4c,4m')).split(',');
@@ -259,26 +259,6 @@ const PROBES = {
       finish(){
         const g = ctx.inst, handCells = g.score.reduce((a, b) => a + b, 0), allCells = g.done * g.cells.length + g.painted;
         return { pictures: g.done, longestStall: r2(s.longestStall), longestHandStall: r2(s.longestHandStall), stallsOver10s: s.stallsOver10, doneAt: s.doneAt, paintedFinal: r2(g.covered), spreadShare: r2(g.spreadN != null ? g.spreadN / Math.max(1, g.spreadN + handCells) : 1 - handCells / Math.max(1, allCells)), cells: allCells, handCells, covAt: s.cov };
-      }
-    };
-  },
-  'animal-gym'(ctx){
-    const segs = []; let cur = null, prevSeg = -1;
-    return {
-      frame(dt, t){
-        const g = ctx.inst;
-        if (g.seg !== prevSeg){
-          if (cur){ cur.fill = r2(cur.lastFill); cur.filled = cur.filledAt != null; cur.len = t - cur.start; segs.push(cur); }
-          cur = { seg: g.seg, move: g.move, start: t, lastFill: 0, filledAt: null, triesBy: ctx.world.persons.map(() => 0), base: ctx.world.persons.map(p => p.slot >= 0 ? g.score[p.slot] : 0) };
-          prevSeg = g.seg;
-        }
-        cur.lastFill = g.fill; if (g.fill >= 1 && cur.filledAt == null) cur.filledAt = t - cur.start;
-        ctx.world.persons.forEach((p, i) => { if (p.slot >= 0) cur.triesBy[i] = g.score[p.slot] - cur.base[i]; });
-      },
-      finish(t){
-        if (cur){ cur.fill = r2(cur.lastFill); cur.filled = cur.filledAt != null; cur.len = t - cur.start; segs.push(cur); }
-        return { segments: segs.map(s => ({ move: s.move, filled: s.filled, len: r2(s.len), filledAfter: r2(s.filledAt), fill: s.fill, tries: s.triesBy })), circuits: ctx.inst.circuits,
-          filledOf: [segs.filter(s => s.filled).length, segs.length] };
       }
     };
   },
@@ -661,7 +641,7 @@ function admission(lineup, seed, cap){
 
 /* ---------------------------------------------------------------- how big a move has to be to count (the game's own detectors, on bodies of each size) */
 async function calibrate(){
-  const { triesOf } = await import('../src/games/save-the-harvest/animal-gym.js');
+  const { triesOf } = await import('../src/games/save-the-harvest/tries.js');
   const { JumpWatch, HOP } = await import('../src/tracking/jump.js');
   const out = [];
   const sets = [['jump', [0.25, 0.4, 0.6, 0.75, 0.82, 1, 1.25, 1.5, 2]], ['squat', [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2]], ['lean', [0.3, 0.5, 0.7, 0.9, 1.2, 1.5]], ['march', [0.3, 0.5, 0.7, 1]]];

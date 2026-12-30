@@ -67,7 +67,7 @@ test('every balloon a round makes has a look of the object colours, and the asse
   const seen = new Set();
   for (let i = 0; i < 2000; i++){ const b = inst._make(); assert.ok(b.look && !('hue' in b), 'a balloon has a look, not a hue'); for (const n of BL.lookColours(b.look)) seen.add(n); }
   assert.deepEqual([...seen].sort(), ['thing.orange', 'thing.scarlet', 'thing.teal'], 'and never cocoa (0203)');
-  const src = read('../src/kit2d/assets.js');
+  const src = read('../tools/asset-catalogue.js');
   assert.match(src, /THING_COLOURS = \['orange', 'teal', 'cocoa', 'scarlet'\]/);
   assert.ok(!/touch\.(?:cherry|tangerine|sunflower|mint|lagoon|skyBlue|bubblegum|grape)/.test(src.slice(src.indexOf("add('balloon'"), src.indexOf("add('balloon'") + 600)), 'the library balloon is not drawn in a touch colour');
 });

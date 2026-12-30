@@ -99,9 +99,10 @@ What a balloon, an apple or a toy wears: `lookFor`, `randomLook`, `lookOfColour`
 ## 8. The river set
 
 Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
-- Reading a paddle stroke (`app/src/games/rowing-race.js`): `newPaddler`, `paddleStep`, `swingOf`, `readFlow`,
+- A game's testing keys (`app/src/tracking/keys.js`): `hearKeys` (`hearKeys(onKey)`), never a listener of its own.
+- Reading a paddle stroke (`app/src/tracking/paddle.js`): `newPaddler`, `paddleStep`, `swingOf`, `readFlow`,
   `shoulders`, `handsMid`, `ramp`, `STROKE`, `GLIDE`, `FLOW_SHARE`, `SIDE`, `ANY`.
-- A child's lean, -1..1 (`app/src/games/rocket-race.js`): `torsoLean`, `leanUnit`, and `riderLeanOf` (the lean with
+- A child's lean, -1..1 (`app/src/tracking/rider-lean.js`): `torsoLean`, `leanUnit`, and `riderLeanOf` (the lean with
   the shoulders' drift and the mouse; not the same as tracking's `leanOf`).
 - The river and its things: `riverWorld`, `fishJump`, `dock`, `mist`, `splash`, `lilyPad`, `reeds` (`kit2d/rowing.js`);
   `raft`, `seatsFor`, `bladeNow`, `raftWake`, `noseWave`, `gem`, `coin`, `rubberDuck`, `buoy`, `gateLine`, `log`,
@@ -111,7 +112,7 @@ Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
 ## 9. Body angles
 
 A body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the tracking test): `limbAngles`, `angleDiff`,
-`visOf`, `SEEN` (`app/src/games/labs/mirror-cubo-math.js`).
+`visOf`, `SEEN` (`app/src/tracking/body-angles.js`).
 
 ## 10. The cube kid
 

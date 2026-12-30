@@ -8,7 +8,7 @@
    It lives here, not in ui/, so the camera engine and the games can read it without reaching into the screens. */
 const GROUPS = {
   hands: 'Hands', 'pop-party': 'Pop Party', 'sky-painter': 'Sky Painter', 'sleepy-bear': 'Sleepy Bear', 'leaf-pile': 'Leaf Pile',
-  'stack-it-high': 'Stack It High', 'animal-gym': 'Animal Gym', 'keep-it-up': 'Keep It Up', 'ptero-flight': 'Pterry Flight',
+  'stack-it-high': 'Stack It High', 'keep-it-up': 'Keep It Up', 'ptero-flight': 'Pterry Flight',
   'save-the-harvest': 'Save the Harvest', dodge: 'Dodge games (made in Create)'
 };
 /* [key, label, tip, { def, min, max, step, unit }]. The default is the number as it is written in the code today. */
@@ -37,9 +37,6 @@ export const TUNING = [
   ['stack-it-high.every', 'Blocks arrive every', 'How long between new blocks (1 is the usual 3.5 to 5 s).', S(1, 0.4, 2.5, 0.05, 'x')],
   ['stack-it-high.grab', 'Time to grab a block', 'How long a hand must hold on a block to pick it up.', S(0.3, 0.1, 1, 0.05, 's')],
   ['stack-it-high.heavy', 'Heavy block speed limit', 'How fast a carried block may be moved.', S(1.6, 0.8, 3, 0.1, 'heights/s')],
-
-  ['animal-gym.beat', 'Pause after a cheer', 'How long the cheer lasts before the next animal.', S(2, 0.5, 5, 0.25, 's')],
-  ['animal-gym.reps', 'Moves to fill the bar', 'How many moves each player needs.', S(6, 2, 14, 1, 'moves')],
 
   ['keep-it-up.grav', 'Ball gravity', 'How fast the ball falls.', S(0.5, 0.2, 1, 0.05, 'heights/s2')],
   ['keep-it-up.ball', 'Ball size', 'The ball\'s radius.', S(0.065, 0.04, 0.12, 0.005, 'screen heights')],

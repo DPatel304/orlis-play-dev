@@ -15,6 +15,11 @@
 - `app/`, `server/`, `spike3d/` (throwaway experiments), `kit/`.
 - `app/src/kit3d/` and `docs/kit-3d.md` - the 3D kit (0074): how to write a Run game's art in soft 3D.
 
+**Keep the parts apart (0311):** the director (`app/src/main.js`) shows one part at a time. The parts are the intro, the main menu, loading and How to
+play, pause, results, Create, profiles and settings, and each game. A part uses only the toolbox (`app/kit/`, `kit2d/`, `kit3d/`, `tracking/`, `audio/`,
+`games/types/`), never another part. Everything about a game is in `app/src/games/<id>/`. One pull request changes one game, or none: do the shared
+change first, on its own. The checks enforce this; `Shared on purpose: <why>` in the description lets a real exception through.
+
 **When documents disagree:** tests and code (for what is built), then decision records, then ARCHITECTURE.md, then VISION.md,
 then BACKLOG.md. If a decision changes, write a new record that supersedes the old one; do not edit history.
 
@@ -25,6 +30,9 @@ packages to Sonnet 5.5 helper agents (brief from `docs/handoff-sonnet.md` plus t
 50, do it in 10. Reuse what the kit and shared helpers already have instead of writing a new copy; delete code nothing uses
 instead of keeping it "just in case"; no copy-pasted blocks that differ by a number (make a table or a small function).
 Short never beats clear: no clever one-liners a reader has to untangle, and never change how a game looks or plays to save lines.
+
+**Check what we have first (owner, 2026-12-30):** before adding a picture, 3D model, song or sound, look for one to reuse, recolor,
+resize or flip in code; the steps are in `docs/art-bible.md`, rule 6.
 
 **How changes land (0139):** never push to main. One short-lived branch and pull request per change, auto-merge on; the tests and
 the Owner OK check decide. Big or risky changes wait for the owner's yes. See `docs/branching.md`.

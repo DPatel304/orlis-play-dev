@@ -9,7 +9,6 @@ import { BRUSH, THICK } from '../src/games/sky-painter/game.js';
 import { STILL } from '../src/games/sleepy-bear/game.js';
 import { SWEEP_SPEED, REACH } from '../src/games/leaf-pile/game.js';
 import { GRAB_SECS } from '../src/games/stack-it-high/game.js';
-import { BEAT, REPS } from '../src/games/save-the-harvest/animal-gym.js';
 import keepItUp, { GRAV, BALL_R, BALL_EVERY } from '../src/games/keep-it-up/game.js';
 import { TURN, SPEED, ALT_RATE } from '../src/games/ptero-flight/painted.js';
 import { SPIN, TIME_LIMIT, HOP_FALLBACK } from '../src/games/save-the-harvest/game.js';
@@ -25,7 +24,7 @@ test('every slider starts at the number written in the code today', () => {
     'hands.smoothMin': MIN_CUTOFF, 'hands.smoothBeta': BETA, 'hands.calm': 1, 'hands.trail': FEEL.trailLife, 'hands.pull': FEEL.pullAdd,
     'sky-painter.brush': BRUSH, 'sky-painter.thick': THICK, 'sleepy-bear.still': STILL, 'sleepy-bear.freeze': 1,
     'leaf-pile.speed': SWEEP_SPEED, 'leaf-pile.reach': REACH, 'stack-it-high.grab': GRAB_SECS, 'stack-it-high.every': 1,
-    'animal-gym.beat': BEAT, 'animal-gym.reps': REPS, 'keep-it-up.grav': GRAV, 'keep-it-up.ball': BALL_R, 'keep-it-up.every': BALL_EVERY,
+    'keep-it-up.grav': GRAV, 'keep-it-up.ball': BALL_R, 'keep-it-up.every': BALL_EVERY,
     'ptero-flight.speed': SPEED, 'ptero-flight.turn': TURN, 'ptero-flight.climb': ALT_RATE,
     'save-the-harvest.spin': SPIN, 'save-the-harvest.time': TIME_LIMIT, 'save-the-harvest.hop': HOP_FALLBACK,
     'dodge.chunk': CHUNK, 'dodge.safe': SAFE, 'dodge.every': 1, 'pop-party.rise': 1, 'pop-party.count': 1, 'pop-party.size': 1
@@ -37,7 +36,7 @@ test('every slider starts at the number written in the code today', () => {
 
 test('the sliders are grouped by area: the hands first, then each play game', () => {
   assert.equal(AREAS[0], 'Hands');
-  for (const g of ['Pop Party', 'Sky Painter', 'Sleepy Bear', 'Leaf Pile', 'Stack It High', 'Animal Gym', 'Keep It Up', 'Pterry Flight', 'Save the Harvest']) assert.ok(AREAS.includes(g), g);
+  for (const g of ['Pop Party', 'Sky Painter', 'Sleepy Bear', 'Leaf Pile', 'Stack It High', 'Keep It Up', 'Pterry Flight', 'Save the Harvest']) assert.ok(AREAS.includes(g), g);
   for (const a of AREAS){ const n = TUNING.filter(t => t.area === a).length; assert.ok(n >= 1 && n <= 5, `${a}: ${n} sliders`); }
   const keys = TUNING.map(t => t.key); assert.equal(new Set(keys).size, keys.length);
 });

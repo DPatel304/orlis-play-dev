@@ -12,7 +12,7 @@ import { music } from '../src/audio/sound.js';
 import { songFor } from '../src/audio/songs.js';
 import { CubeKid } from '../kit/index.js';
 const { bodyAngles, drawnAngles } = CubeKid;
-import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
+import { bodyFromAngles } from '../src/tracking/body-angles.js';
 import { checkTimeline } from '../src/games/pacing.js';
 
 const W = 1920, H = 1080;

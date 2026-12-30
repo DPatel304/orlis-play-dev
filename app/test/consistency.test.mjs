@@ -88,7 +88,7 @@ test('the shell reads every colour from the one place: the crew (frozen at GO, l
   assert.match(main, /colors: PLAYER_COLORS, lookOf: \(i\) => crew\.lookOf\(i\)/, 'the pill: the ring and the face');
   assert.match(main, /look: crew\.lookOf\(i\)/, 'How to play and the stand: the avatar');
   /* no live game keeps its own colour for a seat */
-  for (const g of ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight/painted']){
+  for (const g of ['pop-party', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight/painted']){
     const src = read(gameFile(g));
     assert.doesNotMatch(src, /DEFAULT_PLAYER_FAVS|const (SEAT|PLAYER)_(COLOU?RS|COLS)\b/, g + ' uses PLAYER_COLORS and nothing of its own');
   }
@@ -133,7 +133,7 @@ test('every live game pops its points through the one helper (j.score or j.pop, 
     if (g === 'leaf-pile') continue;      /* (Leaf Pile has no score pop-ups at all since the golden leaf went (owner, 2026-12-07): every leaf is one, counted on the pill) */
     assert.match(src, /this\.j\.score\(/, g + ' scores through Juice');
   }
-  for (const g of ['pop-party', 'rocket-race', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight/painted']){
+  for (const g of ['pop-party', 'leaf-pile', 'sky-painter', 'keep-it-up', 'ptero-flight/painted']){
     const src = read(gameFile(g));
     assert.doesNotMatch(src, /\bx\$\{|\s+x\$\{mult\}|`\+\$\{pts\}\s+x/, g + ': no "x3" text');
     if (/new Juice\(\)/.test(src)) assert.match(src, /this\.j\.draw\(c, H\)/, g + ' draws its pop-ups');

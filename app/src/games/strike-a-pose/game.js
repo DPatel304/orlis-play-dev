@@ -12,7 +12,7 @@
    The round (strike-a-pose-poses.js): 1:30 (0115: every game is 90 s, on 0079's short-round profile). Reach shapes to start; lean, then side shapes join one at a
    time; golden tests; a faster finale. A fit is a star and a part (a golden test two). The most stars wins; one child alone keeps their count (0088).
    Files: strike-a-pose-poses.js (the shapes, the match, the plan, the timeline), strike-a-pose-art.js (the factory, the testers, the toy). The shapes and the
-   hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
+   hole are drawn through the same kidBody() and drawKid(); the camera's angles come through body-angles.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { awaySign, CubeKid, seatColour, shown, unseen, color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
 import { ROUND, DANCE, APPROACH, CUE, STAND, anglesOf, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
 import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET, cover } from './art.js';

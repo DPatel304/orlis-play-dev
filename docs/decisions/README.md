@@ -320,3 +320,4 @@ Date: YYYY-MM-DD
 | 0303 | Home shows 500 games as short rows, and See all opens a whole group (replaces the All games page of 0098, amends 0101, 0288, 0289) | Accepted |
 | 0304 | Songs, pictures and models that games share come with Orlis Play; a game downloads only its own, and any shared one the app lacks, each kept once (amends 0300) | Accepted |
 | 0310 | Each game's folder holds what Home shows of it: its words, icon, cover and cover pictures (amends 0174, 0181, 0198) | Accepted |
+| 0311 | The parts of Orlis Play and what may use what; one pull request changes one game, or none | Accepted |

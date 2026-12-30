@@ -1,4 +1,4 @@
-/* Draws every asset in the 2D catalogue (src/kit2d/assets.js) to a PNG and writes the one generated module the server serves them from:
+/* Draws every asset in the 2D catalogue (tools/asset-catalogue.js) to a PNG and writes the one generated module the server serves them from:
      node tools/asset-thumbs.mjs [--long 320] [--out ../server/src/assets-catalogue.gen.js] [--sheet /path/contact-sheet.png] [--check]
    Each picture has a transparent background, `--long` pixels on its long side (320 by default). The module holds the catalogue's data
    (id, name, category, from, colours, desc, width, height) and each picture (a colourable asset has one per colour, keyed id@colour) as base64, because the server cannot import the app's drawing code and its
@@ -52,7 +52,7 @@ try {
     const body = rows.map(r => `  { id: '${r.id}', name: ${JSON.stringify(r.name)}, category: ${JSON.stringify(r.category)}, from: ${JSON.stringify(r.from)}, colours: ${JSON.stringify(r.colours)}, desc: ${JSON.stringify(r.desc)}, width: ${r.width}, height: ${r.height} }`).join(',\n');
     const pic = Object.keys(pics).map(k => `  '${k}': '${pics[k].toString('base64')}'`).join(',\n');
     const text = `/* GENERATED FILE: do not edit by hand.
-   The 2D asset catalogue (app/src/kit2d/assets.js) and a preview picture of each asset (a PNG on a transparent background, ${long} px on its
+   The 2D asset catalogue (app/tools/asset-catalogue.js) and a preview picture of each asset (a PNG on a transparent background, ${long} px on its
    long side), as base64: the server cannot import the app's drawing code and its exe has no loose files (decisions 0076 and 0077; the same way
    manage-fonts.js carries its font). Made by the app's tool; make it again whenever the catalogue or the drawing code behind it changes:
        cd app && node tools/asset-thumbs.mjs
