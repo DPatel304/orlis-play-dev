@@ -3,7 +3,7 @@
 
    Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms] [--laptop] [--packed]
 
-   For Home, the All games page, each of the other screens (SCREENS: a change to one part must not change another, 0303) and each game in GAMES and LABS: a fresh page, on a stopped clock with a seeded Math.random (so the same build
+   For Home, the All games page, each of the other screens (SCREENS: a change to one part must not change another, 0311) and each game in GAMES and LABS: a fresh page, on a stopped clock with a seeded Math.random (so the same build
    draws the same picture every time), a scripted person standing in the middle; the game is started the way Home starts it, played through
    How to play and GO, then for 3 seconds. Writes <folder>/<id>.png and <folder>/report.json:
      { at, targets: [{ id, name, kind, ok, reached, errors, ms, flat }] }

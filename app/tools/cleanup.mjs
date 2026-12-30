@@ -14,7 +14,7 @@ const app = [...walk('src', /\.js$/), ...walk('kit', /\.m?js$/)], rest = [...wal
 const code = new Map([...app, ...rest].map(f => [f, read(f)])), said = new Map([...code].map(([f, s]) => [f, words(s)]));
 const all = [...said], elsewhere = (f, n, among) => all.some(([g, w]) => g !== f && among(g) && w.has(n));
 const count = (s, n) => s.split(new RegExp(`(?<![\\w$])${n.replaceAll('$', '\\$')}(?![\\w$])`)).length - 1;
-const promised = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(APP, 'kit/names.json'), 'utf8'))).flatMap(l => Array.isArray(l) ? l.map(x => x.split(' ').pop()) : [...l.core, ...l.more]));      /* (the kit's names stay: 0304) */
+const promised = new Set(Object.values(JSON.parse(fs.readFileSync(path.join(APP, 'kit/names.json'), 'utf8'))).flatMap(l => Array.isArray(l) ? l.map(x => x.split(' ').pop()) : [...l.core, ...l.more]));      /* (the kit's names stay: 0312) */
 const out = { 'Imports a file never uses': [], 'Exports nothing uses': [], 'Exports only the tests or tools use': [], 'Files nothing loads': [], 'Style classes no code names': [], 'The same code in two places (12 lines or more)': [], 'Nearest their own size limit': [] };
 const say = (k, line) => out[k].push(line), inApp = (g) => app.includes(g);
 

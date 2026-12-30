@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* A new game from the starter: a whole playable game in a folder of its own, with its lesson, results, cover, tests and write-up connected (0303).
+/* A new game from the starter: a whole playable game in a folder of its own, with its lesson, results, cover, tests and write-up connected (0311).
 
    Usage (from app/):  node tools/new-game.mjs <id> "<Name>"        e.g. node tools/new-game.mjs snow-hop "Snow Hop"
 
