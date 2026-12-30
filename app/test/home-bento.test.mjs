@@ -1,32 +1,24 @@
-/* The bento Home's box (0156, 0289; home-model.js bentoItems, bentoPan, bentoMove): one big game, then the trending games in 2 x 2 blocks going on to the right; the remote moves one cell
-   at a time, on the row it came in on. */
+/* The box of the bento Home (0156, 0296; home-model.js bentoItems, bentoPan): one row, the big pick and then the trending games; the lit one is opened up, with the one before it always in view. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const { bentoItems, bentoPan, bentoMove, trendingGames } = await import('../src/ui/home-model.js');
+const { bentoItems, bentoPan, BOX_SHOWN, trendingGames } = await import('../src/ui/home-model.js');
 
 const games = (n) => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i }));
 const boxOf = (n) => { const [big, ...rest] = games(n); return bentoItems({ big, trending: rest.map(g => ({ kind: 'game', g })) }); };
 
-test('the box (the owner, 2026-12-29): the big game, then the trending games in 2 x 2 blocks, read across, one block after another', () => {
+test('the box (the owner, 2026-12-30): one row, the big pick and then the trending games', () => {
   const box = boxOf(10);
   assert.deepEqual(box.map(i => i.g.id), games(10).map(g => g.id));
-  assert.equal(box[0].slot, 'big'); assert.deepEqual(box[0].cells, [1, 1, 1, 2]);
-  assert.deepEqual(box.slice(1).map(i => [i.cells[0], i.cells[2]]), [[2, 1], [3, 1], [2, 2], [3, 2], [4, 1], [5, 1], [4, 2], [5, 2], [6, 1]]);
-  assert.deepEqual(box.slice(0, 7).map(bentoPan), [0, 0, 0, 0, 0, 1, 2], 'the first block is on screen; each column after it slides the box one more');
+  assert.deepEqual(box.slice(0, 3).map(i => i.slot), ['big', 't1', 't2']);
   assert.deepEqual(bentoItems(), [], 'no games: no box');
 });
 
-test('the remote in the box: across the blocks, up and down in a column, null at the edges', () => {
-  const box = boxOf(10), go = (from, dir, anchor) => bentoMove(box, from, dir, anchor)?.idx ?? null;
-  assert.equal(go(0, 'right'), 1);
-  assert.equal(go(0, 'right', { r: 2 }), 3, 'on the row it came in on');
-  assert.equal(go(1, 'down'), 3); assert.equal(go(3, 'up'), 1);
-  assert.equal(go(2, 'right'), 5, 'on into the next block'); assert.equal(go(7, 'left'), 4);
-  assert.equal(go(3, 'left'), 0);
-  assert.equal(go(3, 'down'), null, 'down from the bottom row: all the games'); assert.equal(go(0, 'down'), null);
-  assert.equal(go(0, 'up'), null); assert.equal(go(0, 'left'), null, 'left from the big game: Cubo');
-  assert.equal(go(9, 'right'), null, 'the end');
+test('the row slides so the lit game and the one before it are on screen, and it never runs past its last game', () => {
+  const at = (n) => Array.from({ length: n }, (_, i) => bentoPan(i, n));
+  assert.deepEqual(at(10), [0, 0, 1, 2, 3, 4, 5, 6, 6, 6]);
+  assert.deepEqual(at(3), [0, 0, 0], 'fewer than fill the screen: it stays');
+  for (let i = 0; i < 10; i++){ const p = bentoPan(i, 10); assert.ok(p <= i && i < p + BOX_SHOWN && (i === 0 || p <= i - 1), `game ${i}`); }
 });
 
 test('doors: one per group of games, the season first, then the moods and Made by us, worlds while there is room; a Make a game door for a maker with none made', async () => {

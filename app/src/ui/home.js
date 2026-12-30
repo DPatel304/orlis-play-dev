@@ -55,7 +55,7 @@ import { calmerMotion } from './motion.js';
 import { SECTION_DOT, SECTION_ICON, sectionOf } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
 import { hearted, heartedIds, toggleHeart } from './hearts.js';
-import { newMarks, waysItems, bentoItems, bentoMove, bentoPan, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { layout as storeLayout, newer } from './store.js';
@@ -457,7 +457,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       if (item.d.asking) el.insertAdjacentHTML('beforeend', '<span class="gu">Publish?</span>');
     }
     /* (no players badge on the tiles any more: the owner, 2026-12-15, "showing number of players on the thumbnails feels busy"; the players are in the bottom bar below the box and on the loading screen) */
-    if (item.cells){ const [c0, c1, r0, r1] = item.cells; el.style.gridArea = `${r0} / ${c0} / ${r1 + 1} / ${c1 + 1}`; }
     if (item.slot) el.setAttribute('data-slot', item.slot);
     return t;
   };
@@ -644,9 +643,14 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       sec.classList.remove('peek');
     });
   }
-  function slide(t){
+  let pan = 0;
+  function slide(t, pointer = false){
     if (!t) return;
-    if (t.item.cells){ s.style.setProperty('--pan', bentoPan(t.item)); return; }     /* (the box, and Cubo beside it, slide left a column at a time: clean-home.css, 0289) */
+    /* (the box slides along a game at a time, and the games it has passed fade: clean-home.css, 0296. The mouse only opens the game it is on, unless that one is past the screen's edge) */
+    if (rows[t.row].id === 'bento'){
+      if (!pointer || t.col < pan || t.col >= pan + BOX_SHOWN) pan = bentoPan(t.col, tiles[t.row].length);
+      s.style.setProperty('--pan', pan); tiles[t.row].forEach((x, k) => x.el.classList.toggle('past', k < pan)); return;
+    }
     /* (the row is drawn ROW_BIG times its size, the slide inside that scale: measure in the row's own units) */
     const k = discovering || grows ? 1 : s.classList.contains('hgrid') ? GRID_SCALE : ROW_BIG, view = (box.clientWidth - t.rowEl.offsetLeft) / k;
     const over = t.el.offsetLeft + t.el.offsetWidth * (grows ? 1.3 : s.classList.contains('hgrid') ? GRID_LIT + 0.5 : 1.3) - view;   /* (below the box the lit tile is GRID_LIT wide) */
@@ -661,7 +665,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
     paintHero(t);
     /* the mouse only lights a tile, it never scrolls the page (or the next row comes under it, is lit, and scrolls again, on and on): its wheel does that */
     if (pointer) tiles.forEach((row, k) => row[0].sec.classList.toggle('cur', k === p.row)); else layout();
-    slide(t);
+    slide(t, pointer);
     if (litEl && litEl !== t.el) litEl.style.translate = '';
     litEl = still ? null : t.el; litAt = clock + 0.3;       /* (the bob starts a moment after the lift) */
     if (!fromRemote) remote.mark(t.el); else remote.mark(t.el);
@@ -740,7 +744,7 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* the closet: the bento box turns into it, and back */
   const bentoRect = () => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    items.filter(t => rows[t.row] && rows[t.row].id === 'bento').forEach(t => { const r = t.el.getBoundingClientRect(); if (!r.width) return; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, Math.min(innerWidth, r.right)); y1 = Math.max(y1, r.bottom); });
+    items.filter(t => rows[t.row] && rows[t.row].id === 'bento' && !t.el.classList.contains('past')).forEach(t => { const r = t.el.getBoundingClientRect(); if (!r.width) return; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, Math.min(innerWidth, r.right)); y1 = Math.max(y1, r.bottom); });
     return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
   };
   function openCubo(){
@@ -760,7 +764,6 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
   /* the tile of row r right under the lit one on screen (down out of the box: the owner, 2026-12-21, "the cursor should stay in the same position") */
   const midX = (el) => { const b = el.getBoundingClientRect(); return b.left + b.width / 2; };
   const under = (r) => { const x = midX(currentEl()), d = tiles[r].map(t => Math.abs(midX(t.el) - x)); return d.indexOf(Math.min(...d)); };
-  let boxAnchor = {};          /* (the bento box: the column and row the highlight came in on, home-model.js bentoMove) */
   /* ---------- the category menu (2026-12-15, the owner: "categories to the left ... on a hidden menu"): below the box, Left from a row's first tile slides it in and the
      rows over to the right (the owner, 2026-12-27, "Games slide over"): Home first (the box), then one line per row below (its colour, icon and title), and Settings at the bottom (Cubo's profile sheet: who is playing, the camera, settings). Up and Down move, OK jumps to that row's
      first tile (or opens Settings), Right closes it. A small tab on the left edge says it is there. ---------- */
@@ -832,11 +835,11 @@ function build({ onPlay, onRecalibrate, onWho, nav = {}, arrive = false, onFresh
       else if (dir === 'left' && catsEl) openCats();
       return;
     }
-    /* in the bento box (0156): the nearest tile that way inside the box; down past its bottom, the rows; up past its top, Cubo's face (the profile button); left past its left edge, Cubo (0173) */
+    /* in the box (0156, 0296): the game before or after; down, the rows; up, Cubo's face (the profile button); left of the first game, Cubo (0173) */
     if (bentoOn && rows[pos.row].id === 'bento'){
       stop();
-      const next = bentoMove(rows[pos.row].items, pos.col, dir, boxAnchor);
-      if (next){ focusAt({ row: pos.row, col: next.idx }, { remote: true }); boxAnchor = { ...boxAnchor, ...Object.fromEntries(Object.entries(next.anchor).filter(([, v]) => v != null)) }; }
+      const to = pos.col + ({ left: -1, right: 1 }[dir] || 0);
+      if (to !== pos.col && tiles[pos.row][to]) focusAt({ row: pos.row, col: to }, { remote: true });
       else if (dir === 'down' && rows[pos.row + 1]) focusAt({ row: pos.row + 1, col: under(pos.row + 1) }, { remote: true });
       /* down past the doors: All games, the whole library, right below Home (the owner, 2026-12-15) */
       else if (dir === 'down' && toAllGames){ sfx.nav(); toAllGames(null, { below: true }); }
