@@ -8,9 +8,7 @@ import { launch } from './launch.js';
 import { getFirst } from './one-list.js';
 import { toast } from './toast.js';
 import { squareOf, makeSquare } from './squares.js';
-import { iconOf } from './menu.js';
-import { icon } from './brand.js';
-import { color } from '../games/assets/palette.js';
+import { dressTile } from './game-tile.js';
 import { calmerMotion } from './motion.js';
 import { homeTheme } from './home-theme.js';
 import { softSeason } from './home-season.js';
@@ -31,10 +29,9 @@ export function gameWall({ groups, key, chips = false, at = null, onPlay, onBack
   let group, tiles, pos = 0, chip = -1, held = 0, going = null, getting = false, letterT = null;
 
   const makeTile = (i) => {
-    const g = group.games[i], el = button('', 'htile game sq'), ic = iconOf(g), name = h('span', 'hname');
-    el.setAttribute('aria-label', `Play ${g.name}`); name.textContent = g.name; el.querySelector('.lbl').replaceWith(name);
-    el.classList.toggle('hlong', g.name.length > 15);
-    el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
+    const g = group.games[i], el = button('', 'htile game sq');
+    el.setAttribute('aria-label', `Play ${g.name}`); el.querySelector('.lbl').replaceWith(h('span', 'hname'));
+    dressTile(el, { kind: 'game', g, made: !!g.made }, () => going || getting);
     const e = squareOf(g) || makeSquare(g); if (e && e.cover){ el.style.backgroundImage = `url(${e.cover})`; el.classList.add('covered'); }
     el.style.gridArea = `${Math.floor(i / PER_LINE) + 1} / ${i % PER_LINE + 1}`;
     onPick(el, () => activate(i)); el.addEventListener('mousemove', () => { if (i !== pos || chip >= 0) focus(i, false); });

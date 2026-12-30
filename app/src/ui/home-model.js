@@ -21,8 +21,7 @@
    Focus is { row, col }. Left and right stay in the row; up and down change row, landing on the column last used there
    (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
-import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
-import { KINDS, kindOf } from './kinds.js';
+import { KINDS, kindOf, MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
 export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Trending', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };

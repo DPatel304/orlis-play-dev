@@ -36,7 +36,7 @@ import { toggleFullscreen, played as playedLately, blurbOf, appWindow, openSetti
 import { placeTwoScreen } from './ui/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { gameWall } from './ui/game-wall.js';
-import { wallGroups } from './ui/home.js';
+import { familyGroups } from './ui/home.js';
 import { PAPER } from './ui/boot.js';
 import { remote, typing } from './ui/remote.js';
 import { installGamepad } from './ui/gamepad.js';
@@ -273,7 +273,7 @@ function toAll(only = null, { below = false } = {}){
   allOnly = typeof only === 'string' ? only : null;
   allBelow = !allOnly && !!below;
   scrollWay = allBelow && !calmerMotion() ? 'down' : null;     /* (Calmer motion: the usual fade) */
-  go('all', () => gameWall({ groups: wallGroups(), key: allOnly || 'all', chips: allBelow, onPlay: toGame, onBack: toMenuFromAll }));
+  go('all', () => gameWall({ groups: familyGroups(), key: allOnly || 'all', chips: allBelow, onPlay: toGame, onBack: toMenuFromAll }));
 }
 function toMenuFromAll(){ homeHooks.backFromAll(allOnly); scrollWay = allBelow && !calmerMotion() ? 'up' : null; allBelow = false; toMenu(false); }
 function toStore(){

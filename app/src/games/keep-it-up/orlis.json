@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Keep the big beach ball floating up together",
   "moods": ["team"],
+  "kind": "sport",
   "icon": {"cols": ["#4da3ff", "#ff7eb3"], "glyph": "ball"},
   "prop": ["beachball"],
   "done": ["bounces", "together"],

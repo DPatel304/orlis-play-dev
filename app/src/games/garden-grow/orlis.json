@@ -4,5 +4,6 @@
   "by": "Orlis Play",
   "kit": 2,
   "blurb": "Wave your arms to make it rain, and watch the flowers open",
-  "moods": ["team"]
+  "moods": ["team"],
+  "kind": "pop"
 }

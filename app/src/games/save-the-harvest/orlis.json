@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Pick the fruit before the cheeky raven gets it!",
   "moods": ["team"],
+  "kind": "pop",
   "icon": {"cols": ["#e0603a", "#ffd35c"], "glyph": "apple"},
   "prop": ["basket"],
   "done": ["fruit", "picked"],

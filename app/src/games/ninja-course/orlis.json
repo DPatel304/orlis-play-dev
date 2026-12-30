@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Jump, duck and swing through the treetops as it gets faster and faster. How long can you last?",
   "moods": ["move", "versus"],
+  "kind": "jump",
   "icon": {"cols": ["thing.orange", "thing.teal"], "glyph": "sprint"},
   "homeTheme": "spring"
 }
