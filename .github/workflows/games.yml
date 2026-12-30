@@ -55,7 +55,8 @@ jobs:
         run: npm ci && npm run build
       - name: Play Home and every game (this change)
         working-directory: head/app
-        run: node tools/every-game.mjs --out "$RUNNER_TEMP/pics/head" --jobs 4 --play "$([ "$NIGHTLY" = true ] && echo 15000 || echo 3000)"
+        # (the nightly run plays them as a TV does: each downloaded when it is picked, 0300)
+        run: node tools/every-game.mjs --out "$RUNNER_TEMP/pics/head" --jobs 4 --play $([ "$NIGHTLY" = true ] && echo 15000 --packed || echo 3000)
 
       # main's pictures: the commit this PR is merged onto (the merge commit's first parent), from the cache when main's own run kept them.
       - name: Which main

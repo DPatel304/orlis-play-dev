@@ -59,6 +59,8 @@ jobs:
     env:
       BUILD: ${{ github.run_number }}
       CHANNEL: ${{ inputs.channel || 'beta' }}
+      # The beta has none of Home's games in it but two: each downloads when it is picked (0300). The release keeps them all (0262).
+      ORLIS_GAMES: ${{ inputs.channel != 'release' && 'download' || '' }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
     steps:
