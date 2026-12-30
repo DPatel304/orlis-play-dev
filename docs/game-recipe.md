@@ -27,6 +27,7 @@ A one-page brief with these parts, in this order:
    **Phase 1 is 2D only (0076).** List the assets from the Orlis set (the kept assets on the management page) that the game uses, and any new candidates it needs.
 3. **Players:** 1-4, each in their own lane or space. A game for fewer says `maxPlayers` on its game object: the loading screen shows one Cubo to join for each (0299). It works for one 3-year-old alone.
    **Moods (0098):** which of the four fixed Home rows the game is in, any of `move` (Get moving), `team` (Play as a team), `versus` (Head to head), `calm` (Wind down). A built-in game declares them as `moods: [...]` on its game object; a Store game in its `orlis.json` (the owner can change them when approving). Every game has at least one.
+   **Kind (0301):** what sort of game it is, one of `dance`, `race`, `sport`, `jump`, `pop`, `build`, `adventure` (`services/moods.js` KINDS): `kind` in its `orlis.json`.
 4. **Moves:** the main move, plus at most 3 more, each a move Cubo can show (run, reach, jump, duck, lean, side, arms up, squat, flap...).
 5. **Setting and colour plan:** the place, 6-7 zones (or phases), and each zone's 2-3 hues plus its one obstacle accent (0069 rules).
 6. **The timeline** (the heart of the brief). A table, one row per zone or set piece, covering 0:00-1:30 (every round is 90 s, 0115). Each row gives:

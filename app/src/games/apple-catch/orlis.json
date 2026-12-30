@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Hold one big basket together and lean to catch the falling apples",
   "moods": ["team"],
+  "kind": "pop",
   "icon": {"cols": ["thing.scarlet", "meadow.fresh"], "glyph": "apple"},
   "coverClose": [0.18, 0.3, 0.6]
 }

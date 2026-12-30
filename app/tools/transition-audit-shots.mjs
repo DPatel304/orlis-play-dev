@@ -138,7 +138,7 @@ const homeBody = async (T, P = '') => {
     T.mark(P + 'home-to-discover', { dur: 1.6 }); await p.evaluate(() => window.__scene().items.find(i => i.item && i.item.kind === 'discover').el.dispatchEvent(new CustomEvent('pick'))); await T.wait(2400);
     T.mark(P + 'discover-to-home', { dur: 1.6 }); await T.pick('.homebtn'); await T.wait(2400);
     T.mark(P + 'home-to-all-games', { dur: 1.6 }); await T.pick('.htile.allg'); await T.wait(2400);
-    T.mark(P + 'all-games-to-home', { dur: 1.6 }); await T.pick('.agback'); await T.wait(2400);
+    T.mark(P + 'all-games-to-home', { dur: 1.6 }); await T.pick('.homebtn'); await T.wait(2400);
     /* Home to Create (a "Make a game" slot) and back */
     if (await T.has('.htile.slot')){
       T.mark(P + 'home-to-create', { dur: 1.6 }); await T.pick('.htile.slot'); await T.wait(2600);

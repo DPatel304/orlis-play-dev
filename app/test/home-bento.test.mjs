@@ -21,29 +21,6 @@ test('the row slides so the lit game and the one before it are on screen, and it
   for (let i = 0; i < 10; i++){ const p = bentoPan(i, 10); assert.ok(p <= i && i < p + BOX_SHOWN && (i === 0 || p <= i - 1), `game ${i}`); }
 });
 
-test('doors: one per group of games, the season first, then the moods and Made by us, worlds while there is room; a Make a game door for a maker with none made', async () => {
-  const { doorItems } = await import('../src/ui/all-games-model.js');
-  const g = (id) => ({ kind: 'game', g: { id, name: id } });
-  const secs = [{ id: 'season', title: 'Winter games', items: [g('a'), g('b')] }, { id: 'world', world: 'outer', title: 'Outer World', items: [g('c'), g('d')] },
-    { id: 'move', title: 'Get moving', items: [g('a'), g('c'), g('e'), g('f'), g('h')] }, { id: 'calm', title: 'Wind down', items: [g('b')] }];
-  const d = doorItems(secs);
-  assert.deepEqual(d.map(x => x.key), ['season', 'move', 'calm', 'world:outer']);
-  assert.equal(d[1].n, 5); assert.equal(d[1].games.length, 4, 'four covers for its picture');
-  assert.deepEqual(doorItems(secs, { canMake: true }).map(x => x.key), ['season', 'move', 'calm', 'made', 'world:outer']);
-  assert.ok(doorItems(secs, { canMake: true }).find(x => x.key === 'made').make);
-  assert.equal(doorItems(secs, { max: 3 }).length, 3);
-});
-
-test('doors: one picture each, a lead game no door before it leads with (the owner, 2026-12-16, "go with one picture")', async () => {
-  const { doorItems } = await import('../src/ui/all-games-model.js');
-  const g = (id) => ({ kind: 'game', g: { id, name: id } });
-  const secs = [{ id: 'move', title: 'Get moving', items: [g('pop'), g('a')] }, { id: 'versus', title: 'Head to head', items: [g('pop'), g('b'), g('c')] },
-    { id: 'calm', title: 'Wind down', items: [g('pop')] }];
-  const d = doorItems(secs);
-  assert.deepEqual(d.map(x => x.games[0].id), ['pop', 'b', 'pop'], 'Head to head leads with its next game; a door with only a shared game keeps it');
-  assert.deepEqual(d[1].games.map(x => x.id), ['b', 'pop', 'c'], 'the rest stay, in order');
-});
-
 test('below the box, the grid: one row whole, the tile you are on 1.5 times the others, the next row\'s title peeking (2026-12-15, mock-up C)', async () => {
   const { gridY, gridShown, GRID_TOP, GRID_SCALE, GRID_LIT, LAYOUT } = await import('../src/ui/home-model.js');
   assert.equal(GRID_LIT, 1.5);
@@ -108,19 +85,10 @@ test('the section rows (the owner, 2026-12-16): homeRows puts each group under t
   assert.deepEqual(startFocus(rows, { all: 'season' }), { row: 1, col: 0 }, 'back from a group\'s own page: its row');
 });
 
-test('Favorites (the owner, 2026-12-16): the most played games, most first; each game in one group row, Favorites in Made by us\'s place', async () => {
-  const { favouriteGames, homeGroups } = await import('../src/ui/home-model.js');
+test('Favorites (the owner, 2026-12-16): the most played games, most first', async () => {
+  const { favouriteGames } = await import('../src/ui/home-model.js');
   const g = (id, moods) => ({ id, name: id, moods });
   const pool = [g('a', ['move']), g('b', ['move', 'team']), g('c', ['team']), g('d', ['calm']), g('e', ['move'])];
   assert.deepEqual(favouriteGames({ pool, plays: { c: 5, a: 2 }, played: { a: 10, d: 20 } }).map(x => x.id), ['c', 'a', 'd'], 'by plays; a game only in the older played list counts once');
   assert.deepEqual(favouriteGames({ pool, plays: {}, played: {} }), [], 'nothing played: no favorites');
-  const fav = favouriteGames({ pool, plays: { c: 5 } });
-  const groups = homeGroups({ season: { title: 'Winter games', games: [pool[0]] }, worlds: [], pool, fav });
-  const keys = groups.map(x => x.key);
-  assert.equal(keys[0], 'season');
-  assert.ok(!keys.includes('made'), 'no Made by us row');
-  assert.ok(keys.indexOf('fav') > keys.indexOf('calm'), 'Favorites after the moods (Made by us\'s old place)');
-  const ids = groups.filter(x => x.key !== 'fav').flatMap(x => x.items.map(i => i.g.id));
-  assert.equal(new Set(ids).size, ids.length, 'each game in only one group row');
-  assert.deepEqual([...new Set(ids)].sort(), pool.map(x => x.id).sort(), 'and every game in one');
 });

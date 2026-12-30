@@ -14,7 +14,6 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 
 const { menu, hooks } = await import('../src/ui/home.js');
-const { allGamesPage } = await import('../src/ui/all-games.js');
 const { hasArt, liveArt } = await import('../src/toolbox/covers.js');
 const { squareOf, makeSquare, squareSize, forgetSquares, TILE_U } = await import('../src/ui/squares.js');
 const { LAYOUT, FOCUS_Y } = await import('../src/ui/home-model.js');
@@ -123,8 +122,8 @@ test('every square game tile shows its name the same way: no painted title in th
   try {
     const css = read('clean-home.css');
     assert.doesNotMatch(css, /\.htile\.covered \.hname\{[^}]*clip-path:inset\(50%\)/, 'the name is drawn on a covered tile, not hidden');
-    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered \.hname, \.allgames \.btn\.htile\.covered \.hname\{[^}]*bottom:[^}]*text-align:left/, 'one look for every name: bottom left');
-    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered::before, \.allgames \.btn\.htile\.covered::before\{ display:block; height:45%/, 'a soft shade under the name, a little lower than the old one');
+    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered \.hname\{[^}]*bottom:[^}]*text-align:left/, 'one look for every name: bottom left');
+    assert.match(css, /\.home:not\(\.discover\) \.htile\.covered::before\{ display:block; height:45%/, 'a soft shade under the name, a little lower than the old one');
     const games = qa(s, '.htile.game').filter(t => t.classList.contains('covered'));
     assert.ok(games.length >= 6, 'covered game tiles');
     for (const t of games) assert.ok(t.querySelector('.hname').textContent.length > 1, 'the name is there for screen readers');
@@ -159,22 +158,15 @@ test('the background is the focused game\'s art, dimmed more than before and cro
   } finally { page.leave(); }
 });
 
-test('All games: the same square covers, seven across, the sections, mood buttons and caption bar kept', () => {
-  forgetSquares(); warm();
-  const ui = resetDom(); El.prototype.getContext = () => null; keyHandlers.length = 0;
-  const page = allGamesPage({ onPlay(){}, onRecalibrate(){}, onWho(){}, onBack(){} });
+test('with no pop-outs a row\'s title stays at the left whichever tile is lit (0181)', () => {
+  forgetSquares(); warm(); hooks.forget();
+  const { s, page } = home();
   try {
-    const s = q(ui, '.allgames');
-    const tiles = qa(s, '.htile');
-    assert.ok(tiles.length >= 6 && tiles.every(t => t.classList.contains('sq')), 'square tiles');
-    const painted = tiles.filter(t => t.classList.contains('covered'));
-    assert.ok(painted.length >= 6, 'painted from the same covers');
-    assert.ok(painted.every(t => t.style.backgroundImage.includes(`data:image/jpeg;base64,${squareSize()}x${squareSize()}`)), 'the square cover of Home\'s size');
-    assert.ok(qa(s, '.agchip').length >= 4 && qa(s, '.agsec').length >= 4 && q(s, '.agcap'), 'sections, mood buttons, caption bar');
-    const css = read('clean-home.css');
-    assert.match(css, /\.allgames \.aggrid\{ display:grid; grid-template-columns:repeat\(7,1fr\);/, 'seven across');
-    assert.match(css, /\.allgames \.btn\.htile\{ aspect-ratio:1\/1; \}/);
-    assert.match(css, /\.allgames \.btn\.htile\.covered \.hname\{[^}]*bottom:/, 'All games names its tiles the same way as Home');
+    page.rows.forEach((r, k) => {
+      const lab = qa(s, '.hlab').find(l => l._text === r.title); if (!lab) return;
+      page.focusAt({ row: k, col: 0 });
+      assert.equal(Number(lab.getAttribute('data-tx')), 0, `${r.id}: first tile lit, the title stays left`);
+    });
   } finally { page.leave(); }
 });
 
