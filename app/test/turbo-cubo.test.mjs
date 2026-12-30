@@ -151,7 +151,7 @@ test('three laps: the first over the line wins, whatever happens after, and the 
 test('Cubo Kart Polished: the track from the air first, for whole bars of the song, then the same countdown; the next race is after dark; the plain game has none of it', () => {
   assert.equal(FLY % 1.5, 0); assert.equal(polished.lead, FLY); assert.equal(game.lead, undefined);
   make(2); const g = polished.create(2), plain = game.create(2); assert.ok(!plain.flying && !plain.painted && plain.count === COUNT); assert.equal(g.panes(W, H).length, 1);
-  let at = 0; while (g.flying){ at += DT; g.step(DT, W, H); assert.equal(g.karts[0].rev, 0); } assert.ok(Math.abs(at - FLY) < 0.1 && Math.abs(g.count - COUNT) < 0.1); assert.equal(g.panes(W, H).length, 2);
+  let at = 0; while (g.flying){ at += DT; g.step(DT, W, H); assert.equal(g.karts[0].rev, 0); assert.ok(!g.flying || !g.cardFor(g.karts[0])); } assert.ok(Math.abs(at - FLY) < 0.1 && Math.abs(g.count - COUNT) < 0.1); assert.equal(g.panes(W, H).length, 2);
   assert.equal(g.painted, TIMES.sunset); g.finish(W, H); assert.equal(polished.create(1).painted, TIMES.night); polished.create(1).finish(W, H); assert.equal(polished.create(1).painted, TIMES.sunset);
 });
 

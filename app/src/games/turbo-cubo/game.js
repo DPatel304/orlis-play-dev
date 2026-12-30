@@ -301,7 +301,7 @@ export class TurboCubo {
   /* ---------- the shell's side ---------- */
   howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot to rev up!' }, { move: 'armsout', text: 'Arms out to go, down to stop!' }, { move: 'steer', text: 'Lean to steer!' }, { move: 'armsup', text: 'Arms up to use your item!' }] }; }
   /* the move a child has to learn now, if any: hands out while they stand still, arms up whenever they hold something, the lean at the start */
-  cardFor(k){ return this.count > 0 ? 'run' : k.home ? null : k.brake && k.rest > 1 ? 'armsout' : k.item && k.held >= 0 ? 'armsup' : this.t < 8 ? 'steer' : null; }
+  cardFor(k){ return this.flying ? null : this.count > 0 ? 'run' : k.home ? null : k.brake && k.rest > 1 ? 'armsout' : k.item && k.held >= 0 ? 'armsup' : this.t < 8 ? 'steer' : null; }
   /* the shell's card is for a child alone; with more, each has a small one in their own part of the screen (view3d.js), so it never covers somebody else's road */
   card(){ const seats = this._seats(); return seats.length > 1 ? null : this.cardFor(this.karts[seats[0]]); }
   /* who is where in the race, cubs too: in the order they came home, then the furthest; and what each place is worth */
