@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The list of what games may ask the toolbox for (0304): every name in the kit, and the core of it, the names three games or more use.
+/* The list of what games may ask the toolbox for (0312): every name in the kit, and the core of it, the names three games or more use.
    As long as a name on the list keeps working, what is behind it can be rewritten without touching a game.
 
    The live names (kit/live.mjs, 0300) are on it too: a game already downloaded asks the app for those as it starts, so losing one breaks it on every TV.
@@ -30,7 +30,7 @@ export function usedBy(kit){
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)){
-  const now = {}, doc = ['# What games ask the toolbox for', '', 'Made by `node tools/kit-list.mjs --write` (0304). The core: the names three games or more use, the most used first. Reach for these first, and never change what one means.', ''];
+  const now = {}, doc = ['# What games ask the toolbox for', '', 'Made by `node tools/kit-list.mjs --write` (0312). The core: the names three games or more use, the most used first. Reach for these first, and never change what one means.', ''];
   for (const kit of KITS){
     const names = await exportsOf(kit), use = usedBy(kit), n = (x) => use[x]?.length || 0, core = names.filter(x => n(x) >= CORE).sort((a, b) => n(b) - n(a) || (a < b ? -1 : 1));
     now[kit] = { core: [...core].sort(), more: names.filter(x => n(x) < CORE) };

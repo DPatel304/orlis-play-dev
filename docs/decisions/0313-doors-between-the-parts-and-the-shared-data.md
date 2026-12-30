@@ -1,8 +1,8 @@
-# 0305: Doors between the parts, and one place for the data they share
+# 0313: Doors between the parts, and one place for the data they share
 Status: Accepted (owner, 2026-12-30)
 Date: 2026-12-30
 ## Context
-0303 says no part of the UI uses another part. Two things stood in the way. Home, All games and Create opened other parts themselves (the way into a game, Settings, the profile sheet, Cubo's closet,
+0311 says no part of the UI uses another part. Two things stood in the way. Home, All games and Create opened other parts themselves (the way into a game, Settings, the profile sheet, Cubo's closet,
 the check that everyone is in the picture). And the family's data (who is signed in, the library, this week's gifts, what is hidden) lived among the screens, so every screen leaned on some other screen's file.
 ## Decision
 - **Each part of the UI has its own folder in `src/ui/`:** intro, menu (Home and the wall of games), loading, pause, results, create, profiles (Who's playing, the profile sheet and Settings), closet (Cubo's),
