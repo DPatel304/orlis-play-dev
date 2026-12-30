@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { DEFAULT_PLAYER_FAVS, PLAYER_FAVS } from '../src/tracking/pose-shared.js';
-import { FAVS, PARTS } from '../src/ui/look.js';
+import { CUBO_PLAYS, FAVS, PARTS } from '../src/ui/look.js';
 
 const rgbOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -49,4 +49,9 @@ test('the four object colours are clearly different from each other (at least ' 
     const d = dE(PALETTE.thing[a], PALETTE.thing[b]);
     assert.ok(d >= MIN_DE, `thing.${a} and thing.${b} are only ${d.toFixed(1)} apart`);
   }
+});
+
+test('Cubo playing along has a colour of his own (0301): no player can pick it, and it is as far from all five as an object colour is', () => {
+  assert.ok(!FAVS.includes(CUBO_PLAYS.colour));
+  for (const f of PLAYER_FAVS) assert.ok(dE(PALETTE.fav[CUBO_PLAYS.colour], PALETTE.fav[f]) >= MIN_DE, `too close to ${f}`);
 });
