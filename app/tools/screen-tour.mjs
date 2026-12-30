@@ -347,7 +347,7 @@ tasks.shell = async () => {
     await p.evaluate(() => window.__go.toAll()); await p.waitForTimeout(3500);
     await shotTo(p, '0301-all-games-top', 'all-games-top', 'All games, A to Z, six across: the first game lit, the Home pill and the title on top.');
     await p.evaluate(() => { const sc = window.__scene(); sc.focus(sc.group.games.length - 1); }); await p.waitForTimeout(1600);
-    await shotTo(p, '0310-all-games-end', 'all-games-end', 'All games, the last game lit.');
+    await shotTo(p, '0302-all-games-end', 'all-games-end', 'All games, the last game lit.');
     await ctx.close(); }
 
   /* ---- 5. Discover / Store: top, a game page, the Get flow ---- */
