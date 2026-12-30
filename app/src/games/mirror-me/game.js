@@ -9,7 +9,7 @@
 
    Files: round.js (the plan, the dances, the match, the timeline), art.js (the planet, the stage and its lights, the cut-out). The song is Moon Bounce (audio/songs.js BORROWED),
    120 bpm: the dance is on its beat, and it is held silent while everyone copies. */
-import { awaySign, color, seatColour, shown, unseen, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
+import { awaySign, color, CUBO_COLOUR, seatColour, shown, unseen, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
 const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
 import { ROUND, SETTLE, HOLD, SURPRISES, TRICK, TOPPLE, LEAP, WOBBLE, planRound, timeline, cuboPose, fullPose, matchPose, danceAt } from './round.js';
 import { layout, backdrop, lights, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
@@ -113,7 +113,7 @@ class MirrorMe {
     st.snapped = true;
     this.target = cuboPose(st.pose); this.ghosts.clear(); this.best.fill(null); this.live.fill(null); this.held.fill(0); this.notesT.fill(0);
     const { cutTorso } = layout(this.W, this.H, this.lanes);
-    this.cut = bakeCutout(this.target, cutTorso, color('fav.sky'), st.golden ? 'ui.gold' : 'earth.snow'); this.cutTorso = cutTorso;
+    this.cut = bakeCutout(this.target, cutTorso, CUBO_COLOUR, st.golden ? 'ui.gold' : 'earth.snow'); this.cutTorso = cutTorso;
     this.trickT = this.toppleT = this.leapT = this.wobbleT = 0;
     if (!st.finale) music.hold(true);
     sfx.pop?.(0.7);
@@ -172,10 +172,10 @@ class MirrorMe {
   }
   /* Cubo on his stage: frozen in the pose (a white edge round him, gold when it is worth two), or dancing, with his leap, his jelly wobble, his trick freeze and his tumble */
   _cubo(c, { pod, cutTorso: T, u }, n){
-    const st = this.cur, t = this.t, blue = color('fav.sky');
+    const st = this.cur, t = this.t;
     shade(c, pod.x, pod.y, T);
     if (this.frozen){
-      drawCutout(c, this.cut, this.target, this.cutTorso, blue, pod.x, pod.y, { pop: Math.min(1, (t - st.snap) / 0.2) });
+      drawCutout(c, this.cut, this.target, this.cutTorso, CUBO_COLOUR, pod.x, pod.y, { pop: Math.min(1, (t - st.snap) / 0.2) });
       if (st.golden) for (let q = 0; q < 6; q++){ const a = t * 1.2 + q / 6 * Math.PI * 2; sparkle(c, pod.x + Math.cos(a) * T * 2, pod.y - T * 1.7 + Math.sin(a) * T * 1.5, 18 * u, color('ui.gold', 'light')); }
       return;
     }
@@ -183,7 +183,7 @@ class MirrorMe {
     const ang = !st ? fullPose(STAND) : this.trickT > 0 ? fullPose(cuboPose(TRICK_POSE)) : up ? fullPose(cuboPose('star')) : danceAt(party ? 'pump' : st.dance, n);
     c.save(); c.translate(pod.x, pod.y - up * T * 0.7); c.rotate(down * 1.35);
     if (this.wobbleT > 0){ const q = Math.sin(t * 9) * Math.sin(this.wobbleT / WOBBLE * Math.PI); c.transform(1 + q * 0.2, 0, q * 0.15, 1 - q * 0.16, 0, 0); }
-    drawCutout(c, null, ang, T, blue, 0, 0);
+    drawCutout(c, null, ang, T, CUBO_COLOUR, 0, 0);
     c.restore();
     if (down === 1) dizzy(c, pod.x + T * 2.3, pod.y - T * 0.9, T * 0.7, t, 1);
   }

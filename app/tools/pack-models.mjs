@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /* Pack the Blender models (the performance audit, 2026-12-15): every .glb in src/art/models/ is stored with meshopt compression
-   (EXT_meshopt_compression), about a third smaller (4.2 MB -> 2.8 MB for the whole folder) and LOSSLESS: every position, normal and colour is
-   kept bit for bit (nothing is quantized), and every triangle keeps its corners and its order. The only change the coder makes is which corner
-   of a triangle is listed first (same triangle, same facing). ui/model-slots.js reads the files with three.js's meshopt decoder.
+   (EXT_meshopt_compression), its numbers first rounded to steps too fine to see (`rounded`: Blender writes digits no screen can show, and they do
+   not compress). Every triangle keeps its corners and its order; the only change the coder makes is which corner of a triangle is listed first
+   (same triangle, same facing). ui/model-slots.js reads the files with three.js's meshopt decoder.
 
-     cd app && node tools/pack-models.mjs            (packs the files not packed yet; a file already packed is left alone)
+     cd app && node tools/pack-models.mjs            (packs the files not packed and rounded yet; the others are left alone)
 
    Run it after a Blender script (tools/blender/*.py) writes a model: test/model-slots.test.mjs fails on a model that is not packed.
-   Each file is read back after packing and compared with the original; if anything but the corner order differs, the file is left as it was
+   Each file is read back after packing and compared with the rounded original; if anything but the corner order differs, the file is left as it was
    and the tool says so (exit code 1). */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +22,19 @@ const io = new NodeIO().registerExtensions([EXTMeshoptCompression]).registerDepe
 
 /* a file is packed when its JSON says it needs the meshopt extension (read straight from the .glb's JSON chunk: also what the test checks) */
 export const isPacked = (buf) => { const n = buf.readUInt32LE(12); return (JSON.parse(buf.subarray(20, 20 + n).toString('utf8')).extensionsRequired || []).includes('EXT_meshopt_compression'); };
+
+/* Round a model's numbers in place; true if any changed. Positions: to 1/4096 of the model's size, and never coarser than 1/256 of a unit (the
+   meadow and the beach are 200 and 410 units across); normals to 1/128; the light and markings (16 bits a channel) to 8 bits. */
+export function rounded(doc){
+  let changed = false;
+  const to = (a, step) => { const x = a.getArray(), y = x.map(v => Math.round(v / step) * step); if (y.some((v, i) => v !== x[i])){ a.setArray(y); changed = true; } };
+  const prims = doc.getRoot().listMeshes().flatMap(m => m.listPrimitives()), all = (k) => new Set(prims.map(p => p.getAttribute(k)).filter(Boolean));
+  const size = Math.max(...[...all('POSITION')].flatMap(a => [...a.getMin([]), ...a.getMax([])]).map(Math.abs));
+  for (const a of all('POSITION')) to(a, 2 ** Math.min(-8, Math.ceil(Math.log2(size)) - 12));
+  for (const a of all('NORMAL')) to(a, 1 / 128);
+  for (const a of all('COLOR_0')) if (a.getComponentType() === 5123) to(a, 257);
+  return changed;
+}
 
 /* the same model: the same vertex data bit for bit, and the same triangles in the same order, each turned at most to start at another corner */
 function same(a, b){
@@ -44,15 +57,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
   let before = 0, after = 0, packed = 0, bad = 0;
   for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.glb')).sort()){
     const file = path.join(DIR, f), buf = fs.readFileSync(file);
-    if (isPacked(buf)) continue;
-    const doc = await io.readBinary(new Uint8Array(buf));
-    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });   /* (QUANTIZE packs the data as it is; nothing is quantized here) */
+    const doc = await io.readBinary(new Uint8Array(buf)), was = await io.readBinary(new Uint8Array(buf));
+    rounded(was);
+    if (!rounded(doc) && isPacked(buf)) continue;
+    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });   /* (QUANTIZE packs the data as it is; `rounded` is all that changes it) */
     const out = Buffer.from(await io.writeBinary(doc));
-    const why = same(await io.readBinary(new Uint8Array(buf)), await io.readBinary(new Uint8Array(out)));
+    const why = same(was, await io.readBinary(new Uint8Array(out)));
     if (why){ console.log(`NOT packed ${f}: ${why}`); bad++; continue; }
     fs.writeFileSync(file, out); packed++; before += buf.length; after += out.length;
     console.log(`packed ${f.padEnd(30)} ${(buf.length / 1024).toFixed(0).padStart(6)} KB -> ${(out.length / 1024).toFixed(0).padStart(5)} KB`);
   }
-  console.log(packed ? `${packed} packed: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB` : 'every model is packed already');
+  console.log(packed ? `${packed} packed: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB` : 'every model is packed and rounded already');
   process.exit(bad ? 1 : 0);
 }
