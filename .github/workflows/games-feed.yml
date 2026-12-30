@@ -1,6 +1,6 @@
 # The games feed (the owner, 2026-12-17: a game added or updated arrives through Home with no app update and no restart).
 # On every merge to main that touches the games or the kit: every game that packs for the shared kit library is packed (app/kit/build-feed.mjs),
-# a game whose code changed gets a new version, and the "games" release on GitHub gets the new .orlis files and games.json, signed with Orlis
+# a game whose code changed gets a new version, the songs, pictures and models they use go up once each, by content, and the "games" release on GitHub gets the new .orlis files and games.json, signed with Orlis
 # Play's update key (the same key the app and the server update with), last. Each family's Orlis Server checks games.json every few minutes
 # (server/src/games-feed.js): it takes a game only if games.json is signed with that key and the file's hash matches. The newest 3 files
 # of each game stay up, so a server part-way through a download never loses its file; older ones are deleted (GitHub holds 1000 files a release,
@@ -76,6 +76,6 @@ jobs:
             gh release create games -R "$GITHUB_REPOSITORY" --prerelease --title "Orlis games" --notes "The games feed: Orlis Servers take new and updated games from here (games.json, signed). Not a download for people." --target "$GITHUB_SHA"
           fi
           # the games first, then the list that names them (so a server never reads a list whose files are not up yet)
-          files=$(ls *.orlis 2>/dev/null || true)
+          files=$(ls *.orlis *.bin 2>/dev/null || true)
           if [ -n "$files" ]; then gh release upload games -R "$GITHUB_REPOSITORY" $files --clobber; fi
           gh release upload games -R "$GITHUB_REPOSITORY" games.json.sig games.json --clobber

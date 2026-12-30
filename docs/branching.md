@@ -43,7 +43,7 @@ from the cache). `app/tools/games-check.mjs` then judges:
   check comments on the PR with the list and the before-and-after pictures inline (kept on the branch
   `pictures/pr-<n>`, replaced each run). **Claude looks at those pictures for every kit or shared-art PR it opens
   before calling it done** (`git fetch origin pictures/pr-<n>`). Only then: no tokens are spent on other PRs.
-- **Performance budget** (`app/budget.json`): app size, biggest code file, biggest file, growth in one PR, and a game
+- **Performance budget** (`app/budget.json`): app size, the songs, pictures and models games share, biggest code file, biggest file, growth in one PR, and a game
   that takes much longer to start and play than on main. Raising a limit is a deliberate change, said in the PR.
   `newIn3D` names games that went from flat to 3D: they are judged against another 3D game, not their flat selves (the owner, 2026-12-22, for
   Snowman Rescue and Cubo's Board Game only; ask him before adding one, and take these out once main has them in 3D).

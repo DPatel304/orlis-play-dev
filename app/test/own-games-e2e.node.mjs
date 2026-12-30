@@ -18,7 +18,10 @@ test('picked, downloaded, played, kept; a new game arrives by itself', { timeout
   const rig = await startCuboRig({ packed: true });
   try {
     const s = await rig.open({ stayHome: true, live: true, app: true }), { page, fake: { store } } = s;
-    const all = store.own.list, some = JSON.parse(all); some.games = some.games.filter(g => g.id !== 'crumbs');
+    const full = JSON.parse(store.own.list);
+    /* (Leaf Pile also draws a shared picture made after this app was) */
+    full.files['picture/brand-new'] = full.files['picture/moon']; full.games.find(g => g.id === 'leaf-pile').files.push('picture/brand-new');
+    const all = JSON.stringify(full), some = JSON.parse(all); some.games = some.games.filter(g => g.id !== 'crumbs');
     store.own.list = JSON.stringify(some);
     await home(page);
     await until(page, async () => (await import('/src/games/index.js')).GAMES.length > 30, 'every game on Home');
@@ -26,6 +29,12 @@ test('picked, downloaded, played, kept; a new game arrives by itself', { timeout
     assert.deepEqual(files(), [], 'nothing is downloaded before it is picked');
     await plays(page, 'leaf-pile'); await plays(page, 'cubo-board'); await plays(page, 'leaf-pile');
     assert.deepEqual(files(), ['leaf-pile', 'cubo-board'], 'each downloaded once');
+    const art = () => store.calls.filter(c => c.includes('/api/game-files/')).map(c => c.split('/').pop()), sha = (n) => full.files[n].sha256;
+    assert.deepEqual(art(), [sha('picture/brand-new')], 'the shared files come with the app, but for the one it lacks');
+    assert.ok(await page.evaluate(async () => !!(await import('/src/ui/art-slots.js')).pic('brand-new')), 'which is up');
+    await plays(page, 'glow-beats');
+    assert.equal(art().at(-1), sha('song/glow-beats'), 'a song only one game plays comes with it');
+    assert.match(await page.evaluate(async () => (await import('/src/audio/songs.js')).songFor('glow-beats').src), /^blob:/);
     /* a new game */
     await page.evaluate(() => { window.__samePage = true; });
     store.own.list = all; store.bump();

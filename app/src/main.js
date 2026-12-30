@@ -354,9 +354,9 @@ function toGame(g){
   /* The order (decision 0089): the window grows from the tile and lands on the sting; it is painted (launch.landed() says so, two frames after it landed); ONLY THEN does the camera and body
      tracker start: starting it can block the main thread for seconds on a modest PC, and the window is the one screen that may freeze while it does (it does not move). */
   const begin = () => {
-    songPlayer.prepare(game.id, game.theme);       /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
     const at = mode, still = () => game === g && mode === at;      /* (gone back Home while it was downloading: it does not start by itself) */
-    loaded.then(() => { if (still()) lineUpThenPlay(); }, (e) => { if (still()){ toMenu(); toast(e.message, { bad: true }); } });
+    /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
+    loaded.then(() => { if (still()){ songPlayer.prepare(g.id, g.theme); lineUpThenPlay(); } }, (e) => { if (still()){ toMenu(); toast(e.message, { bad: true }); } });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
   const prepare = () => { if (usesPads(g)) preparePads(g); else stopPads(); };

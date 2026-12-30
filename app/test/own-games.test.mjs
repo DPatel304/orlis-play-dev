@@ -4,18 +4,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAMES, about, byId } from '../src/games/index.js';
 import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed.mjs';
+import { split } from '../kit/download-build.mjs';
 import { needsOf } from '../kit/live.mjs';
+import { FILES } from '../src/ui/art-slots.js';
+import { songById } from '../src/audio/songs.js';
 import { writeOrlis, sha256 } from '../../server/src/orlis-file.js';
 
 const NEVER = 'x'.repeat(64);
 let own, io, disk, net, room, asked, size;
 /* a game for the list, and its file */
-function pack(id, version, { needs = [], says = version, code = NEVER } = {}){
+function pack(id, version, { needs = [], says = version, code = NEVER, files = [] } = {}){
   const file = writeOrlis({ 'manifest.json': '{}', 'game.js': `return { id: '${id}', says: '${says}', create(){ return {}; } };` });
   net.files[id] = file;
-  return { id, name: id, version, sha256: sha256(file), bytes: file.length, code, needs, game: { id, name: id, desc: 'a test' } };
+  return { id, name: id, version, sha256: sha256(file), bytes: file.length, code, needs, files, game: { id, name: id, desc: 'a test' } };
 }
-const serve = (...games) => { net.list = { list: JSON.stringify({ games }), sig: 'good', out: [] }; };
+/* a song, picture or model for the list */
+const file = (name, text) => { const b = Buffer.from(text); net.files[sha256(b)] = b; net.table[name] = { sha256: sha256(b), bytes: b.length }; return sha256(b); };
+const serve = (...games) => { net.list = { list: JSON.stringify({ games, files: net.table }), sig: 'good', out: [] }; };
 /* the app, closed and opened again: the same disk */
 let turn = 0;
 async function open(){
@@ -24,16 +29,17 @@ async function open(){
   Object.assign(io, {
     built: { at: '261201.0000', codes: { 'pop-party': 'same' } },
     all: async () => [...disk.info.values()].map(r => ({ ...r })), script: async (id) => disk.script.get(id),
-    put: async (info, script) => { if (script && disk.script.size >= room && !disk.script.has(info.id)) throw new Error('QuotaExceededError'); disk.info.set(info.id, { ...info }); if (script) disk.script.set(info.id, script); },
-    drop: async (id) => { disk.info.delete(id); disk.script.delete(id); },
+    blob: async (sha) => disk.file.get(sha),
+    put: async (info, script, files = new Map()) => { if (script && disk.script.size >= room && !disk.script.has(info.id)) throw new Error('QuotaExceededError'); disk.info.set(info.id, { ...info }); if (script) disk.script.set(info.id, script); for (const [sha, b] of files) disk.file.set(sha, b); },
+    drop: async (id, shas = []) => { disk.info.delete(id); disk.script.delete(id); for (const sha of shas) disk.file.delete(sha); },
     list: async () => { if (net.down) throw new Error('down'); return net.list; },
     signed: async (_, sig) => sig === 'good',
-    file: async (id) => { asked.push(id); if (net.down) throw new Error('down'); const bend = net.broken-- > 0; return new Response(bend ? net.files[id].subarray(0, 40) : net.files[id]); },
+    get: async (path) => { const id = path.split('/').slice(3).join('/').replace('/file', ''); asked.push(id); if (net.down) throw new Error('down'); const bend = net.broken-- > 0; return new Response(bend ? net.files[id].subarray(0, -1) : net.files[id]); },
     disk: async () => size, wait: async () => {}
   });
   await own.loadOwn();
 }
-beforeEach(async () => { disk = { info: new Map(), script: new Map() }; net = { files: {}, list: { list: null } , down: false, broken: 0 }; room = 9; asked = []; size = null; await open(); });
+beforeEach(async () => { disk = { info: new Map(), script: new Map(), file: new Map() }; net = { files: {}, table: {}, list: { list: null } , down: false, broken: 0 }; room = 9; asked = []; size = null; await open(); });
 
 test('on Home before it is downloaded; downloaded when picked, saying how far; played again, and after a restart with no server, from this PC', async () => {
   serve(pack('t-a', '1.1'));
@@ -87,6 +93,30 @@ test('an update in the background does not count as playing', async () => {
   assert.equal(disk.info.get('t-a').version, '1.2'); assert.equal(disk.info.get('t-a').used, 5);
 });
 
+test('music and art: each downloaded once, however many games use it, and kept while a game here does', async () => {
+  const [song, moon, sun] = [file('song/t-tune', 'la la'), file('picture/t-moon', 'moon'), file('picture/t-sun', 'sun')];
+  serve(pack('t-a', '1.1', { files: ['song/t-tune', 'picture/t-moon'] }), pack('t-b', '1.1', { files: ['picture/t-moon', 'picture/t-sun'] })); await own.refreshOwn();
+  const far = []; await own.ownGame('t-a', (k) => far.push(k));
+  assert.deepEqual(asked, ['t-a', song, moon]); assert.equal(far.at(-1), 1); assert.ok(far.every((k, i) => !i || k >= far[i - 1]));
+  assert.match(songById('t-tune').src, /^blob:/); assert.ok(FILES['t-moon']);
+  asked = []; await own.ownGame('t-b'); assert.deepEqual(asked, ['t-b', sun], 'the moon is here already');
+  /* one goes: what the other uses stays */
+  serve(pack('t-b', '1.1', { files: ['picture/t-moon', 'picture/t-sun'] })); await own.refreshOwn(); await own.updateOwn();
+  assert.deepEqual([...disk.file.keys()].sort(), [moon, sun].sort());
+  /* a picture painted again, the game's code the same: it comes in the background, and the old one goes */
+  asked = []; const moon2 = file('picture/t-moon', 'a new moon');
+  serve(pack('t-b', '1.1', { files: ['picture/t-moon', 'picture/t-sun'] })); await own.refreshOwn(); await own.updateOwn();
+  assert.ok(asked.includes(moon2) && !asked.includes(sun)); assert.deepEqual([...disk.file.keys()].sort(), [moon2, sun].sort());
+  await open(); net.down = true; asked = []; assert.equal((await own.ownGame('t-b')).says, '1.1'); assert.deepEqual(asked, [], 'whole with no server');
+});
+
+test('a game in the app whose music and art are not: they come when it is picked, and without the server it plays all the same', async () => {
+  const drum = file('song/t-drum', 'boom'); serve(); io.built = { at: '261201.0000', codes: {}, uses: { 'puff-up': ['song/t-drum'] } };
+  net.down = true; assert.equal(await own.ownGame('puff-up'), null); assert.equal(disk.file.size, 0);
+  net.down = false; assert.equal(await own.ownGame('puff-up'), null); assert.deepEqual([...disk.file.keys()], [drum]);
+  await own.updateOwn(); assert.equal(disk.file.size, 1);
+});
+
 test('a newer version comes in the background and plays from the next round on; a game taken off the list goes', async () => {
   serve(pack('t-a', '1.1'), pack('t-b', '1.1')); await own.refreshOwn();
   const g = byId('t-a'); await own.ownGame('t-a');
@@ -136,4 +166,11 @@ test('the app notes what each game built into it is, dated as the feed dates the
   assert.match(readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8'), /command === 'build' \? await builtInSources\(\) : \{ dev: true \}/);
   assert.match(mergedAt(), /^\d{6}\.\d{4}$/);
   assert.deepEqual(Object.keys((await builtInSources()).codes), [...homeGames().keys()]);
+});
+
+test('an app whose games are downloaded brings the songs, pictures and models games share, within their size limit (app/budget.json)', async () => {
+  const s = await split(), names = (l) => l.map(f => f.path.split('/').pop()), mb = s.with.reduce((n, f) => n + f.bytes, 0) / 1048576;
+  const most = JSON.parse(readFileSync(new URL('../budget.json', import.meta.url), 'utf8')).sharedFilesMB;
+  assert.ok(names(s.with).includes('leaf-pile.ogg'), 'a song many games play'); assert.ok(names(s.away).includes('ninja-course.ogg'), 'a song one game plays');
+  assert.ok(mb <= most, `The shared songs, pictures and models are ${mb.toFixed(1)} MB, over their limit of ${most} MB (app/budget.json).`);
 });

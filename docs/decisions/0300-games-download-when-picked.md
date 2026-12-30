@@ -1,5 +1,5 @@
 # 0300: A game downloads when it is picked, and stays on the TV
-Status: Accepted (owner, 2026-12-30); replaces most of 0187's TV side and 0190; amends 0081 and 0090
+Status: Accepted (owner, 2026-12-30); amended by 0304 (shared songs and pictures); replaces most of 0187's TV side and 0190; amends 0081 and 0090
 Date: 2026-12-30
 
 ## Context
@@ -20,4 +20,3 @@ The owner: "Games would live on the server or marketplace. Users would be able t
 - Taking a live part's name away breaks games already out, so names are only added there, as in the kit.
 - A game that needs a live name the app does not have yet says "This game needs the newest Orlis Play".
 - Home's games can now leave the app itself: a build with `ORLIS_GAMES=download` keeps only Pop Party and Sky Painter, which play before anyone is signed in. The builds other families get keep every game until approved versions have a way to reach them (0262).
-- Each game's music and pictures are still in the app; they move into its download next.

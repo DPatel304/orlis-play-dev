@@ -63,6 +63,24 @@ test('a signed feed puts its games in the Store, marked to arrive by themselves;
   } finally { await s.close(); }
 });
 
+test('the songs, pictures and models the games use: each taken once, checked, passed to the owner\'s family only, and gone when no longer listed (0304)', async () => {
+  const key = keypair(), { s, call, token } = await server(); let asked = [];
+  const song = Buffer.from('a song'), moon = Buffer.from('a moon');
+  const put = (files, bytes = files) => async (url) => { const name = url.split('/').pop(), json = Buffer.from(JSON.stringify({ games: [], files: Object.fromEntries(files.map((b, i) => ['picture/' + i, { sha256: sha256(b), bytes: b.length }])) })); asked.push(name);
+    const at = files.findIndex(b => sha256(b) + '.bin' === name); return new Response(name === 'games.json' ? json : name === 'games.json.sig' ? key.signFile(json) : bytes[at]); };
+  const got = async (b, t) => { const r = await fetch(`http://127.0.0.1:${s.port}/api/game-files/${sha256(b)}`, { headers: { Authorization: `Bearer ${t}` } }); return r.ok ? await r.text() : r.status; };
+  try {
+    const { gamesFeed } = await import('../src/games-feed.js');
+    const look = (fetchImpl) => { asked = []; return gamesFeed({ shop: s.store, pub: key.pub, log: () => {}, fetchImpl }).look(); };
+    await look(put([song, moon], [song, Buffer.from('bent')])); assert.equal((await call('GET', '/api/own-games', token)).list, null, 'a file that does not match: the list waits'); 
+    await look(put([song, moon])); assert.deepEqual(asked.filter(n => /bin$/.test(n)), [sha256(moon) + '.bin'], 'only the one not here');
+    assert.equal(await got(song, token), 'a song');
+    const mum = await (await fetch(`http://127.0.0.1:${s.port}/api/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'mum@example.com', password: 'correct horse', name: 'Mum', adult: true }) })).json();
+    assert.equal(await got(song, mum.token), 404);
+    await look(put([moon])); assert.equal(await got(song, token), 404); assert.equal(await got(moon, token), 'a moon');
+  } finally { await s.close(); }
+});
+
 test('nothing is taken from a list not signed with the key, or a file that does not match it', async () => {
   const key = keypair(), other = keypair();
   const { s, call, token } = await server(null);
