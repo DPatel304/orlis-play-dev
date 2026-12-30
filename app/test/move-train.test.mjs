@@ -38,7 +38,7 @@ const good = (i) => (g) => { const ask = g.asks(i); duck(i, ask === 'duck'); rea
 test('on Home, a 90 s whole-body team game in three moves, and no move card or words in play', () => {
   assert.ok(GAMES.some(g => g.id === 'move-train'));
   assert.equal(game.secs, ROUND); assert.equal(ROUND, 90); assert.deepEqual(game.moods, ['move', 'team']); assert.equal(game.noHands, true); assert.deepEqual(game.moves, ['scrub', 'duck', 'reach']);
-  const g = game.create(2); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.equal(g.howTo().move, 'scrub');
+  const g = game.create(2); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.equal(g.howTo().move, 'roll');
 });
 
 test('the plan meets the pacing rules, and its timeline has every bridge and bell', () => {

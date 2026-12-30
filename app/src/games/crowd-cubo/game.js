@@ -238,7 +238,7 @@ class CrowdCubo {
   }
 
   /* ---------- the shell's side ---------- (no words or move cards in play) */
-  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!' }, { move: 'reach', text: 'Point, then put your other hand up to tag!' }] }; }
+  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!' }, { move: 'tag', text: 'Point, then put your other hand up to tag!' }] }; }
   hud(){ return { score: this.score, showLives: false }; }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }
