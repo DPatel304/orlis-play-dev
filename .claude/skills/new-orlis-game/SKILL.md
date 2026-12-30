@@ -68,7 +68,7 @@ ask the owner before building. A rule changes only by a new decision record.
    the game does nothing for them. Any screen or overlay change uses `ui/transition.js`
    and its two durations (0113). No fades, timings or countdowns of your own.
    The game does give its lesson: `howTo()` with `teach(n)`, a moment for each move, and `needs(seat)`
-   for the small Cubo that helps; no move cards (0293, `docs/game-recipe.md`).
+   for the small Cubo that helps; no move cards (0298, `docs/game-recipe.md`).
 10. **The Orlis look.** One kit (2D in Phase 1, 0074/0076); reuse the Orlis set first;
     the HUD is the shell's, by the short rules at the top of `app/src/games/UI-STANDARD.md` (0215);
     palette colours by name; player colours only for players, things in the four object

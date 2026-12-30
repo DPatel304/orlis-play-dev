@@ -301,7 +301,7 @@ class StrikeAPose {
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
-  /* (on the loading screen Cubo makes the shape that is coming, 0293; in play the tester and the outline round the child are the whole instruction) */
+  /* (on the loading screen Cubo makes the shape that is coming, 0298; in play the tester and the outline round the child are the whole instruction) */
   howTo(){ return { move: CubeKid.figureOf(this.nextShape ? anglesOf(this.nextShape) : STAND), text: 'Make the shape!', icon: 'acrobat' }; }
   teach(){ this.t = this.walls[0].t - APPROACH; return false; }
   hud(){ return { score: this.score, showLives: false, words: this.say, moment: this.moment.spec }; }

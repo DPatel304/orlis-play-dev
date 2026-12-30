@@ -221,7 +221,7 @@ class NinjaCourse {
     return r.out ? [] : this.track.obstacles.filter(o => !o.s[i]).map(o => ({ move: o.move, k: o.k, x: o.x, first: o.first, dtA: this._eta(r, o) })).filter(c => c.dtA < 2.5);
   }
   howTo(){ return { move: 'armsup', text: 'Jump, duck and reach up!', icon: 'acrobat', steps: LESSONS.map(([, move, text]) => ({ move, text, secs: 2.6 })) }; }
-  /* the loading screen's moments (0293): on along the trail to the next rope, hole or star */
+  /* the loading screen's moments (0298): on along the trail to the next rope, hole or star */
   teach(n){ skipTo(this, () => { const c = this.cueFor(this.seatList()[0])[0]; return c?.move === LESSONS[n][0] && c.dtA < 1.6; }); return n > 0; }
   needs(i){ const c = this.cueFor(i)[0]; return c ? LESSONS.find(l => l[0] === c.move)[1] : null; }
   hud(){

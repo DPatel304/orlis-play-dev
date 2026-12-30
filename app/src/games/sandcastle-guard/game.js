@@ -381,7 +381,7 @@ export class SandcastleGuard {
     const tw = this.turretOf(i); if (this.phase !== 'play' || !tw) return null;
     return this.sitters(tw)[0] ? 'wiggle' : this.wave && this.crabs.some(c => c.to === tw && c.mood === 'walk' && c.y > 0.35) ? 'roll' : tw.level < 3 ? 'squat' : null;
   }
-  /* the loading screen's moments (0293): a scoop that makes the turret grow, crabs to shoot, and one sitting on it */
+  /* the loading screen's moments (0298): a scoop that makes the turret grow, crabs to shoot, and one sitting on it */
   teach(n){
     this._join(0); const [tw] = this.turrets, put = (o) => Object.assign(this.spawn('s', tw), o); Object.assign(this, { t: 5, nextCrab: Infinity, crabs: [], shots: [] });
     if (n === 0) tw.sand = COST[tw.level] - 1; if (n === 1){ tw.level = 4; for (const k of [-1, 0, 1]) put({ x: tw.x + k * 0.08, y: 0.6 - Math.abs(k) * 0.06, hp: 3 }); } if (n === 2) put({ x: tw.x, y: this.topOf(tw), mood: 'sit' });

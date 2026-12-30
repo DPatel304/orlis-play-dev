@@ -689,7 +689,7 @@ class LeafPile {
 
   /* How to play (0091): the first move and words, shown on the start screen (the jump card still comes later in the round) */
   howTo(){ return { move: 'sweep', text: 'Sweep to the pile!', icon: LEAF, steps: [{ move: 'sweep', text: 'Sweep to the pile!', secs: 3 }, { move: 'jump', text: 'Jump in!', secs: 2.8 }] }; }
-  /* the loading screen's moments (0293): sweeping, and then the jump into a big pile */
+  /* the loading screen's moments (0298): sweeping, and then the jump into a big pile */
   teach(n){ if (n){ this.pile = 60; this.kS = this._k(); this._full(); } return n > 0; }
   needs(){ return this.over || this.piles ? null : this.ready ? 'jump' : 'sweep'; }
   /* the words, and each player's own count: the shell draws the score pills (a face and a number: 0083) */

@@ -39,7 +39,7 @@ import { zoneDist, isMoment, CUE, CUE_AHEAD, CUE_EARLY, WALK, LAG_MAX, LAG_EASE,
 const N = MAX_PLAYERS;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 void isMoment;
-const LESSONS = ['run', 'jump', 'duck'];      /* what the loading screen teaches (0293) */
+const LESSONS = ['run', 'jump', 'duck'];      /* what the loading screen teaches (0298) */
 
 /* A Run game from its definition: { id, name, unit, stars, accent, moves, fitsLineup, route (types/run-route.js makeRoute), art } */
 export function createRunGame(def){
@@ -407,7 +407,7 @@ class RunGame {
     return best;
   }
   howTo(){ const steps = LESSONS.map(k => ({ move: CUE[k][0], text: CUE[k][1], secs: 2.6 })); return { ...steps[0], steps }; }
-  /* the loading screen's moments (0293): running, and then on along the route to the next thing to jump, and to duck under */
+  /* the loading screen's moments (0298): running, and then on along the route to the next thing to jump, and to duck under */
   teach(n){ skipTo(this, () => n ? this._cue()?.handle === LESSONS[n] : this.t > 2.6); return n > 0; }
   /* (running itself is what everybody does; what is coming up is shown once) */
   needs(){ const c = this._cue(); return c ? CUE[c.handle][0] : 'run'; }

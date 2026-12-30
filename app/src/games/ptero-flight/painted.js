@@ -426,7 +426,7 @@ export class PteroFlight {
 
   /* How to play (0091): the first move and words, shown on the start screen */
   howTo(){ return { move: 'wings', text: 'Spread your arms!', icon: 'dinosaur', steps: [{ move: 'wings', text: 'Spread your arms!', secs: 2.2 }, { move: 'tip', text: 'Tip them to turn!', side: Math.sign(this.bank) || 1, secs: 3 }, { move: 'flap', text: 'Up to climb!', secs: 2.4 }] }; }
-  /* the loading screen names a move and the pretend child does it (tools/playtest/rig.mjs): one flight, no jumps (0293) */
+  /* the loading screen names a move and the pretend child does it (tools/playtest/rig.mjs): one flight, no jumps (0298) */
   teach(){ return false; }
   needs(i){ return this.over || this.wing[i] > 0.5 ? null : 'wings'; }
   hud(){ return { score: this.score, showLives: false, goal: Math.min(1, this.found.length / GOAL),

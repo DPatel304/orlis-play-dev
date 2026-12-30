@@ -76,7 +76,7 @@ test('only the children who are here race, with cubs in the places left; whoever
   stand(1, 2); g.step(DT, W, H); assert.equal(g.all.filter(k => !k.bear).length, 2); assert.ok(Math.abs(g.karts[1].d - g.karts[0].d) < 2);
 });
 
-test('a small Cubo helps only a child who is stuck, or holds something for the first time, and goes when they do the move (0293)', () => {
+test('a small Cubo helps only a child who is stuck, or holds something for the first time, and goes when they do the move (0298)', () => {
   const g = make(1), k = g.karts[0], hold = (hands, secs) => run(g, g.t + secs, () => stand(0, 1, { hands })); assert.equal(g.card, undefined);
   hold('out', 3); assert.equal(g.helpFor(k), null); k.item = 'ball'; k.held = 0; assert.equal(g.helpFor(k), 'armsup'); hold('up', 1.5); assert.ok(k.used && !k.item); assert.equal(g.helpFor(k), null);
   k.item = 'ball'; k.held = 0; assert.equal(g.helpFor(k), null, 'they know it now'); k.held = 4; assert.equal(g.helpFor(k), 'armsup', 'unless they forget'); k.item = null;
@@ -84,7 +84,7 @@ test('a small Cubo helps only a child who is stuck, or holds something for the f
   Object.assign(k, { x: -8, still: 9 }); assert.equal(g.helpFor(k), 'steer'); k.still = 0; assert.equal(g.helpFor(k), null);
 });
 
-test('the loading screen teaches the moves one at a time (0293): run to rev, arms out to go, a lean round the bend, over a cube, arms up to use it', async () => {
+test('the loading screen teaches the moves one at a time (0298): run to rev, arms out to go, a lean round the bend, over a cube, arms up to use it', async () => {
   const { preview } = await import('../src/ui/preview.js'), { howOf, linesOf } = await import('../src/games/round-start.js');
   const g = game.create(4), k = g.karts[0], p = preview(game, g), seen = []; assert.ok(howOf(g).quiet, 'said, not written');
   linesOf(howOf(g)).forEach((l, n) => { let rev = 0, bend = 0, went = 0, stood = false, had = false, used = false; for (let i = 0; i < l.secs * 30; i++){ p.step(DT, W, H, l.move, n); stood ||= g.count <= 0 && k.v < 0.5; rev = Math.max(rev, k.rev); bend = Math.max(bend, Math.abs(k.steer)); went = k.v; had ||= !!k.item; used ||= k.rocket; } seen.push({ rev, bend, went, stood, had, used }); assert.equal(g._seats().length, 1, 'one Cubo'); });

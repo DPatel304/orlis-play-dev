@@ -310,7 +310,7 @@ function overlay(){
 }
 
 
-/* Settings from the Esc menu (the owner, 2026-12-16: "when I press esc, it should show home, settings and quit"): on Home and over a paused game. Returns its layer. */
+/* Settings from the Esc menu (the owner, 2026-12-16: "when I press esc, it should show home, settings and quit"), on Home. Returns its layer. */
 export const openSettings = (onRecalibrate) => settings(onRecalibrate);
 /* pages Settings > Testing opens that live in main.js (it owns the page changes): set there */
 export const testingHooks = { placeTwo: null };

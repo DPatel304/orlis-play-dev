@@ -422,7 +422,7 @@ test('the song player plays a cue once over the song, turns the music down under
   assert.doesNotThrow(() => blocked.cue(COUNTDOWN_CUE, 77));
 });
 
-test('no move cards in Leaf Pile (the owner, 2026-12-12); the loading screen teaches the sweep and then the jump, by showing (0293)', () => {
+test('no move cards in Leaf Pile (the owner, 2026-12-12); the loading screen teaches the sweep and then the jump, by showing (0298)', () => {
   players(1);
   const g = leafPile.create(1);
   assert.equal(g.card, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['sweep', 'jump']); assert.equal(g.howTo().text, 'Sweep to the pile!');

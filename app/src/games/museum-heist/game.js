@@ -156,7 +156,7 @@ class MuseumHeist {
 
   /* ---------- the shell's side ---------- */
   howTo(){ const steps = [['lean', 'Lean to steer!'], ['duck', 'Duck under the beams!'], ['freeze', 'Guard? Freeze!'], ['jump', 'Vase slipped? Both jump!']].map(([move, text], n) => ({ move, text, secs: [3.6, 2.8, 4.2, 3.6][n], ...(move === 'lean' && { side: this.way }) })); return { ...steps[0], steps }; }
-  /* the loading screen's moments (0293): a gate on one side of the hall, a beam, the guard, and the vase in the air */
+  /* the loading screen's moments (0298): a gate on one side of the hall, a beam, the guard, and the vase in the air */
   teach(n){
     if (!this.started){ this.started = true; this._pairUp(); }
     this.phase = 'run'; this._ready(); this.z = 20; const at = (kind, far, open = 0) => ({ kind, at: this.z + far, open, done: false, hit: false });

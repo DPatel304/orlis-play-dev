@@ -1,4 +1,4 @@
-/* Help in play, in a game that has no move cards (0293): inst.needs(seat) says which move child `seat` should be doing now, or null, and a small Cubo of their own does it beside their feet when
+/* Help in play, in a game that has no move cards (0298): inst.needs(seat) says which move child `seat` should be doing now, or null, and a small Cubo of their own does it beside their feet when
    the move is new to them, or when they have stood still for STUCK seconds while it is wanted. It goes when they move, or when the move is no longer wanted.
 
      step(dt, players, n, needs)   once a frame       draw(c, W, H, players, lookOf)

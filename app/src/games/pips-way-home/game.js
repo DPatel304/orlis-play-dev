@@ -224,7 +224,7 @@ class PipsWayHome {
   startStep(dt){ this.idle += dt; }
   resultsView(on){ this.hidePlayers = !!on; }
   howTo(){ return { move: 'armsup', text: 'Watch the show and join in!', steps: LESSONS.map(([move, text]) => ({ move, text, side: this.moveSoon() === 'lean-left' ? -1 : 1, secs: 2.4 })) }; }
-  /* the loading screen's moments (0293): each time the show asks for a move */
+  /* the loading screen's moments (0298): each time the show asks for a move */
   teach(n){ this._enter(n); this.k = this.act.join.at + 1.2; return n > 0; }
   needs(){ return this.asked ? { reach: 'armsup' }[this.asked.move] || this.asked.move : null; }
   hud(){ return { score: Array(MAX_PLAYERS).fill(0), scoreStyle: 'faces', showLives: false, hideClock: true, words: null, moment: null }; }

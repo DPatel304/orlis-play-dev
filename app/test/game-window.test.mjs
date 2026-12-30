@@ -21,7 +21,7 @@ test('the window has the screen\'s own shape and is wholly on it, on any screen'
     assert.ok(Math.abs(r.w / r.h - W / H) < 1e-6, `${W}x${H}: the same shape`);
     assert.ok(r.x > 0 && r.y > 0 && r.x + r.w < W && r.y + r.h < H, `${W}x${H}: on the screen`);
   }
-  assert.ok(windowRect(1920, 1080).w >= 1240, 'large, with room for a Cubo big enough to teach from beside it (the owner picked "At the side", 0293)');
+  assert.ok(windowRect(1920, 1080).w >= 1240, 'large, with room for a Cubo big enough to teach from beside it (the owner picked "At the side", 0298)');
 });
 
 test('it grows from the tile to its place, and from there to exactly the whole screen: the game\'s first picture lands where the game will draw it', () => {
@@ -70,7 +70,7 @@ test('every game with people in it plays itself in the window with pretend playe
   assert.deepEqual(none.filter(id => !['last-known-position'].includes(id)), []);
   const g = GAMES.find(x => x.id === 'apple-catch'), inst = g.create(4), p = preview(g, inst), end = Date.now() + 20000;
   while (!p.step(1 / 30, 1280, 720)) assert.ok(Date.now() < end, 'it gets there');
-  assert.ok(inst.t < 1, 'a game that teaches by showing plays from its start (0293)'); assert.equal(pose.players, real); assert.ok(real.every(q => !q.present));
+  assert.ok(inst.t < 1, 'a game that teaches by showing plays from its start (0298)'); assert.equal(pose.players, real); assert.ok(real.every(q => !q.present));
 });
 
 test('the window keeps its words when the fresh round takes the preview\'s place (Sky Painter\'s may be sand after snow)', () => {

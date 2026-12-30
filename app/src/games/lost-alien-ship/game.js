@@ -592,7 +592,7 @@ class LostAlienShip {
 
   /* ---------- the shell's side ---------- */
   howTo(){ return { move: 'reach', text: 'Touch the glowing plugs', steps: [{ move: 'reach', text: 'Touch the glowing plugs', secs: 3.4 }, { move: 'jump', text: 'Jump to pump the fuel!', secs: 2.8 }, { move: 'lean', text: 'Lean to find home!', side: Math.sign(this.homes[this.home]) || 1, secs: 3 }] }; }
-  /* the loading screen's moments (0293): the first three rooms */
+  /* the loading screen's moments (0298): the first three rooms */
   teach(n){ if (!n) return false; this._enter(n); this.fade = null; this.need = 4; return true; }
   needs(){ return this.opening >= 0 || this.over ? null : { wires: 'reach', fuel: 'jump', antenna: 'lean', launch: 'jump' }[this.roomName]; }
   hud(){ return { score: this.score.map(s => Math.round(s)), scoreStyle: 'face', showLives: false, words: null, hideClock: true }; }

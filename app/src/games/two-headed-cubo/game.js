@@ -384,7 +384,7 @@ export class TwoHeaded {
 
   /* ---------- the shell's side ---------- (no words or move cards in play: what glows is what to do) */
   howTo(){ return { move: 'hold', text: 'You are one arm and one leg!', steps: [{ move: 'hold', text: 'Hands together: move your arm!', secs: 4 }, { move: 'jump', text: 'Jump to move your leg!', secs: 4.6 }] }; }
-  /* the loading screen's moments (0293): the first job, and then the hops to the next one */
+  /* the loading screen's moments (0298): the first job, and then the hops to the next one */
   teach(n){ this.pairs.length = 1; this._together(); this.pairs[0] = Object.assign(this._pair(0), n && { job: 1 }); return n > 0; }
   needs(i){ const { jump, hand } = this.help(i); return jump ? 'jump' : hand ? 'hold' : null; }
   hud(){ return { score: this.pairs.flatMap(p => this._seats(p.n).map(i => [i, p.score])).sort((a, b) => a[0] - b[0]).map(r => r[1]), showLives: false }; }

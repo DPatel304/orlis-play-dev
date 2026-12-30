@@ -657,7 +657,7 @@ class WhiteWater {
   holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
   /* How to play (0091): the move and its words */
   howTo(){ return { move: 'paddle', text: this._firstWords(), icon: '', steps: [{ move: 'paddle', text: 'Paddle together!', secs: 2.8 }, { move: 'lean', text: 'Lean to steer!', side: Math.sign(this.steer) || 1, secs: 3.4 }] }; }
-  /* the loading screen names a move and the pretend child does it (tools/playtest/rig.mjs): one ride, no jumps (0293) */
+  /* the loading screen names a move and the pretend child does it (tools/playtest/rig.mjs): one ride, no jumps (0298) */
   teach(){ return false; }
   /* the lean from when the chute begins, arms up for the falls */
   needs(){ const { t } = this; return t < STAGES[1] + 1 ? 'paddle' : t < STAGES[1] + 10 ? 'lean' : t < FINALE - 0.5 ? 'paddle' : t < FINALE + 4 ? 'armsup' : null; }

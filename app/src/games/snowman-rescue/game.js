@@ -376,7 +376,7 @@ class SnowmanRescue {
 
   /* ---------- the shell's side ---------- */
   howTo(){ return { move: 'jump', text: 'Jump to roll, lean to go', steps: [{ move: 'jump', text: 'Jump to roll!', secs: 3 }, { move: 'lean', text: 'Lean to go!', side: this.phase === 'choose' ? this.asks().side : Math.sign(this.leaning) || 1, secs: 3.4 }] }; }
-  /* the loading screen's moments (0293): a jump rolls the die, a lean picks the way */
+  /* the loading screen's moments (0298): a jump rolls the die, a lean picks the way */
   teach(n){ if (n && this.phase !== 'choose'){ this.hops ||= 2; this._phase('choose'); } return false; }
   needs(i){ return this.phase === 'choose' && i !== this.active ? null : this.asks().move; }
   hud(){ return { score: this.score.map(s => Math.round(s)), scoreStyle: 'faces', showLives: false, words: null, hideClock: true, right: this.scene === 'board' && { icon: 'sun', fill: this.sunShown / SUN_STEPS, color: this.b.sun >= WAVE_AT ? 'rose' : 'gold' } }; }

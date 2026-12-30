@@ -604,7 +604,7 @@ class ScrollGame {
   resultsView(on){ this.hidePlayers = !!on; }
 
   howTo(){ return { move: this.steer === 'lean' ? 'lean' : 'side', text: this.spec.hint(this._present().length || 1), icon: '', quiet: !!this.spec.quiet, side: Math.sign(this.leanW?.lean?.[0] || 0) }; }
-  /* a game with no words has no move cards either: a child who stands still is shown the move, and arms up while their Super Star is ready (0293) */
+  /* a game with no words has no move cards either: a child who stands still is shown the move, and arms up while their Super Star is ready (0298) */
   get needs(){ return this.spec.quiet ? (i) => (this.over ? null : this._ready(i) ? 'armsup' : this.steer === 'lean' ? 'lean' : 'side') : undefined; }
   hud(){
     const goal = this.boss && this.boss.state !== 'in' ? clamp(this.cheer, 0, 1) : null;

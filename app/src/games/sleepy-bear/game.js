@@ -352,7 +352,7 @@ class SleepyBear {
 
   /* How to play (0091): the first move and words, shown on the start screen */
   howTo(){ return { move: 'dance', text: 'Dance!', icon: 'musicnote', steps: [{ move: 'dance', text: 'Dance!', secs: 2.8 }, { move: 'freeze', text: 'Freeze!', secs: 3 }] }; }
-  /* the loading screen's moments (0293): dancing, and then the music stops */
+  /* the loading screen's moments (0298): dancing, and then the music stops */
   teach(n){ if (n){ this.act.fill(DANCED); this._freeze(); } return false; }
   needs(){ return this.over ? null : this.phase === 'dance' ? 'dance' : this.freezes === 1 ? 'freeze' : null; }
   hud(){

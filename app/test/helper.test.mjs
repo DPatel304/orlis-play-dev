@@ -1,4 +1,4 @@
-/* Help in play for a child who is stuck or meets a new move (decision 0293; ui/helper.js), and the games that teach by showing. */
+/* Help in play for a child who is stuck or meets a new move (decision 0298; ui/helper.js), and the games that teach by showing. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Helper, STUCK } from '../src/ui/helper.js';
@@ -18,7 +18,7 @@ test('a move they have not met is shown at once, once, and until they move; none
   const h = new Helper('jump'), sway = (t) => 0.5 + 0.1 * Math.sin(t * 6); run(h, 1, 'jump', sway); assert.equal(run(h, 0.5, 'duck', sway), 'duck'); assert.equal(run(h, 1.5, 'duck', sway), null, 'they moved'); run(h, 0.2, null); assert.equal(run(h, 1, 'duck', sway), null, 'they know it');
   assert.equal(run(h, 0.5, 'roll'), 'roll'); assert.equal(run(h, 6, 'roll'), 'roll', 'it stays while they stand still'); assert.equal(run(h, 0.1, null), null);
 });
-test('every game teaches by showing (0293): it has no move card in play, and every line of its lesson is a move that is played', async () => {
+test('every game teaches by showing (0298): it has no move card in play, and every line of its lesson is a move that is played', async () => {
   for (const { id } of [...GAMES, ...LABS]){
     const g = byId(id); await loadGame(g); const inst = g.create(4), hw = howOf(inst); assert.ok(!inst.card, `${id}: no move card`); if (id === 'last-known-position') continue;      /* (a story, with its own opening) */
     assert.ok(hw.quiet, `${id} teaches by showing`);

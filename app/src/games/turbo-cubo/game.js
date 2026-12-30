@@ -73,7 +73,7 @@ const steerOf = (p, st, dt) => { const t = p.lm && torsoLean(p.lm); return t == 
    drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo; rev: how far the engine is revved up on the line (0..1); home, place: when it crossed the finish line, and as which; still: how long since it was revved (before GO) or steered (after), used: whether the child has used an item yet, way: the way it was last steered, wait: how long yet it stands whatever the hands do (while teaching) */
 const fresh = () => ({ d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rev: 0, home: 0, place: 0, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: -READY, brake: false, surge: 0, reach: 0, cheer: 0, lean: {}, still: 0, used: false, way: 1, wait: 0 });
 
-/* the loading screen teaches the moves one at a time, each at a moment of the real race made for it (0293): how each line of howTo() begins (the ones not here just drive on). The last: a cube on the road, and cubs in front to fly past */
+/* the loading screen teaches the moves one at a time, each at a moment of the real race made for it (0298): how each line of howTo() begins (the ones not here just drive on). The last: a cube on the road, and cubs in front to fly past */
 const LESSONS = { 0: { count: 3 }, 1: { t: 5, d: 22, wait: 0.5, ahead: [220] }, 3: { t: 20, d: -44, v: SPEED, rest: 0, ahead: [30, 37, 44] } };
 
 export class TurboCubo {
@@ -314,7 +314,7 @@ export class TurboCubo {
 
   /* ---------- the shell's side ---------- */
   howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot!', secs: 4 }, { move: 'armsout', text: 'Arms out to go!', secs: 3 }, { move: 'steer', text: 'Lean to steer!', secs: 2.8, side: this.karts[this._seats()[0]].way }, { move: 'armsout', text: 'Drive over a cube!', secs: 3.6 }, { move: 'armsup', text: 'Arms up to use it!', secs: 2.6 }] }; }
-  /* the move a child needs help with now, if any, shown by a small Cubo in their own part of the screen (view3d.js, 0293): one they have not done for a while when it is needed, and arms up the first time they hold something */
+  /* the move a child needs help with now, if any, shown by a small Cubo in their own part of the screen (view3d.js, 0298): one they have not done for a while when it is needed, and arms up the first time they hold something */
   helpFor(k){
     if (this.teaching || this.flying || this.fin || k.home) return null;
     if (this.count > 0) return k.still > STUCK ? 'run' : null;

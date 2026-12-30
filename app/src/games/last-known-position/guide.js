@@ -1,5 +1,5 @@
 /* Last Known Position - the move guide: which move to make right now - clapping when someone needs reviving, hands up before the zip line, ducking for a
-   branch, hugging in the healing water... A small Cubo shows it to whoever is stuck, or meets it for the first time (game.js needs(), 0293).
+   branch, hugging in the healing water... A small Cubo shows it to whoever is stuck, or meets it for the first time (game.js needs(), 0298).
 
    guideMove(game) says which move (or null). */
 import { RUN } from './art.js';

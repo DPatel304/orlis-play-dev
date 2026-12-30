@@ -60,7 +60,7 @@ export function howOf(inst){
   move = known(move);
   text = typeof text === 'string' && text.trim() ? text.trim() : null;
   const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
-  const quiet = (h?.quiet || typeof inst.teach === 'function') && { quiet: true }; Object.assign(out, quiet, h?.at != null && { at: h.at }, h?.side && { side: h.side });      /* (0293) a game that teaches by showing: its lines are said, not written */
+  const quiet = (h?.quiet || typeof inst.teach === 'function') && { quiet: true }; Object.assign(out, quiet, h?.at != null && { at: h.at }, h?.side && { side: h.side });      /* (0298) a game that teaches by showing: its lines are said, not written */
   /* (0197) a game with more than one rule: howTo().steps, [{ move, text, secs, side: which way to lean just now }], shown one after another */
   if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ ...st, ...quiet, move: known(st.move) }));
   return out;

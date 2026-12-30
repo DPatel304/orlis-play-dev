@@ -1,6 +1,6 @@
 /* The Esc menu on the real page (run by quit.test.mjs): Back on Home shows Home, Settings and Quit; Home is lit first, Back again or Home stays,
    Settings opens Settings (Back closes it), Quit closes the Windows app's window; in a browser there is no Quit; Back with the profile sheet open
-   only closes the sheet; in a game Back pauses, and the pause card has Settings and Quit too.
+   only closes the sheet; in a game Back pauses, and the pause card is only Keep playing and Home: Settings and Quit are last in Home's side menu (0293).
    (The Windows app's window is stood in for by a fake window.__TAURI__ that counts close().) */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,7 +95,7 @@ test('in a browser (no app window) the menu has no Quit; Back with the profile s
   assert.deepEqual(s.errors, []);
 });
 
-test('in a game, Back pauses; the pause card has Settings and Quit, and Back from Settings is the pause card again', async () => {
+test('in a game, Back pauses; the pause card is only Keep playing and Home; Settings and Quit are last in Home\'s side menu', async () => {
   const s = await rig.open({ stayHome: true });
   await until(async () => (await s.page.evaluate(() => window.__mode())) === 'menu', T(30000), 'Home');
   await s.page.evaluate(() => { window.__closed = 0; window.__TAURI__ = { window: { getCurrentWindow: () => ({ close: () => { window.__closed++; return Promise.resolve(); } }) } }; });
@@ -104,18 +104,22 @@ test('in a game, Back pauses; the pause card has Settings and Quit, and Back fro
   const paused = () => s.page.evaluate(() => !!document.querySelector('.screen.pause:not(.quitcard):not(.out)'));
   await s.page.keyboard.press('Escape');
   await until(paused, T(3000), 'the pause card');
-  assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.screen.pause .btnrow .btn')].map(b => b.textContent.trim())), ['Keep playing', 'Home', 'Settings', 'Quit']);
+  assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.screen.pause .btnrow .btn')].map(b => b.textContent.trim())), ['Keep playing', 'Home']);
   await sleep(400);
   if (SHOTS) await s.page.screenshot({ path: path.join(SHOTS, 'pause-menu.png') });
-  await s.page.evaluate(() => [...document.querySelectorAll('.screen.pause .btnrow .btn')].find(b => /Settings/.test(b.textContent)).click());
-  await until(() => setUp(s), T(3000), 'Settings over the game');
-  if (SHOTS){ await sleep(400); await s.page.screenshot({ path: path.join(SHOTS, 'pause-settings.png') }); }
-  await s.page.keyboard.press('Escape');
-  await until(async () => !(await s.page.evaluate(() => !!document.querySelector('.setscreen'))), T(3000), 'Settings closed');
-  assert.ok(await paused(), 'still paused');
-  assert.equal(await s.page.evaluate(() => window.__mode()), 'play');
-  /* Quit closes the app */
-  await s.page.evaluate(() => [...document.querySelectorAll('.screen.pause .btnrow .btn')].find(b => /Quit/.test(b.textContent)).click());
+  /* Home, then its side menu: Quit is at the bottom, and closes the app */
+  await s.page.evaluate(() => [...document.querySelectorAll('.screen.pause .btnrow .btn')].find(b => /Home/.test(b.textContent)).click());
+  await until(async () => (await s.page.evaluate(() => window.__mode())) === 'menu', T(30000), 'Home again');
+  await sleep(1500);
+  const open = () => s.page.evaluate(() => !!document.querySelector('.home.catsopen'));
+  for (let i = 0; i < 8 && !(await open()); i++){ await s.page.keyboard.press('ArrowLeft'); await sleep(250); }
+  assert.ok(await open(), 'the side menu opened');
+  assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll('.hcat .lbl')].slice(-2).map(b => b.textContent)), ['Settings', 'Quit']);
+  for (let i = 0; i < 20 && !/Quit/.test(await lit(s)); i++) await s.page.keyboard.press('ArrowDown');
+  assert.match(await lit(s), /Quit/);
+  await sleep(400);
+  if (SHOTS) await s.page.screenshot({ path: path.join(SHOTS, 'side-menu-quit.png') });
+  await s.page.keyboard.press('Enter');
   await until(() => s.page.evaluate(() => window.__closed === 1), T(3000), 'the window closed');
   assert.deepEqual(s.errors, []);
 });

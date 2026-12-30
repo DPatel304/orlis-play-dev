@@ -332,7 +332,7 @@ class TumbleTown {
   finish(){ this.cheer = 1; }
   holdStep(dt){ dt = Math.min(dt, 0.1); this.dt = dt; this.tick++; this.t += dt; this.j.step(dt); const T = this.town; if (T && T.landed){ T.step(dt); T.out.length = 0; } }
   howTo(){ return { move: 'roll', text: WORDS.crank, icon: '', steps: ['crank', 'run', 'arms', 'fly'].map(k => ({ move: MOVES[k], text: WORDS[k], side: Math.sign(this.lean[this.shot?.who]) || 1, secs: k === 'arms' ? 1.8 : 2.4 })) }; }
-  /* the loading screen's moments (0293): the three stations, and the flight the last one begins */
+  /* the loading screen's moments (0298): the three stations, and the flight the last one begins */
   teach(n){
     if (!n){ this.total = 1; this._newShot(0); } const s = this.shot;
     if (n < 3){ Object.assign(s, { E1: [0.3, 1, 1][n], E2: [0, 0.2, 1][n], fullAt: null }); this._go(['crank', 'run', 'arms'][n]); this.cut = true; } else if (s.phase === 'arms') this._fling(s);

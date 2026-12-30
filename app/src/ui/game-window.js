@@ -4,7 +4,7 @@
    does the move beside it, and then the window grows until it is the game: it lands exactly on the round's first picture, so nothing moves or changes at Ready, Set, GO!.
    One function draws all of it, on the page while the game loads and on the game's canvas after, so the two are the same picture.
 
-     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, players, how: { move, text, quiet (said, not written: 0293), at (seconds since the line began), side } from lineAt, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
+     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, players, how: { move, text, quiet (said, not written: 0298), at (seconds since the line began), side } from lineAt, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
      loadPictures(g, big)     -> { land, cover, tile }, filled in as the pictures arrive (all of them are Home's own, already here)
      class WindowShow         the shell's side of a round's start: the preview, then the fresh round's first picture */
 import { cuboFigure, helloWave } from './avatar-art.js';
@@ -21,7 +21,7 @@ import { FONT } from '../games/results-stage.js';
 /* the 1920 x 1080 picture: the window's widest and tallest (it has the screen's own shape), its middle, and what stands round it */
 const BOX = { w: 1260, h: 709, right: 1866, cy: 549, r: 33, edge: 10 };
 const NAME = { y: 75, s: 93 }, LINE = { y: 975, s: 60 }, WHO = { under: 46, s: 33 };
-/* where Cubo stands in his box on Home (w x h). On the loading screen he starts from there and grows into his place beside the window, big enough to teach from (0293) */
+/* where Cubo stands in his box on Home (w x h). On the loading screen he starts from there and grows into his place beside the window, big enough to teach from (0298) */
 export const cuboSpot = (w, h) => ({ x: w / 2, base: h * 0.95, h: Math.min(w, h) * 0.86 });
 const CUBO = { x: 300, base: 860, h: 500 };
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };

@@ -177,7 +177,7 @@ export class BigSticky {
 
   /* ---------- the shell's side ---------- */
   howTo(){ const steps = [['run', 'Run on the spot!'], ['steer', 'Lean to steer!']].map(([move, text]) => ({ move, text, secs: 3 })); return { ...steps[0], steps }; }
-  /* the loading screen names a move and the pretend children do it (tools/playtest/rig.mjs, 0293) */
+  /* the loading screen names a move and the pretend children do it (tools/playtest/rig.mjs, 0298) */
   teach(){ return false; }
   /* the move a child is stuck on: running, or the lean they have hardly used. A small Cubo does it in their own part of the screen (view3d.js) */
   helpFor(b){ return this.teaching || this.fin ? null : b.still > 3 && this.t > 3 ? 'run' : this.t > 14 && b.leant < 0.8 ? 'steer' : null; }

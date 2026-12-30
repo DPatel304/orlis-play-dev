@@ -146,7 +146,7 @@ export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
 }
 
 
-/* A small Cubo doing the move, for one child, in their own part of the screen: when they are stuck, or the move is new (0293). No card and no words, and it goes when they do the move.
+/* A small Cubo doing the move, for one child, in their own part of the screen: when they are stuck, or the move is new (0298). No card and no words, and it goes when they do the move.
    x, base: the middle of his feet; h: how tall; age: seconds since it came; look: the child's own Cubo ({ colour, wear }) */
 export function drawHelper(c, pose, x, base, h, age, look = {}){
   const fit = cardFit(pose) || [0, 0], pop = 1 - 0.5 * Math.exp(-age * 9) * Math.cos(age * 14);

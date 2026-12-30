@@ -1,4 +1,4 @@
-# 0293: Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck
+# 0298: Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck
 Status: Accepted (owner, 2026-12-30); amends 0159, 0230 and 0233, game by game
 Date: 2026-12-30
 

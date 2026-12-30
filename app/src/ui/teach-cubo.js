@@ -3,7 +3,7 @@
    Most are the 2D Cubo. The moves whose arms come out in front of him cannot be read from the front, so there he is the 3D Cubo, turned and made 2D again: rounded blocks in the 3D Cubo's own
    proportions, projected, with the 2D Cubo's ink line, paper edge and hat.
 
-     showMove(c, x, base, h, move, t, opts)    opts: cuboFigure's, and side: -1 or 1, the only way to lean; hold: true, arms that are out or up stay there (while a game teaches, 0293); a move with no drawing here is cuboFigure's own, with its arrows
+     showMove(c, x, base, h, move, t, opts)    opts: cuboFigure's, and side: -1 or 1, the only way to lean; hold: true, arms that are out or up stay there (while a game teaches, 0298); a move with no drawing here is cuboFigure's own, with its arrows
      cardFit(move)                             how it sits on a move card, [x, y, size], or null (the loading screen keeps to the same side, clear of the game's window) */
 import { color, alpha } from '../games/assets/palette.js';
 import { cuboFigure, mixHex, paper } from './avatar-art.js';

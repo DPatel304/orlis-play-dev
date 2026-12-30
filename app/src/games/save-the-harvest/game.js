@@ -327,7 +327,7 @@ class SaveTheHarvest {
   }
 
   howTo(){ const steps = Object.values(KINDS).map(({ move, text }) => ({ move, text, secs: 2 })); return { ...steps[0], steps }; }
-  /* the loading screen's moments (0293): each thing the wheel can land on, and what everybody does for it; two tries are enough there */
+  /* the loading screen's moments (0298): each thing the wheel can land on, and what everybody does for it; two tries are enough there */
   teach(n){ this.kind = Object.keys(KINDS)[n]; Object.assign(this, { phase: 'move', pt: 0, tries: 0, fill: 0, need: 2 }); this.st = this.st.map(() => ({})); return n > 0; }
   needs(){ return this.phase === 'move' ? KINDS[this.kind].move : null; }
   /* the left meter: how close the raven is (full when he's at the tree) */
