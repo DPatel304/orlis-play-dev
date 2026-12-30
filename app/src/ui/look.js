@@ -24,7 +24,7 @@ export const FAVS = PARTS.colour;
 /* Cubo is the blue one with the default face */
 export const CUBO = Object.freeze({ colour: 'sky', face: Object.freeze({ eyes: 'dot', mouth: 'smile' }), top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' });
 /* Cubo when he plays along with the children (0301): orange, which no player can be, so nobody has his colour */
-export const CUBO_PLAYS = Object.freeze({ ...CUBO, colour: 'orange' });
+export const CUBO_PLAYS = Object.freeze({ ...CUBO, colour: 'orange' }), CUBO_COLOUR = PALETTE.fav[CUBO_PLAYS.colour];
 export const cubo = () => ({ ...CUBO, face: { ...CUBO.face } });
 
 /* 'group.name' that the palette has */

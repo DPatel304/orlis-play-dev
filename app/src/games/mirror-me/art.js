@@ -2,7 +2,7 @@
    of a wall of light bars that jump with the music, at the left when a child plays alone, in the middle for a group. The children stand along the front, each in a
    pool of light in their own colour. When Cubo freezes he gets a white edge, like a card cut-out, and his shape is a white outline (the ghost) round each child that
    turns gold as they match. Figures are the kit's cube kid, unchanged. Palette by name only (0040). Nothing here reads the camera: it is given angles, places and sizes. */
-import { color, CUBO_PLAYS, alpha, PLAYER_COLORS, THEMES, drawLayer, drawPic, aiOn, sprite, pulseOf, CubeKid } from '../../../kit/index.js';
+import { color, CUBO_COLOUR, alpha, PLAYER_COLORS, THEMES, drawLayer, drawPic, aiOn, sprite, pulseOf, CubeKid } from '../../../kit/index.js';
 const { kidBody, REACH, drawKid, seededRandom } = CubeKid;
 import { fullPose } from './round.js';
 
@@ -219,11 +219,11 @@ export function notes(c, x, y, s, k){
 /* ------------------------------------------------------------------------------------------------------------------ the cover */
 /* Cubo frozen on his stage, a pink and a green kid copying him, their outlines glowing gold (any shape of tile: wide or square) */
 export function coverArt(c, W, H){
-  const P = { armL: [-50, -50], armR: [170, 176] }, cubo = color('fav.' + CUBO_PLAYS.colour), near = { armL: [-56, -46], armR: [164, 172] }, wide = W / H > 1.3, u = H / 1080, foot = H * 0.95;
+  const P = { armL: [-50, -50], armR: [170, 176] }, near = { armL: [-56, -46], armR: [164, 172] }, wide = W / H > 1.3, u = H / 1080, foot = H * 0.95;
   const ct = 150 * u, torso = (wide ? 130 : 86) * u, pod = { x: W / 2, y: H * 0.8, w: 760 * u, base: H * 0.9 };
   backdrop(c, W, H, pod); lights(c, H, pod, 34.12); bulbs(c, W, H); spotlight(c, pod.x, pod.y, ct * 1.6, u);
   shade(c, pod.x, pod.y, ct);
-  drawCutout(c, bakeCutout(P, ct, cubo), P, ct, cubo, pod.x, pod.y);
+  drawCutout(c, bakeCutout(P, ct, CUBO_COLOUR), P, ct, CUBO_COLOUR, pod.x, pod.y);
   for (const [x, col, pose] of [[wide ? 0.17 : 0.15, PLAYER_COLORS[3], near], [wide ? 0.83 : 0.85, PLAYER_COLORS[1], P]]){
     const m = { x: W * x, foot, torso };
     pool(c, m, col); drawGhost(c, bakeGhost(P, torso), m, 1); child(c, m, fullPose(pose), col);

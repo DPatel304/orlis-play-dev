@@ -11,4 +11,4 @@ Cubo is the blue one (0042), and blue is also a player's colour. In Dance Like C
 - Everywhere else he stays blue: Home, the pause card, the loading screen, Create. The small Cubo who shows a move keeps the colour of the child he is showing it to (0298).
 
 ## Consequences
-- One look for it, `CUBO_PLAYS` in `app/src/ui/look.js`, given to games by the kit. A new game in which Cubo plays along uses it.
+- One look for it, `CUBO_PLAYS` (and its colour, `CUBO_COLOUR`), in `app/src/ui/look.js`, given to games by the kit. A new game in which Cubo plays along uses it.

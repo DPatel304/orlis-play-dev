@@ -4,11 +4,11 @@
    what is left of it. Nobody can lose: the family gets how much of what they saw they remembered, over all the turns.
 
    dance.js: the plan, the dances, reading a child, how alike two dances are. art.js: the drawing. The song is Glow Beats' Sky High, 120 bpm (audio/songs.js BORROWED). */
-import { clamp, color, createFx, crew, CUBO_PLAYS, fxState, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
+import { clamp, color, createFx, crew, CUBO_COLOUR, fxState, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
 import { ROUND, PASSES, TURN, WATCH, READY, GO, DANCE, REVEAL, ROW, CROWN, PAIR, PARTY, CELEBRATE, PASSERS, PASS_AT, RATE, FRAMES, timeline, frame, at, mix, newDance, hipsOf, read, survived } from './dance.js';
 import { scene, row, dancer, ring, passer, words, topper } from './art.js';
 
-const CUBO_COLOUR = color('fav.' + CUBO_PLAYS.colour), COLOUR = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
+const COLOUR = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
 export const turnLine = (i) => { const n = COLOUR[crew.colourNames()[i]]; return n ? `${n}'s turn!` : 'Your turn!'; };
 export const SEEN = 0.5;                /* a child must be in view this share of their dance for it to count; else the dance is passed on as it was */
 const CROSS = 2.4, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };

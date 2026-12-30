@@ -9,7 +9,7 @@
 
    Files: round.js (the plan, the dances, the match, the timeline), art.js (the planet, the stage and its lights, the cut-out). The song is Moon Bounce (audio/songs.js BORROWED),
    120 bpm: the dance is on its beat, and it is held silent while everyone copies. */
-import { awaySign, color, CUBO_PLAYS, seatColour, shown, unseen, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
+import { awaySign, color, CUBO_COLOUR, seatColour, shown, unseen, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
 const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
 import { ROUND, SETTLE, HOLD, SURPRISES, TRICK, TOPPLE, LEAP, WOBBLE, planRound, timeline, cuboPose, fullPose, matchPose, danceAt } from './round.js';
 import { layout, backdrop, lights, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
@@ -17,7 +17,7 @@ import { layout, backdrop, lights, bulbs, spotlight, shade, pool, child, bakeCut
 /* the feel: how long the dizzy stars and the crown last after a pose is judged (s); how long a child the camera loses keeps their place;
    how fast the arms must move to be dancing along (degrees a second) */
 export const DIZZY = 1.1, CROWN = 1.6, LANE_GRACE = 2, GROOVE = 60;
-const SONG = songFor('mirror-me'), PARTY = 87, TRICK_POSE = 'superhero', CUBO_COLOUR = color('fav.' + CUBO_PLAYS.colour);
+const SONG = songFor('mirror-me'), PARTY = 87, TRICK_POSE = 'superhero';
 
 export default {
   id: 'mirror-me', moods: ['move', 'versus'], unit: 'stars', name: 'Dance Like Cubo', stars: 1, accent: color('thing.teal'), secs: ROUND,
