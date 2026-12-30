@@ -2,5 +2,9 @@
   "id": "strike-a-pose",
   "name": "Toy Works",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Be a toy robot in the factory: make each test's shape with your body and get built, part by part!",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["touch.lagoon", "touch.sunflower"], "glyph": "pose"},
+  "homeTheme": "spring"
 }

@@ -73,6 +73,7 @@ const TREES = THEMES.autumn.trees.map(([x, h, sink, flip]) => [x, h / 1.5, sink 
 
 export default {
   id: 'hedgehog-hollow', moods: ['move', 'versus'], unit: 'bops', name: 'Bop the Bears', stars: 1, accent: color('autumn.amber'), secs: ROUND,
+  previewFrom: 2.4,
   theme: 'autumn',   /* the Autumn theme (ui/themes.js) and its song (audio/songs.js THEME_SONGS) */
   moves: ['reach'],
   create(n){ return new BopTheBears(n); },

@@ -2,5 +2,8 @@
   "id": "boo-who",
   "name": "Boo Who",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Your arm is a flashlight: shine it on the ghosts and see who is hiding inside!",
+  "moods": ["team"],
+  "icon": {"cols": ["sea.deep", "sky.sun"], "glyph": "star"}
 }

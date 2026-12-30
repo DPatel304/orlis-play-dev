@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pose, L } from '../src/tracking/pose.js';
-import { GAMES, LABS, byId } from '../src/games/index.js';
+import { GAMES, LABS, byId, about } from '../src/games/index.js';
 import mirrorMe from '../src/games/mirror-me/game.js';
 import { ROUND, TURNS, TURN, DANCE, COPY, FINALE, FAST, FINALE_POSES, CUBO_POSES, DANCES, SURPRISES, planRound, timeline, cuboPose, fullPose, matchPose, danceAt, seededRandom, STAND } from '../src/games/mirror-me/round.js';
 import { music } from '../src/audio/sound.js';
@@ -14,7 +14,6 @@ import { CubeKid } from '../kit/index.js';
 const { bodyAngles, drawnAngles } = CubeKid;
 import { bodyFromAngles } from '../src/games/labs/mirror-cubo-math.js';
 import { checkTimeline } from '../src/games/pacing.js';
-import { BLURB, ICONS } from '../src/ui/menu.js';
 
 const W = 1920, H = 1080;
 const body = (ang, o = {}) => bodyFromAngles(fullPose(ang), { x: o.x ?? 0.5, y: 0.62, torso: o.torso ?? 0.2, lean: ang.lean || 0 });
@@ -40,7 +39,7 @@ test('Dance Like Cubo is a test game (LABS), never on Home; whole body, so no ha
   assert.doesNotMatch(mirrorMe.name, /!/);
   assert.equal(mirrorMe.secs, 90);
   assert.equal(mirrorMe.timeline().short, true);
-  assert.ok(BLURB['mirror-me'] && ICONS['mirror-me']);
+  assert.ok(about({ id: 'mirror-me' }).blurb && about({ id: 'mirror-me' }).icon);
   assert.match(readFileSync(new URL('../src/ui/cover-art.js', import.meta.url), 'utf8'), /'mirror-me':/, 'a cover recipe');
   assert.equal(mirrorMe.create(1).card, undefined, 'no move card: the pose itself shows what to do (the owner, 2026-12-23)');
 });

@@ -2,5 +2,8 @@
   "id": "apple-catch",
   "name": "Apple Catch",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Hold one big basket together and lean to catch the falling apples",
+  "moods": ["team"],
+  "icon": {"cols": ["thing.scarlet", "meadow.fresh"], "glyph": "apple"}
 }

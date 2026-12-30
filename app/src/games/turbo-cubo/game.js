@@ -50,6 +50,7 @@ export function timeline(){
 
 export default {
   id: 'turbo-cubo', name: 'Cubo Kart', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('toy.red'), secs: ROUND, finishLine: true, ownStart: true, lastTicks: false, noHands: true,
+  previewFrom: g => g.count < 3.3,
   theme: 'spring', moves: ['run', 'lean', 'lift'],
   create(n){ return new TurboCubo(n); },
   /* the cover (ui/cover-art.js; tools/cover-pictures.html waits for its models first) */

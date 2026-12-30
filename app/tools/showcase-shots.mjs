@@ -36,7 +36,7 @@ async function catalogue(){
       const made = cv.drawCover({ id: g.id, name: g.name }, { w: 1280, h: 720 });
       const sq = cv.drawCover({ id: g.id, name: g.name }, { w: 720, h: 720 });
       out.push({
-        id: g.id, name: g.name, blurb: menu.BLURB[g.id] || (g.store && g.store.blurb) || '', moods: g.moods || [], moves: g.moves || [],
+        id: g.id, name: g.name, blurb: menu.blurbOf(g), moods: g.moods || [], moves: g.moves || [],
         unit: g.unit || null, secs: g.secs || null, endless: !!g.endless, theme: menu.themeOf(g), stars: g.stars || null,
         cover: made ? made.cover.toDataURL('image/jpeg', 0.88) : null, art: made ? made.art.toDataURL('image/jpeg', 0.88) : null,
         square: sq ? sq.cover.toDataURL('image/jpeg', 0.88) : null

@@ -2,5 +2,8 @@
   "id": "goalie-rush",
   "name": "Goalie Rush",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "The bears keep kicking and kicking: block every ball you can!",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["meadow.fresh", "thing.scarlet"], "glyph": "ball"}
 }
