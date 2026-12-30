@@ -83,7 +83,7 @@ test('the profile sheet fades out on Escape, on a click outside and when a row i
 });
 
 test('the page change CSS: the ghost and the new page keep their animations (no restart from nothing = no white flash)', () => {
-  const css = read('style.css'), main = read('main.js'), home = read('clean-home.css');
+  const css = read('style.css'), main = read('main.js'), home = read('ui/menu/home.css');
   /* `#ui > .screen{ animation:screenin }` has an id: a rule meant to beat it needs one too */
   assert.ok(/#ui > \.screen\.ghost\{[^}]*animation:pageout/.test(css), 'the ghost fades OUT (its rule must out-rank #ui > .screen)');
   assert.ok(/#ui > \.screen\.ghost\.hold\{[^}]*animation:none[^}]*opacity:1/.test(css), 'a held dark page stays whole under the next one');

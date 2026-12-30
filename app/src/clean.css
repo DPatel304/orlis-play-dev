@@ -1,5 +1,5 @@
 /* The app's styles after style.css, in this order (where two meet, the later wins). Each part of the UI keeps its own beside its code; what they share is in toolbox/. */
-@import './clean-home.css';
+@import './ui/menu/home.css';
 @import './ui/closet/closet.css';
 @import './ui/closet/mirror.css';
 @import './toolbox/cards.css';

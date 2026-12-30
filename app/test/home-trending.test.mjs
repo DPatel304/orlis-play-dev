@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const { trendingGames } = await import('../src/ui/home-model.js');
-const { ROW_PICKS, rowPicks } = await import('../src/ui/season-games.js');
+const { trendingGames } = await import('../src/ui/menu/home-model.js');
+const { ROW_PICKS, rowPicks } = await import('../src/ui/menu/season-games.js');
 const { GAMES } = await import('../src/games/index.js');
 
 const pool = Array.from({ length: 20 }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i })), by = (...n) => n.map(i => pool[i]);
@@ -21,5 +21,5 @@ test('the big game is not among them, even when it is a pick; twelve at most, th
 
 test('Home shows the owner\'s picks (0286) and the New games there', () => {
   assert.deepEqual(rowPicks(GAMES).map(g => g.id), ROW_PICKS, 'every pick is on Home');
-  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /trendingGames\(\{[^\n]*picks: rowPicks\(pool\), fresh: newGames/);
+  assert.match(readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8'), /trendingGames\(\{[^\n]*picks: rowPicks\(pool\), fresh: newGames/);
 });

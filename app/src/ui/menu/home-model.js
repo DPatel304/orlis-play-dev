@@ -21,8 +21,8 @@
    Focus is { row, col }. Left and right stay in the row; up and down change row, landing on the column last used there
    (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
-import { KINDS, kindOf, MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from '../services/moods.js';
-import { giftRow } from '../services/gift-rules.js';
+import { KINDS, kindOf, MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from '../../services/moods.js';
+import { giftRow } from '../../services/gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
 export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Trending', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
 /* the fixed order of Home's rows (0098) */
@@ -55,14 +55,14 @@ export const rowShown = (k, f) => k === f || k === f + 1;
 /* The grid below the bento box (the owner, 2026-12-14: "when you scroll down it shows the 'all games' view with smaller tiles and 3 rows visible with the 4th row partially visible").
    Below the box every row is drawn the same size (GRID_SCALE of a tile's full size: no row grows), GRID_STEP apart, the first one in view at GRID_TOP; two rows are whole and a third
    shows its title and the top of its tiles at the bottom edge (the owner, 2026-12-14, "it still looks busy ... 2 fully visible rows and the third row is partially visible"; mock-up B: the rows the
-   focus is not on fade back, clean-home.css). The page scrolls only when the focus would leave the two whole rows: `first` is the first row in view (row 0 is the box itself).
+   focus is not on fade back, ui/menu/home.css). The page scrolls only when the focus would leave the two whole rows: `first` is the first row in view (row 0 is the box itself).
      gridFirst(f)     -> the first row in view with the focus on row f (f >= 1)
      gridY(k, f)      -> row k's y (where its tiles begin; units of the screen's height): off the top above `first`, off the bottom past the fourth
      gridShown(k, f)  -> is row k in view (whole or the partial last) */
 /* (2026-12-15, the owner: "scrolling down still looks pretty busy. Can we reduce it to one visible row and one partial row and add more space?" - one whole row, the focus's, and the
    title and top of the next; more room above for a bigger row title; GRID_SCALE as mock-up C, 2026-12-14) */
 /* (2026-12-15 later, the owner: "The row title should be 3x as big" and must not overlap: mock-up A, the title on its own line above the row; then mock-up C, "the spotlight":
-   every row the same size and only the tile you are on GRID_LIT times as big (clean-home.css). The next row's title and the tops of its tiles peek at the bottom edge.) */
+   every row the same size and only the tile you are on GRID_LIT times as big (ui/menu/home.css). The next row's title and the tops of its tiles peek at the bottom edge.) */
 export const GRID_TOP = 36, GRID_STEP = 60, GRID_SCALE = 1.08, GRID_ROWS = 2, GRID_LIT = 1.5;
 export const gridFirst = (f) => Math.max(1, f - (GRID_ROWS - 2));
 export const gridY = (k, f) => GRID_TOP + GRID_STEP * (k - gridFirst(f));
@@ -196,7 +196,7 @@ export function trendingGames({ pool = [], played = {}, fav = [], fallback = [],
   return out;
 }
 
-/* Every group of games, for Home's rows and their walls (ui/game-wall.js): Favorites, the moods, the kinds, the worlds (season-games.js worldSections), then all of them A to Z. In each the games played here come first, the latest leading,
+/* Every group of games, for Home's rows and their walls (ui/menu/game-wall.js): Favorites, the moods, the kinds, the worlds (season-games.js worldSections), then all of them A to Z. In each the games played here come first, the latest leading,
    then the rest in the pool's own order. [{ key, title, games, letters }] */
 export const ROW_MAX = 10;
 export function allGroups({ pool = [], played = {}, fav = [], worlds = [] } = {}){

@@ -84,7 +84,7 @@ test('begin (0117): the sting is started by the launch clock a hair before the b
     calls.length = 0;
     launch.begin({ sting: false }); for (let k = 0; k < 60; k++) raf.frame(16); launch.release(true);
     assert.deepEqual(calls, [], 'a quiet begin (Play again, a round after the line-up) plays nothing');
-    const src = read('audio/launch-sting.js'), home = read('ui/home.js'), main = read('main.js');
+    const src = read('audio/launch-sting.js'), home = read('ui/menu/home.js'), main = read('main.js');
     assert.ok(!/\.shot\((STING|'orlis-launch-sting')/.test(home + main), 'only the sting\'s own clock plays the sting');
     assert.equal([...stripComments(src).matchAll(/songPlayer\.shot\(/g)].length, 1, 'one place, the clock the launch and the power-on signature share');
     const leave = stripComments(src.slice(src.indexOf('  cover(snap){'), src.indexOf('  dropBack(){')));
@@ -128,7 +128,7 @@ test('landed() (0089 kept): the camera may start only after the window is in AND
 
 test('the order of a launch in main.js: launch.begin (from Home, All games or Create), then launch.landed(), then the camera (inside start()), then the round; the phones wait too', () => {
   const main = read('main.js');
-  for (const f of ['ui/home.js', 'ui/game-wall.js']) assert.match(read(f), /doors\.into\(\{ g, from: t/, f + ' begins the standard way in');
+  for (const f of ['ui/menu/home.js', 'ui/menu/game-wall.js']) assert.match(read(f), /doors\.into\(\{ g, from: t/, f + ' begins the standard way in');
   assert.match(read('main.js'), /into: \(o\) => launch\.begin\(o\)/);
   assert.match(read('ui/create/create-page.js'), /doors\.into\(\{ g \}\)/, 'ui/create/create-page.js begins the standard way in');
   const toGame = main.slice(main.indexOf('function toGame(g){'), main.indexOf("/* Who's who, once a session"));
@@ -209,7 +209,7 @@ test('the Orlis signature plays only at power-on: a game launch never builds the
   const launchCode = stripComments(read('ui/loading/launch.js'));
   assert.ok(!/launchScene/.test(launchCode), 'launch.js does not import the logo\'s scene');
   assert.ok(!/launchveil|lscene/.test(launchCode.slice(launchCode.indexOf('export const launch'))));
-  const boot = stripComments(read('ui/intro/intro.js')), main = stripComments(read('main.js')), home = stripComments(read('ui/home.js'));
+  const boot = stripComments(read('ui/intro/intro.js')), main = stripComments(read('main.js')), home = stripComments(read('ui/menu/home.js'));
   assert.match(boot, /launchScene\(\)/); assert.match(boot, /new Signature\(/);
   assert.ok(!/Signature|launchScene|launchveil/.test(main + home), 'neither the shell nor Home shows it');
   /* one element is the only thing a launch puts on the page */

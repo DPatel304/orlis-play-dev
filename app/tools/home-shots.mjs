@@ -71,7 +71,7 @@ try {
     await p.evaluate(() => { const hf = document.querySelector('.hface canvas'); window.__faceCv = hf; });
     const faces = [['rest', 'Resting'], ['blink', 'Blink'], ['lookleft', 'Look left'], ['lookright', 'Look right'], ['wink', 'Wink'], ['tongue', 'Tongue out'], ['sleepyblink', 'Sleepy blink'], ['yawn', 'Sleepy yawn']];
     await p.evaluate(async (faces) => {
-      const { EXPRESSIONS } = await import('/src/ui/cubo-idle.js');
+      const { EXPRESSIONS } = await import('/src/ui/menu/cubo-idle.js');
       const { faceOf } = await import('/src/toolbox/faces.js');
       document.body.innerHTML = '';
       const wrap = document.createElement('div'); wrap.style.cssText = 'position:fixed;inset:0;background:#1d1b2e;display:flex;align-items:center;justify-content:center;gap:34px;font:600 26px Outfit,sans-serif;color:#fff;text-align:center';

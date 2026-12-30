@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const { bentoItems, bentoPan, BOX_SHOWN, trendingGames } = await import('../src/ui/home-model.js');
+const { bentoItems, bentoPan, BOX_SHOWN, trendingGames } = await import('../src/ui/menu/home-model.js');
 
 const games = (n) => Array.from({ length: n }, (_, i) => ({ id: 'g' + i, name: 'Game ' + i }));
 const boxOf = (n) => { const [big, ...rest] = games(n); return bentoItems({ big, trending: rest.map(g => ({ kind: 'game', g })) }); };
@@ -22,19 +22,19 @@ test('the row slides so the lit game and the one before it are on screen, and it
 });
 
 test('below the box, the grid: one row whole, the tile you are on 1.5 times the others, the next row\'s title peeking (2026-12-15, mock-up C)', async () => {
-  const { gridY, gridShown, GRID_TOP, GRID_SCALE, GRID_LIT, LAYOUT } = await import('../src/ui/home-model.js');
+  const { gridY, gridShown, GRID_TOP, GRID_SCALE, GRID_LIT, LAYOUT } = await import('../src/ui/menu/home-model.js');
   assert.equal(GRID_LIT, 1.5);
   assert.equal(gridY(1, 1), GRID_TOP, 'the first row below the box at the top');
   assert.deepEqual([1, 2, 3, 4].filter(k => gridShown(k, 1)), [1, 2], 'one whole row and the next peeking');
   assert.equal(gridY(2, 2), GRID_TOP, 'focus on the second row: it moves to the top');
-  const tile = LAYOUT.rowH * GRID_SCALE, litBottom = gridY(1, 1) + tile / 2 + tile * GRID_LIT / 2;   /* (the lit tile grows from its middle, clean-home.css) */
+  const tile = LAYOUT.rowH * GRID_SCALE, litBottom = gridY(1, 1) + tile / 2 + tile * GRID_LIT / 2;   /* (the lit tile grows from its middle, ui/menu/home.css) */
   assert.ok(litBottom <= 100, 'the lit tile is whole');
   assert.ok(gridY(2, 1) - 17.5 > litBottom && gridY(2, 1) - 17.5 < 100, 'the next row: its title peeks below the lit tile');
   assert.ok(!gridShown(0, 1), 'the box itself is not part of the grid');
 });
 
 test('new games: nothing is new the first time; a game that shows up later is new for a week, until it is played', async () => {
-  const { newMarks, NEW_DAYS } = await import('../src/ui/home-model.js');
+  const { newMarks, NEW_DAYS } = await import('../src/ui/menu/home-model.js');
   const day = 864e5, t0 = 1e12;
   const a = newMarks({ ids: ['a', 'b'], seen: null, now: t0 });
   assert.deepEqual(a.seen, { a: 0, b: 0 }); assert.equal(a.fresh.size, 0);
@@ -45,7 +45,7 @@ test('new games: nothing is new the first time; a game that shows up later is ne
 });
 
 test('the bento Home ends with a Grown-ups row holding one Settings tile', async () => {
-  const { homeRows } = await import('../src/ui/home-model.js');
+  const { homeRows } = await import('../src/ui/menu/home-model.js');
   const rows = homeRows({ bento: [{ kind: 'game', g: { id: 'a' }, slot: 'big' }], settings: true });
   assert.deepEqual(rows.at(-1), { id: 'grownups', title: 'Grown-ups', items: [{ kind: 'settings' }] });
   assert.ok(!homeRows({ bento: [{ kind: 'game', g: { id: 'a' }, slot: 'big' }] }).some(r => r.id === 'grownups'));
@@ -53,7 +53,7 @@ test('the bento Home ends with a Grown-ups row holding one Settings tile', async
 });
 
 test('the bento Home\'s mood rows: each game in one row only, every mood row kept; family-made games only in Made by us (2026-12-15)', async () => {
-  const { moodItems } = await import('../src/ui/home-model.js');
+  const { moodItems } = await import('../src/ui/menu/home-model.js');
   const { MOODS } = await import('../src/services/moods.js');
   const { GAMES } = await import('../src/games/index.js');
   const pool = GAMES.concat([{ id: 'mine', name: 'Mine', made: { makerId: 'x' } }]);
@@ -67,14 +67,14 @@ test('the bento Home\'s mood rows: each game in one row only, every mood row kep
 });
 
 test('the owner\'s big pick leads the featured games in every season (0287), and Home gives the first of them the big spot', async () => {
-  const { BIG_PICK, SEASON_FEATURED, featuredGames } = await import('../src/ui/season-games.js'), { GAMES } = await import('../src/games/index.js');
+  const { BIG_PICK, SEASON_FEATURED, featuredGames } = await import('../src/ui/menu/season-games.js'), { GAMES } = await import('../src/games/index.js');
   assert.equal(GAMES.find(g => g.id === BIG_PICK).name, 'Cubo Kart');
   for (const season of Object.keys(SEASON_FEATURED)) assert.equal(featuredGames(season, GAMES)[0].id, BIG_PICK, season);
-  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /const big = featuredGames\(season, pool\)\[0\]/);
+  assert.match(readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8'), /const big = featuredGames\(season, pool\)\[0\]/);
 });
 
 test('the section rows (the owner, 2026-12-16): homeRows puts each group under the box as a titled row of its games; back from All games lands on a group row', async () => {
-  const { homeRows, startFocus } = await import('../src/ui/home-model.js');
+  const { homeRows, startFocus } = await import('../src/ui/menu/home-model.js');
   const g = (id) => ({ kind: 'game', g: { id, name: id } });
   const bento = [{ kind: 'game', g: { id: 'a' }, slot: 'big' }];
   const rows = homeRows({ bento, groups: [{ key: 'season', title: 'Winter games', items: [g('a'), g('b')] }, { key: 'move', title: 'Get moving', items: [g('c')] }, { key: 'calm', title: 'Wind down', items: [] }], gifts: [] });
@@ -86,7 +86,7 @@ test('the section rows (the owner, 2026-12-16): homeRows puts each group under t
 });
 
 test('Favorites (the owner, 2026-12-16): the most played games, most first', async () => {
-  const { favouriteGames } = await import('../src/ui/home-model.js');
+  const { favouriteGames } = await import('../src/ui/menu/home-model.js');
   const g = (id, moods) => ({ id, name: id, moods });
   const pool = [g('a', ['move']), g('b', ['move', 'team']), g('c', ['team']), g('d', ['calm']), g('e', ['move'])];
   assert.deepEqual(favouriteGames({ pool, plays: { c: 5, a: 2 }, played: { a: 10, d: 20 } }).map(x => x.id), ['c', 'a', 'd'], 'by plays; a game only in the older played list counts once');

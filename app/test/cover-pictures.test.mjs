@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { GAMES, LABS, SOURCES } from '../src/games/index.js';
-import { BIG_GAMES } from '../src/ui/season-games.js';
+import { BIG_GAMES } from '../src/ui/menu/season-games.js';
 
 const dir = new URL('../src/games/', import.meta.url);
 const RUN = 'run node tools/cover-pictures.mjs and commit what it makes';

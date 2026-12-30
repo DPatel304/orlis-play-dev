@@ -1,5 +1,5 @@
 /* Square covers for the tiles of Home and All games (decision 0100): a game's cover art drawn square. Since 2026-12-14 (the owner: "make the titles consistent", mock-up D) the art carries no
-   painted title: the tile shows the game's name itself, in the app's font, bottom left, the same on every tile (clean-home.css .htile.covered .hname), so it is never cut off.
+   painted title: the tile shows the game's name itself, in the app's font, bottom left, the same on every tile (ui/menu/home.css .htile.covered .hname), so it is never cut off.
 
      squareSize()            the pixel size to draw them at: twice the tile's size on screen (1:1 tile about 290 px at 1920 x 1080, so 576), and more as the screen grows, so 4K stays crisp
      squareOf(g)             { cover, generated } | null: the cover as an address (a picture file, or a JPEG data: URL), if it is made yet
@@ -9,11 +9,11 @@
    A built-in game shows its cover picture (covers.js coverPics: drawn once by tools/cover-pictures.mjs, cut close on its hero, 0174), nothing to draw; with the Art picker showing other versions
    its art is drawn here instead (by its game's code, loaded then); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
    generated art in its look's colours (no painted title: the tile names it). A generated stand-in gives way to the real picture once that has been saved. */
-import { makeCover, hasArt, generatedArt, coverPics, liveArt, liveNow, drawCover } from '../toolbox/covers.js';
-import { shotImage, looks } from '../toolbox/shots.js';
-import { madeCover } from '../create/made-game.js';
+import { makeCover, hasArt, generatedArt, coverPics, liveArt, liveNow, drawCover } from '../../toolbox/covers.js';
+import { shotImage, looks } from '../../toolbox/shots.js';
+import { madeCover } from '../../create/made-game.js';
 
-/* Home's tile, in units of the screen's height / 100 (clean-home.css --tile): 26.7 units is 288 px at 1080 high, so six fit across with 1.5-unit gaps */
+/* Home's tile, in units of the screen's height / 100 (ui/menu/home.css --tile): 26.7 units is 288 px at 1080 high, so six fit across with 1.5-unit gaps */
 export const TILE_U = 26.7;
 const screenH = () => (typeof innerHeight === 'number' && innerHeight > 0 ? innerHeight : 1080);
 const ratio = () => (typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1);

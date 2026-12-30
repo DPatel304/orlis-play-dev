@@ -10,7 +10,7 @@
   "about": "Each game (its folder in src/games/) and each screen (its folder in src/ui/) has its own limit, in KB as written: code, and pictures and the rest. own: the ones allowed more, each with its number.",
   "game": { "code": 140, "other": 200 },
   "screen": { "code": 120, "other": 60 },
-  "own": { "last-known-position": { "code": 660 } }
+  "own": { "menu": { "code": 150, "other": 90 }, "last-known-position": { "code": 660 } }
  },
  "newIn3D": { "games": ["snowman-rescue", "cubo-board"], "like": "tumble-town" }
 }

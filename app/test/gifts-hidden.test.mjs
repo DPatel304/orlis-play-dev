@@ -19,7 +19,7 @@ const { account } = await import('../src/services/account.js');
 const gifts = await import('../src/services/gifts.js');
 const { week } = await import('../src/services/week.js');
 const { crew } = await import('../src/toolbox/crew.js');
-const { menu, hooks } = await import('../src/ui/home.js');
+const { menu, hooks } = await import('../src/ui/menu/home.js');
 const { openWardrobe } = await import('../src/ui/profiles/wardrobe.js');
 const { openProfileSheet } = await import('../src/ui/profiles/settings.js');
 hooks.world = (g) => `world:${g.id}`;

@@ -9,7 +9,7 @@ const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 const { hearted, heartedIds, setHeart, toggleHeart, onHeart } = await import('../src/toolbox/hearts.js');
-const { trendingGames, playsLine } = await import('../src/ui/home-model.js');
+const { trendingGames, playsLine } = await import('../src/ui/menu/home-model.js');
 const { planFrom } = await import('../src/games/results-stage.js');
 const { resultsStage } = await import('../src/ui/results/results.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -45,7 +45,7 @@ test('the play count on Home: none for a game never played, "1 play", "12 plays"
   assert.equal(playsLine(0), null); assert.equal(playsLine(undefined), null);
   assert.deepEqual(playsLine(1), { text: '1 play', label: 'Played once on this TV' });
   assert.equal(playsLine(12).text, '12 plays');
-  const home = read('ui/home.js');
+  const home = read('ui/menu/home.js');
   assert.ok(home.includes('playsLine(') && home.includes("hearts: heartedIds()"), 'Home shows the count and pins the hearts');
 });
 
@@ -58,7 +58,7 @@ test('the results stage has no Love it (0202: calmer); the plain results card ke
 });
 
 test('Favorites: the hearted games first (latest hearted first, played or not), then the most played', async () => {
-  const { favouriteGames } = await import('../src/ui/home-model.js');
+  const { favouriteGames } = await import('../src/ui/menu/home-model.js');
   const g = (id) => ({ id, name: id });
   const pool = ['a', 'b', 'c', 'd'].map(g);
   assert.deepEqual(favouriteGames({ pool, plays: { a: 5, b: 9 }, hearts: ['d', 'a', 'gone'] }).map(x => x.id), ['d', 'a', 'b']);

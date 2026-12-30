@@ -1,4 +1,4 @@
-/* The wall of one group of games (ui/game-wall.js), the groups and rows Home makes of a library of any size (home-model.js), and the moods and kind of every game. */
+/* The wall of one group of games (ui/menu/game-wall.js), the groups and rows Home makes of a library of any size (home-model.js), and the moods and kind of every game. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resetDom } from './harness/browser.mjs';
@@ -11,10 +11,10 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 const press = (key, repeat = false) => { for (const fn of [...keyHandlers]) fn({ key, repeat, preventDefault(){}, stopImmediatePropagation(){} }); };
 
-const { gameWall, stride, PER_LINE } = await import('../src/ui/game-wall.js');
-const { hooks } = await import('../src/ui/home.js');
-const { launch } = await import('../src/ui/loading/launch.js');
-const { allGroups, groupRows, startFocus, ROW_MAX } = await import('../src/ui/home-model.js');
+const { gameWall, stride, PER_LINE } = await import('../src/ui/menu/game-wall.js');
+const { hooks } = await import('../src/ui/menu/home.js');
+const { doors } = await import('../src/services/doors.js');
+const { allGroups, groupRows, startFocus, ROW_MAX } = await import('../src/ui/menu/home-model.js');
 const { MOODS, MOOD_TITLES, KINDS, kindOf, madeMoods, cleanMoods, validMoods, moodsOf } = await import('../src/services/moods.js');
 const { GAMES, LABS, about } = await import('../src/games/index.js');
 
@@ -121,7 +121,7 @@ test('holding Down goes faster, and A to Z shows the letter it is passing; anoth
 });
 
 test('choosing a game on the wall starts it the standard way in, from its tile, and Home will find it again', () => {
-  const seen = [], was = launch.begin; launch.begin = (o) => seen.push(o);
+  const seen = [], was = doors.into; doors.into = (o) => seen.push(o);
   try {
     hooks.forget();
     const { page, calls } = wall(allGroups({ pool: GAMES }), 'az'), g = page.group.games[2], el = page.tileOf(g.id);
@@ -129,5 +129,5 @@ test('choosing a game on the wall starts it the standard way in, from its tile, 
     assert.deepEqual(seen, [{ g, from: el }]); assert.equal(localStorage.getItem('orlis.lastGame'), g.id);
     page.tick(0.1); assert.deepEqual(calls, []); page.tick(0.2); assert.deepEqual(calls, ['play:' + g.id]);
     page.leave();
-  } finally { launch.begin = was; hooks.forget(); }
+  } finally { doors.into = was; hooks.forget(); }
 });

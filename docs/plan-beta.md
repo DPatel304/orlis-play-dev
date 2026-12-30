@@ -19,7 +19,7 @@ A sandbox is small: one flat level, Cubo in 3D moved like a platformer (run, jum
 it. Nothing to win and no clock.
 
 - **Home:** the season's land (0149) and the bento row (0150) are built; Spring and Summer get the owner's review pass, and the
-  Spring and Summer games lists (`ui/season-games.js`) are set to the beta's games.
+  Spring and Summer games lists (`ui/menu/season-games.js`) are set to the beta's games.
 - **Art still open:** the Summer 3D place, in Blender (0153: a beach, sea and sand, baked light); Big Swing's sky and land past the
   fence in Summer's pieces. Last Known Position's painting is not in the beta's scope.
 - **No new 3D games** for the beta. Pop Party 3D was removed (the owner, 2026-12-15: 3D sandboxes per theme instead); Pterry Flight stays on Home.

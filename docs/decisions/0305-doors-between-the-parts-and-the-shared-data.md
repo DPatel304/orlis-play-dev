@@ -5,8 +5,8 @@ Date: 2026-12-30
 0303 says no part of the UI uses another part. Two things stood in the way. Home, All games and Create opened other parts themselves (the way into a game, Settings, the profile sheet, Cubo's closet,
 the check that everyone is in the picture). And the family's data (who is signed in, the library, this week's gifts, what is hidden) lived among the screens, so every screen leaned on some other screen's file.
 ## Decision
-- **Each part of the UI has its own folder in `src/ui/`:** intro, loading, pause, results, create, profiles (Who's playing, the profile sheet and Settings), closet (Cubo's), titlebar and art-picker. The main menu
-  is the files straight in `src/ui/`, until it has its folder too.
+- **Each part of the UI has its own folder in `src/ui/`:** intro, menu (Home and the wall of games), loading, pause, results, create, profiles (Who's playing, the profile sheet and Settings), closet (Cubo's),
+  titlebar and art-picker.
 - **A part's styles are beside its code** (`src/ui/<part>/*.css`); what several share is in `src/toolbox/*.css`. `src/clean.css` only lists them, in order.
 - **`src/services/` is a layer of its own, between the parts and the toolbox:** the data and the switches the parts share (account, library, live games, the week, gifts, moods, which games are shown). It draws nothing
   and knows no part. A game never uses it.

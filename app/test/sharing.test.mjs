@@ -6,7 +6,7 @@ resetDom();
 const { build, clean, defaultPicks } = await import('../src/create/recipe.js');
 const { madeGame, sharedGame } = await import('../src/create/made-game.js');
 const { waitingEntries, tryIt } = await import('../src/services/submissions.js');
-const { heroOf } = await import('../src/ui/home-model.js');
+const { heroOf } = await import('../src/ui/menu/home-model.js');
 const { readFileSync } = await import('node:fs');
 
 const picks = clean({ ...defaultPicks(), name: 'The Jolly Apple Catch' });

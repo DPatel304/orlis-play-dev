@@ -31,12 +31,12 @@ test('the mark is two squares, a blue one and a violet one, with no face; the wo
 });
 
 test('the look has no cube, no blobs and no emoji left in the menus', () => {
-  const css = read('toolbox/look.css') + read('ui/intro/intro.css') + read('ui/loading/launch.css') + read('clean-home.css') + read('toolbox/cards.css') + read('ui/profiles/welcome.css') + read('ui/profiles/settings.css') + read('ui/create/create.css');
+  const css = read('toolbox/look.css') + read('ui/intro/intro.css') + read('ui/loading/launch.css') + read('ui/menu/home.css') + read('toolbox/cards.css') + read('ui/profiles/welcome.css') + read('ui/profiles/settings.css') + read('ui/create/create.css');
   assert.ok(!/launchhead|cubotwirl/.test(read('ui/loading/launch.js')), 'no twirling head on the launch cover');
   assert.ok(!/frontScene[\s\S]*cube\(/.test(read('ui/profiles/front.js')), 'the sign-in picture has no cube');
   assert.ok(!/glow\(/.test(read('ui/profiles/front.js')) && !/glow\(/.test(read('ui/intro/intro.js')), 'no gradient blobs in the intro or behind sign-in');
   assert.ok(css.includes('--ink') || read('style.css').includes('--ink:#1d1b2e'), 'the near-black ink is a token');
-  for (const f of ['ui/home.js', 'ui/profiles/settings.js', 'ui/create/tabs.js', 'toolbox/brand.js', 'ui/results/results.js', 'ui/pause/pause.js', 'ui/profiles/kid-editor.js', 'ui/create/create-home.js', 'ui/create/cubo-create.js']) assert.ok(!/\\u\{1F|[\u{1F300}-\u{1FAFF}]/u.test(read(f).replace(/AVATARS[\s\S]*?\};/, '')), f + ' has no emoji');
+  for (const f of ['ui/menu/home.js', 'ui/profiles/settings.js', 'ui/create/tabs.js', 'toolbox/brand.js', 'ui/results/results.js', 'ui/pause/pause.js', 'ui/profiles/kid-editor.js', 'ui/create/create-home.js', 'ui/create/cubo-create.js']) assert.ok(!/\\u\{1F|[\u{1F300}-\u{1FAFF}]/u.test(read(f).replace(/AVATARS[\s\S]*?\};/, '')), f + ' has no emoji');
   for (const w of ['--ink:#1d1b2e', '--paper:#f4f5f9', '--grad:linear-gradient(120deg,#3da9ff,#8b5cf6)', '--tv-title', 'font-face']) assert.ok(read('style.css').includes(w.replace('font-face', '"Outfit"')) || w === 'font-face' && read('style.css').includes('"Outfit"'), w);
 });
 
@@ -203,7 +203,7 @@ test('going into a game shows the window on the game at once (0230): one canvas,
   launch.release(true);
   assert.equal(launch.el, null);
   assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/loading/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
-  assert.match(read('ui/home.js'), /doors\.into\(\{ g, from: t\.el, cubo: /, 'Home begins the standard way in');
+  assert.match(read('ui/menu/home.js'), /doors\.into\(\{ g, from: t\.el, cubo: /, 'Home begins the standard way in');
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {
