@@ -116,7 +116,7 @@ for (const r of rows){
 }
 
 /* how much each asks of the graphics every frame: counts, so no machine is too slow or too busy for them */
-for (const r of rows) if (r.t.ok) for (const w of [...heavier(r.t.work, r.b?.work, budget.work), ...tooHeavy(r.t.work, budget.work)]) problems.push(`**${r.t.name}** would run slower: ${w}.`);
+for (const r of rows) if (r.t.ok) for (const w of [...heavier(r.t.work, r.b?.work, budget.work), ...tooHeavy(r.t.work, budget.work, r.t.id)]) problems.push(`**${r.t.name}** would run slower: ${w}.`);
 for (const u of overLimit()) problems.push(u.words);
 
 /* the summary */
