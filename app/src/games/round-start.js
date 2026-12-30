@@ -24,6 +24,7 @@ export const START = {
   lightVeil: 0.4,            /* (0194) the white wash over the blurred world behind Ready, Set, GO! (light, so it reads as the game, softly) */
   goShown: 0.5,              /* GO! stays this long, then lifts away (0.85 s until the playtest, 2026-12-16: a faded GO! hung over the first second of play) */
   goLift: 0.25,              /* ...over this long */
+  back: 3,                   /* (0300) 3, 2, 1 after a pause: a second each */
   clear: 0.4,                /* the clock and the faces come in this fast on GO */
   winStill: 5.4, winStillA: 0.45, winZoom: 0.85, winRest: 0.1,   /* (0230) the window on the game: the preview until winStill, the round's first picture settles in it, it grows to the whole screen, a breath */
   blurPx: 11,                /* the same blur as the results stage's */
@@ -193,25 +194,35 @@ export function drawStartWorld(c, W, H, veil, { backdrop = null, light = false }
   for (const [wash, a] of light ? [['earth.snow', START.lightVeil]] : [['shade.paper', 0.16], ['shade.ink', 0.34]]){ c.fillStyle = palAlpha(wash, a * veil); c.fillRect(0, 0, W, H); }
 }
 
+/* One big word, `age` seconds after it stamped in, on the design's own scale (sk: its size, a: how much of it shows, dy: how far it has moved) */
+function say(c, text, age, sk, a, dy = 0){
+  if (a <= 0) return;
+  const lay = layerCanvas(DESIGN_W, DESIGN_H);
+  c.save(); c.globalAlpha *= a;
+  if (lay){
+    const l = lay.getContext('2d'); l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, DESIGN_W, DESIGN_H);
+    lettering(l, DESIGN_W, DESIGN_H, age, text, LETTERS, sk); c.drawImage(lay, 0, dy);
+  } else { c.translate(0, dy); lettering(c, DESIGN_W, DESIGN_H, age, text, LETTERS, sk); }
+  c.restore();
+}
+
+/* 3, 2, 1 after a pause (0300), over the game standing still: left counts down from START.back, a number a second */
+export function drawCountBack(c, W, H, left){
+  const { k, ox, oy } = frameOf(W, H), n = Math.ceil(left), age = n - left;
+  c.save(); c.translate(ox, oy); c.scale(k, k);
+  say(c, String(n), age, START.stamp.go, clamp((1 - age) / 0.1));
+  c.restore();
+}
+
 /* Ready... Set... GO!, over the world and the HUD, each stamping in over the one before, in the lettering of "Finished!" (GO! the biggest). Each word is gone before the next one stamps in. */
 export function drawStartOver(c, W, H, run){
   const { k, ox, oy } = frameOf(W, H), t = run.t, T = run.times; if (T.ready === T.go) return;
   c.save(); c.translate(ox, oy); c.scale(k, k);
-  const lay = layerCanvas(DESIGN_W, DESIGN_H);
-  const say = (text, t0, sk, a, dy = 0) => {
-    if (a <= 0) return;
-    c.save(); c.globalAlpha *= a;
-    if (lay){
-      const l = lay.getContext('2d'); l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, DESIGN_W, DESIGN_H);
-      lettering(l, DESIGN_W, DESIGN_H, t - t0, text, LETTERS, sk); c.drawImage(lay, 0, dy);
-    } else { c.translate(0, dy); lettering(c, DESIGN_W, DESIGN_H, t - t0, text, LETTERS, sk); }
-    c.restore();
-  };
-  if (t >= T.ready && t < T.set) say('Ready…', T.ready, START.stamp.ready, clamp((T.set - t) / 0.1));
-  if (t >= T.set && t < T.go) say('Set…', T.set, START.stamp.set, clamp((T.go - t) / 0.1));
+  if (t >= T.ready && t < T.set) say(c, 'Ready…', t - T.ready, START.stamp.ready, clamp((T.set - t) / 0.1));
+  if (t >= T.set && t < T.go) say(c, 'Set…', t - T.set, START.stamp.set, clamp((T.go - t) / 0.1));
   if (t >= T.go){
     const lift = clamp((t - T.go - START.goShown) / START.goLift);
-    say('GO!', T.go, START.stamp.go, 1 - easeOut(lift), -lift * 70);
+    say(c, 'GO!', t - T.go, START.stamp.go, 1 - easeOut(lift), -lift * 70);
   }
   c.restore();
 }

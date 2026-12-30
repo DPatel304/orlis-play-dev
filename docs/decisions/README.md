@@ -314,3 +314,4 @@ Date: YYYY-MM-DD
 | 0297 | Each line of Home's side menu opens its thing at once: Profile, Settings, Quit | Accepted by Claude; the owner has not seen it yet |
 | 0298 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |
 | 0299 | The places to join say how many can play; no "1-4 players" label (amends 0200, 0285) | Accepted |
+| 0300 | After a pause every game counts 3, 2, 1 before it goes on (Keep playing, or Back on the remote); none for a pause before GO | Accepted |

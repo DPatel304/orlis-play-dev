@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { StartRun, START, timesFor, howOf, linesOf, lineAt, stepAt, Opening, armsBigger, ARM_GAIN, drawStartOver, drawStartWorld } from '../src/games/round-start.js';
+import { StartRun, START, timesFor, howOf, linesOf, lineAt, stepAt, Opening, armsBigger, ARM_GAIN, drawStartOver, drawCountBack, drawStartWorld } from '../src/games/round-start.js';
 import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
 import { GAMES } from '../src/games/index.js';
@@ -64,15 +64,15 @@ test('the game\'s clock does not advance before GO, and nobody can score: the sh
   assert.ok(steps > 60 * 4 && inst.t > 4, 'from GO the clock runs');
   /* and in main.js the game is only stepped in the branch where the start is over: How to play, Ready and Set only keep its world drifting */
   const loop = main.slice(main.indexOf('if (start && !start.done){ if (start.step(dt)) beginPlay(); }'), main.indexOf('if (mode === \'outro\' && inst && inst.outro'));
-  assert.ok(loop.indexOf('else if (start && !start.went)') > 0 && loop.indexOf('else if (start && !start.went)') < loop.indexOf('inst.step(dt, W, H)'), 'the game\'s step comes after the branch that holds it');
+  assert.ok(loop.indexOf('if (start && !start.went)') > 0 && loop.indexOf('if (start && !start.went)') < loop.indexOf('inst.step(dt, W, H)'), 'the game\'s step comes after the branch that holds it');
   assert.match(loop, /start\.hw = howOf\(inst\);[\s\S]{0,600}?try \{ inst\.startStep && inst\.startStep\(dt, W, H\)/);
-  assert.ok(!/roundLeft -= dt/.test(loop.slice(0, loop.indexOf('else if (start && !start.went)'))), 'the round clock cannot run before it');
+  assert.ok(!/roundLeft -= dt/.test(loop.slice(0, loop.indexOf('if (start && !start.went)'))), 'the round clock cannot run before it');
 });
 
 test('pausing the start: the run is only stepped while the game is not paused, lost or waiting on a phone, and the pause by gesture and "Still there?" wait for GO', () => {
   const play = main.slice(main.indexOf("if (mode === 'play' && inst && !paused && !lost && !padWait){"));
   assert.ok(play.indexOf('start.step(dt)') > 0 && play.indexOf('start.step(dt)') < play.indexOf('inst.step(dt, W, H)'));
-  assert.match(main, /if \(mode !== 'play' \|\| paused \|\| \(start && !start\.went\) \|\| !game\.pauseHold/);
+  assert.match(main, /if \(mode !== 'play' \|\| paused \|\| \(start && !start\.went\) \|\| backIn \|\| !game\.pauseHold/);
   assert.match(main, /if \(!game\.idleAfter \|\| paused \|\| padWait \|\| \(start && !start\.went\)/);
   /* the remote's Back still pauses in a round (the start is a round) */
   assert.match(main, /if \(mode === 'play' && !lost\)\{ if \(paused\)/);
@@ -157,7 +157,7 @@ test('the hint is not drawn again over the opening of play, but the first move c
 test('the move card is not drawn, nor the HUD, before GO; the lettering is over everything', () => {
   assert.match(main, /if \(start && !start\.went\) return;\s*\/\* \(before GO the start screen is all there is/);
   assert.match(main, /&& \(!start \|\| start\.done\)\) drawMoveCard/);
-  assert.ok(main.indexOf('drawHUD(dt);\n  if (starting && start && !paused) drawStartOver') > 0, 'drawn after the HUD, and never under the pause card');
+  assert.ok(main.indexOf('drawHUD(dt);\n  if (starting && start && !paused && !backIn) drawStartOver') > 0, 'drawn after the HUD, and never under the pause card');
 });
 
 test('a child who walks in during How to play is in ; after GO nobody is added, and the door closes in the shell and in the tracker', () => {
@@ -269,4 +269,14 @@ test('the game\'s own players are there from Ready: only the hand orbs wait for 
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.match(startRound, /\n  showPlayers\(\);/); assert.ok(!/hidePlayers\(\)|hidePlayers = true/.test(startRound));
   assert.match(main, /fxState\.noHands = .* \|\| !!\(start && !start\.went\);/);
+});
+
+test('after a pause 3, 2, 1 is counted before anything moves (0300): the game, its clock and its song wait, and a pause before GO needs none', () => {
+  const said = (left) => { const { c, t } = words(); drawCountBack(c, W, H, left); return t.join(''); };
+  assert.match(said(START.back - 0.5), /3/); assert.match(said(1.5), /2/); assert.match(said(0.5), /1/);
+  const resume = main.slice(main.indexOf('function resume(){'), main.indexOf('let pauseVeil'));
+  assert.match(resume, /if \(!start \|\| start\.went\)\{ backIn = START\.back;/);
+  assert.equal([...main.matchAll(/\bresume(\(\);|,)/g)].length >= 2, true, 'Keep playing and Back both come back this way');
+  assert.match(main, /if \(mode === 'play' && backIn && !lost && !padWait\)\{[^}]*\} else if \(mode === 'play' && inst && !paused && !lost && !padWait\)\{/, 'the game is not stepped while it counts');
+  assert.match(main, /!padWait && !backIn\) songPlayer\.resume\(\); else songPlayer\.pause\(\);/, 'nor does its song run');
 });
