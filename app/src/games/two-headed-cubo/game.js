@@ -383,7 +383,7 @@ export class TwoHeaded {
   }
 
   /* ---------- the shell's side ---------- (no words or move cards in play: what glows is what to do) */
-  howTo(){ return { move: 'clap', text: 'You are one arm and one leg!', steps: [{ move: 'clap', text: 'Hands together: move your arm!' }, { move: 'jump', text: 'Jump: move your leg! Take turns to walk.' }] }; }
+  howTo(){ return { move: 'hold', text: 'You are one arm and one leg!', steps: [{ move: 'hold', text: 'Hands together: move your arm!' }, { move: 'jump', text: 'Jump: move your leg! Take turns to walk.' }] }; }
   hud(){ return { score: this.pairs.flatMap(p => this._seats(p.n).map(i => [i, p.score])).sort((a, b) => a[0] - b[0]).map(r => r[1]), showLives: false }; }
   pausable(){ return false; }
   tally(){ return this.pairs.flatMap(p => this._seats(p.n).map(i => ({ i, label: `Player ${i + 1}`, value: p.score, color: PLAYER_COLORS[i] }))).filter(r => this.seen[r.i]).sort((a, b) => a.i - b.i); }

@@ -6,7 +6,7 @@ import { RUN } from './art.js';
 
 /* Each move, and the shell's move card that shows it. */
 export const CARDS = {
-  clap: 'clap', handsup: 'reach', hop: 'jump', duck: 'duck', lean: 'lean', hug: 'hug', roll: 'scrub', run: 'run', freeze: 'freeze', reach: 'reach', wiggle: 'dance', pick: 'lean'
+  clap: 'clap', handsup: 'reach', hop: 'jump', duck: 'duck', lean: 'lean', hug: 'hug', roll: 'roll', run: 'run', freeze: 'freeze', reach: 'reach', wiggle: 'dance', pick: 'lean'
 };
 
 /* What should the crew be doing, right now? The most urgent first. */

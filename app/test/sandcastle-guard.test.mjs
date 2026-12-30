@@ -160,7 +160,7 @@ test('a castle nobody guards falls, but it takes minutes', () => {
 
 test('the move cards: digging first, the wiggle when a crab sits down (until one is shaken off), rolling with the second wave', () => {
   const g = start(0); assert.equal(g.card(), 'squat');
-  g.t = 20; assert.equal(g.card(), null); g.sat = 19; assert.equal(g.card(), 'wiggle'); g.freed = true; assert.equal(g.card(), null); g.t = WAVE.secs + 1; assert.equal(g.card(), 'scrub');
+  g.t = 20; assert.equal(g.card(), null); g.sat = 19; assert.equal(g.card(), 'wiggle'); g.freed = true; assert.equal(g.card(), null); g.t = WAVE.secs + 1; assert.equal(g.card(), 'roll');
 });
 
 test('every stage draws with no pictures, for one child and four', () => {

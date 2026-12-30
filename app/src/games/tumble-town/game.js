@@ -47,7 +47,7 @@ export const shotsFor = (n) => shotsEach(n) * Math.max(1, n);
 export const RELEASE = { x: 0, y: 7.7 - 7.6 * Math.sin(Math.PI * 1.65) - 1.1, z: 7.6 * Math.cos(Math.PI * 1.65) };
 const WORDS = { crank: 'Crank your arms!', run: 'Run on the spot!', arms: 'Arms up!', fly: 'Lean to steer!', jump: 'Jump!', all: 'Everybody jump!' };
 /* the move card each stage asks for */
-export const CARDS = { crank: 'scrub', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' };
+export const CARDS = { crank: 'roll', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' };
 const MODE = (p) => p;      /* (the art's modes are the phases' names) */
 
 /* the one 3D picture (a WebGL canvas) is made once and kept, like Tiny Dash's: a game played again reuses it */
@@ -331,10 +331,10 @@ class TumbleTown {
   startStep(dt){ this.idle += dt; this.dt = Math.min(dt, 0.1); this.tick++; this.j.step(dt); }
   finish(){ this.cheer = 1; }
   holdStep(dt){ dt = Math.min(dt, 0.1); this.dt = dt; this.tick++; this.t += dt; this.j.step(dt); const T = this.town; if (T && T.landed){ T.step(dt); T.out.length = 0; } }
-  howTo(){ return { move: 'scrub', text: WORDS.crank, icon: '' }; }
+  howTo(){ return { move: 'roll', text: WORDS.crank, icon: '' }; }
   /* the move card: whatever the shot's stage asks for (crank, run, arms up, lean, and a jump to rumble the town) */
   card(){
-    const s = this.shot; if (!s || (!s.k && (s.phase === 'look' || s.phase === 'walk1'))) return 'scrub';      /* (the first crank is asked from the start, so the shell knows the loading screen showed it, 0233) */
+    const s = this.shot; if (!s || (!s.k && (s.phase === 'look' || s.phase === 'walk1'))) return 'roll';      /* (the first crank is asked from the start, so the shell knows the loading screen showed it, 0233) */
     return CARDS[s.phase] || null;
   }
   /* the bar while winding, on the right rail: spin while cranking, then speed from the walk to the arms up (bar colours, never a player's).

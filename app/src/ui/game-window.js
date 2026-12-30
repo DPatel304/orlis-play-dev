@@ -4,10 +4,11 @@
    does the move beside it, and then the window grows until it is the game: it lands exactly on the round's first picture, so nothing moves or changes at Ready, Set, GO!.
    One function draws all of it, on the page while the game loads and on the game's canvas after, so the two are the same picture.
 
-     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, players, how: { move, text, leaves }, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
+     drawWindow(c, W, H, s)   s: { land, cover, tile: { rect, pic } | null, grow 0..1, zoom 0..1, t (Cubo's clock), cubo: { x, base, h } (Home's own, in screen pixels), dress, name, players, how: { move, text }, live, liveA, still, stillA, calm, join, soft (hands up to play, 0285: the places, and the soft picture behind them) }
      loadPictures(g, big)     -> { land, cover, tile }, filled in as the pictures arrive (all of them are Home's own, already here)
      class WindowShow         the shell's side of a round's start: the preview, then the fresh round's first picture */
 import { cuboFigure, helloWave } from './avatar-art.js';
+import { cardFit, showMove } from './teach-cubo.js';
 import { artImage, coverPics, generatedArt } from './covers.js';
 import { homeTheme } from './home-theme.js';
 import { seasonCanvas } from './home-season.js';
@@ -67,7 +68,8 @@ export function drawWindow(c, W, H, s){
   c.save(); c.translate(ox, oy); c.scale(k, k);
   c.save(); c.globalAlpha = s.cubo ? 1 : smooth(grow * 3);
   const t = s.calm ? 0 : s.t || 0;
-  try { cuboFigure(c, cb.x, cb.base, cb.h, move || helloWave(t), move && s.calm ? 0.6 : t, move ? null : frameAt('wave', t).face, { ...s.dress, arrows: !!move, leaves: how.leaves !== false }); } catch { /* (a drawing problem never stops the start) */ }
+  const [side, up] = cardFit(move) || [0, 0];
+  try { move ? showMove(c, cb.x + side * 0.6 * cb.h, cb.base + Math.min(0, up) * cb.h, cb.h, move, s.calm ? 0.6 : t, s.dress) : cuboFigure(c, cb.x, cb.base, cb.h, helloWave(t), t, frameAt('wave', t).face, s.dress); } catch { /* (a drawing problem never stops the start) */ }
   c.restore();
   const mid = (win.x + win.w / 2 - ox) / k;
   c.globalAlpha = words;

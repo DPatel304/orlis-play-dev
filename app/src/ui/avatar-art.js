@@ -43,7 +43,7 @@ function resolve(look){
 }
 const INK = () => color('shade.ink');
 /* a pale icy wash over the colours of a look (the outline is not one of them) */
-const mixHex = (c1, c2, k) => { if (!/^#[0-9a-f]{6}$/i.test(c1) || !/^#[0-9a-f]{6}$/i.test(c2)) return c1; const A = parseInt(c1.slice(1), 16), B = parseInt(c2.slice(1), 16), ch = (sh) => Math.round(((A >> sh) & 255) * (1 - k) + ((B >> sh) & 255) * k); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
+export const mixHex = (c1, c2, k) => { if (!/^#[0-9a-f]{6}$/i.test(c1) || !/^#[0-9a-f]{6}$/i.test(c2)) return c1; const A = parseInt(c1.slice(1), 16), B = parseInt(c2.slice(1), 16), ch = (sh) => Math.round(((A >> sh) & 255) * (1 - k) + ((B >> sh) & 255) * k); return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1); };
 const frosted = new WeakMap();
 const frost = (a) => { let f = frosted.get(a); if (!f){ const ice = color('sea.sunlit'), m = (c) => mixHex(c, ice, 0.25); f = { ...a, c: m(a.c), c2: m(a.c2), shade: m(a.shade), light: m(a.light), t2: m(a.t2) }; frosted.set(a, f); } return f; };
 
@@ -269,7 +269,7 @@ let depth = 0;
 let cutter = null;
 export function setPaperCut(fn){ cutter = fn; }
 function plain(c, draw){ depth++; try { draw(c); } finally { depth--; } }
-function paper(c, box, S, draw, bare = false, again = true){
+export function paper(c, box, S, draw, bare = false, again = true){
   const m = depth === 0 && c.getTransform ? c.getTransform() : null;
   if (!m || typeof m.a !== 'number' || bare) return plain(c, draw);
   const sc = Math.hypot(m.a, m.b) || 1, flat = (cc) => plain(cc, draw);
@@ -537,7 +537,7 @@ export function poseBounds(pose, arrows = true){
 
 /* opts.arrows: he is showing a move to copy (a move card, a story beat that says "do this"): a bold arrow beside each straight, stretched-out arm
    (freeze, the arms-up V, a cheer, a reach, a flap), parallel to it, makes the reach read bigger than the stubby arms. Acting in a story beat has none. */
-export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false, leaves = true } = {}){
+export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false, face: alive = null, still = false, arrows = false } = {}){
   /* (arms held out in front are only seen from the side: Cubo turned, 0250) */
   if (pose === 'armsout' && !back){
     c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(x, base, h * 0.3, h * 0.04, 0, 0, Math.PI * 2); c.fill();
@@ -618,9 +618,8 @@ export function body(c, x, base, h, look, t = 0, pose = 'stand', { back = false,
           cc.save(); cc.lineCap = 'round'; cc.lineJoin = 'round'; cc.strokeStyle = INK();
           [[0.26, 0.3, -0.03, 0.026], [0.24, 0.24, -0.085, 0.022], [0.3, 0.17, -0.14, 0.018]].forEach(([x0, len, y0, lw]) => {
             const x1 = x0 + len * g * pulse; cc.lineWidth = S * lw; cc.beginPath(); cc.moveTo(x0 * S, y0 * S); cc.quadraticCurveTo((x0 + x1) / 2 * S, (y0 - 0.035) * S, x1 * S, (y0 - 0.01) * S); cc.stroke(); });
-          /* (leaves: false - a sweep that is not sweeping leaves, Big Swing's bat swing: the swoosh lines only) */
-          if (leaves) { cc.fillStyle = color('autumn.amber'); cc.lineWidth = S * 0.014; }
-          if (leaves) [[0.5, -0.17, 0.5, 1], [0.62, -0.1, -0.4, 0.85], [0.4, -0.24, 0.2, 0.7]].forEach(([fx, fy, rot, sc], j) => {
+          cc.fillStyle = color('autumn.amber'); cc.lineWidth = S * 0.014;
+          [[0.5, -0.17, 0.5, 1], [0.62, -0.1, -0.4, 0.85], [0.4, -0.24, 0.2, 0.7]].forEach(([fx, fy, rot, sc], j) => {
             cc.save(); cc.translate((fx * (0.6 + 0.4 * g) + ((rg.frame || 0) + j) % 2 * 0.015) * S, fy * S); cc.rotate(rot); cc.scale(S * 0.055 * sc, S * 0.055 * sc);
             cc.beginPath(); cc.moveTo(-1, 0); cc.quadraticCurveTo(0, -0.75, 1.1, 0); cc.quadraticCurveTo(0, 0.75, -1, 0); cc.fill(); cc.lineWidth = 0.28; cc.stroke(); cc.restore(); });
           cc.restore();
@@ -657,14 +656,14 @@ const wearKey = (w) => (w ? ['hat', 'face', 'neck', 'back'].map(k => w[k] || '')
 const cuboLooksIn = (colour, wear = null) => (CUBO_IN[`${colour}|${wearKey(wear)}`] ||= Object.fromEntries(Object.entries(CUBO_LOOKS).map(([k, v]) => [k, { ...v, colour, ...(wearKey(wear).replace(/,/g, '') ? { wear: { ...wear } } : {}) }])));
 /* opts.look: which way his eyes glance ([x, y], -1..1); opts.talk: true while the voice reads about him; opts.arrows: he is showing a move to copy (see body);
    opts.colour: a player colour's name ('green'): Cubo in that colour (none: his own blue); opts.hat: the hat he wears (an accessory id, 0175; none: no hat) */
-export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false, leaves = true, colour = null, hat = null, wear = null } = {}){
+export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { look = null, talk = false, arrows = false, colour = null, hat = null, wear = null } = {}){
   const f = face || (pose === 'squat' ? 'grin' : FRAMES[pose] ? frameAt(pose, t).face : 'smile');
   /* (the mouth and the glance in steps of a tenth: the same face comes round again, and the paper cut keeps it) */
   const m = talk ? Math.round((0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 2.4 + Math.sin(t * 1.7) * 1.5)) * 10) / 10 : null;
   const gl = look ? [Math.round(look[0] * 10) / 10, Math.round(look[1] * 10) / 10] : look;
   const w = wear || (hat ? { hat } : null);
   const LOOKS = (colour && colour !== 'sky') || wearKey(w).replace(/,/g, '') ? cuboLooksIn(colour || 'sky', w) : CUBO_LOOKS;
-  body(c, x, base, h, LOOKS[f] || LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows, leaves });
+  body(c, x, base, h, LOOKS[f] || LOOKS.smile, t, pose, { face: { blink: blinkAt(t), look: gl, talk: m }, arrows });
 }
 
 /* Cubo's hello wave on Home and on the loading screen, in the same five drawings each time (his arm 9 degrees either way), eight a second, so the paper cut keeps them (ui/paper-cut.js) */

@@ -243,7 +243,7 @@ class Crumbs {
   }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ return { move: 'sweep', text: this.sides ? 'Sweep the crumbs to the other side!' : 'Sweep the crumbs off the table!' }; }
+  howTo(){ return { move: 'broom', text: this.sides ? 'Sweep the crumbs to the other side!' : 'Sweep the crumbs off the table!' }; }
   hud(){
     const m = (s) => ({ icon: 'cookie', fill: clamp(this.mess[s], 0, 1), color: color(this.mess[s] > 0.65 ? 'touch.cherry' : 'touch.sunflower') });
     return { score: this.score, scoreStyle: 'face', showLives: false, hideClock: true, left: this.sides ? m(0) : null, right: m(this.sides ? 1 : 0), top: { badges: [{ icon: 'clock', value: clock(this.lasted), cells: 3 }] } };
