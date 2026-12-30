@@ -1,6 +1,6 @@
 # What games ask the toolbox for
 
-Made by `node tools/kit-list.mjs --write` (0304). The core: the names three games or more use, the most used first. Reach for these first, and never change what one means.
+Made by `node tools/kit-list.mjs --write` (0312). The core: the names three games or more use, the most used first. Reach for these first, and never change what one means.
 
 ## kit/index.js: 67 core names of 355
 

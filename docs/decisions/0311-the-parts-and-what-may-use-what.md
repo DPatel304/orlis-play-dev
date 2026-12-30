@@ -1,4 +1,4 @@
-# 0303: The parts of Orlis Play, and what may use what
+# 0311: The parts of Orlis Play, and what may use what
 Status: Accepted (owner, 2026-12-30)
 Date: 2026-12-30
 ## Context
@@ -10,7 +10,7 @@ the page for ever, and nothing noticed one pull request changing a game and the 
   1. the **director** (`src/main.js`): decides which part is on the screen;
   2. the **parts**: the intro logo, the main menu, loading and How to play, pause and what lies over a game, results, Create, profiles and settings, and **each game**. No part uses another part;
   3. the **toolbox**: `kit/`, `src/toolbox/`, `src/kit2d/`, `src/kit3d/`, `src/tracking/`, `src/audio/`, `src/stage/`, the game types and shared files in `src/games/`, and the shared art;
-  4. the plain data about games: each game's `orlis.json`, made into the catalogue, which is all the menu reads (0302).
+  4. the plain data about games: each game's `orlis.json`, made into the catalogue, which is all the menu reads (0310).
 - A game uses its own folder and the kit, nothing else, and never the page itself: no storage, internet, page listeners or address. Testing keys come from the kit's `hearKeys`.
 - **One pull request changes one game, or none.** One that edits a game's folder and also another game's, the UI or shared code fails, unless its description has a line
   `Shared on purpose: <why>`. A new file, and the game's lines in the catalogue, the song list and the sound levels, do not count.

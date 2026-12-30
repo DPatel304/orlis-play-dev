@@ -52,7 +52,7 @@ export function toolboxReaches(){
   return out;
 }
 
-/* The UI's parts (0305): each folder in src/ui/ is one, and the files straight in src/ui/ are the main menu until it has its folder. Only the director (main.js) uses a part;
+/* The UI's parts (0313): each folder in src/ui/ is one, and the files straight in src/ui/ are the main menu until it has its folder. Only the director (main.js) uses a part;
    a part opens another through services/doors.js. */
 const partOf = (f) => /^src\/ui\/(?:([^/]+)\/)?/.exec(f)?.[1] || (f.startsWith('src/ui/') ? 'menu' : null);
 export const partReaches = () => jsIn(SRC).filter(f => rel(f) !== 'src/main.js').flatMap(f => importsOf(f).filter(to => partOf(rel(to)) && partOf(rel(to)) !== partOf(rel(f))).map(to => `${rel(f)} -> ${rel(to)}`));
