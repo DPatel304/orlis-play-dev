@@ -11,16 +11,20 @@
    A game whose code is the same as in --prev keeps its version (and its file is not written again: CI leaves the old one up); a changed or
    new game gets --version (default: when this code was merged, as YYMMDD.HHMM in UTC, which only ever goes up). Writes <out>/<id>.orlis for each new or changed
    game and <out>/games.json:
-     { at, games: [{ id, name, version, file, sha256, bytes, code, needs, game }] }
-       code: the hash of what the game is, without its version (sourceOf);  needs: the live parts it asks the app for (live.mjs);  game: its catalogue entry */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+     { at, files: { 'song/leaf-pile': { sha256, bytes, song } }, games: [{ id, name, version, file, sha256, bytes, code, needs, files, game }] }
+       code: the hash of what the game is, without its version (sourceOf);  needs: the live parts it asks the app for (live.mjs);  game: its catalogue entry;
+       files: the songs, pictures and models it is played with (game-files.mjs), each written once, as <sha256>.bin, unless --prev has it;
+       hold: the older version it was put back to, if it was;  was: its versions before this one (their files stay up: kit/feed-old.jq) */
+import { copyFileSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { bundleOwn } from './build-orlis.mjs';
 import { needsOf } from './live.mjs';
+import { allFiles, filesOf } from './game-files.mjs';
 import { saysOf } from '../tools/build-catalogue.mjs';
+import { FEED } from '../../server/src/games-feed.js';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,48 +45,64 @@ export const stamp = (d = new Date()) => {
 /* when this code was merged. The feed's versions and the app's own note (`at`) both come from it, so a TV can tell which of the two is newer */
 export const mergedAt = () => { try { return stamp(new Date(1000 * execSync('git log -1 --format=%ct', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }))); } catch { return stamp(); } };
 
-/* the games on Home: id -> its game file, for the ones listed in GAMES in src/games/index.js (read as text: the games need a browser). A game in LABS, or
+const index = () => readFileSync(join(GAMES, 'index.js'), 'utf8');
+/* every game in the code, LABS and all: id -> its game file (SOURCES in src/games/index.js, read as text: the games need a browser) */
+const everyGame = (src = index()) => new Map([...src.matchAll(/'([a-z0-9-]+)':\s*\(\)\s*=>\s*import\('\.\/([^']+)'\)/g)].map(m => [m[1], m[2]]));
+/* the games on Home: id -> its game file, for the ones listed in GAMES. A game in LABS, or
    in a folder no list names, is never sent out: an unfinished game stays in LABS until the owner promotes it. */
-export function homeGames(src = readFileSync(join(GAMES, 'index.js'), 'utf8')){
-  const file = new Map([...src.matchAll(/'([a-z0-9-]+)':\s*\(\)\s*=>\s*import\('\.\/([^']+)'\)/g)].map(m => [m[1], m[2]]));
+export function homeGames(src = index()){
+  const file = everyGame(src);
   const list = (src.match(/export const GAMES\s*=\s*\[([^\]]*)\]/) || [])[1] || '';
   return new Map([...list.matchAll(/'([a-z0-9-]+)'/g)].filter(m => file.has(m[1])).map(m => [m[1], file.get(m[1])]));
 }
 
-/* one game on Home, packed: { id, manifest, code, needs, game } */
-export async function packGame(id, file = homeGames().get(id)){
-  const game = CATALOGUE()[id];
-  const code = await bundleOwn(join(GAMES, file)), needs = needsOf(code);
-  return { id, code, needs, game, manifest: { by: 'Orlis Play', ...saysOf(id), format: FORMAT, kit: KIT, id, name: game.name, moods: game.moods } };
+/* one game, packed: { id, manifest, code, needs, files, game }. was: its code as it was, for a game put back to an older version */
+export async function packGame(id, file = homeGames().get(id), files, was){
+  const game = CATALOGUE()[id], { hold, ...says } = saysOf(id);
+  const code = was || await bundleOwn(join(GAMES, file)), needs = needsOf(code);
+  return { id, code, needs, files: await filesOf(game, code, files || await allFiles()), game, manifest: { by: 'Orlis Play', ...says, format: FORMAT, kit: KIT, id, name: game.name, moods: game.moods } };
 }
 const CATALOGUE = () => JSON.parse(readFileSync(join(GAMES, 'catalogue.gen.json'), 'utf8'));
 
-/* For the app's build: { at, codes: { id: source } } for every game on Home (the built-in games a feed copy may stand in for) */
+/* The files every game is played with, LABS and all: { id: files } (kit/download-build.mjs) */
+export const filesByGame = async (files) => Object.fromEntries(await Promise.all([...everyGame()].map(async ([id, file]) => [id, (await packGame(id, file, files)).files])));
+/* For the app's build: { at, codes: { id: source }, held: [ids] } for every game on Home (the built-in games a feed copy may stand in for; held: does whenever it is another) */
 export async function builtInSources(){
-  return { at: mergedAt(), codes: Object.fromEntries(await Promise.all([...homeGames()].map(async ([id, file]) => { const r = await packGame(id, file); return [id, sourceOf(r.manifest, r.code)]; }))) };
+  const files = await allFiles();
+  return { at: mergedAt(), codes: Object.fromEntries(await Promise.all([...homeGames()].map(async ([id, file]) => { const r = await packGame(id, file, files); return [id, sourceOf(r.manifest, r.code)]; }))), held: [...homeGames().keys()].filter(id => saysOf(id).hold) };
 }
 
-export async function buildFeed({ out, prev = null, version = mergedAt(), only = null, log = console.log }){
+/* A game put back to an older version ("hold" in its orlis.json, tools/undo-game.mjs, 0305): the code of that version, from the feed's own files. It goes out again under a
+   new number, so every server and TV takes it as they take any update. */
+const published = async (name) => { const r = await fetch(FEED + name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
+const codeOf = async (name, get) => Buffer.from(readOrlis(await get(name))['game.js']).toString('utf8');
+
+export async function buildFeed({ out, get = published, heldAt = (id) => saysOf(id).hold, prev = null, version = mergedAt(), only = null, log = console.log }){
   mkdirSync(out, { recursive: true });
   const before = new Map((prev && Array.isArray(prev.games) ? prev.games : []).map(g => [g.id, g]));
-  const games = [], written = [];
+  const games = [], written = [], all = await allFiles(), files = Object.fromEntries([...all].map(([name, { path, ...f }]) => [name, f]));
   for (const [id, path] of homeGames()){
     if (only && !only.includes(id)) continue;
-    const r = await packGame(id, path);
+    const old = before.get(id), hold = heldAt(id);
+    let was;
+    if (hold) try { was = await codeOf(`${id}-${hold}.orlis`, get); }
+    catch (e){ if (!old) throw e; log(`${id} stays at ${old.version}: its version ${hold} can't be had (${e.message})`); games.push(old); continue; }
+    const r = await packGame(id, path, all, was), says = { needs: r.needs, files: r.files, game: r.game, hold, was: old?.was };
     const code = sourceOf(r.manifest, r.code);
-    const old = before.get(id);
-    if (old && old.code === code){ games.push({ ...old, needs: r.needs, game: r.game }); continue; }          /* (unchanged: the same version and file as before) */
+    if (old && old.code === code){ games.push({ ...old, ...says }); continue; }          /* (unchanged: the same version and file as before) */
     const v = old && !newer(version, old.version) ? bump(old.version) : version;
     const file = writeOrlis({ 'manifest.json': JSON.stringify({ ...r.manifest, version: v }, null, 2), 'game.js': r.code });
     manifestOf(readOrlis(file));                                            /* (it reads back, or this throws) */
     const name = `${id}-${v}.orlis`;
     writeFileSync(join(out, name), file);
     written.push(name);
-    games.push({ id, name: r.manifest.name, version: v, file: name, sha256: sha256(file), bytes: file.length, code, needs: r.needs, game: r.game });
+    games.push({ id, name: r.manifest.name, version: v, file: name, sha256: sha256(file), bytes: file.length, code, ...says, was: old && [old.version, ...(old.was || [])].slice(0, 7) });
   }
-  const feed = { at: new Date().toISOString(), games };
+  const had = new Set(Object.values(prev?.files || {}).map(f => f.sha256));
+  for (const f of all.values()) if (!had.has(f.sha256)) copyFileSync(f.path, join(out, f.sha256 + '.bin'));
+  const feed = { at: new Date().toISOString(), files, games };
   writeFileSync(join(out, 'games.json'), JSON.stringify(feed, null, 1));
-  for (const g of games) log(`${written.includes(g.file) ? 'new ' : 'same'} ${g.id.padEnd(22)} ${g.version}`);
+  for (const g of games) log(`${written.includes(g.file) ? 'new ' : 'same'} ${g.id.padEnd(22)} ${g.version}${g.hold ? ` (put back to ${g.hold})` : ''}`);
   return { feed, written };
 }
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
