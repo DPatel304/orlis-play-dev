@@ -4,7 +4,7 @@
    what is left of it. Nobody can lose: the family gets how much of what they saw they remembered, over all the turns.
 
    dance.js: the plan, the dances, reading a child, how alike two dances are. art.js: the drawing. The song is Glow Beats' Sky High, 120 bpm (audio/songs.js BORROWED). */
-import { clamp, color, createFx, crew, fxState, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
+import { clamp, color, createFx, crew, CUBO_COLOUR, fxState, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, voice } from '../../../kit/index.js';
 import { ROUND, PASSES, TURN, WATCH, READY, GO, DANCE, REVEAL, ROW, CROWN, PAIR, PARTY, CELEBRATE, PASSERS, PASS_AT, RATE, FRAMES, timeline, frame, at, mix, newDance, hipsOf, read, survived } from './dance.js';
 import { scene, row, dancer, ring, passer, words, topper } from './art.js';
 
@@ -99,7 +99,7 @@ class TelephoneDance {
     if (!fxState.hidePlayers){ if (this.t < REVEAL) this._drawTurn(c, W, H); else if (this.t < PAIR) this._drawRow(c, W, H); else if (this.t < PARTY) this._drawPair(c, W, H); else this._drawParty(c, W, H); }
     this.fx?.draw(c); this.j.draw(c, H);
   }
-  _col(v){ return v.who < 0 ? color('fav.sky') : PLAYER_COLORS[v.who]; }
+  _col(v){ return v.who < 0 ? CUBO_COLOUR : PLAYER_COLORS[v.who]; }
   /* a kept dance, over and over from `from` */
   _loop(v, from){ return at(v.track, Math.max(0, this.t - from) % DANCE); }
   _version(c, m, v, f){ ring(c, m, this._col(v)); dancer(c, m, f, this._col(v)); }
@@ -165,6 +165,6 @@ class TelephoneDance {
 function cover(c, W, H){
   const kick = { armL: [-90, -90], armR: [90, 90], legL: [-45, -45] }, wide = W / H > 1.3;
   scene(c, W, H, 0);
-  const line = [[color('fav.sky'), kick], [PLAYER_COLORS[1], { ...kick, armR: [140, 160], legL: [-30, -30], lean: 6 }], [PLAYER_COLORS[3], { armL: [-160, -150], armR: [60, 170], legR: [48, 40], lean: 14 }]];
+  const line = [[CUBO_COLOUR, kick], [PLAYER_COLORS[1], { ...kick, armR: [140, 160], legL: [-30, -30], lean: 6 }], [PLAYER_COLORS[3], { armL: [-160, -150], armR: [60, 170], legR: [48, 40], lean: 14 }]];
   row(W, H, 3, wide ? 0.17 : 0.2).forEach((m, i) => { ring(c, m, line[i][0]); dancer(c, m, frame(line[i][1]), line[i][0]); if (!i) topper(c, 'star', m, 1); });
 }

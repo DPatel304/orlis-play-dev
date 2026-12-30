@@ -39,8 +39,8 @@ export function measure(file){
 /* Make `output` (an Opus .ogg) from `input` so that it lands on `lufs` integrated with a true peak of at most `tpMax`. A gain, then a look-ahead peak limiter (it only works where the
    gain would push a peak over), then the Opus encode; the result is MEASURED and the gain and the limit are corrected until it is within `tol` LU of the target and under the
    ceiling (Opus adds a little overshoot of its own, so the limit is aimed under the ceiling and moved by what was measured). Nothing in the audio moves in time: a gain and a
-   limiter that looks ahead and gives the delay back; the length is the encoder's, as before. `channels`/`bitrate`: how it is encoded ('96k' stereo for a song). Returns the final measure. */
-export function normalise(input, output, { lufs = TARGETS.songLufs, tpMax = TARGETS.truePeakMax, tol = 0.1, channels = 2, bitrate = '96k', log = null } = {}){
+   limiter that looks ahead and gives the delay back; the length is the encoder's, as before. `channels`/`bitrate`: how it is encoded ('64k' stereo for a song). Returns the final measure. */
+export function normalise(input, output, { lufs = TARGETS.songLufs, tpMax = TARGETS.truePeakMax, tol = 0.1, channels = 2, bitrate = '64k', log = null } = {}){
   const src = measure(input);
   let gain = lufs - src.lufs, ceil = tpMax - 0.6, got = null;
   for (let pass = 0; pass < 10; pass++){
