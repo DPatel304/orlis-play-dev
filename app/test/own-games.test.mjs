@@ -7,6 +7,8 @@ import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed
 import { split } from '../kit/download-build.mjs';
 import { needsOf } from '../kit/live.mjs';
 import { FILES } from '../src/ui/art-slots.js';
+import { coverPics } from '../src/ui/covers.js';
+import { clipOf } from '../src/ui/tile-clip.js';
 import { songById } from '../src/audio/songs.js';
 import { writeOrlis, sha256 } from '../../server/src/orlis-file.js';
 
@@ -115,6 +117,18 @@ test('a game in the app whose music and art are not: they come when it is picked
   net.down = true; assert.equal(await own.ownGame('puff-up'), null); assert.equal(disk.file.size, 0);
   net.down = false; assert.equal(await own.ownGame('puff-up'), null); assert.deepEqual([...disk.file.keys()], [drum]);
   await own.updateOwn(); assert.equal(disk.file.size, 1);
+});
+
+test('a new game\'s covers come before it is on Home, once, and are there after a restart with no server; they go with the game', async () => {
+  const sha = file('cover/t-new', 'its cover'), clip = file('clip/t-new', 'its preview'), g = { ...pack('t-new', '261202.0000'), covers: ['cover/t-new', 'clip/t-new'] };
+  serve(g); net.files[clip] = Buffer.from('spoiled');
+  await own.refreshOwn();
+  assert.ok(byId('t-new'), 'one that does not come does not keep the game away'); assert.ok(coverPics('t-new')?.square); assert.equal(clipOf('t-new'), null);
+  net.files[clip] = Buffer.from('its preview'); asked = [];
+  await own.refreshOwn(); assert.deepEqual(asked, [clip], 'only what is missing'); assert.ok(clipOf('t-new'));
+  assert.equal(await own.refreshOwn(), null, 'and then nothing more');
+  net.down = true; await open(); assert.ok(byId('t-new')); assert.deepEqual([...disk.file.keys()], [sha, clip]);
+  net.down = false; serve(); await own.refreshOwn(); assert.equal(disk.file.size, 0);
 });
 
 test('a newer version comes in the background and plays from the next round on; a game taken off the list goes', async () => {
