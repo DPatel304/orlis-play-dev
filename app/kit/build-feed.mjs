@@ -80,7 +80,7 @@ const codeOf = async (name, get) => Buffer.from(readOrlis(await get(name))['game
 export async function buildFeed({ out, get = published, heldAt = (id) => saysOf(id).hold, prev = null, version = mergedAt(), only = null, log = console.log }){
   mkdirSync(out, { recursive: true });
   const before = new Map((prev && Array.isArray(prev.games) ? prev.games : []).map(g => [g.id, g]));
-  const games = [], written = [], all = await allFiles(), files = Object.fromEntries([...all].map(([name, { path, ...f }]) => [name, f]));
+  const games = [], written = [], all = await allFiles(), files = Object.fromEntries([...all].map(([name, { path, shared, ...f }]) => [name, f]));
   for (const [id, path] of homeGames()){
     if (only && !only.includes(id)) continue;
     const old = before.get(id), hold = heldAt(id);

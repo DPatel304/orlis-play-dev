@@ -1,20 +1,19 @@
 /* The files a game of ours is played with (0304): its songs, painted pictures and 3D models. Each is published once, named by its content, however many games
    use it (kit/build-feed.mjs), and a TV downloads the ones it lacks with the first game that needs them (src/services/own-games.js). */
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { artFiles, songFile, songIds } from '../tools/asset-use.mjs';
 
-const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
-/* where each kind is kept, and a file's name in it */
-const KINDS = { picture: ['art/pilot', '.webp'], model: ['art/models', '.glb'], song: ['audio/songs', '.ogg'] };
-/* every file: 'picture/moon' -> { path, sha256, bytes, song: what the song player knows of it (audio/songs.js) } (a picture's other tries, 'moon~2', never leave the repository) */
+/* every file: 'picture/moon' -> { path, sha256, bytes, shared: two games or more, or the app itself, use it (it is in src/assets/, 0314), song: what the song player
+   knows of it (audio/songs.js) } (a picture's other tries, 'moon~2', never leave the repository) */
 export async function allFiles(){
-  const { SONGS } = await songs();
-  return new Map(Object.entries(KINDS).flatMap(([kind, [dir, ext]]) => readdirSync(join(src, dir)).filter(f => f.endsWith(ext) && !f.includes('~')).sort().map(f => {
-    const path = join(src, dir, f), data = readFileSync(path), name = f.slice(0, -ext.length), { src: _, ...song } = kind === 'song' && SONGS[name] || {};
-    return [`${kind}/${name}`, { path, sha256: createHash('sha256').update(data).digest('hex'), bytes: data.length, ...(kind === 'song' ? { song } : {}) }];
-  })));
+  const { SONGS } = await songs(), src = fileURLToPath(new URL('../src/', import.meta.url));
+  const file = (name, path, more) => { const data = readFileSync(path); return [name, { path, shared: path.startsWith(src + 'assets/'), sha256: createHash('sha256').update(data).digest('hex'), bytes: data.length, ...more }]; };
+  return new Map([
+    ...artFiles().filter(a => !a.file.includes('~')).sort((a, b) => a.slot < b.slot ? -1 : 1).map(a => file(`${a.file.endsWith('.glb') ? 'model' : 'picture'}/${a.slot}`, src + a.file)),
+    ...songIds().map(id => { const { src: _, ...song } = SONGS[id] || {}; return file('song/' + id, songFile(id), { song }); })
+  ]);
 }
 const songs = () => import(new URL('../src/audio/songs.js', import.meta.url).href);      /* (not by its plain name: vite.config.js would bundle it) */
 
@@ -33,15 +32,4 @@ export function namedIn(code, names){
 export async function filesOf(game, code, files){
   const { SONGS, songFor } = await songs(), own = songFor(game.id, game.theme)?.src, picks = JSON.stringify(game.songs || []);
   return [...namedIn(code, [...files.keys()]), ...Object.keys(SONGS).filter(id => SONGS[id].src === own || picks.includes(`"${id}"`)).map(id => 'song/' + id)];
-}
-
-/* The files that stay in an app whose games are downloaded (vite.config.js, ORLIS_GAMES=download): what its own screens, and the games made in Create, draw with
-   (none plays a song or shows a model of its own). */
-export function screenFiles(files){
-  const code = [];
-  (function read(dir){ for (const d of readdirSync(dir, { withFileTypes: true })){
-    if (d.isDirectory()){ if (dir !== join(src, 'games') || ['assets', 'play', 'types'].includes(d.name)) read(join(dir, d.name)); }
-    else if (d.name.endsWith('.js')) code.push(readFileSync(join(dir, d.name), 'utf8'));
-  } })(src);
-  return namedIn(code.join('\n'), [...files.keys()].filter(n => n.startsWith('picture/')));
 }
