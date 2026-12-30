@@ -9,6 +9,7 @@ import { PteroFlight, ROUND, WONDERS, FRUIT, ALT_MIN, ALT_MAX } from './painted.
 import { createSkyArt, volcanoIn, VCELL, U } from './sky-3d.js';
 import { Friends } from './friends.js';
 import { model } from '../../../kit/3d.js';
+import { cover } from './cover.js';
 
 /* the baby pterosaurs fly along with Pterry for a while, twice a round (seconds: from, to) */
 export const FLOCK = [[18, 32], [58, 72]];
@@ -32,6 +33,7 @@ export function disposeArt(){ if (ART){ ART.dispose(); ART = null; } }
 export default {
   id: 'ptero-flight', moods: ['move', 'calm'], unit: 'wonders', name: 'Pterry Flight', stars: 1, accent: color('earth.clay'),
   secs: ROUND, moves: ['steer', 'glide'], noHands: true,
+  cover,
   create(n){ return new PterrySky(n); }
 };
 

@@ -314,3 +314,4 @@ Date: YYYY-MM-DD
 | 0297 | Each line of Home's side menu opens its thing at once: Profile, Settings, Quit | Accepted by Claude; the owner has not seen it yet |
 | 0298 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |
 | 0299 | The places to join say how many can play; no "1-4 players" label (amends 0200, 0285) | Accepted |
+| 0300 | Each game's folder holds what Home shows of it: its words, icon, cover and cover pictures (amends 0174, 0181, 0198) | Accepted |

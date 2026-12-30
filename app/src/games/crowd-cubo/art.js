@@ -2,7 +2,7 @@
    all look the same, and cupcakes on the snow. Existing pieces only.
    Every Cubo in the crowd is one of a few baked pictures (the walk, and four steps of a duck), so twenty of them cost no more than twenty stamps, and a child's Cubo
    can never be told from the others by how smoothly it moves. */
-import { aiOn, alpha, assets, clamp, color, CubeKid, drawPic, head, popBehind, sprite } from '../../../kit/index.js';
+import { aiOn, alpha, assets, clamp, color, CubeKid, drawPic, head, popBehind, sprite, PLAYER_COLORS } from '../../../kit/index.js';
 
 export const CROWD_COLOUR = 'thing.teal';
 const TAU = Math.PI * 2, { drawKid, kidBody } = CubeKid;
@@ -77,11 +77,11 @@ export function spotterSign(c, W, H, look, col, left, all, k, t){
 }
 
 /* the cover: the crowd with their arms up, and one of them, in a child's colour, who is not */
-export function cover(c, W, H, col){
+export function cover(c, W, H){
   scene(c, W, H);
   for (const [y, s, n] of [[0.5, 0.24, 6], [0.74, 0.31, 5], [1, 0.38, 4]]) for (let i = 0; i < n; i++){
     const me = n === 5 && i === 2, at = { x: W / 2 + (i - (n - 1) / 2) * H * s * 1.02, y: H * y, s: H * s };
-    cubo(c, at, me ? col : color(CROWD_COLOUR), { arms: me ? 0 : 2, H: H * 2 });
+    cubo(c, at, me ? PLAYER_COLORS[3] : color(CROWD_COLOUR), { arms: me ? 0 : 2, H: H * 2 });
   }
 }
 export const settle = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };

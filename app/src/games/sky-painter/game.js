@@ -32,6 +32,7 @@ import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, 
 import { COVERS, dice, scrubSound, fanfare, makeBit, burst, stepBit, drawBit } from './covers.js';
 import { PIC_IDS, picOf, skyOf, paint, whale, hotAir, butterfly } from './pictures.js';
 import { gallery, galleryMetrics, doubleGlow } from './fx.js';
+import { cover } from './cover.js';
 
 /* (the menu's cover and the asset library draw the first three from here) */
 export { whale, hotAir, butterfly };
@@ -87,6 +88,7 @@ export default {
   id: 'sky-painter', moods: ['team', 'calm'], unit: 'pictures', done: ['pictures', 'uncovered'], name: 'Sky Painter', stars: 1, accent: color('sky.high', 'shade'), secs: ROUND,
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['scrub'],
+  cover,
   create(n){ return new SkyPainter(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs sky-painter`) */
   timeline(){ return timeline(); }

@@ -409,7 +409,7 @@ export function gauge(c, x, y, u, k, n){
 }
 
 /* ================= the cover (0100): the ship come down crooked in the garden, a puff of smoke, Zib waving beside it, a loose plug glowing ================= */
-export function coverArt(c, W, H){
+export function cover(c, W, H){
   const cx = W / 2, k = Math.min(W / 1920, H / 1080) * (W / H < 1.4 ? 1.55 : 1.05);   /* a square tile shows the middle of the scene, bigger */
   garden(c, W, H);
   ship(c, cx + 40 * k, H * 0.62, 0.95 * k, { tilt: -0.12, smoke: 1, lights: 0.6, t: 0.4 });

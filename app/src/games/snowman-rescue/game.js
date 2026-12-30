@@ -18,7 +18,7 @@ import {shown,
   color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, crew, body, slot, JumpWatch, HOP, LeanWatch, WaveWatch, handsFrom,
   PAGE_S
 } from '../../../kit/index.js';
-import { boardOf, spaceAt, TILE_R, square, village, snowfall, sun, cloudPuff, snowman, melted, space, piece, team, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS } from './art.js';
+import { boardOf, spaceAt, TILE_R, square, village, snowfall, sun, cloudPuff, snowman, melted, space, piece, team, die, jumpIcon, wayCard, hopPath, waveMeter, basket, sparkle, PART_OF, BALLS, cover } from './art.js';
 import { SnowView3D } from './view3d.js';
 
 const lookOf = (i) => { try { return crew.lookOf(i); } catch (e){ return null; } };
@@ -51,6 +51,7 @@ export default {
   theme: 'winter',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   endless: true, secs: TYPICAL, noHands: true,
   moves: ['jump', 'lean', 'wave'],
+  cover,
   create(n){ return new SnowmanRescue(n); }
 };
 

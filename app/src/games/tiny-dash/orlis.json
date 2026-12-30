@@ -6,5 +6,6 @@
   "blurb": "Run, jump and duck through a giant playroom, all the way to the toy box!",
   "moods": ["move", "team"],
   "icon": {"cols": ["touch.tangerine", "touch.skyBlue"], "glyph": "sprint"},
-  "homeTheme": "playroom"
+  "homeTheme": "playroom",
+  "coverClose": [0.1, 0.35, 0.65]
 }

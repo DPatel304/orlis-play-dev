@@ -1,6 +1,6 @@
 /* Crumbs' picture: a dining room seen from the table top. The room is the playroom's painted wall and window; the giants are Cubos, enormous and standing, so tall that their heads are above the screen.
    Only the table, the food and the brooms are drawn here. Places are shares of the screen's height (x: px). */
-import { alpha, assets, body, clamp, color, drawPic, head, lerp, paintedLight, pic, PLAYER_COLORS, sprite, tone } from '../../../kit/index.js';
+import { alpha, assets, body, clamp, color, drawPic, head, lerp, paintedLight, pic, PLAYER_COLORS, sprite, tone, genericLook } from '../../../kit/index.js';
 import { DISHES } from './plan.js';
 
 const TAU = Math.PI * 2, INK = () => color('shade.ink');
@@ -156,10 +156,10 @@ export function cubo(c, x, y, h, look, t, pose, { rot = 0, face = null } = {}){
   c.save(); c.translate(x, y - h * 0.44 * (rot ? 1 : 0)); if (rot) c.rotate(rot);
   body(c, 0, rot ? h * 0.44 : 0, h, look, t, pose, { face }); c.restore();
 }
-/* the cover: a giant with a cookie, and one small Cubo with a lot to sweep, or (sides) two sweeping at each other. cuboAt(i, x, y, h, pose) draws a Cubo */
-export function cover(c, W, H, cuboAt, sides = false){
+/* the cover: a giant with a cookie, and one small Cubo with a lot to sweep, or (sides) two sweeping at each other */
+export function cover(c, W, H, sides = false){
   const mid = W / 2, x = mid + H * 0.12, g = { x, y: 0.23, k: 0.72, near: 0.9, in: 1, rot: 0, hands: [[-0.13, 0.43], [0.13, 0.43]], head: { x: 0, y: 0.15, k: 0.72, rot: -0.05, face: { eyes: 'happy', mouth: 'open' } } };
   room(c, W, H); giantBody(c, H, 0, g); giantHead(c, H, 0, g); table(c, W, H, sides); plate(c, H, x, H * 0.44, 1, 0, 6); [0, 1].forEach(n => giantArm(c, H, 0, g, n));
-  for (const [i, d] of (sides ? [-1, 1] : [-0.4]).entries()){ const x = mid + d * H * 0.3, to = -Math.sign(d), bx = x + to * H * 0.13, h = H * 0.3; cuboAt(i, x, FOOT * H, h, holding(to * 0.75)); broom(c, H, x, FOOT * H, h, bx, PLAYER_COLORS[i * 3]); }
+  for (const [i, d] of (sides ? [-1, 1] : [-0.4]).entries()){ const x = mid + d * H * 0.3, to = -Math.sign(d), bx = x + to * H * 0.13, h = H * 0.3; body(c, x, FOOT * H, h, { ...genericLook(i), colour: ['sky', 'pink'][i] }, 0.2, holding(to * 0.75)); broom(c, H, x, FOOT * H, h, bx, PLAYER_COLORS[i * 3]); }
   for (let k = 0; k < 26; k++){ const a = k * 2.4; food(c, H, { kind: k % 9 === 4 ? 'chip' : 'crumb', dish: 0, look: k, size: 1.4 }, mid + H * (sides ? 0 : 0.2) + H * 0.24 * Math.sin(a) * (k % 3 ? 1 : 0.6), H * (0.9 + 0.035 * Math.cos(a * 1.7)) - (k % 5) * H * 0.01, a); }
 }

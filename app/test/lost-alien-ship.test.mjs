@@ -8,7 +8,7 @@ import { pose } from '../src/tracking/pose.js';
 import game, { ROOMS, WIRE_SETS, wireSets, homesFor, lockSecs, fuelNeed, launchNeed, LIFTOFF, GOODBYE, COUNTDOWN, BULBS, BULB, HINT_AT, AUTO_AT, NUDGE_AT, PLUG_REACH } from '../src/games/lost-alien-ship/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { hasArt } from '../src/ui/covers.js';
-import { coverArt } from '../src/games/lost-alien-ship/art.js';
+import { cover } from '../src/games/lost-alien-ship/art.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const counting = () => { const st = { depth: 0, min: 0 }; const f = () => p; const p = new Proxy(f, { get: (t, k) => k === 'width' ? 10 : k === Symbol.toPrimitive ? () => 0 : k === 'save' ? () => { st.depth++; return undefined; } : k === 'restore' ? () => { st.depth--; st.min = Math.min(st.min, st.depth); return undefined; } : f, set: () => true, apply: () => p }); return { c: p, st }; };
@@ -182,5 +182,5 @@ test('every room, the fades between them and the end draw with the save stack ba
     assert.ok(g.over, `${n}: it ended`); g.draw(c, W, H); g.resultsView(true); g.holdStep(DT, W, H); g.draw(c, W, H);
     assert.equal(st.depth, 0); assert.equal(st.min, 0);
   }
-  const { c, st } = counting(); coverArt(c, 600, 600); coverArt(c, 1920, 1080); assert.equal(st.depth, 0);
+  const { c, st } = counting(); cover(c, 600, 600); cover(c, 1920, 1080); assert.equal(st.depth, 0);
 });

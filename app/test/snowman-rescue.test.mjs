@@ -11,7 +11,7 @@ import { LABS, GAMES } from '../src/games/index.js';
 import { SnowView3D } from '../src/games/snowman-rescue/view3d.js';
 import { ringSpots } from '../src/ui/board-game.js';
 import { hasArt } from '../src/ui/covers.js';
-import { coverArt, boardOf, spaceAt, TILE_R } from '../src/games/snowman-rescue/art.js';
+import { cover, boardOf, spaceAt, TILE_R } from '../src/games/snowman-rescue/art.js';
 import { slot } from '../src/games/grid.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
@@ -157,7 +157,7 @@ test('every phase, the fades and the endings draw with the save stack balanced, 
     for (let k = 0; k < 600; k++){ if (k % 5 === 0) m.draw(c, W, H); m.step(DT, W, H); }
     assert.equal(st.depth, 0); assert.equal(st.min, 0);
   }
-  const { c, st } = counting(); coverArt(c, 600, 600); coverArt(c, 1920, 1080); assert.equal(st.depth, 0);
+  const { c, st } = counting(); cover(c, 600, 600); cover(c, 1920, 1080); assert.equal(st.depth, 0);
 });
 
 test('a time limit (the playtest, 2026-12-11: one game of four was still going at 7 minutes): at the first roll after LIMIT the snowman finishes himself and the win plays', () => {

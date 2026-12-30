@@ -26,6 +26,7 @@ import {
   sfx, SONG_DATA, beatAt, pulseOf, SOFT, Avatars, createFx, landSquash, sprite, clamp} from '../../../kit/index.js';
 import { drawCount, countBottomB, countWidthB, POP_MAX } from './count-looks.js';
 import { beachScene, seaGlints, sunPose, bakedBall, ballShadow, seagull, crab, dolphin } from './beach.js';
+import { cover } from './cover.js';
 
 /* The song's sections give the round its times: the game's clock is the master, the song follows it. */
 const SONG = SONG_DATA['keep-it-up'];
@@ -84,6 +85,7 @@ export default {
   id: 'keep-it-up', moods: ['team'], unit: 'bounces', name: 'Keep It Up', stars: 1, accent: color('touch.skyBlue'),
   theme: 'summer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['bat', 'reach'],
+  cover,
   create(n){ return new KeepItUp(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs keep-it-up`), made from the same schedule the game runs */
   timeline(){ return timeline(); }

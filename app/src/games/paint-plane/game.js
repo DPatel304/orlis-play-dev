@@ -4,7 +4,7 @@
    and flick orange sparks back (0132: a child hit by one or bumping an alien pops and is back in 2 s with everything kept). At 1:28 the Giant Alien (the halfway
    boss) stops mid-sky and sways; at 2:24 the Robot King. One power-up (0134): a green circle with a white up-arrow; each one a child catches is a step: faster,
    faster still, then three dots at a time (gold pips under Cubo). A child's own landed dots charge their Rainbow Burst. No words, no clock. */
-import { color, createScrollGame, PLAYER_COLORS, crew, hearts } from '../../../kit/index.js';
+import { color, createScrollGame, PLAYER_COLORS, crew, hearts, genericLook } from '../../../kit/index.js';
 import { splat, rainbowBall, rainbowRings } from './art.js';
 import { nightSky, flyer, dot, enemy, robotKing, spark, sparkPuff, powerUp, pips } from './space.js';
 
@@ -60,6 +60,7 @@ export function waveAt(k, t){
   return KING[k % KING.length];
 }
 export const SPEC = {
+  cover,
   id: 'paint-plane', name: 'Cosmic Cubo', moods: ['move', 'versus'], unit: 'splats', bestId: 'cosmic-cubo-harder', accent: color('thing.orange'), secs: ROUND, seed: 43, short: false, steer: 'lean', finishLine: true, hideClock: true,
   zones: ZONES,
   beats: { first: 2, every: 4, last: 174, skip: calm },
@@ -117,8 +118,8 @@ export const SPEC = {
 export default createScrollGame(SPEC);
 export const timeline = () => createScrollGame(SPEC).timeline();
 
-/* the cover (ui/cover-art.js): lookFor(i) is a generic player's Cubo */
-export function coverArt(c, W, H, lookFor){
+/* the cover */
+function cover(c, W, H){
   const s = H, cx = W / 2;
   nightSky(c, W, H, 1.35);
   robotKing(c, cx, s * 0.3, s * 0.2, { t: 1 });
@@ -126,6 +127,6 @@ export function coverArt(c, W, H, lookFor){
   enemy(c, 'mini', cx + s * 0.36, s * 0.52, s * 0.065, { rot: 0.15 });
   for (const [i, dx] of [[0, -0.2], [3, 0.2]]){
     for (let k = 0; k < 2; k++) dot(c, cx + dx * s, s * (0.6 - k * 0.07), s * 0.014, PLAYER_COLORS[i]);
-    flyer(c, cx + dx * s, s * 0.79, s * 0.15, lookFor(i), { tilt: dx * 0.5, t: 0.3 });
+    flyer(c, cx + dx * s, s * 0.79, s * 0.15, { ...genericLook(i), colour: ['sky', 'green', 'yellow', 'pink'][i] }, { tilt: dx * 0.5, t: 0.3 });
   }
 }

@@ -23,6 +23,7 @@ import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, startTheme, THEMES, bird, aiOn, drawPic, drawTinted, drawSun, Avatars,
   popBear, goldGlow, dizzyStars, clamp} from '../../../kit/index.js';
 import { SPOTS, PAIRS, STUMP, SIDE_STUMP, bearS, bearX, bearTop, feetY, faceXY, isSide } from './layout.js';
+import { cover } from './cover.js';
 
 export const ROUND = 90;
 export const ZONES = [
@@ -76,6 +77,7 @@ export default {
   previewFrom: 2.4,
   theme: 'autumn',   /* the Autumn theme (ui/themes.js) and its song (audio/songs.js THEME_SONGS) */
   moves: ['reach'],
+  cover,
   create(n){ return new BopTheBears(n); },
   timeline(){ return timeline(); }
 };

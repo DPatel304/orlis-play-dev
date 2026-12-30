@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!",
   "moods": ["team", "move"],
-  "icon": {"cols": ["thing.orange", "touch.lagoon"], "glyph": "boat"}
+  "icon": {"cols": ["thing.orange", "touch.lagoon"], "glyph": "boat"},
+  "coverClose": [0.3, 0.08, 0.68]
 }

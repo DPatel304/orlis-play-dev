@@ -76,8 +76,7 @@
    profile face and loading card. Time-driven: window.__home(t, o) / window.__launch(t, o) draw the page as it is at second t, so stills and the video
    are exact (tools/home-mock.mjs). ?faces=1 draws Cubo's idle faces. */
 import { GAMES } from '../src/games/index.js';
-import { makeCover, hasArt, generatedArt } from '../src/ui/covers.js';
-import { drawCover } from '../src/ui/cover-art.js';
+import { makeCover, hasArt, generatedArt, drawCover, liveArt } from '../src/ui/covers.js';
 import { blurbOf, iconOf, HIDDEN } from '../src/ui/menu.js';
 import { howYouPlay } from '../src/ui/home-model.js';
 import { iconEl } from '../src/ui/icons.js';
@@ -106,6 +105,7 @@ const LIBRARY = POOL;
 const TILES = [...FEATURED.map((g, i) => ({ g, again: i === 0 })), { disc: true }, ...[]];
 const ART = new Map(), TILEPIC = new Map(), COVER = new Map();
 const jpeg = (cv, qa = 0.85) => cv.toDataURL('image/jpeg', qa);
+await Promise.all([...new Set([...LIBRARY, ...FEATURED])].filter(g => hasArt(g.id)).map(g => liveArt(g.id)));
 function prep(g){
   if (ART.has(g.id)) return;
   const mk = (w, hh) => drawCover(g, { w, h: hh }) || makeCover(g, { w, h: hh, art: generatedArt(iconOf(g).cols, w, hh), accent: iconOf(g).cols[0] });   /* (a game with no cover art of its own gets the generated one, as the app does) */

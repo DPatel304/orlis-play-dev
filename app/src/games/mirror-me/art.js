@@ -218,7 +218,7 @@ export function notes(c, x, y, s, k){
 
 /* ------------------------------------------------------------------------------------------------------------------ the cover */
 /* Cubo frozen on his stage, a pink and a green kid copying him, their outlines glowing gold (any shape of tile: wide or square) */
-export function coverArt(c, W, H){
+export function cover(c, W, H){
   const P = { armL: [-50, -50], armR: [170, 176] }, near = { armL: [-56, -46], armR: [164, 172] }, wide = W / H > 1.3, u = H / 1080, foot = H * 0.95;
   const ct = 150 * u, torso = (wide ? 130 : 86) * u, pod = { x: W / 2, y: H * 0.8, w: 760 * u, base: H * 0.9 };
   backdrop(c, W, H, pod); lights(c, H, pod, 34.12); bulbs(c, W, H); spotlight(c, pod.x, pod.y, ct * 1.6, u);

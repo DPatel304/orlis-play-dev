@@ -20,7 +20,7 @@ export default {
   id: 'boo-who', name: 'Boo Who', moods: ['team'], unit: 'friends found', stars: 1, accent: color('touch.lagoon'), secs: ROUND, noHands: true, theme: 'outer', moves: ['reach', 'duck'],
   create(n, o){ return new BooWho(n, o); },
   timeline,
-  /* the cover (ui/cover-art.js): the hall, held still, two lights on two ghosts */
+  /* the cover: the hall, held still, two lights on two ghosts */
   cover(c, W, H){
     const g = new BooWho(2, { rnd: () => 0.5 }); g.poster = true; g.t = 6;
     g.ghosts = [[-2.1, 1.75, -1.6, 0.7], [2.1, 1.55, -2.4, 0.4]].map(([x, y, z, fill]) => ({ ...g._ghost('one', { x, y, z }), fill, born: 0, sway: 0 }));

@@ -11,10 +11,11 @@
 import { color, createRunGame } from '../../../kit/index.js';
 import { route, ROUND } from './route.js';
 import { art } from './stages.js';
+import { cover } from './cover.js';
 
 export { ROUND };
 export default createRunGame({
   id: 'tiny-dash', moods: ['move', 'team'], unit: 'points', name: 'Tiny Dash', stars: 1, accent: color('touch.tangerine'),
   moves: ['run', 'jump', 'duck'], fitsLineup: true, noHands: true,
-  route, art
+  route, art, cover
 });

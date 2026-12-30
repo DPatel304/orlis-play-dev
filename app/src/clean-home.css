@@ -256,9 +256,9 @@ body.remote .htile.kfocus{ outline:none; }
 .allgames .agcap em{ margin-left:auto; font:600 calc(var(--u)*2.4)/1 var(--ui); font-style:normal; opacity:.75; white-space:nowrap; }
 .allgames .buildstamp{ position:absolute; right:calc(var(--u)*5); bottom:calc(var(--u)*.5); font:400 calc(var(--u)*1.5) var(--ui); opacity:.45; z-index:7; }
 
-/* ---------- 0100: the pop-out Home (the approved mock-up is docs/home/pop-mock/) ----------
+/* ---------- 0100: the square tiles' Home (the approved mock-up is docs/home/pop-mock/) ----------
    Square tiles with the title lettering in the art, no text label; the lit game's art fills the screen, dimmed; the top is the name, small, with the players next to it; Play has no title; a lit tile grows
-   10% about its bottom middle with a white ring, and, if its game's cover recipe has a pop-out, pieces of its art step out over it. Discover is the same page (0102). */
+   10% about its bottom middle with a white ring. Discover is the same page (0102). */
 .home:not(.discover) .hbgart{ height:100%; }
 .home:not(.discover) .hbgart::after{ display:none; }
 .home:not(.discover) .htint{ display:none; }
@@ -280,13 +280,13 @@ body.remote .htile.kfocus{ outline:none; }
 .home:not(.discover) .hinfo.hempty{ display:block; top:calc(var(--u)*36); width:calc(var(--u)*66); }
 .home:not(.discover) .hinfo.hempty .hblurb{ display:block; margin:0; font-size:calc(var(--u)*4.4); }
 
-/* the rows: a row's --y is where its TILES begin; its title (not Play's: there is none) sits in a band above them, above the pop-outs so no piece covers it */
-.home:not(.discover) .hlab{ position:absolute; left:0; top:calc(var(--u)*-9.5); z-index:6; pointer-events:none; font-size:calc(var(--u)*2.8); font-weight:700; transition:top .3s var(--ease), opacity .3s var(--ease), translate .3s var(--ease); translate:calc(var(--u)*var(--tx,0)) 0; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(10,6,30,.55); white-space:nowrap; }
+/* the rows: a row's --y is where its TILES begin; its title (not Play's: there is none) sits in a band above them */
+.home:not(.discover) .hlab{ position:absolute; left:0; top:calc(var(--u)*-9.5); z-index:6; pointer-events:none; font-size:calc(var(--u)*2.8); font-weight:700; transition:top .3s var(--ease), opacity .3s var(--ease); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(10,6,30,.55); white-space:nowrap; }
 .home:not(.discover) .hsec:not(.cur) .hlab{ top:calc(var(--u)*-4.6); }
 .home:not(.discover) .hrow{ gap:calc(var(--u)*1.5); }
 .home.calm:not(.discover) .hlab{ transition:opacity var(--t-fast) var(--ease); }
 
-/* the square tile: 26.7 units (288 px at 1080, six across), the cover in the button's own background (the pop-out layer is a child, so the button does not clip) */
+/* the square tile: 26.7 units (288 px at 1080, six across), the cover in the button's own background */
 .home:not(.discover) .btn.htile{ width:calc(var(--u)*26.7); aspect-ratio:1/1; border-radius:calc(var(--u)*2.2); overflow:visible; transform-origin:50% 100%;
   box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); }
 .home:not(.discover) .htile.sq .hname{ font-size:calc(var(--u)*3.2); }
@@ -305,17 +305,6 @@ body.remote .htile.kfocus{ outline:none; }
 .home.calm:not(.discover) .htile.on{ transform:none; }
 .home.calm:not(.discover) .htile{ transition:box-shadow var(--t-fast) var(--ease); }
 
-/* the pop-out: a layer over the tile, drawn above its cover and not clipped; each piece eases from its tucked pose (--t0, inside the tile, small, clear) to its stepped-out pose (--t1) in 0.25 s with its own
-   short delay (--d); a piece that is also in the cover (.vac) shows only while the tile is lit, with the tile's vacant cover (.tvac) under it, so it never shows twice. Moving the pieces is the browser's. */
-.home:not(.discover) .popl{ position:absolute; left:0; top:0; width:0; height:0; z-index:2; pointer-events:none; filter:drop-shadow(0 calc(var(--u)*1.5) calc(var(--u)*1.1) rgba(8,4,28,.42)); transition:opacity .15s linear; }
-.home:not(.discover) .popl .pp{ position:absolute; display:block; opacity:0; transform:var(--t0); transition:transform .25s cubic-bezier(.2,.9,.3,1.12) var(--d,0s), opacity .1s linear var(--d,0s); }
-.home:not(.discover) .htile.on .popl.go .pp{ opacity:1; transform:var(--t1); }
-.home:not(.discover) .popl .pp.vac{ transition:transform .25s cubic-bezier(.2,.9,.3,1.12) var(--d,0s), opacity 0s linear .25s; }
-.home:not(.discover) .htile.on .popl .pp.vac{ opacity:1; transition-delay:var(--d,0s), 0s; }
-.home:not(.discover) .htile .tvac{ position:absolute; inset:0; border-radius:inherit; background:center/cover no-repeat; opacity:0; transition:opacity 0s linear .25s; pointer-events:none; }
-.home:not(.discover) .htile.on .tvac{ opacity:1; transition-delay:0s; }
-.home.launching:not(.discover) .popl{ opacity:0; }
-.home.calm .popl, .home.calm .tvac{ display:none; }
 
 /* ---------- 0100: the All games tiles are the same square covers as Home (7 across), the title lettering in the art ---------- */
 .allgames .btn.htile{ aspect-ratio:1/1; }
@@ -457,7 +446,6 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.hgrid:not(.discover) .hrows{ left:calc(var(--u)*8); }
 /* (row titles bigger and bolder, 2026-12-15, the owner: "maybe the row titles get bigger and more prominent") */
 .home.bentohome.hgrid:not(.discover) .hsec .hlab, .home.bentohome.hgrid:not(.discover) .hsec.cur .hlab{ top:calc(var(--u)*-9.4); height:auto; opacity:1; font:800 calc(var(--u)*5.4)/1 var(--ui); }
-.home.bentohome.hgrid:not(.discover) .hsec:not(.cur) .hlab{ translate:0 0; }     /* (the lit row's title still steps aside from a lit first tile and its pop-out piece, 0098) */
 .home.bentohome.hgrid:not(.discover) .hsec:not(.cur):not(.away){ opacity:.4; }
 
 /* ---------- the grid's own ground (the owner, 2026-12-14: "when we scroll down, can we seamlessly switch to a more solid background"; mock-up B) ----------
@@ -532,8 +520,6 @@ body.remote .htile.kfocus{ outline:none; }
 .home.bentohome.hgrid:not(.discover) .hsec .hlab[data-n]::before{ width:calc(var(--u)*1.4); height:calc(var(--u)*11); margin-top:0; }
 /* (no count after the title, the owner 2026-12-15: "get rid of the little 3 and 5") */
 .home.bentohome.hgrid:not(.discover) .hsec .hlab[data-n]::after{ content:none; }
-/* the pop-out pieces stay in the tile below the box (they rose into the big title): the cover as drawn, no vacant cover */
-.home.bentohome.hgrid:not(.discover) .popl, .home.bentohome.hgrid:not(.discover) .htile .tvac{ display:none; }
 /* no name, line or players for the lit game below the box (the owner, 2026-12-15: "remove the pop party and description and number of players"): each tile says its name */
 .home.bentohome.hgrid:not(.discover) .hinfo{ display:none; }
 

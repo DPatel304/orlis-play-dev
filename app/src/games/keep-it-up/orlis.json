@@ -8,5 +8,6 @@
   "icon": {"cols": ["#4da3ff", "#ff7eb3"], "glyph": "ball"},
   "prop": ["beachball"],
   "done": ["bounces", "together"],
-  "coverTitle": ["sparkle", "br", "#229c94"]
+  "coverTitle": ["sparkle", "br", "#229c94"],
+  "coverClose": [0.2, 0.08, 0.62]
 }

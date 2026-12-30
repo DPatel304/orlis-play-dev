@@ -32,6 +32,9 @@ export const GENERIC = [   /* Phase 1: four players, four colours that match the
   { colour: 'pink', face: { eyes: 'wink', mouth: 'grin' }, top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' }
 ];
 
+/* generic player i's Cubo (a cover's, a picture's), whoever is playing */
+export const genericLook = (i) => normalizeLook(GENERIC[i % GENERIC.length]);
+
 export function makeCrew(n = MAX_PLAYERS){
   const crew = {
     seat: Array(n).fill(null),       /* profile id per player */
@@ -54,7 +57,7 @@ export function makeCrew(n = MAX_PLAYERS){
       /* what the child wears (0106, 0107) is on their profile, whoever's seat this is known to be: a child the camera cannot tell (a guest) wears nothing. The wear is the same object
          from frame to frame, so a drawing that is kept by its look keeps it. */
       const p = this.profileOf(i), wear = p && p.wear ? p.wear : null;
-      if (!this.personal) return { ...normalizeLook(GENERIC[i % GENERIC.length]), colour: this.colourNames()[i], ...(wear ? { wear } : {}) };
+      if (!this.personal) return { ...genericLook(i), colour: this.colourNames()[i], ...(wear ? { wear } : {}) };
       /* a profile with no look is Cubo; a guest is Cubo in the next free favourite (so guests are told apart) */
       /* (and a child who clashed on a colour is drawn in the one they play in, so the pill and the character match) */
       return { ...normalizeLook(p && p.look), colour: this.colourNames()[i], ...(wear ? { wear } : {}) };

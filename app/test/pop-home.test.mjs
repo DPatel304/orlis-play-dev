@@ -1,6 +1,5 @@
-/* The pop-out Home (decision 0100; the approved mock-up is docs/home/pop-mock/): square covers with the title lettering in the art (ui/squares.js), pop-outs for the six live games (the cover recipe's
-   `popout`, covers.js; the layer, ui/popout.js), only on the lit tile and not at all under Calmer motion, the minimal top, no title on Play, the first tile clear of its title, All games on the same
-   square covers, and the tile zoom starting from a square tile. (The lit-tile and row geometry tests are in home-page.test.mjs; the top's own test is there too.) */
+/* Home's square covers (decision 0100): a game's cover art drawn square (ui/squares.js), the minimal top, no title on Play, All games on the same square covers, no pop-outs (0181),
+   and the tile zoom starting from a square tile. (The lit-tile and row geometry tests are in home-page.test.mjs; the top's own test is there too.) */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,12 +16,11 @@ globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(f
 const { menu, hooks } = await import('../src/ui/home.js');
 const { allGamesPage } = await import('../src/ui/all-games.js');
 const { hasArt, liveArt } = await import('../src/ui/covers.js');
-const { popoutOf, drawCover: makeCover, pterry } = await liveArt();     /* (in Node there are no cover pictures: a built-in game's cover is drawn from its recipe, as with the Art picker's other versions) */
 const { squareOf, makeSquare, squareSize, forgetSquares, TILE_U } = await import('../src/ui/squares.js');
-const { popLayer } = await import('../src/ui/popout.js');
 const { LAYOUT, FOCUS_Y } = await import('../src/ui/home-model.js');
 const { setCalmerMotion } = await import('../src/ui/motion.js');
-const { GAMES } = await import('../src/games/index.js');
+const { GAMES, about } = await import('../src/games/index.js');
+await Promise.all(GAMES.map(g => liveArt(g.id)));     /* (in Node there are no cover pictures: a built-in game's cover is drawn by its own code, as with the Art picker's other versions) */
 const { songPlayer } = await import('../src/audio/songs.js');
 hooks.world = (g) => `world:${g.id}`;
 const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
@@ -45,68 +43,7 @@ function withCanvases(fn){
   El.prototype.toDataURL = function(){ return `data:image/jpeg;base64,${this.width}x${this.height}`; };
   try { return fn(made); } finally { document.createElement = was; El.prototype.getContext = wasCtx; if (wasUrl) El.prototype.toDataURL = wasUrl; else delete El.prototype.toDataURL; }
 }
-const game = (id) => GAMES.find(x => x.id === id) || { id, name: id, accent: '#336699' };
-
-test('the live games have a pop-out in their cover recipe, every other tile the shared stars (the owner, 2026-12-12); every piece has its tucked and stepped-out pose, none leaves the tile more than 0.7 above', () => {
-  const counts = { 'pop-party': 4, 'keep-it-up': 1, 'leaf-pile': 13, 'sky-painter': 1, 'ptero-flight': 1, 'white-water': 6, 'sleepy-bear': 5, 'stack-it-high': 5, 'save-the-harvest': 5, 'last-known-position': 4 };
-  for (const id of LIVE){
-    const rec = popoutOf(id);
-    assert.ok(rec && rec.pieces.length === counts[id], `${id}: ${rec && rec.pieces.length} pieces`);
-    for (const p of rec.pieces){
-      assert.ok(p.w > 0 && p.h > 0 && typeof p.draw === 'function', id + ': a picture to draw');
-      assert.ok(p.ax >= 0 && p.ax <= 1 && p.ay >= 0 && p.ay <= 1, 'its anchor is inside the picture');
-      for (const pose of [p.tucked, p.out]) assert.ok(['x', 'y', 'scale', 'rot'].every(k => Number.isFinite(pose[k])), id + ': a pose is four numbers');
-      assert.ok(p.tucked.x >= 0 && p.tucked.x <= 1 && p.tucked.y >= 0 && p.tucked.y <= 1, 'tucked: inside the tile');
-      assert.ok(p.out.y >= -0.7 || p.out.y > -1, 'stepped out: above the tile by a fraction');
-      const top = p.out.y - p.ay * p.h * p.out.scale;
-      assert.ok(top >= -0.7, `${id}: the piece's top (${top.toFixed(2)} of a tile) is no more than 0.7 above the tile`);
-      assert.ok((p.delay || 0) >= 0 && (p.delay || 0) <= 1);
-    }
-  }
-  for (const id of ['tiny-dash', 'animal-gym', 'a-store-game', '']) assert.equal(popoutOf(id), popoutOf('last-known-position'), id + ' gets the shared stars');
-  /* the recipes that are also in the cover say so, and have a vacant cover */
-  for (const id of ['keep-it-up', 'sky-painter', 'ptero-flight']){ assert.equal(popoutOf(id).vacate, true, id); assert.ok(popoutOf(id).pieces.every(p => p.vacate === true)); }
-  for (const id of ['pop-party', 'leaf-pile']){ assert.ok(!popoutOf(id).vacate); assert.ok(popoutOf(id).pieces.every(p => !p.vacate)); }
-  /* the top of the screen's name (3.7 to 7.3 units) is never reached: the highest piece of the first row, lit, is lower than that by more than a unit */
-  for (const id of LIVE){ const hi = Math.min(...popoutOf(id).pieces.map(p => (p.out.y - p.ay * p.h * p.out.scale))); assert.ok(FOCUS_Y + (hi - 0.1) * TILE_U > 3.7 + 3.52 + 1, id); }
-});
-
-test('every piece draws (a canvas of its own size, from the game\'s own kit parts), and Pterry is the cover\'s own bird, exported', () => {
-  withCanvases(() => {
-    for (const id of LIVE){
-      const layer = popLayer(id);
-      assert.ok(layer && layer.el.className === 'popl' && layer.pieces.length === popoutOf(id).pieces.length, id);
-      for (const pc of layer.pieces){
-        assert.equal(pc.el.className.split(' ')[0], 'pp'); assert.ok(pc.el.width >= 8 && pc.el.height >= 8);
-        assert.ok(pc.el.log.length >= 3, `${id}: something was drawn on a piece (${pc.el.log.length} calls)`);
-      }
-    }
-  });
-  assert.equal(typeof pterry, 'function');
-  const src = read('ui/cover-art.js');
-  assert.match(src, /import \{ Scene \} from '\.\.\/games\/pop-party-scene\.js'/, 'the scene is Pop Party\'s own, not a copy');
-  assert.match(src, /import \{ drawLook, objectColours \} from '\.\.\/games\/balloon-look\.js'/, 'the balloon is the game\'s own look (0111: object colours with patterns), not a copy');
-  assert.match(read('games/pop-party/game.js'), /import \{[^}]*drawLook[^}]*\} from '\.\.\/\.\.\/\.\.\/kit\/index\.js'/, 'and the game draws its balloons with the same function (through the kit, the very same object: 0140)');
-  assert.match(src, /import \{ rocket[^}]*\} from '\.\.\/kit2d\/rocket\.js'/); assert.match(src, /bakedBall/); assert.match(src, /hotAir/);
-});
-
-test('the pop-out layer: pieces placed by their stepped-out pose, the tucked pose as a transform away from it, a delay each; none for a game without a recipe', () => {
-  withCanvases(() => {
-    const layer = popLayer('rocket-race');
-    assert.equal(layer.vacate, true);
-    const pp = layer.pieces[0].el;
-    assert.ok(pp.className.split(' ').includes('vac'));
-    assert.match(pp.style['--t1'], /^translate\(0px, 0px\) scale\(1\) rotate\(0rad\)$/, 'stepped out: its own place, full size, upright');
-    assert.match(pp.style['--t0'], /^translate\(calc\(var\(--u\)\*-?[\d.]+\), calc\(var\(--u\)\*-?[\d.]+\)\) scale\(0\.7246\) rotate\(0\.05rad\)$/, 'tucked: back where the cover\'s rocket is, a size smaller');
-    assert.match(pp.style['--d'], /^0s$/);
-    assert.match(pp.style.width, /calc\(var\(--u\)\*[\d.]+\)/, 'sized in the page\'s units: it needs no measuring');
-    const leaves = popLayer('leaf-pile').pieces.map(p => p.el.style['--d']);
-    assert.ok(new Set(leaves).size > 5, 'the leaves leave one after another');
-    assert.equal(popLayer('nope').pieces.length, 4, 'a game with no recipe of its own: the shared stars');
-  });
-});
-
-test('square covers: every live game draws its art square (width = height = the size asked) with its own title lettering in it, a vacant twin where the pop-out is also in the cover; other games get a square fallback', () => {
+test('square covers: every live game draws its art square (width = height = the size asked) with its own title lettering in it; other games get a square fallback', () => {
   withCanvases((made) => {
     forgetSquares();
     const size = squareSize();
@@ -121,15 +58,13 @@ test('square covers: every live game draws its art square (width = height = the 
       const covers = made.filter(c => c.width === size);
       assert.ok(covers.length >= 2 && covers.every(c => c.height === size), `${x.id}: the art and the cover are ${size} square`);
       assert.ok(covers.some(c => c.log.includes('fillText') || c.log.includes('strokeText')), `${x.id}: the title lettering is in the picture`);
-      const rec = popoutOf(x.id);
-      assert.equal(!!e.vacant, !!(rec && rec.vacate), `${x.id}: a vacant cover exactly when the recipe vacates`);
       assert.equal(squareOf(x).cover, e.cover, 'kept: asking again draws nothing');
     }
     /* a game with no art of its own (a Store game, say): a generated square in its look's colours, with the title */
     made.length = 0;
     const store = { id: 'comet-catch', name: 'Comet Catch', accent: '#336699', store: { icon: { cols: ['#112233', '#445566'] }, version: '1' } };
     const f = makeSquare(store);
-    assert.ok(f && f.generated === true && !f.vacant, 'the fallback');
+    assert.ok(f && f.generated === true, 'the fallback');
     assert.ok(made.every(c => c.width === c.height), 'square');
     assert.ok(made.some(c => c.log.includes('fillText') || c.log.includes('strokeText')), 'with its title');
     /* the cover is drawn bigger as the screen grows (4K stays crisp), and no bigger than 1536 */
@@ -140,15 +75,6 @@ test('square covers: every live game draws its art square (width = height = the 
       globalThis.innerHeight = 540; assert.equal(squareSize(), 384);
     } finally { if (was === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = was; }
     forgetSquares();
-  });
-  /* covers.js asks for a vacant cover with one option, and a vacant cover is drawn with fewer calls (the piece is left out) */
-  withCanvases(() => {
-    for (const id of ['rocket-race', 'keep-it-up', 'sky-painter', 'ptero-flight']){
-      const full = makeCover({ id, name: id }, { w: 300, h: 300 }), vac = makeCover({ id, name: id }, { w: 300, h: 300, vacant: true });
-      assert.ok(vac.art.log.length < full.art.log.length, `${id}: the vacant art has less drawn (${vac.art.log.length} against ${full.art.log.length})`);
-    }
-    const a = makeCover({ id: 'pop-party', name: 'Pop Party' }, { w: 300, h: 300 }), b = makeCover({ id: 'pop-party', name: 'Pop Party' }, { w: 300, h: 300, vacant: true });
-    assert.equal(a.art.log.length, b.art.log.length, 'a game whose pieces are not in the cover has no different vacant one');
   });
 });
 
@@ -165,7 +91,7 @@ function home(extra = {}){
 const warm = () => withCanvases(() => { for (const x of GAMES) if (hasArt(x.id)) makeSquare(x); });
 const tileOf = (page, id, row = 0) => page.items.find(t => t.row === row && t.item.g && t.item.g.id === id);
 
-test('no pop-outs (the owner, 2026-12-16: "get rid of the animation where things \'pop\' out of the game tile"; 0181, replacing 0100\'s pop-out): a lit tile gets no layer and no vacant cover, wherever the light goes', () => {
+test('no pop-outs (the owner, 2026-12-16: "get rid of the animation where things \'pop\' out of the game tile"; 0181, replacing 0100\'s pop-out): a lit tile gets no layer, wherever the light goes', () => {
   forgetSquares(); warm(); hooks.forget();
   const { s, page } = home();
   try {
@@ -173,7 +99,7 @@ test('no pop-outs (the owner, 2026-12-16: "get rid of the animation where things
     assert.ok(first.el.classList.contains('on') && first.item.g.id, 'the first tile is lit');
     assert.ok(first.el.classList.contains('covered') && first.el.style.backgroundImage.includes('data:image/jpeg'), 'its square cover is its picture');
     for (const id of LIVE){ const t = tileOf(page, id); if (!t) continue; page.focusAt({ row: t.row, col: t.col }); page.tick(0.3);
-      assert.ok(t.el.classList.contains('on'), id + ': lit'); assert.equal(qa(s, '.popl').length, 0, id + ': no pop-out layer'); assert.equal(qa(s, '.tvac').length, 0, id + ': no vacant cover'); }
+      assert.ok(t.el.classList.contains('on'), id + ': lit'); assert.equal(qa(s, '.popl').length, 0, id + ': no pop-out layer'); }
   } finally { page.leave(); }
 });
 
@@ -184,13 +110,11 @@ test('Calmer motion: no pop-out motion and no layer at all, only the focused rin
     const { s, page } = home();
     try {
       assert.ok(s.classList.contains('calm'));
-      for (const id of LIVE){ const t = tileOf(page, id); if (!t) continue; page.focusAt({ row: 0, col: t.col }); assert.ok(t.el.classList.contains('on'), 'the ring is on'); assert.equal(qa(s, '.popl').length, 0, id + ': no layer'); assert.equal(qa(s, '.tvac').length, 0); }
+      for (const id of LIVE){ const t = tileOf(page, id); if (!t) continue; page.focusAt({ row: 0, col: t.col }); assert.ok(t.el.classList.contains('on'), 'the ring is on'); assert.equal(qa(s, '.popl').length, 0, id + ': no layer'); }
     } finally { page.leave(); }
   } finally { setCalmerMotion(false); }
   const css = read('clean-home.css');
   assert.match(css, /\.home\.calm:not\(\.discover\) \.htile\.on\{ transform:none; \}/, 'the tile only wears the ring');
-  assert.ok(!/@media \(prefers-reduced-motion[^{]*\{[^}]*\.popl/.test(css), 'the OS setting does not turn the pop-out off (0095)');
-  assert.ok(!/reduced\(\)[^\n]*popOn|popOn[^\n]*reduced\(\)/.test(read('ui/home.js')));
 });
 
 test('every square game tile shows its name the same way: no painted title in the art, the name in the app\'s font, bottom left (the owner, 2026-12-14, mock-up D); no big title behind the tiles; the rows\' small titles are small', () => {
@@ -254,27 +178,8 @@ test('All games: the same square covers, seven across, the sections, mood button
   } finally { page.leave(); }
 });
 
-test('with no pop-outs a row\'s title stays at the left whichever tile is lit (0181)', () => {
-  forgetSquares(); warm(); hooks.forget();
-  const { s, page } = home();
-  try {
-    page.rows.forEach((r, k) => {
-      const lab = qa(s, '.hlab').find(l => l._text === r.title); if (!lab) return;
-      page.focusAt({ row: k, col: 0 });
-      assert.equal(Number(lab.getAttribute('data-tx')), 0, `${r.id}: first tile lit, the title stays left`);
-    });
-  } finally { page.leave(); }
-});
-
 /* 0174: the square tiles show each cover cut close on its hero */
-test('a cover with art has a close-up inside its square, and a pop-out tucked in the cover moves to the same spot on the close-up', async () => {
-  const { closeOf, closePose } = await import('../src/ui/cover-art.js');
-  for (const id of ['pop-party', 'sleepy-bear', 'white-water', 'keep-it-up', 'ptero-flight', 'sky-painter']){
-    const c = closeOf(id); assert.ok(c, id + ' has a close-up');
-    const [x, y, s] = c; assert.ok(s > 0.3 && s <= 1 && x >= 0 && y >= 0 && x + s <= 1.0001 && y + s <= 1.0001, id + ': inside the cover');
-  }
-  assert.equal(closeOf('a-store-game'), null, 'a game with no art of its own shows its whole picture');
-  const p = closePose({ x: 0.5, y: 0.42, scale: 1, rot: -0.12 }, [0.1, 0.1, 0.8]);
-  assert.ok(Math.abs(p.x - 0.5) < 1e-9 && Math.abs(p.y - 0.4) < 1e-9 && Math.abs(p.scale - 1.25) < 1e-9 && p.rot === -0.12);
-  assert.deepEqual(closePose({ x: 0.3, y: 0.3, scale: 1, rot: 0 }, null), { x: 0.3, y: 0.3, scale: 1, rot: 0 });
+test('a game\'s close-up is a square inside its square cover', () => {
+  for (const id of ['pop-party', 'sleepy-bear', 'white-water', 'keep-it-up', 'ptero-flight', 'sky-painter']) assert.ok(about({ id }).coverClose, id + ' has a close-up');
+  for (const g of GAMES){ const [x, y, k] = about(g).coverClose || [0, 0, 1]; assert.ok(k > 0.3 && k <= 1 && x >= 0 && y >= 0 && x + k <= 1.0001 && y + k <= 1.0001, g.id + ': inside the cover'); }
 });

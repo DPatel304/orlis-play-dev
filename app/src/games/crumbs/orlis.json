@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Giants are eating right over you: sweep up their crumbs before they cover you. How long can you last?",
   "moods": ["team", "move"],
-  "icon": {"cols": ["thing.teal", "thing.orange"], "glyph": "pose"}
+  "icon": {"cols": ["thing.teal", "thing.orange"], "glyph": "pose"},
+  "coverClose": [0.02, 0.04, 0.96]
 }

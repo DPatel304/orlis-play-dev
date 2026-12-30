@@ -16,7 +16,7 @@
    The look of Home since decision 0100 (the approved mock-up docs/home/pop-mock/): the tiles are SQUARE covers with the game's own title lettering inside the art (ui/squares.js; no text label on a
    tile), six across at 1920 x 1080; the focused game's art fills the whole screen behind, dimmed; the top is only the focused game's name, small, top left, with the players icon and "1-4" right next to
    it, and Cubo's face top right (no blurb, no "Full body"); the first row, Play, has no title, the others a small one above their tiles. A lit tile grows 10% about its bottom middle with the white
-   ring and, for a game whose cover recipe has a `popout` (covers.js; ui/popout.js), pieces of its art step out over it (Calmer motion: only the ring). Discover keeps the older 16:10 look below.
+   ring. Discover keeps the older 16:10 look below.
 
    The rows and focus live in home-model.js (tested). */
 import { GAMES, LABS, STARTER_GAMES } from '../games/index.js';
@@ -41,7 +41,7 @@ import { present as drawPresent, PAPERS } from './gift-art.js';
 import { launch, STING } from './launch.js';
 import { songPlayer } from '../audio/songs.js';
 import { shotImage, makeShots } from './shots.js';
-import { generatedArt, hasArt, coverPics, liveArt, liveNow } from './covers.js';
+import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
 import { iconEl } from './icons.js';
 import { blurbOf, iconOf, onShow, openProfileSheet, openSettings } from './menu.js';
@@ -72,10 +72,6 @@ import { seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } fr
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 10;                     /* where the bento box's top sits while it is in view (0156, 0289; units of the screen height) */
-const NO_POP = true;                   /* the pop-out is off on Home and Discover (0181, the owner, 2026-12-16); the recipes stay in cover-art.js */
-let pop = null;                         /* (its code, ui/popout.js, with the recipes it draws: loaded only when the pop-out is on) */
-if (!NO_POP) import('./popout.js').then(m => { pop = m; }, () => {});
-const POP_OFF = 0.7;                   /* seconds after a tile loses the light that its pop-out layer is kept (the pieces ease back first), then dropped */
 const GROW_UNDER = 106, GROW_TOP = 12, GROW_STEP = 42, TITLE_Y = 3.6, TITLE_ROOM = 11;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles while the box is in view, below the screen (0289); below the box, the lit row's tiles from the top, a row every 42 units (a 33-unit tile, its title and a gap) */
 const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
@@ -113,10 +109,10 @@ export function worldOf(g){
   let url = null;
   try {
     if (hasArt(g.id)){
-      const p = coverPics(g.id), m = liveNow();
+      const p = coverPics(g.id);
       if (p) url = p.wide;
-      else if (m){ const made = m.drawCover({ id: g.id, name: g.name }, WORLD); url = made && jpeg(made.art); }
-      else { liveArt(); return null; }         /* (drawn live: the recipes are on their way; asked again, it is there) */
+      else if (liveNow(g.id)){ const made = drawCover(g, WORLD); url = made && jpeg(made.art); }
+      else { liveArt(g.id); return null; }         /* (drawn live: its game's code is on its way; asked again, it is there) */
     }
     if (!url){ const im = shotImage(g); if (im && im.src) url = im.src; }
     if (!url){ const ic = iconOf(g); url = jpeg(generatedArt(ic.cols, WORLD.w, WORLD.h)); }
@@ -132,8 +128,7 @@ export const discoverPage = (opts) => build(opts, 'discover');
 
 function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive = false, onFresh = null }, kind){
   const discovering = kind === 'discover';
-  const calm = calmerMotion();        /* Calmer motion (0095, Settings > Screen): no pop-out, only the ring */
-  let ready = false;                  /* (the page is built: a tile painted from now on may need its pop-out) */
+  const calm = calmerMotion();        /* Calmer motion (0095, Settings > Screen): only the ring */
   clearUI();
   const s = screen('home rest' + (discovering ? ' disco' : '') + (arrive ? ' arrive' : '') + (calmerMotion() ? ' calm' : ''));
   /* Home on the season's land (0149; ui/home-season.js; Settings > Screen > Home season): the backdrop is the season's painted land, not the highlighted game's art.
@@ -355,8 +350,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     /* (the box's big spot: its own large close-up, not the square stretched: the owner, 2026-12-21) */
     const big = t.item.slot === 'big' && coverPics(t.item.g.id)?.big;
     t.el.style.backgroundImage = `url(${big || e.cover})`; t.el.classList.add('covered');
-    if (t.vac) t.vac.style.backgroundImage = e.vacant ? `url(${e.vacant})` : '';
-    if (ready && t.el.classList.contains('on')) popOn(t);      /* (lit before its cover was ready: its pop-out starts now) */
   };
   /* a wrapped present with the silhouette of what is inside on its tag, in an object colour (purple, orange, teal; never a band colour), drawn once on a small canvas over the tile */
   const presentEl = (gift) => {
@@ -392,8 +385,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     if (item.again) el.classList.add('again');
     el.querySelector('.lbl').replaceWith(h('span', 'hname'));
     const t = { el, item };
-    /* a game whose pop-out piece is also in its cover has a vacant cover that shows, under the piece, while the tile is lit (clean-home.css .tvac; painted by paintTile) */
-    if (!NO_POP && !calm && item.kind === 'game' && item.g && !item.g.made && pop && pop.popoutOf(item.g.id).vacate){ t.vac = h('i', 'tvac'); el.appendChild(t.vac); }
     if (item.kind === 'game' || item.kind === 'get' || item.kind === 'try' || (item.kind === 'gift' && item.g)){
       const ic = iconOf(item.g);
       el.style.setProperty('--c1', ic.cols[0]); el.style.setProperty('--c2', ic.cols[1] || ic.cols[0]);
@@ -486,51 +477,8 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   let going = null, getting = false, bg = 0, lastWorld = null;
   const current = () => tiles[pos.row][pos.col];
   const currentEl = () => current().el;
-  ready = true;
 
-  /* The pop-out (0100): the lit tile of a game whose cover recipe has a `popout` gets a layer of pieces over it (ui/popout.js), built when it is first lit once its square cover is there (the vacant
-     cover too, for a piece that is also in the cover) and dropped POP_OFF seconds after it loses the light, when the pieces have eased back. The motion itself is CSS on `.htile.on`. Calmer motion:
-     no layer at all, only the ring. A game with no recipe (hidden, Store, made) just grows. */
-  const popped = new Set();
-  function popOn(t){
-    /* (no pop-outs any more: the owner, 2026-12-16, "get rid of the animation where things 'pop' out of the game tile"; 0181. The lit tile only rises, with its ring) */
-    if (NO_POP || calm || !t || t.item.slot) return;
-    if (t.pop){ t.pop.off = null; return; }
-    const g = t.item.g;
-    if (!g || t.item.kind !== 'game' || g.made || !t.sq) return;
-    const layer = pop && pop.popLayer(g.id); if (!layer) return;
-    t.pop = { ...layer, off: null };
-    t.el.appendChild(layer.el); popped.add(t);
-    try { void layer.el.offsetWidth; } catch {}               /* (the tucked look is laid out first, so the step out is a transition) */
-    layer.el.classList.add('go');
-  }
   const clip = calm || reduced() ? null : tileClip();      /* (the lit game plays a short clip of itself, 0294) */
-  function syncPops(lit){
-    clip?.light(lit);
-    for (const t of popped) if (t !== lit && t.pop && t.pop.off == null) t.pop.off = clock + POP_OFF;
-    popOn(lit);
-    clearTitles(lit);
-  }
-  /* A row's title never sits under a pop-out piece (popout.js titleShift): when the lit tile is the first of its row and its pieces would cover the title, the title slides right, clear of them
-     (`--tx`, in units, eased by the CSS); every other title stays at the left. */
-  function clearTitles(lit){
-    /* (every tile is square now, Discover too: 0102) */
-    tiles.forEach((rowTiles, k) => {
-      const lab = rowTiles[0].sec.querySelector('.hlab');
-      if (!lab) return;
-      let dx = 0;
-      if (lit && pop && !calm && lit.row === k && lit.col === 0 && titled(rows[k]) && lit.item.kind === 'game' && !lit.item.g.made){
-        const w = lab.offsetWidth && innerHeight ? lab.offsetWidth / (innerHeight / 100) : rows[k].title.length * 1.7;
-        dx = pop.titleShift(lit.item.g.id, { width: w });
-      }
-      lab.style.setProperty('--tx', String(dx)); lab.setAttribute('data-tx', String(dx));
-    });
-  }
-  const dropPops = () => {
-    for (const t of [...popped]) if (t.pop && t.pop.off != null && clock >= t.pop.off){
-      t.pop.el.remove(); t.pop = null; popped.delete(t);
-    }
-  };
 
   /* The art cross-fades: the new picture fades in over the old one, which stays whole under it until the new one is fully there (so there is never a dip to the dark between two
      pictures); each drifts the other way (a pan and a zoom, hpan in clean-home.css; `was` keeps the one leaving where it is). */
@@ -584,9 +532,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     if (litEl){
       const k = Math.max(0, Math.min(1, (clock - litAt) / 0.4)), v = -0.5 * k * (0.5 - 0.5 * Math.cos((clock - litAt) / 2.4 * Math.PI * 2));
       litEl.style.translate = `0 calc(var(--u)*${v.toFixed(3)})`;
-      /* the pop-out's pieces bob a little too, each out of step with the others (about 0.45 unit, 5 px at 1080) */
-      const lt = items.find(x => x.el === litEl);
-      if (lt && lt.pop) for (const pc of lt.pop.pieces) pc.el.style.translate = `0 calc(var(--u)*${(Math.sin(clock * 2.2 + pc.phase) * 0.45 * k).toFixed(3)})`;
     }
   }
   /* the name, the line and the players come in with a short rise each time the highlight moves */
@@ -661,7 +606,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     const was = pos; pos = p; mem[p.row] = p.col;
     items.forEach(t => t.el.classList.toggle('on', t.row === p.row && t.col === p.col));
     const t = current();
-    syncPops(t);
+    clip?.light(t);
     paintHero(t);
     /* the mouse only lights a tile, it never scrolls the page (or the next row comes under it, is lit, and scrolls again, on and on): its wheel does that */
     if (pointer) tiles.forEach((row, k) => row[0].sec.classList.toggle('cur', k === p.row)); else layout();
@@ -701,7 +646,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       getting = false; t.el.classList.remove('getting');
     }
     going = { t: 0, g }; clip?.light(null);
-    s.classList.add('launching');        /* (a pop-out's pieces fade, so none hangs above the growing cover) */
+    s.classList.add('launching');
     remember(g.id, !!g.made);
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
     launch.begin({ g, from: t.el, cubo: cuboNow && cuboNow() });
@@ -731,14 +676,14 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const toFace = () => {
     if (noFace) return;
     items.forEach(x => x.el.classList.remove('on'));
-    syncPops(null);
+    clip?.light(null);
     remote.mark(me); sfx.nav();
   };
   /* Left from the bento's left edge: Cubo (0173). On him: Right goes back to the tile the light came from, Up to Cubo's face, OK opens the closet */
   const onCubo = () => !!cuboBtn && remote.cur === cuboBtn;
   const toCubo = () => {
     items.forEach(x => x.el.classList.remove('on'));
-    syncPops(null);
+    clip?.light(null);
     remote.mark(cuboBtn); sfx.nav();
   };
   /* the closet: the bento box turns into it, and back */
@@ -791,7 +736,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     if (!catsEl) return;
     catsFromCubo = onCubo();
     cats = catsEl; catsEl.classList.add('open'); s.classList.add('catsopen');
-    items.forEach(x => x.el.classList.remove('on')); syncPops(null);
+    items.forEach(x => x.el.classList.remove('on')); clip?.light(null);
     catAt = Math.max(0, catBtns().findIndex(b => b.catRow === pos.row));
     remote.mark(catBtns()[catAt]); sfx.nav();
   }
@@ -932,7 +877,6 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     focusAt, rows, items, toFace, toCubo, openCubo, get closet(){ return closet; },
     tick(dt){
       clock += dt;
-      if (popped.size) dropPops();
       if (!going && !sheet && !closet) clip?.tick(clock);
       if (!still && clock - lastMove >= 0.19){ lastMove = clock; drift(); }
       if (going){

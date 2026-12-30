@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Ride the train together: roll your arms to drive it, duck under the low bridges and ring the bells!",
   "moods": ["move", "team"],
-  "icon": {"cols": ["toy.red", "toy.blue"], "glyph": "sprint"}
+  "icon": {"cols": ["toy.red", "toy.blue"], "glyph": "sprint"},
+  "coverClose": [0.4, 0.25, 0.6]
 }

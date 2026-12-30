@@ -6,5 +6,6 @@
   "blurb": "Fly through space and splat the silly aliens with paint!",
   "moods": ["move", "versus"],
   "icon": {"cols": ["touch.tangerine", "touch.lagoon"], "glyph": "wing"},
-  "homeTheme": "outer"
+  "homeTheme": "outer",
+  "coverClose": [0.05, 0.06, 0.9]
 }

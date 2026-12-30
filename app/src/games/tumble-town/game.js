@@ -21,6 +21,7 @@ import {
 } from '../../../kit/index.js';
 import { Town, FLY_SECS, POINTS } from './world.js';
 import { createTownArt } from './town-3d.js';
+import { cover } from './cover.js';
 
 export { POINTS };
 const play = (f) => { try { f(); } catch (e){ /* no sound */ } };
@@ -62,6 +63,7 @@ export default {
   id: 'tumble-town', moods: ['move', 'versus'], unit: 'points', name: 'Tumble Town', stars: 1, accent: color('thing.orange'),
   previewFrom: g => g.shot?.phase === 'crank',
   secs: 90, endless: true, moves: ['scrub', 'run', 'reach', 'lean', 'jump'], noHands: true,
+  cover,
   create(n, opts = {}){ return new TumbleTown(n, opts); }
 };
 

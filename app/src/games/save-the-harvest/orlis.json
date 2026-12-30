@@ -8,5 +8,6 @@
   "icon": {"cols": ["#e0603a", "#ffd35c"], "glyph": "apple"},
   "prop": ["basket"],
   "done": ["fruit", "picked"],
-  "coverTitle": ["sparkle", "tl", "#d9532c"]
+  "coverTitle": ["sparkle", "tl", "#d9532c"],
+  "coverClose": [0.06, 0.22, 0.6]
 }

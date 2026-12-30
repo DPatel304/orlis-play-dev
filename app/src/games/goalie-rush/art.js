@@ -1,6 +1,6 @@
 /* Goalie Rush's picture: the Spring meadow as a football pitch, first person: we stand in the goal. Three bear cubs far off kick, the balls grow as they come, and each
    child has a pair of see-through goalie gloves in their colour. Painted and library pieces throughout; only the pitch's chalk, the goal's frame and net, and the gloves are drawn here. */
-import { alpha, assets, BEAR_TALL, clamp, color, drawPic, lerp, popBear, sprite, startTheme, tone } from '../../../kit/index.js';
+import { alpha, assets, BEAR_TALL, clamp, color, drawPic, lerp, popBear, sprite, startTheme, tone, PLAYER_COLORS } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const FOOT = 0.93;                                       /* the goal line (share of H) */
@@ -92,7 +92,8 @@ export function goal(c, W, H, t, shake = 0){
 export const squirrel = (c, W, H, u) => bg.place(c, 'squirrel', W * (1.15 - u * 1.3), H * 0.7 - Math.abs(Math.sin(u * 40)) * H * 0.015, H * 0.08, { flip: true });
 
 /* the cover: a cub has just kicked, and two gloves are on the ball */
-export function cover(c, W, H, col){
+export function cover(c, W, H){
+  const col = PLAYER_COLORS[0];
   scene(c, W, H, 0);
   for (const d of [-1, 1]){ shadow(c, W / 2 + d * H * 0.34, H * 0.7, H * 0.09); popBear(c, W / 2 + d * H * 0.34, H * 0.38, H * 0.32 / BEAR_TALL); }
   ball(c, W / 2, H * 0.55, H * 0.2, 'ball', 0.3);

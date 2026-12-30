@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "The bears keep kicking and kicking: block every ball you can!",
   "moods": ["move", "versus"],
-  "icon": {"cols": ["meadow.fresh", "thing.scarlet"], "glyph": "ball"}
+  "icon": {"cols": ["meadow.fresh", "thing.scarlet"], "glyph": "ball"},
+  "coverClose": [0.02, 0.04, 0.96]
 }

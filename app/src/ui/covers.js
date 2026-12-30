@@ -2,38 +2,43 @@
    name on it in a bold title.
 
    The built-in games each have their own cover art - a poster moment drawn
-   from the game's own pieces (its balloons, its bear, its whale): the recipes
-   are in cover-art.js, and tools/cover-pictures.mjs draws them once into small
-   pictures (art/covers/), so Home shows a picture and needs none of the games'
+   from the game's own pieces (its balloons, its bear, its whale): the game's
+   `cover(c, W, H)`. tools/cover-pictures.mjs draws it once into small pictures
+   in the game's folder, so Home shows a picture and needs none of the games'
    code to start. Any other game gets a picture of itself instead, zoomed in
    below the words a game shows while it plays. The title goes on top in one of
    five styles: all cream with a dark outline (one family), each with its own
    tilt, layout and a touch of the game's colour. */
-import { about } from '../games/index.js';
+import { GAMES, LABS, about, byId, loadGame } from '../games/index.js';
 import { artIsDefault, loadArt } from './art-slots.js';
-import PICS from './cover-pics.gen.js';
+import { still as stillOf } from './trailer.js';
 
 const TAU = Math.PI * 2;
 
-/* ---------- the built-in games' cover pictures (tools/cover-pictures.mjs) ---------- */
+/* ---------- the built-in games' cover pictures (tools/cover-pictures.mjs): games/<id>/cover.webp, cover-wide.webp and cover-big.webp ---------- */
 let FILES = {};
-try { FILES = import.meta.glob('../art/covers/*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
-const file = (name) => FILES[`../art/covers/${name}.webp`] || null;
-/* does the game have cover art of its own (a recipe in cover-art.js)? */
-export const hasArt = (id) => PICS.ids.includes(id);
-/* its pictures: { square (the tile's close-up, 0174), vacant (the same without its pop-out piece, or null), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one),
-   wide (the whole scene, 16:9) }, or null when
-   there are none to use (in Node, or the Art picker is showing other versions than the pictures were drawn with): the cover is then drawn here (liveArt) */
-export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), vacant: file(id + '-vacant'), big: file(id + '-big'), wide: file(id + '-wide') } : null);
-/* the recipes themselves, with the games' drawing code: loaded only when a cover must be drawn here */
-let live = null, liveP = null;
-export const liveArt = () => (liveP ||= Promise.all([import('./cover-art.js'), loadArt()]).then(([m]) => m.ready.then(() => (live = m))));
-export const liveNow = () => live;
+try { FILES = import.meta.glob('../games/*/cover*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
+const file = (id, which = '') => FILES[`../games/${id}/cover${which}.webp`] || null;
+/* does the game have cover art of its own (every game on Home and in LABS)? */
+export const hasArt = (id) => [...GAMES, ...LABS].some(g => g.id === id);
+/* its pictures: { square (the tile's close-up, 0174), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one), wide (the whole scene, 16:9) }, or null when
+   there are none to use (in Node, or the Art picker is showing other versions than the pictures were drawn with): the cover is then drawn here (liveArt, drawCover) */
+export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), big: file(id, '-big'), wide: file(id, '-wide') } : null);
+/* a cover drawn here needs its game's code and the painted art: liveArt(id) loads them, liveNow(id) says they have come */
+const live = new Map();
+export const liveArt = (id) => { if (!live.has(id)) live.set(id, Promise.all([loadGame(byId(id)), loadArt()]).then(() => { live.set(id, true); })); return live.get(id); };
+export const liveNow = (id) => live.get(id) === true;
+/* a built-in game's cover, drawn now: { art, cover } or null. `close`: cut to the game's own close-up (its `coverClose`, 0174: [x, y, size], the square of the square cover that Home's and
+   All games' tiles show, so the tiles don't look alike). A game with no `cover` of its own gets a picture of it playing */
+export function drawCover(g, { close = false, ...o } = {}){
+  const game = byId(g.id); if (!game || !game.create) return null;
+  return makeCover(g, game.cover ? { ...o, paint: game.cover, close: close && about(g).coverClose } : { ...o, still: stillOf(game) });
+}
 /* a built-in game's whole art (no title), w x h, as something to draw: its wide picture once loaded, else drawn here */
 export async function artImage(id, w = 960, h = 540){
   const p = coverPics(id);
   if (p) return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = p.wide; });
-  const m = await liveArt(), made = m.drawCover({ id, name: '' }, { w, h });
+  await liveArt(id); const made = drawCover({ id, name: '' }, { w, h });
   return made && made.art;
 }
 
@@ -154,9 +159,9 @@ export function svgImage(svg){
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   });
 }
-/* `paint(c, w, h, { vacant })`: a recipe that draws the art (cover-art.js); `close` (0174): [x, y, size], cut it to that square of it (closeOf): drawn bigger first
+/* `paint(c, w, h)` draws the art (a game's `cover`); `close` (0174): [x, y, size], cut it to that square of it: drawn bigger first
    (up to 3072 px), so the close-up stays sharp. `art`: a picture to cut to fill instead; `still`: a picture of the game playing, zoomed in below its words */
-export function makeCover(g, { paint = null, still = null, art: own = null, accent = '#6d5efc', w = 960, h = 600, vacant = false, close = null } = {}){
+export function makeCover(g, { paint = null, still = null, art: own = null, accent = '#6d5efc', w = 960, h = 600, close = null } = {}){
   if (typeof document === 'undefined') return null;
   const art = document.createElement('canvas'); art.width = w; art.height = h;
   const c = art.getContext && art.getContext('2d'); if (!c) return null;
@@ -164,11 +169,11 @@ export function makeCover(g, { paint = null, still = null, art: own = null, acce
     try {
       const [x, y, s] = close, bw = Math.min(3072, Math.round(w / s)), bh = Math.min(3072, Math.round(h / s));
       const big = document.createElement('canvas'); big.width = bw; big.height = bh;
-      paint(big.getContext('2d'), bw, bh, { vacant });
+      paint(big.getContext('2d'), bw, bh);
       c.drawImage(big, x * bw, y * bh, s * bw, s * bh, 0, 0, w, h);
     } catch (e){ return null; }
   }
-  else if (paint){ try { paint(c, w, h, { vacant }); } catch (e){ return null; } }
+  else if (paint){ try { paint(c, w, h); } catch (e){ return null; } }
   else if (own){
     try {
       /* (cut to fill, never stretched: a 16:10 picture on a 16:9 screen loses a little off its top and bottom) */

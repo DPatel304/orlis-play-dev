@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Step to the ice with the matching picture before the rest goes splash!",
   "moods": ["move", "team"],
-  "icon": {"cols": ["sea.far", "sky.bright"], "glyph": "sprint"}
+  "icon": {"cols": ["sea.far", "sky.bright"], "glyph": "sprint"},
+  "coverClose": [0.04, 0.02, 0.92]
 }

@@ -8,5 +8,6 @@
   "icon": {"cols": ["#4fb3a8", "#a98bff"], "glyph": "blocks"},
   "prop": ["block"],
   "done": ["blocks", "tall"],
-  "coverTitle": ["sparkle", "tl", "#18a596"]
+  "coverTitle": ["sparkle", "tl", "#18a596"],
+  "coverClose": [0.28, 0.28, 0.72]
 }

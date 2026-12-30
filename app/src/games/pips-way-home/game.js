@@ -14,6 +14,7 @@ import { shown, color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, PLAYER_FA
 import * as A from './art.js';
 import * as S from './stage.js';
 import { ACTS, JOIN, BEATS, RIDE, RIDE_AT, stateAt } from './show.js';
+import { cover } from './cover.js';
 
 export const CURTAIN = 1.6, SHUT = 0.5;       /* the curtains open or close over this long, and stay shut this long between acts */
 export const SPARK = 1.2;                     /* a child doing the move sparkles this often */
@@ -41,6 +42,7 @@ export default {
   previewFrom: 17,
   theme: 'winter',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: 90, endless: true, noHands: true, moves: ['reach', 'jump', 'duck', 'lean'],
+  cover,
   create(n, opts = {}){ return new PipsWayHome(n, opts); }
 };
 

@@ -4,5 +4,6 @@
   "by": "Orlis Play",
   "kit": 2,
   "blurb": "Dig, roll your arms and wiggle to keep the crabs off your sandcastle",
-  "moods": ["team", "move"]
+  "moods": ["team", "move"],
+  "coverClose": [0.05, 0.1, 0.9]
 }

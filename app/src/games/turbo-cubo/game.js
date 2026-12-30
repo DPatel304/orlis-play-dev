@@ -53,7 +53,7 @@ export default {
   previewFrom: g => g.count < 3.3,
   theme: 'spring', moves: ['run', 'lean', 'lift'],
   create(n){ return new TurboCubo(n); },
-  /* the cover (ui/cover-art.js; tools/cover-pictures.html waits for its models first) */
+  /* the cover (false until its models are there) */
   cover: coverOf((n) => new TurboCubo(n)),
   timeline
 };

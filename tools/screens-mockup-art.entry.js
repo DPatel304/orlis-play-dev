@@ -4,7 +4,7 @@ import { assets } from '../app/src/games/assets/index.js';
 import { color } from '../app/src/games/assets/palette.js';
 import { body, portrait } from '../app/src/ui/avatar-art.js';
 import { CUBO } from '../app/src/ui/look.js';
-import { drawCover as makeCover } from '../app/src/ui/cover-art.js';
+import { drawCover as makeCover, liveArt } from '../app/src/ui/covers.js';
 import { Scene } from '../app/src/games/pop-party-scene.js';
 
 /* three kids, in the colours of players 1 to 3 (decision 0042: a colour, a face, a top, an outfit, an extra) */
@@ -13,7 +13,7 @@ export const KIDS = {
   leo: { colour: 'orange', face: { eyes: 'wink', mouth: 'cat' }, top: 'cap', outfit: 'overalls', outfitColour: 'touch.skyBlue', extra: 'none' },
   ava: { colour: 'green', face: { eyes: 'star', mouth: 'grin' }, top: 'flower', outfit: 'dots', outfitColour: 'ui.go', extra: 'freckles' }
 };
-const GAMES = ['pop-party', 'sky-painter', 'leaf-pile', 'sleepy-bear', 'stack-it-high', 'animal-gym', 'keep-it-up', 'ptero-flight'];
+const GAMES = ['pop-party', 'sky-painter', 'leaf-pile', 'sleepy-bear', 'stack-it-high', 'keep-it-up', 'ptero-flight'];
 
 const out = {};
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -22,10 +22,11 @@ const jpg = (name, w, h, draw, q = 0.86) => { const c = canvas(w, h), x = c.getC
 
 window.renderAll = async () => {
   for (const id of GAMES){
+    await liveArt(id);
     /* the wide painted world (no words) for backdrops, and the cover with the game's own painted title for tiles */
     const wide = makeCover({ id, name: id }, { w: 1280, h: 720 }); if (!wide) throw new Error('no wide art for ' + id);
     jpg('bg-' + id, 1280, 720, (x, w, h) => x.drawImage(wide.art, 0, 0, w, h), 0.78);
-    const name = { 'pop-party': 'Pop Party', 'sky-painter': 'Sky Painter', 'leaf-pile': 'Leaf Pile', 'sleepy-bear': 'Sleepy Bear', 'stack-it-high': 'Stack It High', 'animal-gym': 'Animal Gym', 'keep-it-up': 'Keep It Up!', 'ptero-flight': 'Pterry Flight' }[id];
+    const name = { 'pop-party': 'Pop Party', 'sky-painter': 'Sky Painter', 'leaf-pile': 'Leaf Pile', 'sleepy-bear': 'Sleepy Bear', 'stack-it-high': 'Stack It High', 'keep-it-up': 'Keep It Up!', 'ptero-flight': 'Pterry Flight' }[id];
     const cov = makeCover({ id, name }); if (!cov) throw new Error('no cover for ' + id);
     jpg('cover-' + id, 640, 400, (x, w, h) => x.drawImage(cov.cover, 0, 0, w, h), 0.84);
   }

@@ -119,7 +119,7 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit 0
-      # Home's cover pictures (0198): drawn again from the cover recipes and compared with the saved ones. Reported, not failing (another
+      # Home's cover pictures (0198): drawn again from the games' covers and compared with the saved ones. Reported, not failing (another
       # machine's canvas may round a little differently); a picture listed here is out of date: run node tools/cover-pictures.mjs.
       - name: Cover pictures up to date
         if: github.event_name == 'pull_request'

@@ -6,6 +6,7 @@
 import { color, Juice, crew, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, clamp, visOf, SEEN, L as POINT } from '../../../kit/index.js';
 import { ROUND, CELEBRATE, BEARS, BEAR_SECS, planRound, swapped, timeline } from './round.js';
 import { layout, backdrop, sea, bear, ice, ripple, cubo, shadow, card, picture } from './art.js';
+import { cover } from './cover.js';
 
 /* a step, in the child's own shoulder widths: this far from a sheet's middle to leave it (one sheet is 1 apart); how fast their spot follows them (a second)
    while they stand within NEAR of it, so a slow drift about the room never leaves them on the wrong ice, and a step to the side is never taken for a drift */
@@ -17,6 +18,7 @@ export default {
   id: 'ice-hop', name: 'Ice Hop', moods: ['move', 'team'], unit: 'stars', stars: 1, accent: color('sea.far'), secs: ROUND,
   theme: 'winter', moves: ['side'], lab: true, noHands: true, layoutAllow: [['bear-awake', 'ice-floe']],   /* (the bear cub stands on its little sheet of ice) */
   timeline,
+  cover,
   create: (n) => new IceHop(n)
 };
 
