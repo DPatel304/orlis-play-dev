@@ -25,7 +25,7 @@ export const newer = (a, b) => {
 /* store(files, starters): the Store, kept in the file store (files.js)
    under "games/". (Async to make: the starter games go in first.) */
 export const DIR = 'games/';
-const DONE = 'games/.starters', PULLED = 'games/.pulled';
+const DONE = 'games/.starters', PULLED = 'games/.pulled', LIST = 'games/.list';
 /* a game from the games feed (games-feed.js) is kept as games/+<id>.orlis: a "+" is never in a game's id, so no other way in makes one */
 export const FEED_PREFIX = DIR + '+';
 const fromFeed = (key) => key.startsWith(FEED_PREFIX);
@@ -120,10 +120,16 @@ export async function store(files, starters = [], prov){
     for (const g of await games()) if (g.auto) out.set(g.id, g.version);
     return out;
   }
+  /* the feed's list as it was signed ({ list, sig }), passed on to the TVs, which check the signature themselves (app/src/ui/own-games.js) */
+  let feedList = JSON.parse((await files.get(LIST))?.toString('utf8') || 'null');
+  async function setFeedList(l){
+    if (feedList && feedList.list === l.list) return;
+    feedList = l; await files.put(LIST, Buffer.from(JSON.stringify(l))); bump();
+  }
   const pub = ({ file, ...g }) => g;
 
   return {
-    dir: files.where(DIR), games, add, bump, offer, drop, fromFeedNow, adopted,
+    dir: files.where(DIR), games, add, bump, offer, drop, fromFeedNow, setFeedList, adopted,
     pulled: (id) => pulled.get(id) || null,
     /* reach: { of(gameId) -> 'everyone' | 'family', canSee(account, game) }
        - a family's own games are for that family until the owner shares them */
@@ -138,6 +144,8 @@ export async function store(files, starters = [], prov){
         /* "featured": the Discover ids, for older apps; "featuredSlots": Home's Featured row, slot 1 to 3 (weekly.js, decision 0058) */
         return { games: list, featured: week ? week.featured(seen.map(g => g.id)) : [], featuredSlots: week ? week.featuredSlots(list) : [], made: made(a) };
       }],
+      /* Orlis Play's own games: the signed list, and the ones the owner took out ({ list: null } for a family that keeps to the approved release, 0262) */
+      ['GET', '/api/own-games', async ({ headers }) => (feedList && reach.canSee(who(headers), { auto: true }) ? { ...feedList, out: [...pulled.keys()] } : { list: null })],
       /* a TV holds this open until the Store changes (or WAIT_MS passes): { n } */
       ['GET', '/api/store/wait', async ({ headers, query }) => {
         who(headers);

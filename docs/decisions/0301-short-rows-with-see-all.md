@@ -1,4 +1,4 @@
-# 0300: Home shows 500 games as short rows, and See all opens a whole group
+# 0301: Home shows 500 games as short rows, and See all opens a whole group
 Status: Accepted (owner, 2026-12-30; replaces the All games page of 0098, amends 0101, 0288, 0289)
 Date: 2026-12-30
 

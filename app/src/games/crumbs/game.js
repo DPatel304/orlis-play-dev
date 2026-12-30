@@ -251,6 +251,8 @@ class Crumbs {
   }
   pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value: this.sides ? this._clean(this.side(i)) : value, color: PLAYER_COLORS[i], quiet: !this.sides })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }
+  /* (a clash with nobody to clash with counts the crumbs swept, not how clean a side is) */
+  get unit(){ return this.versus && !this.sides ? 'crumbs' : null; }
   /* the seats of the side that was not covered */
   winner(){ return this.sides && this.buried != null ? this._team(1 - this.lost) : null; }
   /* how clean side s is, 0..100 */

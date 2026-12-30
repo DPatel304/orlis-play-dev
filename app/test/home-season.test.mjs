@@ -141,7 +141,7 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
   try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo')); } finally { page.leave(); }
 });
 
-test('Favorites (the owner, 2026-12-16): no tile on Home; a Favorites row first under the box, while the family has favourites (0300)', () => {
+test('Favorites (the owner, 2026-12-16): no tile on Home; a Favorites row first under the box, while the family has favourites (0301)', () => {
   const ui = resetDom(); El.prototype.getContext = () => null;
   localStorage.setItem('orlis.plays', JSON.stringify({ 'pop-party': 5, 'sky-painter': 2 }));
   setHomeLook('winter');
