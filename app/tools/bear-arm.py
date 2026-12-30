@@ -1,8 +1,8 @@
-"""The painted bear cub in two pieces, so it can raise an arm (Big Swing's pitcher and fielders): art/pilot/bear-one-arm.webp (the cub without the
+"""The painted bear cub in two pieces, so it can raise an arm (Big Swing's pitcher and fielders): assets/pictures/bear-one-arm.webp (the cub without the
 arm on our right) and bear-arm.webp (that arm), both the size of bear-awake.webp and laid over it exactly. The arm turns about SHOULDER (game: animal-team.js).
     python3 tools/bear-arm.py        (from app/; needs Pillow)"""
 from PIL import Image, ImageChops, ImageDraw
-ART, K = 'src/art/pilot/', 4
+ART, K = 'src/assets/pictures/', 4
 bear = Image.open(ART + 'bear-awake.webp').convert('RGBA')
 SHOULDER, FUR = (264, 269), (160, 108, 57, 255)
 arm_edge = [(250, 262), (265, 285), (279, 307), (291, 327), (295, 338), (294, 345), (289, 352), (287, 362), (289, 374), (295, 384), (303, 391), (314, 398)]

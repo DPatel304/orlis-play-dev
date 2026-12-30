@@ -6,7 +6,7 @@ model from one small picture (forest_texture.png); here each face reads its colo
 the trunk ('earth.bark') and the rest the leaves ('meadow.deep>meadow.grass', a soft blend from foot to top). The picture is then
 dropped: the exported model has palette NAMES only, no textures, as model-slots.js expects. Sizes match the models it replaces.
 
-    python3 app/tools/blender/kaykit-scenery.py            (from the repo root; writes app/src/art/models/pterry-*.glb)
+    python3 app/tools/blender/kaykit-scenery.py            (from the repo root; writes app/src/assets/models/pterry-*.glb)
     python3 app/tools/blender/kaykit-scenery.py --only bush --out /tmp/models
 """
 import sys, os, argparse, importlib.util

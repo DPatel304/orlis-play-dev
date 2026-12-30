@@ -62,6 +62,6 @@ test('Pop Party\'s recorded hits (0264) ship with the app, one a second for as m
   assert.equal(takes.length, 5);
   let at = 0; for (const [first, n] of takes){ assert.equal(first, at); at += n; }
   /* (an ogg's last page says how many samples it holds, at 48 kHz) */
-  const ogg = readFileSync(new URL('../src/audio/hits/pop-party.ogg', import.meta.url));
+  const ogg = readFileSync(new URL('../src/assets/hits/pop-party.ogg', import.meta.url));
   assert.ok(Math.abs(Number(ogg.readBigInt64LE(ogg.lastIndexOf('OggS') + 6)) / 48000 - at) < 0.1);
 });

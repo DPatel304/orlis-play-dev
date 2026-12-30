@@ -1,14 +1,14 @@
 """Pterry Flight's two 3D dinosaurs, made in Blender to be the painted Dino Valley dinosaurs in 3D (the owner, 2026-12-13: remake the dinos so
 they sit with the new KayKit trees; 0153: Blender for 3D, recognisably the same creature as the 2D painted one).
 
-    python3 app/tools/blender/pterry-dinos.py                 (from the repo root; writes app/src/art/models/pterry-longneck.glb and pterry-trike.glb)
+    python3 app/tools/blender/pterry-dinos.py                 (from the repo root; writes app/src/assets/models/pterry-longneck.glb and pterry-trike.glb)
     python3 app/tools/blender/pterry-dinos.py --only longneck --out /tmp/models
 
 The two:
-  longneck  the lilac long-neck of art/pilot/dino-long: a round barrel body on four thick legs with toenails, the neck rising almost straight up from
+  longneck  the lilac long-neck of assets/pictures/dino-long: a round barrel body on four thick legs with toenails, the neck rising almost straight up from
             the front of the body to a small head looking forward, a long tail sweeping down behind, rounded bumps all along the spine, deeper
             lilac spots over the back, a pale belly and throat, a big friendly eye.
-  trike     the golden round horned dinosaur of art/pilot/dino-round (the slot keeps its old name): a chunky body standing a little tall at the front, a
+  trike     the golden round horned dinosaur of assets/pictures/dino-round (the slot keeps its old name): a chunky body standing a little tall at the front, a
             big round head with green horns, blue plates down the back, teal spots, a pale tummy, stubby legs with claws, a short spiky tail.
 
 The calm, smooth shapes of the KayKit trees (one soft surface each, from Blender's metaballs) with the painted picture's TEXTURE put back in the

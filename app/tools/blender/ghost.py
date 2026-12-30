@@ -1,7 +1,7 @@
-"""Boo Who's ghost in 3D: the painted marshmallow ghost (app/src/art/pilot/ghost.webp; the owner, 2026-12-30, picked "B: Marshmallow"), with the painting's
+"""Boo Who's ghost in 3D: the painted marshmallow ghost (app/src/assets/pictures/ghost.webp; the owner, 2026-12-30, picked "B: Marshmallow"), with the painting's
 measurements: a round head and body in one, two stubby arms, a hem of round scallops. Three models, one a face: calm (the painting), surprised, giggling.
 
-    python3 app/tools/blender/ghost.py          (from the repo root; writes app/src/art/models/base-ghost*.glb; then node tools/pack-models.mjs)
+    python3 app/tools/blender/ghost.py          (from the repo root; writes app/src/assets/models/base-ghost*.glb; then node tools/pack-models.mjs)
 
 Axes are the game's: +y up, the hem on y = 0, the front faces +z. 2 units tall. Its helpers are play-pieces.py's.
 """

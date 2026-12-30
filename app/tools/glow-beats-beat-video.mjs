@@ -21,7 +21,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(opt('out', '/tmp/claude-0/-home-user/3663e17c-9ca3-50bf-aa50-d8ae32923e81/scratchpad/glow-beats-beat-check.mp4'));
 const LINEUP = opt('lineup', '1c'), FROM = +opt('from', 27), SECS = +opt('secs', 12);
 const SHOTS = opt('shots'), AT = String(opt('at', '')).split(',').filter(Boolean).map(Number);
-const SONG = resolve(HERE, '../src/audio/songs/glow-beats.ogg');
+const SONG = resolve(HERE, '../src/games/glow-beats/song.ogg');
 mkdirSync(dirname(OUT), { recursive: true });
 
 const VIRTUAL = () => {

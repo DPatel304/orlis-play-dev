@@ -1,12 +1,12 @@
 /* The lit tile's clip (0294): lit for a second it plays once, one at a time, and goes when the light moves. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { tileClip, CLIP_AFTER } from '../src/ui/menu/tile-clip.js';
 import { GAMES, LABS } from '../src/games/index.js';
 import { ROW_PICKS, BIG_PICK } from '../src/ui/menu/season-games.js';
 
-const dir = new URL('../src/art/clips/', import.meta.url), files = readdirSync(dir);
+const at = new URL('../src/games/', import.meta.url), clipAt = (id) => new URL(`${id}/clip.webm`, at), withClip = readdirSync(at).filter(id => existsSync(clipAt(id)));
 const tile = (id, kind = 'game') => ({ el: document.createElement('div'), item: { kind, g: { id } } });
 const clips = (t) => [...t.el.children].filter(e => e.className.includes('hclip')).length;
 
@@ -26,6 +26,6 @@ test('moving on before the second is up loads nothing, and a tile with no clip s
 
 test('the clips are the games\' own, small, and every game Home leads with has one (node tools/cover-clips.mjs)', () => {
   const ids = [...GAMES, ...LABS].map(g => g.id);
-  for (const f of files){ assert.ok(ids.includes(f.replace('.webm', '')), f); assert.ok(statSync(new URL(f, dir)).size < 260_000, f + ': small'); }
-  for (const id of [BIG_PICK, ...ROW_PICKS]) assert.ok(files.includes(id + '.webm'), id);
+  for (const id of withClip){ assert.ok(ids.includes(id), id); assert.ok(statSync(clipAt(id)).size < 260_000, id + ': small'); }
+  for (const id of [BIG_PICK, ...ROW_PICKS]) assert.ok(withClip.includes(id), id);
 });

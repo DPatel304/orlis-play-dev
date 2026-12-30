@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* How big each game and each screen is, against its own limit (app/budget.json, units), so a heavy one is seen by name and not only in the whole app's size.
+   (A game's song is not counted: it has its own limit by its length, test/songs.test.mjs.)
    Usage (from app/):  node tools/sizes.mjs        every one, the nearest its limit first (test/size-limits.test.mjs and the Games and Home check use the same numbers) */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,7 @@ const KB = (n) => Math.round(n / 1024);
 /* [{ id, kind, code, other (KB), limit: { code, other }, share (of its limit, the fuller of the two) }] */
 export function unitSizes(){
   const of = (kind, dir) => fs.readdirSync(path.join(APP, dir), { withFileTypes: true }).filter(d => d.isDirectory() && (kind === 'screen' || fs.existsSync(path.join(APP, dir, d.name, 'orlis.json')))).map(({ name: id }) => {
-    const files = fs.readdirSync(path.join(APP, dir, id), { recursive: true }).map(f => path.join(APP, dir, id, String(f))).filter(f => fs.statSync(f).isFile());
+    const files = fs.readdirSync(path.join(APP, dir, id), { recursive: true }).map(f => path.join(APP, dir, id, String(f))).filter(f => path.basename(f) !== 'song.ogg' && fs.statSync(f).isFile());
     const sum = (code) => KB(files.filter(f => f.endsWith('.js') === code).reduce((n, f) => n + fs.statSync(f).size, 0));
     const limit = { ...units[kind], ...units.own[id] }, code = sum(true), other = sum(false);
     return { id, kind, code, other, limit, share: Math.max(code / limit.code, other / limit.other) };

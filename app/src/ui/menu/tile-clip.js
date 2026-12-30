@@ -3,8 +3,8 @@
 import { coverPics } from '../../toolbox/covers.js';
 
 let FILES = {};
-try { FILES = import.meta.glob('../art/clips/*.webm', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
-export const clipOf = (id) => (coverPics(id) && FILES[`../art/clips/${id}.webm`]) || null;
+try { FILES = import.meta.glob('../../games/*/clip.webm', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
+export const clipOf = (id) => (coverPics(id) && FILES[`../../games/${id}/clip.webm`]) || null;
 export const CLIP_AFTER = 1;      /* seconds lit before it plays */
 
 /* light(tile): this tile is lit now, or null for none; tick(clock): the page's clock */

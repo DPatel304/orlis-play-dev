@@ -26,12 +26,12 @@ function opus(file){
 }
 
 test('the sting ships as a small Opus .ogg beside the other cues, named by new URL(..., import.meta.url) (no fetch), the length the registry says', () => {
-  const f = here('../src/audio/cues/orlis-launch-sting.ogg'), o = opus(f);
+  const f = here('../src/assets/cues/orlis-launch-sting.ogg'), o = opus(f);
   assert.ok(o.bytes < 60 * 1024, 'small: ' + o.bytes);
   assert.ok(Math.abs(o.secs - CUES[STING].secs) < 0.1, `the registry's length ${CUES[STING].secs} matches the file ${o.secs}`);
   assert.ok(cueFor(STING), 'in the cue registry');
   const src = readFileSync(here('../src/audio/cues.js'), 'utf8');
-  assert.match(src, /orlis-launch-sting'[^\n]*new URL\('\.\/cues\/orlis-launch-sting\.ogg', import\.meta\.url\)/);
+  assert.match(src, /orlis-launch-sting'[^\n]*new URL\('\.\.\/assets\/cues\/orlis-launch-sting\.ogg', import\.meta\.url\)/);
   assert.ok(!/fetch\(/.test(src + readFileSync(here('../src/ui/loading/launch.js'), 'utf8')), 'no fetch');
   /* the master is the owner's mp3 in docs/songs/audio/orlis/; the strike is one bright hit 0.06 s in (measured in the mock-up) */
   assert.equal(STING_STRIKE, 0.06);

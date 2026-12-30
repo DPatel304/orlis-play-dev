@@ -16,6 +16,10 @@ test('a game with the UI, the kit or another game is not', () => {
     assert.deepEqual(mixed([G + 'pop-party/game.js', f]), { games: ['pop-party'], shared: [f] });
   assert.deepEqual(mixed([G + 'pop-party/game.js', G + 'leaf-pile/game.js']).games, ['pop-party', 'leaf-pile']);
 });
+test('a shared picture, model or sound is not changed in place: a different look is a new file (0314)', () => {
+  assert.deepEqual(mixed(['app/src/assets/pictures/sun.webp']), { games: [], shared: ['app/src/assets/pictures/sun.webp'] });
+  assert.equal(mixed([G + 'ninja-course/art/cube-planet.webp']), null, 'a game\'s own may change');
+});
 test('the description may say it is on purpose, with a reason', () => {
   assert.ok(onPurpose('What\n\nShared on purpose: the helper moves out of the game'));
   assert.ok(onPurpose('**Shared on purpose:** why')); assert.ok(!onPurpose('Shared on purpose:') && !onPurpose('') && !onPurpose(null));

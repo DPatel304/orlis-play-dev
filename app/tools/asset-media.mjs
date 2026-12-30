@@ -1,10 +1,10 @@
 /* The asset review page's files (server/src/assets-media.gen.js): the pictures and sounds that are real files in the app, for the owner to
    look at and listen to on the server's asset review page (/assets) and write feedback under. The drawn-in-code 2D assets have their own
    module (tools/asset-thumbs.mjs -> assets-catalogue.gen.js); this one carries:
-     - the art slots (src/art/pilot/*.webp, toolbox/art-slots.js): one asset per slot, with every version (slot~2.webp...) and the games whose
+     - the art slots (src/assets/pictures/ and each game's art/, toolbox/art-slots.js): one asset per slot, with every version (slot~2.webp...) and the games whose
        code names the slot;
-     - the songs (src/audio/songs/*.ogg, audio/songs.js), one per game;
-     - the recorded cues (src/audio/cues/*.ogg, audio/cues.js).
+     - the songs (audio/songs.js);
+     - the recorded cues (src/assets/cues/*.ogg, audio/cues.js).
    Sounds are made smaller for the page (mono MP3 at 32 kbps, which every browser plays, and a long song's first 90 s), and pictures bigger than 1024 x 512 are shrunk to fit it: the page is for listening and judging, not for
    shipping. The server cannot import the app and its exe has no loose files, so the bytes are in the module as base64.
 
@@ -12,13 +12,15 @@
      node tools/asset-media.mjs --check    write nothing; say whether the module has the same assets and versions as the folders
                                            (app/test/asset-media.test.mjs runs this) */
 import { execFileSync } from 'node:child_process';
-import { dirname, resolve, relative, join, sep } from 'node:path';
+import { basename, dirname, resolve, relative, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { artFiles } from './asset-use.mjs';
+import { SONGS } from '../src/audio/songs.js';
 
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(here, '..'), repo = resolve(app, '..');
 const OUT = resolve(repo, 'server/src/assets-media.gen.js');
-const ART = resolve(app, 'src/art/pilot'), SONGS = resolve(app, 'src/audio/songs'), CUES = resolve(app, 'src/audio/cues'), GAMES_DIR = resolve(app, 'src/games');
+const CUES = resolve(app, 'src/assets/cues'), GAMES_DIR = resolve(app, 'src/games');
 const check = process.argv.includes('--check');
 const rel = (p) => relative(repo, p).split(sep).join('/');
 const list = (dir, ext) => existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith(ext)).sort() : [];
@@ -59,22 +61,20 @@ const usedBy = (slot) => [...new Set(gameFiles.filter(f => f.text.includes(`'${s
 const rows = [], files = {};
 /* art slots: the slot's own file first, then its tries (as art-slots.js sorts them) */
 const slots = {};
-for (const f of list(ART, '.webp')){ const name = f.replace(/\.webp$/, ''); (slots[name.split('~')[0]] ||= []).push(name); }
+const at = {};
+for (const { file, slot } of artFiles().filter(a => a.file.endsWith('.webp'))){ const name = basename(file, '.webp'); at[name] = join(app, 'src', file); (slots[slot] ||= []).push(name); }
 for (const v of Object.values(slots)) v.sort((a, b) => (a.includes('~') - b.includes('~')) || a.localeCompare(b, undefined, { numeric: true }));
 for (const slot of Object.keys(slots).sort()){
   const base = slot.split('@')[0];
   const from = usedBy(slot).length ? usedBy(slot) : usedBy(base);
   rows.push({ id: 'art.' + slot, name: pretty(base) + (slot.includes('@') ? `, ${slot.split('@')[1]}` : ''), kind: 'picture', category: 'AI art', from,
-    desc: from.length ? '' : 'No game draws it yet.', file: rel(join(ART, slots[slot][0] + '.webp')), versions: slots[slot].map(n => n.includes('~') ? 'try ' + n.split('~')[1] : 'in use'), keys: slots[slot].map(n => 'art.' + n) });
-  for (const n of slots[slot]) files['art.' + n] = { type: 'image/webp', path: join(ART, n + '.webp') };
+    desc: from.length ? '' : 'No game draws it yet.', file: rel(at[slots[slot][0]]), versions: slots[slot].map(n => n.includes('~') ? 'try ' + n.split('~')[1] : 'in use'), keys: slots[slot].map(n => 'art.' + n) });
+  for (const n of slots[slot]) files['art.' + n] = { type: 'image/webp', path: at[n] };
 }
-const songsSrc = existsSync(join(app, 'src/audio/songs.js')) ? readFileSync(join(app, 'src/audio/songs.js'), 'utf8') : '';
-for (const f of list(SONGS, '.ogg')){
-  const id = f.replace(/\.ogg$/, '');
-  const live = songsSrc.includes(`'./songs/${f}'`);
-  rows.push({ id: 'song.' + id, name: (GAME_NAMES[id] || pretty(id)) + ' song', kind: 'sound', category: 'Songs', from: GAME_NAMES[id] && live ? [id] : [],
-    file: rel(join(SONGS, f)), versions: ['in use'], keys: ['song.' + id], desc: !live ? 'In the folder, but no game plays it (audio/songs.js).' : GAME_NAMES[id] ? '' : 'Listed in audio/songs.js, but its game is in no list (GAMES or LABS).' });
-  files['song.' + id] = { type: 'audio/mpeg', path: join(SONGS, f) };
+for (const [id, { src }] of Object.entries(SONGS).sort(([a], [b]) => a < b ? -1 : 1)){
+  const path = fileURLToPath(src);
+  rows.push({ id: 'song.' + id, name: (GAME_NAMES[id] || pretty(id)) + ' song', kind: 'sound', category: 'Songs', from: GAME_NAMES[id] ? [id] : [], file: rel(path), versions: ['in use'], keys: ['song.' + id] });
+  files['song.' + id] = { type: 'audio/mpeg', path };
 }
 const cuesSrc = existsSync(join(app, 'src/audio/cues.js')) ? readFileSync(join(app, 'src/audio/cues.js'), 'utf8') : '';
 for (const f of list(CUES, '.ogg')){
@@ -110,7 +110,7 @@ if (check){
   const body = rows.map(r => '  ' + JSON.stringify({ desc: '', ...r })).join(',\n');
   const pics = Object.keys(files).map(k => `  '${k}': { type: '${files[k].type}', data: '${bytes(files[k]).toString('base64')}' }`).join(',\n');
   writeFileSync(OUT, `/* GENERATED FILE: do not edit by hand. Made by app/tools/asset-media.mjs (cd app && node tools/asset-media.mjs); make it again whenever a
-   picture in app/src/art/pilot/ or a song or cue in app/src/audio/ is added, changed or removed (app/test/asset-media.test.mjs checks it).
+   picture in app/src/assets/pictures/ or a song or cue in app/src/audio/ is added, changed or removed (app/test/asset-media.test.mjs checks it).
    The asset review page's pictures and sounds (server/src/assets.js): the art slots with their versions, the songs and the cues, and the games
    that use each. Sounds are mono 32 kbps MP3 copies (at most the first 90 s) for listening on the page, and pictures are previews at most 1024 x 512, not the files the games ship. */
 export const GAME_NAMES = ${JSON.stringify(GAME_NAMES)};

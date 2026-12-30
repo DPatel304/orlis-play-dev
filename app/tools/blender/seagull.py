@@ -1,8 +1,8 @@
-"""The painted seagull (art/pilot/seagull.webp) on foot, seen from the front (the owner, 2026-12-23: make it 3D, face it forward, then make it 2D
+"""The painted seagull (assets/pictures/seagull.webp) on foot, seen from the front (the owner, 2026-12-23: make it 3D, face it forward, then make it 2D
 again, so the assets stay consistent). One model, in the painting's own colours and flat style, drawn from any side.
 
     python3 app/tools/blender/seagull.py --out /tmp/gull            (writes gull-<pose>.png: stand, step, up, down; transparent, all to one scale;
-                                                                     trimmed at the sides they are art/pilot/seagull-front*.webp, 384 high)
+                                                                     trimmed at the sides they are assets/pictures/seagull-front*.webp, 384 high)
     python3 app/tools/blender/seagull.py --out /tmp/gull --turn 90  (from its side, to compare with the painting)
 
 Blender's axes: the bird looks toward -y, +z is up, and it is 1 high with its feet at 0.

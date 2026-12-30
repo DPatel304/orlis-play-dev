@@ -78,7 +78,7 @@ test('a packaged game draws the painted pictures the app hands it, and can bake 
       const drew = kit.drawPic(c, 'sun', W / 2, H / 2, H / 2), unknown = kit.drawPic(c, 'not-a-slot', 0, 0, 10);
       if (drew && !said){ said = 1; parent.postMessage({ t: 'probe', drew, unknown, doc: typeof document, sprite: !!kit.sprite('probe|t', 8, 8, (g) => { g.fillRect(0, 0, 8, 8); }) }, '*'); }
     } }; } });`;
-  const sun = [...readFileSync(new URL('../src/art/pilot/sun.webp', import.meta.url))];
+  const sun = [...readFileSync(new URL('../src/assets/pictures/sun.webp', import.meta.url))];
   await page.evaluate((bytes) => { delete window.__s; window.__sun = new Blob([new Uint8Array(bytes)], { type: 'image/webp' }); }, sun);
   const script = `if (!window.__s && heard.some(m => m.t === 'ready')){ window.__s = 1; send({ t: 'art', files: { sun: window.__sun } }); send({ t: 'create', n: 1 }); }
     else if (window.__s && t < 2500){ send({ t: 'frame', dt: 0.02, W: 320, H: 180, pose: null, step: true }); }`;

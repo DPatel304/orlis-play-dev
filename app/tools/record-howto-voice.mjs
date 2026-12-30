@@ -1,4 +1,4 @@
-/* Records Cubo saying each game's How to play line (decision 0196), once, with ElevenLabs, into src/audio/cues/howto/<name>.ogg, and writes
+/* Records Cubo saying each game's How to play line (decision 0196), once, with ElevenLabs, into src/assets/cues/howto/<name>.ogg, and writes
    src/audio/howto-voice.js (the line -> its cue id, its file and its length). The app never calls ElevenLabs: the recordings ship in the game.
 
      node tools/record-howto-voice.mjs          record what's new (a line already recorded is kept as it is)
@@ -34,7 +34,7 @@ export const LINES = [
 
 const VOICE = 'FGY2WhTYpPnrIDTdsKH5', MODEL = 'eleven_v3';
 const FX = 'asetrate=44100*1.1,aresample=44100,atempo=0.9091,highpass=f=110,lowpass=f=9000';
-const DIR = new URL('../src/audio/cues/howto/', import.meta.url), OUT = new URL('../src/audio/howto-voice.js', import.meta.url);
+const DIR = new URL('../src/assets/cues/howto/', import.meta.url), OUT = new URL('../src/audio/howto-voice.js', import.meta.url);
 export const fileOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function load(){
@@ -62,7 +62,7 @@ function save(secs){
    Cubo saying each game's How to play line (decision 0196): the exact line -> its cue id, its recording (shipped beside this file, so Vite builds it in) and its length.
    LENGTHS ${JSON.stringify(secs)} */
 export const HOWTO_VOICE = {
-${keys.map(t => `  ${JSON.stringify(t)}: { id: 'howto-${fileOf(t)}', src: new URL('./cues/howto/${fileOf(t)}.ogg', import.meta.url).href, secs: ${secs[t]} }`).join(',\n')}
+${keys.map(t => `  ${JSON.stringify(t)}: { id: 'howto-${fileOf(t)}', src: new URL('../assets/cues/howto/${fileOf(t)}.ogg', import.meta.url).href, secs: ${secs[t]} }`).join(',\n')}
 };
 /* the recording of a line, or null */
 export const howtoVoice = (text) => typeof text === 'string' && Object.hasOwn(HOWTO_VOICE, text.trim()) ? HOWTO_VOICE[text.trim()] : null;

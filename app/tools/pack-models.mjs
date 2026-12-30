@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Pack the Blender models (the performance audit, 2026-12-15): every .glb in src/art/models/ is stored with meshopt compression
+/* Pack the Blender models (the performance audit, 2026-12-15): every .glb in src/assets/models/ is stored with meshopt compression
    (EXT_meshopt_compression), its numbers first rounded to steps too fine to see (`rounded`: Blender writes digits no screen can show, and they do
    not compress). Every triangle keeps its corners and its order; the only change the coder makes is which corner of a triangle is listed first
    (same triangle, same facing). toolbox/model-slots.js reads the files with three.js's meshopt decoder.
@@ -10,13 +10,13 @@
    Each file is read back after packing and compared with the rounded original; if anything but the corner order differs, the file is left as it was
    and the tool says so (exit code 1). */
 import fs from 'node:fs';
-import path from 'node:path';
+import { artFiles } from './asset-use.mjs';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'art', 'models');
+const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions([EXTMeshoptCompression]).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
@@ -55,8 +55,8 @@ function same(a, b){
 
 if (process.argv[1] === fileURLToPath(import.meta.url)){
   let before = 0, after = 0, packed = 0, bad = 0;
-  for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.glb')).sort()){
-    const file = path.join(DIR, f), buf = fs.readFileSync(file);
+  for (const { file: f } of artFiles().filter(a => a.file.endsWith('.glb'))){
+    const file = SRC + f, buf = fs.readFileSync(file);
     const doc = await io.readBinary(new Uint8Array(buf)), was = await io.readBinary(new Uint8Array(buf));
     rounded(was);
     if (!rounded(doc) && isPacked(buf)) continue;

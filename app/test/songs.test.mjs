@@ -45,7 +45,7 @@ test('the registry: every song has its sections from the plan, the plan\'s lengt
     assert.deepEqual(SONG_DATA[id].sections, sections);
     assert.equal(s.secs, tm ? tm.stages.at(-1).to : secsOf(p));
     /* the standard for every game's song: Opus (64 kbps, stereo) in an .ogg, about 0.8 MB per 90 s */
-    const f = opus(here(`../src/audio/songs/${id}.ogg`));
+    const f = opus(fileURLToPath(s.src));
     assert.ok(Math.abs(f.secs - s.secs) <= 0.2, `${id}.ogg is ${f.secs.toFixed(2)} s, declared ${s.secs} s`);
     assert.equal(f.channels, 2, 'stereo, not mono');
     assert.ok(f.bytes <= 0.85e6 * s.secs / 90, `${id}.ogg is ${f.bytes} bytes: over 0.85 MB per 90 s`);
@@ -276,7 +276,7 @@ test('a song with no sections (Sky Painter: a prompt, no lyrics) is handled clea
   assert.ok(s && hasSong('sky-painter'));
   assert.deepEqual(s.sections, []); assert.deepEqual(SONG_DATA['sky-painter'].sections, []);
   assert.equal(s.secs, 90);
-  const f = opus(here('../src/audio/songs/sky-painter.ogg'));
+  const f = opus(here('../src/assets/songs/sky-painter.ogg'));
   assert.ok(Math.abs(f.secs - 90) <= 0.2 && f.channels === 2 && f.bytes <= 0.85e6, `Opus 64 kbps, stereo, 90 s: ${f.secs.toFixed(2)} s, ${f.bytes} bytes`);
   assert.ok(readdirSync(here('../../docs/songs/audio')).includes('sky-painter.mp3'), 'the master stays in docs');
   assert.equal(mp3Kbps(here('../../docs/songs/audio/sky-painter.mp3')), 192);
@@ -299,7 +299,7 @@ test('Leaf Pile\'s song: no sections, Opus 64 kbps, 90 s, the game is as long as
   assert.equal(p.sections, undefined); assert.deepEqual(sectionsOf(p), []); assert.equal(secsOf(p), 90);
   const s = songFor('leaf-pile');
   assert.ok(s && hasSong('leaf-pile')); assert.deepEqual(s.sections, []); assert.equal(s.secs, 90);
-  const f = opus(here('../src/audio/songs/leaf-pile.ogg'));
+  const f = opus(here('../src/assets/songs/leaf-pile.ogg'));
   assert.ok(Math.abs(f.secs - 90) <= 0.2 && f.channels === 2 && f.bytes <= 0.85e6, `Opus 64 kbps, stereo, 90 s: ${f.secs.toFixed(2)} s, ${f.bytes} bytes`);
   assert.ok(readdirSync(here('../../docs/songs/audio')).includes('leaf-pile.mp3'), 'the master stays in docs');
   const { default: leafPile } = await import('../src/games/leaf-pile/game.js');

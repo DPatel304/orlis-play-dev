@@ -46,7 +46,7 @@ export const PALETTE = {
      sampled from its pictures, for the 3D pieces that match them in Pterry Flight: the mint volcanoes and their rust tops (layer-far@planet), the mushroom
      trees' coral and teal caps, their pale rims and spots and the cream stalk (mushroom-tree) */
   outer: { mint: '#9cc3b4', mintDeep: '#86b0a4', rust: '#c98a63', coral: '#ee9066', coralRim: '#d9b48c', teal: '#5fae9e', tealRim: '#cdbf98', stalk: '#efe0b8', spot: '#fbf0d2' },
-  /* Pterry Flight's 3D dinosaurs (tools/blender/pterry-dinos.py, 2026-12-13): the painted Dino Valley dinosaurs' own colours (art/pilot/dino-long, dino-round), so the
+  /* Pterry Flight's 3D dinosaurs (tools/blender/pterry-dinos.py, 2026-12-13): the painted Dino Valley dinosaurs' own colours (assets/pictures/dino-long, dino-round), so the
      3D herds are recognisably the same creatures: the lilac long-neck (its body, the deeper spots and back bumps, the pale belly and throat) and the golden round
      horned dinosaur (gold, its pale tummy, a warm shade, blue back plates, teal spots, green horns), and the painted eye's light blue */
   dino: { lilac: '#937cb9', lilacDeep: '#6a539c', lilacBelly: '#c3b2d8', gold: '#f4c93c', goldBelly: '#fae08a', goldDeep: '#eaaa38', plate: '#4372b0', spot: '#3e9e95', horn: '#93c252', iris: '#72ade0' },

@@ -3,8 +3,7 @@
    their sides, and the strawberry bounces it; every thing has its Blender model and a code stand-in; it is in LABS, not on Home. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { slotsIn } from '../tools/asset-use.mjs';
 import game, { THINGS } from '../src/games/spring-sandbox/game.js';
 import { newCubo, stepCubo, solidsOf, MOVE, BOUNDS } from '../src/games/types/sandbox.js';
 import { LABS, GAMES, byId } from '../src/games/index.js';
@@ -19,7 +18,7 @@ test('Spring Sandbox is a keyboard-only viewer off Home: no camera, no clock, no
   assert.ok(!GAMES.includes(game) && !LABS.includes(game) && byId(game.id) === game, 'a viewer, off Home and All games since 2026-12-16, opened by its address'); assert.deepEqual(game.moods, ['calm']);
   assert.equal(new Set(THINGS.map(t => t.id)).size, 10, 'ten Spring things');
   for (const T of THINGS) for (const slot of [T.slot, T.wing].filter(Boolean))
-    assert.ok(existsSync(fileURLToPath(new URL(`../src/art/models/${slot}.glb`, import.meta.url))), slot + ' has its Blender model');
+    assert.ok(slotsIn('glb').includes(slot), slot + ' has its Blender model');
   for (const T of THINGS) assert.ok(T.code && T.code.colour, T.id + ' has a code stand-in in a palette colour');
 });
 

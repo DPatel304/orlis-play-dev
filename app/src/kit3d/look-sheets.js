@@ -4,7 +4,7 @@
    3D model slot of a creature or thing has a row, so nothing ships in one kit without a look sheet (rule 15 of .claude/skills/new-orlis-game).
 
    Plain data, no imports (it loads in Node). A tile is a string:
-     pic:<slot>              a painted 2D picture (app/src/art/pilot/, the art slot)
+     pic:<slot>              a painted 2D picture (app/src/assets/pictures/, the art slot)
      code:<name>             a 2D picture drawn in code: ball, umbrella (Keep It Up), dino:<id> (ptero-dinos.js, calm pose), theme:<name> (the 2D theme)
      cubo:<pose>             Cubo in 2D (avatar-art.js cuboFigure)
      model:<slot>[@<turn>[,<lift>]]  a Blender model, drawn unlit with its baked light (as the sandboxes and the Summer place draw them); turn in radians, lift how high the camera is (3: from above)

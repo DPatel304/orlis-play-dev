@@ -13,7 +13,7 @@ const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 test('every line the games say is in the list to record, and every recording is one of them (a line not recorded yet is silent)', async () => {
   for (const { id } of [...GAMES, ...LABS]){ const g = byId(id); await loadGame(g); for (const l of linesOf(howOf(g.create(4)))) assert.ok(!l.text || LINES.includes(l.text), `${id}: ${l.text}`); }
   const said = Object.keys(HOWTO_VOICE);
-  const dir = new URL('../src/audio/cues/howto/', import.meta.url);
+  const dir = new URL('../src/assets/cues/howto/', import.meta.url);
   for (const t of said){
     assert.ok(LINES.includes(t), t);
     const v = HOWTO_VOICE[t];
