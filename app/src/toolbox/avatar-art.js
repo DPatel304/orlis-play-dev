@@ -295,7 +295,7 @@ export function awaySign(c, x, y, s, col){
   c.restore();
 }
 /* (over a character S tall whose head's top is at y) */
-/* (away: 'grey' is an empty place, nobody's: grey with no sign, ui/join-in.js) */
+/* (away: 'grey' is an empty place, nobody's: grey with no sign, ui/loading/join-in.js) */
 const signOver = (c, look, x, y, S) => { if (look?.away && look.away !== 'grey') awaySign(c, x, y - S * 0.05, S * 0.34, color('fav.' + look.away)); };
 
 /* ---------- the head ---------- */
@@ -669,6 +669,8 @@ export function cuboFigure(c, x, base, h, pose = 'stand', t = 0, face = null, { 
 /* Cubo's hello wave on Home and on the loading screen, in the same five drawings each time (his arm 9 degrees either way), eight a second, so the paper cut keeps them (toolbox/paper-cut.js) */
 const WAVE = [0, 1, 2, 3, 4].map(k => ({ of: 'wave', arms: [[-152 + 9 * Math.sin(k / 5 * Math.PI * 2)], []] }));
 export const helloWave = (t) => WAVE[Math.floor(Math.max(0, t) * 8) % 5];
+/* where Cubo stands in his box on Home (w x h). On the loading screen he starts from there and grows into his place beside the window, big enough to teach from (0298) */
+export const cuboSpot = (w, h) => ({ x: w / 2, base: h * 0.95, h: Math.min(w, h) * 0.86 });
 
 /* ---------- a portrait: for tiles and name chips ---------- */
 export function portrait(c, x, y, s, look, t = 0, { tile = true, bare = false, face = null } = {}){

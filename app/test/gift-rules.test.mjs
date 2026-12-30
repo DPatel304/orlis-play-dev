@@ -1,7 +1,7 @@
 /* The weekly gifts' rules (decisions 0106, 0107): which present may drop in a round, the gifts row, one item for each spot, what waits to go up when the server is out of reach. No page, no network. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presentFor, giftRow, giftsLeft, toggled, normWear, applyPending, pendingEmpty, slotOf, SPOTS } from '../src/ui/gift-rules.js';
+import { presentFor, giftRow, giftsLeft, toggled, normWear, applyPending, pendingEmpty, slotOf, SPOTS } from '../src/services/gift-rules.js';
 import { ACCESSORIES } from '../src/toolbox/accessories.js';
 import { giftItems, homeRows, ROW_ORDER, titled } from '../src/ui/home-model.js';
 

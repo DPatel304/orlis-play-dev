@@ -18,7 +18,7 @@ const require = createRequire(process.env.NODE_PATH ? process.env.NODE_PATH + '/
 const { chromium } = require('playwright');
 const here = fileURLToPath(new URL('.', import.meta.url));
 const { start } = await import(join(here, '../../server/src/app.js'));
-const { HOME_SERVER } = await import(join(here, '../src/ui/home-server.js'));
+const { HOME_SERVER } = await import(join(here, '../src/services/home-server.js'));
 const [appUrl, out] = process.argv.slice(2);
 
 const fail = [];

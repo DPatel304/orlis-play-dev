@@ -15,7 +15,7 @@ import { pose, PLAYER_COLORS, MAX_PLAYERS } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
 import { color } from '../games/assets/palette.js';
 import { lookFor } from '../games/balloon-look.js';
-import { madeMoods } from '../ui/moods.js';
+import { madeMoods } from '../services/moods.js';
 import { build, clean, sentence, pieceInfo, bombOn, ROUND_SECS } from './recipe.js';
 
 /* What the game was, for the results card (the same fields the built-in games use: unit, prop, done). One thing with one job says it plainly

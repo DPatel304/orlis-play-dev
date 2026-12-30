@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { pose, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
 import { handUp } from '../src/tracking/arms-up.js';
 import { makeWorld, Feeder, resetPose } from '../tools/playtest/rig.mjs';
-import { JoinIn, JOIN, HANDS_UP } from '../src/ui/join-in.js';
+import { JoinIn, JOIN, HANDS_UP } from '../src/ui/loading/join-in.js';
 import { StartRun } from '../src/games/round-start.js';
-import { preview } from '../src/ui/preview.js';
+import { preview } from '../src/ui/loading/preview.js';
 import { GAMES } from '../src/games/index.js';
 
 const DT = 1 / 30, lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };

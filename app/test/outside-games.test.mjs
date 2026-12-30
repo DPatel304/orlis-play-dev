@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { account } from '../src/ui/account.js';
-import { making } from '../src/ui/making.js';
+import { account } from '../src/services/account.js';
+import { making } from '../src/ui/create/making.js';
 import { creations, ours } from '../src/create/creations.js';
-import { fromHere } from '../src/ui/library.js';
+import { fromHere } from '../src/services/library.js';
 import { pack, newGame } from '../src/toolbox/creator-kit.js';
 import { readOrlis, sha256 } from '../src/toolbox/orlis-file.js';
 import { start } from '../../server/src/app.js';
@@ -150,8 +150,8 @@ const rel = (p) => relative(SRC, p);
 
 test('no code from outside runs anywhere but in the sandbox: nothing in the app builds frames, scripts or code from text except sandbox.js (and own-games.js, for our own signed games)', () => {
   for (const p of FILES){
-    const name = rel(p), c = name === 'ui/own-games.js' ? code(p).replace('new Function(', '') : code(p);      /* (its one place: the next test) */
-    if (name === 'ui/sandbox.js') continue;
+    const name = rel(p), c = name === 'services/own-games.js' ? code(p).replace('new Function(', '') : code(p);      /* (its one place: the next test) */
+    if (name === 'services/sandbox.js') continue;
     assert.ok(!/\bsrcdoc\b/.test(c), `${name}: no frames of its own`);
     assert.ok(!/\beval\s*\(/.test(c) && !/\bnew\s+Function\b/.test(c) && !/\bFunction\s*\(\s*['"`]/.test(c), `${name}: no code made from text`);
     assert.ok(!/document\.write\s*\(/.test(c), `${name}: no document.write`);
@@ -162,7 +162,7 @@ test('no code from outside runs anywhere but in the sandbox: nothing in the app 
 });
 
 test('our own games play in the page only from a list signed with the update key, and only the very file it names (0300)', () => {
-  const own = code(new URL('../src/ui/own-games.js', import.meta.url).pathname);
+  const own = code(new URL('../src/services/own-games.js', import.meta.url).pathname);
   assert.equal((own.match(/new Function\(/g) || []).length, 1, 'one place starts one');
   assert.match(own, /if \(!text \|\| [^\n]*!\(await io\.signed\(text, sig\)\)\) return null;\s*await dress\(JSON\.parse\(text\), true\);\s*const came = take\(rec\);/, 'a list is checked before it is taken');
   assert.equal((own.match(/\btake\(/g) || []).length, 3, 'and taken nowhere else but from this PC as the app starts');
@@ -173,7 +173,7 @@ test('our own games play in the page only from a list signed with the update key
 });
 
 test('the sandbox is sealed: scripts only, an empty origin, nothing to load or connect to, no storage or app', () => {
-  const sb = code(new URL('../src/ui/sandbox.js', import.meta.url).pathname);
+  const sb = code(new URL('../src/services/sandbox.js', import.meta.url).pathname);
   assert.ok(sb.includes("f.setAttribute('sandbox', 'allow-scripts')"));
   assert.ok(!/allow-same-origin|allow-top-navigation|allow-popups|allow-forms|allow-modals|allow-downloads/.test(sb));
   assert.match(sb, /default-src 'none'/);
@@ -182,7 +182,7 @@ test('the sandbox is sealed: scripts only, an empty origin, nothing to load or c
 });
 
 test('every non-built-in game is started by sandboxed() and nothing else: Store, preview, draft, testing and a game being made', () => {
-  const lib = code(new URL('../src/ui/library.js', import.meta.url).pathname);
+  const lib = code(new URL('../src/services/library.js', import.meta.url).pathname);
   assert.equal((lib.match(/sandboxed\(/g) || []).length, 1, 'one place starts a game');
   const start = lib.slice(lib.indexOf('async function start('), lib.indexOf('export const BUILT_IN'));
   assert.ok(start.includes('await sandboxed(rec)'));
@@ -199,11 +199,11 @@ test('every non-built-in game is started by sandboxed() and nothing else: Store,
   /* only the library puts a game into the list of games, and never a built-in over a built-in */
   for (const p of FILES){
     const name = rel(p), c = code(p);
-    if (['ui/library.js', 'ui/own-games.js', 'games/index.js'].includes(name)) continue;
+    if (['services/library.js', 'services/own-games.js', 'games/index.js'].includes(name)) continue;
     assert.ok(!/\bGAMES\s*\.\s*(push|unshift|splice)\s*\(/.test(c) && !/\bGAMES\s*\[[^\]]*\]\s*=[^=]/.test(c), `${name}: does not add to the games`);
   }
   /* the sandbox is only called from the library (and the sandbox's own tests) */
-  for (const p of FILES){ const name = rel(p); if (name !== 'ui/library.js' && name !== 'ui/sandbox.js') assert.ok(!/\bsandboxed\s*\(/.test(code(p)), `${name}: does not start games itself`); }
+  for (const p of FILES){ const name = rel(p); if (name !== 'services/library.js' && name !== 'services/sandbox.js') assert.ok(!/\bsandboxed\s*\(/.test(code(p)), `${name}: does not start games itself`); }
 });
 
 test('there is no "open a game file" in the app: nothing reads a game file the family picked, dropped or was sent', () => {
@@ -215,7 +215,7 @@ test('there is no "open a game file" in the app: nothing reads a game file the f
   }
   const conf = readFileSync(new URL('../client/src-tauri/tauri.conf.json', import.meta.url), 'utf8');
   assert.ok(!/fileAssociations|"\.orlis"|orlis-file/.test(conf), 'Windows does not hand .orlis files to the app');
-  const lib = code(new URL('../src/ui/library.js', import.meta.url).pathname);
+  const lib = code(new URL('../src/services/library.js', import.meta.url).pathname);
   assert.ok(!/readAsArrayBuffer|FileReader|\.files\b/.test(lib));
 });
 

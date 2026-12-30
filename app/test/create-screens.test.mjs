@@ -16,10 +16,10 @@ const { playEnv } = await import('../src/games/play/env.js');
 const { creations } = await import('../src/create/creations.js');
 const { madeGame, isMade, resultsOf, summaryOf } = await import('../src/create/made-game.js');
 const { headless } = await import('../src/create/preview.js');
-const { createHome } = await import('../src/ui/create-home.js');
-const { createMakePage } = await import('../src/ui/create-page.js');
-const { tabsFor, homeRows, madeItems, TITLES } = await import('../src/ui/home-model.js');
-const { account } = await import('../src/ui/account.js');
+const { createHome } = await import('../src/ui/create/create-home.js');
+const { createMakePage } = await import('../src/ui/create/create-page.js');
+const { tabsFor } = await import('../src/ui/create/tabs.js'); const { homeRows, madeItems, TITLES } = await import('../src/ui/home-model.js');
+const { account } = await import('../src/services/account.js');
 const { menu, hooks } = await import('../src/ui/home.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 const env = playEnv();
@@ -245,7 +245,7 @@ test('a slot opens to Play, Change and Remove, and Remove only on the second pre
 });
 
 /* ---------- Cubo's Create (the screen; the steps and gestures are cubo-flow.test.mjs and cubo-gestures.test.mjs) ---------- */
-const { cuboCreate } = await import('../src/ui/cubo-create.js');
+const { cuboCreate } = await import('../src/ui/create/cubo-create.js');
 const tickFor = (cc, secs, dt = 1 / 30) => { for (let t = 0; t < secs - 1e-9; t += dt) cc.tick(dt); };
 
 const { livePreview } = await import('../src/create/preview.js');
@@ -315,7 +315,7 @@ test('Cubo’s Create: Change it opens on the game itself and saves back into it
 });
 
 test('the results of a made game have Change it, Play again and Home', async () => {
-  const { results } = await import('../src/ui/screens.js');
+  const { results } = await import('../src/ui/results/results.js');
   const ui = resetDom(); El.prototype.getContext = () => null;
   const calls = [];
   const g = madeGame(game('c1', 'Apple Catch'));
@@ -394,8 +394,8 @@ test('the old request flow is out of the app: no builder, no "Your requests", no
     assert.ok(!/from '\.\/(request|building)\.js'/.test(code), f);
   }
   /* and the dead styles it left */
-  const css = ['style.css', 'clean.css', 'clean-home.css', 'clean-screens.css', 'clean-create.css', 'clean-account.css', 'clean-settings.css'].map(read).join('\n');
+  const css = ['style.css', 'toolbox/look.css', 'ui/intro/intro.css', 'ui/loading/launch.css', 'clean-home.css', 'toolbox/cards.css', 'ui/create/create.css', 'ui/profiles/welcome.css', 'ui/profiles/settings.css'].map(read).join('\n');
   for (const dead of ['.reqwrap', '.reqgrid', '.reqchips', '.reqfoot', '.reqpop', '.cask', '.csent', '.ygrid', '.createpage.flow', '.cbuild', '.buildingtile', '.cnotice.requests']) assert.ok(!css.includes(dead), dead + ' is gone');
   /* Create Pro is still there for grown-up creators */
-  assert.match(read('ui/create.js'), /Create Pro/);
+  assert.match(read('ui/create/create.js'), /Create Pro/);
 });

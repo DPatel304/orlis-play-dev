@@ -11,11 +11,11 @@ globalThis.requestAnimationFrame = () => 0;
 El.prototype.focus = El.prototype.select = () => {};
 
 const { FLAGS } = await import('../src/flags.js');
-const { appMode, MODES } = await import('../src/ui/mode.js');
-const { account } = await import('../src/ui/account.js');
+const { appMode, MODES } = await import('../src/services/mode.js');
+const { account } = await import('../src/services/account.js');
 const { creations } = await import('../src/create/creations.js');
-const { createPage } = await import('../src/ui/create.js');
-const { editProfile } = await import('../src/ui/kid-editor.js');
+const { createPage } = await import('../src/ui/create/create.js');
+const { editProfile } = await import('../src/ui/profiles/kid-editor.js');
 const { defaultPicks, isGoodName, titlesFor } = await import('../src/create/recipe.js');
 const { badWords } = await import('../kit/creator/words.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -63,21 +63,19 @@ test('Create Pro on: everything still works (the flag only hides it)', () => {
 });
 
 test('no screen in the app leads to Create Pro, Claude Code or the Mode switch while the flag is off', () => {
-  const main = read('main.js'), menu = read('ui/menu.js'), acct = read('ui/account.js');
+  const main = read('main.js'), menu = read('ui/profiles/settings.js'), acct = read('ui/profiles/welcome.js');
   assert.ok(/function toPro\(\)\{[^\n]*\n[^\n]*\n\s*if \(!FLAGS\.CREATE_PRO\) return toCreate\(\);/.test(main), 'toPro hands anything that asks for it to Create');
   assert.ok(main.includes('...(FLAGS.CREATE_PRO ? { pro: toPro } : {})'), 'the nav has no Pro');
   assert.ok(main.includes('if (FLAGS.CREATE_PRO) watchTests('), 'the TV does not listen for "Test on the TV"');
   assert.ok(main.includes("FLAGS.CREATE_PRO && account.signedIn && !account.isKid && ['creator', 'owner']"), 'the Creator app\'s start page');
   assert.ok(acct.includes('FLAGS.CREATE_PRO && joined && r.account && r.account.devkit'), 'the Connect Claude Code walkthrough on joining');
   assert.ok(menu.includes('appMode.canSwitch()'), 'the Mode row is behind canSwitch, which the flag turns off');
-  assert.ok(read('ui/create.js').includes('if (!pro || !FLAGS.CREATE_PRO) return createMakePage'));
-  /* only ui/create.js (and the walkthrough on joining) reach the Create Pro pieces */
-  const pro = ['create.js', 'connect-claude.js', 'setup.js', 'making.js', 'tv.js', 'creator-kit.js', 'creator-kit.gen.js', 'account.js', 'tvwatch.js'];
-  for (const f of readdirSync(new URL('../src/ui/', import.meta.url)).filter(x => x.endsWith('.js') && !pro.includes(x))){
-    assert.ok(!/from '(?:\.|\.\.\/toolbox)\/(connect-claude|making|tv|creator-kit)\.js'/.test(read('ui/' + f)), `${f} does not reach the Create Pro pieces`);
-  }
+  assert.ok(read('ui/create/create.js').includes('if (!pro || !FLAGS.CREATE_PRO) return createMakePage'));
+  /* only ui/create/create.js (and the walkthrough on joining) reach the Create Pro pieces */
+  for (const f of readdirSync(new URL('../src/ui/', import.meta.url), { recursive: true }).map(String).filter(x => x.endsWith('.js') && !x.startsWith('create')))
+    assert.ok(!/from '[^']*\/(connect-claude|making|tv|creator-kit)\.js'/.test(read('ui/' + f)), `${f} does not reach the Create Pro pieces`);
   /* "Request a game": nothing in the app calls the requests endpoints (0056 took it out of Create; the flag keeps it out) */
-  for (const f of ['main.js', ...readdirSync(new URL('../src/ui/', import.meta.url)).filter(x => x.endsWith('.js')).map(x => 'ui/' + x)]){
+  for (const f of ['main.js', ...readdirSync(new URL('../src/ui/', import.meta.url), { recursive: true }).map(String).filter(x => x.endsWith('.js')).map(x => 'ui/' + x)]){
     assert.ok(!/\/api\/requests/.test(read(f)), `${f} does not call /api/requests`);
   }
 });
@@ -109,7 +107,7 @@ test('a child can open the picture maker; so can a grown-up; "Can make games" of
 });
 
 test('nothing a child makes is typed: the picture maker has no text box, and every name is one of Orlis\'s own, through the word filter', () => {
-  const src = ['ui/cubo-create.js', 'ui/create-home.js', 'ui/create-page.js'].map(read).join('\n');
+  const src = ['ui/create/cubo-create.js', 'ui/create/create-home.js', 'ui/create/create-page.js'].map(read).join('\n');
   assert.ok(!/<input|<textarea|createElement\('(input|textarea)'\)|contenteditable|prompt\(/i.test(src), 'no way to type into the picture maker');
   const names = titlesFor(defaultPicks());
   assert.equal(names.length, 3, 'three titles to pick from');

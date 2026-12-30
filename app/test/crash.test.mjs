@@ -1,9 +1,9 @@
-/* The crash catcher (the safeguards, 2026-12-13): the log (ui/crash.js), and on the real page in headless Chromium, a game that throws goes back to
+/* The crash catcher (the safeguards, 2026-12-13): the log (services/crash.js), and on the real page in headless Chromium, a game that throws goes back to
    Home and is written down (crash-e2e.node.mjs, run in a plain Node process: see pad-page.test.mjs for why). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { crashLog, CRASH_KEY, CRASH_KEEP } from '../src/ui/crash.js';
+import { crashLog, CRASH_KEY, CRASH_KEEP } from '../src/services/crash.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
 

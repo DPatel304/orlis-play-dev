@@ -54,7 +54,7 @@ test('the bento Home ends with a Grown-ups row holding one Settings tile', async
 
 test('the bento Home\'s mood rows: each game in one row only, every mood row kept; family-made games only in Made by us (2026-12-15)', async () => {
   const { moodItems } = await import('../src/ui/home-model.js');
-  const { MOODS } = await import('../src/ui/moods.js');
+  const { MOODS } = await import('../src/services/moods.js');
   const { GAMES } = await import('../src/games/index.js');
   const pool = GAMES.concat([{ id: 'mine', name: 'Mine', made: { makerId: 'x' } }]);
   const all = moodItems({ pool }), twice = MOODS.flatMap(k => (all[k] || []).map(i => i.g.id));

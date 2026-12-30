@@ -199,7 +199,7 @@ function playWhoosh(k) {
 
 /* ---------- hand drawings ---------- */
 function drawStar(c, x, y) {
-  /* today's marker, as app/src/ui/cursor.js draws it: a ring in the player colour with a faint dot */
+  /* today's marker, as app/src/toolbox/cursor.js draws it: a ring in the player colour with a faint dot */
   const rad = 26;
   c.save(); c.lineWidth = 6;
   c.strokeStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(x, y, rad, 0, 6.2832); c.stroke();

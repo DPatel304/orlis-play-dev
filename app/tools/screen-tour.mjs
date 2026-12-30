@@ -370,7 +370,7 @@ tasks.shell = async () => {
     await p.evaluate(async () => {
       window.__ptm = await import('/tools/playtest/page.mjs'); window.__ptm.bodies({ lineup: '3m', seed: 1 });
       setInterval(() => window.__ptm.live(1 / 30), 33);
-      window.__launchMod = await import('/src/ui/launch.js');
+      window.__launchMod = await import('/src/ui/loading/launch.js');
     });
     const col = await p.evaluate((id) => window.__scene().rows[0].items.findIndex(i => i.g && i.g.id === id), id);
     await p.evaluate((c) => window.__scene().focusAt({ row: 0, col: c }), col); await p.waitForTimeout(1400);
@@ -383,7 +383,7 @@ tasks.shell = async () => {
   if (want('launch')) {
     { const { ctx, p, col } = await launchPage();
       await pickTile(p, col); await sleep(40);
-      await p.evaluate(async () => { const { launch } = await import('/src/ui/launch.js'); launch.seek(-0.5); });
+      await p.evaluate(async () => { const { launch } = await import('/src/ui/loading/launch.js'); launch.seek(-0.5); });
       await sleep(200); await shotTo(p, '0701-launch-zoom', 'launch-tile-zoom-midway', 'Launch: picking Pop Party\'s tile - the tile zooming toward the full screen, a third of the way (Home receding under a veil).');
       await ctx.close(); }
     { const { ctx, p, col } = await launchPage();

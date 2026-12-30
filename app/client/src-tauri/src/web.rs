@@ -126,11 +126,11 @@ pub fn update_works(app: AppHandle) {
     }
 }
 
-/// Is this text signed with the update key? (The list of our own games, ui/own-games.js: they play in the app's page, so only a genuine one is taken.)
+/// Is this text signed with the update key? (The list of our own games, services/own-games.js: they play in the app's page, so only a genuine one is taken.)
 #[tauri::command]
 pub fn signed(app: AppHandle, text: String, signature: String) -> bool { genuine(&app, text.as_bytes(), &signature).is_ok() }
 
-/// The disk the app keeps its games on: its size, and what is free, in bytes (how much games may take, ui/own-games.js).
+/// The disk the app keeps its games on: its size, and what is free, in bytes (how much games may take, services/own-games.js).
 #[tauri::command]
 pub fn disk(app: AppHandle) -> Option<(u64, u64)> {
     let dir = app.path().app_local_data_dir().ok()?;

@@ -1,4 +1,4 @@
-/* Placing camera 2 (Two cameras, Settings > Testing > Two cameras > Place camera 2; the screen is ui/place-two.js). The guided setup of the
+/* Placing camera 2 (Two cameras, Settings > Testing > Two cameras > Place camera 2; the screen is ui/loading/place-two.js). The guided setup of the
    two-camera plan: a second camera can go almost anywhere round the play area, but not where it sees backs, half the room, a bright window,
    or the same view as the main camera. Worked out from the body points both cameras find (never the picture), one plain tip at a time.
 

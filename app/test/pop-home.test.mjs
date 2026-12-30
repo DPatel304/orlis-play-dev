@@ -14,7 +14,7 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 
 const { menu, hooks } = await import('../src/ui/home.js');
-const { hasArt, liveArt } = await import('../src/ui/covers.js');
+const { hasArt, liveArt } = await import('../src/toolbox/covers.js');
 const { squareOf, makeSquare, squareSize, forgetSquares, TILE_U } = await import('../src/ui/squares.js');
 const { LAYOUT, FOCUS_Y } = await import('../src/ui/home-model.js');
 const { setCalmerMotion } = await import('../src/toolbox/motion.js');

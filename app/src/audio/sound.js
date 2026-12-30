@@ -946,7 +946,7 @@ export const sfx = {
   /* The console turning on: a kalimba - do, mi, sol, do - plucked as the
      four lights join into the cube; the same every time, so it becomes the
      sound of Orlis Play. */
-  /* The app's intro (ui/boot.js, decision 0050 "soft bloom"): a warm chord swells while the squares come together and settles as they
+  /* The app's intro (ui/intro/intro.js, decision 0050 "soft bloom"): a warm chord swells while the squares come together and settles as they
      land (merge, seconds from now), one soft note on the landing, and two little sparkles as the name comes in (name). */
   boot({ merge = 0.95, name = 1.6 } = {}){
     const t = ctx().currentTime + 0.02, m = Math.max(0.2, merge);

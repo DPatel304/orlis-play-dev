@@ -14,7 +14,7 @@ export const COUNTDOWN_CHOICE = 'cubo-and-kids';        /* 'cubo' (Cubo alone) o
 export const CUES = {
   'leaf-pile-countdown': { src: new URL('./cues/leaf-pile-countdown.ogg', import.meta.url).href, secs: 5.5 },
   'leaf-pile-countdown-kids': { src: new URL('./cues/leaf-pile-countdown-kids.ogg', import.meta.url).href, secs: 5.5 },
-  /* the Orlis launch sting (docs/songs/audio/orlis/launch-sting.mp3): ONE bright strike at STING_STRIKE seconds that rings for about three. Played by ui/launch.js when a game is picked,
+  /* the Orlis launch sting (docs/songs/audio/orlis/launch-sting.mp3): ONE bright strike at STING_STRIKE seconds that rings for about three. Played by ui/loading/launch.js when a game is picked,
      through songPlayer.shot() - the same path, volume and mute as the other cues, but not tied to a round */
   'orlis-launch-sting': { src: new URL('./cues/orlis-launch-sting.ogg', import.meta.url).href, secs: 4.03 }
 };

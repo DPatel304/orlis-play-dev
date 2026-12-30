@@ -1,4 +1,4 @@
-/* Games downloaded when picked, on the real page (headless Chromium; ui/own-games.js), with an app that has none of Home's games in it but the two starters: they are on
+/* Games downloaded when picked, on the real page (headless Chromium; services/own-games.js), with an app that has none of Home's games in it but the two starters: they are on
    Home from the server's list; one picked downloads and plays (a flat one and a 3D one); with the server gone, after the app is opened again, it still plays, and one never
    played says why it can't; a game added to the list is on Home with no restart. Run by own-games-e2e.test.mjs. */
 import test from 'node:test';

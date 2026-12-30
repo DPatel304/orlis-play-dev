@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import { framingCheck, LIGHT_WAIT, TIP_S, SETTLE } from '../src/ui/framing-check.js';
+import { framingCheck, LIGHT_WAIT, TIP_S, SETTLE } from '../src/ui/loading/framing-check.js';
 import { forceSwitches } from '../src/tracking/switches.js';
-import { markFramingShown } from '../src/ui/framing.js';
+import { markFramingShown } from '../src/toolbox/framing.js';
 import { figure } from './harness/synth-frames.mjs';
 
 /* the camera check with Lighting tips on: a framed player in a dark room sees the tip ("Turn on a light near you") for a few seconds, then it goes on;

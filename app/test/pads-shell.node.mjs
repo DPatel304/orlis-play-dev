@@ -99,7 +99,7 @@ test('Settings lists the trusted phones with who and when; Remove makes that pho
   await joinPhone(rig, tv, a, 'sam', { ready: false });
   await joinPhone(rig, tv, b, 'mia', { ready: false });
   /* the list, as Settings opens it (the module instance is the shell's own) */
-  await tv.page.evaluate(async () => { const m = await import('/src/ui/trusted-phones.js'); m.openTrustedPhones(); });
+  await tv.page.evaluate(async () => { const m = await import('/src/ui/profiles/trusted-phones.js'); m.openTrustedPhones(); });
   await tv.page.locator('.trustcard .trow').first().waitFor({ timeout: 5000 });
   const rows = await tv.page.locator('.trustcard .trow').evaluateAll(els => els.map(e => ({ dev: e.querySelector('.dev').textContent, nm: e.querySelector('.nm').textContent, when: e.querySelector('.when').textContent, face: !!e.querySelector('.padface canvas') })));
   assert.equal(rows.length, 2);

@@ -1,0 +1,84 @@
+/* ---------- Create: the start screen with Cubo and the family's slots (decisions 0057, 0060; the steps are ui/create/cubo.css) ----------
+   Everything sits in .cstage, a 16:9 box (177.78 x 100 --u) centred on the screen, so the TV layout holds in any window shape. */
+.screen.cmake{ display:block; padding:0; overflow:hidden; text-align:left; }
+.cstage{ position:absolute; left:50%; top:0; width:calc(var(--u)*177.78); height:calc(var(--u)*100); transform:translateX(-50%); }
+.cstage .ctop .hbrand{ left:calc(var(--u)*5); }
+.csys{ position:absolute; right:calc(var(--u)*5); top:calc(var(--u)*2.6); z-index:7; }
+.cview,.chome{ position:absolute; inset:0; }
+.cstage .cnotice{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*10); }
+
+/* the same flat button for every card: no border, a soft shadow, the lit one ringed in violet */
+.btn.chero,.btn.cslot{ border:0; font-family:var(--ui); color:var(--ink); }
+.btn.chero .fill,.btn.cslot .fill{ display:none; }
+
+/* ---------- the home (0102: the landing in the new Home look) ----------
+   A dark screen with a soft, dimmed meadow behind (create-page.js draws the kit's scene once), no tabs and no logo (only the small Home pill), Cubo large on the right, waving, "Make a game" big and "Raise both
+   arms to start" under it, then "Our games  N of 3" and the family's slots as Home's square tiles: a made game shows its cover with its name in the art, an open slot is Home's frosted "+ Make a game". */
+.cland .chome{ color:#fff; }
+.cbg{ position:absolute; inset:0; background:center/cover no-repeat var(--ink); z-index:0; transform:scale(1.04); }
+.cscrim{ position:absolute; inset:0; z-index:1; background:
+  linear-gradient(180deg,rgba(14,10,34,.55) 0,rgba(14,10,34,.2) calc(var(--u)*18),rgba(14,10,34,.14) calc(var(--u)*30)),
+  linear-gradient(rgba(18,12,42,.12),rgba(18,12,42,.12)),
+  linear-gradient(180deg,rgba(20,14,44,0) calc(var(--u)*38),rgba(24,16,48,.6) calc(var(--u)*62),rgba(26,16,50,.9) calc(var(--u)*100)); }
+.cland .cstage{ z-index:2; }
+.cland .ctop{ display:none; }
+.cland .csys{ right:calc(var(--u)*4.4); top:calc(var(--u)*3.3); }
+.btn.chero{ position:absolute; left:calc(var(--u)*5); right:calc(var(--u)*5); top:calc(var(--u)*5); height:calc(var(--u)*56); padding:0; border-radius:calc(var(--u)*3); background:none; color:#fff; text-align:left; overflow:visible; box-shadow:none; }
+.btn.chero .lbl{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:0 0 0 calc(var(--u)*1); }
+.chcubo{ position:absolute; right:calc(var(--u)*10); top:calc(var(--u)*-1); width:calc(var(--u)*60); height:calc(var(--u)*60); filter:drop-shadow(0 calc(var(--u)*1.4) calc(var(--u)*2.4) rgba(8,4,28,.5)); }
+.chcubo canvas{ position:relative; width:100%; height:100%; display:block; }
+/* the ring that fills round Cubo while a hand is held on him */
+.chring{ position:absolute; inset:calc(var(--u)*-1.6); border-radius:50%; background:conic-gradient(#fff var(--hold,0%), rgba(255,255,255,.22) 0); -webkit-mask:radial-gradient(circle, transparent 66%, #000 67%); mask:radial-gradient(circle, transparent 66%, #000 67%); opacity:.55; }
+.chtext b{ display:block; font:800 calc(var(--u)*12.5)/1 var(--ui); letter-spacing:-.015em; color:#fff; text-shadow:0 calc(var(--u)*.5) calc(var(--u)*2.2) rgba(10,6,30,.5); }
+.chtext span{ display:block; margin-top:calc(var(--u)*2.2); max-width:44ch; font:500 calc(var(--u)*3.6)/1.2 var(--ui); color:#fff; opacity:.95; text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(10,6,30,.5); }
+/* The landing banner is no card any more: the remote's focus is Cubo's ring and the lit first tile, not a box, so a focused banner does not grow */
+.btn.chero:hover,.btn.chero.hot,body.remote .btn.chero.kfocus:not(.tvtile):not(.play){ transform:none; box-shadow:none; border-color:transparent; }
+.btn.chero.shake{ animation:cshake .45s var(--ease); }
+@keyframes cshake{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(calc(var(--u)*-1.2)); } 40%{ transform:translateX(calc(var(--u)*1.2)); } 60%{ transform:translateX(calc(var(--u)*-.7)); } 80%{ transform:translateX(calc(var(--u)*.7)); } }
+.btn.chero.full .chtext b{ opacity:.8; }
+
+.crowlab{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*53.8); display:flex; gap:calc(var(--u)*2); align-items:baseline; color:#fff; text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(10,6,30,.55); }
+.crowlab b{ font:700 calc(var(--u)*2.8)/1 var(--ui); } .crowlab small{ font:500 calc(var(--u)*2.2)/1 var(--ui); color:#fff; opacity:.8; }
+.cslots{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*63.5); display:flex; gap:calc(var(--u)*1.5); }
+.btn.cslot{ position:relative; width:calc(var(--u)*26.7); aspect-ratio:1/1; padding:0; border-radius:calc(var(--u)*2.2); overflow:visible; background:center/cover no-repeat var(--line); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); transform-origin:50% 100%; }
+.btn.cslot .hname{ z-index:1; font-size:calc(var(--u)*2.9); text-align:left; text-wrap:balance; color:#fff; }
+.btn.cslot .lbl{ display:block; }
+.btn.cslot.full::after{ content:''; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(180deg,rgba(12,10,30,0) 55%,rgba(12,10,30,.6)),rgba(16,10,40,.22); pointer-events:none; transition:background-color .25s var(--ease); }
+.cby{ display:none; }
+.cwait{ position:absolute; left:calc(var(--u)*1.4); top:calc(var(--u)*1.4); padding:calc(var(--u)*.5) calc(var(--u)*1.4); border-radius:var(--pill); background:rgba(255,255,255,.9); font:600 calc(var(--u)*2)/1 var(--ui); color:var(--ink); z-index:2; }
+/* an open slot: Home's own frosted tile, a dashed outline, a plus in a soft disc, "Make a game" */
+.btn.cslot.empty{ background:rgba(255,255,255,.10); -webkit-backdrop-filter:blur(calc(var(--u)*1.2)); backdrop-filter:blur(calc(var(--u)*1.2)); box-shadow:none; border:0; color:rgba(255,255,255,.92); }
+.btn.cslot.empty::before{ content:''; position:absolute; inset:0; border-radius:inherit; border:calc(var(--u)*.35) dashed rgba(255,255,255,.55); pointer-events:none; }
+.btn.cslot.empty .lbl{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u)*1.4); font:600 calc(var(--u)*2.9)/1.2 var(--ui); color:rgba(255,255,255,.92); }
+.btn.cslot.empty .cplus{ display:grid; place-items:center; width:calc(var(--u)*7.6); height:calc(var(--u)*7.6); border-radius:50%; background:rgba(255,255,255,.2); color:#fff; }
+.cplus svg.i{ width:calc(var(--u)*3.6); height:calc(var(--u)*3.6); }
+/* the lit slot (the mouse, the remote, the hand): Home's lit tile, grown 10% about its bottom middle with the white ring */
+.btn.cslot:hover,.btn.cslot.hot,body.remote .btn.cslot.kfocus,.btn.cslot.lit{ z-index:3; transform:translateY(calc(var(--u)*-.93)) scale(1.1); box-shadow:var(--focus-ring); }
+.btn.cslot:hover::after,.btn.cslot.hot::after,body.remote .btn.cslot.kfocus::after,.btn.cslot.lit::after{ background-color:transparent; }
+.btn.cslot.empty:hover,.btn.cslot.empty.hot,body.remote .btn.cslot.empty.kfocus,.btn.cslot.empty.lit{ background:rgba(255,255,255,.2); color:#fff; border-color:transparent; }
+.btn.cslot.empty:hover .cplus,.btn.cslot.empty.hot .cplus,body.remote .btn.cslot.empty.kfocus .cplus,.btn.cslot.empty.lit .cplus{ background:#fff; color:var(--violet); }
+
+/* a game opened from its slot: Play, Change, Remove */
+.fpop.cgamepop{ width:calc(var(--u)*86); padding:calc(var(--u)*3.2); }
+.cgphead{ display:flex; gap:calc(var(--u)*2.6); align-items:center; margin-bottom:calc(var(--u)*3); }
+.cgpcover{ flex:none; width:calc(var(--u)*30); aspect-ratio:16/10; border-radius:calc(var(--u)*2); background:var(--line) center/cover no-repeat; box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.6) rgba(29,27,46,.25); }
+.cgpnames h2{ margin:0 0 calc(var(--u)*1); font:700 calc(var(--u)*5.2)/1.05 var(--ui); }
+.cgpby{ display:flex; align-items:center; gap:calc(var(--u)*1.2); font:500 calc(var(--u)*3)/1 var(--ui); color:var(--ink-soft); margin:0; }
+.cgpby canvas{ width:calc(var(--u)*5); height:calc(var(--u)*5); display:block; }
+.cgpbtns{ display:flex; gap:calc(var(--u)*1.6); flex-wrap:wrap; }
+.cgpbtns .btn.setbtn{ display:inline-flex; font-size:calc(var(--u)*3.6); padding:calc(var(--u)*1.6) calc(var(--u)*3.6); }
+.cgpbtns .btn.setbtn .lbl{ display:inline-flex; align-items:center; gap:calc(var(--u)*1.2); }
+.cgpbtns .btn.setbtn.go{ background:var(--ink); color:#fff; }
+.cgpbtns .btn.setbtn.danger.sure{ background:var(--ink); color:#fff; }
+.cgpbtns .btn.setbtn svg.i{ width:calc(var(--u)*3.8); height:calc(var(--u)*3.8); }
+
+/* Play's third row: the maker's face on each tile */
+.htile .mkby{ position:absolute; right:calc(var(--u)*1.2); top:calc(var(--u)*1.2); width:calc(var(--u)*5.6); height:calc(var(--u)*5.6); filter:drop-shadow(0 calc(var(--u)*.4) calc(var(--u)*.8) rgba(20,18,40,.45)); }
+.htile .mkby canvas{ display:block; width:100%; height:100%; }
+
+@media (prefers-reduced-motion: reduce){ .btn.cslot:hover{ transform:none; } .btn.chero.shake{ animation:none; } }
+
+/* 0113: the landing and the steps change by a 0.2 s crossfade over the painted world, never a cut */
+.cland .fading{ opacity:0; pointer-events:none; transition:opacity var(--t-overlay, .2s) ease-out; }
+.cland .fadein{ animation:cfadein var(--t-overlay, .2s) ease-out both; }
+@keyframes cfadein{ from{ opacity:0; } to{ opacity:1; } }

@@ -69,7 +69,7 @@ stricter timing; some balls curve (from level 1) and some are slow ones after th
 - `app/src/games/big-swing/ballfield.js`: the park as a perspective world (sky, hills, field, diamond, fence, bunting, trees) and the fielders.
 - `app/src/games/big-swing/animal-team.js`: the painted bear cubs that pitch and field (2026-12-21, in place of the drawn bear and bunnies of look B).
 - `app/src/games/big-swing/ballpark.js`: Lobbo (no longer used in the game), the bat and batter, balls, ring, fireworks (and the first build's painted backdrop, still used by the cover).
-- `app/src/toolbox/avatar-art.js`: the bat-holding poses. `app/src/ui/covers.js`, `menu.js`, `games/index.js` (`LABS`).
+- `app/src/toolbox/avatar-art.js`: the bat-holding poses. `app/src/toolbox/covers.js`, `menu.js`, `games/index.js` (`LABS`).
 - `app/test/big-swing.test.mjs`; the rig's player and probe (`tools/playtest/rig.mjs`, `tools/playtest.mjs`); `app/tools/big-swing-stills.mjs`.
 - In the app: Settings > Testing > Test games > Big Swing.
 

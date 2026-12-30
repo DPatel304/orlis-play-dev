@@ -51,9 +51,9 @@ passed with the cool-down deleted entirely.
 Break the thing on purpose and check the suite notices:
 
 ```sh
-sed -i 's/^const COOLDOWN = 0.75;/const COOLDOWN = 0;/' src/ui/cursor.js
+sed -i 's/^const COOLDOWN = 0.75;/const COOLDOWN = 0;/' src/toolbox/cursor.js
 npm test            # expect failures
-git checkout src/ui/cursor.js
+git checkout src/toolbox/cursor.js
 ```
 
 Every constant worth having a test is worth this check once. The current

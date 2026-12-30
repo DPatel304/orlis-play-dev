@@ -10,7 +10,7 @@ El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 const RS = await import('../src/games/results-stage.js');
 const { planFrom, endsFor, countState, timesOf, ResultsStage, T, WORDS, standLandmarks, numText, buttonsOpacity, layout, draw } = RS;
-const { resultsStage } = await import('../src/ui/screens.js');
+const { resultsStage } = await import('../src/ui/results/results.js');
 const { layoutDocks, numbersShown } = await import('../src/games/hud.js');
 const { GAMES } = await import('../src/games/index.js');
 const { fxState } = await import('../src/games/common.js');
@@ -392,7 +392,7 @@ test('0195: under each number, what it counts once the number has stopped; no aw
 });
 
 test('0195: Play again by gesture, never by itself: everyone seen holds both hands above their head for HANDS_UP seconds; the stage has only Play again, Home and (for a made game) Change it (0202)', async () => {
-  const { HANDS_UP } = await import('../src/ui/screens.js');
+  const { HANDS_UP } = await import('../src/ui/results/results.js');
   const plan = planFrom({ kids: three, total: 1055, winner: 1 });
   const lm = (up) => Array.from({ length: 33 }, (_, i) => ({ x: 0.5, y: [15, 16].includes(i) ? (up ? 0.1 : 0.6) : i === 0 ? 0.2 : 0.5 }));
   let hands = false, again = 0;

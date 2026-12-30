@@ -13,7 +13,7 @@ import { planFrom } from '../src/games/results-stage.js';
 import { Juice, popText, drawScorePop, POP, POP_FONT } from '../src/games/common.js';
 import { GAMES, LABS } from '../src/games/index.js';
 import { BUILT_IN_GAMES } from '../../server/src/builtin.js';
-import { HIDDEN } from '../src/ui/menu.js';
+import { HIDDEN } from '../src/services/shown-games.js';
 
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 /* a game's main file: its own folder's game.js once it has moved (0140), else the flat file (ptero-flight/painted: the painted Pterry Flight) */

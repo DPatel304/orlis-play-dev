@@ -8,7 +8,7 @@
    Each chain is a set of Testing switches (calm, steady, bands, hands). The stream's looks (30 a second) go through the REAL tracker's
    `_apply` (the One Euro filters, Steadier hands, Calm hands), and what is drawn is read 60 times a second (`pose.at`) the way the screen does:
      orb     the glow orb every game draws (toolbox/handfeel.js HandFeel: its own light One Euro, the pull; x, y as the engine reads them: cx ?? dx ?? x)
-     cursor  the menu cursor's dot (ui/cursor.js easeCursor, then an Orb)
+     cursor  the menu cursor's dot (toolbox/cursor.js easeCursor, then an Orb)
      figure  the wrist of the figure / silhouette (p.clm ?? p.lm), and torso = the mean over shoulders, hips and nose
      honest  the hand the games hit with (hands.x, y) - for reference, never changed by Calm hands
      raw     the model's own wrist
@@ -36,7 +36,7 @@ const { pose, L } = await import('../src/tracking/pose.js');
 const { forceSwitches, SWITCH_KEYS } = await import('../src/tracking/switches.js');
 const { resetPose, mulberry32 } = await import('./playtest/rig.mjs');
 const { HandFeel } = await import('../src/toolbox/handfeel.js');
-const { easeCursor } = await import('../src/ui/cursor.js');
+const { easeCursor } = await import('../src/toolbox/cursor.js');
 const { Orb } = await import('../src/toolbox/handfeel.js');
 const { CALM } = await import('../src/tracking/calm.js');
 const { newFit, takeRun } = await import('../src/tracking/hands.js');

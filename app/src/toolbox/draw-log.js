@@ -1,5 +1,5 @@
 /* The draw log: where each painted piece and each touchable landed on the screen, for the layout check (tools/layout-check.mjs,
-   ui/layout-check.js; the owner, 2026-12-17: "what I really want to avoid is any bugs in the final product: overlapping assets,
+   toolbox/layout-check.js; the owner, 2026-12-17: "what I really want to avoid is any bugs in the final product: overlapping assets,
    weird placement of things").
 
    Off (the default) it costs one test of a boolean per painted piece and does nothing. The layout check turns it on in the page and reads

@@ -20,7 +20,7 @@
 
   /* the cover, full bleed at 1920x1080, from the app's own covers.js: the painted art, the dark foot (shade) and the title lettering, as three layers.
      TITLES draws the shade (a fillRect) and then the words (fillText/strokeText): the layers are made by blocking the other kind of drawing. */
-  const { makeCover, TITLES, styleOf } = await import('/src/ui/covers.js');
+  const { makeCover, TITLES, styleOf } = await import('/src/toolbox/covers.js');
   const g = { id: 'pop-party', name: 'Pop Party' };
   const made = makeCover(g, { w: W, h: H });
   const layer = (blocked) => {

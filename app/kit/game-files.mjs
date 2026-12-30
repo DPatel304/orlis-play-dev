@@ -1,5 +1,5 @@
 /* The files a game of ours is played with (0304): its songs, painted pictures and 3D models. Each is published once, named by its content, however many games
-   use it (kit/build-feed.mjs), and a TV downloads the ones it lacks with the first game that needs them (src/ui/own-games.js). */
+   use it (kit/build-feed.mjs), and a TV downloads the ones it lacks with the first game that needs them (src/services/own-games.js). */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

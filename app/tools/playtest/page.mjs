@@ -5,7 +5,7 @@ import { pose, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../../src/trac
 
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
 let world = null, feeder = null, ctx = null, brain = null, timer = null, gameId = null, probeTo = null;
-/* The Speed check (ui/speedcheck.js): until probe(null), each step of the game (without the bodies) is timed into p.step (ms), and when it began into p.at. */
+/* The Speed check (ui/profiles/speedcheck.js): until probe(null), each step of the game (without the bodies) is timed into p.step (ms), and when it began into p.at. */
 export function probe(p){ probeTo = p || null; }
 /* Play the bodies with a brain of your own (an object with act(ctx, person, now, dt)), in place of the game's, from the next step (Mirror Cubo's stills). */
 export function setBrain(b, opts = {}){ brain = b; if (world && opts.noLapse) world.noLapse = true; }
@@ -36,7 +36,7 @@ export async function start({ lineup, seed = 1, id, camera = false, fresh = fals
   /* (the game asked for, not the one on screen now: the Speed check plays one game after another in the same page) */
   const wanted = (await import('../../src/games/index.js')).byId(id);
   ctx = { inst: null, world, game: wanted || (window.__game ? window.__game() : null) };
-  pose.on = true; pose.ready = true; pose.scripted = true;      /* (these bodies never put a hand up to join: ui/join-in.js) */
+  pose.on = true; pose.ready = true; pose.scripted = true;      /* (these bodies never put a hand up to join: ui/loading/join-in.js) */
   const passive = !!(ctx.game && ctx.game.passive);
   clearInterval(timer);
   /* until the round starts the people just stand in view (the line-up screen, the 3-2-1) */

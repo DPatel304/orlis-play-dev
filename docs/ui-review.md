@@ -15,7 +15,7 @@ U2 notes (Sonnet, 2026-11-21):
    and lower, the dark side scrim is stronger, and the blurb has a soft text shadow. Measured: the brightest pixel behind the blurb gives
    at least 4.5:1 with white for every game, in both the big and the shrunk banner.
 2. Ghost label: not the caption. A story's cover still included the story's own caption plate (small words behind the painted title). A still
-   now sets `stillMode` and the plate leaves itself out (`ui/trailer.js`, `games/story-player.js`; test in `trailer.test.mjs`).
+   now sets `stillMode` and the plate leaves itself out (`toolbox/trailer.js`, `games/story-player.js`; test in `trailer.test.mjs`).
 3. "You got 1 points": `toolbox/units.js` (`countText`): "1 balloon", "12 balloons"; irregular words listed. Pop Party already had a unit
    ("points", since it also scores bonuses), so it now reads "1 point". Every game's unit is tested at 1 and 2.
 4. First-load flash: a tile with no cover yet is a calm paper card (no gradient, no icon) and the cover fades in over it. The banner
@@ -50,7 +50,7 @@ in the kit, so U1 comes before those mockups.
 
 ## Hand mode for the home screen (U7, proposed 2026-11-20)
 Today the camera is off on the home screen (to keep the laptop cool), so only a mouse or remote works there. Games already use "point and
-wave" (`app/src/ui/cursor.js`: sticky pointing, a wave clicks). Proposal: bring the same to home, in Big Picture.
+wave" (`app/src/toolbox/cursor.js`: sticky pointing, a wave clicks). Proposal: bring the same to home, in Big Picture.
 1. **Camera on at home, lightly:** one person, about 10 looks a second, and only while someone is in view (measure the heat).
 2. **A reach box, not the camera frame:** a comfortable box in front of the player's own shoulders maps to the whole screen, so a child
    points at every tile without stretching or walking.

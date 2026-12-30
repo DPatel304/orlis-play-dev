@@ -1,9 +1,9 @@
-/* What the app hands a downloaded game in its sealed frame (ui/sandbox.js): only the models and pictures its code names, and Orlis's fonts. */
+/* What the app hands a downloaded game in its sealed frame (services/sandbox.js): only the models and pictures its code names, and Orlis's fonts. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const { WORKER_PRELUDE } = await import('../src/ui/sandbox.js');
+const { WORKER_PRELUDE } = await import('../src/services/sandbox.js');
 const { modelFamilies } = await import('../src/toolbox/model-slots.js');
 const { slotsNamed } = await import('../src/toolbox/art-slots.js');
 

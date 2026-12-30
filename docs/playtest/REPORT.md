@@ -19,7 +19,7 @@ assumptions (no real children or camera); the "grown-ups never hold back" assump
 4. **Sleepy Bear's grace is shorter than a reaction (measured).** `GRACE = 0.7` s (`sleepy-bear.js:28`): stars per freeze, child 28%, adult 5%.
 5. **Tall wins when things fall, short wins when things rise (measured).** Pop Party: child 129/min vs adult 80. Stack It High blocks: child 1 vs
    adult 10. Keep It Up: child 0 vs adult 74.
-6. **The results screen overflows with 3-4 players (measured).** Player chips run off the right edge (`clean-screens.css:39-40`, `screens.js:182-190`);
+6. **The results screen overflows with 3-4 players (measured).** Player chips run off the right edge (`toolbox/cards.css:39-40`, `screens.js:182-190`);
    avatars overlap and the card hides one.
 7. **Scores aren't comparable across body sizes (measured).** Sky Painter adult ~1000/min vs child 480-680; Animal Gym child 61 vs adult 38.
 8. **No game draws the player's body (judged).** Only a ~75 px star hand marker; Save the Harvest draws none; with four, markers overlap.

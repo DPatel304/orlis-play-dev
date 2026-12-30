@@ -782,7 +782,7 @@ export const pose = {
     return twoCamIds();
   },
   twoCamCalibrate(secs){ if (!this.twocam) return false; this.twocam.startCalibration(performance.now(), secs); return true; },
-  /* Place camera 2 (ui/place-two.js): is camera 2 facing a bright window or lamp? A small copy of B's picture (64 px wide) is read into a few
+  /* Place camera 2 (ui/loading/place-two.js): is camera 2 facing a bright window or lamp? A small copy of B's picture (64 px wide) is read into a few
      brightness numbers and dropped at once - never shown, sent or kept (decisions 0011, 0044). 'backlit', 'dark', 'ok', or null when it can't. */
   twoCamLight(){
     const t = this._two, tc = this.twocam;

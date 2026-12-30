@@ -1,7 +1,7 @@
 /* A UI update on a TV that is already on (0232): it goes in only once Home has been left alone, and the restart is a quiet one. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { idleUpdates, quietStart, IDLE, LOOK } from '../src/ui/idle-updates.js';
+import { idleUpdates, quietStart, IDLE, LOOK } from '../src/services/idle-updates.js';
 
 function setup({ fail = false, available = true } = {}){
   const t = { now: 1e9, free: true, checks: 0, installs: 0, kept: new Map() };

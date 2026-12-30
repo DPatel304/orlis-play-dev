@@ -1,4 +1,4 @@
-/* Our own games, downloaded when picked and kept (src/ui/own-games.js; the owner, 2026-12-30). The server, the storage and the signature check are stand-ins (io). */
+/* Our own games, downloaded when picked and kept (src/services/own-games.js; the owner, 2026-12-30). The server, the storage and the signature check are stand-ins (io). */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,8 +7,7 @@ import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed
 import { split } from '../kit/download-build.mjs';
 import { needsOf } from '../kit/live.mjs';
 import { FILES } from '../src/toolbox/art-slots.js';
-import { coverPics } from '../src/ui/covers.js';
-import { clipOf } from '../src/ui/tile-clip.js';
+import { clipOf, coverPics } from '../src/toolbox/covers.js';
 import { songById } from '../src/audio/songs.js';
 import { writeOrlis, sha256 } from '../../server/src/orlis-file.js';
 
@@ -27,7 +26,7 @@ const serve = (...games) => { net.list = { list: JSON.stringify({ games, files: 
 let turn = 0;
 async function open(){
   for (let i = GAMES.length; i--;) if (/^t-/.test(GAMES[i].id)) GAMES.splice(i, 1);
-  own = await import(`../src/ui/own-games.js?${++turn}`); io = own.io;
+  own = await import(`../src/services/own-games.js?${++turn}`); io = own.io;
   Object.assign(io, {
     built: { at: '261201.0000', codes: { 'pop-party': 'same' } },
     all: async () => [...disk.info.values()].map(r => ({ ...r })), script: async (id) => disk.script.get(id),

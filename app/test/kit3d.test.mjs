@@ -10,8 +10,8 @@ import * as kit from '../src/kit3d/index.js';
 import { DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
 import { GENERIC } from '../src/toolbox/crew.js';
 import { normalizeLook } from '../src/toolbox/look.js';
-import { build3dLines, run3dCheck, verdict3d } from '../src/ui/speedcheck3d.js';
-import { buildSpeedReport } from '../src/ui/speedcheck.js';
+import { build3dLines, run3dCheck, verdict3d } from '../src/ui/profiles/speedcheck3d.js';
+import { buildSpeedReport } from '../src/ui/profiles/speedcheck.js';
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'kit3d');
 const { buildCharacter, poseCharacter, faceTo, disposeCharacter, hatColour, LOOK, PROPORTIONS, POSES } = kit;
@@ -92,7 +92,7 @@ test('the kit keeps the rules: palette names only, no network, no eval, no model
   const games3d = readdirSync(GAMES).filter(d => statSync(join(GAMES, d)).isDirectory()).flatMap(d => readdirSync(join(GAMES, d)).filter(f => f.endsWith('.js')).map(f => join(GAMES, d, f)))
     .filter(f => /kit\/3d\.js'/.test(readFileSync(f, 'utf8')));
   assert.ok(games3d.some(f => f.endsWith('sky-3d.js')), 'Pterry Flight\'s 3D sky is checked from its folder');
-  for (const f of [...files, ...games3d, join(KIT, '..', 'ui', 'speedcheck3d.js')]){
+  for (const f of [...files, ...games3d, join(KIT, '..', 'ui', 'profiles', 'speedcheck3d.js')]){
     const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.equal((src.match(RAW) || []).length, 0, f + ' has a raw colour code');
     for (const bad of [/\bfetch\s*\(/, /\beval\s*\(/, /new Function/, /XMLHttpRequest/, /https?:\/\//, /WebSocket/, /\.glb|\.gltf|\.obj\b|\.fbx|GLTFLoader|TextureLoader|ImageLoader/, /getUserMedia/, /<video|HTMLVideoElement|\bvideo\b/i])

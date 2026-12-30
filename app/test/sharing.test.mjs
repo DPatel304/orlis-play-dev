@@ -5,7 +5,7 @@ import { resetDom } from './harness/browser.mjs';
 resetDom();
 const { build, clean, defaultPicks } = await import('../src/create/recipe.js');
 const { madeGame, sharedGame } = await import('../src/create/made-game.js');
-const { waitingEntries, tryIt } = await import('../src/ui/submissions.js');
+const { waitingEntries, tryIt } = await import('../src/services/submissions.js');
 const { heroOf } = await import('../src/ui/home-model.js');
 const { readFileSync } = await import('node:fs');
 

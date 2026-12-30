@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layout, ROWS, newer } from '../src/ui/store.js';
+import { layout, ROWS, newer } from '../src/services/store.js';
 
 const g = (id, more = {}) => ({ id, name: id, version: '1.0', players: [1, 4], added: '2026-01-01T00:00:00Z', ...more });
 

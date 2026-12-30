@@ -322,3 +322,5 @@ Date: YYYY-MM-DD
 | 0305 | Each game has its own version and undo, and "stable" covers the games too (amends 0139) | Accepted |
 | 0310 | Each game's folder holds what Home shows of it: its words, icon, cover and cover pictures (amends 0174, 0181, 0198) | Accepted |
 | 0311 | The parts of Orlis Play and what may use what; one pull request changes one game, or none | Accepted |
+| 0312 | A steady list of what games can ask the toolbox for: names never go, new ones are added on purpose | Accepted |
+| 0313 | Doors between the UI's parts, each in its own folder, and one place (services) for the data they share | Accepted |
