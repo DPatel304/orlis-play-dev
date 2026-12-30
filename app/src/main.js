@@ -37,7 +37,6 @@ import { played as playedLately } from './services/shown-games.js';
 import { openCloset } from './ui/closet/closet.js';
 import { doors } from './services/doors.js';
 import { openProfileSheet, openSettings, testingHooks } from './ui/profiles/settings.js';
-import { blurbOf } from './toolbox/game-icon.js';
 import { placeTwoScreen } from './ui/loading/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/menu/home.js';
 import { gameWall } from './ui/menu/game-wall.js';
