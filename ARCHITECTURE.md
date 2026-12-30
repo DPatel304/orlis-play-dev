@@ -39,13 +39,13 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **The kit** (`app/src/games/assets`, the creator kit): the closed library of pictures, behaviours and stage pieces that every
   game draws from.
 
-## The app's parts (0301)
+## The app's parts (0303)
 
 ```
   director        src/main.js: which part is on the screen
      |
   parts           intro | main menu | loading, How to play | pause | results | Create | profiles, settings | each game (src/games/<id>/)
-     |            (no part uses another part: one opens another through services/doors.js, 0303)
+     |            (no part uses another part: one opens another through services/doors.js, 0305)
   services        src/services/: the data the UI's parts share (account, library, week, gifts); never used by a game
      |
   toolbox         kit/, toolbox/, kit2d/, kit3d/, tracking/, audio/, stage/, games/types/ and the shared art

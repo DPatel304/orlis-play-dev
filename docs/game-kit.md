@@ -19,7 +19,7 @@ import { createStudio } from '../../kit/3d.js';      // 3D games only
   working, and points to its replacement.
 - A real break is a new kit number (`KIT` in `app/src/kit.js`). The app keeps running games built for older kits, back
   to `MIN_KIT`.
-- The names are a steady list (0302): `app/kit/names.json`, with the most used in [kit-list.md](kit-list.md). Adding one: `node tools/kit-list.mjs --write`.
+- The names are a steady list (0304): `app/kit/names.json`, with the most used in [kit-list.md](kit-list.md). Adding one: `node tools/kit-list.mjs --write`.
 - Each name is the very same object as in the module it comes from (`app/test/game-kit.test.mjs`), so moving a game onto
   the kit changes nothing it draws or does.
 - In the Store's sandbox the camera and sound engines are stand-ins: a game gets the players' body points and asks for

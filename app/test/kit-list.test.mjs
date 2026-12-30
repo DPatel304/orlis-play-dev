@@ -1,4 +1,4 @@
-/* The kit is the list of what games may ask the toolbox for, and the list is steady (0302): no name goes, and a new one is added on purpose. */
+/* The kit is the list of what games may ask the toolbox for, and the list is steady (0304): no name goes, and a new one is added on purpose. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exportsOf, KITS, listed } from '../tools/kit-list.mjs';
