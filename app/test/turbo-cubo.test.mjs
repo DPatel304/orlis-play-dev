@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { COUNT, KARTS, LONGEST, ROUND, SPEED, timeline, handsOut } from '../src/games/turbo-cubo/game.js';
-import { ahead, CRATER, EDGE, HALF, LAP, LAPS, overGap, placeAt, nearest, CUBES, ROAD, roadAt, VOLCANO } from '../src/games/turbo-cubo/track.js';
+import { ahead, CRATER, EDGE, FLY, GUIDES, HALF, LAP, LAPS, overGap, placeAt, nearest, CUBES, ROAD, roadAt, VOLCANO } from '../src/games/turbo-cubo/track.js';
+import polished from '../src/games/turbo-cubo/painted/game.js';
+import { TIMES } from '../src/games/turbo-cubo/level.js';
 import { HOVER, panesFor } from '../src/games/turbo-cubo/view3d.js';
 import { songFor } from '../src/audio/songs.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -144,4 +146,20 @@ test('three laps: the first over the line wins, whatever happens after, and the 
   const [a, b] = g.karts; assert.equal(g.lapOf(a), 1); a.d = LAP + 5; assert.equal(g.lapOf(a), 2);
   a.d = end - 1; b.d = end - 60; go(0.5); assert.ok(a.home && !b.home && !g.over); b.d = end + 90; go(0.1); assert.equal(g.winner(), 0); assert.ok(g.score[0] > g.score[1] && !g.over); go(3); assert.ok(g.over);
   const h = make(2); h.step(DT, W, H); h.karts[0].d = end; while (!h.over && h.t < 40){ stand(0, 2); stand(1, 2, { hands: 'down' }); h.step(DT, W, H); } assert.ok(h.over && h.t < 20 && !h.karts[1].home); assert.equal(h.winner(), 0);
+});
+
+test('Cubo Kart Polished: the track from the air first, for whole bars of the song, then the same countdown; the next race is after dark; the plain game has none of it', () => {
+  assert.equal(FLY % 1.5, 0); assert.equal(polished.lead, FLY); assert.equal(game.lead, undefined);
+  make(2); const g = polished.create(2), plain = game.create(2); assert.ok(!plain.flying && !plain.painted && plain.count === COUNT); assert.equal(g.panes(W, H).length, 1);
+  let at = 0; while (g.flying){ at += DT; g.step(DT, W, H); assert.equal(g.karts[0].rev, 0); } assert.ok(Math.abs(at - FLY) < 0.1 && Math.abs(g.count - COUNT) < 0.1); assert.equal(g.panes(W, H).length, 2);
+  assert.equal(g.painted, TIMES.sunset); g.finish(W, H); assert.equal(polished.create(1).painted, TIMES.night); polished.create(1).finish(W, H); assert.equal(polished.create(1).painted, TIMES.sunset);
+});
+
+test('a Cubo at each sharp bend stands beside the road, on the outside, and leans the way the road goes', () => {
+  for (const [d, x, , side] of GUIDES){ assert.ok(Math.abs(x) > EDGE); assert.equal(Math.sign(x), -side); const p = placeAt(d, x); assert.ok(nearest(p.X, p.Z).far > EDGE); assert.equal(Math.sign(roadAt(d + 6).k), side, `${d}`); }
+  ROAD.forEach(({ k }, d) => { if (Math.abs(k) > 0.05) assert.ok(GUIDES.some(([at, , , side]) => side === Math.sign(k) && Math.abs(ahead(at, d)) < 22), `${d}`); });
+});
+
+test('a big boost has its word, a small one from a slide has none', () => {
+  const g = make(1), k = g.karts[0]; g.t = 5; g._turbo(k, 0.8); assert.ok(!k.boom); k.item = 'rocket'; g._use(k); assert.deepEqual(k.boom, { t: 5, word: 'WHOOSH!' });
 });

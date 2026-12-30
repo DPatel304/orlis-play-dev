@@ -52,4 +52,8 @@ export const overGap = (d) => Math.abs(ahead(CRATER, d)) < VOLCANO.rim;
 /* where things are on the road: shares of the lap, and metres right of the middle. None on the volcano */
 export const ARROWS = [[0.05, -3], [0.29, 3], [0.65, -3.5], [0.93, 0]], GOLD_ARROWS = [[0.12, 3], [0.34, -2.5], [0.71, 3], [0.8, -3]];
 export const CUBES = [0.14, 0.33, 0.62, 0.77, 0.97].flatMap(at => [-3.6, 0, 3.6].map(x => [at, x]));
+/* Cubo Kart Polished shows the track from the air before the countdown, for so long (s): three bars of the song, one for each view */
+export const FLY = 4.5;
+/* where a Cubo stands at a bend and leans the way to lean (Cubo Kart Polished): metres round, right of the middle and up (one is on the skull), and which way (right is 1) */
+export const GUIDES = [[64, -10.5, 0, 1], [112, 12.5, 4.3, -1], [145, -10.5, 0, 1], [303, -10.5, 0, 1], [343, 10.5, 0, -1], [383, -10.5, 0, 1]];
 export const RAMPS = [0.24, 0.73], CONES = [[0.1, 1], [0.27, -2], [0.36, 2.5], [0.68, -2.5], [0.83, 1]];

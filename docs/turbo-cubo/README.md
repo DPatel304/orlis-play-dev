@@ -42,6 +42,14 @@ The road is 12 m wide. It goes through a dinosaur's ribs, up a volcano, past a n
 **The volcano** (the owner: "a place where we drive up a volcano and then jump over it"): the road climbs 11 m between two walls of rock and stops at the crater, 16 m across, with a lake of lava in it. A ramp throws every kart right over, with a boost and a burst of lava, and it lands on the way down.
 Nobody can fall in: braking as it goes off the ramp, or just hit by a ball, a kart is still thrown across (a test tries it). In the air a kart does not follow the road, so it flies in one curve.
 
+## Cubo Kart Polished (LABS)
+The same race in painted 3D (kit3d/painted.js), to compare on the TV; the plain game has none of this. Since 2026-12-30 it also has what the owner picked from Wild Spark Rush (wildsparkrush.com; ideas only, no art or code):
+- **Calmer colours** ("Do it"): a pale road, soft sky and grass, and far things fading into the haze, so the karts are the brightest thing. `TIMES` in `level.js` holds each look.
+- **A Cubo at each bend** ("Do it"), orange (no player's colour), arms in front, swaying into the lean to copy: `GUIDES` in `track.js`.
+- **A comic word** when a big boost starts (ZOOM!, WHOOSH! for a rocket, WHEEE! over the volcano), never for the small one from a slide. The smoke stays.
+- **The track from the air** ("Love this one"): 4.5 s before the countdown (`FLY`), three views, one for each bar of the song, which then starts again (`lead`, read by main.js) so the tune still drops at GO.
+- **After dark**: races take turns between sunset and night.
+
 ## Where it is
 - The rules are `app/src/games/turbo-cubo/game.js`, the road `track.js` and the picture `view3d.js` beside it; the tests are `app/test/turbo-cubo.test.mjs`.
 - `_read` in `game.js` is the only place that knows how a child steers, so another way in (a controller) would go there.

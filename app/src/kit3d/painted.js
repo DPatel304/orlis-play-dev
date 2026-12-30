@@ -4,6 +4,7 @@
      inked(mesh)      the dark line round a character or a thing, as in 2D (the shape once more, a little fatter, seen from inside)
      sunOnce(...)     the sun's shadows of all that stands still, drawn once and kept
      puffs(), sky()   soft round clouds of dust; a sky with a glowing sun and painted clouds
+     cloudySky(...)   a calm sky with big round clouds, each with a line round it, and stars at night
    A game turns it on for itself: its Board3D view has `painted` true (Cubo Kart Polished, Two-Headed Cubo Polished). */
 import * as THREE from 'three';
 import { col } from './geo.js';
@@ -132,5 +133,20 @@ export function sky([top, mid, low, glow], sunAt, clouds = 30){
       for (const [c, dy, a, k] of [[top, -4, 0.3, 1.05], [mid, 0, 0.3, 1], ['earth.peach', 6, 0.16 + near * 0.3, 0.8], ['sky.sunGlow', 9, near * 0.4, 0.6]]) for (let j = 0; j < n; j++){ const q = j / (n - 1) * 2 - 1, w = l * 0.3 * k, h = (5 + 11 * (1 - q * q)) * (0.5 + u * 0.6) * k; g.fillStyle = alpha(c, a * 0.6); for (const dx of [-W, 0, W]){ g.beginPath(); g.ellipse(x + q * l + dx, y + dy + Math.sin(j * 2.3 + i) * 5, w, h, 0, 0, 7); g.fill(); } }
     }
     g = G; g.filter = 'blur(3px)'; g.drawImage(air, 0, 0); g.filter = 'none'; const q = g.createRadialGradient(sx, sy, 0, sx, sy, 27); q.addColorStop(0, alpha('earth.snow', 1)); q.addColorStop(0.72, alpha('sky.sunGlow', 1)); q.addColorStop(0.86, alpha(glow, 1)); q.addColorStop(1, alpha(glow, 0)); g.fillStyle = q; g.fillRect(sx - 70, sy - 70, 140, 140);
+  }, true);
+}
+/* a calm sky all round, [from the top down], with big round clouds low over the land ([lit, in the shade, the line round them]); stars: at night */
+export function cloudySky(bands, [lit, shade, line], stars = false){
+  const W = 4096, H = 2048, r = rng(77);
+  return picture(W, H, (g) => {
+    const v = g.createLinearGradient(0, 0, 0, H / 2); bands.forEach((n, i) => v.addColorStop([0, 0.55, 0.8, 0.92, 1][i], color(n))); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    if (stars){ g.fillStyle = color('night.star'); for (let i = 0; i < 420; i++){ g.globalAlpha = 0.35 + r() * 0.65; g.beginPath(); g.arc(r() * W, r() * H * 0.44, 1.2 + r() ** 3 * 4, 0, 7); g.fill(); } g.globalAlpha = 1;
+      const [x, y] = [W * 0.72, H * 0.36]; g.fillStyle = alpha('night.moon', 0.16); g.beginPath(); g.arc(x, y, 92, 0, 7); g.fill(); g.fillStyle = color('night.moon'); g.beginPath(); g.arc(x, y, 58, 0, 7); g.fill(); }
+    for (let i = 0; i < 13; i++){
+      const x = (i + 0.3 + r() * 0.4) / 13 * W, y = H / 2 * (0.93 - r() * 0.05), s = 34 + r() * 52, balls = [];
+      for (let k = 0; k < 9; k++){ const u = k / 4 - 1, h = 1 - u * u; balls.push([x + u * s * 1.9, y - h * s * (0.7 + r() * 0.9), s * (0.42 + 0.35 * h)]); if (h > 0.6) balls.push([x + u * s * 1.3, y - s * (1.2 + r() * 0.7), s * 0.55]); }
+      const shape = (more, dx = 0) => { g.beginPath(); for (const [a, b, q] of balls){ g.moveTo(a - dx + q + more, b - dx); g.arc(a - dx, b - dx, q + more, 0, 7); } }, fill = (n) => { g.fillStyle = color(n); g.fill(); };
+      g.save(); g.beginPath(); g.rect(0, 0, W, y + s * 0.15); g.clip(); shape(3); fill(line); shape(0); fill(shade); g.clip(); shape(-3, s * 0.14); fill(lit); g.restore();
+    }
   }, true);
 }

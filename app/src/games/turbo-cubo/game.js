@@ -90,6 +90,8 @@ export class TurboCubo {
   get all(){ return [...this._seats().map(i => this.karts[i]), ...this.bears]; }
   /* the grid: two in a row, the cubs in front, so that everybody has somebody to catch */
   _line(){ [...this.bears, ...this._seats().map(i => this.karts[i])].forEach((k, n) => { k.d = -GRID - (n >> 1) * ROW; k.x = n % 2 ? LANE : -LANE; }); }
+  /* the track from the air (Cubo Kart Polished only): how many seconds of it are left */
+  get flying(){ return Math.max(0, this.count - COUNT); }
   get lead(){ return Math.max(...this._seats().map(i => this.karts[i].d)); }
 
   step(dt, W, H){
@@ -106,7 +108,7 @@ export class TurboCubo {
   /* ---------- the start and the finish ---------- */
   /* on the line: 3, 2, 1, and whoever runs on the spot revs up; at GO the engine lets go */
   _grid(dt){
-    const was = Math.ceil(this.count); this.count -= dt; this._read(dt); this._scene(dt);
+    const was = Math.ceil(this.count); this.count -= dt; this._read(dt); this._scene(dt); if (this.flying) return;
     const run = this.running.step(dt, pose.players, this.players), n = Math.ceil(this.count);
     for (const k of this.all){
       const hard = k.bear ? 0.35 : pose.mouse.active && !k.auto ? 0.8 : run[k.i]?.run || 0; k.revving = hard > 0.1; k.rev = clamp(k.rev + (hard > 0.1 ? hard * REV : -0.12) * dt, 0, 1);
@@ -179,7 +181,7 @@ export class TurboCubo {
     }
   }
   _leap(k, slope){
-    k.v = Math.max(k.v, SPEED); k.wobble = k.spin = 0; k.safe = Math.max(k.safe, 2); k.vy = Math.max(1.5, 8.5 - slope * k.v); this._turbo(k, 1.5);
+    k.v = Math.max(k.v, SPEED); k.wobble = k.spin = 0; k.safe = Math.max(k.safe, 2); k.vy = Math.max(1.5, 8.5 - slope * k.v); this._turbo(k, 1.5, 'WHEEE!');
     if (!k.bear) sfx.spring?.(6); for (let n = 0; n < 22; n++) this._lava(n);
   }
   /* a lump of lava thrown up out of the crater */
@@ -218,7 +220,7 @@ export class TurboCubo {
     if (k.safe) return;
     k.wobble = ball ? STALL : 0.9; if (ball){ k.spin = STALL; k.vy = 5; this._burst(k.d, k.x, 1.4); } k.safe = ball ? 5 : 3; k.turbo = 0; if (!k.bear) sfx.boing?.(0.8);
   }
-  _turbo(k, secs){ k.turbo = Math.max(k.turbo, secs); if (!k.bear) sfx.whoosh?.(); }
+  _turbo(k, secs, word = 'ZOOM!'){ if (secs > 1) k.boom = { t: Math.max(this.t, 0.9), word }; k.turbo = Math.max(k.turbo, secs); if (!k.bear) sfx.whoosh?.(); }
 
   /* ---------- what is on the road ---------- */
   open(kind){ return this.t >= from(kind); }
@@ -255,7 +257,7 @@ export class TurboCubo {
   }
   _use(k){
     const kind = k.item; k.item = null; k.cheer = 1.2;
-    if (kind === 'rocket'){ this._turbo(k, 2.2); k.rocket = true; }
+    if (kind === 'rocket'){ this._turbo(k, 2.2, 'WHOOSH!'); k.rocket = true; }
     else this._drop(kind, k.d + 2, k.x, k.v + 13, 5, k);
     if (!k.bear) sfx.pop?.(0.6);
   }
@@ -269,7 +271,7 @@ export class TurboCubo {
   }
 
   /* ---------- everything that moves the picture ---------- */
-  panes(W = this.W, H = this.H){ return panesFor(this.poster ? 1 : this._seats().length, W, H); }
+  panes(W = this.W, H = this.H){ return panesFor(this.poster || this.flying ? 1 : this._seats().length, W, H); }
   _sparkle(k, col, n){ const p = this.panes()[this._seats().indexOf(k.i)]; if (p) this.fx?.sparkle(p.x + p.w / 2, p.y + p.h * 0.62, col, n); }
   _party(){ sfx.hooray?.(); for (const p of this.panes()) this.fx?.confetti(p.x + p.w / 2, p.y + p.h * 0.3, 30, 1.2); }
   _scene(dt){

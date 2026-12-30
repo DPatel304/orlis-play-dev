@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, inked, litMaterial, LOOK, model, modelsOn, paint, Parts, puffs, shapes, softShape, starGeo, strong, sunOnce } from '../../../kit/3d.js';
 import { alpha, clamp, color, crew, drawCard, lerp, MAX_PLAYERS, PLAYER_COLORS } from '../../../kit/index.js';
 import { racer } from './kart.js';
-import { buildLand, MODELS, paintRoad, sceneryOf } from './level.js';
-import { ahead, CRATER, EDGE, HALF, LAP, LAPS, overGap, placeAt, CUBES, RAMPS, VOLCANO } from './track.js';
+import { buildLand, EGGS, MODELS, paintRoad, RIBS, sceneryOf } from './level.js';
+import { ahead, CRATER, EDGE, FLY, HALF, LAP, LAPS, overGap, placeAt, CUBES, GUIDES, RAMPS, VOLCANO } from './track.js';
 
 const KID = 1.55, BEAR = 1.6, STRETCHES = 24, SEE = [120, 80];          /* sizes; the lap in so many pieces; how far a view looks for them (one or two views, more) */
 const BEAR_KARTS = ['toy.orange', 'toy.purple', 'toy.cream', 'thing.teal', 'outer.coral', 'shade.ink', 'earth.bark'];
+const GUIDE = 100;                                                               /* the first seat of the Cubos at the bends, past everybody who races */
 const THINGS = { ball: 'base-ball', cone: 'base-cone' };
 export const HOVER = 1.8;                                                        /* how long a cube hovers over a driver's head before it bursts (s) */
 const TOP = 25;                                                                   /* the speed that fills the dial: a boost's (m/s) */
@@ -29,6 +30,17 @@ function speedDial(c, k, x, y, r){
   const a = a0 + sweep * share; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72); c.lineWidth = r * 0.16; c.strokeStyle = color('earth.snow'); c.stroke();
   c.beginPath(); c.arc(x, y, r * 0.16, 0, Math.PI * 2); c.fillStyle = color('earth.snow'); c.fill(); c.restore();
 }
+/* Cubo Kart Polished: a comic word beside the kart when a big boost starts, leaning into it, with speed lines (the owner, 2026-12-30, picked it from Wild Spark Rush's ideas) */
+const BOOM = 0.9;
+function comicWord(c, p, { word }, age){
+  const s = p.h * 0.15 * (1 + 0.7 * Math.exp(-age * 14)); c.save(); c.font = `900 ${s}px Outfit, ui-rounded, system-ui, sans-serif`; const half = c.measureText(word).width / 2;
+  c.translate(p.x + Math.min(p.w * 0.76, p.w - half - s * 0.3), p.y + p.h * 0.5); c.rotate(-0.14); c.transform(1, 0, -0.22, 1, 0, 0); c.globalAlpha = clamp((BOOM - age) * 6, 0, 1); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = color('shade.ink'); c.fillStyle = color('earth.snow');
+  const x = s * 0.1 - half; c.lineWidth = s * 0.08;
+  for (const [y, l] of [[-0.3, 0.7], [0, 1.1], [0.3, 0.6]]){ c.beginPath(); c.moveTo(x, (y - 0.1) * s); c.lineTo(x - l * s, y * s); c.lineTo(x, (y + 0.1) * s); c.closePath(); c.stroke(); c.fill(); }
+  const g = c.createLinearGradient(0, -s / 2, 0, s / 2); g.addColorStop(0.5, color('touch.sunflower')); g.addColorStop(0.5, color('touch.tangerine')); c.lineWidth = s * 0.3; c.strokeText(word, 0, 0); c.fillStyle = g; c.fillText(word, 0, 0); c.restore();
+}
+/* and the track from the air before the race, a view for each of its big things: [metres round, right of the middle, up] the camera is at, what it looks at, and how far it drifts on */
+const FLIGHT = [[[RIBS * LAP - 24, -7, 9], [RIBS * LAP + 22, 2, 3], 9], [[CRATER - 52, 15, 19], [CRATER, 0, 8], 10], [[EGGS * LAP - 30, -9, 10], [EGGS * LAP + 8, 9, 1], 10]];
 /* what a child's part of the screen says about the race: the countdown and how far the engine is revved; the lap, as flags and as a word when it starts; the place when home */
 function raceSigns(c, p, race, k){
   const x = p.x + p.w / 2, u = p.h, size = u * 0.2, move = !race.teaching && race._seats().length > 1 && race.cardFor(k), K = Math.min(p.w, p.h) * 0.25;
@@ -42,6 +54,7 @@ function raceSigns(c, p, race, k){
   }
   if (race.t < 0.9) return bigWord(c, 'GO!', x, p.y + u * 0.3, size * 1.6, race.t, 'touch.sunflower');
   if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * 0.24, size * 1.3, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
+  if (race.painted && k.turbo && race.t - k.boom?.t < BOOM) comicWord(c, p, k.boom, race.t - k.boom.t);
   const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; speedDial(c, k, p.x + p.w - u * 0.13, p.y + u * 0.87, u * 0.085);
   if (race.teaching) return;
   if (k.brake && k.rest > 1) bigWord(c, 'Arms out!', x, p.y + u * 0.2, size * 0.66, k.rest - 1);
@@ -104,11 +117,11 @@ class RaceView extends Board3D {
   /* ---------- the land, made once ---------- */
   land(world){
     this.flat = new THREE.MeshLambertMaterial({ vertexColors: true }); this.lit = litMaterial(LOOK);
-    if (this.painted){ paint(this.flat, { size: 3, strength: 0.9, light: new THREE.Color(1.12, 1.08, 0.92) }); paint(this.lit, { strength: 0, rim: 0.3 }); this.track = paint(new THREE.MeshLambertMaterial({ vertexColors: true }), { tile: 'clay', by: 'uv', size: 1, rim: 0, top: 0 }); }
+    if (this.painted){ paint(this.flat, { size: 3, strength: 0.9, light: new THREE.Color(1.12, 1.08, 0.92), ...this.painted.tint }); paint(this.lit, { strength: 0, rim: 0.3 }); this.track = paint(new THREE.MeshLambertMaterial({ vertexColors: true }), { tile: 'clay', by: 'uv', size: 1, rim: 0, top: 0, ...this.painted.tint }); }
     this.air = buildLand(world, this.A.scene, this.A, this.flat, this.painted); this._road(world);
   }
   _road(world){
-    const on = new Paint(); paintRoad((...a) => on.add(...a));
+    const on = new Paint(); paintRoad((...a) => on.add(...a), this.painted);
     /* the start: a chequered line under a chequered gate */
     const dark = col('shade.ink'), pale = col('earth.snow');
     for (let r = 0; r < 3; r++) for (let q = 0; q < HALF * 2; q++) on.add(r * 0.8, r * 0.8 + 0.8, -HALF + q, -HALF + q + 1, (r + q) % 2 ? dark : pale, 0.05);
@@ -126,7 +139,7 @@ class RaceView extends Board3D {
     if (modelsOn() && slots.some(s => !geo[s])) return false;
     for (const g of Object.values(geo)) if (g && !g.attributes.normal) g.computeVertexNormals();       /* (a model with baked light comes without) */
     const { world } = this;
-    this.stretches = sceneryOf(geo, STRETCHES).map(p => { const m = new THREE.Mesh(p.build(), this.flat); m.castShadow = m.receiveShadow = this.painted; m.frustumCulled = false; world.add(m); return m; });
+    this.stretches = sceneryOf(geo, STRETCHES, this.painted).map(p => { const m = new THREE.Mesh(p.build(), this.flat); m.castShadow = m.receiveShadow = this.painted; m.frustumCulled = false; world.add(m); return m; });
     const clouds = geo['spring-cloud-a'] && new Parts();
     if (clouds){ for (let k = 0; k < 9; k++){ const a = k * 0.7 + 0.3; clouds.append(geo['spring-cloud-a'], { x: Math.cos(a) * 260, z: Math.sin(a) * 260, y: 62 + k * 5 % 23 * 1.6, ry: -a + Math.PI / 2, sx: 7, sy: 6, sz: 4 }); } world.add(new THREE.Mesh(clouds.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, color: new THREE.Color(1.7, 1.85, 1.65) }))); }
     /* the things on the road, one draw for each kind */
@@ -217,7 +230,7 @@ class RaceView extends Board3D {
     const seats = race._seats(), panes = race.panes(W, H), k0 = A.pw / W, frustum = this._f ||= new THREE.Frustum(), pv = this._pv ||= new THREE.Matrix4();
     this.camera.cameras = this.views.slice(0, panes.length);
     panes.forEach((p, n) => {
-      const v = this.views[n], k = !race.poster && race.karts[seats[n]], aspect = p.w / p.h;
+      const v = this.views[n], k = !race.poster && !race.flying && race.karts[seats[n]], aspect = p.w / p.h;
       v.viewport.set(p.x * k0, (H - p.y - p.h) * k0, p.w * k0, p.h * k0);
       if (k){
         const kick = this.kick ||= {}; kick[n] = lerp(kick[n] || 0, k.turbo ? 1 : 0, 0.08);
@@ -232,13 +245,20 @@ class RaceView extends Board3D {
       } else if (race.poster){                                                     /* the cover: from in front of them, low */
         const from = placeAt(race.poster + 8.6, -2.6), to = placeAt(race.poster - 1, 0.2);
         v.position.set(from.X, from.Y + 2, from.Z); v.lookAt(to.X, to.Y + 1.8, to.Z); v.fov = aspect > 1.2 ? 34 : 42;
+      } else if (race.flying){
+        const u = (1 - race.flying / FLY) * FLIGHT.length, [from, to, on] = FLIGHT[Math.min(FLIGHT.length - 1, Math.floor(u))], a = placeAt(from[0] + (race.reduced ? 0.5 : u % 1) * on, from[1]), b = placeAt(to[0], to[1]);
+        v.position.set(a.X, a.Y + from[2], a.Z); v.lookAt(b.X, b.Y + to[2], b.Z); v.fov = 58;
       } else {
         const first = seats.map(i => race.karts[i]).sort((a, b) => b.d - a.d)[0], p0 = placeAt(first.d - 6), a = race.idle * 0.12;
         v.position.set(p0.X + Math.cos(a) * 26, p0.Y + 26, p0.Z + Math.sin(a) * 26); v.lookAt(p0.X, p0.Y, p0.Z); v.fov = 50;
       }
       v.aspect = aspect; v.updateProjectionMatrix(); v.updateMatrixWorld(true);
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(v.projectionMatrix, v.matrixWorldInverse));
-      if (!A.renderer.shadowMap.needsUpdate) for (const m of this.stretches || []){ const s = m.geometry.boundingSphere; m.layers[frustum.intersectsSphere(s) && s.center.distanceTo(v.position) - s.radius < SEE[+(panes.length > 2)] ? 'enable' : 'disable'](n + 1); m.layers.disable(0); }
+      if (!A.renderer.shadowMap.needsUpdate) for (const m of this.stretches || []){ const s = m.geometry.boundingSphere; m.layers[frustum.intersectsSphere(s) && s.center.distanceTo(v.position) - s.radius < (race.flying ? 260 : SEE[+(panes.length > 2)]) ? 'enable' : 'disable'](n + 1); m.layers.disable(0); }
+      for (const [seat, { R: { root } }] of this.kids) if (seat >= GUIDE){          /* (the Cubos at the bends sway into their lean, and are drawn only when near) */
+        const [d, , , side] = GUIDES[seat - GUIDE], way = placeAt(d - 22).turn; root.setRotationFromAxisAngle(this._v.set(Math.sin(way), 0, Math.cos(way)), -side * (0.36 + (race.reduced ? 0 : 0.14 * Math.sin(race.idle * 4))));
+        const see = root.position.distanceTo(v.position) < 60; root.traverse(o => { o.layers.disable(0); o.layers[see ? 'enable' : 'disable'](n + 1); });
+      }
       /* (whoever is right behind this child would fill their picture: not drawn in it) */
       for (const [q, m] of this.drivers){ const gap = k ? q.d - k.d : 0, body = this.kids.get(q.i)?.R.root; for (const o of [m, body]) o?.traverse(b => { b.layers.disable(0); b.layers[k && gap < -1.6 && gap > -8 || b.isInk && m.position.distanceTo(v.position) > 26 ? 'disable' : 'enable'](n + 1); }); }
     });
@@ -252,9 +272,11 @@ export function drawRace(c, W, H, race, hide = false){
     const p = placeAt(k.d, k.x), turn = p.turn + view._turn(k), up = k.cheer > 0 || race.fin || k.home > 0 || race.poster && k.turbo > 0;
     return { seat: k.i, look: crew.lookOf(k.i), X: p.X - Math.sin(turn) * 0.12, Z: p.Z - Math.cos(turn) * 0.12, air: p.Y + k.up + 0.42, scale: KID, turn, pose: up ? 'cheer' : race.count > 0 && k.revving ? 'run' : 'lean', lean: up ? 0 : k.steer * 2, reach: up || race.count > 0 ? 0 : k.reach };
   });
+  if (race.painted && !race.poster) GUIDES.forEach(([d, x, up, side], n) => { const p = placeAt(d, x); kids.push({ seat: GUIDE + n, look: { colour: 'orange' }, X: p.X, Z: p.Z, air: p.Y + up - 0.2, scale: 5.4, turn: placeAt(d - 22).turn + Math.PI + 0.15, pose: 'lean', lean: side, reach: 1 }); });
   view.draw(c, W, H, { t, kids, race });
   /* the lines between the parts of the screen, and wind in a turbo */
   const seats = race._seats(), panes = race.panes(W, H);
+  if (race.flying){ const age = FLY - race.flying; bigWord(c, 'Dinosaur Jungle', W / 2, H * 0.8, H * 0.12, age, 'touch.sunflower'); if (age > 0.4) bigWord(c, race.painted.name, W / 2, H * 0.91, H * 0.06, age - 0.4); return; }
   c.save(); c.lineCap = 'round';
   panes.forEach((p, n) => {
     const k = race.karts[seats[n]]; if (!k || race.poster) return;
