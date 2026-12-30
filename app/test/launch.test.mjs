@@ -137,7 +137,7 @@ test('the order of a launch in main.js: launch.begin (from Home, All games or Cr
   assert.ok(firstWake > startFn && startFn > 0, 'the camera is woken only inside start()');
   assert.ok(/launch\.landed\(\)\.then\(\(\) => \{ if \(game === g && mode !== 'play'\) start\(\); \}\)/.test(toGame), 'and start() runs only after launch.landed()');
   assert.ok(!/preparePads|stopPads/.test(toGame.slice(0, toGame.indexOf('const prepare'))), 'the phones session waits too');
-  assert.match(toGame, /loaded\.then\(\(\) => \{ if \(still\(\)\) lineUpThenPlay\(\); \}/, 'the round only starts once the game\'s code has come');
+  assert.match(toGame, /loaded\.then\(\(\) => \{ if \(still\(\)\)\{ songPlayer\.prepare\(g\.id, g\.theme\); lineUpThenPlay\(\); \} \}/, 'the round only starts once the game\'s code has come');
 });
 
 test('begin (0230): one canvas over whatever is on screen; the tile that was picked lifts off the page (once its picture is there), and Cubo (drawn in the same place), and both are put back when the launch goes; nothing else on Home changes', () => {

@@ -204,7 +204,7 @@ function fakeServer(opts){
       if (since === store.live) await new Promise(r => { store.waiting.push(r); setTimeout(r, 20000); });
       return json(route, 200, { n: store.live });
     }
-    if (/^\/api\/store\/[^/]+\/file$/.test(u.pathname)){
+    if (/^\/api\/(store\/[^/]+\/file|game-files\/[^/]+)$/.test(u.pathname)){
       const f = (store.own?.files || store.files)[decodeURIComponent(u.pathname.split('/')[3])];
       return f ? route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'access-control-allow-origin': '*' }, body: f }) : json(route, 404, {});
     }
@@ -222,7 +222,7 @@ export async function startCuboRig({ packed = false } = {}){
     process.env.ORLIS_GAMES = 'download';
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'orlis-feed-'));
     const { feed } = await (await import('../../kit/build-feed.mjs')).buildFeed({ out, log(){} });
-    own = { list: JSON.stringify(feed), files: Object.fromEntries(feed.games.map(g => [g.id, fs.readFileSync(path.join(out, g.file))])) };
+    own = { list: JSON.stringify(feed), files: Object.fromEntries([...feed.games.map(g => [g.id, g.file]), ...Object.values(feed.files).map(f => [f.sha256, f.sha256 + '.bin'])].map(([k, f]) => [k, fs.readFileSync(path.join(out, f))])) };
   }
   /* (its own dependency cache, as pads-rig.mjs: Vite servers of rigs running side by side must not re-optimise under each other, which reloads a page mid-test) */
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orlis-vite-'));

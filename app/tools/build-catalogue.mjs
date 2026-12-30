@@ -17,7 +17,7 @@ export function saysOf(id){
   return existsSync(file) ? inked(JSON.parse(readFileSync(file, 'utf8'))) : {};
 }
 /* a game's whole entry: its fields, and what its orlis.json says (but for the package's own fields) */
-export const entryOf = (g) => { const { by, kit, ...says } = saysOf(g.id); return inked({ ...says, ...dataOf(g) }); };
+export const entryOf = (g) => { const { by, kit, hold, ...says } = saysOf(g.id); return inked({ ...says, ...dataOf(g) }); };
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href){
   await import('../test/harness/register.mjs');          /* (the games are read as the tests read them) */
