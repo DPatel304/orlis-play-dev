@@ -2,5 +2,9 @@
   "id": "lost-alien-ship",
   "name": "Lost Alien Ship",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Fix a friendly alien's ship room by room with your bodies, then wave it off home!",
+  "moods": ["team", "move"],
+  "icon": {"cols": ["thing.orange", "thing.teal"], "glyph": "rocket"},
+  "homeTheme": "outer"
 }

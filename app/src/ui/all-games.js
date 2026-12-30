@@ -24,7 +24,7 @@ import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { hasArt } from './covers.js';
 import { icon } from './brand.js';
 import { iconEl } from './icons.js';
-import { BLURB, iconOf, onShow, openProfileSheet } from './menu.js';
+import { blurbOf, iconOf, onShow, openProfileSheet } from './menu.js';
 import { calmerMotion } from './motion.js';
 import { reduced } from './reduced.js';
 import { color } from '../games/assets/palette.js';
@@ -150,7 +150,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     settle = setTimeout(() => { settle = null; layers.forEach(l => { if (!l.classList.contains('on')) l.classList.remove('was'); }); }, 600);
   };
   const paintCaption = (t) => {
-    const g = t.item.g, line = BLURB[g.id] || (g.store && g.store.blurb) || '';
+    const g = t.item.g, line = blurbOf(g);
     capName.textContent = g.name; capLine.textContent = line; capNote.textContent = t.item.made ? 'Made by us' : '';
     capWho.textContent = '';
     for (const x of howYouPlay(g).filter(x => x.id === 'players')){ capWho.appendChild(iconEl(x.icon, 96, color('earth.snow'))); capWho.append(x.text); capWho.setAttribute('aria-label', x.label); }

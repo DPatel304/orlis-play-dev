@@ -10,9 +10,8 @@ import { fxState } from '../games/common.js';
 import { color as pal } from '../games/assets/palette.js';
 
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
-/* a game with no lessons (teach), and every one in Home's clips, is first seen this many seconds in: a good moment of its own; else from the start, for the one move it shows (0298), or AHEAD */
-const AHEAD = 12, FROM = { 'pop-party': 20, 'hedgehog-hollow': 2.4, 'big-swing': g => g.phase === 'windup', 'goalie-rush': 2, 'pips-way-home': 17, 'sandcastle-guard': 18, 'robot-rope': 2,
-  'tumble-town': g => g.shot?.phase === 'crank', 'mirror-me': 9, 'telephone-dance': 2.5, 'turbo-cubo': g => g.count < 3.3, 'turbo-cubo-painted': g => g.count < 3.3, 'museum-heist': g => g.phase === 'run' && g.z > 20, 'cubo-board': g => g.phase === 'roll', 'snowman-rescue': g => g.phase === 'roll' && g.turn > 0 && g.pt > 0.8 };
+/* a game with no lessons (teach), and every one in Home's clips, is first seen this many seconds in: a good moment of its own (its `previewFrom`: seconds, or a test of the round); else from the start, for the one move it shows (0298), or AHEAD */
+const AHEAD = 12;
 const SLICE = 9;             /* ...and gets there this many milliseconds a frame, behind the cover */
 const DT = 1 / 30;
 
@@ -24,7 +23,7 @@ export function preview(game, inst, lesson = true){
   resetPose(fake);
   inst.teaching = true;      /* (a game that draws its own move cards leaves them out: How to play is showing the moves, the owner, 2026-12-30) */
   /* (0298) a game that teaches by showing: one child, from the start of the round, so there is only the move to see */
-  const teach = lesson && inst.teach, alone = teach || lesson && inst.howTo?.().quiet, from = FROM[game.id] || (alone ? 0 : AHEAD);
+  const teach = lesson && inst.teach, alone = teach || lesson && inst.howTo?.().quiet, from = game.previewFrom || (alone ? 0 : AHEAD);
   const world = makeWorld(lesson && game.teachers || (alone ? '1a' : '4c'), 1), feeder = new Feeder(fake, lib, { assist: true }), ctx = { inst, world, game };
   world.noLapse = true;
   for (let i = 0; i < 40; i++){ world.step(DT, null, null); feeder.step(world, DT); }      /* (they are let in, as anyone is) */

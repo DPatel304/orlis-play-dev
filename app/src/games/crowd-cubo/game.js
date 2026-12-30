@@ -53,7 +53,7 @@ export default {
 
 class CrowdCubo {
   constructor(players, { seed = 1 + Math.floor(Math.random() * 1e6) } = {}){
-    this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = seededRandom(seed);
+    this.players = clamp(players || 1, 1, MAX_PLAYERS); this.seats = Array.from({ length: this.players }, (_, i) => i); this.rand = seededRandom(seed);
     const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.asked = each(() => 0);     /* (asked: a jump, 1, or a duck, -1, its Cubo has still to do) */
     this.lean = new LeanWatch(); this.jump = new JumpWatch(HOP); this.duck = new DuckWatch(); this.low = each(() => false); this.clicks = pose.mouse.clicks || 0;
@@ -68,12 +68,14 @@ class CrowdCubo {
 
   /* ---------- a turn ---------- */
   get phase(){ return this.t < this.turn.show ? 'hunt' : 'show'; }
-  get spotter(){ return this.k % this.players; }
+  get spotter(){ return this.seats[this.k % this.seats.length]; }
+  /* GO: only who joined takes turns (the shell makes every round for four) */
+  _begin(){ const on = this.seats.filter(i => pose.admit?.has(i)); if (on.length && on.length < this.seats.length){ this.seats = on; this._turn(0); } }
   /* the turns still to come share the time that is left; the crowd wanders on, and three who weren't hiding just now are the hiders */
   _turn(k){
-    const from = this.t, to = from + (ROUND - from) / (turnsFor(this.players) - k), old = (this.hiders || []).map(h => h.me);
+    const from = this.t, to = from + (ROUND - from) / (turnsFor(this.seats.length) - k), old = (this.hiders || []).map(h => h.me);
     this.k = k; this.turn = { from, show: to - SHOW, to };
-    const hiding = this._mix(this.crowd.filter(w => !old.includes(w))).slice(0, HIDERS), seats = Array.from({ length: this.players }, (_, i) => i).filter(i => i !== this.spotter);
+    const hiding = this._mix(this.crowd.filter(w => !old.includes(w))).slice(0, HIDERS), seats = this.seats.filter(i => i !== this.spotter);
     this.hiders = hiding.map((me, n) => ({ me, seat: seats[n] ?? null, beside: 0, found: false })); this.asked.fill(0);
     this.treats = []; for (let n = 0; n < TREATS; n++) this._treat(from + 0.3);
     this.glass = { x: 0.5, y: 0.55, up: false, hand: null, on: null, since: 0, tagged: -9, armed: false }; this.tries = TRIES; this.golden = false;
@@ -87,8 +89,8 @@ class CrowdCubo {
   }
 
   step(dt, W, H){
-    dt = Math.min(dt, 0.1); this.W = W; this.H = H; const was = this.phase; this.t += dt;
-    if (this.t >= this.turn.to && this.k < turnsFor(this.players) - 1) this._turn(this.k + 1);
+    dt = Math.min(dt, 0.1); this.W = W; this.H = H; if (!this.t) this._begin(); const was = this.phase; this.t += dt;
+    if (this.t >= this.turn.to && this.k < turnsFor(this.seats.length) - 1) this._turn(this.k + 1);
     this._read(dt); this._sounds(was, dt);
     if (this.phase === 'hunt'){ this._eat(dt); this._hunt(dt); }
     this._walk(dt);

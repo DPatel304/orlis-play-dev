@@ -48,8 +48,8 @@ try {
     /* the launch at four moments: the cubes mid-hop, the landing, the card and the breathing, and the cross-fade into the game */
     await focus(0, idx(0, 'keep-it-up'));
     await p.evaluate(async () => {
-      const { launch } = await import('/src/ui/launch.js'); const { coverOf } = await import('/src/ui/shots.js'); const { GAMES } = await import('/src/games/index.js'); const { BLURB } = await import('/src/ui/menu.js');
-      const g = GAMES.find(x => x.id === 'keep-it-up'); launch.begin({ url: coverOf(g), name: g.name, blurb: BLURB[g.id] });
+      const { launch } = await import('/src/ui/launch.js'); const { coverOf } = await import('/src/ui/shots.js'); const { GAMES } = await import('/src/games/index.js'); const { blurbOf } = await import('/src/ui/menu.js');
+      const g = GAMES.find(x => x.id === 'keep-it-up'); launch.begin({ url: coverOf(g), name: g.name, blurb: blurbOf(g) });
     });
     await p.waitForTimeout(700);                          /* (the veil's own quick fade-in over Home is done) */
     for (const [n, t] of [['launch-1.jpg', -0.45], ['launch-2.jpg', 0.12], ['launch-3.jpg', 2.4]]){

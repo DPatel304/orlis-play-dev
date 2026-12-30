@@ -33,7 +33,8 @@ export class TwoHeaded3D extends TwoHeaded {
     this.W = W; this.H = H; const w = this.part, t = this.t + this.idle;
     for (const p of this.pairs){
       c.save(); c.beginPath(); c.rect(p.n * w, 0, w, H); c.clip(); c.translate(p.n * w, 0); this.house.show(c, w, H, { game: this, p, t });
-      if (!this.flat){ c.translate(w / 2, H * 0.02); checklist(c, H * 0.95, p.jobs, p.job, t); }
+      /* (two pairs: under the players' faces, which reach into the left half) */
+      if (!this.flat){ c.translate(w / 2, H * (this.pairs.length > 1 ? 0.135 : 0.02)); checklist(c, H * 0.95, p.jobs, p.job, t); }
       c.restore();
     }
     if (this.flat) return super.draw(c, W, H);

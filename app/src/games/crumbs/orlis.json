@@ -2,5 +2,8 @@
   "id": "crumbs",
   "name": "Crumbs",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Giants are eating right over you: sweep up their crumbs before they cover you. How long can you last?",
+  "moods": ["team", "move"],
+  "icon": {"cols": ["thing.teal", "thing.orange"], "glyph": "pose"}
 }

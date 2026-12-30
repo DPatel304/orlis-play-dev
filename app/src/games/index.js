@@ -117,6 +117,8 @@ export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'crumb-clash', 'two-he
 /* Phone camera (lag test: is a phone a good wireless camera?) is a tool too: off Home and All games since 2026-12-27 (the owner). Still opened by its address, ?game=phone-cam. */
 const FIXTURES = ['phone-cam', 'pad-lab', 'mirror-cubo', 'cubo-board-3d', 'two-headed-cubo-2d', 'spring-sandbox', 'summer-sandbox'].map(entry);
 export const byId = (id) => GAMES.find(g => g.id === id) || LABS.find(g => g.id === id) || FIXTURES.find(g => g.id === id);
+/* what a built-in game says about itself (blurb, icon, prop, done...: its orlis.json), for anything that has only its id; any other game, itself */
+export const about = (g) => (g && DATA[g.id]) || g || {};
 /* The game with its code, a promise of it: its code is loaded the first time and fills in what the entry lacks (create, timeline...). A copy of
    an entry (the board's child game) is filled in too, and so is the entry it came from. A Store or made game has its code already. */
 export async function loadGame(g){

@@ -18,7 +18,7 @@ const { hooks } = await import('../src/ui/home.js');
 const { sectionsOf, gridStep, PER_LINE } = await import('../src/ui/all-games-model.js');
 const { MOODS, MOOD_TITLES, madeMoods, cleanMoods, validMoods, moodsOf } = await import('../src/ui/moods.js');
 const { GAMES, LABS } = await import('../src/games/index.js');
-const { HIDDEN, BLURB } = await import('../src/ui/menu.js');
+const { HIDDEN, blurbOf } = await import('../src/ui/menu.js');
 const { creations } = await import('../src/create/creations.js');
 const { setCalmerMotion } = await import('../src/ui/motion.js');
 hooks.world = (g) => `world:${g.id}`;
@@ -114,13 +114,13 @@ test('the page: "All games", the mood buttons (one per section), the sections ea
 test('the caption names the focused game and its line; the ground follows it (its art, blurred behind)', () => {
   const { s, page } = build();
   const first = page.sections[0].items[0].g;
-  assert.deepEqual(page.caption(), { name: first.name, line: BLURB[first.id] || '', note: '' });
+  assert.deepEqual(page.caption(), { name: first.name, line: blurbOf(first), note: '' });
   assert.equal(txt(q(s, 'b')), first.name);
   assert.match(qa(s, '.agl').find(l => l.classList.contains('on')).style.backgroundImage, new RegExp('world:' + first.id));
   const to = { sec: 1, idx: 1 };
   page.focusAt(to, { remote: true });
   const g2 = page.sections[1].items[1].g;
-  assert.equal(page.caption().name, g2.name); assert.equal(page.caption().line, BLURB[g2.id] || '');
+  assert.equal(page.caption().name, g2.name); assert.equal(page.caption().line, blurbOf(g2));
   assert.match(qa(s, '.agl').find(l => l.classList.contains('on')).style.backgroundImage, new RegExp('world:' + g2.id));
   assert.equal(qa(s, '.htile').filter(t => t.classList.contains('on')).length, 1, 'one lit tile');
   page.leave();

@@ -2,5 +2,9 @@
   "id": "paint-plane",
   "name": "Cosmic Cubo",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Fly through space and splat the silly aliens with paint!",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["touch.tangerine", "touch.lagoon"], "glyph": "wing"},
+  "homeTheme": "outer"
 }

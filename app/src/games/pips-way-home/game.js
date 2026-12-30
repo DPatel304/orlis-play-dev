@@ -38,6 +38,7 @@ const beat = (q, wide) => Math.max(0, ...BEATS.map(b => 1 - Math.abs(q - b) / wi
 
 export default {
   id: 'pips-way-home', name: "Pip's Way Home", moods: ['team'], unit: 'rescues', stars: 1, accent: color('fav.sky'),
+  previewFrom: 17,
   theme: 'winter',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: 90, endless: true, noHands: true, moves: ['reach', 'jump', 'duck', 'lean'],
   create(n, opts = {}){ return new PipsWayHome(n, opts); }

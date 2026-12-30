@@ -2,5 +2,8 @@
   "id": "puff-up",
   "name": "Puff Up",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Squat to pump your balloon up until it lifts you off the ground",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["thing.teal", "autumn.amber"], "glyph": "balloon"}
 }

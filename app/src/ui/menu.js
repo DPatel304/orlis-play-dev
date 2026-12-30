@@ -18,7 +18,7 @@ import { fadeOutLayer, placeOver } from './transition.js';
 import { lastRound } from './smoothness.js';
 import { openWardrobe } from './wardrobe.js';
 import { isFamilyHidden, setFamilyHidden, familyHidden } from './family-hidden.js';
-import { GAMES } from '../games/index.js';
+import { GAMES, about } from '../games/index.js';
 import { week } from './week.js';
 import { creations } from '../create/creations.js';
 import { level } from './family-level.js';
@@ -27,96 +27,9 @@ import { icon as drawAccessoryIcon } from './accessories.js';
 /* What the home page (home.js) and the other pages share: a line about each game, each game's icon and look, what was played lately,
    how many can play, Settings, and the profile sheet behind the profile face. */
 
-/* A line about each game. */
-export const BLURB = {
-  'sandcastle-guard': 'Dig, roll your arms and wiggle to keep the crabs off your sandcastle',
-  'two-headed-cubo': 'You are one arm and one leg each: get dressed, eat and hop to the car!',
-  'two-headed-cubo-painted': 'The 3D morning with painted colours and ink lines: one arm and one leg each!',
-  'turbo-cubo-painted': 'The dinosaur jungle race with painted colours and ink lines: hands out to go, lean to steer!',
-  'big-sticky': 'Roll your ball over everything: whatever is small enough sticks. Whose gets the biggest?',
-  'crumbs': 'Giants are eating right over you: sweep up their crumbs before they cover you. How long can you last?',
-  'crumb-clash': 'Sweep your crumbs over to the other side, before they cover yours!',
-  'goalie-rush': 'The bears keep kicking and kicking: block every ball you can!',
-  'telephone-dance': 'Watch the dance once, dance it for the next player, and see what is left at the end!',
-  'turbo-cubo': 'Hands out to go, lean to steer: race your kart through a dinosaur jungle!',
-  'boo-who': 'Your arm is a flashlight: shine it on the ghosts and see who is hiding inside!',
-  'museum-heist': 'Skate out with the vase together, and both jump to catch it if it slips!',
-  'crowd-cubo': 'Hide in a crowd of Cubos, or find the three who are hiding',
-  'puff-up': 'Squat to pump your balloon up until it lifts you off the ground',
-  'pop-party': 'Reach up and pop the balloons before they float away',
-  'last-known-position': 'Run, jump and explore a strange planet',
-  'rocket-race': 'Wiggle to fly your rocket up through the sky to the moon!',
-  'sleepy-bear': 'Dance to the music - then freeze before the bear peeks!',
-  'leaf-pile': 'Sweep the autumn leaves into a big pile - then jump in!',
-  'stack-it-high': 'Build the tallest tower together, and mind it does not topple',
-  'sky-painter': 'Paint the sky with your arms - what’s hiding there?',
-  'animal-gym': 'Move like the animals: stretch, hop, flap, squat and stomp',
-  'keep-it-up': 'Keep the big beach ball floating up together',
-  'ptero-flight': 'Spread your arms like wings and glide over a world of dinosaurs',
-  'save-the-harvest': 'Pick the fruit before the cheeky raven gets it!',
-  'tiny-dash': 'Run, jump and duck through a giant playroom, all the way to the toy box!',
-  'ninja-course': 'Jump, duck and swing through the treetops as it gets faster and faster. How long can you last?',
-  'strike-a-pose': 'Be a toy robot in the factory: make each test\'s shape with your body and get built, part by part!',
-  'mirror-me': 'Dance with Cubo, and copy his pose when the music stops!',
-  'white-water': 'Everybody paddles one oar of one big raft - lean together, boink the bouncy things, a hippo and a crocodile!',
-  'glow-beats': 'Tap the glowing pads right on the beat of the song',
-  'big-swing': 'Swing the bat and send the balls flying over the fence',
-  'paint-plane': 'Fly through space and splat the silly aliens with paint!',
-  'robot-rope': 'Two robots turn a long rope: jump it together, and see how many you can clear!',
-  'move-train': 'Ride the train together: roll your arms to drive it, duck under the low bridges and ring the bells!',
-  'apple-catch': 'Hold one big basket together and lean to catch the falling apples',
-  'lost-alien-ship': 'Fix a friendly alien\'s ship room by room with your bodies, then wave it off home!',
-  'pips-way-home': 'Watch a puppet show about Pip the baby penguin, and join in to bring Pip home',
-  'tumble-town': 'Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town',
-  'snowman-rescue': 'Jump to roll, lean to go, and build the snowman before the sun gets high!',
-  'ice-hop': 'Step to the ice with the matching picture before the rest goes splash!',
-  'basketball-shootout': 'Hold the ball in both hands, push it up at the hoop, and score all the baskets you can!'
-};
-/* Each game's icon, in the cube's style: a rounded square in two colours,
-   a simple white picture on it. */
-export const ICONS = {
-  'two-headed-cubo': { cols: [color('thing.teal'), color('spring.leaf')], glyph: 'ball' },
-  'two-headed-cubo-painted': { cols: [color('thing.teal'), color('spring.leaf')], glyph: 'ball' },
-  'turbo-cubo-painted': { cols: [color('outer.coral'), color('dusk.high')], glyph: 'sprint' },
-  'big-sticky': { cols: [color('touch.mint'), color('thing.orange')], glyph: 'ball' },
-  'crumbs': { cols: [color('thing.teal'), color('thing.orange')], glyph: 'pose' },
-  'crumb-clash': { cols: [color('thing.orange'), color('thing.scarlet')], glyph: 'pose' },
-  'goalie-rush': { cols: [color('meadow.fresh'), color('thing.scarlet')], glyph: 'ball' },
-  'telephone-dance': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'pose' },
-  'crowd-cubo': { cols: [color('thing.teal'), color('sky.mid')], glyph: 'blocks' },
-  'turbo-cubo': { cols: [color('outer.coral'), color('dusk.high')], glyph: 'sprint' },
-  'boo-who': { cols: [color('sea.deep'), color('sky.sun')], glyph: 'star' },
-  'museum-heist': { cols: [color('sea.deep'), color('thing.scarlet')], glyph: 'sprint' },
-  'puff-up': { cols: [color('thing.teal'), color('autumn.amber')], glyph: 'balloon' },
-  'pop-party': { cols: ['#ff7eb3', '#ffa25a'], glyph: 'balloon' },
-  'last-known-position': { cols: ['#7fb8c9', '#b4c79a'], glyph: 'rocket' },
-  'rocket-race': { cols: [color('touch.grape'), color('touch.tangerine')], glyph: 'rocket' },
-  'sleepy-bear': { cols: ['#b07a4f', '#f2c48a'], glyph: 'bear' },
-  'leaf-pile': { cols: ['#e07b39', '#f2c14e'], glyph: 'leaf' },
-  'stack-it-high': { cols: ['#4fb3a8', '#a98bff'], glyph: 'blocks' },
-  'sky-painter': { cols: ['#5b8fd6', '#9fd8e6'], glyph: 'brush' },
-  'animal-gym': { cols: ['#34b27b', '#ffd35c'], glyph: 'paw' },
-  'keep-it-up': { cols: ['#4da3ff', '#ff7eb3'], glyph: 'ball' },
-  'ptero-flight': { cols: ['#e0915b', '#6fc3c0'], glyph: 'wing' },
-  'save-the-harvest': { cols: ['#e0603a', '#ffd35c'], glyph: 'apple' },
-  'tiny-dash': { cols: [color('touch.tangerine'), color('touch.skyBlue')], glyph: 'sprint' },
-  'ninja-course': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'sprint' },
-  'strike-a-pose': { cols: [color('touch.lagoon'), color('touch.sunflower')], glyph: 'pose' },
-  'mirror-me': { cols: [color('thing.scarlet'), color('thing.teal')], glyph: 'pose' },
-  'white-water': { cols: [color('thing.orange'), color('touch.lagoon')], glyph: 'boat' },
-  'glow-beats': { cols: [color('touch.grape'), color('touch.bubblegum')], glyph: 'note' },
-  'big-swing': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'ball' },
-  'paint-plane': { cols: [color('touch.tangerine'), color('touch.lagoon')], glyph: 'wing' },
-  'robot-rope': { cols: [color('thing.orange'), color('touch.skyBlue')], glyph: 'pose' },
-  'move-train': { cols: [color('toy.red'), color('toy.blue')], glyph: 'sprint' },
-  'apple-catch': { cols: [color('thing.scarlet'), color('meadow.fresh')], glyph: 'apple' },
-  'lost-alien-ship': { cols: [color('thing.orange'), color('thing.teal')], glyph: 'rocket' },
-  'pips-way-home': { cols: [color('fav.sky'), color('thing.scarlet')], glyph: 'sprint' },
-  'tumble-town': { cols: [color('thing.orange'), color('sea.far')], glyph: 'ball' },
-  'snowman-rescue': { cols: [color('sky.high'), color('thing.scarlet')], glyph: 'tower' },
-  'ice-hop': { cols: [color('sea.far'), color('sky.bright')], glyph: 'sprint' },
-  'basketball-shootout': { cols: [color('thing.orange'), color('beach.sky')], glyph: 'ball' }
-};
+/* A line about a game: its own `blurb`, or its Store entry's. */
+export const blurbOf = (g) => about(g).blurb || g?.store?.blurb || '';
+/* The pictures a game's icon can be (`icon: { cols, glyph }`), in the cube's style: a rounded square in two colours, a simple white picture on it. */
 const GLYPHS = {
   balloon: '<path d="M50 14c15 0 25 11 25 26 0 17-14 30-25 33-11-3-25-16-25-33 0-15 10-26 25-26z" fill="#fff"/><path d="M46 73h8l-4 6z" fill="#fff"/><path d="M50 79c-5 6 5 9 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="41" cy="31" rx="5" ry="8" transform="rotate(-25 41 31)" fill="#000" opacity=".12"/>',
   rocket: '<path d="M50 10c11 9 16 24 16 40 0 9-2 17-5 24H39c-3-7-5-15-5-24 0-16 5-31 16-40z" fill="#fff"/><circle cx="50" cy="40" r="7" fill="#000" opacity=".16"/><path d="M34 56l-11 16 13-3zM66 56l11 16-13-3z" fill="#fff"/><path d="M43 78h14l-7 12z" fill="#fff" opacity=".8"/>',
@@ -133,14 +46,16 @@ const GLYPHS = {
   ball: '<circle cx="50" cy="50" r="34" fill="#fff"/><path d="M50 16v68M16 50h68M26 26l48 48M74 26L26 74" stroke="#000" stroke-opacity=".16" stroke-width="4" fill="none"/><circle cx="50" cy="50" r="7" fill="#000" opacity=".14"/>',
   pose: '<rect x="14" y="10" width="72" height="80" rx="10" fill="white" opacity=".35"/><circle cx="50" cy="26" r="9" fill="white"/><path d="M50 38v24M50 44L30 26M50 44l20-18M50 62l-14 20M50 62l14 20" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
   sprint: '<circle cx="58" cy="22" r="10" fill="white"/><path d="M52 36h14l6 18-10 6 8 22h-10l-8-18-8 12-10-6 14-22z" fill="white"/><path d="M18 40h16M12 54h20M20 68h14" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".8"/>',
+  star: '<path d="M50 14l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#fff"/>',
   tower: '<path d="M30 30h8v-8h8v8h8v-8h8v8h8v14H30z" fill="#fff"/><path d="M34 44h32v36H34z" fill="#fff"/><path d="M45 80V64a5 5 0 0 1 10 0v16z" fill="#000" opacity=".15"/>'
 };
 /* A game's icon: its own, or the one its Store entry gave it (a picture
    drawn in simple shapes - anything that could run code is turned away). */
 const safeSvg = (svg) => typeof svg === 'string' && svg.length < 4000 && !/<\s*script|\bon\w+\s*=|javascript:|<\s*foreign|href/i.test(svg) ? svg : null;
-export const iconOf = (g) => ICONS[g.id]
-  || (g.store && g.store.icon && { cols: g.store.icon.cols.length === 2 ? g.store.icon.cols : [g.accent, g.accent], glyph: 'balloon', svg: safeSvg(g.store.icon.glyph) })
-  || { cols: [g.accent, g.accent], glyph: 'balloon' };
+export const iconOf = (g) => {
+  const { cols, glyph } = about(g).icon || g.store?.icon || {}, two = cols?.length === 2 ? cols : [g.accent, g.accent];
+  return GLYPHS[glyph] ? { cols: two, glyph } : { cols: two, glyph: 'balloon', svg: safeSvg(glyph) };
+};
 export { GLYPHS };
 
 /* A game's look - in the Store, and on Home: its icon, and its art - the icon's colours,
@@ -164,10 +79,8 @@ export function looks(g){
 /* Games kept off the home screen for now (still there, just not shown). */
 export const HIDDEN = new Set(['animal-gym']);   /* (Last Known Position came back on 2026-12-16 with every LABS game, the owner: "I want to show them all") */
 /* (Sleepy Bear, Stack It High and Save the Harvest came back for the Spring playtest, the owner 2026-12-14: "Yes, put those three back please") */
-/* Each game's theme: its own `theme`, else this list (games whose art picks its world itself). */
-export const THEME_OF = { 'ptero-flight': 'outer', 'last-known-position': 'outer', 'lost-alien-ship': 'outer', 'tiny-dash': 'playroom', 'strike-a-pose': 'spring',   /* (Toy Works: Spring, the owner 2026-12-15) */
-  'paint-plane': 'outer', 'tumble-town': 'candy', 'ninja-course': 'spring' };
-export const themeOf = (g) => (g && (g.theme || THEME_OF[g.id])) || null;
+/* A game's theme: its own `theme`, or `homeTheme` (a game whose art picks its world itself). */
+export const themeOf = (g) => (g && (g.theme || about(g).homeTheme)) || null;
 /* (No theme focus: every game shows all year round, whatever the season, the owner 2026-12-16 (0177).) */
 /* on Home and All games: not HIDDEN, and not hidden by a grown-up (Settings > Games, family-hidden.js) */
 export const onShow = (g) => !HIDDEN.has(g.id) && !isFamilyHidden(g.id);

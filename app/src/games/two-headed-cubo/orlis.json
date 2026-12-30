@@ -2,5 +2,8 @@
   "id": "two-headed-cubo",
   "name": "Two-Headed Cubo",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "You are one arm and one leg each: get dressed, eat and hop to the car!",
+  "moods": ["team", "versus"],
+  "icon": {"cols": ["thing.teal", "spring.leaf"], "glyph": "ball"}
 }

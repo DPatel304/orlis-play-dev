@@ -93,8 +93,3 @@ export function propIcon(id, size = 160, opts = {}, cls = 'hprop'){
   if (c) try { c.translate(size / 2, size / 2); assets.draw(c, id, 0, 0, size * 0.86, opts); } catch {}
   return cv;
 }
-/* the painted prop that stands for each game on its results card (a game without one gets its own icon) */
-export const GAME_PROP = {
-  'pop-party': ['balloon', { color: color('ui.go') }], 'keep-it-up': ['beachball'], 'stack-it-high': ['block'], 'sleepy-bear': ['star'], 'rocket-race': ['rocket'],
-  'sky-painter': ['sparkle'], 'save-the-harvest': ['basket'], 'animal-gym': ['heart'], 'leaf-pile': ['star'], 'ptero-flight': ['star']
-};

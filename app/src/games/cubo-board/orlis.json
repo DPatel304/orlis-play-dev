@@ -2,5 +2,7 @@
   "id": "cubo-board",
   "name": "Cubo's Board Game",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Jump to roll the die, then hop round the board and collect the crystals",
+  "moods": ["versus", "move"]
 }

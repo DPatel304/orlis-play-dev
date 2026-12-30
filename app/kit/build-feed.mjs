@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { bundleShared, bundleFull, bundleLib, KIT } from './build-orlis.mjs';
+import { saysOf } from '../tools/build-catalogue.mjs';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -54,7 +55,7 @@ export function homeGameIds(src = readFileSync(join(GAMES, 'index.js'), 'utf8'))
 
 /* one game, packed: { id, manifest, code } or { id, skip } */
 export async function packGame(id){
-  const meta = JSON.parse(readFileSync(join(GAMES, id, 'orlis.json'), 'utf8'));
+  const meta = saysOf(id);
   if (meta.id && meta.id !== id) return { id, skip: `its orlis.json says it is "${meta.id}"` };
   let { code, strays } = await bundleShared(join(GAMES, id, 'game.js')), kit = KIT, gl = false;
   /* a 3D game (it uses the 3D kit or three.js, 2026-12-17): packed with its own copy of everything it uses (kit 2), three.js and the 3D kit

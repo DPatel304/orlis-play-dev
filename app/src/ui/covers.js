@@ -9,7 +9,7 @@
    below the words a game shows while it plays. The title goes on top in one of
    five styles: all cream with a dark outline (one family), each with its own
    tilt, layout and a touch of the game's colour. */
-import { color } from '../games/assets/palette.js';
+import { about } from '../games/index.js';
 import { artIsDefault, loadArt } from './art-slots.js';
 import PICS from './cover-pics.gen.js';
 
@@ -118,15 +118,11 @@ export const TITLES = {
     }, size * 0.75);
   }
 };
-/* each built-in game's style and spot; any other game by its id (always the same pair) */
+/* a game's `coverTitle` (style, spot, and the title's colour: the game's own, a little deeper); any other game by its id (always the same pair) */
 const ORDER = [['straight', 'bl'], ['tilt', 'bl'], ['stack', 'bl'], ['deep', 'bc'], ['sparkle', 'br'], ['straight', 'br'], ['tilt', 'tl']];
-const STYLE = { 'animal-gym': ['straight', 'bl'], 'keep-it-up': ['sparkle', 'br'], 'ptero-flight': ['deep', 'bc'], 'pop-party': ['tilt', 'bl'], 'sky-painter': ['straight', 'br'],
-  'leaf-pile': ['stack', 'bl'], 'sleepy-bear': ['stack', 'bl'], 'rocket-race': ['deep', 'bc'], 'stack-it-high': ['sparkle', 'tl'], 'last-known-position': ['tilt', 'bl'], 'save-the-harvest': ['sparkle', 'tl'] };
-const pairOf = (id) => STYLE[id] || ORDER[[...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ORDER.length];
+const pairOf = (id) => about({ id }).coverTitle || ORDER[[...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ORDER.length];
 export const styleOf = (id) => pairOf(id)[0];
 export const spotOf = (id) => pairOf(id)[1];
-/* the title's colour: the game's own, a little deeper */
-const COLS = { 'animal-gym': '#1f9d63', 'keep-it-up': color('thing.teal', 'shade'), 'ptero-flight': '#d4743a', 'pop-party': '#ff4f93', 'sky-painter': '#3f7fd8', 'leaf-pile': '#e2702a', 'sleepy-bear': '#8a5a3b', 'rocket-race': color('touch.grape', 'shade'), 'stack-it-high': '#18a596', 'last-known-position': '#2fa36b', 'save-the-harvest': '#d9532c' };
 
 /* The art for a game that has no cover of its own (a creator's first versions): its look's two colours, soft
    circles, and a big sparkle - the title then goes on in one of the cover styles, like every other cover. */
@@ -187,6 +183,6 @@ export function makeCover(g, { paint = null, still = null, art: own = null, acce
   const cover = document.createElement('canvas'); cover.width = w; cover.height = h;
   const cc = cover.getContext('2d');
   cc.drawImage(art, 0, 0);
-  try { TITLES[styleOf(g.id)](cc, w, h, g.name || '', COLS[g.id] || accent, spotOf(g.id)); } catch (e){}
+  try { TITLES[styleOf(g.id)](cc, w, h, g.name || '', pairOf(g.id)[2] || accent, spotOf(g.id)); } catch (e){}
   return { art, cover };
 }
