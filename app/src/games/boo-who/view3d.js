@@ -4,7 +4,7 @@
    simple shapes in palette colours, as the owner picked them ("A: Moonlight", 2026-12-30).
    THE FLASHLIGHTS cost nothing: no lamp and no shadow, but a round patch of the screen where every surface of the house is lit (`torchlit`), which is also just what the rules measure. */
 import * as THREE from 'three';
-import { alpha, clamp, color, crew, drawPic, fxState, lerp, newCanvas, pic } from '../../../kit/index.js';
+import { alpha, clamp, color, crew, drawPic, fxState, lerp, newCanvas, pic, PLAYER_COLORS } from '../../../kit/index.js';
 import { Board3D, buildCharacter, disposeCharacter, inked, LOOK, lookKey, LP, model, paint, Parts, poseCharacter, smoothed, strong } from '../../../kit/3d.js';
 import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, LIGHT, LONG, ROOMS, SHEETS, STOP, TILT, TOP } from './house.js';
 import { seatX } from './art.js';
@@ -200,7 +200,7 @@ class House extends Board3D {
     if (fxState.hidePlayers) return;
     seats.forEach((i, k) => {
       const kid = g.kids[i], look = crew.lookOf(i), key = lookKey(look), T = this.torches[i]; let R = this.kitted[i];
-      if (!R || R.key !== key){ if (R){ this.world.remove(R.root); disposeCharacter(R); } R = this.kitted[i] = buildCharacter(LOOK, look, { lit: own() }); this.world.add(R.root); for (const q of ['head', 'body', 'armL', 'armR', 'legL', 'legR']) inked(R.m[q], { wide: 0.0026 }); T.body.geometry = lp(p => { p.cy(0.085, 0.085, 0.36, 'fav.' + look.colour); p.cy(0.09, 0.16, 0.16, 'toy.yellow', { y: -0.24 }); }); T.beam.material.uniforms.c.value.copy(pal('fav.' + look.colour)).lerp(pal('room.glow'), 0.45); beams.uCol.value[i].copy(pal('fav.' + look.colour)); }
+      if (!R || R.key !== key){ if (R){ this.world.remove(R.root); disposeCharacter(R); } R = this.kitted[i] = buildCharacter(LOOK, look, { lit: own() }); this.world.add(R.root); for (const q of ['head', 'body', 'armL', 'armR', 'legL', 'legR']) inked(R.m[q], { wide: 0.0026 }); const hue = new THREE.Color(PLAYER_COLORS[i]); T.body.geometry = lp(p => { p.cy(0.085, 0.085, 0.36, hue); p.cy(0.09, 0.16, 0.16, 'toy.yellow', { y: -0.24 }); }); T.beam.material.uniforms.c.value.copy(hue).lerp(pal('room.glow'), 0.45); beams.uCol.value[i].copy(hue); }
       const X = seatX(k, n), rock = Math.sin(t * 2.2 + i) * 0.02, hurt = kid.dark ? Math.sin(t * 22) * 0.1 : 0;
       poseCharacter(R, LOOK, { X, Z: -1.25, t: kid.duck ? 0.6 : t + i, pose: party ? 'cheer' : kid.duck ? 'crouch' : 'stand', air: BED, scale: KID, turn: party ? Math.PI : 0 }, dt); R.root.visible = true; R.root.rotation.z = rock + hurt; if (party) return;
       const L = g.light(i), side = kid.side, arm = R.m[side > 0 ? 'armR' : 'armL'], sh = V(X + side * 0.3, BED + (kid.duck ? 0.3 : 0.56) * KID, 1.22), to = V(...away(L.x, L.y, REACH + EYE[2], this.W / this.H)), d = to.clone().sub(sh).normalize(), held = d.clone().multiplyScalar(0.55).add(V(side * 0.8, kid.up ? 0.5 : -0.25, 0)).normalize();

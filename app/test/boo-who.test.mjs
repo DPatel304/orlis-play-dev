@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { BooWho } from '../src/games/boo-who/game.js';
+import game from '../src/games/boo-who/game.js';
 import { aimOf, away, BOOKS, DARK, EYE, GIANT, HOLD, LATEST, place, ROUND, SURPRISES, timeline } from '../src/games/boo-who/house.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
@@ -12,7 +12,7 @@ const DT = 1 / 30, W = 1920, H = 1080, near = (a, b, e = 1e-6) => assert.ok(Math
 /* child i does what act says: { x, y } points there, 'duck' ducks, null keeps the hands down; told to the game without a body */
 function make(n, act = () => null, seed = 7){
   pose.mouse.active = false; pose.players.forEach((p, i) => Object.assign(p, { present: i < n, lm: null }));
-  const g = new BooWho(n, { rnd: rand(seed) });
+  const g = game.create(n, { rnd: rand(seed) });
   g._read = (dt) => { for (let i = 0; i < n; i++){ const k = g.kids[i], a = act(i, g); g.seen[i] = true; k.dark = Math.max(0, k.dark - dt); if (a === 'duck') k.ducked = g.t; k.up = !!a?.x; if (k.up) for (const q of ['x', 'y']) k[q] += (a[q] - k[q]) * (1 - Math.exp(-dt * 7)); } }; return g;
 }
 const run = (g, until, each = () => {}) => { while (g.t < until - 1e-9 && !g.over){ g.step(DT, W, H); each(g); } return g; };
@@ -61,6 +61,11 @@ test('the giant: everybody fills their own part, a quick child helps, and the pa
   const party = (n, act) => { const g = make(n, act); let at = 0; run(g, ROUND + DT, () => { at ||= g.giant?.off || 0; }); assert.ok(g.over); return at; };
   for (const n of [1, 2, 4]) assert.ok(party(n, good) < LATEST - 1, `${n}`);
   assert.ok(party(4, (i, g) => i < 3 ? good(i, g) : null) < LATEST); assert.ok(party(4) <= LATEST + 0.1);
+});
+
+test('with no WebGL the flat house draws every part of a round', () => {
+  const c = new Proxy({}, { get: (t, p) => t[p] ??= () => ({ addColorStop(){}, width: 1 }), set: (t, p, v) => { t[p] = v; return true; } }), g = make(2, good);
+  run(g, ROUND + DT, () => { if (Math.round(g.t / DT) % 10 === 0) g.draw(c, W, H); }); assert.equal(g.view, null);
 });
 
 test('children on their own and in fours find plenty, everybody finds some, and the results are the team\'s', () => {
