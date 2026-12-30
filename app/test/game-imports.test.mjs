@@ -79,7 +79,7 @@ test('fence: no new files in the flat games folder (every new game gets its own 
   assert.deepEqual(fresh, [], 'new files in app/src/games/: a new game goes in its own folder app/src/games/<id>/ with game.js and orlis.json; shared code goes in the kit:\n' + fresh.join('\n'));
 });
 
-/* The two below keep the UI and the games apart (0301): the toolbox both are built from knows neither, and a game leaves nothing behind on the page. */
+/* The two below keep the UI and the games apart (0303): the toolbox both are built from knows neither, and a game leaves nothing behind on the page. */
 test('fence: the toolbox (kit, drawing kits, tracking, sound, game types) uses no part of the UI', () => {
   const bad = fences.toolboxReaches();
   assert.deepEqual(bad, [], 'shared code now depends on a UI part, so changing that part could break games. Move the shared piece into the toolbox:\n' + bad.join('\n'));

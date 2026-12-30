@@ -39,7 +39,7 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **The kit** (`app/src/games/assets`, the creator kit): the closed library of pictures, behaviours and stage pieces that every
   game draws from.
 
-## The app's parts (0301)
+## The app's parts (0303)
 
 ```
   director        src/main.js: which part is on the screen

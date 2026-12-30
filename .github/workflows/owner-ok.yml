@@ -1,4 +1,4 @@
-# "Owner OK" (0139, paused by 0141, docs/branching.md): for now the owner's part always passes; it fails only when a change mixes a game with something else (0301). It still names big or risky changes
+# "Owner OK" (0139, paused by 0141, docs/branching.md): for now the owner's part always passes; it fails only when a change mixes a game with something else (0303). It still names big or risky changes
 # (tools/risk-check.mjs: shared systems, Home games, removing games) in the run's summary, for information.
 # Its own workflow, so adding a label re-runs only this check, never the tests.
 name: Owner OK
@@ -44,7 +44,7 @@ jobs:
           fi
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/needs%20owner" > /dev/null 2>&1 || true
           exit 0
-      # One thing at a time (0301): a change to a game's folder may not also edit another game, the UI or shared code, unless the description says why.
+      # One thing at a time (0303): a change to a game's folder may not also edit another game, the UI or shared code, unless the description says why.
       - name: One game, or none
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
