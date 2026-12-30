@@ -1,4 +1,4 @@
-/* Live games end to end (ui/live-games.js): the tests live in live-games-e2e.node.mjs and run in a plain Node process (see pad-page.test.mjs for why). */
+/* Live games end to end (services/live-games.js): the tests live in live-games-e2e.node.mjs and run in a plain Node process (see pad-page.test.mjs for why). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';

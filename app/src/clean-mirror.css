@@ -1,4 +1,4 @@
-/* The mix-and-match mirror (0183): over the closet, opened from its Outfits group (ui/mirror.js). Sizes in --u, as Home and the closet. */
+/* The mix-and-match mirror (0183): over the closet, opened from its Outfits group (ui/closet/mirror.js). Sizes in --u, as Home and the closet. */
 
 /* the closet steps back while the mirror is up (its card, Cubo and buttons fade; Home's winter stays behind both) */
 .closet > *{ transition:opacity .25s ease; }

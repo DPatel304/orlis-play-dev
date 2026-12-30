@@ -35,10 +35,10 @@
  "src/games/white-water/croc-ideas.js": 1,
  "src/toolbox/avatars.js": 2,
  "src/toolbox/covers.js": 13,
- "src/ui/create.js": 5,
+ "src/ui/create/create.js": 5,
  "src/toolbox/kids.js": 8,
  "src/ui/loading/lineup.js": 5,
  "src/toolbox/game-icon.js": 46,
- "src/ui/sandbox.js": 2,
- "src/ui/shots.js": 4
+ "src/services/sandbox.js": 2,
+ "src/toolbox/shots.js": 4
 }

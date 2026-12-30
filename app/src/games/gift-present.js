@@ -4,7 +4,7 @@
      giftAllowed(state)        may it float in now? Never during How to play or Ready, Set, GO!, the pause card, a big moment, the last ten seconds, "Finished!" or the results; only once the round
                                is under way and a child is in view
      placeFor(hand)            where it floats for a hand: near it, clear of the HUD at the top and NEVER over the action's middle
-     new GiftRun({ gift, onPop })   one present for one round (the shell makes at most one run a round, and ui/gift-rules.js presentFor picks which: a featured game's own present first, the
+     new GiftRun({ gift, onPop })   one present for one round (the shell makes at most one run a round, and services/gift-rules.js presentFor picks which: a featured game's own present first, the
                                "any game" present only in a round of a game with none of its own); .step(dt, { allowed, hands, roundLeft, endless, paused }), .draw(c, W, H)
    It is drawn on the shell's own layer over the game (the same layer as the hand orbs' cursor on other pages), and pops on the hands the tracker gives (a hand is { x, y, seat }, shares of the
    picture), so it needs nothing from the game. The state is a plain object and every time is the shell's clock, so it is tested without a screen (test/gift-round.test.mjs). */

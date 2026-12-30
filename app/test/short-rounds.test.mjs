@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { shortRound, shortRoundsOn, setShortRounds, SHORT_ROUND_SECS } from '../src/ui/testing.js';
+import { shortRound, shortRoundsOn, setShortRounds, SHORT_ROUND_SECS } from '../src/services/testing.js';
 import { GAMES } from '../src/games/index.js';
 
 const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -36,7 +36,7 @@ test('the shell uses it only for the owner, and the switch is in the owner-only 
   const main = src('../src/main.js');
   assert.match(main, /shortPlan = account\.isOwner \? shortRound\(game\) : null;/);
   assert.match(main, /played >= shortPlan\.cutAt\)\{ shortPlan = null; endRound\(\); \}/);
-  const menu = src('../src/ui/menu.js');
+  const menu = src('../src/ui/profiles/settings.js');
   const owner = menu.slice(menu.indexOf("group('Testing')"), menu.indexOf('s.appendChild(card);'));
   assert.match(owner, /row\('Short rounds', rseg\)/);
 });

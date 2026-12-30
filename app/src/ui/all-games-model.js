@@ -11,7 +11,7 @@
      { top: 'back' | 'face' }   the Back pill and Cubo's face, top right
    Up and Down go between lines and on across sections (the same column when it can; the last tile of a shorter line); up from the first line reaches the mood buttons, up from them the top
    right; down goes back. Left and Right stay in the section (or the strip). */
-import { MOODS, MOOD_TITLES, MADE_TITLE } from './moods.js';
+import { MOODS, MOOD_TITLES, MADE_TITLE } from '../services/moods.js';
 import { moodItems } from './home-model.js';
 
 export const PER_LINE = 6;

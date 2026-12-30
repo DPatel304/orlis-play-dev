@@ -1,7 +1,7 @@
-/* Help in play for a child who is stuck or meets a new move (decision 0298; ui/helper.js), and the games that teach by showing. */
+/* Help in play for a child who is stuck or meets a new move (decision 0298; session/helper.js), and the games that teach by showing. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Helper, STUCK } from '../src/ui/helper.js';
+import { Helper, STUCK } from '../src/session/helper.js';
 import { GAMES, LABS, byId, loadGame } from '../src/games/index.js';
 import { howOf, linesOf } from '../src/games/round-start.js';
 import { POSES } from '../src/games/figure.js';

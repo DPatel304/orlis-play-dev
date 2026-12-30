@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { srcdocFor } from '../src/ui/sandbox.js';
+import { srcdocFor } from '../src/services/sandbox.js';
 import { readOrlis } from '../../server/src/orlis-file.js';
 import { bundleLib } from '../kit/build-orlis.mjs';
 
@@ -55,7 +55,7 @@ test('the frozen games play through the worker unchanged: ready, then a picture 
   const dir = new URL('./fixtures/kits/', import.meta.url);
   for (const f of readdirSync(dir).filter(x => x.endsWith('.orlis'))){
     const own = Buffer.from(readOrlis(readFileSync(new URL(f, dir)))['game.js']).toString('utf8');
-    const code = /__orlisKit/.test(own) ? lib + '\n' + own : own;      /* (kit 3: the app puts the shared kit library in front, src/ui/sandbox.js) */
+    const code = /__orlisKit/.test(own) ? lib + '\n' + own : own;      /* (kit 3: the app puts the shared kit library in front, src/services/sandbox.js) */
     const script = `if (!window.__s && heard.some(m => m.t === 'ready')){ window.__s = 1; send({ t: 'create', n: 2 }); }
       else if (window.__s && t < 2500){ send({ t: 'frame', dt: 0.02, W: 640, H: 360, pose: null, step: true }); }`;
     const r = await page.evaluate(() => { delete window.__s; });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The layout check (the owner, 2026-12-17: no overlapping pieces or odd placement in a finished game). Plays a whole round of a 2D game on
    the real page in headless Chromium, with the painted pictures, logs where every painted piece and every thing to touch lands a few times a
-   second (toolbox/draw-log.js), and judges it (ui/layout-check.js): pieces mostly off the screen or stacked on each other, things to touch
+   second (toolbox/draw-log.js), and judges it (toolbox/layout-check.js): pieces mostly off the screen or stacked on each other, things to touch
    under the score chips, the clock, the badge or the move card, at the very edge, piled on each other or covered by another piece.
 
    Usage (from app/):
@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { in3d, startCuboRig } from '../test/harness/cubo-rig.mjs';
-import { checkLayout, hudShares } from '../src/ui/layout-check.js';
+import { checkLayout, hudShares } from '../src/toolbox/layout-check.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const first = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '';

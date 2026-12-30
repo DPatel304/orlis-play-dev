@@ -4,7 +4,7 @@ Status: **proposal for the owner** (2026-11-23). Spec and mockup only; no app or
 Mockup: `docs/setup-mockup.html`. Related: 0044 (profiles on the server), 0045 (clean menus; its answer 3 says typing on the TV stays "for now";
 this is the "for later"), BACKLOG "dev kit" (pairing code and QR on the TV).
 
-Sources read: `app/src/ui/account.js`, `app/src/ui/home-server.js`, `app/client/src-tauri/src/main.rs` (`find_servers`),
+Sources read: `app/src/ui/profiles/welcome.js`, `app/src/services/home-server.js`, `app/client/src-tauri/src/main.rs` (`find_servers`),
 `server/src/{discovery,api,app,main,pair,supervisor,manage-page}.js`, `server/README.md`.
 
 ---

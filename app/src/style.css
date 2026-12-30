@@ -699,7 +699,7 @@ body.titled #ui > .screen{ top:34px; }
 .fnote{ margin:1.4vh 0 0; color:#8a8ea0; font-size:.9em; line-height:1.45; }
 .ferr{ margin:1.4vh 0 0; color:#be123c; font-size:.9em; }
 
-/* ---------- Create (ui/create.js): the Store's banner and rows ---------- */
+/* ---------- Create (ui/create/create.js): the Store's banner and rows ---------- */
 .createpage .cbody{ padding-bottom:8vh; }
 .createpage .srow + .srow{ margin-top:4vh; }
 .createpage .srow h3{ margin-bottom:2vh; }

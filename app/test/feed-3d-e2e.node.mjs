@@ -1,5 +1,5 @@
 /* The 3D games from the games feed, on the real page (headless Chromium, software WebGL): each is packed as CI packs it (kit/build-feed.mjs:
-   its own copy of three.js and the 3D kit), started in the sealed worker (ui/sandbox.js), and its rounds draw: the app hands it its pictures,
+   its own copy of three.js and the 3D kit), started in the sealed worker (services/sandbox.js), and its rounds draw: the app hands it its pictures,
    models and fonts, and the picture that comes back is the built-in game's (the owner, 2026-12-17: 3D games on live delivery, the built-in copy
    as fallback). Run by feed-3d-e2e.test.mjs. */
 import test from 'node:test';
@@ -17,7 +17,7 @@ test('each 3D game packed for the feed runs in the sealed worker and draws what 
     const s = await rig.open({ stayHome: true });
     for (const id of IDS){
       const out = await s.page.evaluate(async ({ id, code, manifest }) => {
-        const { sandboxed } = await import('/src/ui/sandbox.js');
+        const { sandboxed } = await import('/src/services/sandbox.js');
         const { byId, loadGame } = await import('/src/games/index.js');
         const W = 640, H = 360, res = {};
         const g = await sandboxed({ id, version: '1', manifest, code });

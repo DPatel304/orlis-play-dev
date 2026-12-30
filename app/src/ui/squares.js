@@ -10,7 +10,7 @@
    its art is drawn here instead (by its game's code, loaded then); a game made in Create draws its world (made-game.js); any other uses the art its tile already saved (shots.js) cut to fill, else the
    generated art in its look's colours (no painted title: the tile names it). A generated stand-in gives way to the real picture once that has been saved. */
 import { makeCover, hasArt, generatedArt, coverPics, liveArt, liveNow, drawCover } from '../toolbox/covers.js';
-import { shotImage, looks } from './shots.js';
+import { shotImage, looks } from '../toolbox/shots.js';
 import { madeCover } from '../create/made-game.js';
 
 /* Home's tile, in units of the screen's height / 100 (clean-home.css --tile): 26.7 units is 288 px at 1080 high, so six fit across with 1.5-unit gaps */

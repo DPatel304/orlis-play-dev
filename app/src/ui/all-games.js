@@ -8,23 +8,24 @@
 
    The sections and the focus rules are in all-games-model.js (tested). */
 import { GAMES, LABS } from '../games/index.js';
-import { testGamesOn } from './testing.js';
+import { testGamesOn } from '../services/testing.js';
 import { button, onPick } from '../toolbox/cursor.js';
 import { screen, h, clearUI } from '../toolbox/page.js';
 import { sfx, ambience } from '../audio/sound.js';
 import { remote } from '../toolbox/remote.js';
-import { account } from './account.js';
+import { account } from '../services/account.js';
 import { faceOf } from '../toolbox/faces.js';
-import { appMode } from './mode.js';
-import { notHereGames, getFirst } from './one-list.js';
+import { appMode } from '../services/mode.js';
+import { notHereGames, getFirst } from '../services/one-list.js';
 import { toast } from '../toolbox/toast.js';
-import { makeShots } from './shots.js';
+import { makeShots } from '../toolbox/shots.js';
 import { squareOf, makeSquare, makeSquares } from './squares.js';
 import { hasArt } from '../toolbox/covers.js';
 import { icon } from '../toolbox/brand.js';
 import { iconEl } from '../toolbox/icons.js';
 import { blurbOf, iconOf } from '../toolbox/game-icon.js';
-import { onShow, openProfileSheet } from './menu.js';
+import { onShow } from '../services/shown-games.js';
+import { doors } from '../services/doors.js';
 import { calmerMotion } from '../toolbox/motion.js';
 import { reduced } from '../toolbox/reduced.js';
 import { color } from '../games/assets/palette.js';
@@ -133,7 +134,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
   let bgIdx = 0, lastWorld = null, litEl = null, settle = null;
   const openMe = () => {
     if (sheet || going) return;
-    sheet = openProfileSheet({ onRecalibrate, onWho, onChanged: () => { if (onFresh) onFresh(); }, onClosed: () => { sheet = null; markPos(); } });
+    sheet = doors.profileSheet({ onRecalibrate, onWho, onChanged: () => { if (onFresh) onFresh(); }, onClosed: () => { sheet = null; markPos(); } });
   };
   onPick(me, () => { sfx.select(); openMe(); });
   onPick(backBtn, () => { if (going || sheet) return; sfx.back?.(); onBack(); });
@@ -209,7 +210,7 @@ export function allGamesPage({ only = null, below = false, onPlay, onRecalibrate
     remember(g.id, !!g.made);
     homeHooks.pick(g.id);
     /* the standard way into a game (0117): the Orlis backdrop fades in over the page */
-    homeHooks.into({ g, from: t.el });
+    doors.into({ g, from: t.el });
   }
 
   /* ---------- the remote and the keyboard ---------- */

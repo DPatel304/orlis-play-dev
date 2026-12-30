@@ -21,31 +21,31 @@
    The rows and focus live in home-model.js (tested). */
 import { GAMES, LABS, STARTER_GAMES } from '../games/index.js';
 /* Cubo's Board Game holds the box's wide spot (the owner, 2026-12-14: "Change make a game with the board game"), even while it is in LABS */
-import { testGamesOn } from './testing.js';
+import { testGamesOn } from '../services/testing.js';
 import { button, onPick } from '../toolbox/cursor.js';
 import { screen, h, clearUI } from '../toolbox/page.js';
 import { sfx, ambience } from '../audio/sound.js';
 import { pose } from '../tracking/pose.js';
 import { remote } from '../toolbox/remote.js';
-import { account } from './account.js';
+import { account } from '../services/account.js';
 import { faceOf } from '../toolbox/faces.js';
-import { week } from './week.js';
-import { appMode } from './mode.js';
-import { library, isBuiltIn } from './library.js';
-import { notHereGames } from './one-list.js';
+import { week } from '../services/week.js';
+import { appMode } from '../services/mode.js';
+import { library, isBuiltIn } from '../services/library.js';
+import { notHereGames } from '../services/one-list.js';
 import { toast } from '../toolbox/toast.js';
-import { wardrobe, colourOf, dressOf } from './gifts.js';
-import { openCloset } from './closet.js';
+import { wardrobe, colourOf, dressOf } from '../services/gifts.js';
 import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from '../toolbox/gift-art.js';
 import { STING } from '../audio/launch-sting.js';
 import { songPlayer } from '../audio/songs.js';
-import { shotImage, makeShots } from './shots.js';
+import { shotImage, makeShots } from '../toolbox/shots.js';
 import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from '../toolbox/covers.js';
 import { icon, homeButton, twoSquares } from '../toolbox/brand.js';
 import { iconEl } from '../toolbox/icons.js';
 import { blurbOf, iconOf } from '../toolbox/game-icon.js';
-import { onShow, openProfileSheet, openSettings } from './menu.js';
+import { onShow } from '../services/shown-games.js';
+import { doors } from '../services/doors.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure, cuboSpot, helloWave } from '../toolbox/avatar-art.js';
 import { tileClip } from './tile-clip.js';
@@ -58,8 +58,8 @@ import { hearted, heartedIds, toggleHeart } from '../toolbox/hearts.js';
 import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
-import { layout as storeLayout, newer } from './store.js';
-import { seesWaiting, tryIt } from './submissions.js';
+import { layout as storeLayout, newer } from '../services/store.js';
+import { seesWaiting, tryIt } from '../services/submissions.js';
 import { color, alpha } from '../games/assets/palette.js';
 import { creations } from '../create/creations.js';
 import { sharedGame, madeGame, madeWorld } from '../create/made-game.js';
@@ -100,7 +100,7 @@ const jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.78); } catch { 
 let backFromAll = false;
 /* Home drawn again because the server's answer came (onFresh): the tile lit now ({ id: its row's id, col, at: when }; good for two seconds, so a redraw that never came cannot move focus later) stays lit on the new page, whatever kind of tile it is. */
 let keepAt = null;
-export const hooks = { world: null, arrive(){}, into(){}, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(key = null){ backFromAll = key || true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
+export const hooks = { world: null, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(key = null){ backFromAll = key || true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
 export function worldOf(g){
   if (hooks.world) return hooks.world(g);
   if (g.made) return madeWorld(g.made.creation);
@@ -274,7 +274,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   let sheet = null;
   const openMe = () => {
     if (sheet || going) return;
-    sheet = openProfileSheet({ onRecalibrate, onWho, onChanged: () => { if (onFresh) onFresh(); }, onClosed: () => { sheet = null; if (items.length) remote.mark(currentEl()); } });
+    sheet = doors.profileSheet({ onRecalibrate, onWho, onChanged: () => { if (onFresh) onFresh(); }, onClosed: () => { sheet = null; if (items.length) remote.mark(currentEl()); } });
   };
   onPick(me, () => { sfx.select(); openMe(); });
   /* the bento Home has no face top right (the owner, 2026-12-15): its sheet opens from the Settings tile, at the end of the grid */
@@ -648,7 +648,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     s.classList.add('launching');
     remember(g.id, !!g.made);
     /* the standard way into a game (0117): the Orlis backdrop fades in over Home, with the game's name and how many play on it */
-    hooks.into({ g, from: t.el, cubo: cuboNow && cuboNow() });
+    doors.into({ g, from: t.el, cubo: cuboNow && cuboNow() });
   }
   /* the owner tries a game a creator sent (not kept; played long enough, it can be approved on the management page) */
   const trySent = async (e) => {
@@ -694,7 +694,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   function openCubo(){
     if (closet || going || getting || sheet || !cuboBtn) return;
     sfx.select();
-    closet = openCloset({ profile: account.current || who, home: s, cuboEl: cuboBtn, boxRect: bentoRect(), onClosed: () => {
+    closet = doors.closet({ profile: account.current || who, home: s, cuboEl: cuboBtn, boxRect: bentoRect(), onClosed: () => {
       closet = null;
       if (!s.isConnected) return;
       /* another profile picked in the closet (the owner, 2026-12-15): Home is drawn again for the one now playing */
@@ -726,7 +726,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     });
     catsEl.appendChild(h('i', 'hcatsep'));
     if (account.signedIn && onWho) line('Profile', 'person', ' set', onWho);
-    line('Settings', 'gear', ' set', () => { catsFromCubo = false; closeCats(); openSettings(onRecalibrate); });
+    line('Settings', 'gear', ' set', () => { catsFromCubo = false; closeCats(); doors.settings(onRecalibrate); });
     if (onQuit) line('Quit', 'close', ' set', onQuit);      /* (the Windows app only, 0293) */
     s.appendChild(catsEl);
   }
@@ -858,7 +858,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
   /* straight after power-on: Home arrives under the opening doors (the Season window, ui/intro/arrival.js) */
-  if (!discovering) hooks.arrive(s, () => onScreen.every(t => t.el.classList.contains('covered') && pictureReady(t.sq && t.sq.cover)),
+  if (!discovering) doors.arrive(s, () => onScreen.every(t => t.el.classList.contains('covered') && pictureReady(t.sq && t.sq.cover)),
     () => !season || (s.classList.contains('landed') && pictureReady(seasonLand)));   /* (it waits, a moment at most, for the cover pictures still loading) */
 
   return {

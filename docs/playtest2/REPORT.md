@@ -18,7 +18,7 @@ games; `--out` is relative to app/tools/), `playtest/made.mjs`, `playtest2-compa
 | 2 | Should | Made Keep Up: family children get 0-1 hits (adults 169-337); 4 children get 109 s gaps (measured) | `engine.js:11` (`CEIL` 0.2), `create/recipe.js` | `--games made-keepup --lineups 4m` | A ball each in "together", or a lower ceiling |
 | 3 | Should | Made Dodge gives every player a point for each thing that passes, so standing still wins (measured) | `engine.js:159` `_points` with `who=-1` | `made-dodge`, any line-up | Score time survived or near-misses |
 | 4 | Should | Made Collect/Stack: in a family a child reaches a falling thing for 1-2% of its time on screen (30% alone); 6-7 things a round are out of a child's reach (measured) | `engine.js` `HAND_REACH` | `made-collect --lineups 1c,4m` | Size and speed by the smallest player |
-| 5 | Should | The remote can't change the Volume slider (only Mute) (measured) | `ui/menu.js:202` | `node tools/playtest2-remote.mjs`: Down goes Mute, then Full screen | Left/Right steps, or Quieter/Louder buttons |
+| 5 | Should | The remote can't change the Volume slider (only Mute) (measured) | `ui/profiles/settings.js:202` | `node tools/playtest2-remote.mjs`: Down goes Mute, then Full screen | Left/Right steps, or Quieter/Louder buttons |
 | 6 | Should | Camera check says "Two people can play." but four can (judged) | `ui/screens.js:36` | `camera-check-*.png` | "Up to four people can play" |
 | 7 | Should | LKP's star chip and gem bar sit over Nova's portrait and "SIGNAL WEAK"; an empty dark bar bottom left (judged) | `lkp-ui.js` / `lkp-game.js` | `last-known-position-4m-mid.png` | Move the chips right of the portrait; hide the empty bar |
 | 8 | Polish | Bursts and "+1" hang frozen over the pause card (judged) | pause card | `pause-4.png` | Clear effects on pause |
@@ -28,7 +28,7 @@ games; `--out` is relative to app/tools/), `playtest/made.mjs`, `playtest2-compa
 | 12 | Polish | "balloons popped" sits 10 px from the results card's right edge (judged) | `clean-screens.css:12` `.gbig` | `results-4p.png` | Padding or wrap |
 | 13 | Polish | Stack It High, one adult: 22 -> 4 a minute, 34 s with no point (was 6) (measured) | Stack It High block rules (the sandbox change) | `--games stack-it-high --lineups 1a` | Check against the freestyle design |
 | 14 | Polish | The owner's My library shows "Peekaboo Garden (3D test)" and "Phone stick (pad test)" (judged) | `ui/home.js:86` | `home-library.png` | Only with the Testing switch on |
-| 15 | Polish | Settings > Testing names are unclear ("Glow orb / Body outline / Glow", "Player / Creator") (judged) | `ui/menu.js` | `settings-testing.png` | Plainer names |
+| 15 | Polish | Settings > Testing names are unclear ("Glow orb / Body outline / Glow", "Player / Creator") (judged) | `ui/profiles/settings.js` | `settings-testing.png` | Plainer names |
 | 16 | Polish | The Create hero runs 9 px past the screen edges, cutting its focus ring (judged) | Create home | `create-*.png` | Inset it |
 | 17 | Polish | Server page: jargon (Funnel, SMTP, allowlist, p95), mixed 12/24 h times, 3 values cut with "..." at 1280, a 13x13 checkbox (judged) | `server/src/manage-page.js` | `server-*.png` | Plainer words, one time format, bigger targets |
 | 18 | Polish | The `peekaboo-pair` browser test flakes under load ("paused" instead of "playing"); passes alone (measured) | `app/test/peekaboo-pair.test.mjs` | full `npm test` on a busy machine | Wait for the state, not a fixed time |

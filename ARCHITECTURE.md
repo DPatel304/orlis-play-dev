@@ -27,14 +27,14 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **The pad** (built for Phase 1, `app/pad/`; the "PlayPad", 0054): a web page served by the Box, opened by QR or code on any phone (0019, 0030). A small hub in
   Orlis Play's Rust side serves it and relays messages; the game host is a client of that hub (0027, spec in `docs/specs/pad-protocol.md`).
   Later a native app (Android first, then iPad and iPhone in Phase 2, 0018) that can discover hosts and use tilt.
-- **Downloaded games update themselves** (0081, `app/src/ui/library.js`): once the app has the Store list after start-up (signed in, server reachable),
+- **Downloaded games update themselves** (0081, `app/src/services/library.js`): once the app has the Store list after start-up (signed in, server reachable),
   `library.autoUpdate` fetches, checks and starts each newer version of a downloaded game in the background, one at a time, and only then replaces the old copy
   (IndexedDB and `GAMES`). A failed download or a kit that is too new keeps the old copy and leaves the game in `library.updateFailed`, which is all Discover's Update
   tiles show. A game in a round is swapped when the round ends (`library.roundEnded()`, called as the router changes page). Built-in games are never touched; offline, nothing happens (0007).
-- **Create** (`app/src/create/`, `app/src/ui/cubo-create.js`): Cubo's Create, a game made with your body (0060, 0061, 0242): it opens on a game already playing (`create/preview.js`), and each
+- **Create** (`app/src/create/`, `app/src/ui/create/cubo-create.js`): Cubo's Create, a game made with your body (0060, 0061, 0242): it opens on a game already playing (`create/preview.js`), and each
   thing held in the comfort zone changes it. What is picked becomes a *description* of a game (`create/recipe.js`) that the one shared Play engine runs (`app/src/games/play/`), so a made game is data,
   not code (0056, 0057, 0059). Shared (0249), the server freezes a copy in `submissions.made`, checks it (`server/src/sharing.js`, `made-checks.js`), and sends the approved ones with `/api/store` (`made`).
-- **Weekly gifts** (0106, 0107): the server's week (`server/src/gifts.js`, `weekly.js`) picks three accessories a week (two with the featured games, one for any game) and keeps the family's wardrobe; each child's worn items are on their profile. The app keeps both with the family (`ui/gifts.js`, offline from the last sync). The shell floats the present into any round (`games/gift-present.js`, on its own layer, popped on the tracker's hands), `ui/results/unwrap.js` opens it after the results, `ui/wardrobe.js` is Customise Cubo, and the character draws what a child wears itself (`toolbox/avatar-art.js` with `toolbox/accessories.js`), so every avatar path shows it.
+- **Weekly gifts** (0106, 0107): the server's week (`server/src/gifts.js`, `weekly.js`) picks three accessories a week (two with the featured games, one for any game) and keeps the family's wardrobe; each child's worn items are on their profile. The app keeps both with the family (`services/gifts.js`, offline from the last sync). The shell floats the present into any round (`games/gift-present.js`, on its own layer, popped on the tracker's hands), `ui/results/unwrap.js` opens it after the results, `ui/profiles/wardrobe.js` is Customise Cubo, and the character draws what a child wears itself (`toolbox/avatar-art.js` with `toolbox/accessories.js`), so every avatar path shows it.
 - **Hands on screen** (`app/src/toolbox/handfeel.js`, `avatars.js`): each hand is a smoothed glow orb with a trail, impact burst, pull toward targets and hover glow (0062).
 - **The kit** (`app/src/games/assets`, the creator kit): the closed library of pictures, behaviours and stage pieces that every
   game draws from.
@@ -45,7 +45,9 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
   director        src/main.js: which part is on the screen
      |
   parts           intro | main menu | loading, How to play | pause | results | Create | profiles, settings | each game (src/games/<id>/)
-     |            (no part uses another part)
+     |            (no part uses another part: one opens another through services/doors.js, 0303)
+  services        src/services/: the data the UI's parts share (account, library, week, gifts); never used by a game
+     |
   toolbox         kit/, toolbox/, kit2d/, kit3d/, tracking/, audio/, stage/, games/types/ and the shared art
 ```
 

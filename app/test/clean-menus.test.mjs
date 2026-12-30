@@ -33,10 +33,10 @@ test('the mark is two squares, a blue one and a violet one, with no face; the wo
 test('the look has no cube, no blobs and no emoji left in the menus', () => {
   const css = read('clean.css') + read('clean-home.css') + read('clean-screens.css') + read('clean-account.css') + read('clean-settings.css') + read('clean-create.css');
   assert.ok(!/launchhead|cubotwirl/.test(read('ui/loading/launch.js')), 'no twirling head on the launch cover');
-  assert.ok(!/frontScene[\s\S]*cube\(/.test(read('ui/front.js')), 'the sign-in picture has no cube');
-  assert.ok(!/glow\(/.test(read('ui/front.js')) && !/glow\(/.test(read('ui/intro/intro.js')), 'no gradient blobs in the intro or behind sign-in');
+  assert.ok(!/frontScene[\s\S]*cube\(/.test(read('ui/profiles/front.js')), 'the sign-in picture has no cube');
+  assert.ok(!/glow\(/.test(read('ui/profiles/front.js')) && !/glow\(/.test(read('ui/intro/intro.js')), 'no gradient blobs in the intro or behind sign-in');
   assert.ok(css.includes('--ink') || read('style.css').includes('--ink:#1d1b2e'), 'the near-black ink is a token');
-  for (const f of ['ui/home.js', 'ui/menu.js', 'ui/tabs.js', 'toolbox/brand.js', 'ui/results/results.js', 'ui/pause/pause.js', 'ui/kid-editor.js', 'ui/create-home.js', 'ui/cubo-create.js']) assert.ok(!/\\u\{1F|[\u{1F300}-\u{1FAFF}]/u.test(read(f).replace(/AVATARS[\s\S]*?\};/, '')), f + ' has no emoji');
+  for (const f of ['ui/home.js', 'ui/profiles/settings.js', 'ui/create/tabs.js', 'toolbox/brand.js', 'ui/results/results.js', 'ui/pause/pause.js', 'ui/profiles/kid-editor.js', 'ui/create/create-home.js', 'ui/create/cubo-create.js']) assert.ok(!/\\u\{1F|[\u{1F300}-\u{1FAFF}]/u.test(read(f).replace(/AVATARS[\s\S]*?\};/, '')), f + ' has no emoji');
   for (const w of ['--ink:#1d1b2e', '--paper:#f4f5f9', '--grad:linear-gradient(120deg,#3da9ff,#8b5cf6)', '--tv-title', 'font-face']) assert.ok(read('style.css').includes(w.replace('font-face', '"Outfit"')) || w === 'font-face' && read('style.css').includes('"Outfit"'), w);
 });
 
@@ -52,9 +52,9 @@ test('every screen but Home has the one frosted Home pill in the logo\'s place',
   assert.ok(text(b).includes('Home') || b.innerHTML.includes('Home'));
   b.dispatchEvent(new CustomEvent('pick'));
   assert.equal(went, 1, 'a wave picks it');
-  const bar = read('ui/tabs.js');
+  const bar = read('ui/create/tabs.js');
   assert.ok(bar.includes('homeButton') && !bar.includes("'Discover'"), 'the top of the other pages is the Home button, with no tabs');
-  for (const f of ['ui/menu.js', 'ui/account.js']) assert.ok(read(f).includes('homeButton'), f);
+  for (const f of ['ui/profiles/settings.js', 'ui/profiles/welcome.js']) assert.ok(read(f).includes('homeButton'), f);
   assert.ok(read('clean.css').includes('.btn.homebtn'), 'styled where the logo sits');
 });
 
@@ -160,38 +160,38 @@ test('pause and "Still there?" (0102): Orlis\'s own word in the shared white-and
 });
 
 test('U6: Edit child has no emoji picture picker (the avatar maker is the picture); a new child goes on to the maker', () => {
-  const src = read('ui/kid-editor.js');
+  const src = read('ui/profiles/kid-editor.js');
   assert.ok(!src.includes('pictures(') && !src.includes('AVATARS') && !src.includes("'avatars'"), 'no picker');
   assert.ok(src.includes('Change avatar') && src.includes('openMaker(made'), 'the avatar maker');
   assert.ok(!/avatar: pick/.test(src), 'the picture is not sent');
 });
 
 test('U6: Create Pro\'s cards use painted icons', () => {
-  const src = read('ui/create.js');
+  const src = read('ui/create/create.js');
   assert.ok(!/\\u\{1F(517|511|6E0|4FA|6A7)\}/.test(src), 'no emoji');
   for (const n of ["icon('link')", "icon('key')", "icon('hammer')", "icon('tv')"]) assert.ok(src.includes(n), n);
 });
 
 test('U6: Pending approval says what happens next; the back button is a Home button that is not covered', () => {
-  const src = read('ui/create.js');
+  const src = read('ui/create/create.js');
   assert.ok(src.includes("notice('clock', 'Pending approval'") && src.includes('As soon as they say yes'), 'a line on what happens next, with a picture');
-  assert.ok(!read('style.css').includes('.btn.burger.cubebtn{ width:12.6vh') || !read('ui/tabs.js').includes('burger'), 'no cube button over the page');
+  assert.ok(!read('style.css').includes('.btn.burger.cubebtn{ width:12.6vh') || !read('ui/create/tabs.js').includes('burger'), 'no cube button over the page');
   assert.ok(read('clean-create.css').includes('.ctop{ position:absolute; left:0; top:0; z-index:8; }'));
 });
 
 test('error messages keep their wording', () => {
-  const acc = read('ui/account.js');
+  const acc = read('ui/profiles/welcome.js') + read('services/account.js');
   for (const w of ['Type your email first.', 'That email needs an @ and a dot.', 'Type your password first.', "Orlis is asleep right now. Try again in a little while.", 'The Orlis server needs an update.']) assert.ok(acc.includes(w), w);
-  assert.ok(read('ui/kid-editor.js').includes('That didn’t work.'));
+  assert.ok(read('ui/profiles/kid-editor.js').includes('That didn’t work.'));
 });
 
 test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', () => {
   const css = read('clean-account.css') + read('clean-settings.css');
   assert.ok(css.includes('.whoscreen') && css.includes('calc(var(--u)*27)'), 'big faces across the screen');
   assert.ok(css.includes('.setsheet') && css.includes('.setsheet .setrow'), 'Settings as a full-screen sheet');
-  assert.ok(read('ui/menu.js').includes("'setscreen', 'setsheet'") && read('ui/menu.js').includes('homeButton(close)'), 'with the Home button');
+  assert.ok(read('ui/profiles/settings.js').includes("'setscreen', 'setsheet'") && read('ui/profiles/settings.js').includes('homeButton(close)'), 'with the Home button');
   assert.ok(!/body\.bigpicture \.screen\.account \.acctcard/.test(read('style.css')), 'no old desktop-size overrides left');
-  assert.ok(read('ui/account.js').includes("card.classList.add('whoscreen')"));
+  assert.ok(read('ui/profiles/welcome.js').includes("card.classList.add('whoscreen')"));
 });
 
 /* (0095 changed this test: the launch is the tile zoom into the game's own full-screen cover, not the logo's sequence with a name card) */
@@ -203,7 +203,7 @@ test('going into a game shows the window on the game at once (0230): one canvas,
   launch.release(true);
   assert.equal(launch.el, null);
   assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/loading/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
-  assert.match(read('ui/home.js'), /hooks\.into\(\{ g, from: t\.el, cubo: /, 'Home begins the standard way in');
+  assert.match(read('ui/home.js'), /doors\.into\(\{ g, from: t\.el, cubo: /, 'Home begins the standard way in');
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {
@@ -212,9 +212,9 @@ test('the last screens in the new look (0102): headings are the shared .orlis-wo
   assert.equal(w.tagName.toLowerCase(), 'h2'); assert.ok(w.classList.contains('orlis-word')); assert.equal(w.getAttribute('data-t'), 'Sign in'); assert.equal(text(w), 'Sign in');
   setWord(w, 'Make an account'); assert.equal(w.getAttribute('data-t'), 'Make an account'); assert.equal(text(w), 'Make an account');
   assert.equal(orlisWord('Paused').tagName.toLowerCase(), 'div', 'the default is still a div');
-  assert.match(read('ui/menu.js'), /orlisWord\('Settings', 'h2'\)/, 'Settings heading');
-  assert.ok(!/h\('h2'/.test(read('ui/account.js')), 'every account heading is the shared lettering');
-  assert.match(read('ui/account.js'), /orlisWord\(fam \|\| /, 'the family name on Who\'s playing?');
+  assert.match(read('ui/profiles/settings.js'), /orlisWord\('Settings', 'h2'\)/, 'Settings heading');
+  assert.ok(!/h\('h2'/.test(read('ui/profiles/welcome.js')), 'every account heading is the shared lettering');
+  assert.match(read('ui/profiles/welcome.js'), /orlisWord\(fam \|\| /, 'the family name on Who\'s playing?');
   const scr = read('clean-screens.css');
   for (const t of ['--glass-lo', '--glass', '--glass-hi', '--dusk', '--shade', '--veil', '--cream', '--lift', '--ring-lit']) assert.ok(scr.includes(t + ':'), t + ' is named once in clean-screens.css');
   for (const f of ['clean-settings.css', 'clean-account.css']){

@@ -1,7 +1,7 @@
 /* Game controllers drive the menus (0101): the buttons by label, repeat, dead zone, hot-plug, and nothing but Start and Back during play. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeGamepad, actionsOf, nintendoLayout, vendorOf, REPEAT_FIRST, REPEAT_EVERY } from '../src/ui/gamepad.js';
+import { makeGamepad, actionsOf, nintendoLayout, vendorOf, REPEAT_FIRST, REPEAT_EVERY } from '../src/toolbox/gamepad.js';
 
 const XBOX = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)';
 const MICRO = '8BitDo Micro (STANDARD GAMEPAD Vendor: 2dc8 Product: 9020)';

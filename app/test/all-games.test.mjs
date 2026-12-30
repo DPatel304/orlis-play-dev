@@ -15,10 +15,12 @@ const press = (key) => { let stopped = false; const e = { key, preventDefault(){
 
 const { allGamesPage } = await import('../src/ui/all-games.js');
 const { hooks } = await import('../src/ui/home.js');
+const { doors } = await import('../src/services/doors.js'); const { openProfileSheet, openSettings } = await import('../src/ui/profiles/settings.js'); const { openCloset } = await import('../src/ui/closet/closet.js');
+Object.assign(doors, { profileSheet: openProfileSheet, settings: openSettings, closet: openCloset });      /* (as main.js does) */
 const { sectionsOf, gridStep, PER_LINE } = await import('../src/ui/all-games-model.js');
-const { MOODS, MOOD_TITLES, madeMoods, cleanMoods, validMoods, moodsOf } = await import('../src/ui/moods.js');
+const { MOODS, MOOD_TITLES, madeMoods, cleanMoods, validMoods, moodsOf } = await import('../src/services/moods.js');
 const { GAMES, LABS } = await import('../src/games/index.js');
-const { HIDDEN } = await import('../src/ui/menu.js'); const { blurbOf } = await import('../src/toolbox/game-icon.js');
+const { HIDDEN } = await import('../src/services/shown-games.js'); const { blurbOf } = await import('../src/toolbox/game-icon.js');
 const { creations } = await import('../src/create/creations.js');
 const { setCalmerMotion } = await import('../src/toolbox/motion.js');
 hooks.world = (g) => `world:${g.id}`;
@@ -192,7 +194,7 @@ test('Back: the pill and the remote\'s Back (Escape, Backspace) return to Home',
 });
 
 test('choosing a tile starts that game the standard way in (0230: the way in with the game and its tile, which grows into the window), and Home will find it again', async () => {
-  const seen = [], was = hooks.into; hooks.into = (o) => { seen.push(o); };
+  const seen = [], was = doors.into; doors.into = (o) => { seen.push(o); };
   try {
     hooks.forget();
     const { s, page, calls } = build();
@@ -207,7 +209,7 @@ test('choosing a tile starts that game the standard way in (0230: the way in wit
     page.tick(0.2); assert.deepEqual(calls, ['play:' + t.item.g.id], 'then the game starts');
     assert.equal(page.tileOf(t.item.g.id) && true, true);
     page.leave();
-  } finally { hooks.into = was; hooks.forget(); }
+  } finally { doors.into = was; hooks.forget(); }
 });
 
 test('Calmer motion (0095): the page says so and nothing lifts, grows or travels; the ring shows', () => {

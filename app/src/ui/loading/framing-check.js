@@ -19,7 +19,7 @@ import { FRAME, FramingWatch, framingShown, markFramingShown, bodyBox, placeCard
 import { LightWatch } from '../../tracking/lighting.js';
 import { switchOn, camPlace, setCamPlace } from '../../tracking/switches.js';
 import { placement } from '../../tracking/placement.js';
-import { account } from '../account.js';
+import { account } from '../../services/account.js';
 
 export const LIGHT_WAIT = 0.7, TIP_S = 3;       /* (Lighting tips: a moment more to look at the light, and how long a tip alone is shown) */
 export const BANDS_MIN = 0.8, BANDS_MAX = 8;     /* (Track coloured wristbands: at least this long on "raise your hands", at most this long) */

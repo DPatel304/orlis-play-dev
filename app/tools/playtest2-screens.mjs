@@ -19,7 +19,7 @@ mkdirSync(OUT, { recursive: true });
 const { start } = await import(join(here, '../../server/src/app.js'));
 const { readOrlis, writeOrlis } = await import(join(here, '../../server/src/orlis-file.js'));
 const { buildOrlis } = await import(join(here, '../kit/build-orlis.mjs'));
-const { HOME_SERVER } = await import(join(here, '../src/ui/home-server.js'));
+const { HOME_SERVER } = await import(join(here, '../src/services/home-server.js'));
 
 /* ---- the family's server, with two Store games (Pop Party's package under other names) ---- */
 await buildOrlis('pop-party');

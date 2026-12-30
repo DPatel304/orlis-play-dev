@@ -2,7 +2,8 @@
    Discover) and Get moving / Play as a team / Head to head / Wind down (fixed mood rows, 0098) and Made by us (made games, then open slots); who may create; where focus starts and how it moves; what the hero says; the Discover page's rows. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, CREATE_MIN, MAKE_SLOTS, ROW_ORDER, LAYOUT, FRESH_PICKS, tabsFor, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
+import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, CREATE_MIN, MAKE_SLOTS, ROW_ORDER, LAYOUT, FRESH_PICKS, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
+import { tabsFor } from '../src/ui/create/tabs.js';
 
 const g = (id, name, more = {}) => ({ id, name, ...more });
 const POOL = [g('pop-party', 'Pop Party', { secs: 120 }), g('sky-painter', 'Sky Painter', { secs: 120 }), g('leaf-pile', 'Leaf Pile', { secs: 120 }), g('sleepy-bear', 'Sleepy Bear', { secs: 90 })];

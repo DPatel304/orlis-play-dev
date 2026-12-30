@@ -1,5 +1,5 @@
 /* Cubo's Create as a state machine (decisions 0060, 0242), with no DOM: what is on the screen, what each hold or remote key does, and what Cubo says.
-   The screen (ui/cubo-create.js) reads bodies (create/gestures.js), turns them into events, calls reduce(), and draws the state and plays the effects.
+   The screen (ui/create/cubo-create.js) reads bodies (create/gestures.js), turns them into events, calls reduce(), and draws the state and plays the effects.
 
      steps       start -> make -> name -> play     (Back goes the other way; from start, or from make on a game being changed, it leaves)
      make        the game is already playing, with four cards round Cubo and the Play button over him. A card opens its fan (open: 'place' | 'things' | 'game'

@@ -80,6 +80,10 @@ test('fence: no new files in the flat games folder (every new game gets its own 
 });
 
 /* The two below keep the UI and the games apart (0301): the toolbox both are built from knows neither, and a game leaves nothing behind on the page. */
+test('fence: no part of the UI uses another part, and only main.js uses a part at all (0303)', () => {
+  const bad = fences.partReaches();
+  assert.deepEqual(bad, [], 'a part of the UI now depends on another. Open it through a door (src/services/doors.js), or move what both need into src/toolbox/ (drawing, controls) or src/services/ (the data the parts share):\n' + bad.join('\n'));
+});
 test('fence: the toolbox (kit, drawing kits, tracking, sound, game types) uses no part of the UI', () => {
   const bad = fences.toolboxReaches();
   assert.deepEqual(bad, [], 'shared code now depends on a UI part, so changing that part could break games. Move the shared piece into the toolbox:\n' + bad.join('\n'));

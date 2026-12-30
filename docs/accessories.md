@@ -37,15 +37,15 @@ So a new item is **one 2D drawing and one small 3D model**. Nothing in any game 
 ## The closet's hats
 
 Every hat (all fourteen) is every family's from the start and are picked in Cubo's closet (decision [0175](decisions/0175-closet-hats.md)): `CLOSET_HATS` in
-`app/src/ui/closet.js` and the same list in `server/src/gifts.js` (the server lets a child wear these without the gift). To offer another hat there, add its id to
+`app/src/ui/closet/closet.js` and the same list in `server/src/gifts.js` (the server lets a child wear these without the gift). To offer another hat there, add its id to
 both lists (it needs its 2D drawing and 3D model first, as above).
 
 ## Outfits
 
 An outfit is a set of accessories put on in one pick, one for each spot it uses (decision [0182](decisions/0182-cubos-first-outfit-pack.md)): `OUTFITS` in
-`app/src/ui/outfits.js`, picked in the closet's Outfits group. Picking one empties the spots it does not use, so Cubo looks just as the tile shows. Outfits
+`app/src/ui/closet/outfits.js`, picked in the closet's Outfits group. Picking one empties the spots it does not use, so Cubo looks just as the tile shows. Outfits
 come in packs (`PACKS`), for a later shop; two packs so far, both every family's (decision [0189](decisions/0189-second-outfit-pack.md)). Kids mix their own looks in the mix-and-match mirror (decision [0183](decisions/0183-outfit-mirror.md),
-`app/src/ui/mirror.js`), the first tile of the Outfits group: a card for each spot, the outfits and a surprise dice. The server keeps the same outfits (`OUTFITS` in `server/src/gifts.js`) and lets a child wear their pieces without
+`app/src/ui/closet/mirror.js`), the first tile of the Outfits group: a card for each spot, the outfits and a surprise dice. The server keeps the same outfits (`OUTFITS` in `server/src/gifts.js`) and lets a child wear their pieces without
 the gifts (`CLOSET_FREE`). To add an outfit, give every piece its 2D drawing and 3D model first (above), then add it to both `OUTFITS` lists; check it with
 
 ```

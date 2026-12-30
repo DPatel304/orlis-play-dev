@@ -18,13 +18,13 @@ export const ITEMS = [
   { id: 'ski-goggles', slot: 'face' }, { id: 'viking-helmet', slot: 'hat' }, { id: 'jetpack', slot: 'back' },
   { id: 'top-hat', slot: 'hat' }, { id: 'flower-lei', slot: 'neck' }, { id: 'headphones', slot: 'hat' },
   { id: 'dino-hood', slot: 'hat' }, { id: 'square-shades', slot: 'face' }, { id: 'shell-backpack', slot: 'back' },
-  /* the first outfit pack's own pieces (app/src/ui/outfits.js): six more */
+  /* the first outfit pack's own pieces (app/src/ui/closet/outfits.js): six more */
   { id: 'antenna-boppers', slot: 'hat' }, { id: 'hero-mask', slot: 'face' }, { id: 'neckerchief', slot: 'neck' },
   { id: 'apron', slot: 'neck' }, { id: 'parrot', slot: 'back' }, { id: 'dino-tail', slot: 'back' }
 ];
-/* the closet's hats (0175): every family has these (all fourteen hats) from the start, gifts or not; the same list as app/src/ui/closet.js CLOSET_HATS */
+/* the closet's hats (0175): every family has these (all fourteen hats) from the start, gifts or not; the same list as app/src/ui/closet/closet.js CLOSET_HATS */
 export const CLOSET_HATS = ['party-hat', 'pirate-hat', 'wizard-hat', 'propeller-cap', 'dino-hood', 'sun-hat', 'leaf-crown', 'beanie', 'cowboy-hat', 'chef-hat', 'bunny-ears', 'viking-helmet', 'top-hat', 'headphones', 'antenna-boppers'];
-/* the outfit packs (app/src/ui/outfits.js OUTFITS: the same outfits, each with the same pieces): every family's from the start, so a child can wear an
+/* the outfit packs (app/src/ui/closet/outfits.js OUTFITS: the same outfits, each with the same pieces): every family's from the start, so a child can wear an
    outfit's pieces without the gifts, as the closet's hats */
 export const OUTFITS = {
   pirate: ['pirate-hat', 'neckerchief', 'parrot'], superhero: ['hero-mask', 'cape'], space: ['antenna-boppers', 'star-glasses', 'jetpack'], dino: ['dino-hood', 'dino-tail'],

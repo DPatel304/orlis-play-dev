@@ -14,6 +14,7 @@ globalThis.removeEventListener = () => {};
 const { homeSeason, homeLook, setHomeLook, homeTheme, LOOKS, SEASONS } = await import('../src/toolbox/home-theme.js');
 const { seasonReady, seasonPicture } = await import('../src/toolbox/home-season.js');
 const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
+const { doors } = await import('../src/services/doors.js'); doors.settings = (await import('../src/ui/profiles/settings.js')).openSettings;      /* (as main.js does) */
 hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
 
@@ -74,7 +75,7 @@ test('the CSS lightens the scrim on Home only once the land is in, and Settings 
   const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
   assert.match(css, /\.home\.seasonal\.landed:not\(\.discover\) \.hscrim\{/);
   assert.doesNotMatch(css, /\.home\.seasoned/, 'the busy dressing is gone');
-  const menuJs = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menuJs = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.match(menuJs, /row\('Home season', seg\)/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /addEventListener\('orlisseason'/, 'changing it draws Home again');

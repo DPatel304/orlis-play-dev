@@ -58,7 +58,7 @@ test('the cursor follows a hand across the screen almost at once', () => {
 });
 
 test('the results line strings its sentences with one full stop between, never ".."', async () => {
-  const { joinLine } = await import('../src/ui/smoothness.js');
+  const { joinLine } = await import('../src/services/smoothness.js');
   assert.equal(joinLine('You saved the whole harvest together!', 'Smoothness: 60'), 'You saved the whole harvest together! Smoothness: 60');
   assert.equal(joinLine('Your best run: 4 in a row.', 'Smoothness: 60'), 'Your best run: 4 in a row. Smoothness: 60');
   assert.equal(joinLine('You got 3 stars', 'Smoothness: 60 (3D stage)', 'per frame: 1 ms'), 'You got 3 stars. Smoothness: 60 (3D stage). per frame: 1 ms');

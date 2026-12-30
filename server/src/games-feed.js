@@ -4,7 +4,7 @@
    this server update themselves with: only CI has it), or nothing in it is taken. For each game that is new, or newer than the one the feed put
    in before, it downloads the file, checks its hash against the signed list and that it is a whole, valid game, and puts it in the Store
    (store.offer). The Store then tells the TVs (GET /api/store/wait), and each TV downloads it in the background and shows it on Home tagged
-   New (app/src/ui/live-games.js). A game the owner takes out of the Store stays out until a newer version comes. A game no longer on the list
+   New (app/src/services/live-games.js). A game the owner takes out of the Store stays out until a newer version comes. A game no longer on the list
    (removed, or back in LABS) leaves the Store, so its old copy never shows on a TV again.
 
    Going online to ask is all it does on the internet, as with its own updates (update.js); nobody on the internet can reach it. Off with

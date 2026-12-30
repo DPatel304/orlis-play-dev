@@ -78,7 +78,7 @@ Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's
 
 ## Where it is
 - The game is `app/src/games/apple-catch/game.js`; its art is `app/src/games/apple-catch/art.js`; the tests are `app/test/apple-catch.test.mjs` (13).
-- The cover is in `app/src/toolbox/covers.js` and the tile and blurb are in `app/src/ui/menu.js`. It is registered in `LABS` in `app/src/games/index.js`.
+- The cover is in `app/src/toolbox/covers.js` and the tile and blurb are in `app/src/ui/profiles/settings.js`. It is registered in `LABS` in `app/src/games/index.js`.
 - The rig's brain is in `app/tools/playtest/rig.mjs` (`apple-catch`: each body leans as far as the basket must be from the middle to be under the next apple, a little late, with a child keener than a grown-up).
 - `test/no-purple-no-hand-dots.test.mjs` now lists the two whole-body games that say `noHands`: Ninja Course and Apple Catch.
 

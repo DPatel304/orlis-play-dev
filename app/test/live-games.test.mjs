@@ -1,9 +1,9 @@
-/* Live games (ui/live-games.js; the owner, 2026-12-17: a game added or updated arrives through Home with no restart): from the Store list,
+/* Live games (services/live-games.js; the owner, 2026-12-17: a game added or updated arrives through Home with no restart): from the Store list,
    the TV fetches Orlis Play's own new games, updates the ones it has, takes off one the owner took out, and leaves built-in games and
    everything else alone. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plan } from '../src/ui/live-games.js';
+import { plan } from '../src/services/live-games.js';
 
 const e = (id, version, more = {}) => ({ id, name: id, version, sha256: 'x', auto: true, ...more });
 

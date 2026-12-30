@@ -64,7 +64,7 @@ src/
   main.js            boot, screen router, HUD, the one animation loop
   tracking/pose.js   camera + PoseLandmarker, mirrored and smoothed
   toolbox/cursor.js       hand cursor, dwell-to-click, cool-down
-  ui/menu.js         menu, settings, help
+  ui/profiles/settings.js         menu, settings, help
   ui/screens.js      calibration, splash, results, pause, lost-player
   audio/sound.js     every sound, generated — no audio files
   games/common.js    score storage, particles, score pops, screen shake

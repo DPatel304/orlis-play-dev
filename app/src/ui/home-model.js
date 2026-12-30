@@ -15,14 +15,14 @@
      create  "Create"        only for a grown-up who may create: the family's made games first (with the maker's face), then open "Make a game" slots,
                              three tiles at least (madeItems(), 0098). An open slot opens the Create page.
    A last, "Testing", comes only while a creator has put a game on this TV to try.
-   There are no tabs and no logo on Home: Create and Discover are reached by their tiles, the profile by Cubo's face (tabsFor() still serves the Create page's own tabs).
+   There are no tabs and no logo on Home: Create and Discover are reached by their tiles, the profile by Cubo's face (the Create page has its own tabs: ui/create/tabs.js).
    The Discover page (0055) uses the same rows and tiles: a row per category, from discoverRows().
 
    Focus is { row, col }. Left and right stay in the row; up and down change row, landing on the column last used there
    (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
-import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
-import { giftRow } from './gift-rules.js';
+import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from '../services/moods.js';
+import { giftRow } from '../services/gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
 export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Trending', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
 /* the fixed order of Home's rows (0098) */
@@ -260,13 +260,6 @@ export function discoverRows({ waiting = [], updates = [], rows = [] } = {}){
   if (updates.length) out.push({ id: 'updates', title: TITLES.updates, items: updates.map(g => ({ kind: 'get', g, update: true })) });
   for (const r of rows) if (r.list && r.list.length) out.push({ id: 'cat:' + r.name, title: r.name, items: r.list.map(g => ({ kind: 'get', g })) });
   return out;
-}
-
-/* Which tabs show along the top of the Create page (decisions 0055, 0057; not on Home any more, 0097): Play and Create, for everyone in the Player app - children make games too; none for a profile
-   still waiting to be let in, or in the Creator app. modeTabs: appMode.tabs(). (`kid` is still accepted and means nothing.) */
-export function tabsFor({ waiting = false, creatorApp = false, modeTabs = ['home', 'store', 'create'] } = {}){
-  if (waiting || creatorApp || !modeTabs.includes('create') || !modeTabs.includes('home')) return [];
-  return ['play', 'create'];
 }
 
 /* where focus starts: back on the game picked this session (coming home from a round), else the first tile of the first row, so Home

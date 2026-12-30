@@ -18,10 +18,11 @@ const press = (key) => { let stopped = false; const e = { key, preventDefault(){
 
 const { setHomeLook } = await import('../src/toolbox/home-theme.js');
 const { menu, hooks } = await import('../src/ui/home.js');
-const { account } = await import('../src/ui/account.js');
+const { doors } = await import('../src/services/doors.js'); doors.closet = (await import('../src/ui/closet/closet.js')).openCloset;      /* (as main.js does) */
+const { account } = await import('../src/services/account.js');
 const { remote } = await import('../src/toolbox/remote.js');
-const { colourOf, wearOf } = await import('../src/ui/gifts.js');
-const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet.js');
+const { colourOf, wearOf } = await import('../src/services/gifts.js');
+const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet/closet.js');
 const { PARTS } = await import('../src/toolbox/look.js');
 const { color } = await import('../src/games/assets/palette.js');
 hooks.world = (g) => `world:${g.id}`;
@@ -214,7 +215,7 @@ test('Outfits (0182): no outfit and the first pack; the lit one is on Cubo live;
     assert.equal(k.group.id, 'outfit');
     pressIn('ArrowRight');
     assert.equal(remote.cur.getAttribute('aria-label'), 'mix and match', 'Right: into the outfits, on the mirror (0183)');
-    const { OUTFITS, outfitOf } = await import('../src/ui/outfits.js');
+    const { OUTFITS, outfitOf } = await import('../src/ui/closet/outfits.js');
     const tiles = qa(c, '.cltile');
     assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')), ['mix and match', 'no outfit', ...OUTFITS.map(o => o.name)], 'the mirror first (0183), then no outfit and the outfits');
     assert.ok(tiles[0].classList.contains('clmirror'));
@@ -250,8 +251,8 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
   try {
     page.openCubo();
     const c = q(ui, '.closet'), k = c.__closet;
-    const { OUTFITS, PACKS, outfitOf, wearingOutfit } = await import('../src/ui/outfits.js');
-    const { spotOptions } = await import('../src/ui/mirror.js');
+    const { OUTFITS, PACKS, outfitOf, wearingOutfit } = await import('../src/ui/closet/outfits.js');
+    const { spotOptions } = await import('../src/ui/closet/mirror.js');
     k.showGroup(GROUPS[2]);
     const mt = qa(c, '.cltile')[0];
     mt.dispatchEvent(new CustomEvent('pick'));
@@ -334,7 +335,7 @@ test('the mix-and-match mirror (0183): from the Outfits group; a card a spot (Le
 });
 
 test('every outfit is made of accessories, each in its own spot, all drawn in 2D and 3D; the server keeps the same outfits and lets a child wear them without the gifts', async () => {
-  const { OUTFITS, PACKS, outfitItems, slotOf, wearingOutfit } = await import('../src/ui/outfits.js');
+  const { OUTFITS, PACKS, outfitItems, slotOf, wearingOutfit } = await import('../src/ui/closet/outfits.js');
   const { MODELS3D } = await import('../src/kit3d/accessories3d.js');
   const server = await import('../../server/src/gifts.js');
   assert.ok(OUTFITS.length >= 6, 'a pack worth having');
@@ -346,7 +347,7 @@ test('every outfit is made of accessories, each in its own spot, all drawn in 2D
     assert.equal(wearingOutfit(o.wear), o, `${o.id} is told apart from the others`);
     assert.ok(PACKS.some(p => p.outfits.includes(o.id)), `${o.id} is in a pack`);
   }
-  assert.deepEqual(Object.fromEntries(OUTFITS.map(o => [o.id, Object.values(o.wear)])), Object.fromEntries(Object.entries(server.OUTFITS).map(([k, v]) => [k, v])), 'server/src/gifts.js OUTFITS is ui/outfits.js OUTFITS');
+  assert.deepEqual(Object.fromEntries(OUTFITS.map(o => [o.id, Object.values(o.wear)])), Object.fromEntries(Object.entries(server.OUTFITS).map(([k, v]) => [k, v])), 'server/src/gifts.js OUTFITS is ui/closet/outfits.js OUTFITS');
   for (const id of outfitItems()) assert.ok(server.CLOSET_FREE.includes(id), `the server lets a child wear ${id}`);
 });
 

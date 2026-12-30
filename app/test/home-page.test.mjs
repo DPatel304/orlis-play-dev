@@ -16,11 +16,13 @@ globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(f
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
 const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
-const { account } = await import('../src/ui/account.js');
+const { doors } = await import('../src/services/doors.js'); const { openProfileSheet, openSettings } = await import('../src/ui/profiles/settings.js'); const { openCloset } = await import('../src/ui/closet/closet.js');
+Object.assign(doors, { profileSheet: openProfileSheet, settings: openSettings, closet: openCloset });      /* (as main.js does) */
+const { account } = await import('../src/services/account.js');
 const { creations } = await import('../src/create/creations.js');
-const { week } = await import('../src/ui/week.js');
-const { appMode } = await import('../src/ui/mode.js');
-const { library } = await import('../src/ui/library.js');
+const { week } = await import('../src/services/week.js');
+const { appMode } = await import('../src/services/mode.js');
+const { library } = await import('../src/services/library.js');
 const { remote } = await import('../src/toolbox/remote.js');
 hooks.world = (g) => `world:${g.id}`;
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
@@ -129,7 +131,7 @@ test('Play: Play again (the game last played) first, then all the family\'s game
 });
 
 test('picking a game records when it was played: it becomes Play again, and Play\'s order follows (the made games are kept in the same list, but never Play again)', async () => {
-  const begin = hooks.into; hooks.into = () => {};
+  const begin = doors.into; doors.into = () => {};
   try {
     withLast(null, () => {
       const { page } = build();
@@ -142,7 +144,7 @@ test('picking a game records when it was played: it becomes Play again, and Play
       assert.equal(again.page.rows[0].items[0].g.id, 'leaf-pile'); assert.ok(again.page.rows[0].items[0].again);
       again.page.leave(); hooks.forget();
     });
-  } finally { hooks.into = begin; }
+  } finally { doors.into = begin; }
 });
 
 test('New for you: the server\'s Featured picks the family does not have first (Get), two of them (no Discover tile: one list); a game the family has but never played is also a pick', () => {
@@ -343,9 +345,9 @@ test('the rows\' places work for any number of rows: the focused tiles at 43.5, 
 });
 
 test('picking a game begins the standard way in (0230): the way in with the game and its tile, which grows into the window', async () => {
-  const begin = hooks.into; const seen = [];
+  const begin = doors.into; const seen = [];
   const { page, s } = build();
-  hooks.into = (o) => { seen.push(o); };
+  doors.into = (o) => { seen.push(o); };
   try {
     const f = page.rows[1].items.findIndex(i => i.kind === 'game' || i.kind === 'get');
     const t = page.items.find(x => x.row === 1 && x.col === f);
@@ -354,7 +356,7 @@ test('picking a game begins the standard way in (0230): the way in with the game
       assert.equal(seen.length, 1); assert.deepEqual(Object.keys(seen[0]), ['g', 'from', 'cubo']); assert.equal(seen[0].g.id, t.item.g.id); assert.equal(seen[0].from, t.el);
       assert.equal(q(s, '.hrows').classList.contains('snap'), false);
     }
-  } finally { hooks.into = begin; page.leave(); hooks.forget(); }
+  } finally { doors.into = begin; page.leave(); hooks.forget(); }
 });
 
 test('Calmer motion (0095): the page says so (.calm) and the rows only crossfade, instead of travelling and growing', async () => {
@@ -609,7 +611,7 @@ test('Home without games to show still says where to start; the Creator app has 
 });
 
 test('the Create page\'s top bar: the logo and the tabs with Create lit (Play goes home); without tabs, the Home button', async () => {
-  const { topBar } = await import('../src/ui/tabs.js');
+  const { topBar } = await import('../src/ui/create/tabs.js');
   const calls = [];
   const nav = { home: () => calls.push('home'), create: () => calls.push('create') };
   const bar = topBar('create', nav, { tabs: ['play', 'create'] });
@@ -632,7 +634,7 @@ const asRole = (role, fn) => {
 const withWaiting = async (entries, fn) => { const was = week.waiting; week.waiting = entries; try { return await fn(); } finally { week.waiting = was; } };
 
 test('Discover, for the owner: a first row "Waiting for your OK" with Try it on each tile; a creator or anyone else does not see it', async () => {
-  const { waitingEntries } = await import('../src/ui/submissions.js');
+  const { waitingEntries } = await import('../src/services/submissions.js');
   const entries = waitingEntries([SUBMISSION, { ...SUBMISSION, id: 'sub2', state: 'approved' }]);
   assert.equal(entries.length, 1, 'only the waiting ones');
   assert.equal(entries[0].submission, 'sub1');
@@ -656,7 +658,7 @@ test('Discover, for the owner: a first row "Waiting for your OK" with Try it on 
 });
 
 test('Try it plays the game from the sandbox and marks it as the trial of that submission (main.js tells the server once it has been played long enough)', async () => {
-  const { tryIt } = await import('../src/ui/submissions.js');
+  const { tryIt } = await import('../src/services/submissions.js');
   const was = library.preview;
   library.preview = async (e) => ({ id: e.id, name: e.name });
   try {
@@ -665,41 +667,9 @@ test('Try it plays the game from the sandbox and marks it as the trial of that s
   } finally { library.preview = was; }
 });
 
-test('Games on this TV: the menu no longer offers it (owner 2026-12-05); the list (code kept) has a Remove (asks "Sure?" first) for each downloaded game', async () => {
-  const { gamesOnTv, openGames, mayManageGames } = await import('../src/ui/mygames.js');
-  library.installed.set('pop-party', '1.0'); library.installed.set('s9', '1.0');
-  const removed = [], was = library.remove;
-  library.remove = async (id) => { removed.push(id); library.installed.delete(id); };
-  try {
-    assert.deepEqual(gamesOnTv().map(g => g.id).sort(), ['pop-party', 's9'].sort());
-    asRole('owner', () => assert.ok(mayManageGames()));
-    withKid(() => assert.equal(mayManageGames(), false, 'a child'));
-    const labels = (open) => { const ui = resetDom(); El.prototype.getContext = () => null; open(); return qa(ui, '.sheetitem').map(b => (/<span>([^<]*)<\/span>/.exec(b.innerHTML) || [])[1]); };
-    const { openProfileSheet } = await import('../src/ui/menu.js');
-    assert.ok(!asRole('owner', () => labels(() => openProfileSheet({}))).includes('Games on this TV'), 'not in the menu, not even for the owner');
-    assert.ok(!withKid(() => labels(() => openProfileSheet({}))).includes('Games on this TV'), 'a child does not see it');
-
-    const ui = resetDom(); El.prototype.getContext = () => null;
-    let changed = 0;
-    const sheet = openGames({ onChanged: () => changed++ });
-    const rows = qa(ui, '.setrow');
-    assert.equal(rows.length, 2);
-    const rm = q(rows[0], '.gamerm');
-    rm.dispatchEvent(new CustomEvent('pick'));
-    assert.deepEqual(removed, [], 'the first press only asks');
-    assert.ok(rm.classList.contains('sure'));
-    rm.dispatchEvent(new CustomEvent('pick'));
-    await new Promise(r => setTimeout(r, 0));
-    assert.equal(removed.length, 1);
-    assert.equal(qa(ui, '.setrow').length, 1, 'gone from the list');
-    sheet.close();
-    assert.equal(changed, 1, 'Home is told it changed');
-  } finally { library.remove = was; library.installed.delete('pop-party'); library.installed.delete('s9'); }
-});
-
 /* the owner's test games (LABS, e.g. Ninja Course; Mirror Cubo's tracking test left LABS on 2026-12-11 and is never in Play): in My library only with Settings > Testing > Test games on */
 test('Play shows the test games only when the owner has Test games on', async () => {
-  const { setTestGames, testGamesOn } = await import('../src/ui/testing.js');
+  const { setTestGames, testGamesOn } = await import('../src/services/testing.js');
   /* (the page is built the way build() does, but with the switch set after the little DOM's storage is cleared) */
   const names = (role, on) => asRole(role, () => {
     const ui = resetDom(); El.prototype.getContext = () => null; keyHandlers.length = 0; setTestGames(on);
@@ -802,8 +772,8 @@ test('Cubo\'s idle face: started for the profile face when it can redraw (and no
 
 /* (0095) the tile zoom starts from the tile that was picked, whichever row it is in; and Home can say where a game's tile is, for the way back to shrink into */
 test('picking a game in Play or in New for you begins the launch; tileOf(id) finds a game\'s tile', async () => {
-  let n = 0; const was = hooks.into;
-  hooks.into = () => { n++; };
+  let n = 0; const was = doors.into;
+  doors.into = () => { n++; };
   try {
     hooks.forget();
     for (const row of [0, 1]){
@@ -821,7 +791,7 @@ test('picking a game in Play or in New for you begins the launch; tileOf(id) fin
     assert.ok(page.tileOf(id), 'the tile is found');
     assert.equal(page.tileOf('no-such-game'), null);
     page.leave(); hooks.forget();
-  } finally { hooks.into = was; }
+  } finally { doors.into = was; }
 });
 
 /* ---- 0098: the fixed mood rows on the page, the All games tile, and the first tile clear of its title ---- */
@@ -912,8 +882,8 @@ test('a controller (0101): L and R jump a whole row (to its first tile), Select 
 });
 
 test('one list (the owner, 2026-12-14): a server game not on this PC is on Home with a download mark, it downloads when picked, and a grown-up can hide any game', async () => {
-  const { setFamilyHidden, familyHidden } = await import('../src/ui/family-hidden.js');
-  const { notHereGames, standIn } = await import('../src/ui/one-list.js');
+  const { setFamilyHidden, familyHidden } = await import('../src/services/family-hidden.js');
+  const { notHereGames, standIn } = await import('../src/services/one-list.js');
   const entry = { id: 's9', name: 'Comet Hop', version: '1.0', sha256: 'x', icon: { cols: ['#111111', '#222222'] }, moods: ['calm'], theme: 'spring' };
   /* the stand-in: its moods from the server (none: Get moving), and it knows its entry */
   assert.deepEqual(standIn(entry).moods, ['calm']);
@@ -943,7 +913,7 @@ test('one list (the owner, 2026-12-14): a server game not on this PC is on Home 
     setFamilyHidden('s9', false); setFamilyHidden('leaf-pile', false);
   });
   /* Settings: a Games group for grown-ups, its Choose games sheet with Shown and Hidden for each game */
-  const menuSrc = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menuSrc = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.match(menuSrc, /if \(!account\.isKid && !appMode\.creator\(\)\)\{\s*group\('Games'\);/);
   assert.match(menuSrc, /\[\[false, 'Shown'\], \[true, 'Hidden'\]\]/);
 });

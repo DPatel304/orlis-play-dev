@@ -52,6 +52,11 @@ export function toolboxReaches(){
   return out;
 }
 
+/* The UI's parts (0303): each folder in src/ui/ is one, and the files straight in src/ui/ are the main menu until it has its folder. Only the director (main.js) uses a part;
+   a part opens another through services/doors.js. */
+const partOf = (f) => /^src\/ui\/(?:([^/]+)\/)?/.exec(f)?.[1] || (f.startsWith('src/ui/') ? 'menu' : null);
+export const partReaches = () => jsIn(SRC).filter(f => rel(f) !== 'src/main.js').flatMap(f => importsOf(f).filter(to => partOf(rel(to)) && partOf(rel(to)) !== partOf(rel(f))).map(to => `${rel(f)} -> ${rel(to)}`));
+
 /* What a game's code uses of the page itself: storage, the internet, listeners on the page, its address and its elements. A game draws on the canvas it is
    given and hears its player through the kit, so nothing it does outlives its round. (A canvas of its own to paint on is fine.) */
 const PAGE = /(?<![.\w$'-])(localStorage|sessionStorage|indexedDB|fetch|XMLHttpRequest|WebSocket|EventSource|navigator|location|history|globalThis|window(?!\()|addEventListener|removeEventListener|setInterval|document(?=\.(?!createElement\b)))\b(?!\s*:|-)/g;

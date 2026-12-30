@@ -5,7 +5,7 @@ import { pose, sizeOf, seated, CLOSE, WATCH_AFTER, headOf } from '../../src/trac
 
 const lib = { sizeOf, seated, CLOSE, WATCH_AFTER, headOf };
 let world = null, feeder = null, ctx = null, brain = null, timer = null, gameId = null, probeTo = null;
-/* The Speed check (ui/speedcheck.js): until probe(null), each step of the game (without the bodies) is timed into p.step (ms), and when it began into p.at. */
+/* The Speed check (ui/profiles/speedcheck.js): until probe(null), each step of the game (without the bodies) is timed into p.step (ms), and when it began into p.at. */
 export function probe(p){ probeTo = p || null; }
 /* Play the bodies with a brain of your own (an object with act(ctx, person, now, dt)), in place of the game's, from the next step (Mirror Cubo's stills). */
 export function setBrain(b, opts = {}){ brain = b; if (world && opts.noLapse) world.noLapse = true; }

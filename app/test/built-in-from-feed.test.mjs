@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../src/games/index.js';
-import { library } from '../src/ui/library.js';
-import { feedCopyWins, otherKit, setBuiltInSources } from '../src/ui/built-in-sources.js';
-import { plan } from '../src/ui/live-games.js';
+import { library } from '../src/services/library.js';
+import { feedCopyWins, otherKit, setBuiltInSources } from '../src/services/built-in-sources.js';
+import { plan } from '../src/services/live-games.js';
 import { homeGameIds, mergedAt } from '../kit/build-feed.mjs';
 
 const H = (c) => c.repeat(64);

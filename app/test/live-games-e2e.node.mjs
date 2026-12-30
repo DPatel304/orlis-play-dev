@@ -1,4 +1,4 @@
-/* Live games on the real page (headless Chromium; ui/live-games.js): Home is up, then the family's server gets a new game from the games feed
+/* Live games on the real page (headless Chromium; services/live-games.js): Home is up, then the family's server gets a new game from the games feed
    and says so; the TV downloads it in the background, it is on Home with a "New game" toast, and no restart. Taken out of the
    Store, it goes from Home. Run by live-games-e2e.test.mjs. */
 import test from 'node:test';

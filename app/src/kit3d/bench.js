@@ -1,4 +1,4 @@
-/* The 3D check's scene: what a Run game in 3D would really draw, so the Speed check (ui/speedcheck3d.js) can tell the owner whether the TV's PC runs the 3D kit smoothly.
+/* The 3D check's scene: what a Run game in 3D would really draw, so the Speed check (ui/profiles/speedcheck3d.js) can tell the owner whether the TV's PC runs the 3D kit smoothly.
    It is the real thing, not a stand-in: the Run engine on a short stretch of rug, four players played perfectly by `auto` (no body, no camera), in the playroom rug zone (the rug, the toys beside it, balls to jump,
    sweets and stars to run through), drawn by the kit's own Run art (run-art.js) onto a 2D canvas exactly as a game does. Nothing here measures; the caller times the frames it gets.
      const b = createBench({ W: 1920, H: 1080 });      each animation frame:  b.frame(ctx2d, dtSeconds);      b.info() -> { gl, tier, calls, triangles, ... } | null;      b.dispose() */

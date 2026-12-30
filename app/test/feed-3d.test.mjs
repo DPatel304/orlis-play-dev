@@ -5,8 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const { sandboxed, onSlowGame, slowJudge, SLOW_MS, SLOW_FRAMES, WORKER_PRELUDE } = await import('../src/ui/sandbox.js');
-const { feedCopyWins, markSlow, isSlow } = await import('../src/ui/built-in-sources.js');
+const { sandboxed, onSlowGame, slowJudge, SLOW_MS, SLOW_FRAMES, WORKER_PRELUDE } = await import('../src/services/sandbox.js');
+const { feedCopyWins, markSlow, isSlow } = await import('../src/services/built-in-sources.js');
 const { modelFamilies } = await import('../src/toolbox/model-slots.js');
 const { slotsNamed } = await import('../src/toolbox/art-slots.js');
 const { manifestOf, readOrlis, writeOrlis, FORMAT } = await import('../../server/src/orlis-file.js');

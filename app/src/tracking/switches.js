@@ -1,10 +1,10 @@
-/* The owner's tracking switches (Settings > Testing), kept on this PC like the other Testing switches (see ui/testing.js). All are off
+/* The owner's tracking switches (Settings > Testing), kept on this PC like the other Testing switches (see services/testing.js). All are off
    unless turned on. They live here, not in ui/, so the camera engine can read them without reaching into the screens.
      appearance  Recognise players by clothes (appearance.js)        zoom   Look closer at small players (zoom.js)
      info        Show tracking details                                record Record tracking (points only) (recorder.js)
      steady      Steadier hands (steady.js)                           camera Sharper camera (camera.js)
      light       Lighting tips (lighting.js)                          apart  Tell players apart better (shape.js)
-     screenlight Brighten the screen in dark rooms (lighting.js Lift, ui/screenlight.js)
+     screenlight Brighten the screen in dark rooms (lighting.js Lift, toolbox/screenlight.js)
      bands       Track coloured wristbands (bands.js)                 hands  Exact hands (hands.js)
      calm        Calm hands (calm.js)                                 placement  Camera placement tips (placement.js)
      twocam      Two cameras (schedule.js, stereo.js, crossview.js)                                                                      */

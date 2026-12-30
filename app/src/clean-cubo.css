@@ -1,6 +1,6 @@
 /* ---------- Cubo's Create (decisions 0060, 0242): the family's game plays on the main canvas behind; everything here is the big things to hold a hand on, over it.
    The box is the same 16:9 stage as the start screen (177.78 x 100 --u), so the layout holds at 1920x1080 and 1280x720 alike. Where the targets go is worked out
-   in the page (ui/cubo-create.js layout(): round Cubo, in the first player's reach), which gives each its left/top/width/height and --s, its smaller side in px:
+   in the page (ui/create/cubo-create.js layout(): round Cubo, in the first player's reach), which gives each its left/top/width/height and --s, its smaller side in px:
    sizes inside a target are shares of --s, so they follow the target. A hand near a target grows and glows it (--near, 0..1); the ring round it fills
    while a hand is held on it (--dw). Back sits in the same corner always. */
 .cc{ position:absolute; inset:0; z-index:5; font-family:var(--ui); color:var(--ink); text-align:left; pointer-events:none; }

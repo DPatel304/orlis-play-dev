@@ -1,4 +1,4 @@
-/* The 3D games from the games feed end to end (ui/sandbox.js): the tests live in feed-3d-e2e.node.mjs and run in a plain Node process (see pad-page.test.mjs for why). */
+/* The 3D games from the games feed end to end (services/sandbox.js): the tests live in feed-3d-e2e.node.mjs and run in a plain Node process (see pad-page.test.mjs for why). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { net, notFoundWords, call } from '../src/ui/account.js';
+import { net, call } from '../src/services/account.js';
+import { notFoundWords } from '../src/ui/profiles/welcome.js';
 
 test('can\'t find Orlis: online means it is asleep; offline means this laptop is not online', () => {
   const on = notFoundWords(true), off = notFoundWords(false);
@@ -32,6 +33,6 @@ test('a call that cannot connect says Orlis is asleep, with status 0', async () 
 });
 
 test('the can\'t-find screen re-checks online or asleep on each retry', async () => {
-  const src = (await import('node:fs')).readFileSync(new URL('../src/ui/account.js', import.meta.url), 'utf8');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/ui/profiles/welcome.js', import.meta.url), 'utf8');
   assert.ok(/words = notFoundWords\(await net\.online\(\)\);\s*if \(!s\.contains\(me\)\) return;\s*setWord\(head, words\.heading\)/.test(src));
 });

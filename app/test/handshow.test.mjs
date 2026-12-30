@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HANDS, handsMode, setHandsMode, cycleHands, handsName } from '../src/ui/handshow.js';
+import { HANDS, handsMode, setHandsMode, cycleHands, handsName } from '../src/services/handshow.js';
 import { useHandsStore } from '../src/toolbox/handsmode.js';
 import { Avatars } from '../src/toolbox/avatars.js';
 import { cursor } from '../src/toolbox/cursor.js';
@@ -85,7 +85,7 @@ test('only the drawing changes: picking and pointing never ask which way hands a
 });
 
 test('Settings > Testing has the choice for the owner, and H does it in play', () => {
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.match(menu, /account\.isOwner[\s\S]{0,400}Hands on screen/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /e\.key === 'h'[^\n]*account\.isOwner[^\n]*cycleHands/);

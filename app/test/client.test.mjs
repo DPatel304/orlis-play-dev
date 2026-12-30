@@ -27,16 +27,16 @@ test('always full screen (the owner, 2026-12-16): Big Picture only, no Settings 
   assert.ok(main.includes('const MODE: &str = "bigpicture";'));
   assert.ok(!main.includes('set_display_mode') && !main.includes('display.json') && !main.includes("'F11'"));
   assert.ok(main.includes(".fullscreen(mode == \"bigpicture\")"), 'opens full screen');
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.ok(!menu.includes("row('Display'") && !menu.includes("'Big Picture'"), 'no Display row in Settings');
 });
 
 test('Settings can check for an update and install it now', () => {
   assert.ok(main.includes('generate_handler![check_update, install_update'));
   assert.ok(main.includes('window.ORLIS_VERSION') && main.includes('window.orlisApp'));
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.ok(menu.includes("'Check for updates'") && menu.includes('installUpdate()') && menu.includes('checkUpdate()'));
-  assert.ok(!readFileSync(new URL('../src/ui/tabs.js', import.meta.url), 'utf8').includes('Check for updates'), 'no longer in the corner menu');
+  assert.ok(!readFileSync(new URL('../src/ui/create/tabs.js', import.meta.url), 'utf8').includes('Check for updates'), 'no longer in the corner menu');
 });
 
 test('the music folder is the only place on disk the game can read', () => {
@@ -71,7 +71,7 @@ test('the app finds Orlis Server on the Wi-Fi on the port the server listens on'
   assert.equal(server.match(/DISCOVERY_PORT = (\d+)/)[1], port, 'the same discovery port');
   assert.ok(server.includes("HELLO = 'orlis?'") && main.includes('b"orlis?"'), 'and the same question');
   const web = readFileSync(new URL('../../server/src/app.js', import.meta.url), 'utf8').match(/PORT = (\d+)/)[1];
-  assert.ok(main.includes(`unwrap_or(${web})`) && readFileSync(new URL('../src/ui/account.js', import.meta.url), 'utf8').includes(`:${web}`), 'and the same web port');
+  assert.ok(main.includes(`unwrap_or(${web})`) && readFileSync(new URL('../src/services/account.js', import.meta.url), 'utf8').includes(`:${web}`), 'and the same web port');
 });
 
 test('an update found at start-up shows "Updating - back in a moment" while it installs, quietly', () => {
@@ -120,22 +120,22 @@ test('updates: the Update button and a slow check both show "Updating"; the beta
   assert.ok(wf.indexOf('upload "$TAG" "$UPD"') < wf.indexOf('upload "$TAG" latest.json'), 'the update file goes up last');
 });
 
-test('Home is one page with no tabs; the profile sheet keeps Profile, Settings (and Exit in the app); Sign out is in the profile sheet of account.js', () => {
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+test('Home is one page with no tabs; the profile sheet keeps Profile, Settings (and Exit in the app); Sign out is in the profile sheet of welcome.js', () => {
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
-  const tabs = readFileSync(new URL('../src/ui/tabs.js', import.meta.url), 'utf8');
+  const tabs = readFileSync(new URL('../src/ui/create/tabs.js', import.meta.url), 'utf8');
   for (const w of ["'Profile'", "'Settings'", "'Exit'"]) assert.ok(menu.includes(`item(`) && menu.includes(w), w);
   assert.ok(!menu.includes("'Sign out'") && !menu.includes("'Games on this TV'"), 'the menu has neither (owner 2026-12-05)');
   assert.ok(!/\\u\{1F/.test(menu + tabs + home), 'line icons, not emoji');
   assert.ok(!tabs.includes("'Discover'") && !tabs.includes("'Create Pro'"), 'no tabs along the top any more');
   assert.ok(tabs.includes('homeButton'), 'every other page has the big Home button where the logo sits');
-  assert.ok(home.includes("openProfileSheet") && home.includes("'hme'"), 'the profile face opens the sheet');
+  assert.ok(home.includes("doors.profileSheet") && home.includes("'hme'"), 'the profile face opens the sheet');
 });
 
 test('light only: no dark theme left', () => {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   assert.ok(!css.includes('body.dark'));
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.ok(!menu.includes("row('Theme'"));
   assert.ok(!/color-scheme:\s*dark/.test(css), 'the browser\'s own controls drawn light');
   assert.ok(!css.includes('prefers-color-scheme'));
@@ -157,11 +157,11 @@ test('a game waiting for the owner\'s OK is played before it can be approved: th
   const { TRY_SECS } = await import('../../server/src/submissions.js');
   assert.equal(+main.match(/const TRY_SECS = (\d+);/)[1], TRY_SECS);
   assert.ok(main.includes("/tried`"), 'it tells the server');
-  assert.ok(readFileSync(new URL('../src/ui/submissions.js', import.meta.url), 'utf8').includes('game.trial = g.submission'), 'Try it marks the game');
+  assert.ok(readFileSync(new URL('../src/services/submissions.js', import.meta.url), 'utf8').includes('game.trial = g.submission'), 'Try it marks the game');
 });
 
 test('one app, modes by install: Player has Play, Discover and Create; Creator has Create and Create Pro; unset is Player (Create Pro and so the Creator app are hidden by a flag, 0099: on here)', async () => {
-  const { MODES, appMode } = await import('../src/ui/mode.js');
+  const { MODES, appMode } = await import('../src/services/mode.js');
   const { FLAGS } = await import('../src/flags.js');
   FLAGS.CREATE_PRO = true;               /* (0099: off in the app; this test is about the modes themselves, so it is turned on and back off) */
   after(() => { FLAGS.CREATE_PRO = false; });
@@ -172,7 +172,7 @@ test('one app, modes by install: Player has Play, Discover and Create; Creator h
   assert.equal(appMode.canSwitch(), true, 'a testing build (no mode told, no release label) can be switched');
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
   assert.ok(home.includes('mayCreate(') && home.includes('appMode.tabs()') && home.includes('appMode.creator()'), 'the rows (Create for a grown-up) follow the mode; Home has no tabs any more (0097)');
-  const menu = readFileSync(new URL('../src/ui/menu.js', import.meta.url), 'utf8');
+  const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.ok(menu.includes("row('Mode'") && menu.includes('appMode.canSwitch()'), 'testing builds can switch in Settings; a build told its mode cannot');
   const rust = readFileSync(new URL('../client/src-tauri/src/main.rs', import.meta.url), 'utf8');
   assert.ok(rust.includes('option_env!("ORLIS_MODE").unwrap_or("")') && rust.includes('window.ORLIS_MODE'), 'the build says which mode it is, if it was told');

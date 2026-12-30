@@ -3,7 +3,7 @@
    restart"): every game that can be packed for the shared kit library (kit 3: it imports only the kit and its own folder) is packed into a
    .orlis file, and games.json lists them. CI publishes them on GitHub (.github/workflows/games-feed.yml); each family's Orlis Server checks the
    list every few minutes (server/src/games-feed.js), takes what is new or changed into its Store, and tells the TVs, which download it in the
-   background and show it on Home with no restart (app/src/ui/live-games.js).
+   background and show it on Home with no restart (app/src/services/live-games.js).
 
    Usage (from app/):
      node kit/build-feed.mjs --out <folder> [--prev <old games.json>] [--version 261217.1845] [--only id,id]
@@ -60,7 +60,7 @@ export async function packGame(id){
   let { code, strays } = await bundleShared(join(GAMES, id, 'game.js')), kit = KIT, gl = false;
   /* a 3D game (it uses the 3D kit or three.js, 2026-12-17): packed with its own copy of everything it uses (kit 2), three.js and the 3D kit
      among them, as the shared library holds only the 2D kit; it runs in the sealed worker on WebGL (an OffscreenCanvas), the app handing it
-     its pictures, models and fonts (ui/sandbox.js). `gl` says it needs WebGL there: without it the built-in copy plays. */
+     its pictures, models and fonts (services/sandbox.js). `gl` says it needs WebGL there: without it the built-in copy plays. */
   if (strays.some(s => s === 'three' || s === 'cannon-es' || s.endsWith('/kit/3d.js'))){ ({ code, kit } = await bundleFull(join(GAMES, id, 'game.js'))); strays = []; gl = true; }
   if (strays.length) return { id, skip: `reaches outside its folder and the kit: ${strays.slice(0, 3).map(s => s.replace(root + '/', '')).join(', ')}` };
   const manifest = {

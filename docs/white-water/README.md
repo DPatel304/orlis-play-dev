@@ -42,7 +42,7 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
 
 ## Where it is
 - The game `app/src/games/white-water/game.js` (`buildCourse()`, 126 things); the art `app/src/kit2d/raft.js`; tests `app/test/white-water.test.mjs`; the rig's brain `app/tools/playtest/rig.mjs` (`white-water`: paddle plus lean toward `aim()`, the next gem or boinkable, clear of a rock or log);
-  the cover in `app/src/toolbox/covers.js` (the crocodile, a beach ball, a swim ring, a duck, gems, a raft in white water); the tile and blurb in `app/src/ui/menu.js`.
+  the cover in `app/src/toolbox/covers.js` (the crocodile, a beach ball, a swim ring, a duck, gems, a raft in white water); the tile and blurb in `app/src/ui/profiles/settings.js`.
 - Rig, 3 seeds, team scores (of about 182): 1c 106-116, 2m 117-121, 4m 118-122, 4c 92-113. GOAL 80 is about 70-85 % of that, so a team that plays well gets three stars; real children will be lower.
 - `node tools/playtest.mjs --games white-water --lineups 1c,2m,4m --seeds 1,2,3 --force --out /tmp/white-water.json`
 

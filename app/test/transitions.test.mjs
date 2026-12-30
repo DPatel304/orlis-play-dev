@@ -19,9 +19,9 @@ globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(f
 const { PAGE_S, OVERLAY_S, PAGE_MS, OVERLAY_MS, fadeOutLayer, placeOver } = await import('../src/toolbox/transition.js');
 const { screen } = await import('../src/toolbox/page.js');
 const { remote } = await import('../src/toolbox/remote.js');
-const { openTrustedPhones } = await import('../src/ui/trusted-phones.js');
-const { openSpeedCheck } = await import('../src/ui/speedcheck-screen.js');
-const { openTuning } = await import('../src/ui/tuning-screen.js');
+const { openTrustedPhones } = await import('../src/ui/profiles/trusted-phones.js');
+const { openSpeedCheck } = await import('../src/ui/profiles/speedcheck-screen.js');
+const { openTuning } = await import('../src/ui/profiles/tuning-screen.js');
 const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const back = () => remote.key({ key: 'Escape', preventDefault(){}, target: null });
@@ -100,5 +100,5 @@ test('the operating system\'s reduced-motion setting keeps the crossfades: it ne
   /* nothing in the page change or the overlays asks the operating system (only Calmer motion and the launch have their own say, 0095) */
   const main = read('main.js'), go = main.slice(main.indexOf('function go(next, build)'), main.indexOf('/* The results stage (0088) hides'));
   assert.ok(!/reduced\(|matchMedia|calmerMotion/.test(go), 'go() has one behaviour');
-  assert.ok(!/reduced\(\)/.test(read('toolbox/transition.js') + read('ui/menu.js')), 'the overlays do not branch on it');
+  assert.ok(!/reduced\(\)/.test(read('toolbox/transition.js') + read('ui/profiles/settings.js')), 'the overlays do not branch on it');
 });

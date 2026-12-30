@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../src/games/index.js';
-import { library } from '../src/ui/library.js';
+import { library } from '../src/services/library.js';
 
 const real = { ...library.io };
 const saved = [];

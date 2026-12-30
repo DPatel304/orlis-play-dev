@@ -16,15 +16,15 @@ globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(f
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopPropagation(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } return stopped; };
 
 const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
-const { account } = await import('../src/ui/account.js');
+const { account } = await import('../src/services/account.js');
 const { creations } = await import('../src/create/creations.js');
-const { week } = await import('../src/ui/week.js');
-const { openProfileSheet } = await import('../src/ui/menu.js');
-const { seesWaiting } = await import('../src/ui/submissions.js');
+const { week } = await import('../src/services/week.js');
+const { openProfileSheet } = await import('../src/ui/profiles/settings.js');
+const { seesWaiting } = await import('../src/services/submissions.js');
 const { sectionsOf } = await import('../src/ui/all-games-model.js');
 const { moodItems } = await import('../src/ui/home-model.js');
 const { madeGame } = await import('../src/create/made-game.js');
-const { rememberRound, lastRound } = await import('../src/ui/smoothness.js');
+const { rememberRound, lastRound } = await import('../src/services/smoothness.js');
 const { makeCrew } = await import('../src/toolbox/crew.js');
 hooks.world = (g) => `world:${g.id}`;
 const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
@@ -153,7 +153,7 @@ test('Settings: Volume and Updates stay for everyone (no Display or Calmer motio
 });
 
 test('the owner\'s smoothness is not on the results screen any more: it is kept quietly for Settings > Last round, owner only', () => {
-  const main = read('main.js'), screens = read('ui/results/results.js'), menu = read('ui/menu.js');
+  const main = read('main.js'), screens = read('ui/results/results.js'), menu = read('ui/profiles/settings.js');
   assert.ok(!/ownerLine/.test(main) && !/ownerLine|rowner/.test(screens), 'no owner line on the results screen');
   assert.ok(!/Smoothness/.test(main + screens), 'and no smoothness words in the results code');
   assert.match(main, /if \(account\.isOwner && !game\.passive\) rememberRound\(/, 'kept for the owner after a round');
@@ -184,9 +184,9 @@ test('the results stands show each child\'s profile name where the crew knows wh
 });
 
 test('Make an account: a short line under "Invite code" and under "Username" says what each is for', async () => {
-  const { INVITE_HELP, USERNAME_HELP } = await import('../src/ui/account.js');
+  const { INVITE_HELP, USERNAME_HELP } = await import('../src/ui/profiles/welcome.js');
   assert.match(INVITE_HELP, /owner/i); assert.ok(INVITE_HELP.length < 60 && USERNAME_HELP.length < 70, 'one short line each');
-  const src = read('ui/account.js');
+  const src = read('ui/profiles/welcome.js');
   assert.match(src, /\['invite', 'Invite code', 'text', null, \{ help: INVITE_HELP \}\]/);
   assert.equal((src.match(/\['name', 'Username', 'text', null, \{ help: USERNAME_HELP \}\]/g) || []).length, 2, 'on both account forms');
   assert.match(src, /if \(opts\.help\) l\.appendChild\(h\('small', 'fhelp', opts\.help\)\)/);
@@ -194,8 +194,8 @@ test('Make an account: a short line under "Invite code" and under "Username" say
 });
 
 test('the beta note: shown before a new account is made, and docs/beta-terms.md holds the same words', async () => {
-  const { BETA_NOTE } = await import('../src/ui/account.js');
+  const { BETA_NOTE } = await import('../src/ui/profiles/welcome.js');
   const doc = readFileSync(new URL('../../docs/beta-terms.md', import.meta.url), 'utf8');
   for (const [head, text] of BETA_NOTE) assert.ok(doc.includes(`- **${head}** ${text}\n`), head);
-  assert.match(read('ui/account.js'), /r\.exists \? signIn\(sv, email\.trim\(\)\) : note\(sv, email\.trim\(\)\)/);
+  assert.match(read('ui/profiles/welcome.js'), /r\.exists \? signIn\(sv, email\.trim\(\)\) : note\(sv, email\.trim\(\)\)/);
 });

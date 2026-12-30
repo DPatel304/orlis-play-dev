@@ -197,7 +197,7 @@ function fakeServer(opts){
     if (u.pathname.startsWith('/api/creations/') && method === 'DELETE'){ store.creations = store.creations.filter(c => c.id !== decodeURIComponent(u.pathname.split('/').pop())); return json(route, 200, {}); }
     if (u.pathname === '/api/me') return json(route, 200, { account: { id: 'a1', email: 'mum@example.com', role: 'owner' }, household: householdOf(opts.first, store.playSecs), profiles: opts.profiles });
     if (u.pathname === '/api/playtime') return json(route, 200, { playSecs: store.playSecs = (store.playSecs || 0) + JSON.parse(req.postData()).secs });
-    /* the Store, live (opts.live: ui/live-games.js): store.games is the list, store.files the files by id, store.bump() tells the waiting TV */
+    /* the Store, live (opts.live: services/live-games.js): store.games is the list, store.files the files by id, store.bump() tells the waiting TV */
     if (opts.live && u.pathname === '/api/store' && method === 'GET') return json(route, 200, { games: store.games, featured: [], featuredSlots: [] });
     if (opts.live && u.pathname === '/api/store/wait'){
       const since = Number(u.searchParams.get('since')) || 0;

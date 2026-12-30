@@ -346,7 +346,7 @@ fn open(app: &AppHandle) -> tauri::Result<()> {
         serde_json::to_string(&web::version(app)).unwrap_or_else(|_| "\"\"".into()),
         serde_json::to_string(&app.config().product_name.clone().unwrap_or_default()).unwrap_or_else(|_| "\"\"".into()),
         // Which app this is, if the build was told (ORLIS_MODE=player or creator): then it is locked to it.
-        // Unset (the Beta), it can be switched in Settings, for testing. See src/ui/mode.js.
+        // Unset (the Beta), it can be switched in Settings, for testing. See src/services/mode.js.
         serde_json::to_string(option_env!("ORLIS_MODE").unwrap_or("")).unwrap_or_else(|_| "\"\"".into()),
         DISPLAY_SCRIPT,
         UPDATE_SCRIPT,
@@ -359,7 +359,7 @@ fn open(app: &AppHandle) -> tauri::Result<()> {
         .min_inner_size(640.0, 360.0)
         .center()
         .fullscreen(mode == "bigpicture")
-        // Orlis Play's own title bar (src/ui/titlebar.js) instead of
+        // Orlis Play's own title bar (src/ui/titlebar/titlebar.js) instead of
         // Windows' one; the shadow keeps the edges for resizing.
         .decorations(false)
         .shadow(mode != "bigpicture")

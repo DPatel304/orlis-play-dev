@@ -3,7 +3,7 @@
 
    Every picture is a SLOT, named by its file in app/src/art/pilot/: autumn-tree.webp is the slot 'autumn-tree'. Games ask for the slot,
    never a file. To swap a piece's art everywhere, put a new picture in that folder under the same name. Other tries sit beside it as
-   <slot>~<n>.webp (autumn-tree~2.webp): they ship (but not in the Windows app: ui/art-files-tv.js), are never drawn unless picked, and the Art picker (?artpick, ui/art-picker.js)
+   <slot>~<n>.webp (autumn-tree~2.webp): they ship (but not in the Windows app: toolbox/art-files-tv.js), are never drawn unless picked, and the Art picker (?artpick, ui/art-picker/art-picker.js)
    shows every slot with its versions so the owner can choose one on that screen (saved in localStorage 'orlis.artpick',
    { slot: 'autumn-tree~2' | 'code' }); its "Copy for Claude" list is how a pick becomes the slot's file for everyone.
    The folder is read at build time (import.meta.glob), so a new file needs no code change.
@@ -67,7 +67,7 @@ export const artIsDefault = () => mode === 'ai' && Object.keys(picks).every(s =>
 if (hasDom){ const all = (window.__setPicks ||= []); all.push(setPick); window.__setPick = (slot, name) => all.forEach(f => f(slot, name)); }
 
 const pics = {};
-/* A downloaded game, in its sealed frame (ui/sandbox.js), has no files to load: the app hands it the pictures' bytes (givePictureFiles) and
+/* A downloaded game, in its sealed frame (services/sandbox.js), has no files to load: the app hands it the pictures' bytes (givePictureFiles) and
    each is opened the first time the game asks for it (lazy), so a game holds only the pictures it draws. */
 let lazy = false;
 const opening = new Map();      /* name -> the promise of it opened (or loaded) */
@@ -113,7 +113,7 @@ export function picturesNow(){
 }
 /* The sealed game's side: the pictures the app handed over, by slot ({ slot: Blob }). From then on the game draws the painted pieces, as
    built-in games do. Names only ever arrive here from the app. */
-/* open: the slots the game's code names (the app reads them from it: ui/sandbox.js), opened at once, so a game that bakes its scene once as it
+/* open: the slots the game's code names (the app reads them from it: services/sandbox.js), opened at once, so a game that bakes its scene once as it
    starts (a 3D game) has them then; answers the promise of those opened */
 export function givePictureFiles(files, open = []){
   if (!files || typeof files !== 'object') return 0;

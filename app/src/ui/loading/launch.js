@@ -22,8 +22,8 @@ import { StingClock } from '../../audio/launch-sting.js';
 import { calmerMotion } from '../../toolbox/motion.js';
 import { PAGE_MS } from '../../toolbox/transition.js';
 import { drawWindow, loadPictures } from './game-window.js';
-import { account } from '../account.js';
-import { dressOf } from '../gifts.js';
+import { account } from '../../services/account.js';
+import { dressOf } from '../../services/gifts.js';
 
 /* ======================= the way into a game and back out (decisions 0117, 0228) ======================= */
 /* seconds: the tile grows into the window (0230); the fades are the standard page crossfade (toolbox/transition.js) */

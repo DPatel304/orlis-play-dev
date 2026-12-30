@@ -63,7 +63,7 @@ test('confetti rises, falls and goes away', () => {
   assert.ok(stage.shards.length <= 300, 'there is a cap');
 });
 
-import { smoothness } from '../src/ui/smoothness.js';
+import { smoothness } from '../src/services/smoothness.js';
 test('the owner\'s smoothness line: a steady round and a stuttery one read differently', () => {
   const steady = Array.from({ length: 600 }, () => 16.7);
   const stutter = Array.from({ length: 600 }, (_, i) => (i % 10 === 0 ? 70 : 16.7));

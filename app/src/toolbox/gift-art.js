@@ -1,6 +1,6 @@
 /* Drawing pieces for the weekly gifts (decisions 0106, 0107): the wrapped present with an item's silhouette on its tag, the burst's ribbons, confetti and sparkles, and the dimmed night backdrop
    of the unwrap and the wardrobe (Home's dark look). Taken from the mock-up (tools/gifts-mock-art.js, which the owner approved) and used by the shell's present (games/gift-present.js), the unwrap
-   (ui/results/unwrap.js), the wardrobe (ui/wardrobe.js) and Home's gifts row (ui/home.js). Every colour is a palette name; objects are in the object colours (purple, orange, teal), never a band colour. */
+   (ui/results/unwrap.js), the wardrobe (ui/profiles/wardrobe.js) and Home's gifts row (ui/home.js). Every colour is a palette name; objects are in the object colours (purple, orange, teal), never a band colour. */
 import { color } from '../games/assets/palette.js';
 import { icon } from './accessories.js';
 
