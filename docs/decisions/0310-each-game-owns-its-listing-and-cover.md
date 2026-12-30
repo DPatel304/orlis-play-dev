@@ -1,4 +1,4 @@
-# 0302: Each game owns what Home shows of it
+# 0310: Each game owns what Home shows of it
 Status: Accepted (owner, 2026-12-30)
 Date: 2026-12-30
 ## Context
