@@ -11,7 +11,7 @@ const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const list = (dir) => fs.existsSync(SRC + dir) ? fs.readdirSync(SRC + dir, { recursive: true }).map(f => `${dir}/${f}`.replaceAll('\\', '/')) : [];
 const gameOf = (f) => { const id = /^games\/([^/]+)\//.exec(f)?.[1]; return id && fs.existsSync(`${SRC}games/${id}/orlis.json`) ? id : null; };
 /* (these only list what there is) */
-const LISTS = /^(kit3d\/look-sheets|audio\/songs\/data|.*\.gen)\.js$/;
+const LISTS = /^(kit3d\/look-sheets|audio\/songs\/data|audio\/voice-lines|audio\/howto-voice|.*\.gen)\.js$/;
 
 export const slotOf = (f) => path.basename(f).replace(/(~\w+)?\.\w+$/, '');
 /* every picture and model: { file, slot, game: the game whose folder it is in, or null } */
@@ -27,10 +27,12 @@ export const songIds = () => [...list('assets/songs').map(slotOf), ...list('game
 let said = null;
 const code = () => said ||= list('.').filter(f => f.endsWith('.js')).map(f => f.replace(/^\.\//, '')).filter(f => !LISTS.test(f)).map(f => {
   const s = fs.readFileSync(SRC + f, 'utf8').replace(/(?<![\w.*~'"`])\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, '');
-  return { by: gameOf(f) || 'toolbox', words: new Set(s.match(/[A-Za-z0-9][\w-]*(@\w+)?/g)), starts: [...s.matchAll(/['"`]([a-z][\w-]*-)(?:\$\{|['"] *\+)/g)].map(m => m[1]) };
+  return { by: gameOf(f) || 'toolbox', text: s.replaceAll("\\'", "'"), words: new Set(s.match(/[A-Za-z0-9][\w-]*(@\w+)?/g)), starts: [...s.matchAll(/['"`]([a-z][\w-]*-)(?:\$\{|['"] *\+)/g)].map(m => m[1]) };
 });
 /* who uses a slot: game ids, and 'toolbox' for shared code. A picture for one theme (layer-far@winter) is used by whoever uses the plain one */
 export const usersOf = (slot) => [...new Set(code().filter(c => c.words.has(slot) || c.words.has(slot.split('@')[0]) || c.starts.some(p => slot.startsWith(p))).map(c => c.by))].sort();
+/* the games whose code has these words in it (a spoken line) */
+export const usersOfText = (words) => [...new Set(code().filter(c => c.text.includes(words)).map(c => c.by))].sort();
 
 if (process.argv[1] === fileURLToPath(import.meta.url)){
   const only = process.argv[2], kb = (l) => Math.round(l.reduce((n, a) => n + fs.statSync(SRC + a.file).size, 0) / 1024);
