@@ -837,7 +837,7 @@ function drawHUD(dt = 0){
     clock: { left: roundLeft, total: game && game.secs || 0 }, now: performance.now(), hideWords: moments.showing });
   c.restore();
   if (roundEnd && roundEnd.holding){ moments.reset(); finishedStamp(c, W, H, roundEnd.t); }   /* "Finished!", over everything the game drew (0087), has the screen to itself */
-  else { moments.step(padWait || backIn ? 0 : dt, spec.moment); moments.draw(c, W, H); }
+  else { moments.step(paused || padWait || backIn ? 0 : dt, spec.moment); moments.draw(c, W, H); }
   c.textAlign = 'start'; c.textBaseline = 'alphabetic';
 }
 
