@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start } from '../src/app.js';
 import { writeOrlis, sha256 } from '../src/orlis-file.js';
+import { genuine } from '../src/update.js';
 
 function keypair(){
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -136,6 +137,11 @@ test('only the owner\'s family gets games from the feed; other families keep to 
     const mum = await (await fetch(`http://127.0.0.1:${s.port}/api/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'mum@example.com', password: 'correct horse', name: 'Mum', adult: true }) })).json();
     const auto = async (t) => (await call('GET', '/api/store', t)).games.filter(g => g.auto).map(g => g.id);
     assert.deepEqual(await auto(token), ['bop-the-bears']); assert.deepEqual(await auto(mum.token), []);
+    /* the list the TVs read (app/src/services/own-games.js), just as it was signed */
+    const own = await call('GET', '/api/own-games', token), list = Buffer.from(own.list);
+    assert.deepEqual(JSON.parse(own.list).games.map(g => g.id), ['bop-the-bears']); assert.deepEqual(own.out, []);
+    assert.ok(genuine(list, own.sig, key.pub));
+    assert.deepEqual(await call('GET', '/api/own-games', mum.token), { list: null });
     assert.equal((await fetch(`http://127.0.0.1:${s.port}/api/store/bop-the-bears/file`, { headers: { Authorization: `Bearer ${mum.token}` } })).status, 404);
   } finally { await s.close(); }
 });

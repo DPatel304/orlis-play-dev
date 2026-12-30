@@ -118,19 +118,10 @@ function play(m, quiet){
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-/* A 3D game too slow in its sealed worker (2026-12-17: the built-in copy is the fallback): a round in which the game took longer than this to
-   answer a frame, half the time or more, over at least SLOW_FRAMES frames, is too slow for 30 frames a second, and the listeners hear of it
-   once the round is over (library.js: the built-in copy plays from then on). */
-export const SLOW_MS = 40, SLOW_FRAMES = 90;
-const slowHeard = [];
-export const onSlowGame = (fn) => { slowHeard.push(fn); };
-/* the median of a round's answer times, when there are enough of them to judge (else null) */
-export const slowJudge = (times) => { if (!times || times.length < SLOW_FRAMES) return null; const s = [...times].sort((a, b) => a - b); return s[s.length >> 1]; };
-
 /* A round, run in a frame: the shape the app's shell expects of a game. */
 class Round {
-  constructor(code, n, { quiet = false, fake = null, watch = null } = {}){
-    this.quiet = quiet; this.fake = fake; this.watch = watch; this.times = [];
+  constructor(code, n, { quiet = false, fake = null } = {}){
+    this.quiet = quiet; this.fake = fake;
     this.state = null; this.bitmap = null; this.waiting = false; this.dt = 0; this.failed = null;
     this.code = code;
     this.box = frame(code, (m) => this._hear(m));
@@ -156,12 +147,10 @@ class Round {
       else { this.started = 'art'; Promise.all([now || pictureFiles(), gifts || roundGifts(this.code)]).then(([files, g]) => go(files, g)); }
     }
     else if (m.t === 'frame'){
-      if (this.watch && this.askedAt && this.askedKind === 'step' && m.bitmap && this.times.length < 3600) this.times.push(now() - this.askedAt);
       this.waiting = false; this.askedAt = 0;
       if (this.bitmap && this.bitmap.close) this.bitmap.close();
       this.bitmap = m.bitmap || null;
       this.state = m.state || this.state;
-      if (this.state && this.state.over) this._judge();
     }
     else if (m.t === 'sound') play(m, this.quiet);
     /* (H, pressed while the game's frame has the keyboard: handed on as if pressed in the app - the app decides who may use it) */
@@ -174,7 +163,7 @@ class Round {
     /* stopped answering (an endless loop, a crash the frame never reported): the round ends as failed and the frame goes, which ends its worker */
     if (this.waiting && this.askedAt && !this.failed && now() - this.askedAt > STALL_MS){ this.failed = 'the game stopped answering'; this.waiting = false; this.box.close(); return; }
     if (this.started !== true || this.waiting || this.failed) return;            /* still busy with the last one: it gets the time next */
-    this.waiting = true; this.askedAt = now(); this.askedKind = kind;
+    this.waiting = true; this.askedAt = now();
     this.box.send({ t: 'frame', dt: this.dt, W, H, pose: snapshot(this.fake), hands: handsMode(), step: kind === 'step', outro: kind === 'outro' });
     this.dt = 0;
   }
@@ -200,14 +189,6 @@ class Round {
   close(){
     if (this.closed) return;
     this.closed = true; this.box.close(); if (this.bitmap && this.bitmap.close) this.bitmap.close();
-    this._judge();
-  }
-  /* (once, when the round is over or closed) */
-  _judge(){
-    if (!this.watch || this.judged) return;
-    this.judged = true;
-    const med = slowJudge(this.times);
-    if (med != null && med > SLOW_MS) try { this.watch(med); } catch {}
   }
 }
 
@@ -233,8 +214,6 @@ function start(rec, code){
       done = true; probe.close();
       const meta = m.meta || {};
       if (meta.id !== rec.id) return no(new Error('not this game'));
-      /* (a 3D game where its sealed worker cannot draw in 3D: not used, so the built-in copy plays) */
-      if (rec.manifest && rec.manifest.gl && !m.gl) return no(Object.assign(new Error('no 3D drawing here'), { noGl: true }));
       let playing = null, showing = null;
       const g = {
         ...meta, id: rec.id, name: String(meta.name || rec.manifest.name).slice(0, 40), sandboxed: true,
@@ -242,9 +221,7 @@ function start(rec, code){
         accent: /^#[0-9a-f]{3,8}$/i.test(meta.accent || '') ? meta.accent : ((rec.manifest.icon && rec.manifest.icon.cols && rec.manifest.icon.cols[0]) || '#6d5efc'),
         create(n){
           if (playing) playing.close();
-          /* (a 3D game is watched: too slow here, and the built-in copy plays instead, onSlowGame) */
-          const watch = rec.manifest && rec.manifest.gl ? (ms) => slowHeard.forEach(f => { try { f(rec.id, rec.version, ms); } catch {} }) : null;
-          playing = new Round(code, n, { watch }); return playing;
+          playing = new Round(code, n); return playing;
         },
         /* the home screen's trailer: the game playing itself, quietly, with
            two pretend players reaching about */

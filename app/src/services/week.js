@@ -55,7 +55,7 @@ export const week = {
       FLAGS.GIFTS ? account.call('GET', '/api/gifts').catch(() => null) : null,
       seesWaiting() ? account.call('GET', '/api/submissions?all=1').catch(() => null) : null
     ]);
-    if (st) this.store = st;
+    if (st) this.store = { ...st, games: (st.games || []).filter(g => !g.auto) };      /* (auto: our own games, which have a list of their own: own-games.js) */
     if (gf && Array.isArray(gf.gifts)){ this.gifts = gf; gifts.week = gf; }
     if (wt) this.waiting = waitingEntries(wt.submissions);
     else if (!seesWaiting()) this.waiting = [];

@@ -15,6 +15,7 @@ import { build } from 'esbuild';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fromApp } from './live.mjs';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -162,18 +163,12 @@ export async function bundleGame(id, { shared = true } = {}){
   return { pkg, code: out.outputFiles[0].text, kit: FULL_KIT };
 }
 
-/* A game bundled with its own copy of everything it uses (kit 2): the runtime, the kit, and whatever else it reaches (three.js and the 3D kit, for a 3D
-   game). The games feed packs a game this way when it cannot use the shared library (kit/build-feed.mjs). */
-export async function bundleFull(entry){
-  const out = await build({
-    ...common,
-    stdin: {
-      contents: `import game from ${JSON.stringify(entry)};\nimport { run } from ${JSON.stringify(join(root, 'kit/runtime/main.js'))};\nrun(game);`,
-      resolveDir: root, loader: 'js'
-    },
-    plugins: [standIns]
-  });
-  return { code: out.outputFiles[0].text, kit: FULL_KIT };
+/* One of Orlis Play's own games, for the games feed (kit/build-feed.mjs): it plays in the app's page as a built-in game does (services/own-games.js), carrying the kit
+   parts it uses; the live ones (kit/live.mjs) it asks the app for as it starts. */
+export async function bundleOwn(entry){
+  const out = await build({ ...common, globalName: 'game', plugins: [fromApp],
+    stdin: { contents: `export { default } from ${JSON.stringify(entry)};`, resolveDir: root, loader: 'js' } });
+  return out.outputFiles[0].text + 'return game.default;';
 }
 
 export async function buildOrlis(id){

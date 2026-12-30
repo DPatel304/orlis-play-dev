@@ -91,3 +91,7 @@ test('it draws at every stage with the save stack balanced, before the first ste
   assert.equal(depth, 0);
   const m = crumbs.create(1); pose.mouse.active = true; while (m.t < 12){ Object.assign(pose.mouse, { x: 0.5 + 0.3 * Math.sin(m.t * 5), y: 0.5 }); m.step(DT, W, H); } pose.mouse.active = false; assert.ok(m.score[0] > 5);
 });
+
+test('Crumb Clash says what its numbers count: how clean each side is, or the crumbs a child alone swept', () => {
+  for (const n of [1, 2]){ players(n); const g = clash.create(4); run(g, n, (h) => h.t >= 1, sweep); assert.equal(g.unit, n > 1 ? null : 'crumbs'); }
+});

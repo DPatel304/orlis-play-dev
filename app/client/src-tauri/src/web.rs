@@ -126,6 +126,24 @@ pub fn update_works(app: AppHandle) {
     }
 }
 
+/// Is this text signed with the update key? (The list of our own games, services/own-games.js: they play in the app's page, so only a genuine one is taken.)
+#[tauri::command]
+pub fn signed(app: AppHandle, text: String, signature: String) -> bool { genuine(&app, text.as_bytes(), &signature).is_ok() }
+
+/// The disk the app keeps its games on: its size, and what is free, in bytes (how much games may take, services/own-games.js).
+#[tauri::command]
+pub fn disk(app: AppHandle) -> Option<(u64, u64)> {
+    let dir = app.path().app_local_data_dir().ok()?;
+    #[cfg(windows)]
+    {
+        let (mut total, mut free) = (0, 0);
+        unsafe { windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(&windows_core::HSTRING::from(dir.as_path()), Some(&mut free), Some(&mut total), None) }.ok()?;
+        Some((total, free))
+    }
+    #[cfg(not(windows))]
+    { let _ = dir; None }
+}
+
 /// Is a small update here, waiting for a restart?
 pub fn waiting(app: &AppHandle) -> bool {
     root(app).and_then(|r| state(&r)).is_some_and(|(_, tries)| tries == "0")

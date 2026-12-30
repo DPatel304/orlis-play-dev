@@ -52,13 +52,12 @@ if (/[?&]artpick\b/.test(location.search)) import('./ui/art-picker/art-picker.js
 import { buildReport, gpuName } from './toolbox/perfreport.js';
 import { installTitlebar, titlebarPlaying } from './ui/titlebar/titlebar.js';
 import { library } from './services/library.js';
+import { loadOwn } from './services/own-games.js';
 import { watchLive, sayArrived } from './services/live-games.js';
 import { createPage } from './ui/create/create.js';
 import { claudeChecklist } from './ui/create/connect-claude.js';
 import { boot as bootShow } from './ui/intro/intro.js';
 import { introArrive } from './ui/intro/arrival.js';
-/* what one part opens of another (services/doors.js) */
-Object.assign(doors, { into: (o) => launch.begin(o), arrive: introArrive, framingCheck, profileSheet: openProfileSheet, settings: openSettings, closet: openCloset, claudeChecklist });
 import { idleUpdates, quietStart } from './services/idle-updates.js';
 import { calibration, drawSkeletons } from './ui/loading/calibration.js';
 import { results, resultsStage } from './ui/results/results.js';
@@ -91,6 +90,9 @@ import { presentFor, unlock, wear as saveWear, profileById, flushPending } from 
 import { normWear, slotOf } from './services/gift-rules.js';
 import { showUnwrap } from './ui/results/unwrap.js';
 import { keepOut } from './toolbox/keepout.js';
+
+/* what one part opens of another (services/doors.js) */
+Object.assign(doors, { into: (o) => launch.begin(o), arrive: introArrive, framingCheck, profileSheet: openProfileSheet, settings: openSettings, closet: openCloset, claudeChecklist });
 
 const stage = document.getElementById('stage');
 const c = stage.getContext('2d');
@@ -369,14 +371,15 @@ function toGame(g){
   if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
   playedLately(g.id);
   /* (its code and the painted pictures arrive while the tile grows: only the catalogue and Home's own pictures are loaded at start) */
-  const loaded = Promise.all([loadGame(g), loadArt(), playAgain ? null : import('./ui/loading/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
+  const loaded = Promise.all([loadGame(g, (k) => { if (game === g) launch.getting(k); }), loadArt(), playAgain ? null : import('./ui/loading/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
   ambience.stop();
   players = pose.cap;
   /* The order (decision 0089): the window grows from the tile and lands on the sting; it is painted (launch.landed() says so, two frames after it landed); ONLY THEN does the camera and body
      tracker start: starting it can block the main thread for seconds on a modest PC, and the window is the one screen that may freeze while it does (it does not move). */
   const begin = () => {
     songPlayer.prepare(game.id, game.theme);       /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
-    loaded.then(() => { if (game === g && mode !== 'play') lineUpThenPlay(); }, () => { if (game === g) toMenu(); });
+    const at = mode, still = () => game === g && mode === at;      /* (gone back Home while it was downloading: it does not start by itself) */
+    loaded.then(() => { if (still()) lineUpThenPlay(); }, (e) => { if (still()){ toMenu(); toast(e.message, { bad: true }); } });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
   const prepare = () => { if (usesPads(g)) preparePads(g); else stopPads(); };
@@ -650,7 +653,7 @@ function showResults(){
   const bestId = game.bestId || game.id, n = Math.max(1, joined.size), before = scores.best(bestId, n);
   const isBest = !game.passive && scores.record(bestId, n, game.bestId && inst.teamTotal ? total : inst.value()) && before > 0;
   const own = inst.summary ? inst.summary(n, (i) => crew.nameOf(i) || `Player ${i + 1}`) : null;      /* (a game can say it its own way) */
-  let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, game.unit)}`, best: isBest } : null;
+  let summary = own ? { line: own, best: isBest } : total > 0 ? { line: `${n > 1 ? 'Together you got' : 'You got'} ${countText(total, inst.unit || game.unit)}`, best: isBest } : null;
   lastReport = makeReport();
   /* how smoothly it ran is the owner's, kept quietly for Settings > Testing > Last round (it was a line on the results screen; the family's screen has no numbers on it) */
   /* the owner's full rounds with two or more players are saved by themselves (points only; the owner, 2026-12-20), for docs/playtest/family-sessions.md */
@@ -685,7 +688,7 @@ function showResults(){
     if (head) plan.words = head;
     if (game.bestId) plan.best = { value: scores.best(bestId, n), isNew: isBest };
     /* (0195) what the number counts ("points", "apples") */
-    if (!plan.format) plan.unitOf = (v) => countText(v, game.unit).replace(/^\d+ ?/, '');     /* (the game's own unit, which is what its numbers count) */
+    if (!plan.format) plan.unitOf = (v) => countText(v, inst.unit || game.unit).replace(/^\d+ ?/, '');     /* (the game's own unit, which is what its numbers count; a round can count something else, as Crumb Clash does for a child alone) */
     go('results', () => {
       hidePlayers();
       return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
@@ -1286,7 +1289,7 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
 (async function boot(){
   document.title = 'Orlis Play';
   /* the games already downloaded (they run in the sandbox) */
-  const libraryReady = account.needed ? library.load() : Promise.resolve();
+  const libraryReady = account.needed ? Promise.all([library.load(), loadOwn()]) : Promise.resolve();
   installTitlebar();
   const params = new URLSearchParams(location.search), debug = params.has('debug');
   const straight = START_IN && !params.has('home') ? byId(START_IN) : null;
@@ -1329,7 +1332,6 @@ const START_IN = /[?&]dev\b/.test(location.search) ? 'last-known-position' : new
   /* Live games (services/live-games.js): Orlis Play's own games, new and updated, come from the family's server while the app runs, in the
      background after Home is up, and show on Home with no restart. Never at start-up: start-up plays from the games already here. */
   watchLive({
-    playing: (id) => !!game && game.id === id && (INTO_GAME.has(mode) || mode === 'outro' || mode === 'results'),
     changed: (names) => {
       if (mode === 'menu') toMenu(false); else if (mode === 'store') toStore();
       if (!INTO_GAME.has(mode) && mode !== 'outro' && mode !== 'results') sayArrived(names);

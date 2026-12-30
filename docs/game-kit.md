@@ -31,6 +31,18 @@ import { createStudio } from '../../kit/3d.js';      // 3D games only
   with its own copy (kit 2). Because names are only ever added, an old game runs on a newer library.
 - Adding to the kit is a shared-system change and needs the owner's OK.
 
+## Our own games, downloaded
+
+Every game on Home is packed on each merge (`app/kit/build-feed.mjs`) and downloaded when it is picked (decision
+[0300](decisions/0300-games-download-when-picked.md), `app/src/services/own-games.js`). It plays in the page, not in the sandbox.
+
+- The file holds the game and the kit parts it uses, as they were that day. A later kit change reaches it when it is packed
+  again, which happens by itself on the merge that changes the kit.
+- The **live parts** (`app/kit/live.mjs`) are not in the file: the game asks the app for them as it starts. They are the
+  modules that hold what is happening now: the players, the sound, who is who, the open pictures, three.js. A module belongs
+  there if two copies of it in one page would disagree. Never take a name away from one: games already out ask for it.
+- To play every Home game this way, as a TV does: `node tools/every-game.mjs --packed`.
+
 ## 1. Drawing in 2D
 
 All of the 2D kit (`app/src/kit2d/index.js`, guide: [kit-2d.md](kit-2d.md)): the palette by name (`color`, `alpha`,

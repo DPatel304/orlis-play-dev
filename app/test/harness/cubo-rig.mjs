@@ -178,7 +178,7 @@ function bodyScript(){
 /* ---------- the family's server, in memory ---------- */
 function fakeServer(opts){
   const store = { creations: (opts.items || []).map(c => ({ ...c })), n: 0, calls: [], down: !!opts.down,
-    games: [], files: {}, live: 1, waiting: [], bump(){ this.live++; const w = this.waiting; this.waiting = []; w.forEach(r => r()); } };
+    games: [], files: {}, own: opts.own, live: 1, waiting: [], bump(){ this.live++; const w = this.waiting; this.waiting = []; w.forEach(r => r()); } };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(body) });
   const handler = async (route) => {
     const req = route.request(), u = new URL(req.url()), method = req.method();
@@ -204,17 +204,26 @@ function fakeServer(opts){
       if (since === store.live) await new Promise(r => { store.waiting.push(r); setTimeout(r, 20000); });
       return json(route, 200, { n: store.live });
     }
-    if (opts.live && /^\/api\/store\/[^/]+\/file$/.test(u.pathname)){
-      const f = store.files[decodeURIComponent(u.pathname.split('/')[3])];
+    if (/^\/api\/store\/[^/]+\/file$/.test(u.pathname)){
+      const f = (store.own?.files || store.files)[decodeURIComponent(u.pathname.split('/')[3])];
       return f ? route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'access-control-allow-origin': '*' }, body: f }) : json(route, 404, {});
     }
+    if (store.own && u.pathname === '/api/own-games') return json(route, 200, { list: store.own.list, sig: 'sig', out: [] });
     if (u.pathname === '/api/store/wait') return json(route, 404, {});
     return json(route, 200, {});
   };
   return { store, handler };
 }
 
-export async function startCuboRig(){
+/* packed: Home's games are not in the app: each is downloaded from the (pretend) server when picked, as on a TV (services/own-games.js) */
+export async function startCuboRig({ packed = false } = {}){
+  let own = null;
+  if (packed){
+    process.env.ORLIS_GAMES = 'download';
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'orlis-feed-'));
+    const { feed } = await (await import('../../kit/build-feed.mjs')).buildFeed({ out, log(){} });
+    own = { list: JSON.stringify(feed), files: Object.fromEntries(feed.games.map(g => [g.id, fs.readFileSync(path.join(out, g.file))])) };
+  }
   /* (its own dependency cache, as pads-rig.mjs: Vite servers of rigs running side by side must not re-optimise under each other, which reloads a page mid-test) */
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orlis-vite-'));
   const dev = await createServer({ root: APP, configFile: path.join(APP, 'vite.config.js'), cacheDir, logLevel: 'silent', server: { host: '127.0.0.1', port: 0, strictPort: false }, clearScreen: false });
@@ -239,9 +248,9 @@ export async function startCuboRig(){
     if (opts.laptop) await ctx.addInitScript(() => localStorage.setItem('orlis_laptop', '1'));      /* (budget.js: draw as a laptop does) */
     await ctx.addInitScript((off) => { window.__feedOff = off; }, opts.mouse === true);
     /* opts.app: the page believes it is the Windows app (account.needed: the family's server is used), its native calls answered with nothing */
-    if (opts.app) await ctx.addInitScript(() => { window.__TAURI__ = { core: { invoke: async () => null }, event: { listen: async () => () => {} } }; });
+    if (opts.app) await ctx.addInitScript(() => { window.__TAURI__ = { core: { invoke: async (what) => what === 'signed' || null }, event: { listen: async () => () => {} } }; });
     await ctx.addInitScript(bodyScript);
-    const fake = fakeServer({ items, profiles, down, first, live: !!opts.live });
+    const fake = fakeServer({ items, profiles, down, first, live: !!opts.live, own: own && { ...own } });
     await ctx.route(`${SERVER}/**`, fake.handler);
     const page = await ctx.newPage();
     const s = { page, ctx, w, h, kid, fake, errors: [], logs: [], shots: [] };
@@ -284,6 +293,7 @@ export async function startCuboRig(){
       for (const k of ['rise', 'pop', 'whoosh']){ const o = sfx[k].bind(sfx); sfx[k] = (...a) => { if (k === 'rise') window.__sfx.rise.push(a[0]); else window.__sfx[k]++; return o(...a); }; }
       voice.say = (line, ...r) => { window.__said.push({ t: Math.round(performance.now()), line, step: (document.querySelector('.cc') || {}).dataset ? document.querySelector('.cc').dataset.step : null }); return say(line, ...r); };
     });
+    if (own) await page.evaluate(async () => { (await import('/src/services/own-games.js')).io.signed = async () => true; });      /* (the app's Rust side says so on a TV) */
     if (!opts.stayHome) await s.toCreate();
     return s;
   };

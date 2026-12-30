@@ -148,9 +148,9 @@ const code = (p) => readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').rep
 const FILES = walk(SRC).filter(p => !/\.gen\.js$/.test(p) && !/[\\/]games[\\/]stray-[^\\/]+[\\/]/.test(p));
 const rel = (p) => relative(SRC, p);
 
-test('no code from outside runs anywhere but in the sandbox: nothing in the app builds frames, scripts or code from text except sandbox.js', () => {
+test('no code from outside runs anywhere but in the sandbox: nothing in the app builds frames, scripts or code from text except sandbox.js (and own-games.js, for our own signed games)', () => {
   for (const p of FILES){
-    const c = code(p), name = rel(p);
+    const name = rel(p), c = name === 'services/own-games.js' ? code(p).replace('new Function(', '') : code(p);      /* (its one place: the next test) */
     if (name === 'services/sandbox.js') continue;
     assert.ok(!/\bsrcdoc\b/.test(c), `${name}: no frames of its own`);
     assert.ok(!/\beval\s*\(/.test(c) && !/\bnew\s+Function\b/.test(c) && !/\bFunction\s*\(\s*['"`]/.test(c), `${name}: no code made from text`);
@@ -159,6 +159,16 @@ test('no code from outside runs anywhere but in the sandbox: nothing in the app 
     assert.ok(!/importScripts\s*\(/.test(c), `${name}: no importScripts`);
     /* (the 3D look test bench and the speed checks import the app's own files by name; nothing there takes a path from a game or a file) */
   }
+});
+
+test('our own games play in the page only from a list signed with the update key, and only the very file it names (0300)', () => {
+  const own = code(new URL('../src/services/own-games.js', import.meta.url).pathname);
+  assert.equal((own.match(/new Function\(/g) || []).length, 1, 'one place starts one');
+  assert.match(own, /if \(!text \|\| [^\n]*!\(await io\.signed\(text, sig\)\)\) return null;\s*const came = take\(rec\);/, 'a list is checked before it is taken');
+  assert.equal((own.match(/\btake\(/g) || []).length, 3, 'and taken nowhere else but from this PC as the app starts');
+  assert.match(own, /if \(await sha256\(bytes\) === g\.sha256\) return new TextDecoder/, 'a file is read only when it is the one listed');
+  assert.match(own, /signed: \(text, signature\) => window\.__TAURI__\.core\.invoke\('signed'/, 'the Rust side checks, with the key built into the app');
+  assert.match(readFileSync(new URL('../client/src-tauri/src/web.rs', import.meta.url), 'utf8'), /pub fn signed\([^)]*\) -> bool \{ genuine\(/);
 });
 
 test('the sandbox is sealed: scripts only, an empty origin, nothing to load or connect to, no storage or app', () => {
@@ -173,7 +183,7 @@ test('the sandbox is sealed: scripts only, an empty origin, nothing to load or c
 test('every non-built-in game is started by sandboxed() and nothing else: Store, preview, draft, testing and a game being made', () => {
   const lib = code(new URL('../src/services/library.js', import.meta.url).pathname);
   assert.equal((lib.match(/sandboxed\(/g) || []).length, 1, 'one place starts a game');
-  const start = lib.slice(lib.indexOf('async function start('), lib.indexOf('/* The games built into this app'));
+  const start = lib.slice(lib.indexOf('async function start('), lib.indexOf('export const BUILT_IN'));
   assert.ok(start.includes('await sandboxed(rec)'));
   /* every way in goes through start() (or the io.start that is start) */
   const body = (from, to) => lib.slice(lib.indexOf(from), lib.indexOf(to));
@@ -188,7 +198,7 @@ test('every non-built-in game is started by sandboxed() and nothing else: Store,
   /* only the library puts a game into the list of games, and never a built-in over a built-in */
   for (const p of FILES){
     const name = rel(p), c = code(p);
-    if (name === 'services/library.js' || name === 'games/index.js') continue;
+    if (['services/library.js', 'services/own-games.js', 'games/index.js'].includes(name)) continue;
     assert.ok(!/\bGAMES\s*\.\s*(push|unshift|splice)\s*\(/.test(c) && !/\bGAMES\s*\[[^\]]*\]\s*=[^=]/.test(c), `${name}: does not add to the games`);
   }
   /* the sandbox is only called from the library (and the sandbox's own tests) */

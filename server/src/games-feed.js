@@ -3,8 +3,8 @@
    (.github/workflows/games-feed.yml, app/kit/build-feed.mjs). The list must be signed with Orlis Play's update key (the same key the app and
    this server update themselves with: only CI has it), or nothing in it is taken. For each game that is new, or newer than the one the feed put
    in before, it downloads the file, checks its hash against the signed list and that it is a whole, valid game, and puts it in the Store
-   (store.offer). The Store then tells the TVs (GET /api/store/wait), and each TV downloads it in the background and shows it on Home tagged
-   New (app/src/services/live-games.js). A game the owner takes out of the Store stays out until a newer version comes. A game no longer on the list
+   (store.offer). The signed list goes to the TVs with it (store.setFeedList), which hear at once (GET /api/store/wait), show every game on it on Home, and
+   download one when it is picked (app/src/services/own-games.js). A game the owner takes out of the Store stays out until a newer version comes. A game no longer on the list
    (removed, or back in LABS) leaves the Store, so its old copy never shows on a TV again.
 
    Going online to ask is all it does on the internet, as with its own updates (update.js); nobody on the internet can reach it. Off with
@@ -47,6 +47,7 @@ export function gamesFeed({ shop, log = console.log, fetchImpl = fetch, feed = F
         } catch (e){ log(`games feed: ${g.id} ${g.version} skipped: ${e.message}`); }
       }
       if (games.length) for (const id of have.keys()) if (!games.some(g => g.id === id)){ await shop.drop(id); log(`games feed: ${id} is no longer on Home; taken out of the Store`); }
+      await shop.setFeedList({ list: list.toString('utf8'), sig });      /* (last: every file it names that could be had is here) */
       status.state = 'ok'; status.error = null; status.at = new Date().toISOString(); status.games = games.length;
     } catch (e){ status.state = 'out of reach'; status.error = String(e.message || e); }
     finally { busy = false; }
