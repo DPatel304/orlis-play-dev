@@ -4,6 +4,8 @@ import { coverPics } from '../toolbox/covers.js';
 
 let FILES = {};
 try { FILES = import.meta.glob('../art/clips/*.webm', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
+export const CLIPS = Object.keys(FILES).map(f => f.slice(13, -5));      /* (the games with one in this app) */
+export const giveClip = (id, url) => { FILES[`../art/clips/${id}.webm`] = url; };
 export const clipOf = (id) => (coverPics(id) && FILES[`../art/clips/${id}.webm`]) || null;
 export const CLIP_AFTER = 1;      /* seconds lit before it plays */
 
