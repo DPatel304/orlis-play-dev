@@ -30,7 +30,7 @@ const start = (n) => { players(n); return steps(game.create(n), 1); };
 test('on Home (0284), in 3D (0291): 90 s, the whole body, no words or move card in play, both rules in How to play', () => {
   assert.ok(byId(game.id) && ![...GAMES, ...LABS].some(g => g.id === game.id), 'the 2D one is hidden (0291)');
   assert.equal(game.secs, ROUND); assert.equal(ROUND, 90); assert.equal(game.noHands, true);
-  const g = game.create(4); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['clap', 'jump']);
+  const g = game.create(4); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['hold', 'jump']);
   assert.ok(STAGES.length === 3 && STAGES.every(s => s.length === 3));
 });
 

@@ -58,8 +58,6 @@ export function howOf(inst){
   move = typeof move === 'string' && (POSES[move] || move === 'stomp') ? move : null;
   text = typeof text === 'string' && text.trim() ? text.trim() : null;
   const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
-  /* a game can ask for the move without its leaves (Big Swing's sweep is a bat swing: howTo().leaves === false) */
-  if (h && h.leaves === false) out.leaves = false;
   /* (0197) a game with more than one rule: howTo().steps, [{ move, text }], shown one after another */
   if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ move: POSES[st.move] || st.move === 'stomp' ? st.move : null, text: st.text }));
   return out;

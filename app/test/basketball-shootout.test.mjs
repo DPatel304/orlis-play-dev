@@ -36,7 +36,7 @@ const steady = (i) => (g) => hands(i, g.t % 1 < 0.4);
 test('on Home (0276): 90 s, one move, the whole body, no move card or words in play', () => {
   assert.ok(GAMES.some(g => g.id === 'basketball-shootout') && !LABS.some(g => g.id === 'basketball-shootout'));
   assert.equal(game.secs, 90); assert.deepEqual(game.moves, ['lift']); assert.equal(game.noHands, true);
-  const g = game.create(2); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.equal(g.howTo().move, 'lift'); assert.equal(game.palms, true, 'the palms are followed');
+  const g = game.create(2); assert.equal(g.card, undefined); assert.equal(g.hud().words, undefined); assert.equal(g.howTo().move, 'shoot'); assert.equal(game.palms, true, 'the palms are followed');
 });
 
 test('the plan meets every pacing rule', () => {

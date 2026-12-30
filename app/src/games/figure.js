@@ -5,7 +5,8 @@
    Cubo moves like stop-motion: each move is three or four still drawings that repeat, and his face is part of each
    drawing, so he looks excited when his hands go up and strains a little in the squat. */
 import { slot } from './grid.js';
-import { cuboFigure, poseBounds, paintedLight } from '../ui/avatar-art.js';
+import { poseBounds, paintedLight } from '../ui/avatar-art.js';
+import { cardFit, showMove } from '../ui/teach-cubo.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
 const L = (a, b, k) => a + (b - a) * k;
 
@@ -61,6 +62,10 @@ export const POSES = {
   side:   (p) => ({ lean: L(0, 0.25, p), arms: [[[-0.6, -0.25], [-0.25, 0.0]], [[0.6, -0.25], [0.25, 0.0]]],
     legs: [[[-0.15, 0.32], [-0.2, 0.7]], [[L(0.25, 0.6, p), 0.32], [L(0.3, 0.95, p), 0.7]]] }),
 };
+/* the moves that are only ever shown (ui/teach-cubo.js draws them): hands held together, one hand pointing and the other up, arms rolled round each other, a ball shot, a bat, a broom. Anywhere
+   else Cubo does the nearest move he has */
+const NEAREST = { hold: 'clap', tag: 'reach', roll: 'scrub', shoot: 'lift', swing: 'sweep', broom: 'sweep' };
+for (const [k, near] of Object.entries(NEAREST)) POSES[k] = POSES[near];
 export const POSE_NAMES = Object.keys(POSES);
 
 /* the drawings of each move, in order, repeating: p for the body and the face that goes with it. Three or four stills,
@@ -89,6 +94,7 @@ export const FRAMES = {
   sweep:  [[0, 'grin'], [0.35, 'smile'], [0.7, 'joy'], [1, 'grin']],
   paddle: [[0, 'grin'], [0.5, 'smile'], [1, 'joy'], [0.5, 'smile']],                   /* dip on the left, across, dip on the right, across */                    /* wound up on the left, then across to the right in three drawings, and again (a sweep goes one way, then comes back for the next) */
 };
+for (const [k, near] of Object.entries(NEAREST)) FRAMES[k] = FRAMES[near];
 /* which drawing a move is on at time t (seconds since it began) */
 export const frameAt = (pose, t) => { const f = FRAMES[pose] || FRAMES.freeze, i = Math.floor(Math.max(0, t) * MOTION.fps) % f.length; return { i, p: f[i][0], face: f[i][1] }; };
 
@@ -133,8 +139,9 @@ export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
   paintedLight(c, () => { c.beginPath(); c.roundRect(-K / 2, -K / 2, K, K, rr); }, -K / 2, -K / 2, K, K, 0.55, { shine: false });   /* the painted light, as Cubo's (2026-12-11) */
   c.strokeStyle = CARD.edge; c.lineWidth = e; c.beginPath(); c.roundRect(-K / 2 + e / 2, -K / 2 + e / 2, K - e, K - e, rr - e / 2); c.stroke();
   /* him, big in the card: as big as fits his own drawn box (all four drawings, arrows and marks), which is what he is centred on */
+  const fit = cardFit(pose); if (fit){ const h = K * fit[2]; showMove(c, fit[0] * h, K * 0.36 + fit[1] * h, h, pose, t, { face }); c.restore(); return; }
   const b = poseBounds(pose, true), h = Math.min(K * 0.75, K * 0.74 / (b.x1 - b.x0), K * 0.74 / (b.y1 - b.y0));
-  cuboFigure(c, -(b.x0 + b.x1) / 2 * h, -(b.y0 + b.y1) / 2 * h, h, pose, t, face, { arrows: true });
+  showMove(c, -(b.x0 + b.x1) / 2 * h, -(b.y0 + b.y1) / 2 * h, h, pose, t, { face });
   c.restore();
 }
 
