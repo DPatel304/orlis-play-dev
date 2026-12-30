@@ -1130,6 +1130,7 @@
   "ui/art-slots drawRecoloured",
   "ui/art-slots drawTinted",
   "ui/art-slots givePictureFiles",
+  "ui/art-slots gumdropPixel",
   "ui/art-slots loadArt",
   "ui/art-slots pic",
   "ui/art-slots picksNow",
