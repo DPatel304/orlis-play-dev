@@ -316,7 +316,7 @@ export const MODELS3D = {
     }
   } },
 
-  /* ---------- the first outfit pack's pieces (ui/outfits.js) ---------- */
+  /* ---------- the first outfit pack's pieces (ui/closet/outfits.js) ---------- */
   'antenna-boppers': { on: 'head', build(p, at){
     /* a band over the top of the head, and two antennae leaning out, each with a gold star on the end */
     const R = at.w / 2 + 0.015, cy = at.top - R + 0.06;

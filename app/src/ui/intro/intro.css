@@ -1,0 +1,30 @@
+/* ---------- the signature (power-on only: decision 0095; the cubes' hops, the logo, the ring and sparks of 0089, on the paper ground of 0094; ui/intro/signature.js drawSignature) ---------- */
+.lscene{ position:absolute; inset:0; transition:transform .8s var(--ease); }
+.launchveil.away .lscene{ transform:scale(1.1); }
+.lscene .lglow{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*110); height:calc(var(--u)*110); margin:calc(var(--u)*-55) 0 0 calc(var(--u)*-55); border-radius:50%;
+  background:radial-gradient(closest-side, rgba(139,92,246,.32), rgba(61,169,255,.18) 45%, rgba(61,169,255,0) 100%); opacity:0; }
+.lscene .lring{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*30); height:calc(var(--u)*30); margin:calc(var(--u)*-15) 0 0 calc(var(--u)*-15); border-radius:50%; border:calc(var(--u)*.8) solid rgba(139,92,246,.45); opacity:0; }
+.lscene .llogo{ position:absolute; left:0; right:0; top:calc(var(--u)*37); height:0; display:flex; justify-content:center; align-items:center; }
+.lscene .llogo .lg{ font-size:calc(var(--u)*13); }
+.lscene .llogo .lm{ overflow:visible; }
+.lscene .llogo b{ opacity:0; display:inline-block; white-space:nowrap; }
+.lscene .lcardwrap{ display:none; }
+.lscene .lspark{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*2.2); height:calc(var(--u)*2.2); margin:calc(var(--u)*-1.1) 0 0 calc(var(--u)*-1.1); border-radius:30%; opacity:0; }
+/* the power-on intro is the scene on the veil, there from the first frame, no fade-in */
+.launchveil.bootveil{ animation:none; }
+
+/* ---------- the Season window (the power-on intro's second half, ui/intro/arrival.js; the owner, 2026-12-17): the paper opens like two doors onto Home's season, and the logo floats up and away ---------- */
+.launchveil.bootveil .lscene{ z-index:1; }
+.launchveil.bootveil.opening{ background:transparent; pointer-events:none; --cam:1.8s; --doors:.8s; }
+.launchveil.bootveil.opening::before,.launchveil.bootveil.opening::after{ content:''; position:absolute; top:0; bottom:0; width:50.5%; z-index:0; background:var(--paper);
+  animation:introdoorl var(--doors) cubic-bezier(.6,0,.25,1) forwards paused; }
+.launchveil.bootveil.opening::before{ left:0; }
+.launchveil.bootveil.opening.go::before{ box-shadow:calc(var(--u)*.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }
+.launchveil.bootveil.opening::after{ right:0; animation-name:introdoorr; }
+.launchveil.bootveil.opening.go::after{ box-shadow:calc(var(--u)*-.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }   /* (no shadow while shut: no seam down the logo) */
+.launchveil.bootveil.opening .lscene{ animation:introlift var(--cam) cubic-bezier(.45,0,.2,1) forwards paused; }
+/* (the doors wait, shut, until Home's land is painted behind them: ui/intro/arrival.js adds .go) */
+.launchveil.bootveil.opening.go::before,.launchveil.bootveil.opening.go::after,.launchveil.bootveil.opening.go .lscene{ animation-play-state:running; }
+@keyframes introdoorl{ to{ translate:-102% 0; } }
+@keyframes introdoorr{ to{ translate:102% 0; } }
+@keyframes introlift{ 0%{ translate:0 0; scale:1; opacity:1; } 65%{ opacity:1; } 100%{ translate:0 -62vh; scale:.72; opacity:0; } }

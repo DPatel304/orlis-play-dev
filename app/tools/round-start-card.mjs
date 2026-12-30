@@ -31,7 +31,7 @@ try {
   await p.waitForTimeout(800);
   /* (the pick's game would start the moment the card is painted; here it is held 6 s so the still card can be shot) */
   await p.evaluate(async () => {
-    window.__launchMod = await import('/src/ui/launch.js');
+    window.__launchMod = await import('/src/ui/loading/launch.js');
     const L = window.__launchMod.launch, orig = L.landed.bind(L);
     L.landed = () => orig().then(() => new Promise(r => setTimeout(() => r(true), 6000)));
   });

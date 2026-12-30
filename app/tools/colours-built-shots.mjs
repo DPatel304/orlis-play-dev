@@ -56,7 +56,7 @@ async function main(){
     if (want('wardrobe')){
       const { ctx, p } = await appPage(b, w, { current: 'Mia' });
       await p.evaluate(async () => {
-        const { account } = await import('/src/ui/account.js');
+        const { account } = await import('/src/services/account.js');
         account.set({ household: { ...account.state.household, wardrobe: ['party-hat', 'sun-hat', 'star-glasses', 'bow-tie', 'beanie', 'round-glasses', 'cowboy-hat'] } });
       });
       await p.click('.hme'); await p.waitForTimeout(500);

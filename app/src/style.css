@@ -699,7 +699,7 @@ body.titled #ui > .screen{ top:34px; }
 .fnote{ margin:1.4vh 0 0; color:#8a8ea0; font-size:.9em; line-height:1.45; }
 .ferr{ margin:1.4vh 0 0; color:#be123c; font-size:.9em; }
 
-/* ---------- Create (ui/create.js): the Store's banner and rows ---------- */
+/* ---------- Create (ui/create/create.js): the Store's banner and rows ---------- */
 .createpage .cbody{ padding-bottom:8vh; }
 .createpage .srow + .srow{ margin-top:4vh; }
 .createpage .srow h3{ margin-bottom:2vh; }
@@ -776,7 +776,7 @@ canvas.avface{ display:block; border-radius:22%; }
   box-shadow:0 .8vh 2.4vh rgba(40,40,60,.1); transition:transform var(--t-fast), box-shadow var(--t-fast), opacity var(--t-fast); }
 .lucard canvas.avface, .lucard .av{ width:11vh; height:11vh; font-size:8vh; line-height:11vh; text-align:center; }
 .lunm{ font-size:2.4vh; font-weight:700; }
-/* the camera check in "get ready" (ui/framing-check.js): the frame and the figures are on the canvas; the words are a card at the top */
+/* the camera check in "get ready" (ui/loading/framing-check.js): the frame and the figures are on the canvas; the words are a card at the top */
 .screen.framing{ justify-content:flex-start; padding:0; pointer-events:none; }
 .frmcard{ position:absolute; top:1.2vh; left:0;   /* (framing-check.js sets left and top so the card stays clear of the figures) */
   display:flex; align-items:center; gap:1.6vh; padding:.8vh 2.6vh .8vh 1.6vh; border-radius:3vh;
@@ -992,7 +992,7 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 /* the copy of the screen that shrinks away (launch.snapshot) is a clone: its pages must not play their entrances again (they restarted from nothing and the card was gone in one frame) */
 .uiclone, .uiclone *{ animation:none !important; }
 
-/* the power-on signature's ground (decision 0095: a game's launch is the tile zoom now, .zoomveil in clean.css) */
+/* the power-on signature's ground (decision 0095: a game's launch is the tile zoom now, .zoomveil in ui/loading/launch.css) */
 .launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--paper);   /* (owner, 2026-12-03: the signature on white again, as it used to be) */ overflow:hidden; animation:fadein var(--t-base) ease; }
 .launchveil.away{ animation:none; opacity:0; pointer-events:none; transition:opacity var(--t-slow) ease; }
 canvas.cubo{ display:block; }
@@ -1141,7 +1141,7 @@ svg.star .s1{ fill:#ffc83d; stroke:#ffc83d; } svg.star .s2{ fill:#ffe27a; }
 /* the painted world a veil page (Who's playing?) was drawn over, copied under it while it is held for the next page to fade in over it (main.js go) */
 .screen > canvas.ghostworld{ position:absolute; left:0; top:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
 
-/* ---------- the song picker (ui/song-picker.js; the owner's look B, 2026-12-17): one big song, its neighbours small at the sides, arrows, dots ---------- */
+/* ---------- the song picker (ui/loading/song-picker.js; the owner's look B, 2026-12-17): one big song, its neighbours small at the sides, arrows, dots ---------- */
 .screen.songpick{ justify-content:center; gap:clamp(10px,2.4vh,30px); color:#fff; pointer-events:none; }
 .screen.songpick .btn{ pointer-events:auto; }
 .songpick .sptitle{ color:#fff; font-size:clamp(30px,7.5vh,90px); text-shadow:0 .5vh 0 #2f2b45, 0 0 .2em rgba(0,0,0,.35); margin:0; }

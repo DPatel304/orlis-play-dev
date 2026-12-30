@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSpeedReport, summarise, verdict, SPEED_GAMES, SECS } from '../src/ui/speedcheck.js';
+import { buildSpeedReport, summarise, verdict, SPEED_GAMES, SECS } from '../src/ui/profiles/speedcheck.js';
 import { frameStats, buildReport } from '../src/toolbox/perfreport.js';
 
 /* The Speed check's report (Settings > Testing > Speed check): the same arithmetic as the round report, one block a game and a pass, plain text. */

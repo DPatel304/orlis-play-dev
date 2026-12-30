@@ -1,7 +1,7 @@
 /* A simulated camera and screen for the hand's drawing: samples of one wrist come at sampleHz, the screen draws at drawHz.
    Used by test/smooth.test.mjs and tools/hand-smooth-measure.mjs. Needs the test harness (node --import ./test/harness/register.mjs). */
 import { pose, L } from '../src/tracking/pose.js';
-import { easeCursor } from '../src/ui/cursor.js';
+import { easeCursor } from '../src/toolbox/cursor.js';
 
 const lmFor = (wx, wy) => {
   const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, v: 0.9 }));

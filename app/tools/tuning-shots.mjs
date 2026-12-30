@@ -28,7 +28,7 @@ await p.addInitScript(() => { localStorage.setItem('orlis.account', JSON.stringi
 await p.goto(URL + '?splash=0&fx=0');
 await p.waitForFunction(() => window.__go && window.__mode && window.__mode() !== 'boot', null, { timeout: 60000 });
 const settings = async () => {
-  await p.evaluate(async () => { const m = await import('/src/ui/menu.js'); m.openProfileSheet({}); });
+  await p.evaluate(async () => { const m = await import('/src/ui/profiles/settings.js'); m.openProfileSheet({}); });
   await p.locator('.sheetitem', { hasText: 'Settings' }).click();
   await p.waitForSelector('.setrow');
 };

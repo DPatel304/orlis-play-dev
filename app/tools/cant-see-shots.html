@@ -7,9 +7,9 @@
 </style></head>
 <body><canvas id="c" width="1280" height="720"></canvas>
 <script type="module">
-/* ?game=<id>, played by the pretend children (ui/preview.js); after 3 seconds the camera loses player 3. Shot by tools/cant-see-shots.mjs: __shot(secs) plays on and gives the picture, secs after they were lost. */
+/* ?game=<id>, played by the pretend children (ui/loading/preview.js); after 3 seconds the camera loses player 3. Shot by tools/cant-see-shots.mjs: __shot(secs) plays on and gives the picture, secs after they were lost. */
 import { drawShellHud, PLAYER_COLORS, crew, installPaperCut, pose } from '../kit/index.js';
-import { preview } from '../src/ui/preview.js';
+import { preview } from '../src/ui/loading/preview.js';
 import { byId, loadGame } from '../src/games/index.js';
 const game = await loadGame(byId(new URLSearchParams(location.search).get('game'))), GONE = 2;
 const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height;

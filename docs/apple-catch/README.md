@@ -37,7 +37,7 @@ is different because the whole team holds and steers one basket together, each c
 - **Zoomed out.** The canopy picture is drawn 1.2 times as big and higher (`ZOOM` in the art file), so the trunks stand mostly off the sides
   and the leaves are a thinner band. The holders are a little smaller (`HOLD.h`: 0.34 of the picture for one child, down to 0.23 for four)
   and the apples too (0.032). The code art's trunks moved out to the sides as well. The backdrop's five faint rings in the sky were painted out.
-- **An animated tile.** A `popout` in `ui/covers.js`: five apples (one golden) pop up out of the tile when it is lit on Home.
+- **An animated tile.** A `popout` in `toolbox/covers.js`: five apples (one golden) pop up out of the tile when it is lit on Home.
 
 Rig after these changes (seeds 1 and 2, each child's own count): 1c 26/26, 1a 30/32, 2m 35+20 / 24+20, 3m 16+57+22 / 24+50+25,
 4c 16+42+46+24 / 29+57+50+16, 4m 37+54+48+17 / 28+50+54+19 (the rig's children chase their own stream, so overlapping baskets share a lot).
@@ -78,7 +78,7 @@ Before, with the magnet and one basket: 1c 50/49, 2m 60/63, 4m 67/68 (the team's
 
 ## Where it is
 - The game is `app/src/games/apple-catch/game.js`; its art is `app/src/games/apple-catch/art.js`; the tests are `app/test/apple-catch.test.mjs` (13).
-- The cover is in `app/src/ui/covers.js` and the tile and blurb are in `app/src/ui/menu.js`. It is registered in `LABS` in `app/src/games/index.js`.
+- The cover is in `app/src/toolbox/covers.js` and the tile and blurb are in `app/src/ui/profiles/settings.js`. It is registered in `LABS` in `app/src/games/index.js`.
 - The rig's brain is in `app/tools/playtest/rig.mjs` (`apple-catch`: each body leans as far as the basket must be from the middle to be under the next apple, a little late, with a child keener than a grown-up).
 - `test/no-purple-no-hand-dots.test.mjs` now lists the two whole-body games that say `noHands`: Ninja Course and Apple Catch.
 

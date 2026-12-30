@@ -11,7 +11,7 @@ globalThis.requestAnimationFrame = () => 0;
 const { hearted, heartedIds, setHeart, toggleHeart, onHeart } = await import('../src/toolbox/hearts.js');
 const { trendingGames, playsLine } = await import('../src/ui/home-model.js');
 const { planFrom } = await import('../src/games/results-stage.js');
-const { resultsStage } = await import('../src/ui/screens.js');
+const { resultsStage } = await import('../src/ui/results/results.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 
 test('a heart is kept on this TV, the latest hearted first, and listeners hear each change once', async () => {
@@ -67,8 +67,8 @@ test('Favorites: the hearted games first (latest hearted first, played or not), 
 
 test('hearts go up to the server: at once when it is there; one that could not go waits and goes with the next refresh; a refused id is dropped', async () => {
   globalThis.window = globalThis.window || {}; window.__TAURI__ = { core: {} };
-  const { account } = await import('../src/ui/account.js');
-  const { flushHearts } = await import('../src/ui/week.js');
+  const { account } = await import('../src/services/account.js');
+  const { flushHearts } = await import('../src/services/week.js');
   account.state = { token: 't', server: { url: 'http://x' }, account: { id: 'a1' } };
   const calls = []; let up = true;
   account.call = async (method, path, body) => { calls.push([path, body.gameId, body.on]); if (body.gameId === 'bad'){ const e = new Error('no'); e.status = 400; throw e; } if (!up){ const e = new Error('asleep'); e.status = 0; throw e; } return { ok: true }; };
@@ -83,6 +83,6 @@ test('hearts go up to the server: at once when it is there; one that could not g
   setHeart('bad', true); await new Promise(r => setTimeout(r, 0)); await flushHearts(); await flushHearts();
   assert.deepEqual(calls.map(c => c[1]).sort(), ['bad', 'leaf-pile', 'pop-party']);
   assert.deepEqual(JSON.parse(localStorage.getItem('orlis.heartsPending')), {}, 'all gone up, the refused one dropped');
-  assert.ok(read('ui/week.js').includes('await flushHearts()'), 'the refresh sends what waited');
+  assert.ok(read('services/week.js').includes('await flushHearts()'), 'the refresh sends what waited');
   delete window.__TAURI__; account.state = null;
 });

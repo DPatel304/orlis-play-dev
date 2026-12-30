@@ -21,12 +21,12 @@ test('Pop Party packs into a .orlis file that runs in the sandbox, carrying no c
 });
 
 test('the sandbox seals a game off: scripts only, nothing to load or connect to', () => {
-  const sb = readFileSync(new URL('../src/ui/sandbox.js', import.meta.url), 'utf8');
+  const sb = readFileSync(new URL('../src/services/sandbox.js', import.meta.url), 'utf8');
   assert.ok(sb.includes("f.setAttribute('sandbox', 'allow-scripts')"), 'no same-origin: no app, account or storage');
   assert.ok(!/allow-same-origin|allow-top-navigation|allow-popups|allow-forms/.test(sb.replace(/\/\*[\s\S]*?\*\//g, '')), 'nothing else allowed');
   assert.match(sb, /default-src 'none'/, 'no internet');
   assert.ok(sb.includes('hasOwnProperty.call(bank, m.name)'), 'only the app\'s own sounds');
-  const lib = readFileSync(new URL('../src/ui/library.js', import.meta.url), 'utf8');
+  const lib = readFileSync(new URL('../src/services/library.js', import.meta.url), 'utf8');
   assert.ok(lib.includes('await sandboxed(rec)') && !lib.includes('import(u)'), 'downloaded games only ever run sandboxed');
 });
 

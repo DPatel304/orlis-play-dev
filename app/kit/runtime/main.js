@@ -80,7 +80,7 @@ export function run(game){
   });
   /* the app's owner keys (H) still work if this frame has the keyboard: passed up, the app decides */
   addEventListener('keydown', (e) => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) post({ t: 'key', key: e.key }); });
-  /* (can this worker draw in 3D: a 3D game is only used where it can, ui/sandbox.js) */
+  /* (can this worker draw in 3D: a 3D game is only used where it can, services/sandbox.js) */
   let gl = false; try { const c = new OffscreenCanvas(1, 1); const g = c.getContext('webgl2') || c.getContext('webgl'); gl = !!g; const lose = g && g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch {}
   post({ t: 'ready', meta, gl });
 }

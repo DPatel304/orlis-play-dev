@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { TUNING, AREAS, tune, tuned, setTune, resetTune, resetAllTunes, changedTunes, tuningText, onTune, forceTuning, tuningOf, _reloadTunes } from '../src/tracking/tuning.js';
 import { MIN_CUTOFF, BETA, oneEuro } from '../src/tracking/pose.js';
 import { FEEL } from '../src/toolbox/handfeel.js';
-import { applyHandTuning } from '../src/ui/tuning-apply.js';
+import { applyHandTuning } from '../src/services/tuning-apply.js';
 import { pose } from '../src/tracking/pose.js';
 import { BRUSH, THICK } from '../src/games/sky-painter/game.js';
 import { STILL } from '../src/games/sleepy-bear/game.js';

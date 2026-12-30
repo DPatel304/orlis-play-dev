@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { overLimit, unitSizes } from './sizes.mjs';
 import { pictureDiff, lookDiff, sideBySide } from '../test/harness/picture-diff.mjs';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -110,6 +111,8 @@ for (const r of rows){
   if (r.t.ms > was * machine * budget.slowerFactor + budget.slowerMs) problems.push(`**${r.t.name}** got much slower to start and play: ${(r.b.ms / 1000).toFixed(1)} s on main, ${(r.t.ms / 1000).toFixed(1)} s now${machine > 1.05 ? ` (this run's machine was ${machine.toFixed(1)}x slower than main's for every game)` : ''}.`);
 }
 
+for (const u of overLimit()) problems.push(u.words);
+
 /* the summary */
 const scope = wide ? `This change touches ${[touches.home && 'Home', touches.kit && 'the kit or shared art', touches.shared && 'shared code'].filter(Boolean).join(', ')}, so any picture may change: changed ones are listed below with before-and-after pictures.`
   : touches.games.length ? `This change touches only ${touches.games.join(', ')}: Home, the other screens and every other game must look the same as on main.` : 'This change touches no game, Home or shared code.';
@@ -120,6 +123,7 @@ const md = [
   '| | Plays cleanly | Looks | Start and 3 s of play |', '|---|---|---|---|',
   ...rows.map(r => `| ${r.t.name}${r.own ? ' (changed here)' : ''} | ${r.t.ok ? 'yes' : '**no**'} | ${r.looks} | ${(r.t.ms / 1000).toFixed(1)} s${r.b ? ` (main ${(r.b.ms / 1000).toFixed(1)} s)` : ''} |`),
   '', sh ? `App size ${MB(sh.total)}${sb ? ` (main ${MB(sb.total)})` : ''}; biggest code file ${KB(sh.biggestJs.n)}; budget in app/budget.json.` : '',
+  `Nearest their own limit: ${unitSizes().slice(0, 5).map(u => `${u.id} ${Math.round(u.share * 100)}%`).join(', ')} (node tools/sizes.mjs lists every game and screen).`,
   sheets.length ? `\n${sheets.length} before-and-after picture(s) are in this run's **games-pictures** download.` : ''
 ].join('\n');
 fs.writeFileSync(path.join(OUT, 'summary.md'), md + '\n');

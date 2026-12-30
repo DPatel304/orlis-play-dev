@@ -1,4 +1,4 @@
-/* Camera placement coaching (Settings > Testing > Camera placement tips; off unless turned on; the screens are ui/framing-check.js).
+/* Camera placement coaching (Settings > Testing > Camera placement tips; off unless turned on; the screens are ui/loading/framing-check.js).
 
    Where is the webcam, and is everyone fully in view? Worked out from the pose landmarks alone (never the camera picture), for everyone in view,
    and smoothed over a couple of seconds. Landmarks arrive mirrored, in 0..1 of the picture, y down.

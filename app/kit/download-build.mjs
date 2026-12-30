@@ -1,4 +1,4 @@
-/* ORLIS_GAMES=download (vite.config.js): an app whose games are downloaded when they are picked (src/ui/own-games.js, 0300, 0304). Left out of it are Home's games, but
+/* ORLIS_GAMES=download (vite.config.js): an app whose games are downloaded when they are picked (src/services/own-games.js, 0300, 0304). Left out of it are Home's games, but
    for the starters, which play before anyone is signed in, and every song, picture and model that only one game uses. The shared ones (its own screens, or two games
    or more, use them) come with the app. */
 import { dirname, relative } from 'node:path';

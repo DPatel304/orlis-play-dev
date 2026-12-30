@@ -1,10 +1,10 @@
-/* The loading screen and How to play: a window on the game (decision 0230; ui/game-window.js, ui/preview.js). */
+/* The loading screen and How to play: a window on the game (decision 0230; ui/loading/game-window.js, ui/loading/preview.js). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { drawWindow, windowRect, glide, WindowShow } from '../src/ui/game-window.js';
+import { drawWindow, windowRect, glide, WindowShow } from '../src/ui/loading/game-window.js';
 import { StartRun, START } from '../src/games/round-start.js';
-import { preview } from '../src/ui/preview.js';
+import { preview } from '../src/ui/loading/preview.js';
 import { GAMES } from '../src/games/index.js';
 import { pose } from '../src/tracking/pose.js';
 

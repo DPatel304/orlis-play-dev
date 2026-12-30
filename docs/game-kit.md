@@ -19,6 +19,7 @@ import { createStudio } from '../../kit/3d.js';      // 3D games only
   working, and points to its replacement.
 - A real break is a new kit number (`KIT` in `app/src/kit.js`). The app keeps running games built for older kits, back
   to `MIN_KIT`.
+- The names are a steady list (0312): `app/kit/names.json`, with the most used in [kit-list.md](kit-list.md). Adding one: `node tools/kit-list.mjs --write`.
 - Each name is the very same object as in the module it comes from (`app/test/game-kit.test.mjs`), so moving a game onto
   the kit changes nothing it draws or does.
 - In the Store's sandbox the camera and sound engines are stand-ins: a game gets the players' body points and asks for
@@ -33,7 +34,7 @@ import { createStudio } from '../../kit/3d.js';      // 3D games only
 ## Our own games, downloaded
 
 Every game on Home is packed on each merge (`app/kit/build-feed.mjs`) and downloaded when it is picked (decision
-[0300](decisions/0300-games-download-when-picked.md), `app/src/ui/own-games.js`). It plays in the page, not in the sandbox.
+[0300](decisions/0300-games-download-when-picked.md), `app/src/services/own-games.js`). It plays in the page, not in the sandbox.
 
 - The file holds the game and the kit parts it uses, as they were that day. A later kit change reaches it when it is packed
   again, which happens by itself on the merge that changes the kit.

@@ -217,7 +217,7 @@ test('main.js wiring (0230): every fresh round takes the window over from the pa
 });
 
 test('the creator kit: a sandboxed game says what to show in How to play, and its frame is asked for without stepping it', () => {
-  const rt = readFileSync(new URL('../kit/runtime/main.js', import.meta.url), 'utf8'), sb = readFileSync(new URL('../src/ui/sandbox.js', import.meta.url), 'utf8');
+  const rt = readFileSync(new URL('../kit/runtime/main.js', import.meta.url), 'utf8'), sb = readFileSync(new URL('../src/services/sandbox.js', import.meta.url), 'utf8');
   assert.match(rt, /how: call\('howTo'\)/);
   assert.match(sb, /startStep\(dt, W, H\)\{ this\._ask\(dt, W, H, 'idle'\); \}/); assert.match(sb, /howTo\(\)\{/);
 });

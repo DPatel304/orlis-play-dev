@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
 import game, { ROOMS, WIRE_SETS, wireSets, homesFor, lockSecs, fuelNeed, launchNeed, LIFTOFF, GOODBYE, COUNTDOWN, BULBS, BULB, HINT_AT, AUTO_AT, NUDGE_AT, PLUG_REACH } from '../src/games/lost-alien-ship/game.js';
 import { LABS, GAMES } from '../src/games/index.js';
-import { hasArt } from '../src/ui/covers.js';
+import { hasArt } from '../src/toolbox/covers.js';
 import { cover } from '../src/games/lost-alien-ship/art.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;

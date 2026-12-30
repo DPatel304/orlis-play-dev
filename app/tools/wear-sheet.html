@@ -18,12 +18,12 @@ import { color } from '../src/games/assets/palette.js';
 import { body } from '../src/toolbox/avatar-art.js';
 import { CUBO } from '../src/toolbox/look.js';
 import { ACCESSORIES } from '../src/toolbox/accessories.js';
-import { OUTFITS } from '../src/ui/outfits.js';
+import { OUTFITS } from '../src/ui/closet/outfits.js';
 import { LOOK, createStudio, buildCharacter, poseCharacter, faceTo, disposeCharacter, MODELS3D } from '../src/kit3d/index.js';
 import { drawSide } from '../src/games/ninja-course/figure-side.js';
 
 const q = new URLSearchParams(location.search), only = (q.get('only') || '').split(',').filter(Boolean);
-/* ?outfits=1: each outfit (ui/outfits.js) instead of each item, all its pieces worn at once */
+/* ?outfits=1: each outfit (ui/closet/outfits.js) instead of each item, all its pieces worn at once */
 const outfits = q.get('outfits') === '1';
 const items = outfits ? OUTFITS.filter(o => !only.length || only.includes(o.id)).map(o => ({ id: o.name, slot: Object.values(o.wear).join(' + '), wear: o.wear }))
   : ACCESSORIES.filter(a => !only.length || only.includes(a.id));

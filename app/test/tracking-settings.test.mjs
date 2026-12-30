@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { trackingSwitchOn, setTrackingSwitch } from '../src/ui/testing.js';
+import { trackingSwitchOn, setTrackingSwitch } from '../src/services/testing.js';
 import { pose } from '../src/tracking/pose.js';
 
 const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('Settings > Testing has the tracking switches, for the owner, in this order, with a plain name and one hint each', () => {
-  const menu = src('../src/ui/menu.js');
+  const menu = src('../src/ui/profiles/settings.js');
   const owner = menu.slice(menu.indexOf('account.isOwner'), menu.indexOf('s.appendChild(card);'));
   const rows = [['zoom', 'Look closer at small players'], ['bands', 'Track colored wristbands'], ['hands', 'Exact hands'],
     ['camera', 'Sharper camera'], ['twocam', 'Two cameras'], ['record', 'Record tracking (points only)'], ['info', 'Show tracking details']];

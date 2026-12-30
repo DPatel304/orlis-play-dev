@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { bundleGame, bundleLib, SANDBOX_BASE } from '../kit/build-orlis.mjs';
 
-/* a kit 3 game runs with the shared kit library in front of it, as the app's sandbox puts it (src/ui/sandbox.js) */
+/* a kit 3 game runs with the shared kit library in front of it, as the app's sandbox puts it (src/services/sandbox.js) */
 let lib = null;
 const withLib = async (code) => /__orlisKit/.test(code) ? (lib ||= await bundleLib()) + '\n' + code : code;
 

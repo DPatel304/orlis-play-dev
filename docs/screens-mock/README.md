@@ -6,7 +6,7 @@ Owner-approved package: Discover, the Create landing and the pause card, redone 
 
 ## Discover: `d1-discover.jpg`, `d2-discover-owner.jpg`, `before-after-discover.jpg`
 - Same layout as Home: the focused game's art full screen behind (dimmed with Home's own scrim), its name and the players icon small at the top left (no paragraph), small row titles, rows of square covers (26.7 units, six across), the focused tile at x1.1 with the white ring. The CSS is Home's own pop-out rules from `clean-home.css`, aimed at Discover.
-- Rows are the ones Discover has today (New, High energy, Music & dance, Together, Calm, Little kids). The first is titled **"New this week"** here, as the brief asked; today's code calls it "New" (`app/src/ui/store.js`), a one-word change if approved.
+- Rows are the ones Discover has today (New, High energy, Music & dance, Together, Calm, Little kids). The first is titled **"New this week"** here, as the brief asked; today's code calls it "New" (`app/src/services/store.js`), a one-word change if approved.
 - Each tile has a small cream **Get** badge (download arrow) in its top right corner instead of the big pill; "Try it" in the owner's row is the same small badge. The game's name is drawn on the cover in the cover lettering (bold caps, dark outline), because a Store cover does not carry its own title.
 - Way back: a small **"< Home"** pill (frosted, white text) at the top left with the name and players right after it; Cubo's face at the top right as on Home. (The alternative, Back on the remote only, would leave the pill out; the remote's Back already does this today.)
 - `d2` is the owner view: the first row is **"Waiting for your OK"** (Try it badges); the family view `d1` hides it.

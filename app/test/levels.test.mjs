@@ -1,12 +1,12 @@
-/* Cubo's levels (0243): the ladder, and the family's play time that climbs it (create/levels.js, ui/family-level.js). */
+/* Cubo's levels (0243): the ladder, and the family's play time that climbs it (create/levels.js, services/family-level.js). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, TOP, levelOf, openAt, newCards } from '../src/create/levels.js';
 import { choices, pieceInfo } from '../src/create/recipe.js';
 import { PICTURES } from '../src/create/pictures.js';
-import { account } from '../src/ui/account.js';
+import { account } from '../src/services/account.js';
 import { creations } from '../src/create/creations.js';
-import { level } from '../src/ui/family-level.js';
+import { level } from '../src/services/family-level.js';
 
 const kept = new Map();
 globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };

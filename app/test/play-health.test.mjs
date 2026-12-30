@@ -7,7 +7,7 @@ import { validate } from '../src/games/play/validate.js';
 import { playEnv } from '../src/games/play/env.js';
 import { build, clean } from '../src/create/recipe.js';
 import { healthLine } from '../src/create/made-game.js';
-import { healthOf, lastedText } from '../src/ui/screens.js';
+import { healthOf, lastedText } from '../src/ui/results/results.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 function game(n = 1){

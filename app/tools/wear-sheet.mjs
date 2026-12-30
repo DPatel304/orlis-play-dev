@@ -1,6 +1,6 @@
 /* The wear sheet (tools/wear-sheet.html, docs/accessories.md): every accessory on the 2D Cubo, the 3D Cubo (front and back) and Ninja Course's Cubo.
      cd app && npx vite --port 5592 --strictPort &          # the dev server first (DRAW_URL names it)
-     DRAW_URL=http://127.0.0.1:5592/ node tools/wear-sheet.mjs [id,id,...] [--out file.jpg] [--outfits]   (--outfits: each outfit of ui/outfits.js, all its pieces at once)
+     DRAW_URL=http://127.0.0.1:5592/ node tools/wear-sheet.mjs [id,id,...] [--out file.jpg] [--outfits]   (--outfits: each outfit of ui/closet/outfits.js, all its pieces at once)
    Headless Chromium draws WebGL in software: the pictures are right, only slow. */
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';

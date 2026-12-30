@@ -15,8 +15,8 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopPropagation(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
-const { account } = await import('../src/ui/account.js');
-const { openProfileSheet } = await import('../src/ui/menu.js');
+const { account } = await import('../src/services/account.js');
+const { openProfileSheet } = await import('../src/ui/profiles/settings.js');
 const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
@@ -41,7 +41,7 @@ test('the profile sheet: Profile and Settings only (no Games on this TV, no Sign
     });
   }
   /* Sign out is still where the profile sheet of account.js keeps it */
-  assert.ok(read('ui/account.js').includes("'Sign out'"), 'Sign out stays in Profile (account.js)');
+  assert.ok(read('ui/profiles/welcome.js').includes("'Sign out'"), 'Sign out stays in Profile (account.js)');
 });
 
 test('Settings: no Trusted phones row (the owner, 2026-12-16), and the Testing group is still there', () => {

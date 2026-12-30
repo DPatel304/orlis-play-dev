@@ -10,7 +10,7 @@ import game, { Board, SPACES, PARTS, FACES, SUN_STEPS, WAVE_AT, HINT_AT, HELP_AT
 import { LABS, GAMES } from '../src/games/index.js';
 import { SnowView3D } from '../src/games/snowman-rescue/view3d.js';
 import { ringSpots } from '../src/toolbox/board-game.js';
-import { hasArt } from '../src/ui/covers.js';
+import { hasArt } from '../src/toolbox/covers.js';
 import { cover, boardOf, spaceAt, TILE_R } from '../src/games/snowman-rescue/art.js';
 import { slot } from '../src/games/grid.js';
 

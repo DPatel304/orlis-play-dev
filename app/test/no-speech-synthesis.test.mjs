@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { NO_SPEECH } from '../src/ui/sandbox.js';
+import { NO_SPEECH } from '../src/services/sandbox.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const SPEECH = /speechSynthesis|SpeechSynthesisUtterance|webkitSpeech/;
@@ -23,11 +23,11 @@ test('no app, game, kit or server code uses the computer\'s voice (the sandbox\'
   const dirs = ['app/src', 'app/kit', 'app/client', 'app/tools', 'server/src', 'kit'].map(d => join(ROOT, d));
   const hits = [];
   for (const d of dirs){ try { statSync(d); } catch { continue; } for (const f of files(d)) if (SPEECH.test(readFileSync(f, 'utf8'))) hits.push(f.slice(ROOT.length)); }
-  assert.deepEqual(hits, ['app/src/ui/sandbox.js'], 'only the blocker in the sandbox names it');
+  assert.deepEqual(hits, ['app/src/services/sandbox.js'], 'only the blocker in the sandbox names it');
 });
 
 test('every store game\'s sealed frame takes the computer\'s voice away before the game\'s own code runs', () => {
-  const src = readFileSync(join(ROOT, 'app/src/ui/sandbox.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'app/src/services/sandbox.js'), 'utf8');
   /* (the game's code itself runs in a worker started by the frame, and workers have no speech synthesis at all) */
   assert.match(src, /<body><script>\$\{NO_SPEECH\}<\/script><script type="text\/plain" id="g">\$\{safe\}<\/script><script>\$\{BOOT\}<\/script>/, 'the blocker runs first, before the frame starts the game');
   const win = { speechSynthesis: { speak(){} }, SpeechSynthesisUtterance: function(){} };

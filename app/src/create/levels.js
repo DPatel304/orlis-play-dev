@@ -1,7 +1,7 @@
 /* Cubo's levels (decision 0243): the more the family really plays, the more of Create is open. One level for the whole family, one set ladder.
 
    Everything about the ladder is this one table, read with one number (the family's minutes of play). To change what earns a level, change the number
-   (ui/family-level.js); to change the steps or what they open, change the rows.
+   (services/family-level.js); to change the steps or what they open, change the rows.
 
      mins      minutes of play that reach it. Level 1 is the guided first game (cubo-flow.js GUIDE): making it opens level 2, whatever the minutes
      jobs      the kinds of game             places    how many places (in PLACES' order)

@@ -1,6 +1,6 @@
 /* The Orlis Game Kit, as the app speaks it: the messages between the app
    and a downloaded game running in its sandbox (kit/runtime/main.js is the
-   game's side; ui/sandbox.js is this side).
+   game's side; services/sandbox.js is this side).
 
    KIT goes up by one whenever those messages change in a way an older game
    or app wouldn't understand. A game says which it was built for. The app
@@ -13,4 +13,4 @@ export const KIT = 3;
 export const MIN_KIT = 2;
 /* Can this app run a game built for kit k? */
 export const runsKit = (k) => Number.isInteger(k) && k >= MIN_KIT && k <= KIT;
-/* Orlis Play's own games, downloaded, play in the page and never in the sandbox (ui/own-games.js): their files say kit 4, which the sandbox refuses. */
+/* Orlis Play's own games, downloaded, play in the page and never in the sandbox (services/own-games.js): their files say kit 4, which the sandbox refuses. */

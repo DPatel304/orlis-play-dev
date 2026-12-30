@@ -12,12 +12,14 @@
 - `docs/art-bible.md` - what a new game looks like (Pop Party and Keep It Up as the model), and `app/tools/layout-check.mjs`, the check
   every new game passes for stacked, off-screen and unreachable pieces.
 - `docs/owner-taste.md` - what the owner sent back and what he likes, in his words. Read before a brief or a look; add a line whenever he sends something back.
+- `docs/kit-list.md` - the toolbox names most games use; reach for these first. The full list is steady (0312).
 - `docs/not-building.md` - what helpers must not build, with the decision behind each line. Read it before taking a package.
 - `app/`, `server/`, `spike3d/` (throwaway experiments), `kit/`.
 - `app/src/kit3d/` and `docs/kit-3d.md` - the 3D kit (0074): how to write a Run game's art in soft 3D.
 
 **Keep the parts apart (0311):** the director (`app/src/main.js`) shows one part at a time. The parts are the intro, the main menu, loading and How to
-play, pause, results, Create, profiles and settings, and each game. A part uses only the toolbox (`app/kit/`, `app/src/toolbox/`, `kit2d/`, `kit3d/`, `tracking/`, `audio/`,
+play, pause, results, Create, profiles and settings, and each game. The UI's parts each have a folder in `app/src/ui/`, share data through `app/src/services/` and open each other
+through `services/doors.js` (0313). A part otherwise uses only the toolbox (`app/kit/`, `app/src/toolbox/`, `kit2d/`, `kit3d/`, `tracking/`, `audio/`,
 `games/types/`), never another part. Everything about a game is in `app/src/games/<id>/`. One pull request changes one game, or none: do the shared
 change first, on its own. The checks enforce this; `Shared on purpose: <why>` in the description lets a real exception through.
 

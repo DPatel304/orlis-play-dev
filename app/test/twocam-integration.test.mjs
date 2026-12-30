@@ -5,7 +5,7 @@ import { forceSwitches, SWITCH_KEYS, switchOn, twoCamIds, setTwoCamIds, swapTwoC
 import { TwoCam } from '../src/tracking/crossview.js';
 import { Recorder, unpack } from '../src/tracking/recorder.js';
 import { twoCameraTips, TwoPlacement, TWO_TIPS, TWO_HOLD } from '../src/tracking/placement.js';
-import { buildSpeedReport } from '../src/ui/speedcheck.js';
+import { buildSpeedReport } from '../src/ui/profiles/speedcheck.js';
 import { replay } from '../tools/replay.mjs';
 import * as rig from '../tools/playtest/rig.mjs';
 import { person, seen, lcg, TRUE } from './harness/twocam-synth.mjs';

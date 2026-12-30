@@ -1,84 +1,13 @@
+/* The app's styles after style.css, in this order (where two meet, the later wins). Each part of the UI keeps its own beside its code; what they share is in toolbox/. */
 @import './clean-home.css';
-@import './clean-closet.css';
-@import './clean-mirror.css';
-@import './clean-screens.css';
-@import './clean-account.css';
-@import './clean-settings.css';
-@import './clean-create.css';
-@import './clean-make.css';
-@import './clean-cubo.css';
-/* ---------- The clean look (decision 0045; the approved mockup is docs/screens-mockup.html) ----------
-   Menus, pause, results, sign-in, Settings and Create: flat white surfaces, soft shadows, Outfit, near-black ink, the blue to violet accent
-   on a light neutral. Game art (covers, worlds, faces) is the colour on screen. Loaded after style.css, so where the two meet, this wins.
-   Sizes are in --u (one percent of the height of the 16:9 box the screen fits in; style.css), so the TV scale holds in any window. */
-body{ background:var(--paper); color:var(--ink); font-family:var(--ui); }
-.screen{ font-family:var(--ui); color:var(--ink); }
-h1,h2,h3{ font-family:var(--ui); color:var(--ink); font-weight:700; letter-spacing:-.01em; }
-
-/* ---------- the mark: two squares, and the wordmark ---------- */
-.sq-b{ fill:var(--blue); } .sq-v{ fill:var(--violet); }
-.lm{ width:1.25em; height:1.25em; flex:none; display:block; }
-.lm .sq-v{ stroke:#fff; stroke-width:3; }
-.lg{ display:inline-flex; align-items:center; gap:.28em; line-height:1; color:var(--ink); white-space:nowrap; font-family:var(--ui); }
-.lg b{ font-weight:700; letter-spacing:-.01em; }
-.lg i{ font-style:normal; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.lg.light{ color:#fff; } .lg.light i{ background:var(--grad-night); -webkit-background-clip:text; background-clip:text; }
-.tbmark .lm{ width:100%; height:100%; }
-
-/* ---------- buttons ---------- */
-.btn{ font-family:var(--ui); }
-.btn svg.i{ width:1.1em; height:1.1em; flex:none; display:block; }
-/* the way back, in the logo's place on every screen but Home (brand.js homeButton) */
-.btn.homebtn.frost{ position:absolute; z-index:6; left:calc(var(--u)*4.63); top:calc(var(--u)*3); display:inline-flex; align-items:center; height:calc(var(--u)*6); padding:0 calc(var(--u)*2.6) 0 calc(var(--u)*1.6); border:0; border-radius:var(--pill);
-  background:rgba(255,255,255,.2); box-shadow:0 calc(var(--u)*.3) calc(var(--u)*1.2) rgba(8,4,24,.3); -webkit-backdrop-filter:blur(calc(var(--u)*1)); backdrop-filter:blur(calc(var(--u)*1)); }
-.btn.homebtn.frost .fill{ display:none; }
-.btn.homebtn.frost .lbl{ display:inline-flex; align-items:center; color:#fff; font:700 calc(var(--u)*2.6)/1 var(--ui); gap:calc(var(--u)*.6); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(10,6,30,.55); }
-.btn.homebtn.frost svg.i{ width:calc(var(--u)*2.8); height:calc(var(--u)*2.8); }
-.btn.homebtn.frost:hover,.btn.homebtn.frost.hot{ background:rgba(255,255,255,.3); }
-body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus), var(--soft); }
-
-/* the hand ring: a conic ring in the colour of whoever points, around the button they are waving at (the cursor writes --who) */
-.btn.hot{ --c:var(--who,var(--blue)); }
-
-/* ---------- the signature (power-on only: decision 0095; the cubes' hops, the logo, the ring and sparks of 0089, on the paper ground of 0094; ui/launch.js drawSignature) ---------- */
-.lscene{ position:absolute; inset:0; transition:transform .8s var(--ease); }
-.launchveil.away .lscene{ transform:scale(1.1); }
-.lscene .lglow{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*110); height:calc(var(--u)*110); margin:calc(var(--u)*-55) 0 0 calc(var(--u)*-55); border-radius:50%;
-  background:radial-gradient(closest-side, rgba(139,92,246,.32), rgba(61,169,255,.18) 45%, rgba(61,169,255,0) 100%); opacity:0; }
-.lscene .lring{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*30); height:calc(var(--u)*30); margin:calc(var(--u)*-15) 0 0 calc(var(--u)*-15); border-radius:50%; border:calc(var(--u)*.8) solid rgba(139,92,246,.45); opacity:0; }
-.lscene .llogo{ position:absolute; left:0; right:0; top:calc(var(--u)*37); height:0; display:flex; justify-content:center; align-items:center; }
-.lscene .llogo .lg{ font-size:calc(var(--u)*13); }
-.lscene .llogo .lm{ overflow:visible; }
-.lscene .llogo b{ opacity:0; display:inline-block; white-space:nowrap; }
-.lscene .lcardwrap{ display:none; }
-.lscene .lspark{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*2.2); height:calc(var(--u)*2.2); margin:calc(var(--u)*-1.1) 0 0 calc(var(--u)*-1.1); border-radius:30%; opacity:0; }
-/* the power-on intro is the scene on the veil, there from the first frame, no fade-in */
-.launchveil.bootveil{ animation:none; }
-
-/* ---------- going into a game and back (decisions 0228, 0230; ui/launch.js) ----------
-   In: one canvas over the page (.zc-art), on which the picked tile grows into the window on the game. Out, and Play again: a snapshot of the screen being left (.zc-snap), fading away over the
-   next one with the standard page crossfade (--t-page), opacity only. */
-.zoomveil{ position:fixed; inset:0; z-index:30; overflow:hidden; pointer-events:auto; background:transparent; }
-.zoomveil.away{ opacity:0; pointer-events:none; transition:opacity var(--t-page) ease-out; }
-.zoomveil .zc-art{ position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
-.zoomveil .zc-get{ position:absolute; left:0; right:0; bottom:calc(var(--u) * 5); text-align:center; font-size:calc(var(--u) * 3); font-weight:600; }
-.zoomveil .zc-snap{ position:absolute; inset:0; }
-.zoomveil .zc-snap .uiclone{ position:fixed; inset:0; pointer-events:none; }
-
-/* the game's name and how many play, over the loading screen's middle (the owner, 2026-12-15: the players are off the tiles; launch.js begin's info) */
-
-/* ---------- the Season window (the power-on intro's second half, ui/intro.js; the owner, 2026-12-17): the paper opens like two doors onto Home's season, and the logo floats up and away ---------- */
-.launchveil.bootveil .lscene{ z-index:1; }
-.launchveil.bootveil.opening{ background:transparent; pointer-events:none; --cam:1.8s; --doors:.8s; }
-.launchveil.bootveil.opening::before,.launchveil.bootveil.opening::after{ content:''; position:absolute; top:0; bottom:0; width:50.5%; z-index:0; background:var(--paper);
-  animation:introdoorl var(--doors) cubic-bezier(.6,0,.25,1) forwards paused; }
-.launchveil.bootveil.opening::before{ left:0; }
-.launchveil.bootveil.opening.go::before{ box-shadow:calc(var(--u)*.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }
-.launchveil.bootveil.opening::after{ right:0; animation-name:introdoorr; }
-.launchveil.bootveil.opening.go::after{ box-shadow:calc(var(--u)*-.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }   /* (no shadow while shut: no seam down the logo) */
-.launchveil.bootveil.opening .lscene{ animation:introlift var(--cam) cubic-bezier(.45,0,.2,1) forwards paused; }
-/* (the doors wait, shut, until Home's land is painted behind them: ui/intro.js adds .go) */
-.launchveil.bootveil.opening.go::before,.launchveil.bootveil.opening.go::after,.launchveil.bootveil.opening.go .lscene{ animation-play-state:running; }
-@keyframes introdoorl{ to{ translate:-102% 0; } }
-@keyframes introdoorr{ to{ translate:102% 0; } }
-@keyframes introlift{ 0%{ translate:0 0; scale:1; opacity:1; } 65%{ opacity:1; } 100%{ translate:0 -62vh; scale:.72; opacity:0; } }
+@import './ui/closet/closet.css';
+@import './ui/closet/mirror.css';
+@import './toolbox/cards.css';
+@import './ui/profiles/welcome.css';
+@import './ui/profiles/settings.css';
+@import './ui/create/create.css';
+@import './ui/create/make.css';
+@import './ui/create/cubo.css';
+@import './toolbox/look.css';
+@import './ui/intro/intro.css';
+@import './ui/loading/launch.css';

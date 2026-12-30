@@ -2,7 +2,7 @@
 /* The games feed (the owner, 2026-12-17: "If a game is updated or added, that should be handled within the home screen and not require any
    restart"; 2026-12-30: a game downloads when it is picked, then stays on the TV): every game on Home is packed into a .orlis file, and games.json
    lists them with all Home needs to show them. CI publishes them on GitHub (.github/workflows/games-feed.yml); each family's Orlis Server checks the
-   list every few minutes (server/src/games-feed.js) and tells the TVs (app/src/ui/own-games.js).
+   list every few minutes (server/src/games-feed.js) and tells the TVs (app/src/services/own-games.js).
 
    A file carries the kit parts its game uses (build-orlis.mjs bundleOwn), so a change to the kit never holds a game back.
 

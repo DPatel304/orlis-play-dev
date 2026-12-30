@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frameOf, sayFor, FramingWatch, framingShown, markFramingShown } from '../src/ui/framing.js';
+import { frameOf, sayFor, FramingWatch, framingShown, markFramingShown } from '../src/toolbox/framing.js';
 
 /* A standing body, mirrored screen coordinates, every point plainly seen. cx: where; top: the nose's y; span: nose to ankle. */
 function body({ cx = 0.5, top = 0.15, span = 0.72, vis = 0.9 } = {}){
@@ -104,7 +104,7 @@ test('first-time flag: remembered when storage works, never throws when it does 
 });
 
 test('the words card goes where it covers no figure: top centre when clear, else a clear corner or side', async () => {
-  const { bodyBox, placeCard } = await import('../src/ui/framing.js');
+  const { bodyBox, placeCard } = await import('../src/toolbox/framing.js');
   const W = 1920, H = 1080, w = 670, h = 64, hit = (p, b) => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0;
   const off = bodyBox(body({ cx: 0.97, top: 0.15, span: 0.72 }), W, H);
   const a = placeCard(W, H, w, h, [off]);

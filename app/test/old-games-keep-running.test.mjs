@@ -59,7 +59,7 @@ for (const f of files){
     const parts = readOrlis(bytes), m = manifestOf(parts);
     assert.ok(runsKit(m.kit), `the app no longer runs kit ${m.kit} (MIN_KIT ${MIN_KIT}, KIT ${KIT}): dropping old games is the owner's call`);
 
-    /* (a kit 3 game reads the kit from the shared library, which the app puts in front of it: src/ui/sandbox.js) */
+    /* (a kit 3 game reads the kit from the shared library, which the app puts in front of it: src/services/sandbox.js) */
     const own = Buffer.from(parts['game.js']).toString('utf8');
     const g = frame(/__orlisKit/.test(own) ? LIB + '\n' + own : own);
     const ready = g.posted.find(x => x && x.t === 'ready');

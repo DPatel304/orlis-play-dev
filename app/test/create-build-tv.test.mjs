@@ -1,5 +1,5 @@
 /* Cubo's Create on a TV (0242; the review in docs/create-review): big targets, one look, and the views fading rather than cutting (0113).
-   The flow's words are create/cubo-flow.js; the sizes are ui/cubo-create.js layout(). */
+   The flow's words are create/cubo-flow.js; the sizes are ui/create/cubo-create.js layout(). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,9 +11,9 @@ globalThis.requestAnimationFrame = () => 0;
 globalThis.innerWidth = 1920; globalThis.innerHeight = 1080;
 
 const { choices } = await import('../src/create/recipe.js');
-const { cuboCreate } = await import('../src/ui/cubo-create.js');
-const css = readFileSync(new URL('../src/clean-cubo.css', import.meta.url), 'utf8');
-const src = readFileSync(new URL('../src/ui/cubo-create.js', import.meta.url), 'utf8');
+const { cuboCreate } = await import('../src/ui/create/cubo-create.js');
+const css = readFileSync(new URL('../src/ui/create/cubo.css', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/ui/create/cubo-create.js', import.meta.url), 'utf8');
 const qa = (root, sel) => root.querySelectorAll(sel);
 const px = (el, k) => parseFloat(el.style[k]);
 const tickFor = (cc, secs, dt = 1 / 30) => { for (let t = 0; t < secs - 1e-9; t += dt) cc.tick(dt); };

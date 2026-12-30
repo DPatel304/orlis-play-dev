@@ -61,7 +61,7 @@ export async function store(files, starters = [], prov){
   }
 
   /* Something changed in the Store (a game from the feed, one approved, one taken out): a number that goes up, and the TVs waiting on
-     GET /api/store/wait hear at once (ui/live-games.js), so a new game shows on Home with no restart. */
+     GET /api/store/wait hear at once (services/live-games.js), so a new game shows on Home with no restart. */
   let n = 1, waiting = [];
   const bump = () => { n++; const w = waiting; waiting = []; for (const fn of w) fn(); };
   /* games the owner took out of the Store: id -> the version taken out. The feed does not put that version back; a newer one comes. */
@@ -83,7 +83,7 @@ export async function store(files, starters = [], prov){
           if (!prov.sealed('store', '', data)) throw new Error('not put here by this server');
           const m = manifestOf(readOrlis(data));
           c = { modified: f.modified, size: f.size, entry: { ...m, bytes: data.length, sha256: sha256(data), added: new Date(f.modified).toISOString(), file: f.key,
-            /* (from the games feed: the TVs take it by themselves and show it on Home, ui/live-games.js) */
+            /* (from the games feed: the TVs take it by themselves and show it on Home, services/live-games.js) */
             ...(fromFeed(f.key) ? { auto: true } : {}) } };
         } catch (e){ c = { modified: f.modified, size: f.size, entry: null, error: e.message }; }
         cache.set(f.key, c);
@@ -120,7 +120,7 @@ export async function store(files, starters = [], prov){
     for (const g of await games()) if (g.auto) out.set(g.id, g.version);
     return out;
   }
-  /* the feed's list as it was signed ({ list, sig }), passed on to the TVs, which check the signature themselves (app/src/ui/own-games.js) */
+  /* the feed's list as it was signed ({ list, sig }), passed on to the TVs, which check the signature themselves (app/src/services/own-games.js) */
   let feedList = JSON.parse((await files.get(LIST))?.toString('utf8') || 'null');
   async function setFeedList(l){
     if (feedList && feedList.list === l.list) return;
