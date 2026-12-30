@@ -178,7 +178,7 @@ export class BooWho {
   /* the lesson (0298): one child's light on a ghost or two, then only the books coming */
   teach(n){ const t = n ? BOOKS[0] - 1.8 : 2; Object.assign(this, { players: 1, t, ghosts: [], flock: 0, cawed: -1, last: n ? t + 9 : 0, next: SURPRISES.findIndex(([at]) => at > t) }); return n > 0; }
   needs(){ const f = this.flight; return this.giant?.off ? null : f > 0.3 && f < 1.1 ? 'duck' : 'reach'; }
-  hud(){ return { score: Array(MAX_PLAYERS).fill(0), scoreStyle: 'faces', showLives: false }; }
+  hud(){ return { score: Array(MAX_PLAYERS).fill(0), scoreStyle: 'faces', nightClock: true, showLives: false }; }
   tally(){ return this.seats.map(i => ({ label: `Player ${i + 1}`, value: this.kids[i].found, color: PLAYER_COLORS[i], quiet: true })); }
   teamTotal(){ return this.found; }
   winner(){ return null; }
