@@ -20,9 +20,11 @@ const songs = () => import(new URL('../src/audio/songs.js', import.meta.url).hre
 
 /* The pictures and models some code names: by the whole name ('moon'), or by its first part when the rest is put on as it runs ('spring-' + k). Shared drawing
    code names some a game never draws: they cost one download, once, for all games. */
-const TREES = ['autumn-tree', 'autumn-tree-wide', 'tree-green'];      /* (one tree, its wide sister and its spring colours: ui/art-slots.js DERIVED, treeAt) */
+const { DERIVED } = await import(new URL('../src/ui/art-slots.js', import.meta.url).href);      /* (pictures recoloured from another one: they need that one) */
+const TREES = ['autumn-tree', 'autumn-tree-wide'];      /* (one tree and its wide sister: ui/art-slots.js treeAt) */
 export function namedIn(code, names){
   const said = new Set([...code.matchAll(/["'`]([a-z0-9][\w@.-]*)(?=["'`]|\$\{)/g)].map(m => m[1])), starts = [...said].filter(s => /..[-@]$/.test(s));
+  for (const [d, { from }] of Object.entries(DERIVED)) if (said.has(d)) said.add(from);
   if (TREES.some(t => said.has(t))) TREES.forEach(t => said.add(t));
   return names.filter(n => { const [kind, slot] = n.split('/'); return kind !== 'song' && (said.has(slot) || starts.some(s => slot.startsWith(s))); });
 }
