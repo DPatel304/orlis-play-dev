@@ -8,7 +8,7 @@ const lookOf = (seat) => seat == null ? CUBO : crew.lookOf(seat);
 
 /* ---------- whose turn it is ---------- */
 export function next(c, W, H, g){
-  lettering(c, W, H, g.pt, 'Your turn!', H * 0.2, 0.6);
+  lettering(c, W, H, g.pt, 'Your turn!', H * 0.2, 0.55);
   g.pair.forEach((seat, k) => portrait(c, W / 2 + (k - (g.pair.length - 1) / 2) * H * 0.2, H * 0.4, H * 0.16, lookOf(seat), g.idle));
 }
 

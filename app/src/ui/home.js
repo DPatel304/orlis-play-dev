@@ -747,7 +747,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     });
     catsEl.appendChild(h('i', 'hcatsep'));
     if (account.signedIn && onWho) line('Profile', 'person', ' set', onWho);
-    line('Settings', 'gear', ' set', () => { closeCats(); openSettings(onRecalibrate); });
+    line('Settings', 'gear', ' set', () => { catsFromCubo = false; closeCats(); openSettings(onRecalibrate); });
     if (onQuit) line('Quit', 'close', ' set', onQuit);      /* (the Windows app only, 0293) */
     s.appendChild(catsEl);
   }
