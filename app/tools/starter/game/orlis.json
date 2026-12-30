@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Jump to catch the falling stars",
   "moods": ["move"],
+  "kind": "pop",
   "icon": {"cols": ["ui.gold", "meadow.fresh"], "glyph": "star"}
 }
