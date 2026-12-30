@@ -57,6 +57,7 @@ export function timeline(){
 
 export default {
   id: 'goalie-rush', name: 'Goalie Rush', moods: ['move', 'versus'], unit: 'saves', stars: 1, accent: color('thing.scarlet'), secs: ROUND, noHands: true,
+  previewFrom: 2,
   theme: 'spring', moves: ['reach'],
   create(n){ return new GoalieRush(n); },
   timeline, cover

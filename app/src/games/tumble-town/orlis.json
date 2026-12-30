@@ -2,5 +2,9 @@
   "id": "tumble-town",
   "name": "Tumble Town",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Crank, run and raise your arms to fire a trebuchet, lean to steer, and tumble a whole candy town",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["thing.orange", "sea.far"], "glyph": "ball"},
+  "homeTheme": "candy"
 }

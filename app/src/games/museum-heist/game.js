@@ -18,6 +18,7 @@ const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
 
 export default {
   id: 'museum-heist', name: 'Museum Heist on Skates', moods: ['team', 'versus'], unit: 'thousand dollars', bestId: 'museum-heist', stars: 1, accent: color('thing.scarlet'), noHands: true,
+  previewFrom: g => g.phase === 'run' && g.z > 20,
   secs: 90, finishLine: true, lastTicks: false,         /* (secs is only nominal, as Ninja Course's: it is over when the last vase is in the van) */
   theme: 'summer', moves: ['lean', 'duck', 'freeze', 'jump'],
   create(n, o){ return new MuseumHeist(n, o); },

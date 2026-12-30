@@ -2,5 +2,8 @@
   "id": "pips-way-home",
   "name": "Pip's Way Home",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Watch a puppet show about Pip the baby penguin, and join in to bring Pip home",
+  "moods": ["team"],
+  "icon": {"cols": ["fav.sky", "thing.scarlet"], "glyph": "sprint"}
 }
