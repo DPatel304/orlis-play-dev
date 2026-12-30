@@ -56,6 +56,7 @@
 .btn.who .av,.btn.who canvas.avface{ display:block; width:calc(var(--u)*27); height:calc(var(--u)*27); border-radius:calc(var(--u)*5); background:var(--glass); box-shadow:0 calc(var(--u)*.9) calc(var(--u)*2.4) rgba(8,4,24,.42); font-size:calc(var(--u)*14); line-height:1; }
 .btn.who .nm{ font:700 calc(var(--u)*5.4) var(--ui); letter-spacing:0; color:var(--surface); text-shadow:0 calc(var(--u)*.3) calc(var(--u)*1) rgba(20,14,50,.7); }
 .btn.who:hover,.btn.who.hot,body.remote .btn.who.kfocus{ transform:translateY(calc(var(--u)*-.93)) scale(1.1); }
+body.remote .btn.who.kfocus:not(.tvtile):not(.play):not(.htile){ box-shadow:none; }      /* (the ring is on the face, not round the name too) */
 .btn.who:hover .av,.btn.who:hover canvas.avface,.btn.who.hot .av,.btn.who.hot canvas.avface,body.remote .btn.who.kfocus .av,body.remote .btn.who.kfocus canvas.avface{ box-shadow:0 0 0 calc(var(--u)*.46) var(--surface), 0 0 calc(var(--u)*3.2) calc(var(--u)*.55) rgba(255,255,255,.35), 0 calc(var(--u)*2.2) calc(var(--u)*3.4) rgba(8,4,24,.45); }
 .btn.who.add .av{ display:flex; align-items:center; justify-content:center; background:var(--glass-lo); border:calc(var(--u)*.35) dashed rgba(255,255,255,.55); box-shadow:none; color:var(--surface); font:400 calc(var(--u)*14)/1 var(--ui); }
 .btn.who.add .av svg.i{ width:calc(var(--u)*11); height:calc(var(--u)*11); }
