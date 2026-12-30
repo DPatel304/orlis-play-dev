@@ -84,6 +84,7 @@ What a balloon, an apple or a toy wears: `lookFor`, `randomLook`, `lookOfColour`
 ## 8. The river set
 
 Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
+- A game's testing keys (`app/src/tracking/keys.js`): `hearKeys` (`hearKeys(onKey)`), never a listener of its own.
 - Reading a paddle stroke (`app/src/tracking/paddle.js`): `newPaddler`, `paddleStep`, `swingOf`, `readFlow`,
   `shoulders`, `handsMid`, `ramp`, `STROKE`, `GLIDE`, `FLOW_SHARE`, `SIDE`, `ANY`.
 - A child's lean, -1..1 (`app/src/tracking/rider-lean.js`): `torsoLean`, `leanUnit`, and `riderLeanOf` (the lean with

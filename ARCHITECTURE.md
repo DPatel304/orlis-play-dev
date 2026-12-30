@@ -39,6 +39,19 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 - **The kit** (`app/src/games/assets`, the creator kit): the closed library of pictures, behaviours and stage pieces that every
   game draws from.
 
+## The app's parts (0301)
+
+```
+  director        src/main.js: which part is on the screen
+     |
+  parts           intro | main menu | loading, How to play | pause | results | Create | profiles, settings | each game (src/games/<id>/)
+     |            (no part uses another part)
+  toolbox         kit/, kit2d/, kit3d/, tracking/, audio/, stage/, games/types/ and the shared art
+```
+
+The menu reads only the catalogue, made from each game's `orlis.json`; a game's code is loaded when it is picked. `app/test/game-imports.test.mjs` checks what may use what,
+and `app/test/fences-known.json` lists what is not apart yet.
+
 ## Seats and roles (0004)
 
 - A game has up to 8 **players**; each is a *tracked seat* (from the one webcam, up to 4) or a *pad seat* (an iPad or phone).

@@ -9,7 +9,7 @@
    after HELP_AT. THE LOOK: 2.5D (view25d.js) or 3D (view3d.js), the same board and rules (board.js); V switches between them while playing (the owner, 2026-12-14:
    "add a 2.5D and 3D switch, so I can play around with both versions"). THE MOVES: JumpWatch (HOP) and LeanWatch only (0116); a whole-body game (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean. */
-import { color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, voice, portrait, createFx, JumpWatch, HOP, LeanWatch, Juice, crew, crystalCube } from '../../../kit/index.js';
+import { hearKeys, color, alpha, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, voice, portrait, createFx, JumpWatch, HOP, LeanWatch, Juice, crew, crystalCube } from '../../../kit/index.js';
 import { makeBoard, Rules, elev, PIPS, SPRING_HOPS, WIND_HOPS } from './board.js';
 import { fold, unfold } from './planet.js';
 import { View25D } from './view25d.js';
@@ -46,15 +46,12 @@ const OPENING = ['look', 'meet'];
 /* What waits while a game is played (module state: the board's round ends, the game's round runs, and the board comes back as a new round). */
 const KEPT = { rules: null, result: null, resume: false, look: '3d' };
 export const kept = KEPT;
-/* V switches the look of the board being played (one listener for the page) */
-let CURRENT = null, listening = false;
-function listenOnce(){ if (listening || typeof addEventListener !== 'function') return; listening = true;
-  addEventListener('keydown', (e) => {
-    if (!CURRENT || CURRENT.over || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'v' || e.key === 'V') CURRENT.switchLook();
-    /* the playtest keys (the owner, 2026-12-14): an arrow steps your Cubo to the next space that way, Space rolls the die */
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)){ CURRENT.keyQ.push(e.key); e.preventDefault(); }
-  }); }
+/* V switches the look; the playtest keys (the owner, 2026-12-14): an arrow steps your Cubo to the next space that way, Space rolls the die */
+const onKey = (g) => (e) => {
+  if (g.over) return;
+  if (e.key === 'v' || e.key === 'V') g.switchLook();
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)){ g.keyQ.push(e.key); e.preventDefault(); }
+};
 
 /* the 3D look is loaded only when it is asked for (three.js is big) */
 let viewOf = null, loading3D = null;
@@ -94,7 +91,7 @@ export class CuboBoard {
     /* a new play opens in 3D, like Snowman Rescue (0216, 2026-12-22; for the flat look first, make this '25d'). V switches, and a switch is kept when coming back from a game time */
     if (!(KEPT.resume && KEPT.rules)) KEPT.look = look || '3d';
     this.lookName = KEPT.look; this._makeView();
-    CURRENT = this; listenOnce();
+    hearKeys(onKey(this));
     this.dice = []; this.rolled = {}; this.order = []; this.mover = -1; this.left = 0; this.hopFrom = null; this.fill = [0, 0]; this.wheel = null; this.goldenAt = 0;
     if (KEPT.resume && KEPT.rules){
       /* back from a game time: its winner goes first, then the next turn */

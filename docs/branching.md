@@ -7,13 +7,13 @@ making the owner (Dharmesh) approve every small change.
 1. Start a short-lived branch from main, one change per branch (`claude/<what-it-does>` for Claude's work).
 2. Open a pull request into main and turn on auto-merge (squash).
 3. The **Checks** run: **App tests** (the app, phone pad and Store games must build, then the tests) and **Server tests** (`.github/workflows/checks.yml`), and **Owner OK** (`owner-ok.yml`).
-4. When all three pass (Owner OK always passes while the gate is paused, 0141), GitHub merges the PR by itself and deletes the branch. Nobody pushes to main directly.
+4. When all three pass (the owner's part of Owner OK always passes while the gate is paused, 0141), GitHub merges the PR by itself and deletes the branch. Nobody pushes to main directly.
 
 If a test fails, fix it on the same branch. Never skip, disable or loosen a test to get green.
 
 ## The owner's OK is paused (0141)
 For now no PR waits for Dharmesh's OK (his call, 2026-12-11): every PR that passes App tests and Server tests merges
-itself. **Owner OK** still runs and always passes; when `tools/risk-check.mjs` finds a big or risky change (shared
+itself. **Owner OK** still runs and never waits for him; when `tools/risk-check.mjs` finds a big or risky change (shared
 systems, Home games, removals), it lists why in the run's summary, for information. Claude still tells Dharmesh in the
 project thread about anything big, and the `stable` tag is the way back from a bad change.
 To turn the gate back on, revert the change to `.github/workflows/owner-ok.yml` (0139's version).
@@ -24,6 +24,9 @@ Try the risk check on any branch: `node tools/risk-check.mjs origin/main`.
   reaches into another game's folder; nothing outside a game's folder reaches into it except the catalogue
   (`app/src/games/index.js`); no new files in the flat games folder. The older reaches still there are listed in
   `app/test/fences-known.json`, which may only shrink.
+  The toolbox (kit, drawing kits, tracking, sound, game types) uses no part of the UI, and a game never touches the page itself (0301).
+- **One game, or none** (Owner OK, 0301): a PR that edits a game's folder and also another game's, the UI or shared code fails. Split it, the shared change
+  first, or put a line `Shared on purpose: <why>` in the PR's description. New files and the game's lines in the catalogue and song list do not count.
 - **Flags** (Owner OK): a PR that touches Home gets the label `touches Home`, one that touches the kit or shared art gets
   `touches kit` (`tools/touches.mjs` decides). Labels only: they never block or ask for a review.
 

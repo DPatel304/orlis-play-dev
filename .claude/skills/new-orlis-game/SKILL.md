@@ -88,7 +88,7 @@ ask the owner before building. A rule changes only by a new decision record.
     `app/src/games/<id>/` (`game.js`, `orlis.json`, its tests) and imports only its own files and the
     kit. Art goes the other way: anything another game already draws (pieces, characters, toys, the cube
     kid, the river set) comes from the kit, never copied into the folder. If the art you need sits in
-    another game's folder, move it to a shared place (`app/src/ui/`, `kit2d/`, `kit3d/`) and export it
+    another game's folder, move it to a shared place (`kit2d/`, `kit3d/`) and export it
     from the kit first. Copying a little code (rules, a round's plan) is fine; copying art is not.
 14. **Blender or painted, by how much it moves** (0153). A 3D game's art is Blender models (a script in
     `app/tools/blender/`, palette names on the materials, `model(slot)` from `kit/3d.js`, the code shape as the

@@ -14,7 +14,7 @@
    and fills by itself after HELP_AT; the wave meter fills by itself after HELP_AT.
    THE MOVES are read by the existing detectors only (0116): JumpWatch (HOP), LeanWatch, WaveWatch (one a child). A whole-body game: no hand orbs (noHands, 0110).
    With the MOUSE: a click is a jump, the pointer's side is the lean, wiggling the pointer waves. */
-import {shown, 
+import { hearKeys, shown, 
   color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, crew, body, slot, JumpWatch, HOP, LeanWatch, WaveWatch, handsFrom,
   PAGE_S
 } from '../../../kit/index.js';
@@ -94,11 +94,6 @@ export class Board {
   melt(){ this.tries++; this.reset(); }
 }
 
-/* V switches between the 3D and the 2D look while playing (one listener for the page), as in Cubo's Board Game */
-let CURRENT = null, listening = false;
-function listenOnce(){ if (listening || typeof addEventListener !== 'function') return; listening = true;
-  addEventListener('keydown', (e) => { if (CURRENT && !CURRENT.over && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'v') CURRENT.flat = !CURRENT.flat; }); }
-
 class SnowmanRescue {
   constructor(players){
     this.players = players;
@@ -114,7 +109,7 @@ class SnowmanRescue {
     this.endT = 0; this.scene = 'board'; this.fade = null; this.splash = -9; this.lostThing = null; this.lostAt = -9;
     this.rolls = 0;
     this.view = new SnowView3D(SPACES); this.flat = false;   /* 3D (the owner, 2026-12-22); V shows the 2D look, and a PC without WebGL always gets it */
-    CURRENT = this; listenOnce();
+    hearKeys((e) => { if (!this.over && e.key.toLowerCase() === 'v') this.flat = !this.flat; });   /* V switches between the 3D and the 2D look, as in Cubo's Board Game */
     this._nextTurn(true);
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
