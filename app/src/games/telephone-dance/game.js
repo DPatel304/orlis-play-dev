@@ -115,7 +115,7 @@ class TelephoneDance {
     const me = { ...R, x: lerp(lerp(W * 1.2, R.x, ease((s - 0.5) / 0.8)), mid.x, away) };
     ring(c, me, col, s >= GO ? 1 - (s - GO) / DANCE : null); if (kid.f) dancer(c, me, kid.f, col);
     const u = (s - PASS_AT) / CROSS; if (u > 0 && u < 1) passer(c, W, H, PASSERS[k], u, this.t);
-    if (this.order.length > 1 && s < WATCH) words(c, turnLine(this.who), W / 2, H * 0.17, H * 0.14, col, Math.min(ease(s / 0.35), ease((WATCH - s) / 0.3)));
+    if (this.order.length > 1 && s < WATCH) words(c, turnLine(this.who), W / 2, H * 0.195, H * 0.12, col, Math.min(ease(s / 0.35), ease((WATCH - s) / 0.3)));
   }
   /* the reveal: Cubo's dance and every child's after it, together */
   _drawRow(c, W, H){
