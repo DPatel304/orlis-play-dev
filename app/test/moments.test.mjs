@@ -74,7 +74,7 @@ test('a moment that something already says or sounds (Cubo\'s recorded FREEZE!, 
 
 test('the shell draws moments over the HUD, never over "Finished!", resets them each round, and stops them while paused', () => {
   assert.match(main, /new MomentRun\(\{ warn: \(\) => sfx\.momentWarn\?\.\(\) \}\)/);
-  assert.match(main, /moments\.step\(paused \|\| padWait \? 0 : dt, spec\.moment\); moments\.draw\(c, W, H\)/);
+  assert.match(main, /moments\.step\(paused \|\| padWait \|\| backIn \? 0 : dt, spec\.moment\); moments\.draw\(c, W, H\)/);
   assert.match(main, /roundEnd && roundEnd\.holding\)\{ moments\.reset\(\); finishedStamp/);
   assert.match(main, /moveCard\.reset\(\); moments\.reset\(\)/);
   assert.match(main, /drawHUD\(dt\);/);
