@@ -10,7 +10,7 @@ import bpy
 _spec = importlib.util.spec_from_file_location('play_pieces', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'play-pieces.py'))
 P = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(P)
 
-TALL, R, SEG, RINGS, LOBES = 2.0, 0.6, 80, 16, 10
+TALL, R, SEG, RINGS, LOBES = 2.0, 0.6, 60, 13, 10
 def smooth(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
 def radius(y):
     """half the body's width at height y: a dome, then almost straight, a little wider at the hem"""
@@ -41,7 +41,7 @@ def crescent(colour, y, w, up, down, z=0.02, deep=0.03):
 
 def eyes(k=1.0):
     for s in (-1, 1):
-        x, y = s * 0.185, 1.445; P.ball('eye', 'shade.ink', (x, y, front(x, y)), 0.074 * k, (1, 1.49, 0.3), seg=20, rings=12)
+        x, y = s * 0.185, 1.445; P.ball('eye', 'shade.ink', (x, y, front(x, y)), 0.074 * k, (1, 1.49, 0.3), seg=16, rings=8)
         P.ball('shine', 'earth.snow', (x - 0.028, y + 0.055 * k, front(x, y) + 0.02), 0.02, (1, 1.3, 0.5), seg=8, rings=6)
 
 def calm(): eyes(); crescent('shade.ink', 1.262, 0.1, 0.018, 0.075)
@@ -56,7 +56,7 @@ def giggle():
 def ghost(face):
     cloth(); face()
     for s in (-1, 1):
-        P.rod('arm', 'earth.snow', (s * 0.5, 0.98, 0.1), (s * 0.77, 1.13, 0.16), 0.105, 16); P.ball('hand', 'earth.snow', (s * 0.77, 1.13, 0.16), 0.112, seg=16, rings=10)
+        P.rod('arm', 'earth.snow', (s * 0.5, 0.98, 0.1), (s * 0.77, 1.13, 0.16), 0.105, 12); P.ball('hand', 'earth.snow', (s * 0.77, 1.13, 0.16), 0.112, seg=12, rings=8)
 
 MODELS = {'base-ghost': calm, 'base-ghost-wow': wow, 'base-ghost-giggle': giggle}
 if __name__ == '__main__':
