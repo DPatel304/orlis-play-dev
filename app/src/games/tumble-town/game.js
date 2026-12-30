@@ -46,8 +46,8 @@ export const shotsFor = (n) => shotsEach(n) * Math.max(1, n);
 /* where the sling is when the arm lets go (the art's arm swings to 1.65 pi): the ball starts there */
 export const RELEASE = { x: 0, y: 7.7 - 7.6 * Math.sin(Math.PI * 1.65) - 1.1, z: 7.6 * Math.cos(Math.PI * 1.65) };
 const WORDS = { crank: 'Crank your arms!', run: 'Run on the spot!', arms: 'Arms up!', fly: 'Lean to steer!', jump: 'Jump!', all: 'Everybody jump!' };
-/* the move card each stage asks for */
-export const CARDS = { crank: 'roll', run: 'run', arms: 'reach', fly: 'lean', crash: 'jump' };
+/* the move each stage asks for */
+export const MOVES = { crank: 'roll', run: 'run', arms: 'armsup', fly: 'lean', crash: 'jump' };
 const MODE = (p) => p;      /* (the art's modes are the phases' names) */
 
 /* the one 3D picture (a WebGL canvas) is made once and kept, like Tiny Dash's: a game played again reuses it */
@@ -331,12 +331,14 @@ class TumbleTown {
   startStep(dt){ this.idle += dt; this.dt = Math.min(dt, 0.1); this.tick++; this.j.step(dt); }
   finish(){ this.cheer = 1; }
   holdStep(dt){ dt = Math.min(dt, 0.1); this.dt = dt; this.tick++; this.t += dt; this.j.step(dt); const T = this.town; if (T && T.landed){ T.step(dt); T.out.length = 0; } }
-  howTo(){ return { move: 'roll', text: WORDS.crank, icon: '' }; }
-  /* the move card: whatever the shot's stage asks for (crank, run, arms up, lean, and a jump to rumble the town) */
-  card(){
-    const s = this.shot; if (!s || (!s.k && (s.phase === 'look' || s.phase === 'walk1'))) return 'roll';      /* (the first crank is asked from the start, so the shell knows the loading screen showed it, 0233) */
-    return CARDS[s.phase] || null;
+  howTo(){ return { move: 'roll', text: WORDS.crank, icon: '', steps: ['crank', 'run', 'arms', 'fly'].map(k => ({ move: MOVES[k], text: WORDS[k], side: Math.sign(this.lean[this.shot?.who]) || 1, secs: k === 'arms' ? 1.8 : 2.4 })) }; }
+  /* the loading screen's moments (0298): the three stations, and the flight the last one begins */
+  teach(n){
+    if (!n){ this.total = 1; this._newShot(0); } const s = this.shot;
+    if (n < 3){ Object.assign(s, { E1: [0.3, 1, 1][n], E2: [0, 0.2, 1][n], fullAt: null }); this._go(['crank', 'run', 'arms'][n]); this.cut = true; } else if (s.phase === 'arms') this._fling(s);
+    return n > 0 && n < 3;
   }
+  needs(i){ const s = this.shot; return !s || s.phase === 'fly' && i !== s.who ? null : MOVES[s.phase] || null; }
   /* the bar while winding, on the right rail: spin while cranking, then speed from the walk to the arms up (bar colours, never a player's).
      Only the right rail: the move card sits on the left side, in the middle (0159), so a left meter would touch it (the owner, 2026-12-14). */
   hud(){

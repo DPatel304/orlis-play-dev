@@ -139,8 +139,8 @@ class IceHop {
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
-  card(){ return null; }                                 /* (the loading screen shows the one move) */
-  howTo(){ return { move: 'side', text: 'Step to the matching ice!', icon: '' }; }
+  howTo(){ return { move: 'side', text: 'Step to the matching ice!', icon: '', quiet: true, side: this.turn.at }; }
+  needs(i){ return this.t - this.kids[i].splash < 7 ? 'side' : null; }      /* (after a splash) */
   hud(){ return { score: this.score, showLives: false }; }
   resultsView(on){ this.onStage = !!on; }                /* (the children are on the results' stands then; the loading screen's window still shows its pretend ones) */
   tally(){

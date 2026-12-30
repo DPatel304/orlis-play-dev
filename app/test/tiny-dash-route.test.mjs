@@ -283,20 +283,20 @@ test('the lag: running slower than a good run puts the world behind the clock by
 });
 
 /* ---------- Cubo ---------- */
-test('cues: Cubo calls each move before it arrives (about 1.5 s ahead) with the move card for it, in every zone that has moves', () => {
+test('cues: Cubo calls each move before it arrives (about 1.5 s ahead) in every zone that has moves', () => {
   for (const n of [1, 2, 4]){
     const g = tinyDash.create(n); g.auto = 'idle';
     const seen = new Map(), zonesWithCue = new Set(); let checked = 0;
     while (!g.over){
       g.step(FRAME, 1920, 1080);
-      const card = g.card(); if (card) seen.set(card, (seen.get(card) || 0) + 1);
+      const card = g.needs(); if (card) seen.set(card, (seen.get(card) || 0) + 1);
       /* whenever something is between 0.4 and 1.2 s from arriving (and nothing nearer is waiting), the card is the move for it */
       const a = [...Array(n).keys()].flatMap(i => g._ahead(i)).filter(q => q.state === 0 && q.dtA > -0.4 && q.handle !== 'treat' && !(q.handle === 'collect' && !q.off)).sort((x, y) => x.dtA - y.dtA)[0];
-      if (a && a.dtA > 0.4 && a.dtA < 1.2){ assert.equal(card, CUE[a.handle][0], `${a.k} is ${a.dtA.toFixed(2)} s away at ${g.t.toFixed(2)}: the card says ${card}`); checked++; zonesWithCue.add(g.zone.id); }
+      if (a && a.dtA > 0.4 && a.dtA < 1.2){ assert.equal(card, CUE[a.handle][0], `${a.k} is ${a.dtA.toFixed(2)} s away at ${g.t.toFixed(2)}: a stuck child is shown ${card}`); checked++; zonesWithCue.add(g.zone.id); }
     }
     assert.ok(checked > 200 * Math.min(n, 2) / 2, 'many frames checked: ' + checked);
-    assert.ok(!seen.has('stomp'), 'running is on the loading screen (0233)');
-    for (const c of ['jump', 'duck']) assert.ok(seen.has(c), 'the card ' + c + ' is shown at some time');
+    assert.ok(seen.has('run'), 'with nothing coming, the running');
+    for (const c of ['jump', 'duck']) assert.ok(seen.has(c), c + ' is shown at some time');
     for (const id of ['start', 'rug', 'bridge', 'shelf', 'dash']) assert.ok(zonesWithCue.has(id), 'Cubo calls a move in ' + id);
   }
 });

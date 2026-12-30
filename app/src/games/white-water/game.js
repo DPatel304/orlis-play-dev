@@ -656,13 +656,12 @@ class WhiteWater {
   /* ---------- the shell's side ---------- */
   holdStep(dt){ this.t += dt; this.j.step(dt); this.fx && this.fx.step(dt); }
   /* How to play (0091): the move and its words */
-  howTo(){ return { move: 'paddle', text: this._firstWords(), icon: '' }; }
+  howTo(){ return { move: 'paddle', text: this._firstWords(), icon: '', steps: [{ move: 'paddle', text: 'Paddle together!', secs: 2.8 }, { move: 'lean', text: 'Lean to steer!', side: Math.sign(this.steer) || 1, secs: 3.4 }] }; }
+  /* the loading screen names a move and the pretend child does it (tools/playtest/rig.mjs): one ride, no jumps (0298) */
+  teach(){ return false; }
+  /* the lean from when the chute begins, arms up for the falls */
+  needs(){ const { t } = this; return t < STAGES[1] + 1 ? 'paddle' : t < STAGES[1] + 10 ? 'lean' : t < FINALE - 0.5 ? 'paddle' : t < FINALE + 4 ? 'armsup' : null; }
   _firstWords(){ return this._seats().length === 1 ? 'Paddle and lean to steer!' : 'Paddle together!'; }
-  /* the move card: the paddle at the start, the lean as the chute begins, arms up for the falls */
-  card(){
-    const t = this.t;
-    return t < 9 ? 'paddle' : t >= STAGES[1] + 1 && t < STAGES[1] + 10 ? 'lean' : t >= FINALE - 0.5 && t < FINALE + 4 ? 'reach' : null;
-  }
   hud(){
     const score = Array.from({ length: MAX_PLAYERS }, (_, i) => Math.round(this.shown[i]));
     return { score, scoreText: score.map(fmt), scoreStyle: 'face', showLives: false, goal: { fill: clamp(this.t / LANDED, 0, 1), journey: 'raft' }, words: this.say, moment: this.moment.spec };

@@ -32,8 +32,6 @@ export const PASS_SECS = 1.2, SAY_AT = 0.8;   /* (SAY_AT: once the camera is wit
 const COLOUR_WORD = { sky: 'Blue', green: 'Green', yellow: 'Yellow', pink: 'Pink', purple: 'Purple' };
 export const turnLine = (s) => { const n = COLOUR_WORD[crew.colourNames()[s]]; return n ? `${n}'s turn!` : 'Your turn!'; };
 export const MEET_GAP = 0.6, MEET_SECS = 0.4, FIRST_SHOW = 2.2;
-/* how long the move card shows, the first time a move is asked for */
-const CARD_SECS = 6;
 const ZOOM_NEAR = 118, ZOOM_FAR = 58;
 /* the roll is a moment (the owner, 2026-12-26): the die spins, fast then slower, for SPIN_SECS (SPINS faces), and lands on its number with a bounce and a drum;
    on a child's go the camera zooms in on their Cubo (NEAR times the whole board's zoom), a ring in their colour round its feet, and out again once they land */
@@ -214,7 +212,7 @@ export class CuboBoard {
       case 'back': if (this.pt >= BACK_SECS) this._startTurn(); break;
       case 'roll': this._roll(jumps); break;
       case 'intro': if (this.pt >= SAY_AT && this.pt - dt < SAY_AT) voice.say(turnLine(this.mover), 'nova');
-        if (this.pt >= INTRO_SECS){ this._phase('roll'); this._teach('jump'); } break;
+        if (this.pt >= INTRO_SECS){ this._phase('roll'); } break;
       case 'hop': if (this.pt >= this._hopSecs()) this._arrive(); if (this.boost === 'wind') this.fx.lines(dt, W, H, 0.7, 1); break;
       case 'space': if (this.pt >= SPACE_SECS) this._spaceGo(); break;
       case 'fork': this._fork(dt); break;
@@ -242,15 +240,13 @@ export class CuboBoard {
      hops, lands; then the next child. After everyone, game time (or, in the playtest, the next turn). */
   _startTurn(){ this.r.turns++; this.dice = []; this.rolled = {}; const first = this.r.order || []; this.order = [...first.filter(s => this.seats.includes(s)), ...this.seats.filter(s => !first.includes(s))]; this.turnAt = 0; this._beginRoll(); }
   /* ---------- 0. who goes first: everyone jumps at once, the highest die goes first (ties: the lower seat) ---------- */
-  _beginFirst(){ this.dice = []; this.rolled = {}; this.mover = -1; this._phase('first'); this._teach('jump'); this.firstDone = null; }
+  _beginFirst(){ this.dice = []; this.rolled = {}; this.mover = -1; this._phase('first'); this.firstDone = null; }
   _first(jumps){
     for (const s of this.seats) if (this.rolled[s] == null && (jumps.includes(s) || (this.pt >= AUTO_AT && !(this.keysUsed && s === this.keySeat)))){ this.rolled[s] = this.r.roll(); this.rolledAt = this.t; (this.rolledT ||= {})[s] = this.t; sfx.pop?.(); this._kick(2); }
     if (this.firstDone == null && this.seats.every(s => this.rolled[s] != null)){ this.firstDone = this.t; this.r.order = this.seats.slice().sort((a, b) => this.rolled[b] - this.rolled[a] || a - b); sfx.tada?.(); }
     if (this.firstDone != null && this.t - this.firstDone >= FIRST_SHOW + 0.6) this._startTurn();
   }
   _beginRoll(){ this.mover = this.order[this.turnAt]; this.left = 0; this.pair = null; this.boost = null; this._phase('intro'); sfx.pop?.(); }
-  /* the move card, the first time a move is asked for only (not on every roll) */
-  _teach(move){ if (this.taught?.has(move)) return; (this.taught ||= new Set()).add(move); this.cardUntil = this.t + CARD_SECS; }
   _roll(jumps){
     const s = this.mover;
     if (this.rolled[s] == null){
@@ -276,7 +272,7 @@ export class CuboBoard {
       this._phase('land'); sfx.boing?.(0.6); return;
     }
     const here = this.r.at[this.mover];
-    if (this.r.isFork(here)){ this.fill = [0, 0]; this._phase('fork'); this._teach('lean'); return; }
+    if (this.r.isFork(here)){ this.fill = [0, 0]; this._phase('fork'); return; }
     this._hop(0);
   }
   /* the space's moment is over: a gift is another roll; a spring or a gust carries the Cubo on */
@@ -363,8 +359,8 @@ export class CuboBoard {
   holdStep(dt, W, H){ dt = Math.min(dt, 0.1); this.t += dt; this.W = W; this.H = H; this.j.step(dt); this.fx && this.fx.step(dt); }
   startStep(dt){ this.idle += dt; }
   resultsView(on){ this.hidePlayers = !!on; }
-  card(){ return this.t < (this.cardUntil || 0) ? (this.phase === 'fork' ? 'lean' : 'jump') : null; }
-  howTo(){ return { move: 'jump', text: 'Jump to roll!' }; }      /* (the square has no forks, so there is no way to choose) */
+  howTo(){ return { move: 'jump', text: 'Jump to roll!', quiet: true }; }      /* (the square has no forks, so there is no way to choose) */
+  needs(s){ return this.phase === 'fork' && s === this.mover ? 'lean' : (this.phase === 'first' || this.phase === 'roll' && s === this.mover) && this.rolled[s] == null ? 'jump' : null; }
   hud(){ return { score: Array.from({ length: MAX_PLAYERS }, (_, s) => this.r.buddies[s] || 0), scoreStyle: 'faces', showLives: false, words: null, hideClock: true }; }
   tally(){ return this.seats.map(s => ({ label: `Player ${s + 1}`, value: this.r.buddies[s], color: PLAYER_COLORS[s] })); }
   winner(){ if (this.seats.length < 2) return null; const w = this.r.winners(); return w.length === 1 ? w[0] : -1; }

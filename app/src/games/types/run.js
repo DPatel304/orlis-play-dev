@@ -27,7 +27,7 @@ import { LeanWatch } from '../../tracking/lean.js';
 import { ArmsUpWatch } from '../../tracking/arms-up.js';
 import { DuckWatch } from '../../tracking/duck.js';
 import { StepWatch } from '../../tracking/side-step.js';
-import { Juice, clamp } from '../common.js';
+import { Juice, clamp, skipTo } from '../common.js';
 import { Avatars } from '../../ui/avatars.js';
 import { unseen } from '../../tracking/away.js';
 import { body } from '../../ui/avatar-art.js';
@@ -39,6 +39,7 @@ import { zoneDist, isMoment, CUE, CUE_AHEAD, CUE_EARLY, WALK, LAG_MAX, LAG_EASE,
 const N = MAX_PLAYERS;
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 void isMoment;
+const LESSONS = ['run', 'jump', 'duck'];      /* what the loading screen teaches (0298) */
 
 /* A Run game from its definition: { id, name, unit, stars, accent, moves, fitsLineup, route (types/run-route.js makeRoute), art } */
 export function createRunGame(def){
@@ -405,12 +406,11 @@ class RunGame {
     }
     return best;
   }
-  howTo(){ return { move: 'stomp' }; }
-  /* the move card: what is coming up (running itself is on the loading screen, 0233) */
-  card(){
-    const c = this._cue();
-    return c ? CUE[c.handle][0] : null;
-  }
+  howTo(){ const steps = LESSONS.map(k => ({ move: CUE[k][0], text: CUE[k][1], secs: 2.6 })); return { ...steps[0], steps }; }
+  /* the loading screen's moments (0298): running, and then on along the route to the next thing to jump, and to duck under */
+  teach(n){ skipTo(this, () => n ? this._cue()?.handle === LESSONS[n] : this.t > 2.6); return n > 0; }
+  /* (running itself is what everybody does; what is coming up is shown once) */
+  needs(){ const c = this._cue(); return c ? CUE[c.handle][0] : 'run'; }
   hud(){
     const c = this._cue();
     let words = this.say;

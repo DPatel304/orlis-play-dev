@@ -196,7 +196,8 @@ class RobotRope {
   }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ return { move: 'jump', text: 'Jump over the rope!' }; }
+  howTo(){ return { move: 'jump', text: 'Jump over the rope!', quiet: true, at: Math.max(0, 0.6 - (this.untilRope() ?? 9)) }; }       /* (at: Cubo jumps as the rope comes, 0298) */
+  needs(i){ return this.fin || this.kids[i].fly || this.kids[i].jumped != null || this.score[i] ? null : 'jump'; }
   /* (the team's count under the clock, as the stars come in; a child alone has it on their own pill) */
   hud(){ return { score: this.score, scoreStyle: 'face', showLives: false, top: this.players > 1 ? { badges: [{ icon: 'star', value: this.teamTotal() }] } : null }; }
   pausable(){ return false; }

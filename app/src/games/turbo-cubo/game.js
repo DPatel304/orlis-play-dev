@@ -30,6 +30,7 @@ const BRAKE = 18, REST = 0.4, READY = 2;                                        
 const STALL = 1.8;                                                               /* how long a ball stops a kart: it spins round, then stands there dizzy (s) */
 const WIDE = 2.1, LONG = 3, ROCK = 0.45;                                         /* a kart's width and length as far as bumping goes, and how long it rocks after a bump (s) */
 const SLIDE = 4, CHARGE = 0.9;                                                    /* how fast across the road (m/s) is a slide, and how long one lasts before it earns a boost */
+const STUCK = 3;                                                                  /* a child who has not done the move for so long is shown it (s) */
 export const KEEP = 7, KARTS = 8;                                     /* what a cube gave is used by itself after so long; and how many karts race */
 /* what joins the race when; each is on the road from then on */
 export const SURPRISES = [[8, 'arrows'], [18, 'cubes'], [30, 'ramps'], [42, 'balls'], [54, 'cones'], [65, 'balls'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
@@ -68,12 +69,17 @@ export function handsOut(p){
 const steerOf = (p, st, dt) => { const t = p.lm && torsoLean(p.lm); return t == null ? riderLeanOf(p, st, dt) : Math.sign(t) * clamp((Math.abs(t) - DEAD_LEAN) / (FULL_LEAN - DEAD_LEAN), 0, 1); };
 
 
+/* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out (below 0: still time to put them out); brake: braking, surge: how hard it speeds up (1) or slows down (-1) just now; reach, cheer: the driver does what the child does: how far the arms are out in front, and how long they stay up (s) after using something; spin: seconds left of the stop from a ball; rock, tip: rocking after a bump, and which way; touch: just touched another kart;
+   drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo; rev: how far the engine is revved up on the line (0..1); home, place: when it crossed the finish line, and as which; still: how long since it was revved (before GO) or steered (after), used: whether the child has used an item yet, way: the way it was last steered, wait: how long yet it stands whatever the hands do (while teaching) */
+const fresh = () => ({ d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rev: 0, home: 0, place: 0, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: -READY, brake: false, surge: 0, reach: 0, cheer: 0, lean: {}, still: 0, used: false, way: 1, wait: 0 });
+
+/* the loading screen teaches the moves one at a time, each at a moment of the real race made for it (0298): how each line of howTo() begins (the ones not here just drive on). The last: a cube on the road, and cubs in front to fly past */
+const LESSONS = { 0: { count: 3 }, 1: { t: 5, d: 22, wait: 0.5, ahead: [220] }, 3: { t: 20, d: -44, v: SPEED, rest: 0, ahead: [30, 37, 44] } };
+
 export class TurboCubo {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = rng(7);
-    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rev: 0, home: 0, place: 0, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: -READY, brake: false, surge: 0, reach: 0, cheer: 0, lean: {} });
-    /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out (below 0: still time to put them out); brake: braking, surge: how hard it speeds up (1) or slows down (-1) just now; reach, cheer: the driver does what the child does: how far the arms are out in front, and how long they stay up (s) after using something; spin: seconds left of the stop from a ball; rock, tip: rocking after a bump, and which way; touch: just touched another kart;
-       drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo; rev: how far the engine is revved up on the line (0..1); home, place: when it crossed the finish line, and as which */
+    const kart = (i, bear) => ({ i, bear, ...fresh() });
     this.karts = Array.from({ length: this.players }, (_, i) => kart(i, false));
     this.cubs = Array.from({ length: KARTS - 1 }, (_, i) => kart(MAX_PLAYERS + i, true));
     this.seen = this.karts.map(() => false); this.order = []; this.clicks = pose.mouse.clicks || 0;
@@ -105,17 +111,25 @@ export class TurboCubo {
     this._finish();
   }
 
+  teach(n){
+    const at = LESSONS[n]; if (!at) return false;
+    const { count = 0, t = 0, ahead: cubs, ...how } = at; this._come(); for (const k of this.all) Object.assign(k, fresh());
+    Object.assign(this, { count, t, next: SURPRISES.length, loose: [], bits: [], skids: [], rand: () => 0 }); this.taken.fill(-9); this._line();
+    Object.assign(this.karts[this._seats()[0]], how); if (cubs) this.bears.forEach((k, i) => Object.assign(k, { d: how.d + (cubs[i] ?? 200 + i * 6), x: [3, -3, 2.5][i % 3], v: SPEED * 0.7 }));
+    return n > 0;
+  }
+
   /* ---------- the start and the finish ---------- */
   /* on the line: 3, 2, 1, and whoever runs on the spot revs up; at GO the engine lets go */
   _grid(dt){
     const was = Math.ceil(this.count); this.count -= dt; this._read(dt); this._scene(dt); if (this.flying) return;
     const run = this.running.step(dt, pose.players, this.players), n = Math.ceil(this.count);
     for (const k of this.all){
-      const hard = k.bear ? 0.35 : pose.mouse.active && !k.auto ? 0.8 : run[k.i]?.run || 0; k.revving = hard > 0.1; k.rev = clamp(k.rev + (hard > 0.1 ? hard * REV : -0.12) * dt, 0, 1);
+      const hard = k.bear ? 0.35 : pose.mouse.active && !k.auto ? 0.8 : run[k.i]?.run || 0; k.revving = hard > 0.1; k.still = k.revving ? 0 : k.still + dt; k.rev = clamp(k.rev + (hard > 0.1 ? hard * REV : -0.12) * dt, 0, 1);
       if ((k.puff -= dt * (0.4 + k.rev * 2)) <= 0){ k.puff = 0.22; for (const s of [-1, 1]) this._fly({ d: k.d - 1.5, x: k.x + s * 0.22, up: 0.6, vd: -2 - k.rev * 4, vy: 1.2, vx: s * 0.5, size: 0.4 + k.rev * 0.5 }); }
     }
     if (n < was && n > 0 && n <= 3) sfx.readyBeep?.(4 - n);
-    if (this.count <= 0){ sfx.goHorn?.(); for (const k of this.karts) k.rest = -READY; for (const k of this.all) if (k.rev > 0.15) this._turbo(k, 0.4 + k.rev * REV_BOOST); }
+    if (this.count <= 0){ sfx.goHorn?.(); for (const k of this.karts){ k.rest = -READY; k.still = 0; } for (const k of this.all) if (k.rev > 0.15) this._turbo(k, 0.4 + k.rev * REV_BOOST); }
   }
   lapOf(k){ return clamp(Math.floor(k.d / LAP) + 1, 1, LAPS); }
   /* over the line for the last time: the kart rolls on by itself. The race is over when every child is home, or a while after the first */
@@ -139,10 +153,10 @@ export class TurboCubo {
   _read(dt){
     this._come(); const up = this.arms.step(dt, pose.players, this.players), clicks = pose.mouse.clicks || 0, clicked = pose.mouse.active && clicks > this.clicks; this.clicks = clicks;
     for (const k of this.karts){
-      const p = pose.players[k.i], here = this._here(k.i), want = here && !k.home ? steerOf(p, k.lean, dt) : 0, out = (here ? handsOut(p) : null) ?? (pose.mouse.active || null);
-      if (out != null) k.rest = out ? 0 : k.rest + dt;          /* (hands the camera loses for a moment stay as they were) */
-      k.auto = !here || !!k.home; k.steer += (want - k.steer) * Math.min(1, dt * 12);
-      if (k.item && k.held >= 0 && (up[k.i].fired || clicked)){ this._use(k); }
+      const p = pose.players[k.i], here = this._here(k.i), want = here && !k.home ? steerOf(p, k.lean, dt) : 0, out = (k.wait > 0 ? false : here ? handsOut(p) : null) ?? (pose.mouse.active || null);
+      k.wait -= dt; if (out != null) k.rest = out ? 0 : k.wait > 0 ? 9 : k.rest + dt;          /* (hands the camera loses for a moment stay as they were) */
+      k.auto = !here || !!k.home; k.steer += (want - k.steer) * Math.min(1, dt * 12); if (Math.abs(want) > 0.2) k.way = Math.sign(want); if (this.count <= 0) k.still = Math.abs(want) > 0.2 ? 0 : k.still + dt;
+      if (k.item && k.held >= 0 && (up[k.i].fired || clicked)){ k.used = true; this._use(k); }
     }
   }
   /* a cub keeps near the leading child, now in front and now behind, and weaves a little */
@@ -224,7 +238,7 @@ export class TurboCubo {
 
   /* ---------- what is on the road ---------- */
   open(kind){ return this.t >= from(kind); }
-  arrows(){ return !this.open('arrows') ? [] : !this.dash ? ARROWS : [...ARROWS, ...GOLD_ARROWS]; }
+  arrows(){ return this.teaching || !this.open('arrows') ? [] : !this.dash ? ARROWS : [...ARROWS, ...GOLD_ARROWS]; }
   _on(k, d, x, wide = 1.4){ return k.up < 0.7 && Math.abs(ahead(k.d, d)) < 1.4 && Math.abs(k.x - x) < wide; }
   _things(dt){
     for (const k of this.all){
@@ -299,11 +313,15 @@ export class TurboCubo {
   }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot to rev up!' }, { move: 'armsout', text: 'Arms out to go, down to stop!' }, { move: 'steer', text: 'Lean to steer!' }, { move: 'armsup', text: 'Arms up to use your item!' }] }; }
-  /* the move a child has to learn now, if any: hands out while they stand still, arms up whenever they hold something, the lean at the start */
-  cardFor(k){ return this.flying ? null : this.count > 0 ? 'run' : k.home ? null : k.brake && k.rest > 1 ? 'armsout' : k.item && k.held >= 0 ? 'armsup' : this.t < 8 ? 'steer' : null; }
-  /* the shell's card is for a child alone; with more, each has a small one in their own part of the screen (view3d.js), so it never covers somebody else's road */
-  card(){ const seats = this._seats(); return seats.length > 1 ? null : this.cardFor(this.karts[seats[0]]); }
+  howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot!', secs: 4 }, { move: 'armsout', text: 'Arms out to go!', secs: 3 }, { move: 'steer', text: 'Lean to steer!', secs: 2.8, side: this.karts[this._seats()[0]].way }, { move: 'armsout', text: 'Drive over a cube!', secs: 3.6 }, { move: 'armsup', text: 'Arms up to use it!', secs: 2.6 }] }; }
+  /* the move a child needs help with now, if any, shown by a small Cubo in their own part of the screen (view3d.js, 0298): one they have not done for a while when it is needed, and arms up the first time they hold something */
+  helpFor(k){
+    if (this.teaching || this.flying || this.fin || k.home) return null;
+    if (this.count > 0) return k.still > STUCK ? 'run' : null;
+    if (k.brake && k.rest > STUCK) return 'armsout';
+    if (k.item && k.held >= 0 && (!k.used || k.held > STUCK)) return 'armsup';
+    return k.still > STUCK && Math.abs(k.x) > HALF - 1 ? 'steer' : null;
+  }
   /* who is where in the race, cubs too: in the order they came home, then the furthest; and what each place is worth */
   get ranks(){ return this.all.sort((a, b) => (a.place || 9) - (b.place || 9) || b.d - a.d); }
   _points(){ const ranks = this.ranks; return this.karts.map(k => this.seen[k.i] && POINTS[ranks.indexOf(k)] || 0); }

@@ -650,10 +650,9 @@ class KeepItUp {
   }
 
   /* the library card of the kept beach ball (the old look, in touch colours): kept as it was so the Assets page stays in step */
-  /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds) */
-  card(){ return this.t < 8 ? 'reach' : null; }
   /* How to play (0091): the first move and words, shown on the start screen */
-  howTo(){ return { move: 'reach', text: WORDS[0].text, icon: 'volleyball' }; }
+  howTo(){ return { move: 'reach', text: WORDS[0].text, icon: 'volleyball', quiet: true }; }
+  needs(){ return this.over ? null : 'reach'; }
   /* the count is the game's own (_count), top centre in every stage, the ball rain too; hud() only places the banner under it */
   hud(){
     /* the banner sits just under the count (the shell's words take a `row`, in cells down from the top middle, 0162) */

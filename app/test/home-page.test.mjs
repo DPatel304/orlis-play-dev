@@ -372,8 +372,8 @@ test('Calmer motion (0095): the page says so (.calm) and the rows only crossfade
 
 test('a long row (20+ tiles) slides sideways to keep the focused tile in view (slide); tiles past the edge are simply off screen', () => {
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
-  assert.match(home, /function slide\(t\)\{[\s\S]*translateX\(\$\{-Math\.max\(0, over\)\}px\)/);
-  assert.match(home, /paintHero\(t\);[\s\S]{0,400}else layout\(\);\n    slide\(t\);/, 'every focus move slides the row');
+  assert.match(home, /function slide\(t, pointer = false\)\{[\s\S]*translateX\(\$\{-Math\.max\(0, over\)\}px\)/);
+  assert.match(home, /paintHero\(t\);[\s\S]{0,400}else layout\(\);\n    slide\(t, pointer\);/, 'every focus move slides the row');
 });
 
 test('the mouse lights a tile but never scrolls the page; its wheel moves one row at a time', () => {

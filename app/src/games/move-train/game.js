@@ -203,8 +203,10 @@ class MoveTrain {
   }
 
   /* ---------- the shell's side ---------- */
-  /* (no move cards in play: the bridges and bells show what to do, and Cubo ducks first) */
-  howTo(){ return { move: 'roll', text: 'Roll your arms to drive the train!' }; }
+  howTo(){ return { move: 'roll', text: 'Crank your arms!', steps: [{ move: 'roll', text: 'Crank your arms!', secs: 2.8 }, { move: 'duck', text: 'Duck under the bridge!', secs: 2.8 }, { move: 'armsup', text: 'Arms up to ring the bell!', secs: 2.8 }] }; }
+  /* the loading screen's moments (0298): driving, then a low bridge, then a bell, each on its way as its line begins */
+  teach(n){ this.next = TRACK.length; if (n) this.things = [{ t: this.t, kind: n > 1 ? 'bell' : 'low', at: this._L().kidX(0) + this._speed() * 1.7 + this.dist, swing: 0, riders: new Map() }]; return n > 1; }
+  needs(i){ return this.fin || this.over ? null : { duck: 'duck', reach: 'armsup' }[this.asks(i, 1.5)] || 'roll'; }
   hud(){ return { score: this.score, scoreStyle: 'face', showLives: false }; }
   pausable(){ return false; }
   /* one row for each child who played, quiet: the numbers are the team's, the shell shows one shared stand (0088) */

@@ -505,7 +505,8 @@ class AppleCatch {
   holdStep(dt){ this.t += dt; this._steer(dt); this.j.step(dt); this.fx && this.fx.step(dt); }
 
   /* (no move card in play: the owner, 2026-12-23, "the loading screen explains it") */
-  howTo(){ return { move: 'lean', text: this._present().length > 1 ? FIRST_WORDS.many : FIRST_WORDS.one, icon: '' }; }
+  howTo(){ return { move: 'lean', text: this._present().length > 1 ? FIRST_WORDS.many : FIRST_WORDS.one, icon: '', quiet: true, side: Math.sign(this.steer[0]) }; }
+  needs(){ return this.over ? null : 'lean'; }
   /* (no goal bar: the owner, 2026-12-11, "the progress bar doesn't make sense for apple catch, please remove it"; goalFor stays for the tuning) */
   hud(){ return { score: this.score, showLives: false, words: { ...this.say }, moment: this.moment.spec }; }
   tally(){

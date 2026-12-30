@@ -193,8 +193,9 @@ class MirrorMe {
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
-  card(){ return null; }   /* (no move cards: Cubo already shows the pose; the owner, 2026-12-23) */
-  howTo(){ return { move: 'dance', text: 'Copy the pose!', icon: 'acrobat', steps: [{ move: 'dance', text: 'Dance!' }, { move: 'reach', text: 'Copy the pose!' }] }; }
+  howTo(){ return { move: 'dance', text: 'Copy the pose!', icon: 'acrobat', steps: [{ move: 'dance', text: 'Dance!', secs: 2.6 }, { move: this.target ? CubeKid.figureOf(this.target) : 'dance', text: 'Copy the pose!', secs: 3.4 }] }; }
+  /* the loading screen's moments (0298): dancing, and then Cubo freezes in a pose. (No help in play: the Cubo on the stage shows every move) */
+  teach(n){ if (n) this.t = this.cur.snap; return false; }
   hud(){ return { score: this.score, nightClock: true, showLives: false }; }
   pausable(){ return false; }        /* (both arms up is a pose here; Back on the remote still pauses) */
   /* for the tests and the captures */

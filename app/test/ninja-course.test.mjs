@@ -138,7 +138,7 @@ test('the art draws every moment of a run for 1 to 4 players and leaves the canv
   const c = new Proxy({ globalAlpha: 1 }, { get: (t, k) => k in t ? t[k] : k === 'save' ? () => depth++ : k === 'restore' ? () => depth-- : k === 'measureText' ? () => ({ width: 60 }) : /Gradient$/.test(String(k)) ? () => grad : () => undefined, set: (t, k, v) => { t[k] = v; return true; } });
   for (let n = 1; n <= 4; n++) for (const auto of [true, 'idle']){
     const g = make(n, auto, n); g.draw(c, 1920, 1080);
-    for (let s = 0; s < 45 && !g.over; s++){ g.warp(g.t + 1); if (g.endT != null) play(g); g.draw(c, 1920, 1080); g.hud(); g.card(); }
+    for (let s = 0; s < 45 && !g.over; s++){ g.warp(g.t + 1); if (g.endT != null) play(g); g.draw(c, 1920, 1080); g.hud(); g.needs(0); }
     assert.equal(depth, 0); assert.ok(Math.abs(c.globalAlpha - 1) < 1e-6);
   }
 });

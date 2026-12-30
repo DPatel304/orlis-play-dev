@@ -66,11 +66,11 @@ test('Left from the box\'s left edge lights Cubo; Right goes back to the tile th
   } finally { page.leave(); }
 });
 
-test('the category menu (2026-12-27): Home first, then a line per row below in its group\'s colour, Settings last; Home goes to the box, from Cubo too', () => {
+test('the category menu (2026-12-27): Home first, then a line per row below in its group\'s colour, Profile and Settings last; Home goes to the box, from Cubo too', () => {
   const { s, page } = build();
   try {
     const cats = [...qa(s, '.hcat')], below = page.rows.filter(r => r.id !== 'bento');
-    assert.deepEqual(cats.map(b => q(b, '.lbl').textContent), ['Home', ...below.map(r => r.title), 'Settings']);
+    assert.deepEqual(cats.map(b => q(b, '.lbl').textContent), ['Home', ...below.map(r => r.title), 'Profile', 'Settings']);
     assert.equal(cats[1 + below.findIndex(r => r.group === 'move')].style.getPropertyValue('--m'), color('touch.tangerine'), 'Get moving is orange, as its row');
     page.focusAt({ row: 3, col: 0 }, { remote: true });
     press('ArrowLeft'); cats[0].dispatchEvent(new CustomEvent('pick'));
@@ -386,18 +386,21 @@ test('Down from the box goes to the group rows; the rows are the whole library: 
   } finally { page.leave(); }
 });
 
-test('Home is the box alone (0289): right goes on through the trending games, sliding the box; Down is all the games, Up comes back to the same tile', () => {
+test('Home is the box alone (0289, 0296): right goes on through the trending games, sliding the row, and the games it has passed step out of the way; Down is all the games, Up comes back to the same tile', () => {
   const { s, page } = build(), pan = () => Number(s.style.getPropertyValue('--pan'));
   try {
-    page.focusAt({ row: 0, col: 2 }, { remote: true });
+    page.focusAt({ row: 0, col: 1 }, { remote: true });
     assert.equal(pan(), 0);
     press('ArrowRight'); press('ArrowRight');
-    assert.deepEqual([page.pos.col, pan()], [6, 2]);
+    assert.deepEqual([page.pos.col, pan()], [3, 2]);
+    assert.deepEqual(page.items.filter(t => t.el.classList.contains('past')).map(t => t.col), [0, 1], 'the game before the lit one stays in view');
+    page.focusAt({ row: 0, col: 4 }, { pointer: true }); assert.equal(pan(), 2, 'the mouse opens a game without sliding the row');
+    page.focusAt({ row: 0, col: 3 }, { remote: true });
     assert.ok(!s.classList.contains('deep'), 'still Home');
-    press('ArrowDown'); press('ArrowDown');
+    press('ArrowDown');
     assert.equal(page.pos.row, 1);
     assert.ok(s.classList.contains('deep') && s.classList.contains('hgrid'), 'Down: all the games');
     press('ArrowUp');
-    assert.deepEqual(page.pos, { row: 0, col: 8 });
+    assert.deepEqual(page.pos, { row: 0, col: 3 });
   } finally { page.leave(); }
 });

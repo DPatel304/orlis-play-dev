@@ -96,9 +96,9 @@ export const M = (k, at, grp = 'each', extra = {}) => ({ k, at, grp, ...extra })
 export const HANDLE = { ball: 'jump', crayon: 'jump', fallen: 'jump', sock: 'jump', gap: 'jump', paint: 'step', bridge: 'duck', fringe: 'duck', slat: 'duck', mobile: 'duck', tower: 'lean', sweet: 'treat', star: 'treat', tstar: 'collect', turbo: 'turbo' };
 /* a line of treats: how far apart in time the sweets or stars of one moment come (seconds), and how far a runner may be from one, across the way (RH), to collect it by passing through */
 export const TREAT = { gap: 0.4, reach: 0.62, air: 1.0 };
-/* the move card Cubo shows for each, and his words */
+/* the move Cubo shows for each, and his words */
 export const CUE = {
-  jump: ['jump', 'Jump!'], step: ['side', 'Step!'], duck: ['duck', 'Duck!'], lean: ['lean', 'Lean!'], turbo: ['reach', 'Arms up!'], collect: ['lean', 'Lean!'], run: ['stomp', 'Run, run, run!']
+  jump: ['jump', 'Jump!'], step: ['side', 'Step!'], duck: ['duck', 'Duck!'], lean: ['lean', 'Lean!'], turbo: ['armsup', 'Arms up!'], collect: ['lean', 'Lean!'], run: ['run', 'Run on the spot!']
 };
 /* the move each handle is, by name, for the pacing checker (the names of the move cards in docs/game-recipe.md) */
 export const MOVE_OF = { jump: 'jump', step: 'side', duck: 'duck', lean: 'lean', collect: 'lean', turbo: 'arms up' };

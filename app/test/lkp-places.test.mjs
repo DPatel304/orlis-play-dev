@@ -265,7 +265,7 @@ test('the move guide shows the move to make, as it comes up', async () => {
   inst.crew[1].bubble = null;
   const z = toZip(2);
   assert.equal(guideMove(z), 'handsup');
-  assert.equal(z.card(), 'reach', 'on the same move card as every other game');
+  assert.equal(z.needs(), 'armsup', 'a small Cubo shows whoever is stuck');
 });
 
 /* The ride on the giant, and home after it: n of them. */

@@ -80,30 +80,12 @@ export function playItems({ pool = [], played = {}, last = null } = {}){
   return games.map((g, i) => (lead && i === 0 ? { kind: 'game', g, again: true } : { kind: 'game', g }));
 }
 
-/* The bento box (0156), since 2026-12-29 (0289): one big game, then the trending games in 2 x 2 blocks that go on to the right, one block after another:
-       big  t1  t2 | t5  t6 | ...
-       big  t3  t4 | t7  t8 | ...
-   `cells` is a tile's place: [first column, last column, first row, last row].  big  a game or null (no box);  trending  trendingGames()'s tiles */
-export function bentoItems({ big = null, trending = [] } = {}){
-  if (!big) return [];
-  return [{ kind: 'game', g: big, slot: 'big', cells: [1, 1, 1, 2] }, ...trending.map((it, i) => {
-    const c = 2 + 2 * Math.floor(i / 4) + i % 2, r = i % 4 < 2 ? 1 : 2;
-    return { ...it, slot: 't' + (i + 1), cells: [c, c, r, r] };
-  })];
-}
-/* how many columns the box has slid left for a tile to be on screen (the big game and two columns fit beside Cubo) */
-export const bentoPan = (item) => Math.max(0, item.cells[1] - 3);
-
-/* Moving the highlight in the box with the remote: one cell over from the lit tile's edge, on the row it came in on when the tile is taller than one. Returns the index of the tile there,
-   or null at the box's edge (down from its bottom row: the rows below; up: nothing; left: Cubo). */
-export function bentoMove(items, at, dir, anchor = null){
-  const cur = items[at] && items[at].cells; if (!cur) return null;
-  const [c0, c1, r0, r1] = cur, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const col = clamp(anchor && anchor.c != null ? anchor.c : c0, c0, c1), row = clamp(anchor && anchor.r != null ? anchor.r : r0, r0, r1);
-  const [c, r] = dir === 'down' ? [col, r1 + 1] : dir === 'up' ? [col, r0 - 1] : dir === 'left' ? [c0 - 1, row] : [c1 + 1, row];
-  const k = items.findIndex(it => { const x = it.cells; return c >= x[0] && c <= x[1] && r >= x[2] && r <= x[3]; });
-  return k >= 0 ? { idx: k, anchor: dir === 'up' || dir === 'down' ? { c, r: null } : { c: null, r } } : null;
-}
+/* The box (0156), since 2026-12-30 one row of games (0296): the big pick, then the trending games, all small but the lit one, which opens up.
+   big  a game or null (no box);  trending  trendingGames()'s tiles */
+export const bentoItems = ({ big = null, trending = [] } = {}) => (big ? [{ kind: 'game', g: big, slot: 'big' }, ...trending.map((it, i) => ({ ...it, slot: 't' + (i + 1) }))] : []);
+/* how many games have slid off to the left when game `at` of `n` is lit: four are always whole on screen, with the one before the lit one among them */
+export const BOX_SHOWN = 4;
+export const bentoPan = (at, n) => Math.max(0, Math.min(at - 1, n - BOX_SHOWN));
 
 /* The two picks in "New for you" (0097), as row items, before the Discover tile:
      slots   the server's Featured slots, in order (the owner's pins, an empty slot filled from the weekly rotation): [{ id, name, builtIn, rotating, ...store entry }]

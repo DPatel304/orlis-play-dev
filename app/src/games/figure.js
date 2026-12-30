@@ -62,9 +62,9 @@ export const POSES = {
   side:   (p) => ({ lean: L(0, 0.25, p), arms: [[[-0.6, -0.25], [-0.25, 0.0]], [[0.6, -0.25], [0.25, 0.0]]],
     legs: [[[-0.15, 0.32], [-0.2, 0.7]], [[L(0.25, 0.6, p), 0.32], [L(0.3, 0.95, p), 0.7]]] }),
 };
-/* the moves that are only ever shown (ui/teach-cubo.js draws them): hands held together, one hand pointing and the other up, arms rolled round each other, a ball shot, a bat, a broom. Anywhere
+/* the moves that are only ever shown (ui/teach-cubo.js draws them): hands held together, one hand pointing and the other up, arms rolled round each other, a ball shot, a bat, a broom, a turned back, just watching, and arms spread like wings, straight or tipped. Anywhere
    else Cubo does the nearest move he has */
-const NEAREST = { hold: 'clap', tag: 'reach', roll: 'scrub', shoot: 'lift', swing: 'sweep', broom: 'sweep' };
+const NEAREST = { hold: 'clap', tag: 'reach', roll: 'scrub', shoot: 'lift', swing: 'sweep', broom: 'sweep', back: 'freeze', watch: 'freeze', wings: 'flap', tip: 'flap' };
 for (const [k, near] of Object.entries(NEAREST)) POSES[k] = POSES[near];
 export const POSE_NAMES = Object.keys(POSES);
 
@@ -129,7 +129,7 @@ const easeOut = (k) => 1 - Math.pow(1 - k, 3), easeIn = (k) => k * k * k;
    face: force a face (for looking at them). The picture is the block-limb Cubo himself (avatar-art.js), showing the move with its
    arrows (beside the arms, and the move's own marks; freeze gets its frost, sparkles and stillness ticks instead of arrows). */
 export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
-  if (!POSES[pose] && pose !== 'stomp') return;      /* ('stomp': Tiny Dash's running in place, drawn by avatar-art.js) */
+  if (!POSES[pose]) return;
   const fr = frameAt(pose, t), bob = (fr.i % 2 ? 1 : -1) * K * 0.006;     /* floating: it steps up and down with the drawings */
   c.save(); c.globalAlpha *= alpha; c.translate(cx, cy + bob);
   /* the card: paper, the kit's strongest ink border (about twice a pill's), and the one flat soft shadow under it */
@@ -145,6 +145,13 @@ export function drawCard(c, pose, K, cx, cy, t, alpha = 1, face = null){
   c.restore();
 }
 
+
+/* A small Cubo doing the move, for one child, in their own part of the screen: when they are stuck, or the move is new (0298). No card and no words, and it goes when they do the move.
+   x, base: the middle of his feet; h: how tall; age: seconds since it came; look: the child's own Cubo ({ colour, wear }) */
+export function drawHelper(c, pose, x, base, h, age, look = {}){
+  const fit = cardFit(pose) || [0, 0], pop = 1 - 0.5 * Math.exp(-age * 9) * Math.cos(age * 14);
+  c.save(); c.globalAlpha *= Math.min(1, age * 8); c.translate(x, base); c.scale(pop, pop); showMove(c, fit[0] * h, 0, h, pose, age, look); c.restore();
+}
 
 /* the card where every game puts it: the same spot on the screen, the same size. age: seconds since the move began (it
    slides in from the side); left: seconds until it ends (it slides back out). */

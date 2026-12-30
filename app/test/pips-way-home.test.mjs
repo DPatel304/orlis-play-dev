@@ -67,9 +67,9 @@ test('nobody moves: the show still plays to the end, Pip is found, and it takes 
   }
 });
 
-test('the move card is up only while the children are asked, and a child doing the move sparkles', () => {
+test('help comes only while the children are asked, and a child doing the move sparkles', () => {
   players(2); const g = game.create(2, { seed: 3 }); let up = 0, secs = 0;
-  run(g, 300, () => { secs += DT; if (g.card()) up += DT; });
+  run(g, 300, () => { secs += DT; if (g.needs()) up += DT; });
   assert.ok(up / secs < 0.4, 'mostly watched: ' + (up / secs).toFixed(2));
   const each = { ice: g => g._did(0), sea: g => g._jumped(0), snow: g => g._did(0), night: () => players(1, [0.7]) };
   for (const [id, act] of Object.entries(each)){

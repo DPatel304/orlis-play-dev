@@ -57,7 +57,7 @@ test('the round is 90 s, a short round (0079), and its timeline passes the pacin
 test('no move card in play (0227); How to play still shows the scrubbing, with the cover\'s words', () => {
   players(1);
   const g = skyPainter.create(1);
-  for (const t of [0, 5, 30]){ g.t = t; assert.equal(g.card(), null); }
+  assert.equal(g.card, undefined);
   assert.equal(howOf(g).move, 'scrub'); assert.equal(howOf(g).text, g.cover.hint);
 });
 

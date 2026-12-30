@@ -23,7 +23,8 @@ import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun, quietHud } from './games/moments.js';
-import { StartRun, START, howOf, linesOf, stepAt, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
+import { Helper } from './ui/helper.js';
+import { StartRun, START, howOf, linesOf, lineAt, lineFrom, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale, detectLaptop } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './ui/frame-rate.js';
@@ -255,7 +256,7 @@ function toMenu(arrive = false){
   voice.hush();
   if (mode === 'results' || mode === 'play' || mode === 'outro') sfx.back();
   pose.keepSitters = false;
-  go('menu', () => menu({ onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), nav: tabs(), arrive,
+  go('menu', () => menu({ onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), onQuit: quitAction(() => {}), nav: tabs(), arrive,
     /* (this week's featured games and gifts came in, or changed: shown) */
     onFresh: () => { if (mode === 'menu') toMenu(false); } }));
 }
@@ -483,7 +484,9 @@ let introLeft = 0, introN = 0, veilIntro = false;   /* (the old 3-2-1 over the g
 /* The move card: a game says which move to show (inst.card(), or null for none) and the shell draws it, the same way
    for every game: it slides in when the move changes and out when there is none. */
 const moveCard = cardTucker();
+let helper = null;      /* (0298) in a game with no move cards: a small Cubo for whoever is stuck, or meets a new move */
 function drawMoveCard(c, W, H, dt){
+  if (inst?.needs){ if (!hud.quiet){ helper.step(dt, pose.players, players, (i) => inst.needs(i)); helper.draw(c, W, H, pose.players, (i) => crew.lookOf(i)); } return; }
   const want = inst && inst.card ? inst.card() : null, card = opening ? opening.card(want) : want;      /* (not the move the window just showed, 0233) */
   const k = moveCard.step(hud.quiet ? null : card, !paused && introLeft <= 0 ? dt : 0);
   if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
@@ -533,7 +536,7 @@ function startRound(){
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
   const hw = howOf(inst);
-  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), blurred: playAgain, steps: hw.steps ? hw.steps.length : 1, wait: !keep && joins() });
+  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), blurred: playAgain, lines: linesOf(hw), wait: !keep && joins() });
   if (start.waited){
     if (!crew.lined) crew.clear();                     /* (the first hand up is not the child who stood there last round) */
     join = new JoinIn({ pose, need: game.minPlayers, room: game.maxPlayers, lookOf: (i) => crew.ownLook(i), onJoin: () => sfx.gold?.() });
@@ -557,7 +560,7 @@ function beginPlay(){
   joinLocked = true;
   if (joined.size) pose.admit = new Set([...joined]);       /* (with nobody there at GO the door stays open: a round with no players at all would be no round) */
   /* what How to play showed is not shown again over the opening of play (the game's own first words would arrive big in the middle: they have arrived) */
-  opening = new Opening(start ? start.hw : null, previewed);
+  opening = new Opening(start ? start.hw : null, previewed); helper = new Helper(howOf(inst).move);
   if (start && start.hw && start.hw.text){ hud.introText = start.hw.text; hud.introDone = true; hud.spoken = true; }
   if (shortPlan) toast(`Short round: ${shortPlan.secs || shortPlan.cutAt} seconds (Settings > Testing)`, { ms: 2500 });
   music.start(game.music);
@@ -571,7 +574,7 @@ function beginPlay(){
   giftRun = gift ? new GiftRun({ gift, onShow: () => { sfx.giftIn && sfx.giftIn(); }, onPop: (info) => { giftPop = { item: info.item, seat: info.seat, n: info.n }; unlock(info.item, game.id); sfx.giftPop && sfx.giftPop(); } }) : null;
 }
 /* what the window on the game says: the game's name, how many play, and what to do now (0197: each step in turn) */
-const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), join, step: start.hw.steps ? start.hw.steps[stepAt(start.t, start.hw.steps.length)] : start.hw });
+const startEnv = () => ({ name: game.name, players: playersLine(game, { cap: pose.cap }), calm: calmerMotion(), join, step: lineAt(start.t, start.hw) });
 
 /* A game can end on a moment of its own before the scores - Pop Party's
    bouquets - and the shell runs it until it says it's done. */
@@ -719,10 +722,7 @@ function openPause(){
   paused = pauseOverlay(game, game.endless || game.finishLine ? null : roundLeft,      /* (no "time left" on the pause card for a game the finish line ends, 0103) */
     () => { fadeOutLayer(paused); paused = null; cursor.reset(); },
     () => { fadeOutLayer(paused); paused = null; roundDone(); exitGame(); },
-    game.back ? game.backLabel || 'Back to Create' : 'Home',
-    /* the Esc menu's Settings and Quit (2026-12-16): Settings opens over the paused game, and closing it is the pause card again */
-    { onSettings: () => { sfx.select?.(); openSettings(() => { if (paused){ fadeOutLayer(paused); paused = null; } roundDone(); leaveGame(toCalibration); }); },
-      onExit: quitAction(() => {}) });
+    game.back ? game.backLabel || 'Back to Create' : 'Home');
   /* who's who, to put right a mix-up */
   if (MAKING && crew.profiles.length >= 2) paused.querySelector('.pwho').appendChild(whoRow(crew.profiles));
   sfx.whoosh();
@@ -732,7 +732,7 @@ function openPause(){
    Backspace, a remote's Back, a controller's B) shows Home, Settings and Quit. Home is lit first and only closes the card, so a child can't
    quit by accident; Back again closes it too. Quit is there only in the Windows app (in a browser there is no window to close).
    Only on Home itself, with nothing else open over it: Back first closes whatever is open (the profile sheet, Cubo's closet, Home's own
-   menu), and a second Back then asks. In a game, Back pauses it, and the pause card has Settings and Quit as well (openPause).
+   menu), and a second Back then asks. In a game, Back pauses it; the pause card is only Keep playing and Home (openPause, 0293): Settings and Quit are at the bottom of Home's side menu.
    (?quit=1 stands in for the Windows app in a browser, for testing: Quit there just closes the card.) */
 const QUIT_TEST = /[?&]quit=1\b/.test(location.search);
 function closeQuit(){ if (!quitUp) return; sfx.back(); fadeOutLayer(quitUp); quitUp = null; cursor.reset(); }
@@ -1024,7 +1024,7 @@ function frame(now){
       if (!(show && show.world && start.t < start.times.ready)) start.hw = howOf(inst);      /* (the window keeps its words until they have gone: the fresh round may have others, as Sky Painter's snow and sand) */
       /* (0196) Cubo says each line as it appears (once; 0197: each step's in turn; the app's volume and mute; nothing for a line with no recording) */
       const ls = linesOf(start.hw), vi = start.voiced | 0;
-      if (start.how && vi < ls.length && start.t >= START.lineAt + vi * START.step){ start.voiced = vi + 1; const v = howtoVoice(ls[vi].text); if (v) songPlayer.shot(v.id); }
+      if (start.how && vi < ls.length && start.t >= lineFrom(ls, vi)){ start.voiced = vi + 1; const v = howtoVoice(ls[vi].text); if (v) songPlayer.shot(v.id); }
       if (show && start.t < start.times.ready) show.step(dt, W, H);
       else try { inst.startStep && inst.startStep(dt, W, H); } catch (e) { /* (a world that cannot drift just stands) */ }
     } else if (roundEnd && roundEnd.holding){

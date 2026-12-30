@@ -142,9 +142,12 @@ class TelephoneDance {
 
   /* ---------- the shell's side ---------- */
   howTo(){
-    const steps = this.players > 1 ? ['Turn around, no peeking!', 'Your turn? Watch the dance!', 'Now dance it for the next player!'] : ['Watch the dance!', 'Now dance it from memory!'];
-    return { move: 'dance', text: steps[0], steps: steps.map(text => ({ move: 'dance', text })) };
+    const steps = [{ move: 'back', text: 'Turn around, no peeking!', secs: 2.4 }, { move: 'watch', text: 'Your turn? Watch the dance!', secs: 4 }, { move: 'dance', text: 'Now dance it for the next player!', secs: 4 }].slice(this.players > 1 ? 0 : 1);      /* (alone there is nobody to turn away from) */
+    return { ...steps[0], steps };
   }
+  /* the loading screen's moments (0298): turn away while they come on, watch, and then dance it */
+  teach(n){ this.t = [0.3, WATCH - 0.2, GO - 0.05].at(n - this.howTo().steps.length); return n > 0; }
+  needs(i){ return this.dancing && i === this.who ? 'dance' : null; }
   hud(){ return { score: Array(MAX_PLAYERS).fill(0), showLives: false }; }
   pausable(){ return false; }        /* (both arms up is part of a dance; Back on the remote still pauses) */
   tally(){ return this.kids.flatMap((k, i) => k.seen ? [{ label: `Player ${i + 1}`, value: 0, color: PLAYER_COLORS[i], quiet: true }] : []); }

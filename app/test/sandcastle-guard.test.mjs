@@ -158,9 +158,9 @@ test('a castle nobody guards falls, but it takes minutes', () => {
   for (const here of [[0], SEATS]){ const g = start(...here); g.nextCrab = WAVE.first; run(g, 600); assert.equal(g.phase, 'lost'); assert.ok(g.t > 90, `it fell at ${g.t.toFixed(0)} s`); if (process.env.SHOW) console.log('unguarded, falls at', g.t); }
 });
 
-test('the move cards: digging first, the wiggle when a crab sits down (until one is shaken off), rolling with the second wave', () => {
-  const g = start(0); assert.equal(g.card(), 'squat');
-  g.t = 20; assert.equal(g.card(), null); g.sat = 19; assert.equal(g.card(), 'wiggle'); g.freed = true; assert.equal(g.card(), null); g.t = WAVE.secs + 1; assert.equal(g.card(), 'roll');
+test('what each child needs (0298): digging while their turret is low, the wiggle when a crab sits on it, rolling from the second wave', () => {
+  const g = start(0), tw = g.turrets[0]; assert.equal(g.needs(0), 'squat'); assert.equal(g.needs(1), null); tw.level = 5; assert.equal(g.needs(0), null);
+  Object.assign(g.spawn('s', tw), { y: 0.5 }); assert.equal(g.needs(0), null); g.wave = 1; assert.equal(g.needs(0), 'roll'); seat(g, 's', tw); assert.equal(g.needs(0), 'wiggle');
 });
 
 test('every stage draws with no pictures, for one child and four', () => {
