@@ -317,3 +317,4 @@ Date: YYYY-MM-DD
 | 0300 | A game downloads when it is picked and stays on the TV; it carries its own kit and plays in the page, signed (replaces most of 0187's TV side and 0190; amends 0081, 0090) | Accepted |
 | 0301 | Cubo is orange when he plays along with the children, a colour no player can have (amends 0042) | Accepted; the owner has not seen the orange yet |
 | 0302 | After a pause every game counts 3, 2, 1 before it goes on (Keep playing, or Back on the remote); none for a pause before GO | Accepted |
+| 0304 | Songs, pictures and models that games share are published, passed on and kept once, and downloaded with the first game that needs them (amends 0300) | Accepted |

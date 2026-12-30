@@ -40,7 +40,10 @@ Every game on Home is packed on each merge (`app/kit/build-feed.mjs`) and downlo
 - The **live parts** (`app/kit/live.mjs`) are not in the file: the game asks the app for them as it starts. They are the
   modules that hold what is happening now: the players, the sound, who is who, the open pictures, three.js. A module belongs
   there if two copies of it in one page would disagree. Never take a name away from one: games already out ask for it.
-- To play every Home game this way, as a TV does: `node tools/every-game.mjs --packed`.
+- **Songs, pictures and models** are files of their own, stored once however many games use them (decision
+  [0304](decisions/0304-shared-songs-and-pictures-stored-once.md)). Packing finds the ones a game uses from its code, so write a
+  picture's name whole (`'moon'`) or put the changing part last (`'spring-' + k`).
+- To play every Home game this way, as a TV does: `ORLIS_GAMES=download node tools/every-game.mjs --packed`.
 
 ## 1. Drawing in 2D
 
