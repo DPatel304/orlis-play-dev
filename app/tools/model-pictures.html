@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Model pictures</title></head>
+<body><script type="module">
+/* A picture of each 3D model for the server's asset page (tools/asset-media.mjs): window.__modelPicture(slot) answers it as a WebP data address, or null. */
+import * as THREE from 'three';
+import '../src/toolbox/paper-cut.js';
+import { color } from '../src/games/assets/palette.js';
+import { model } from '../src/toolbox/model-slots.js';
+
+const SIZE = 320, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(SIZE, SIZE, false);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.01, 1e5), mesh = new THREE.Mesh(undefined, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+const sun = new THREE.DirectionalLight('#fff', 1.6); sun.position.set(-1, 2, 2);
+scene.background = new THREE.Color(color('sky.horizon')); scene.add(mesh, sun, new THREE.AmbientLight('#fff', 2));
+mesh.rotation.y = -0.5;      /* (a little from the side, so its depth shows) */
+window.__modelPicture = async (slot) => {
+  for (let i = 0; i < 100 && !model(slot); i++) await new Promise(ok => setTimeout(ok, 50));
+  if (!(mesh.geometry = model(slot))) return null;
+  const { center, radius } = new THREE.Box3().setFromObject(mesh).getBoundingSphere(new THREE.Sphere()), far = radius / Math.sin(cam.fov * Math.PI / 360);
+  cam.position.copy(center).add(new THREE.Vector3(0, 0.3, 1).setLength(far)); cam.lookAt(center);
+  r.render(scene, cam);
+  return r.domElement.toDataURL('image/webp', 0.85);
+};
+window.__ready = true;
+</script></body></html>
