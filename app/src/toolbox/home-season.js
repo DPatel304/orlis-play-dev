@@ -35,3 +35,10 @@ export function seasonPicture(season, w = 1600, h = 900, filter = ''){
   made.set(key, url);
   return url;
 }
+/* the land drawn small and back up: a soft blur with no CSS filter, which would cost every frame */
+export function softSeason(season){
+  const key = 'soft:' + season; if (made.has(key)) return made.get(key);
+  const cv = seasonCanvas(season); if (!cv) return null;
+  const draw = (from, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, w, h); return c; };
+  const url = draw(draw(cv, 64, 36), 320, 180).toDataURL('image/jpeg', 0.85); made.set(key, url); return url;
+}
