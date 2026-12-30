@@ -1,5 +1,5 @@
 /* Game controllers for the menus (decision 0101). Any USB or Bluetooth controller the browser's Gamepad API shows - the 8BitDo Micro, an
-   Xbox or Switch pad - drives the same paths the keyboard and the TV remote do (ui/remote.js and the screens' own key handlers): this file
+   Xbox or Switch pad - drives the same paths the keyboard and the TV remote do (toolbox/remote.js and the screens' own key handlers): this file
    only turns a controller's buttons into the key presses those already understand, so no screen has a controller mode of its own.
 
      D-pad, left stick (dead zone)  ->  arrow keys, held = key repeat (400 ms, then every 120 ms, as a held key)

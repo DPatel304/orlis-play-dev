@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { faceOf } from '../src/ui/avatar-maker.js';
+import { faceOf } from '../src/toolbox/faces.js';
 
 const css = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 

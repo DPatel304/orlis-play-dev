@@ -7,10 +7,10 @@
 
    createHome({ items, onMake(), onPlay(c), onChange(c), onRemove(c), message }) gives the element to put on the page; list changes call
    its update(items), tick(dt) animates Cubo, nope() shakes the banner (slots full). The remote's arrows and OK, and the mouse, work on every button here. */
-import { button, onPick } from './cursor.js';
-import { h, screen } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { h, screen } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
-import { icon } from './brand.js';
+import { icon } from '../toolbox/brand.js';
 import { cuboFigure } from '../toolbox/avatar-art.js';
 import { reduced } from '../toolbox/reduced.js';
 import { madeCover } from '../create/made-game.js';

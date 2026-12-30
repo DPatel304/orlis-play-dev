@@ -1,4 +1,4 @@
-/* Going into a game and back out (ui/launch.js; decisions 0228 and 0230): the picked tile grows into the window on the game over whatever is on screen, the Orlis launch sting is a small Opus file
+/* Going into a game and back out (ui/loading/launch.js; decisions 0228 and 0230): the picked tile grows into the window on the game over whatever is on screen, the Orlis launch sting is a small Opus file
    played once per launch from the launch's own clock (never cancelled), the window is the loading screen (nothing on it moves), the camera starts only after it is painted, and the way out fades
    straight to the next screen, with no sound. The logo's signature is power-on only (drawSignature is tested here too). */
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { resetDom, document } from './harness/browser.mjs';
 resetDom();
 globalThis.requestAnimationFrame = () => 0;
-const { launch, TIMES, STING, CAP, Signature, ZoomClock, FADE, drawSignature } = await import('../src/ui/launch.js');
+const { launch, ZoomClock, FADE } = await import('../src/ui/loading/launch.js'); const { TIMES, Signature, drawSignature } = await import('../src/ui/intro/signature.js'); const { STING, CAP } = await import('../src/audio/launch-sting.js');
 const { songPlayer, createSongPlayer } = await import('../src/audio/songs.js');
 const { CUES, STING_STRIKE, cueFor } = await import('../src/audio/cues.js');
 const { setCalmerMotion, calmerMotion } = await import('../src/toolbox/motion.js');
@@ -32,7 +32,7 @@ test('the sting ships as a small Opus .ogg beside the other cues, named by new U
   assert.ok(cueFor(STING), 'in the cue registry');
   const src = readFileSync(here('../src/audio/cues.js'), 'utf8');
   assert.match(src, /orlis-launch-sting'[^\n]*new URL\('\.\/cues\/orlis-launch-sting\.ogg', import\.meta\.url\)/);
-  assert.ok(!/fetch\(/.test(src + readFileSync(here('../src/ui/launch.js'), 'utf8')), 'no fetch');
+  assert.ok(!/fetch\(/.test(src + readFileSync(here('../src/ui/loading/launch.js'), 'utf8')), 'no fetch');
   /* the master is the owner's mp3 in docs/songs/audio/orlis/; the strike is one bright hit 0.06 s in (measured in the mock-up) */
   assert.equal(STING_STRIKE, 0.06);
   assert.ok(statSync(here('../../docs/songs/audio/orlis/launch-sting.mp3')).size > 10000, 'the master is kept');
@@ -84,9 +84,9 @@ test('begin (0117): the sting is started by the launch clock a hair before the b
     calls.length = 0;
     launch.begin({ sting: false }); for (let k = 0; k < 60; k++) raf.frame(16); launch.release(true);
     assert.deepEqual(calls, [], 'a quiet begin (Play again, a round after the line-up) plays nothing');
-    const src = read('ui/launch.js'), home = read('ui/home.js'), main = read('main.js');
-    assert.ok(!/\.shot\((STING|'orlis-launch-sting')/.test(home + main), 'only launch.js plays the sting');
-    assert.equal([...stripComments(src).matchAll(/songPlayer\.shot\(/g)].length, 2, 'two places: the launch clock and the power-on signature clock');
+    const src = read('audio/launch-sting.js'), home = read('ui/home.js'), main = read('main.js');
+    assert.ok(!/\.shot\((STING|'orlis-launch-sting')/.test(home + main), 'only the sting\'s own clock plays the sting');
+    assert.equal([...stripComments(src).matchAll(/songPlayer\.shot\(/g)].length, 1, 'one place, the clock the launch and the power-on signature share');
     const leave = stripComments(src.slice(src.indexOf('  cover(snap){'), src.indexOf('  dropBack(){')));
     assert.ok(!/shot\(|ZoomClock|STING/.test(leave), 'the way out plays no sound');
     assert.match(main, /if \(playAgain\) launch\.cover\(launch\.snapshot\(\)\);/, 'Play again: no window and no sting, straight from the end into the new round (0228)');
@@ -175,7 +175,7 @@ test('Orlis\'s own transitions ignore the operating system\'s reduced-motion set
       assert.equal(launch.lead, FADE.secs);
       launch.release(true);
     }
-    assert.ok(!/prefers-reduced-motion/.test(stripComments(read('ui/launch.js'))));
+    assert.ok(!/prefers-reduced-motion/.test(stripComments(read('ui/loading/launch.js'))));
   } finally { setCalmerMotion(was); media(); back(); launch.release(true); }
 });
 
@@ -205,10 +205,10 @@ test('the way out and Play again (0228): the screen as it was stays over the nex
 });
 
 test('the Orlis signature plays only at power-on: a game launch never builds the logo\'s scene, and boot.js is the one place that does', () => {
-  const launchCode = stripComments(read('ui/launch.js'));
+  const launchCode = stripComments(read('ui/loading/launch.js'));
   assert.ok(!/launchScene/.test(launchCode), 'launch.js does not import the logo\'s scene');
   assert.ok(!/launchveil|lscene/.test(launchCode.slice(launchCode.indexOf('export const launch'))));
-  const boot = stripComments(read('ui/boot.js')), main = stripComments(read('main.js')), home = stripComments(read('ui/home.js'));
+  const boot = stripComments(read('ui/intro/intro.js')), main = stripComments(read('main.js')), home = stripComments(read('ui/home.js'));
   assert.match(boot, /launchScene\(\)/); assert.match(boot, /new Signature\(/);
   assert.ok(!/Signature|launchScene|launchveil/.test(main + home), 'neither the shell nor Home shows it');
   /* one element is the only thing a launch puts on the page */

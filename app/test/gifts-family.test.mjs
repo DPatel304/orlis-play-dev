@@ -21,12 +21,12 @@ const { account } = await import('../src/ui/account.js');
 const gifts = await import('../src/ui/gifts.js');
 const { week } = await import('../src/ui/week.js');
 const { crew } = await import('../src/toolbox/crew.js');
-const { remote } = await import('../src/ui/remote.js');
+const { remote } = await import('../src/toolbox/remote.js');
 const { menu, hooks } = await import('../src/ui/home.js');
 const { openWardrobe, tilesOf, comingCount } = await import('../src/ui/wardrobe.js');
 const { openProfileSheet } = await import('../src/ui/menu.js');
-const { showUnwrap, UNWRAP } = await import('../src/ui/unwrap.js');
-const { results, resultsStage } = await import('../src/ui/screens.js');
+const { showUnwrap, UNWRAP } = await import('../src/ui/results/unwrap.js');
+const { results, resultsStage } = await import('../src/ui/results/results.js');
 const { ACCESSORIES } = await import('../src/toolbox/accessories.js');
 hooks.world = (g) => `world:${g.id}`;
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
@@ -357,7 +357,7 @@ test('the weekly challenges are gone from the app: no screen, no splash, no star
   const r = results({ id: 'pop-party', name: 'Pop Party', accent: '#fff' }, () => {}, () => {}, 'Home', null, { total: 3, kids: [] });
   assert.equal(typeof r.news, 'undefined', 'no challenge line on the results');
   assert.equal(qa(document.getElementById('ui'), '.chnews').length, 0);
-  for (const f of ['src/main.js', 'src/ui/home.js', 'src/ui/screens.js', 'src/ui/week.js', 'src/style.css', 'src/clean-screens.css', 'src/clean-home.css']){
+  for (const f of ['src/main.js', 'src/ui/home.js', 'src/ui/results/results.js', 'src/ui/week.js', 'src/style.css', 'src/clean-screens.css', 'src/clean-home.css']){
     const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
     assert.ok(!/chpill|chsplash|chnews|chkit|challengePill|showChallenges|deliverRoundNews|\/api\/challenges|trophies/.test(src), f + ' has no challenge code or style');
   }

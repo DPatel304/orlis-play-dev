@@ -21,7 +21,7 @@ const { creations } = await import('../src/create/creations.js');
 const { week } = await import('../src/ui/week.js');
 const { appMode } = await import('../src/ui/mode.js');
 const { library } = await import('../src/ui/library.js');
-const { remote } = await import('../src/ui/remote.js');
+const { remote } = await import('../src/toolbox/remote.js');
 hooks.world = (g) => `world:${g.id}`;
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
@@ -129,7 +129,7 @@ test('Play: Play again (the game last played) first, then all the family\'s game
 });
 
 test('picking a game records when it was played: it becomes Play again, and Play\'s order follows (the made games are kept in the same list, but never Play again)', async () => {
-  const { launch } = await import('../src/ui/launch.js');
+  const { launch } = await import('../src/ui/loading/launch.js');
   const begin = launch.begin; launch.begin = () => {};
   try {
     withLast(null, () => {
@@ -344,7 +344,7 @@ test('the rows\' places work for any number of rows: the focused tiles at 43.5, 
 });
 
 test('picking a game begins the standard way in (0230): launch.begin() with the game and its tile, which grows into the window', async () => {
-  const { launch } = await import('../src/ui/launch.js');
+  const { launch } = await import('../src/ui/loading/launch.js');
   const begin = launch.begin; const seen = [];
   const { page, s } = build();
   launch.begin = (o) => { seen.push(o); };
@@ -804,7 +804,7 @@ test('Cubo\'s idle face: started for the profile face when it can redraw (and no
 
 /* (0095) the tile zoom starts from the tile that was picked, whichever row it is in; and Home can say where a game's tile is, for the way back to shrink into */
 test('picking a game in Play or in New for you begins the launch; tileOf(id) finds a game\'s tile', async () => {
-  const { launch } = await import('../src/ui/launch.js');
+  const { launch } = await import('../src/ui/loading/launch.js');
   let n = 0; const was = launch.begin;
   launch.begin = () => { n++; };
   try {

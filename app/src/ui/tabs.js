@@ -7,10 +7,10 @@
 
    brandBar({ tabs, current, nav, light }) gives { el, tabs: [button] }: the "Orlis Play" logo, then (when `tabs` isn't empty) a white pill for
    the current tab and the other one quiet. nav: { play(), create() }. light: on a dark picture (Play) rather than on paper (Create). */
-import { button, onPick } from './cursor.js';
-import { homeButton, logo, icon } from './brand.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { homeButton, logo, icon } from '../toolbox/brand.js';
 import { sfx } from '../audio/sound.js';
-import { h } from './screens.js';
+import { h } from '../toolbox/page.js';
 
 const TABS = { play: { name: 'Play', icon: 'play' }, create: { name: 'Create', icon: 'pencil' } };
 

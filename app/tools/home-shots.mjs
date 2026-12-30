@@ -48,12 +48,12 @@ try {
     /* the launch at four moments: the cubes mid-hop, the landing, the card and the breathing, and the cross-fade into the game */
     await focus(0, idx(0, 'keep-it-up'));
     await p.evaluate(async () => {
-      const { launch } = await import('/src/ui/launch.js'); const { coverOf } = await import('/src/ui/shots.js'); const { GAMES } = await import('/src/games/index.js'); const { blurbOf } = await import('/src/ui/menu.js');
+      const { launch } = await import('/src/ui/loading/launch.js'); const { coverOf } = await import('/src/ui/shots.js'); const { GAMES } = await import('/src/games/index.js'); const { blurbOf } = await import('/src/toolbox/game-icon.js');
       const g = GAMES.find(x => x.id === 'keep-it-up'); launch.begin({ url: coverOf(g), name: g.name, blurb: blurbOf(g) });
     });
     await p.waitForTimeout(700);                          /* (the veil's own quick fade-in over Home is done) */
     for (const [n, t] of [['launch-1.jpg', -0.45], ['launch-2.jpg', 0.12], ['launch-3.jpg', 2.4]]){
-      await p.evaluate(async (t) => { const { launch } = await import('/src/ui/launch.js'); launch.seek(t); }, t);
+      await p.evaluate(async (t) => { const { launch } = await import('/src/ui/loading/launch.js'); launch.seek(t); }, t);
       await p.waitForTimeout(150);
       await shot(n);
     }
@@ -72,7 +72,7 @@ try {
     const faces = [['rest', 'Resting'], ['blink', 'Blink'], ['lookleft', 'Look left'], ['lookright', 'Look right'], ['wink', 'Wink'], ['tongue', 'Tongue out'], ['sleepyblink', 'Sleepy blink'], ['yawn', 'Sleepy yawn']];
     await p.evaluate(async (faces) => {
       const { EXPRESSIONS } = await import('/src/ui/cubo-idle.js');
-      const { faceOf } = await import('/src/ui/avatar-maker.js');
+      const { faceOf } = await import('/src/toolbox/faces.js');
       document.body.innerHTML = '';
       const wrap = document.createElement('div'); wrap.style.cssText = 'position:fixed;inset:0;background:#1d1b2e;display:flex;align-items:center;justify-content:center;gap:34px;font:600 26px Outfit,sans-serif;color:#fff;text-align:center';
       for (const [k, label] of faces){

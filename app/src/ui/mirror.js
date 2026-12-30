@@ -9,9 +9,9 @@
 
      openMirror({ profile, colour, hats, names, onBack, onDone })   hats: the closet's hats, in its order; names: id -> a name to read out
        -> the layer, with __mirror for the tests */
-import { screen, h } from './screens.js';
-import { button, onPick } from './cursor.js';
-import { remote } from './remote.js';
+import { screen, h } from '../toolbox/page.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { remote } from '../toolbox/remote.js';
 import { sfx } from '../audio/sound.js';
 import { cuboFigure, body } from '../toolbox/avatar-art.js';
 import { OUTFITS, PACKS, outfitOf, wearingOutfit, outfitItems } from './outfits.js';

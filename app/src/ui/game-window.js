@@ -1,6 +1,6 @@
 /* The loading screen and How to play: a window on the game (decision 0230; the owner, 2026-12-23: "Window on the game looks great!", "This transition looks great! Build it").
 
-   Home's own land stays behind. The picked tile grows into a big window (ui/launch.js draws that part on the page), the game plays itself in it with pretend players (ui/preview.js) while Cubo
+   Home's own land stays behind. The picked tile grows into a big window (ui/loading/launch.js draws that part on the page), the game plays itself in it with pretend players (ui/preview.js) while Cubo
    does the move beside it, and then the window grows until it is the game: it lands exactly on the round's first picture, so nothing moves or changes at Ready, Set, GO!.
    One function draws all of it, on the page while the game loads and on the game's canvas after, so the two are the same picture.
 

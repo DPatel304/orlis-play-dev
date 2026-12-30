@@ -17,8 +17,8 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 
 const { PAGE_S, OVERLAY_S, PAGE_MS, OVERLAY_MS, fadeOutLayer, placeOver } = await import('../src/toolbox/transition.js');
-const { screen } = await import('../src/ui/screens.js');
-const { remote } = await import('../src/ui/remote.js');
+const { screen } = await import('../src/toolbox/page.js');
+const { remote } = await import('../src/toolbox/remote.js');
 const { openTrustedPhones } = await import('../src/ui/trusted-phones.js');
 const { openSpeedCheck } = await import('../src/ui/speedcheck-screen.js');
 const { openTuning } = await import('../src/ui/tuning-screen.js');

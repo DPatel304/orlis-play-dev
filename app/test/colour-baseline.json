@@ -38,7 +38,7 @@
  "src/ui/create.js": 5,
  "src/toolbox/kids.js": 8,
  "src/ui/lineup.js": 5,
- "src/ui/menu.js": 46,
+ "src/toolbox/game-icon.js": 46,
  "src/ui/sandbox.js": 2,
  "src/ui/shots.js": 4
 }

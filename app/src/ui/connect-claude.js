@@ -4,8 +4,8 @@
    opens it to sign in) - and says Connected when both are done.
 
      claudeChecklist({ onConnected })   { el, stop() }   el: the list and a note */
-import { button, onPick } from './cursor.js';
-import { h } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { h } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
 import { setup, claudeSteps, claudeConnected } from './setup.js';
 

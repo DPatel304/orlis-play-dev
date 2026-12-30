@@ -13,8 +13,8 @@
                                     player's face; picking one changes who
                                     they are (round the family, then guest)
      namePop(profile)               "Ellie's back!", for a moment */
-import { button, onPick } from './cursor.js';
-import { screen, h } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
 import { pose, MAX_PLAYERS, PLAYER_COLORS } from '../tracking/pose.js';
 import { WaveWatch, handsFrom } from '../tracking/wave.js';
@@ -22,7 +22,7 @@ import { silhouette } from '../toolbox/avatars.js';
 import { portrait } from '../toolbox/avatar-art.js';
 import { normalizeLook } from '../toolbox/look.js';
 import { color } from '../games/assets/palette.js';
-import { faceOf } from './avatar-maker.js';
+import { faceOf } from '../toolbox/faces.js';
 import { crew } from '../toolbox/crew.js';
 
 /* seconds to wait for someone to wave before moving on to the next name */

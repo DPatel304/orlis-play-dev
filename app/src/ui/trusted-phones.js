@@ -4,8 +4,8 @@
      openTrustedPhones()                 the list, over Settings
      whenText(lastSeen, now)             "Today", "Yesterday", "3 days ago", "3 weeks ago" ...
      phoneRows(entries, profiles, now)   the list as plain rows (tested) */
-import { button, onPick } from './cursor.js';
-import { screen, h } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h } from '../toolbox/page.js';
 import { fadeOutLayer, placeOver } from '../toolbox/transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';

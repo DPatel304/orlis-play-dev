@@ -19,7 +19,7 @@ const press = (key) => { let stopped = false; const e = { key, preventDefault(){
 const { setHomeLook } = await import('../src/ui/home-theme.js');
 const { menu, hooks } = await import('../src/ui/home.js');
 const { account } = await import('../src/ui/account.js');
-const { remote } = await import('../src/ui/remote.js');
+const { remote } = await import('../src/toolbox/remote.js');
 const { colourOf, wearOf } = await import('../src/ui/gifts.js');
 const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet.js');
 const { PARTS } = await import('../src/toolbox/look.js');

@@ -22,13 +22,13 @@
 import { GAMES, LABS, STARTER_GAMES } from '../games/index.js';
 /* Cubo's Board Game holds the box's wide spot (the owner, 2026-12-14: "Change make a game with the board game"), even while it is in LABS */
 import { testGamesOn } from './testing.js';
-import { button, onPick } from './cursor.js';
-import { screen, h, clearUI } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h, clearUI } from '../toolbox/page.js';
 import { sfx, ambience } from '../audio/sound.js';
 import { pose } from '../tracking/pose.js';
-import { remote } from './remote.js';
+import { remote } from '../toolbox/remote.js';
 import { account } from './account.js';
-import { faceOf } from './avatar-maker.js';
+import { faceOf } from '../toolbox/faces.js';
 import { week } from './week.js';
 import { appMode } from './mode.js';
 import { library, isBuiltIn } from './library.js';
@@ -38,13 +38,15 @@ import { wardrobe, colourOf, dressOf } from './gifts.js';
 import { openCloset } from './closet.js';
 import { FLAGS } from '../flags.js';
 import { present as drawPresent, PAPERS } from '../toolbox/gift-art.js';
-import { launch, STING } from './launch.js';
+import { launch } from './loading/launch.js';
+import { STING } from '../audio/launch-sting.js';
 import { songPlayer } from '../audio/songs.js';
 import { shotImage, makeShots } from './shots.js';
 import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from './covers.js';
-import { icon, homeButton, twoSquares } from './brand.js';
+import { icon, homeButton, twoSquares } from '../toolbox/brand.js';
 import { iconEl } from '../toolbox/icons.js';
-import { blurbOf, iconOf, onShow, openProfileSheet, openSettings } from './menu.js';
+import { blurbOf, iconOf } from '../toolbox/game-icon.js';
+import { onShow, openProfileSheet, openSettings } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
 import { cuboFigure, helloWave } from '../toolbox/avatar-art.js';
 import { cuboSpot } from './game-window.js';
@@ -65,7 +67,6 @@ import { creations } from '../create/creations.js';
 import { sharedGame, madeGame, madeWorld } from '../create/made-game.js';
 import { makerFace } from '../create/maker.js';
 import { homeTheme } from './home-theme.js';
-import { introArrive } from './intro.js';
 import { seasonReady, seasonPicture } from './home-season.js';
 import { seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } from './season-games.js';
 
@@ -101,7 +102,7 @@ const jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.78); } catch { 
 let backFromAll = false;
 /* Home drawn again because the server's answer came (onFresh): the tile lit now ({ id: its row's id, col, at: when }; good for two seconds, so a redraw that never came cannot move focus later) stays lit on the new page, whatever kind of tile it is. */
 let keepAt = null;
-export const hooks = { world: null, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(key = null){ backFromAll = key || true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
+export const hooks = { world: null, arrive(){}, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(key = null){ backFromAll = key || true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
 export function worldOf(g){
   if (hooks.world) return hooks.world(g);
   if (g.made) return madeWorld(g.made.creation);
@@ -858,8 +859,8 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const sqq = makeSquares(lead ? [lead, ...gamesHere.filter(g => g !== lead)] : gamesHere, repaint);
   const beta = typeof window === 'undefined' || !window.ORLIS_LABEL || window.ORLIS_LABEL.beta;
   if (beta) s.appendChild(h('div', 'buildstamp', typeof __BUILD__ === 'string' ? __BUILD__ : 'dev'));
-  /* straight after power-on: Home arrives under the opening doors (the Season window, ui/intro.js) */
-  if (!discovering) introArrive(s, () => onScreen.every(t => t.el.classList.contains('covered') && pictureReady(t.sq && t.sq.cover)),
+  /* straight after power-on: Home arrives under the opening doors (the Season window, ui/intro/arrival.js) */
+  if (!discovering) hooks.arrive(s, () => onScreen.every(t => t.el.classList.contains('covered') && pictureReady(t.sq && t.sq.cover)),
     () => !season || (s.classList.contains('landed') && pictureReady(seasonLand)));   /* (it waits, a moment at most, for the cover pictures still loading) */
 
   return {

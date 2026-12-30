@@ -10,16 +10,16 @@
    Only in the Windows app (window.__TAURI__). Opened any other way - the
    browser, the tests - there's no account step at all. */
 import { frontScene } from './front.js';
-import { button, onPick } from './cursor.js';
-import { screen, h, clearUI, orlisWord, setWord } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h, clearUI, orlisWord, setWord } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
-import { withFace, faceOf } from './avatar-maker.js';
+import { withFace, faceOf } from '../toolbox/faces.js';
 import { CUBO } from '../toolbox/look.js';
 import { editProfile, renameFamily } from './kid-editor.js';
 import { setup } from './setup.js';
 import { claudeChecklist } from './connect-claude.js';
 import { HOME_SERVER } from './home-server.js';
-import { logo, homeButton, icon } from './brand.js';
+import { logo, homeButton, icon } from '../toolbox/brand.js';
 import { FLAGS } from '../flags.js';
 import { applyPending } from './gift-rules.js';
 

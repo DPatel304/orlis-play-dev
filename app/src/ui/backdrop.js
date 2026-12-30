@@ -2,7 +2,7 @@
    A soft wash from pale Orlis blue to pale Orlis violet (style.css --blue and --violet, 20 per cent over white) and a few large, very faint rounded squares (the logo's own shape).
 
      orlisBackdrop({ w, h })  ->  a canvas (w x h), made once per size and kept */
-import { tok } from './brand.js';
+import { tok } from '../toolbox/brand.js';
 import { color as pal, alpha as palAlpha } from '../games/assets/palette.js';
 /* the brand's own colours, from style.css (--blue, --violet); the palette's nearest where there is no page */
 const colours = () => ({ blue: tok('--blue', pal('fav.sky')), violet: tok('--violet', pal('fav.purple')), white: pal('earth.snow') });

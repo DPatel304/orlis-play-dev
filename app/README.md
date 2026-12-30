@@ -63,7 +63,7 @@ hand and gets chosen too.
 src/
   main.js            boot, screen router, HUD, the one animation loop
   tracking/pose.js   camera + PoseLandmarker, mirrored and smoothed
-  ui/cursor.js       hand cursor, dwell-to-click, cool-down
+  toolbox/cursor.js       hand cursor, dwell-to-click, cool-down
   ui/menu.js         menu, settings, help
   ui/screens.js      calibration, splash, results, pause, lost-player
   audio/sound.js     every sound, generated — no audio files

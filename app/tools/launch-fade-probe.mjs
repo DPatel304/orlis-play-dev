@@ -12,7 +12,7 @@ try {
   const b = await browser(); const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   await p.goto(base + '?debug'); await p.waitForFunction(() => document.querySelector('.screen.home .htile'), null, { timeout: 90000 });
   const out = await p.evaluate(async () => {
-    const { launch } = await import('/src/ui/launch.js');
+    const { launch } = await import('/src/ui/loading/launch.js');
     launch.begin({ name: 'Test', blurb: 'x' });
     await new Promise(r => setTimeout(r, 3300));
     const el = document.querySelector('.launchveil'); const rows = [];

@@ -1,5 +1,5 @@
 /* The power-on intro's second half: the Season window (the owner picked it from mock-ups, 2026-12-17; docs/intro-ideas).
-   The first half is the signature on paper (ui/boot.js, ui/launch.js): the cubes hop in and land on the strike, and the logo rests a moment.
+   The first half is the signature on paper (ui/intro/intro.js, ui/loading/launch.js): the cubes hop in and land on the strike, and the logo rests a moment.
    Then the paper slides open like two doors onto Home's season (boot.js's veil), the logo floats up and away into the sky, and Home arrives:
    the camera starts up in the sky and tilts down to the land, then Cubo and every tile rise into place together (the owner, 2026-12-17: "I want everything to appear at once").
    The doors open once Home's land is painted behind them, so they never open onto a dark page.
@@ -8,7 +8,7 @@
 
    boot.js calls introOpened() as the doors open (the router is making the next page then); Home calls introArrive(its screen) when it is built.
    Home is the page the arrival plays on; when another page came first (Who's playing?, signing in), Home comes in the quick way. */
-import { calmerMotion } from '../toolbox/motion.js';
+import { calmerMotion } from '../../toolbox/motion.js';
 
 let pending = null;
 

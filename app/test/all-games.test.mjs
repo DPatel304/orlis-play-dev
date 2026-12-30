@@ -18,7 +18,7 @@ const { hooks } = await import('../src/ui/home.js');
 const { sectionsOf, gridStep, PER_LINE } = await import('../src/ui/all-games-model.js');
 const { MOODS, MOOD_TITLES, madeMoods, cleanMoods, validMoods, moodsOf } = await import('../src/ui/moods.js');
 const { GAMES, LABS } = await import('../src/games/index.js');
-const { HIDDEN, blurbOf } = await import('../src/ui/menu.js');
+const { HIDDEN } = await import('../src/ui/menu.js'); const { blurbOf } = await import('../src/toolbox/game-icon.js');
 const { creations } = await import('../src/create/creations.js');
 const { setCalmerMotion } = await import('../src/toolbox/motion.js');
 hooks.world = (g) => `world:${g.id}`;
@@ -192,7 +192,7 @@ test('Back: the pill and the remote\'s Back (Escape, Backspace) return to Home',
 });
 
 test('choosing a tile starts that game the standard way in (0230: launch.begin with the game and its tile, which grows into the window), and Home will find it again', async () => {
-  const { launch } = await import('../src/ui/launch.js');
+  const { launch } = await import('../src/ui/loading/launch.js');
   const seen = [], was = launch.begin; launch.begin = (o) => { seen.push(o); };
   try {
     hooks.forget();

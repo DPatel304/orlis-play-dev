@@ -6,8 +6,8 @@
    the keyboard Left, Right and Enter. Each song shown plays a few seconds of its hook (songPlayer.preview). The world behind is the game's own (its `backdrop(c, W, H, t)`, else the night), under a veil.
 
      songPicker({ game, songs, start, onPick })   a scene: { tick, draw, leave, flip, pick, index }  (start: the song id to open on; onPick(id) once) */
-import { button, onPick as onPickEl } from './cursor.js';
-import { screen, h } from './screens.js';
+import { button, onPick as onPickEl } from '../toolbox/cursor.js';
+import { screen, h } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
 import { songPlayer } from '../audio/songs.js';
 import { color, alpha } from '../games/assets/palette.js';

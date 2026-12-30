@@ -4,8 +4,8 @@
    line about Wi-Fi.
 
      const card = joinCard({ rt, onStart });     // rt: the pads runtime (session/pads.js); a scene: { tick, draw, leave }          */
-import { button, onPick } from './cursor.js';
-import { screen, h } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
 import { assets } from '../games/assets/index.js';
 import { qrMatrix, drawQR } from '../session/qr.js';

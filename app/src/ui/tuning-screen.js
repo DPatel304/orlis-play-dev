@@ -2,10 +2,10 @@
    (the hands, then each play game). Each slider starts at today's value, shows the value it has and the one it started at, and has its own Reset.
    "Copy my tuning" puts the changed values on the clipboard as plain text for the owner to paste to the assistant. Kept on this PC only
    (tracking/tuning.js); nothing is sent anywhere. */
-import { screen, h, orlisWord } from './screens.js';
+import { screen, h, orlisWord } from '../toolbox/page.js';
 import { fadeOutLayer, placeOver } from '../toolbox/transition.js';
-import { button, onPick } from './cursor.js';
-import { homeButton } from './brand.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { homeButton } from '../toolbox/brand.js';
 import { sfx } from '../audio/sound.js';
 import { toast } from '../toolbox/toast.js';
 import { TUNING, AREAS, tune, setTune, resetTune, resetAllTunes, changedTunes, tuningText } from '../tracking/tuning.js';

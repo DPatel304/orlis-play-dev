@@ -11,11 +11,11 @@
    One gesture: a hand held on a target (a ring fills round the hand, a tone climbs, the target grows and glows as the hand nears and says its name, and the
    hand's marker is pulled toward its centre; HOLD seconds picks it, with a pop). Targets sit within the first player's reach, from the head to the hips.
    Back is in the same corner always. The mouse clicks the same targets. The remote works everywhere (arrows, OK, Back), with one visible focus. */
-import { button, onPick } from './cursor.js';
-import { h, orlisWord, setWord } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { h, orlisWord, setWord } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
 import { voice } from '../audio/voice.js';
-import { icon } from './brand.js';
+import { icon } from '../toolbox/brand.js';
 import { iconHTML } from '../toolbox/icons.js';
 import { cuboFigure } from '../toolbox/avatar-art.js';
 import { reduced } from '../toolbox/reduced.js';

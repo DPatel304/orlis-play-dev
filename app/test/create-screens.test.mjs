@@ -315,7 +315,7 @@ test('Cubo’s Create: Change it opens on the game itself and saves back into it
 });
 
 test('the results of a made game have Change it, Play again and Home', async () => {
-  const { results } = await import('../src/ui/screens.js');
+  const { results } = await import('../src/ui/results/results.js');
   const ui = resetDom(); El.prototype.getContext = () => null;
   const calls = [];
   const g = madeGame(game('c1', 'Apple Catch'));

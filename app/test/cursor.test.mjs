@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resetDom } from './harness/browser.mjs';
 import { pose } from '../src/tracking/pose.js';
-import { cursor, button, onPick, STICK, CLICK_TURNS, WAVE_SWING } from '../src/ui/cursor.js';
+import { cursor, button, onPick, STICK, CLICK_TURNS, WAVE_SWING } from '../src/toolbox/cursor.js';
 
 const COOLDOWN = 0.75;
 

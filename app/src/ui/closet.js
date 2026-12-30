@@ -11,9 +11,9 @@
 
      openCloset({ profile, home, cuboEl, boxRect, onClosed })   home: Home's screen; cuboEl: Home's Cubo (his spot); boxRect: the bento's bounds
        -> the layer, with __closet for the tests */
-import { screen, h } from './screens.js';
-import { button, onPick } from './cursor.js';
-import { remote } from './remote.js';
+import { screen, h } from '../toolbox/page.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { remote } from '../toolbox/remote.js';
 import { sfx } from '../audio/sound.js';
 import { cuboFigure, body } from '../toolbox/avatar-art.js';
 import { OUTFITS, outfitOf, wearingOutfit } from './outfits.js';

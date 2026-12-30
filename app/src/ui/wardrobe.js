@@ -8,11 +8,11 @@
 
      openWardrobe({ profile, onClosed })  -> the layer
    The swatches and the tiles are real buttons, so the remote's arrows, OK and Back work as on every page (remote.js; the Back button is `.btn.close`). */
-import { screen, h } from './screens.js';
+import { screen, h } from '../toolbox/page.js';
 import { fadeOutLayer } from '../toolbox/transition.js';
-import { button, onPick } from './cursor.js';
+import { button, onPick } from '../toolbox/cursor.js';
 import { sfx } from '../audio/sound.js';
-import { remote } from './remote.js';
+import { remote } from '../toolbox/remote.js';
 import { body } from '../toolbox/avatar-art.js';
 import { ACCESSORIES, icon as drawIcon } from '../toolbox/accessories.js';
 import { present, nightBackdrop, PAPERS } from '../toolbox/gift-art.js';

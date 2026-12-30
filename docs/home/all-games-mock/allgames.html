@@ -65,10 +65,11 @@
 import { GAMES } from '/src/games/index.js';
 import { makeCover, generatedArt, hasArt } from '/src/ui/covers.js';
 import { madeCover } from '/src/create/made-game.js';
-import { BLURB, iconOf } from '/src/ui/menu.js';
+import { BLURB } from '/src/ui/menu.js';
+import { iconOf } from '/src/toolbox/game-icon.js';
 import { iconHTML } from '/src/toolbox/icons.js';
-import { icon } from '/src/ui/brand.js';
-import { faceOf } from '/src/ui/avatar-maker.js';
+import { icon } from '/src/toolbox/brand.js';
+import { faceOf } from '/src/toolbox/faces.js';
 import { color } from '/src/games/assets/palette.js';
 
 const W = 960, H = 600, jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.82); } catch { return null; } };

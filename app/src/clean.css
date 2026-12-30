@@ -40,7 +40,7 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 /* the hand ring: a conic ring in the colour of whoever points, around the button they are waving at (the cursor writes --who) */
 .btn.hot{ --c:var(--who,var(--blue)); }
 
-/* ---------- the signature (power-on only: decision 0095; the cubes' hops, the logo, the ring and sparks of 0089, on the paper ground of 0094; ui/launch.js drawSignature) ---------- */
+/* ---------- the signature (power-on only: decision 0095; the cubes' hops, the logo, the ring and sparks of 0089, on the paper ground of 0094; ui/loading/launch.js drawSignature) ---------- */
 .lscene{ position:absolute; inset:0; transition:transform .8s var(--ease); }
 .launchveil.away .lscene{ transform:scale(1.1); }
 .lscene .lglow{ position:absolute; left:50%; top:calc(var(--u)*37); width:calc(var(--u)*110); height:calc(var(--u)*110); margin:calc(var(--u)*-55) 0 0 calc(var(--u)*-55); border-radius:50%;
@@ -55,7 +55,7 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 /* the power-on intro is the scene on the veil, there from the first frame, no fade-in */
 .launchveil.bootveil{ animation:none; }
 
-/* ---------- going into a game and back (decisions 0228, 0230; ui/launch.js) ----------
+/* ---------- going into a game and back (decisions 0228, 0230; ui/loading/launch.js) ----------
    In: one canvas over the page (.zc-art), on which the picked tile grows into the window on the game. Out, and Play again: a snapshot of the screen being left (.zc-snap), fading away over the
    next one with the standard page crossfade (--t-page), opacity only. */
 .zoomveil{ position:fixed; inset:0; z-index:30; overflow:hidden; pointer-events:auto; background:transparent; }
@@ -66,7 +66,7 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 
 /* the game's name and how many play, over the loading screen's middle (the owner, 2026-12-15: the players are off the tiles; launch.js begin's info) */
 
-/* ---------- the Season window (the power-on intro's second half, ui/intro.js; the owner, 2026-12-17): the paper opens like two doors onto Home's season, and the logo floats up and away ---------- */
+/* ---------- the Season window (the power-on intro's second half, ui/intro/arrival.js; the owner, 2026-12-17): the paper opens like two doors onto Home's season, and the logo floats up and away ---------- */
 .launchveil.bootveil .lscene{ z-index:1; }
 .launchveil.bootveil.opening{ background:transparent; pointer-events:none; --cam:1.8s; --doors:.8s; }
 .launchveil.bootveil.opening::before,.launchveil.bootveil.opening::after{ content:''; position:absolute; top:0; bottom:0; width:50.5%; z-index:0; background:var(--paper);
@@ -76,7 +76,7 @@ body.remote .btn.homebtn.kfocus{ box-shadow:0 0 0 calc(var(--u)*.6) var(--focus)
 .launchveil.bootveil.opening::after{ right:0; animation-name:introdoorr; }
 .launchveil.bootveil.opening.go::after{ box-shadow:calc(var(--u)*-.6) 0 calc(var(--u)*2.4) rgba(29,27,46,.14); }   /* (no shadow while shut: no seam down the logo) */
 .launchveil.bootveil.opening .lscene{ animation:introlift var(--cam) cubic-bezier(.45,0,.2,1) forwards paused; }
-/* (the doors wait, shut, until Home's land is painted behind them: ui/intro.js adds .go) */
+/* (the doors wait, shut, until Home's land is painted behind them: ui/intro/arrival.js adds .go) */
 .launchveil.bootveil.opening.go::before,.launchveil.bootveil.opening.go::after,.launchveil.bootveil.opening.go .lscene{ animation-play-state:running; }
 @keyframes introdoorl{ to{ translate:-102% 0; } }
 @keyframes introdoorr{ to{ translate:102% 0; } }

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, between, LEAD_MAX } from '../src/tracking/pose.js';
-import { easeCursor } from '../src/ui/cursor.js';
+import { easeCursor } from '../src/toolbox/cursor.js';
 import { simulate, jumps } from '../tools/hand-smooth-sim.mjs';
 
 const line = (speed) => (t) => ({ x: 0.1 + speed * t, y: 0.5 });

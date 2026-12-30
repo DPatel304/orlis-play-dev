@@ -6,12 +6,13 @@
    The account's maker is the head of the household and a grown-up; everyone
    else is a family member, taken to be under 18. There's no second grown-up to
    invite. Nothing else is kept about a child: a name and a picture. */
-import { button, onPick } from './cursor.js';
-import { screen, h } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h } from '../toolbox/page.js';
 import { fadeOutLayer } from '../toolbox/transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
-import { openMaker, faceOf } from './avatar-maker.js';
+import { openMaker } from './avatar-maker.js';
+import { faceOf } from '../toolbox/faces.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SURE = 4000;

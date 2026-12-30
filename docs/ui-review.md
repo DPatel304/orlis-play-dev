@@ -50,7 +50,7 @@ in the kit, so U1 comes before those mockups.
 
 ## Hand mode for the home screen (U7, proposed 2026-11-20)
 Today the camera is off on the home screen (to keep the laptop cool), so only a mouse or remote works there. Games already use "point and
-wave" (`app/src/ui/cursor.js`: sticky pointing, a wave clicks). Proposal: bring the same to home, in Big Picture.
+wave" (`app/src/toolbox/cursor.js`: sticky pointing, a wave clicks). Proposal: bring the same to home, in Big Picture.
 1. **Camera on at home, lightly:** one person, about 10 looks a second, and only while someone is in view (measure the heat).
 2. **A reach box, not the camera frame:** a comfortable box in front of the player's own shoulders maps to the whole screen, so a child
    points at every tile without stretching or walking.

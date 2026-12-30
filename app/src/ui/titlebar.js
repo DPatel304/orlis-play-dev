@@ -5,7 +5,7 @@
    is playing it tucks away, and comes back when the mouse goes to the top.
 
    Only in the Windows app; opened any other way there's no bar. */
-import { mark } from './boot.js';
+import { mark } from '../toolbox/brand.js';
 
 const HEIGHT = 34;            /* px */
 let bar = null, playing = false;

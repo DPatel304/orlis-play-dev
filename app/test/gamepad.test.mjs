@@ -123,7 +123,7 @@ test('while a round is played only Start and Back pass; everything else is silen
 
 test('the keys it sends are the remote\'s: A presses the lit button, B is Back, the D-pad moves; Start pauses in main.js', async () => {
   const { resetDom, FakeEl } = await import('./harness/browser.mjs');
-  const { remote } = await import('../src/ui/remote.js');
+  const { remote } = await import('../src/toolbox/remote.js');
   const { readFileSync } = await import('node:fs');
   const ui = resetDom(); const s = new FakeEl('div'); s.className = 'screen'; ui.appendChild(s);
   const mk = (x) => { const b = new FakeEl('button'); b.className = 'btn'; b.rect = { left: x, top: 100, width: 100, height: 80 }; b.clicks = 0; b.click = () => { b.clicks++; }; s.appendChild(b); return b; };

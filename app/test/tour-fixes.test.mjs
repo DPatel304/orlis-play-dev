@@ -153,7 +153,7 @@ test('Settings: Volume and Updates stay for everyone (no Display or Calmer motio
 });
 
 test('the owner\'s smoothness is not on the results screen any more: it is kept quietly for Settings > Last round, owner only', () => {
-  const main = read('main.js'), screens = read('ui/screens.js'), menu = read('ui/menu.js');
+  const main = read('main.js'), screens = read('ui/results/results.js'), menu = read('ui/menu.js');
   assert.ok(!/ownerLine/.test(main) && !/ownerLine|rowner/.test(screens), 'no owner line on the results screen');
   assert.ok(!/Smoothness/.test(main + screens), 'and no smoothness words in the results code');
   assert.match(main, /if \(account\.isOwner && !game\.passive\) rememberRound\(/, 'kept for the owner after a round');

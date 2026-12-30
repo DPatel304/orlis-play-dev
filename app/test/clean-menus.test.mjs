@@ -9,8 +9,9 @@ const ui = resetDom();
 const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
-const { twoSquares, logo, icon, ICON_NAMES, homeButton, launchScene } = await import('../src/ui/brand.js');
-const { results, pauseOverlay, stillOverlay } = await import('../src/ui/screens.js');
+const { twoSquares, logo, icon, ICON_NAMES, homeButton } = await import('../src/toolbox/brand.js');
+const { launchScene } = await import('../src/ui/intro/signature.js');
+const { results } = await import('../src/ui/results/results.js'); const { pauseOverlay, stillOverlay } = await import('../src/ui/pause/pause.js');
 const { resultWords, countText } = await import('../src/toolbox/units.js');
 const { about } = await import('../src/games/index.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -31,11 +32,11 @@ test('the mark is two squares, a blue one and a violet one, with no face; the wo
 
 test('the look has no cube, no blobs and no emoji left in the menus', () => {
   const css = read('clean.css') + read('clean-home.css') + read('clean-screens.css') + read('clean-account.css') + read('clean-settings.css') + read('clean-create.css');
-  assert.ok(!/launchhead|cubotwirl/.test(read('ui/launch.js')), 'no twirling head on the launch cover');
+  assert.ok(!/launchhead|cubotwirl/.test(read('ui/loading/launch.js')), 'no twirling head on the launch cover');
   assert.ok(!/frontScene[\s\S]*cube\(/.test(read('ui/front.js')), 'the sign-in picture has no cube');
-  assert.ok(!/glow\(/.test(read('ui/front.js')) && !/glow\(/.test(read('ui/boot.js')), 'no gradient blobs in the intro or behind sign-in');
+  assert.ok(!/glow\(/.test(read('ui/front.js')) && !/glow\(/.test(read('ui/intro/intro.js')), 'no gradient blobs in the intro or behind sign-in');
   assert.ok(css.includes('--ink') || read('style.css').includes('--ink:#1d1b2e'), 'the near-black ink is a token');
-  for (const f of ['ui/home.js', 'ui/menu.js', 'ui/tabs.js', 'ui/brand.js', 'ui/screens.js', 'ui/kid-editor.js', 'ui/create-home.js', 'ui/cubo-create.js']) assert.ok(!/\\u\{1F|[\u{1F300}-\u{1FAFF}]/u.test(read(f).replace(/AVATARS[\s\S]*?\};/, '')), f + ' has no emoji');
+  for (const f of ['ui/home.js', 'ui/menu.js', 'ui/tabs.js', 'toolbox/brand.js', 'ui/results/results.js', 'ui/pause/pause.js', 'ui/kid-editor.js', 'ui/create-home.js', 'ui/cubo-create.js']) assert.ok(!/\\u\{1F|[\u{1F300}-\u{1FAFF}]/u.test(read(f).replace(/AVATARS[\s\S]*?\};/, '')), f + ' has no emoji');
   for (const w of ['--ink:#1d1b2e', '--paper:#f4f5f9', '--grad:linear-gradient(120deg,#3da9ff,#8b5cf6)', '--tv-title', 'font-face']) assert.ok(read('style.css').includes(w.replace('font-face', '"Outfit"')) || w === 'font-face' && read('style.css').includes('"Outfit"'), w);
 });
 
@@ -64,7 +65,7 @@ test('the launch scene is the logo with its two cubes (blue, violet) to hop in, 
   assert.ok(sc.glow && sc.ring && sc.logoWrap && sc.card, 'glow, ring, logo and card place');
   assert.equal(sc.sparks.length, 10, 'ten sparks');
   assert.ok(text(sc.logoWrap).includes('Orlis') || sc.logoWrap.innerHTML.includes('Orlis'), 'the Orlis logo');
-  assert.ok(read('ui/brand.js').match(/export function launchScene[\s\S]*?\n}\n/)[0].includes("color(n)"), 'the sparks take their colours from the palette by name');
+  assert.ok(read('ui/intro/signature.js').match(/export function launchScene[\s\S]*?\n}\n/)[0].includes("color(n)"), 'the sparks take their colours from the palette by name');
 });
 
 const GAME = { id: 'pop-party', name: 'Pop Party', accent: '#ff5d8f', unit: 'points' };
@@ -151,8 +152,8 @@ test('pause and "Still there?" (0102): Orlis\'s own word in the shared white-and
   assert.match(css, /\.orlis-word span\{[^}]*color:var\(--surface\)/, 'white');
   assert.match(css, /\.orlis-word::after\{[^}]*color:var\(--ink\); text-shadow:/, 'a rounded ink outline (a ring of shadows)');
   assert.ok(!/sunflower|gradient|--grad|--blue|--violet/.test(css.split('/* ---------- 0102: the pause card')[0]), 'no gradient, glow or yellow in the word');
-  const scr = read('ui/screens.js');
-  assert.ok(!/sunflower|lettering\(/.test(scr.slice(scr.indexOf('function pauseCard'), scr.indexOf('/* ---------- lost player'))), 'not the yellow round-start lettering');
+  const scr = read('ui/pause/pause.js');
+  assert.ok(!/sunflower|lettering\(/.test(scr), 'not the yellow round-start lettering');
   const main = read('main.js');
   assert.match(main, /function drawHUD\(dt = 0\)\{\s*if \(mode !== 'play' \|\| !inst\) return;\s*if \(paused \|\| stillUp\) return;/, 'no corner faces or clock under the card');
   assert.match(main, /else if \(mode === 'play' && inst && pauseVeil > 0\.002\)\{[\s\S]*?startBackdrop\(W, H[\s\S]*?drawStartWorld\(c, W, H, pauseVeil/, 'the game blurred behind (eased in and out with the card)');
@@ -195,18 +196,18 @@ test('sign-in, Who\'s playing? and Settings are in the clean look at TV size', (
 
 /* (0095 changed this test: the launch is the tile zoom into the game's own full-screen cover, not the logo's sequence with a name card) */
 test('going into a game shows the window on the game at once (0230): one canvas, no logo scene, no name card', async () => {
-  const { launch } = await import('../src/ui/launch.js');
+  const { launch } = await import('../src/ui/loading/launch.js');
   launch.begin();
   assert.ok(launch.el.classList.contains('zoomveil') && launch.el.querySelector('.zc-art'), 'it is up straight away');
   assert.ok(!launch.el.querySelector('.zc-in') && !launch.el.querySelector('.lscene') && !launch.el.querySelector('.loadcard') && !launch.el.querySelector('.llogo'), 'no zoom, no logo scene and no card');
   launch.release(true);
   assert.equal(launch.el, null);
-  assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
+  assert.ok(!/launchname|launchdots|zoomGeometry|fullCover/.test(read('ui/loading/launch.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no old tile-opening or zoom code left');
   assert.match(read('ui/home.js'), /launch\.begin\(\{ g, from: t\.el, cubo: /, 'Home begins the standard way in');
 });
 
 test('the last screens in the new look (0102): headings are the shared .orlis-word (tag kept, text set as text), the tokens are named once, no old white cards or raw red', async () => {
-  const { orlisWord, setWord } = await import('../src/ui/screens.js');
+  const { orlisWord, setWord } = await import('../src/toolbox/page.js');
   const w = orlisWord('Sign in', 'h2');
   assert.equal(w.tagName.toLowerCase(), 'h2'); assert.ok(w.classList.contains('orlis-word')); assert.equal(w.getAttribute('data-t'), 'Sign in'); assert.equal(text(w), 'Sign in');
   setWord(w, 'Make an account'); assert.equal(w.getAttribute('data-t'), 'Make an account'); assert.equal(text(w), 'Make an account');

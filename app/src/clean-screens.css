@@ -73,7 +73,7 @@
 
 /* ---------- 0102: Orlis's own words ----------
    `.orlis-word` is the one shared lettering for words Orlis itself says (Paused, Still there?, and later sign-in, error and settings headings): Outfit 800, white, with a rounded dark ink outline (--ink) and only a soft
-   drop shadow. Yellow lettering is the game talking (Ready, Set, GO, Finished!, Winner!, 0087, 0091, 0092). Built by screens.js `orlisWord(text)`: <div class="orlis-word" data-t="Paused"><span>Paused</span></div>
+   drop shadow. Yellow lettering is the game talking (Ready, Set, GO, Finished!, Winner!, 0087, 0091, 0092). Built by toolbox/page.js `orlisWord(text)`: <div class="orlis-word" data-t="Paused"><span>Paused</span></div>
    (the outline is the word drawn again behind it in a ring of shadows, because a text stroke has sharp corners). To change the look everywhere, change only these rules. */
 .orlis-word{ position:relative; isolation:isolate; font:800 calc(var(--u)*15)/1.05 var(--ui); letter-spacing:.005em; padding:0 calc(var(--u)*2); filter:drop-shadow(0 calc(var(--u)*.7) calc(var(--u)*1.4) rgba(20,14,50,.45)); }
 .orlis-word span{ display:block; color:var(--surface); }

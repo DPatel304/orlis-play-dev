@@ -11,7 +11,7 @@ globalThis.requestAnimationFrame = () => 0;
 const { hearted, heartedIds, setHeart, toggleHeart, onHeart } = await import('../src/toolbox/hearts.js');
 const { trendingGames, playsLine } = await import('../src/ui/home-model.js');
 const { planFrom } = await import('../src/games/results-stage.js');
-const { resultsStage } = await import('../src/ui/screens.js');
+const { resultsStage } = await import('../src/ui/results/results.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 
 test('a heart is kept on this TV, the latest hearted first, and listeners hear each change once', async () => {

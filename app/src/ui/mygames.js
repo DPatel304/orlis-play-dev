@@ -4,13 +4,13 @@
    gamesOnTv() is the list (no DOM, tested): the downloaded games, by name. openGames({ onChanged }) is the sheet; onChanged() is called
    once it closes if anything was removed (Home needs its tiles again). */
 import { GAMES } from '../games/index.js';
-import { button, onPick } from './cursor.js';
-import { screen, h } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { appMode } from './mode.js';
 import { library } from './library.js';
-import { homeButton } from './brand.js';
+import { homeButton } from '../toolbox/brand.js';
 
 /* who may see it: a grown-up (not a child), in the Player app */
 export const mayManageGames = () => !account.isKid && !account.waiting && !appMode.creator();

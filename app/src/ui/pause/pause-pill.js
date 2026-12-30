@@ -2,10 +2,10 @@
    The shell shows it while the session is paused and takes it away on resume; after 120 s it adds "End the game" (the session's offerEnd).
 
      const pill = padWaitPill({ rt, onEnd });     // rt: the pads runtime; pill.refresh() after a change; pill.remove()                  */
-import { button, onPick } from './cursor.js';
-import { screen, h } from './screens.js';
-import { faceChip } from '../toolbox/pad-faces.js';
-import { waitingText } from '../session/pads.js';
+import { button, onPick } from '../../toolbox/cursor.js';
+import { screen, h } from '../../toolbox/page.js';
+import { faceChip } from '../../toolbox/pad-faces.js';
+import { waitingText } from '../../session/pads.js';
 
 export function padWaitPill({ rt, onEnd }) {
   const s = screen('padwait');

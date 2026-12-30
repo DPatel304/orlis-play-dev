@@ -12,8 +12,8 @@
    downloads it there, under Play. All between this PC and the family's
    server - nobody else is in it (ui/tv.js). */
 import { toast } from '../toolbox/toast.js';
-import { button, onPick } from './cursor.js';
-import { screen, h, clearUI } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h, clearUI } from '../toolbox/page.js';
 import { fadeOutLayer } from '../toolbox/transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
@@ -21,12 +21,13 @@ import { setup, claudeConnected } from './setup.js';
 import { claudeChecklist } from './connect-claude.js';
 import { tv } from './tv.js';
 import { topBar } from './tabs.js';
-import { icon } from './brand.js';
-import { CREATE_SOON, looks } from './menu.js';
+import { icon } from '../toolbox/brand.js';
+import { CREATE_SOON } from './menu.js';
+import { looks } from '../toolbox/game-icon.js';
 import { making, creatorKit } from './making.js';
 import { newer } from './store.js';
 import { library } from './library.js';
-import { PAPER } from './boot.js';
+import { PAPER } from '../toolbox/brand.js';
 import { appMode } from './mode.js';
 import { coverFor } from './shots.js';
 import { createMakePage } from './create-page.js';

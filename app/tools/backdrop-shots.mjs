@@ -56,7 +56,7 @@ async function homePage(ctxOpts = {}, id = 'pop-party'){
     songPlayer.shot = (...a) => { window.__log.shots.push([a[0], performance.now()]); return o(...a); };
     const { pose } = await import('/src/tracking/pose.js'), w = pose.wake.bind(pose);
     pose.wake = (...a) => { const { launch } = window.__launchMod || {}; window.__log.wakes.push([performance.now(), !!(launch && launch.clock && launch.clock.painted)]); return w(...a); };
-    window.__launchMod = await import('/src/ui/launch.js');
+    window.__launchMod = await import('/src/ui/loading/launch.js');
   });
   const names = await p.evaluate(() => window.__scene().rows.map(r => r.items.map(i => i.g ? i.g.id : i.kind)));
   const col = names[0].indexOf(id) >= 0 ? names[0].indexOf(id) : 0;
@@ -80,7 +80,7 @@ async function stills(){
   { const { ctx, p, col } = await homePage();
     await shot(p, 'b1-home-picked');
     await pick(p, col); await sleep(40);
-    await p.evaluate(async () => { const { launch } = await import('/src/ui/launch.js'); launch.seek(-0.15); });
+    await p.evaluate(async () => { const { launch } = await import('/src/ui/loading/launch.js'); launch.seek(-0.15); });
     await sleep(150); await shot(p, 'b2-fading-in');
     await ctx.close(); }
   /* the rest, in real time, from one pick */
@@ -199,7 +199,7 @@ async function checks(){
     await ctx.addInitScript((fam) => { try { localStorage.setItem('orlis.account', JSON.stringify(fam)); localStorage.setItem('orlis.lastGame', 'pop-party'); localStorage.setItem('orlis.beta', '1'); } catch (e) { /* (none) */ } }, FAMILY);
     const p = await ctx.newPage(); p.on('pageerror', e => console.log('pageerror', String(e).slice(0, 200)));
     await p.goto(base); await p.waitForFunction(() => document.querySelector('.screen.home .htile'), null, { timeout: 90000 }); await p.waitForTimeout(2500);
-    await p.evaluate(async () => { window.__w = []; const { pose } = await import('/src/tracking/pose.js'), w = pose.wake.bind(pose), { launch } = await import('/src/ui/launch.js');
+    await p.evaluate(async () => { window.__w = []; const { pose } = await import('/src/tracking/pose.js'), w = pose.wake.bind(pose), { launch } = await import('/src/ui/loading/launch.js');
       pose.wake = (...a) => { window.__w.push({ painted: !!(launch.clock && launch.clock.painted), up: !!document.querySelector('.zoomveil'), at: performance.now() }); return w(...a); }; });
     await p.evaluate(() => window.__scene().items[0].el.dispatchEvent(new CustomEvent('pick'))); await sleep(3500);
     const w = await p.evaluate(() => window.__w);

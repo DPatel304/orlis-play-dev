@@ -3,7 +3,7 @@ import './toolbox/paper-cut.js';   /* (the character's paper-cut edge; see avata
 import { week } from './ui/week.js';
 import { countRound } from './ui/family-challenge.js';
 import { level } from './ui/family-level.js';
-import { launch } from './ui/launch.js';
+import { launch } from './ui/loading/launch.js';
 import { WindowShow } from './ui/game-window.js';
 import { calmerMotion } from './toolbox/motion.js';
 /* Calmer motion has no switch any more (the owner, 2026-12-16: "Remove it, keep full motion"): one turned on before is turned off */
@@ -30,14 +30,15 @@ import { FRAME, FPS_DEFAULT, drawGap } from './toolbox/frame-rate.js';
 import { switchOn } from './tracking/switches.js';
 import './ui/tuning-apply.js';
 import { placement } from './tracking/placement.js';
-import { cursor, inFront } from './ui/cursor.js';
+import { cursor, inFront } from './toolbox/cursor.js';
 import { cycleHands, handsName } from './ui/handshow.js';
-import { toggleFullscreen, played as playedLately, blurbOf, appWindow, openSettings, testingHooks } from './ui/menu.js';
+import { toggleFullscreen, played as playedLately, appWindow, openSettings, testingHooks } from './ui/menu.js';
+import { blurbOf } from './toolbox/game-icon.js';
 import { placeTwoScreen } from './ui/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
 import { allGamesPage } from './ui/all-games.js';
-import { PAPER } from './ui/boot.js';
-import { remote, typing } from './ui/remote.js';
+import { PAPER } from './toolbox/brand.js';
+import { remote, typing } from './toolbox/remote.js';
 import { installGamepad } from './ui/gamepad.js';
 import { account, welcome } from './ui/account.js';
 import { rememberRound } from './ui/smoothness.js';
@@ -48,10 +49,14 @@ import { installTitlebar, titlebarPlaying } from './ui/titlebar.js';
 import { library } from './ui/library.js';
 import { watchLive, sayArrived } from './ui/live-games.js';
 import { createPage } from './ui/create.js';
-import { boot as bootShow } from './ui/boot.js';
+import { boot as bootShow } from './ui/intro/intro.js';
+import { introArrive } from './ui/intro/arrival.js';
+homeHooks.arrive = introArrive;      /* (straight after power-on, Home arrives under the intro's opening doors) */
 import { idleUpdates, quietStart } from './ui/idle-updates.js';
-import { calibration, results, resultsStage, pauseOverlay, stillOverlay, quitOverlay,
-         clearUI, drawSkeletons } from './ui/screens.js';
+import { calibration, drawSkeletons } from './ui/loading/calibration.js';
+import { results, resultsStage } from './ui/results/results.js';
+import { pauseOverlay, stillOverlay, quitOverlay } from './ui/pause/pause.js';
+import { clearUI } from './toolbox/page.js';
 import { planFrom } from './games/results-stage.js';
 import { audio, music, sfx, ambience } from './audio/sound.js';
 import { songPlayer, songById, pickSong, pickedSong } from './audio/songs.js';
@@ -65,19 +70,19 @@ import { loadArt } from './toolbox/art-slots.js';
 import { PLAYER_COLORS, MAX_PLAYERS } from './tracking/pose.js';
 import { crew } from './toolbox/crew.js';
 import { lineUp, whoRow, namePop } from './ui/lineup.js';
-import { MAKING } from './ui/avatar-maker.js';
+import { MAKING } from './toolbox/faces.js';
 import { countText } from './toolbox/units.js';
 import { usesPads, createPads, padHub, peopleFrom, skipJoinCard, growTrackedSeats } from './session/pads.js';
 import { joinCard } from './ui/join-card.js';
 import { framingCheck } from './ui/framing-check.js';
 import { screenLight } from './ui/screenlight.js';
-import { padWaitPill } from './ui/pause-pill.js';
+import { padWaitPill } from './ui/pause/pause-pill.js';
 import { IdleWatch } from './session/idle.js';
 import { normalizeLook } from './toolbox/look.js';
 import { GiftRun, giftAllowed } from './games/gift-present.js';
 import { presentFor, unlock, wear as saveWear, profileById, flushPending } from './ui/gifts.js';
 import { normWear, slotOf } from './ui/gift-rules.js';
-import { showUnwrap } from './ui/unwrap.js';
+import { showUnwrap } from './ui/results/unwrap.js';
 import { keepOut } from './toolbox/keepout.js';
 
 const stage = document.getElementById('stage');
@@ -111,7 +116,7 @@ let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
 let show = null, previewOf = null, previewed = false;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/preview.js, loaded with the game); previewed: it did, for this game (kept for Play again) */
 let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
 /* The weekly gifts (0106, 0107): this round's present (at most one, ui/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
-   after the results), and the unwrap while it is up (ui/unwrap.js). */
+   after the results), and the unwrap while it is up (ui/results/unwrap.js). */
 let giftRun = null, giftPop = null, pendingUnwrap = null, unwrapUp = null, resultsT = 0;
 let askLevel = false;        /* a round is over: a new level of Create (0243) is celebrated the same way, when no gift is being unwrapped */
 account.beforeRefresh = () => Promise.all([flushPending(), level.flush()]);      /* (what a child did while the server was out of reach goes up before the family is read again) */

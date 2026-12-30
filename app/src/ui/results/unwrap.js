@@ -7,15 +7,15 @@
      showUnwrap({ item, cards, look, onDone, still })   look: the child's look as the crew draws them (crew.lookOf), with the new item among what they wear; still: the reduced-motion way (the end picture only)
        -> { layer, step(dt), draw(), skip(), close(), get t(), get done() }
    The frame is drawn from the time alone, so the same moment is the same picture (the stills in docs/gifts-built/ are made by stepping it). */
-import { screen, h, orlisWord } from './screens.js';
-import { sfx } from '../audio/sound.js';
-import { voice } from '../audio/voice.js';
-import { iconHTML } from '../toolbox/icons.js';
-import { PICTURES } from '../create/pictures.js';
-import { color } from '../games/assets/palette.js';
-import { body } from '../toolbox/avatar-art.js';
-import { wornOf } from '../toolbox/accessories.js';
-import { present, sparkle, streamer, rays, nightBackdrop, rnd, rr, INK, PAPERS } from '../toolbox/gift-art.js';
+import { screen, h, orlisWord } from '../../toolbox/page.js';
+import { sfx } from '../../audio/sound.js';
+import { voice } from '../../audio/voice.js';
+import { iconHTML } from '../../toolbox/icons.js';
+import { PICTURES } from '../../create/pictures.js';
+import { color } from '../../games/assets/palette.js';
+import { body } from '../../toolbox/avatar-art.js';
+import { wornOf } from '../../toolbox/accessories.js';
+import { present, sparkle, streamer, rays, nightBackdrop, rnd, rr, INK, PAPERS } from '../../toolbox/gift-art.js';
 
 const W = 1920, H = 1080;
 export const UNWRAP = { burst: 1.0, settle: 1.9, hold: 5.6, cards: 7.5, fade: 0.45, skipAfter: 1.1 };

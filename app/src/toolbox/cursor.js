@@ -1,9 +1,9 @@
 import { pose, PLAYER_COLORS, MAX_PLAYERS, oneEuro } from '../tracking/pose.js';
 import { sfx } from '../audio/sound.js';
-import { handsMode } from '../toolbox/handsmode.js';
-import { keepOut } from '../toolbox/keepout.js';
-import { magnet } from '../toolbox/magnet.js';
-import { Orb, drawOrb } from '../toolbox/handfeel.js';
+import { handsMode } from './handsmode.js';
+import { keepOut } from './keepout.js';
+import { magnet } from './magnet.js';
+import { Orb, drawOrb } from './handfeel.js';
 
 /* Point and wave. Every button in Orlis Play is a DOM .btn; the cursor
    finds the one each player's hand is pointing at and lights it up - and a

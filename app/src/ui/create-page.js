@@ -10,20 +10,20 @@
    Children make games too, unless a grown-up has switched "Can make games" off for them (account.canMake).
 
    createMakePage({ nav, onPlay(game), onWho, onRecalibrate, edit: the id of a game to change }) -> the page's scene. */
-import { button, onPick } from './cursor.js';
-import { screen, h, clearUI } from './screens.js';
+import { button, onPick } from '../toolbox/cursor.js';
+import { screen, h, clearUI } from '../toolbox/page.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { topBar } from './tabs.js';
-import { icon, homeButton } from './brand.js';
+import { icon, homeButton } from '../toolbox/brand.js';
 import { toast } from '../toolbox/toast.js';
-import { faceOf } from './avatar-maker.js';
+import { faceOf } from '../toolbox/faces.js';
 import { openProfileSheet } from './menu.js';
-import { launch } from './launch.js';
+import { launch } from './loading/launch.js';
 import { appMode } from './mode.js';
 import { tabsFor } from './home-model.js';
-import { PAPER } from './boot.js';
-import { remote } from './remote.js';
+import { PAPER } from '../toolbox/brand.js';
+import { remote } from '../toolbox/remote.js';
 import { createHome } from './create-home.js';
 import { cuboCreate, BACK_KEYS } from './cubo-create.js';
 import { framingCheck } from './framing-check.js';
