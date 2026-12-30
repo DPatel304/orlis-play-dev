@@ -21,4 +21,5 @@ export const stopCounting = () => Object.fromEntries(['draws', 'soft', 'gl', 'tr
 const NAMES = { draws: '2D drawing calls', soft: 'blurred or shadowed drawing calls', gl: '3D drawing calls', tris: 'thousand triangles' };
 /* what grew too much, and what is more than any game may ask, new or old, in words. limits: { draws: { factor, atLeast, most }, soft, gl, tris } (app/budget.json, work) */
 export const heavier = (now, was, limits) => (now && was ? Object.keys(NAMES).filter(k => now[k] > was[k] * limits[k].factor && now[k] - was[k] > limits[k].atLeast).map(k => `${NAMES[k]} a frame ${was[k]} on main, ${now[k]} now`) : []);
-export const tooHeavy = (now, limits) => (now ? Object.keys(NAMES).filter(k => now[k] > limits[k].most).map(k => `${now[k]} ${NAMES[k]} a frame, over the budget of ${limits[k].most} (app/budget.json, work)`) : []);
+const most = (limits, id, k) => limits.own?.[id]?.[k] ?? limits[k].most;
+export const tooHeavy = (now, limits, id) => (now ? Object.keys(NAMES).filter(k => now[k] > most(limits, id, k)).map(k => `${now[k]} ${NAMES[k]} a frame, over the budget of ${most(limits, id, k)} (app/budget.json, work)`) : []);
