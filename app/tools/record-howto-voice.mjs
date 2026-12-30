@@ -21,7 +21,7 @@ export const LINES = [
   'Lean to steer!', 'Lean to steer your pencil!', 'Copy the pose!', 'Copy the train!', 'Touch the glowing plugs', 'Help bring Pip home!',
   'Crank your arms!', 'Jump to roll!', 'Lean to go!', 'Bop the bears!', 'Wave to make rain',
   /* (0298: a line for each move; silent until it is recorded: the ElevenLabs credits ran out on 2026-12-30, so run this again when there are some) */
-  'Arms out to go!', 'Arms up to ring the bell!', 'Arms up to use it!', 'Arms up!', 'Build a tall tower!', 'Drive over a cube!',
+  'Point your flashlight!', 'Duck under the books!', 'Arms out to go!', 'Arms up to ring the bell!', 'Arms up to use it!', 'Arms up!', 'Build a tall tower!', 'Drive over a cube!',
   'Duck under the beams!', 'Duck under the bridge!', 'Duck under the icicles!', 'Duck!', 'Flap! Shoo him!', 'Freeze!', 'Guard? Freeze!',
   'Hands together: move your arm!', 'Hands up and wiggle crabs off!', 'Hold the ball and shoot!', 'Hop for pears!', 'Jump in!',
   'Jump over the rope!', 'Jump the waves!', 'Jump to move your leg!', 'Jump to pump the fuel!', 'Jump!', 'Lean for a breeze!', 'Lean to find home!',

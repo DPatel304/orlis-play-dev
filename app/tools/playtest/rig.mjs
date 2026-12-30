@@ -1678,5 +1678,21 @@ BRAINS['crowd-cubo'] = {
     if (now - m.ccSure > 0.4) O.goal((side === 'l' ? p.J.rSh : p.J.lSh).x, p.J.topY - tor * 0.3, now); else O.release(now);
   }
 };
+/* ------------------------------------------------------------ Boo Who: point an arm at a ghost (the arm wanders, a child's more), change arms now and then, and duck under the flying books, a child sometimes late or not at all */
+BRAINS['boo-who'] = {
+  act(ctx, p, now, dt){
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, tor = p.torso(), kid = p.isChild, to = g.ask(seat); p.state = 'on'; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 });
+    if (to?.do === 'duck' && m.bwFlock !== g.flock){ m.bwFlock = g.flock; m.bwDuck = p.rng() < (kid ? 0.85 : 0.97) ? now + p.rng() * (kid ? 0.7 : 0.35) : 1e9; m.bwLow = 0; }
+    if (to?.do === 'duck' && now > m.bwDuck) m.bwLow = now + 0.6;
+    if (now < m.bwLow) p.cmd.crouch = 0.9 * p.amp.squat;
+    if (to?.do === 'point' && to.key !== m.bwKey && !(now < m.bwSee)){ m.bwKey = to.key; m.bwSee = now + (kid ? 0.5 : 0.3); m.bwAt = to; m.bwSide = to.x < 0.42 ? 'l' : to.x > 0.58 ? 'r' : m.bwSide || 'r'; }
+    if (to?.do === 'point' && to.key === m.bwKey) m.bwAt = to;
+    if (!m.bwAt || !to && !g.flight) return p.releaseHands(now);
+    /* the wander: a slow drift about the target, as docs/boo-who/README.md measured it */
+    for (const k of ['bwX', 'bwY']) m[k] = (m[k] || 0) * Math.exp(-dt * 1.5) + (p.rng() - 0.5) * Math.sqrt(dt) * (kid ? 0.32 : 0.09);
+    const l = m.bwSide === 'l', S = l ? p.J.lSh : p.J.rSh, [P, O] = l ? [p.L, p.R] : [p.R, p.L]; O.release(now);
+    P.goal(S.x + ((m.bwAt.x + m.bwX - 0.5) / 0.85 + (l ? -1 : 1) * 0.15) * tor / A, p.J.shY + (m.bwAt.y + m.bwY - 0.71) / 0.68 * tor, now);
+  }
+};
 /* Pterry Flight 3D flies exactly as Pterry Flight (games/pterry-sky.js extends it) */
 BRAINS['pterry-sky'] = BRAINS['ptero-flight'];   /* (since 0136 the 3D game is 'ptero-flight' itself; the old id is kept for old commands) */
