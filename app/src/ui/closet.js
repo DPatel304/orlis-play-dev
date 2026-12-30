@@ -40,7 +40,7 @@ const HAT_NAMES = { 'party-hat': 'party hat', 'pirate-hat': 'pirate hat', 'wizar
    ui/outfits.js); the first tile of Hats takes it off. Outfits starts with the mix-and-match mirror (0183, ui/mirror.js: a spinner for each spot, the outfits, a dice),
    then no outfit and the outfits themselves. */
 export const GROUPS = [
-  { id: 'colour', name: 'Colour', items: () => PARTS.colour.map(name => ({ id: name, kind: 'colour', label: NAMES[name] || name })) },
+  { id: 'colour', name: 'Color', items: () => PARTS.colour.map(name => ({ id: name, kind: 'colour', label: NAMES[name] || name })) },
   { id: 'hat', name: 'Hats', items: () => [{ id: 'none', kind: 'hat', label: 'no hat' }, ...CLOSET_HATS.map(id => ({ id, kind: 'hat', label: HAT_NAMES[id] || id }))] },
   { id: 'outfit', name: 'Outfits', items: () => [{ id: 'mirror', kind: 'mirror', label: 'mix and match' }, { id: 'none', kind: 'outfit', label: 'no outfit' }, ...OUTFITS.map(o => ({ id: o.id, kind: 'outfit', label: o.name }))] }
 ];

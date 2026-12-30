@@ -29,7 +29,7 @@ const url = (cv) => { try { return cv.toDataURL('image/jpeg', 0.86); } catch { r
 export function squareOf(g, size = squareSize()){
   if (!g) return null;
   if (g.made && g.made.creation){
-    const u = madeCover(g.made.creation, size, size, { title: false });
+    const u = madeCover(g.made.creation, size, size);
     return u ? { cover: u, vacant: null, generated: false } : null;
   }
   const p = coverPics(g.id);

@@ -378,7 +378,7 @@ body.remote .htile.kfocus{ outline:none; }
   display:flex; flex-direction:column; align-items:center; justify-content:space-between; animation:unwpop .45s cubic-bezier(.3,1.5,.5,1) both; animation-delay:1.2s; }
 .unwcard:nth-child(2){ animation-delay:1.45s; } .unwcard:nth-child(3){ animation-delay:1.7s; } .unwcard:nth-child(4){ animation-delay:1.95s; }
 .unwcard .oicon,.unwcard svg{ height:calc(var(--u)*14); width:auto; object-fit:contain; }
-.unwcard b{ font:700 calc(var(--u)*3)/1 var(--painted); text-align:center; white-space:nowrap; }
+.unwcard b{ font:700 calc(var(--u)*3)/1 var(--ui); text-align:center; white-space:nowrap; }
 .unwrap.still .unwcard{ animation:none; }
 @keyframes unwpop{ from{ opacity:0; scale:.2; } to{ opacity:1; scale:1; } }
 

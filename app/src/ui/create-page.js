@@ -99,7 +99,7 @@ export function createMakePage({ nav = {}, onPlay = () => {}, onWho, onRecalibra
     if (cx){ assets.scene(cx, 1280, 720, 'meadow', { t: 1.2, p: 0.35 }); bg.style.backgroundImage = `url(${cv.toDataURL('image/jpeg', 0.85)})`; }
   } catch { /* (the picture behind is only a picture: the dark screen stays) */ }
   s.append(bg, scrim);      /* (behind the stage by their z-index) */
-  const pill = homeButton(() => nav.home && nav.home(), 'Home', 'back'); pill.classList.add('frost');
+  const pill = homeButton(() => nav.home && nav.home());
   stage.appendChild(pill);
   const body = h('div', 'cview');
   stage.appendChild(body);
