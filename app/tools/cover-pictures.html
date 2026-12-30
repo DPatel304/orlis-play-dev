@@ -12,7 +12,7 @@ const { SLOTS, DERIVED, aiOn } = await import('../src/ui/art-slots.js');
 const slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)];
 for (let t = 0; t < 600 && !slots.every(s => aiOn(s)); t++) await new Promise(r => setTimeout(r, 100));
 /* (a cover in 3D is false until its models are there) */
-for (const id of ['turbo-cubo', 'museum-heist', 'two-headed-cubo-3d', 'two-headed-cubo-painted', 'turbo-cubo-painted']) for (let t = 0; t < 400 && !ART[id](document.createElement('canvas').getContext('2d'), 300, 150); t++) await new Promise(r => setTimeout(r, 50));
+for (const id of ['turbo-cubo', 'museum-heist', 'two-headed-cubo', 'two-headed-cubo-painted', 'turbo-cubo-painted']) for (let t = 0; t < 400 && !ART[id](document.createElement('canvas').getContext('2d'), 300, 150); t++) await new Promise(r => setTimeout(r, 50));
 const SQUARE = 576, WIDE = [960, 540], BIG = [916, 1104];
 const webp = (cv, q = 0.78) => cv.toDataURL('image/webp', q);
 /* id -> { name: data URL }: the square close-up, the same without its pop-out piece (when it has one), the whole wide scene */
