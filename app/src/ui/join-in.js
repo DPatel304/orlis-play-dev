@@ -7,7 +7,7 @@
      join.step(dt, left)   every frame. left: seconds of How to play still to come. Returns true on the frame the doors close; join.seats is then who plays (a Set), or null: whoever is in view
      join.start()          a grown-up pressed OK: start now
      join.draw(c, W, H)    the words and the places in a W x H picture (the window, or the screen), at join.alpha; join.asked: how far the asking has come in (0..1), and it stays */
-import { body, cuboFigure, figure, helloWave } from './avatar-art.js';
+import { body, cuboFigure, figure, helloWave } from '../toolbox/avatar-art.js';
 import { standLandmarks, DESIGN_W, DESIGN_H } from '../games/results-stage.js';
 import { plainLine } from './game-window.js';
 import { color as pal } from '../games/assets/palette.js';

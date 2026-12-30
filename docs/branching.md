@@ -31,13 +31,13 @@ Try the risk check on any branch: `node tools/risk-check.mjs origin/main`.
   `touches kit` (`tools/touches.mjs` decides). Labels only: they never block or ask for a review.
 
 ## Games and Home check (the safeguards, 2026-12-13)
-`.github/workflows/games.yml`, required like the tests. On every PR it opens Home, All games and every game in headless
+`.github/workflows/games.yml`, required like the tests. On every PR it opens Home, All games, the other screens (intro, loading, pause, results, Create, Who's playing, Settings) and every game in headless
 Chromium, plays each for a moment, keeps a picture of each, and does the same for main (kept per commit, so usually
 from the cache). `app/tools/games-check.mjs` then judges:
 - **Plays cleanly:** a page or console error, a game that never gets past How to play, or a blank picture fails the
   check (unless it was already so on main). The crash catcher's own log line counts as an error.
-- **Pictures:** Home and All games are drawn the same every time, so a PR that touches only some games' own folders
-  fails if either looks different. Games never draw exactly the same twice, so a game that looks different is listed
+- **Pictures:** Home and the other screens are drawn the same every time, so a PR that touches only some games' own
+  folders fails if any of them looks different. Games never draw exactly the same twice, so a game that looks different is listed
   as a note, never a failure.
 - **Kit and shared changes** (`touches kit` / `touches Home`): any picture may change. Nothing fails on pictures; the
   check comments on the PR with the list and the before-and-after pictures inline (kept on the branch
@@ -58,10 +58,14 @@ Try it locally from `app/`: `npm run check:games` (pictures in `.games-check/`).
 **Move it after a good TV playtest.** GitHub > Actions > **Mark stable** > Run workflow, with the build number the
 app shows (e.g. "0.1 Beta - build 27" -> 27). Or tell Claude "build 27 was good" and Claude runs it. Leave the build
 empty to mark main as it is now, or give a commit instead. It finds the commit that build came from, moves `stable`
-there, and leaves a `played-YYYY-MM-DD` tag beside it.
+there, and leaves a `played-YYYY-MM-DD` tag beside it. The games' versions at that moment are kept with it.
 
 **Roll the TV back** (fastest, main untouched): GitHub > Actions > **Orlis Play for Windows** > Run workflow >
 "Use workflow from": **Tags: stable**, channel **beta** > Run. The beta app updates itself to the stable build on its next start.
+
+**Put one game back** (0305), when only that game is bad: tell Claude, who runs `node tools/undo-game.mjs <game>` from `app/` (add a version, or
+`stable`; `all stable` for every game) and opens a pull request with the one line it changes. Minutes after it merges, TVs have the older version. The game stays
+there, whatever changes in its code, until `node tools/undo-game.mjs <game> off`, so do that in the pull request that fixes it.
 
 **Roll the code back** when main itself is bad: Claude opens a pull request that reverts the bad PRs (or, for a bigger
 mess, puts main's files back to `stable`: `git checkout stable -- . && git commit`). It goes through the Checks like any

@@ -16,7 +16,7 @@
    looked at: new pieces are added here (by request, approved by the Orlis owner), and games only ever name them. */
 import { color as paletteColor } from './palette.js';
 import { POSE_NAMES, FACE_NAMES } from '../figure.js';
-import { cuboFigure } from '../../ui/avatar-art.js';
+import { cuboFigure } from '../../toolbox/avatar-art.js';
 import { PROPS } from './props.js';
 import { ICONS } from './icons.js';
 import { SCENES, drawScene } from './scenes.js';

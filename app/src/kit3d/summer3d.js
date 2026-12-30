@@ -1,4 +1,4 @@
-/* Summer in 3D (decision 0155: "a Summer 3D place first (a beach, sea and sand in Blender, baked light)"): the 2D Summer theme's beach (ui/themes.js THEMES.summer:
+/* Summer in 3D (decision 0155: "a Summer 3D place first (a beach, sea and sand in Blender, baked light)"): the 2D Summer theme's beach (toolbox/themes.js THEMES.summer:
    the beach sky, a calm sea from the horizon, the sand in front) as a real 3D place, so a 3D game on Summer looks like the 2D ones. It has createSpring3D's shape
    (add, blob, look, render, resize, canvas, stats, gov, dispose), so the 3D sandbox and any 3D game can take either place.
 

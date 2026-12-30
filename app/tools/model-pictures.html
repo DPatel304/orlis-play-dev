@@ -3,9 +3,9 @@
 <body><script type="module">
 /* A picture of each 3D model for the server's asset page (tools/asset-media.mjs): window.__modelPicture(slot) answers it as a WebP data address, or null. */
 import * as THREE from 'three';
-import '../src/ui/paper-cut.js';
+import '../src/toolbox/paper-cut.js';
 import { color } from '../src/games/assets/palette.js';
-import { model } from '../src/ui/model-slots.js';
+import { model } from '../src/toolbox/model-slots.js';
 
 const SIZE = 320, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(SIZE, SIZE, false);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.01, 1e5), mesh = new THREE.Mesh(undefined, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));

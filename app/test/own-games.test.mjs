@@ -6,7 +6,9 @@ import { GAMES, about, byId } from '../src/games/index.js';
 import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed.mjs';
 import { split } from '../kit/download-build.mjs';
 import { needsOf } from '../kit/live.mjs';
-import { FILES } from '../src/ui/art-slots.js';
+import { FILES } from '../src/toolbox/art-slots.js';
+import { coverPics } from '../src/ui/covers.js';
+import { clipOf } from '../src/ui/tile-clip.js';
 import { songById } from '../src/audio/songs.js';
 import { writeOrlis, sha256 } from '../../server/src/orlis-file.js';
 
@@ -117,6 +119,18 @@ test('a game in the app whose music and art are not: they come when it is picked
   await own.updateOwn(); assert.equal(disk.file.size, 1);
 });
 
+test('a new game\'s covers come before it is on Home, once, and are there after a restart with no server; they go with the game', async () => {
+  const sha = file('cover/t-new', 'its cover'), clip = file('clip/t-new', 'its preview'), g = { ...pack('t-new', '261202.0000'), covers: ['cover/t-new', 'clip/t-new'] };
+  serve(g); net.files[clip] = Buffer.from('spoiled');
+  await own.refreshOwn();
+  assert.ok(byId('t-new'), 'one that does not come does not keep the game away'); assert.ok(coverPics('t-new')?.square); assert.equal(clipOf('t-new'), null);
+  net.files[clip] = Buffer.from('its preview'); asked = [];
+  await own.refreshOwn(); assert.deepEqual(asked, [clip], 'only what is missing'); assert.ok(clipOf('t-new'));
+  assert.equal(await own.refreshOwn(), null, 'and then nothing more');
+  net.down = true; await open(); assert.ok(byId('t-new')); assert.deepEqual([...disk.file.keys()], [sha, clip]);
+  net.down = false; serve(); await own.refreshOwn(); assert.equal(disk.file.size, 0);
+});
+
 test('a newer version comes in the background and plays from the next round on; a game taken off the list goes', async () => {
   serve(pack('t-a', '1.1'), pack('t-b', '1.1')); await own.refreshOwn();
   const g = byId('t-a'); await own.ownGame('t-a');
@@ -144,6 +158,9 @@ test('a game built into the app plays from there unless the listed one is newer 
   assert.equal(await listed('261202.0000', 'same'), 'built in');
   assert.equal(await listed('261130.0000', 'other'), 'built in');
   assert.equal(await listed('261202.0000', 'other'), '261202.0000');
+  /* (put back to an older version, 0305: that one, though this app is newer) */
+  await open(); Object.assign(io.built, { at: '261203.0000', held: ['pop-party'] }); serve(pack('pop-party', '261202.0000.1')); await own.refreshOwn(); await own.updateOwn();
+  assert.equal((await own.ownGame('pop-party'))?.says, '261202.0000.1');
   await open(); io.built = { dev: true };
   assert.equal(await own.ownGame('pop-party'), null);
   /* the app catches up: its own copy again */

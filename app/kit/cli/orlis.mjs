@@ -15,7 +15,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, chmodSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
-import { check, pack, nextVersion } from '../../src/ui/creator-kit.js';
+import { check, pack, nextVersion } from '../../src/toolbox/creator-kit.js';
 
 /* how long to wait for the TV's Orlis: 15 and 20 seconds, or ORLIS_TIMEOUT_MS if set (the tests set it longer when the machine is busy) */
 const WAIT = (ms) => Math.max(ms, Number(process.env.ORLIS_TIMEOUT_MS) || 0);

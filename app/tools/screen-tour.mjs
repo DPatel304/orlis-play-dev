@@ -95,7 +95,7 @@ const call = async (method, path, body, token, extra = {}) => {
    three already in the Store and two waiting in the owner's queue (from a second family) */
 const { readOrlis, writeOrlis } = await import(pathToFileURL(join(repo, 'server/src/orlis-file.js')).href);
 const { stamped } = await import(pathToFileURL(join(repo, 'server/test/helpers/stamp.mjs')).href);
-const CK = await import(pathToFileURL(join(app, 'src/ui/creator-kit.js')).href), EX = await import(pathToFileURL(join(app, 'src/games/play/examples.js')).href);
+const CK = await import(pathToFileURL(join(app, 'src/toolbox/creator-kit.js')).href), EX = await import(pathToFileURL(join(app, 'src/games/play/examples.js')).href);
 const SHAPES = {
   star: '<path d="M50 12l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#fff"/>',
   cloud: '<path d="M30 68a16 16 0 0 1-2-32 22 22 0 0 1 42 4 14 14 0 0 1 0 28z" fill="#fff"/>',
@@ -541,7 +541,7 @@ tasks.misc = async () => {
   /* a red error pop-up (the toast), over Home; and a wrong password */
   if (want('errors')) { const { ctx, p } = await atHome('Mia');
     await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
-    await p.evaluate(async () => { const { toast } = await import('/src/ui/toast.js'); toast('Slots are full. Remove a game to make room.', { bad: true }); });
+    await p.evaluate(async () => { const { toast } = await import('/src/toolbox/toast.js'); toast('Slots are full. Remove a game to make room.', { bad: true }); });
     await p.waitForTimeout(700); await shotTo(p, '1503-error-toast', 'error-pop-up-red', 'A red error pop-up (the toast with bad: true, here with the "slots full" words) over Home.');
     await ctx.close(); }
   if (want('errors')) { const { ctx, p } = await shellPage({ signedIn: false });

@@ -11,7 +11,7 @@
                                   resolves, then re-fills PLAYER_COLORS in place (every importer sees it) and returns the names. */
 import { color } from '../games/assets/palette.js';
 import { PLAYER_COLORS, MAX_PLAYERS, DEFAULT_PLAYER_FAVS } from './pose-shared.js';
-import { FAVS, nearestFav } from '../ui/look.js';
+import { FAVS, nearestFav } from '../toolbox/look.js';
 
 export function resolveColours(wanted = [], n = MAX_PLAYERS, chosen = -1){
   const out = Array(n).fill(null), taken = new Set();

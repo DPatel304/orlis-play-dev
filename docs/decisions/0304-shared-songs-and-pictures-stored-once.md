@@ -17,4 +17,4 @@ The owner: "since we are reusing assets across games, let's make sure we are tak
 - The shared ones have a size limit of their own, 13 MB (`sharedFilesMB` in `app/budget.json`, checked by the app tests), so their growth is noticed.
 - A name the game puts together as it runs is found by its first part (`'spring-' + k`), so a picture's name in code must be written whole or start with such a part. `node tools/every-game.mjs --packed` with `ORLIS_GAMES=download` plays every game this way.
 - The family's server only hands these files to families that get games from the feed (0262).
-- Covers and moving previews are still in the app; they follow.
+- **Covers and moving previews** work the same way: those of the games an app was built with come with it, and a newer game's come with the signed list, before the game is on Home, so it is there whole. They go when the game leaves the list. At 500 games all of them come to some 60 MB; before then an app is to bring only some, and the rest come this way.

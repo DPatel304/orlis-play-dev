@@ -1,5 +1,5 @@
 /* U4: no emoji on screen. System emoji look different on every device, so the built-in games and the shell's screens use painted icons from
-   the asset library (games/assets/icons.js; ui/icons.js for the DOM). This reads the source of the games and the shell, turns every \u escape
+   the asset library (games/assets/icons.js; toolbox/icons.js for the DOM). This reads the source of the games and the shell, turns every \u escape
    into its character, and fails on any emoji.
    Left alone on purpose (a reviewer may delete them, or they are the library's own table):
      - Last Known Position (its folder, games/last-known-position/): not part of U3/U4 while the owner decides whether to keep it;
@@ -30,9 +30,9 @@ function offenders(paths){
 }
 
 test('no emoji in the built-in games, the shell\'s screens, or Create\'s hints and kit', () => {
-  const paths = [...files(join(root, 'src/games')), ...files(join(root, 'src/ui')), join(root, 'src/main.js'), ...files(join(root, 'kit/creator/template'))].filter(p => !/\.test\./.test(p));
+  const paths = [...files(join(root, 'src/games')), ...files(join(root, 'src/toolbox')), ...files(join(root, 'src/ui')), join(root, 'src/main.js'), ...files(join(root, 'kit/creator/template'))].filter(p => !/\.test\./.test(p));
   const bad = offenders(paths);
-  assert.deepEqual(bad, [], 'Use a painted icon from the asset library (assets/icons.js; ui/icons.js iconHTML for the DOM), not an emoji:\n' + bad.slice(0, 30).join('\n'));
+  assert.deepEqual(bad, [], 'Use a painted icon from the asset library (assets/icons.js; toolbox/icons.js iconHTML for the DOM), not an emoji:\n' + bad.slice(0, 30).join('\n'));
 });
 
 test('the painted replacements are real: every icon the shell and the games name exists in the library', async () => {

@@ -3,13 +3,13 @@
    "Copy my tuning" puts the changed values on the clipboard as plain text for the owner to paste to the assistant. Kept on this PC only
    (tracking/tuning.js); nothing is sent anywhere. */
 import { screen, h, orlisWord } from './screens.js';
-import { fadeOutLayer, placeOver } from './transition.js';
+import { fadeOutLayer, placeOver } from '../toolbox/transition.js';
 import { button, onPick } from './cursor.js';
 import { homeButton } from './brand.js';
 import { sfx } from '../audio/sound.js';
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 import { TUNING, AREAS, tune, setTune, resetTune, resetAllTunes, changedTunes, tuningText } from '../tracking/tuning.js';
-import { copyText } from './clip.js';
+import { copyText } from '../toolbox/clip.js';
 
 const num = (v) => String(+(+v).toFixed(4));
 const build = () => typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';

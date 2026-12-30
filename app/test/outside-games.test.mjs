@@ -8,8 +8,8 @@ import { account } from '../src/ui/account.js';
 import { making } from '../src/ui/making.js';
 import { creations, ours } from '../src/create/creations.js';
 import { fromHere } from '../src/ui/library.js';
-import { pack, newGame } from '../src/ui/creator-kit.js';
-import { readOrlis, sha256 } from '../src/ui/orlis-file.js';
+import { pack, newGame } from '../src/toolbox/creator-kit.js';
+import { readOrlis, sha256 } from '../src/toolbox/orlis-file.js';
 import { start } from '../../server/src/app.js';
 import { writeOrlis as writeServerOrlis } from '../../server/src/orlis-file.js';
 import { mkdtempSync } from 'node:fs';
@@ -164,7 +164,7 @@ test('no code from outside runs anywhere but in the sandbox: nothing in the app 
 test('our own games play in the page only from a list signed with the update key, and only the very file it names (0300)', () => {
   const own = code(new URL('../src/ui/own-games.js', import.meta.url).pathname);
   assert.equal((own.match(/new Function\(/g) || []).length, 1, 'one place starts one');
-  assert.match(own, /if \(!text \|\| [^\n]*!\(await io\.signed\(text, sig\)\)\) return null;\s*const came = take\(rec\);/, 'a list is checked before it is taken');
+  assert.match(own, /if \(!text \|\| [^\n]*!\(await io\.signed\(text, sig\)\)\) return null;\s*await dress\(JSON\.parse\(text\), true\);\s*const came = take\(rec\);/, 'a list is checked before it is taken');
   assert.equal((own.match(/\btake\(/g) || []).length, 3, 'and taken nowhere else but from this PC as the app starts');
   assert.match(own, /if \(await sha256\(bytes\) === sha\) return bytes;/, 'a file is read only when it is the one listed');
   assert.match(own, /download\(path, f\.sha256[^\n]*\n\s*const script = [^\n]*await get\([^\n]*, g\)/, 'the script with the hash the list gives');

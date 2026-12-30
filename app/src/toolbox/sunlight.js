@@ -1,11 +1,11 @@
 /* SUNLIGHT on the painted world (the owner, 2026-12-22: "my current 2d look was close. Perhaps improve upon that ... just make it look awesome").
    The land strips, trees and clouds are painted in flat, quiet tones with no light on them. This lights them all from one sun, high on the left:
    richer colour, a bright edge along each ridge, soft folds in the big empty hills, and mist where one hill meets the next. It is painted into the pictures the
-   scene already keeps (ui/themes.js drawLand), so it costs nothing per frame. */
+   scene already keeps (toolbox/themes.js drawLand), so it costs nothing per frame. */
 import { color, alpha } from '../games/assets/palette.js';
 import { newCanvas } from './draw-cache.js';
 
-/* tone: the colour the land is brought toward and how much of it [far, middle, front]; edge the lit ridges, glow the sun, cool the shade. folds: the big hill gets its rounded folds. A theme names what differs (`light` in ui/themes.js). */
+/* tone: the colour the land is brought toward and how much of it [far, middle, front]; edge the lit ridges, glow the sun, cool the shade. folds: the big hill gets its rounded folds. A theme names what differs (`light` in toolbox/themes.js). */
 export const DAYLIGHT = { folds: true, tone: ['meadow.sunny', [0.12, 0.55, 0.5]], edge: 'meadow.sunlit', glow: 'sky.sunGlow', cool: 'meadow.shade', mist: 'sky.horizon' };
 /* the rounded folds in the middle hill: [x, y, half width, half height], shares of the screen */
 const FOLDS = [[0.8, 0.98, 0.52, 0.27], [0.16, 1, 0.44, 0.23]];

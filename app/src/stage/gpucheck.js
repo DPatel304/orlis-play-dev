@@ -1,7 +1,7 @@
 /* The 3D check (owner only, key G): which graphics chip the page really uses, and how fast a plain 3D scene runs on it - boxes with
    painted sides and paper-like standees, nothing repainted per frame. It answers "can this machine do 3D?" apart from any game. */
 import { loadThree } from './stage.js';
-import { gpuName } from '../ui/perfreport.js';
+import { gpuName } from '../toolbox/perfreport.js';
 import { pose } from '../tracking/pose.js';
 
 const stats = (ms) => {

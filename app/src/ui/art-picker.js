@@ -1,10 +1,10 @@
 /* (The server's asset review page, /assets, has every slot's versions too, with "see it in a game", feedback and picks kept for Claude: the
    owner's place to choose. This picker stays for trying a pick live on this screen.)
    The Art picker (?artpick; 2026-12-10, the owner: "can we make it easy to 'swap' out art for each asset?"). One row per art slot
-   (ui/art-slots.js): today's code art, then every version of the picture. Clicking a version makes the games on THIS screen draw it
+   (toolbox/art-slots.js): today's code art, then every version of the picture. Clicking a version makes the games on THIS screen draw it
    (localStorage 'orlis.artpick'); "Copy for Claude" copies the picks as lines, which is how a pick becomes the slot's file for everyone.
    The switch at the top turns the AI art on or off on this screen (the same as ?art=ai). The page sits over the app; Close goes back. */
-import { SLOTS, FILES, chosen, setPick } from './art-slots.js';
+import { SLOTS, FILES, chosen, setPick } from '../toolbox/art-slots.js';
 import { color, alpha } from '../games/assets/palette.js';
 
 const CSS = () => `

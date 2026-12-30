@@ -13,13 +13,13 @@ import { screen, h } from './screens.js';
 import { button, onPick } from './cursor.js';
 import { remote } from './remote.js';
 import { sfx } from '../audio/sound.js';
-import { cuboFigure, body } from './avatar-art.js';
+import { cuboFigure, body } from '../toolbox/avatar-art.js';
 import { OUTFITS, PACKS, outfitOf, wearingOutfit, outfitItems } from './outfits.js';
 import { wear, wardrobe } from './gifts.js';
-import { ACCESSORIES, icon, hatHeight } from './accessories.js';
-import { CUBO } from './look.js';
+import { ACCESSORIES, icon, hatHeight } from '../toolbox/accessories.js';
+import { CUBO } from '../toolbox/look.js';
 import { color } from '../games/assets/palette.js';
-import { reduced } from './reduced.js';
+import { reduced } from '../toolbox/reduced.js';
 
 /* the four spots, as the cards stand: [spot, column, row] (column 0 left of the mirror, 1 right) */
 export const MIRROR_SPOTS = [['hat', 0, 0], ['face', 0, 1], ['neck', 1, 0], ['back', 1, 1]];

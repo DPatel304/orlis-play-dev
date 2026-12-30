@@ -14,7 +14,7 @@ import { button, onPick } from './cursor.js';
 import { screen, h, clearUI, orlisWord, setWord } from './screens.js';
 import { sfx } from '../audio/sound.js';
 import { withFace, faceOf } from './avatar-maker.js';
-import { CUBO } from './look.js';
+import { CUBO } from '../toolbox/look.js';
 import { editProfile, renameFamily } from './kid-editor.js';
 import { setup } from './setup.js';
 import { claudeChecklist } from './connect-claude.js';
@@ -23,7 +23,7 @@ import { logo, homeButton, icon } from './brand.js';
 import { FLAGS } from '../flags.js';
 import { applyPending } from './gift-rules.js';
 
-import { iconHTML } from './icons.js';
+import { iconHTML } from '../toolbox/icons.js';
 
 const KEY = 'orlis.account';
 export const AVATARS = {

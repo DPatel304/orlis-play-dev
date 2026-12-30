@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { resetDom } from './harness/browser.mjs';
 resetDom();
 const { madeGame, resultsOf } = await import('../src/create/made-game.js');
-const { resultWords, countText } = await import('../src/ui/units.js');
+const { resultWords, countText } = await import('../src/toolbox/units.js');
 
 const one = (id, job = 'collect') => ({ things: [{ id, job }] });
 const make = (picks) => madeGame({ id: 'x', name: 'Mine', picks });

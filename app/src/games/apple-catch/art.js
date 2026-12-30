@@ -1,6 +1,6 @@
 /* Apple Catch's own pieces, in the 2D kit (0038, 0041): the orchard, the apples (smiling, in the object colours scarlet and orange, gold for
    the bonus), the wicker basket the children's characters hold together, the squirrel. Palette names only. A thin ink edge on the things
-   that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (ui/avatar-art.js body). */
+   that are caught and on the basket; none on the scenery. The children's characters are the Orlis ones (toolbox/avatar-art.js body). */
 import { color, alpha, aiOn, pic, drawPic, drawRecoloured, drawTheme, themeOn, popBehind } from '../../../kit/index.js';
 /* the painted canopy's height when drawn w wide */
 const drawPicH = (w) => { const im = pic('canopy-top'); return im ? w * im.height / im.width : 0; };
@@ -18,7 +18,7 @@ export function apple(c, x, y, r, col = 'thing.scarlet', o = {}){
     g.addColorStop(0, alpha('ui.gold', 0.55 * o.glow)); g.addColorStop(1, alpha('ui.gold', 0));
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.4, 0, TAU); c.fill();
   }
-  /* the painted apple (the art slots, ui/art-slots.js): one grey apple, recoloured to the apple's colour (the owner, 2026-12-11), its face always on */
+  /* the painted apple (the art slots, toolbox/art-slots.js): one grey apple, recoloured to the apple's colour (the owner, 2026-12-11), its face always on */
   /* things to touch pop (the kit's touch-pop: a soft glow behind, a soft shadow under) */
   if (aiOn('apple-grey')){ if (o.pop !== false) popBehind(c, 0, -r * 0.12, r * 2.35, r * 2.2); if (drawRecoloured(c, 'apple-grey', color(col), 0, -r * 0.12, r * 2.35)){ c.restore(); return; } }
   const body = () => {
@@ -116,7 +116,7 @@ const STAMPS = [[0.06, 0.17, 0.035, false], [0.19, 0.23, 0.03, true], [0.31, 0.1
 /* where the meadow picture's far hills meet the sky (share of H), every 0.04 of W from 0.02 */
 const CREST = [0.547, 0.527, 0.512, 0.502, 0.496, 0.496, 0.502, 0.512, 0.528, 0.548, 0.575, 0.607, 0.598, 0.575, 0.557, 0.543, 0.531, 0.524, 0.52, 0.52, 0.522, 0.528, 0.537, 0.55, 0.566];
 export const crestAt = (x) => { const u = Math.max(0, Math.min(CREST.length - 1.001, (x - 0.02) / 0.04)), k = Math.floor(u); return CREST[k] + (CREST[k + 1] - CREST[k]) * (u - k); };
-/* Apple Catch draws the Spring theme (ui/themes.js: sky, painted clouds, layered land, the muted shared trees); without its pictures,
+/* Apple Catch draws the Spring theme (toolbox/themes.js: sky, painted clouds, layered land, the muted shared trees); without its pictures,
    the stamped meadow picture below */
 export function stampedOrchard(c, W, H, t = 0){
   if (drawTheme(c, W, H, 'orchard', { t })) return true;

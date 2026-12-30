@@ -28,7 +28,7 @@ export async function load(url, context, next){
     const { bundleLib } = await import('../../kit/build-orlis.mjs');
     return { format: 'module', shortCircuit: true, source: `export default ${JSON.stringify(await bundleLib())};` };
   }
-  if (url === 'orlis-live:live.js') return { format: 'module', shortCircuit: true, source: (await import('../../kit/live.mjs')).liveModule((p) => new URL(`../../src/${p}.js`, import.meta.url).href) };
+  if (url === 'orlis-live:live.js') return { format: 'module', shortCircuit: true, source: (await import('../../kit/live.mjs')).liveModule((file) => new URL(`../../src/${file}`, import.meta.url).href) };
   if (url === BUILT_IN) return { format: 'module', shortCircuit: true, source: 'export default { dev: true };' };
   /* (the catalogue: the app loads a game's code when it starts; under Node every game's code is loaded with the catalogue, so a test finds it there, as before) */
   if (url.endsWith('/src/games/index.js')){

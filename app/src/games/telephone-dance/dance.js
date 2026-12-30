@@ -1,7 +1,7 @@
 /* Telephone Dance: the numbers. The plan of a round, Cubo's dances, a dance as it is kept (a track), reading one from the camera, and how alike two are. No drawing, so every
    part is tested alone (test/telephone-dance.test.mjs).
 
-   A FRAME is a body at one moment: { armL, armR, legL, legR, lean } in the cube kid's angles (ui/cube-kid.js: degrees, only directions, so a small child and a grown-up dance the
+   A FRAME is a body at one moment: { armL, armR, legL, legR, lean } in the cube kid's angles (toolbox/cube-kid.js: degrees, only directions, so a small child and a grown-up dance the
    same dance), and where the hips are, in the dancer's own torso lengths from where they stood: x to the side, up (a jump is plus, a crouch minus: the camera sees a crouch from the
    front only as low hips). A TRACK is a dance: RATE frames a second. It is all that is kept of a child's dance, in memory, until the round ends; never a picture. */
 import { angleDiff, clamp, lerp, CubeKid } from '../../../kit/index.js';

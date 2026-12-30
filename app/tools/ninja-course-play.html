@@ -15,12 +15,12 @@
 
      tools/ninja-course-play.html?t=40&players=2       held at second 40        &miss=1  the players do nothing        &seed=3  another trail
    window.__play: { game(), fresh(), seek(t), step(dt), paint() }. */
-import '../src/ui/paper-cut.js';
+import '../src/toolbox/paper-cut.js';
 import { color } from '../src/games/assets/palette.js';
 import { drawShellHud, hud as shellHud } from '../src/games/hud.js';
 import { figureCard } from '../src/games/figure.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
-import { crew } from '../src/ui/crew.js';
+import { crew } from '../src/toolbox/crew.js';
 import ninjaCourse from '../src/games/ninja-course/game.js';
 import { MomentRun } from '../src/games/moments.js';
 

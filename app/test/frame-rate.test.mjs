@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FRAME, FPS_DEFAULT, drawGap } from '../src/ui/frame-rate.js';
+import { FRAME, FPS_DEFAULT, drawGap } from '../src/toolbox/frame-rate.js';
 import { Governor } from '../src/kit3d/gl.js';
 
 /* Games draw 60 a second (the owner, 2026-12-23), every vsync; one that says fps: 30 draws every other. */

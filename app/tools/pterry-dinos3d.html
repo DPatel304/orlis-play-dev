@@ -19,14 +19,14 @@
    window.__ready is set when the picture is done. */
 import * as THREE from 'three';
 import { color } from '../src/games/assets/palette.js';
-import { sceneToGeometry, MODEL_FILES, gltfLoader } from '../src/ui/model-slots.js';
+import { sceneToGeometry, MODEL_FILES, gltfLoader } from '../src/toolbox/model-slots.js';
 import { LOOK, litMaterial, createPolish, col } from '../kit/3d.js';
 
 const q = new URLSearchParams(location.search), view = q.get('view') || 'sheet', OLD = q.get('old');
 /* the game's own scene: where are the herds? (the tool listens to the herd instances being placed; the game is not changed) */
 async function gameView(){
   const { createSkyArt, toScene, U, MODEL_SLOTS } = await import('../src/games/ptero-flight/sky-3d.js');
-  const { model, loadModels } = await import('../src/ui/model-slots.js');
+  const { model, loadModels } = await import('../src/toolbox/model-slots.js');
   const found = [];
   const set0 = THREE.InstancedMesh.prototype.setMatrixAt;
   THREE.InstancedMesh.prototype.setMatrixAt = function(i, m){ const k = MODEL_SLOTS.herd.indexOf(this.userData.model); if (k >= 0){ const e = m.elements; found.push({ k, X: e[12], Y: e[13], Z: e[14], s: Math.hypot(e[0], e[1], e[2]) }); } return set0.call(this, i, m); };

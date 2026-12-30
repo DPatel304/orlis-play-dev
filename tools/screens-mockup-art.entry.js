@@ -2,8 +2,8 @@
    painted props, the Pop Party sky) onto canvases and returns each one as a data URI. Bundled by esbuild; imports nothing of its own. */
 import { assets } from '../app/src/games/assets/index.js';
 import { color } from '../app/src/games/assets/palette.js';
-import { body, portrait } from '../app/src/ui/avatar-art.js';
-import { CUBO } from '../app/src/ui/look.js';
+import { body, portrait } from '../app/src/toolbox/avatar-art.js';
+import { CUBO } from '../app/src/toolbox/look.js';
 import { drawCover as makeCover, liveArt } from '../app/src/ui/covers.js';
 import { Scene } from '../app/src/games/pop-party-scene.js';
 

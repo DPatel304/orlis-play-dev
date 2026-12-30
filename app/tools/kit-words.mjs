@@ -5,7 +5,7 @@
      node kit/build-creator.mjs && node tools/kit-words.mjs      (run from app/; app/test/kit-words.test.mjs checks it is current) */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { TEMPLATE } from '../src/ui/creator-kit.gen.js';
+import { TEMPLATE } from '../src/toolbox/creator-kit.gen.js';
 
 export const OUT = fileURLToPath(new URL('../../docs/kit-words.md', import.meta.url));
 export const page = () => '<!-- Made by app/tools/kit-words.mjs from the creator kit - do not edit; run it again. -->\n'

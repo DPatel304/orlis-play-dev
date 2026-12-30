@@ -53,7 +53,7 @@ export function timeline(){
 
 export default {
   id: 'move-train', name: 'Choo Choo Crew', moods: ['move', 'team'], unit: 'stars', stars: 1, accent: color('toy.red'), secs: ROUND, noHands: true,
-  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['scrub', 'duck', 'reach'],
   cover,
   create(n){ return new MoveTrain(n); },

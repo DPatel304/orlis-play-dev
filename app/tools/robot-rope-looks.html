@@ -8,7 +8,7 @@
 /* The pictures tools/robot-rope-looks.mjs saves: __sheet('robots' | 'aliens') shows the four looks, __scene(robot, alien) one of each in the game. */
 import { scene, rope, shadow, FOOT, FRIENDS } from '../src/games/robot-rope/art.js';
 import { installPaperCut } from '../kit/index.js';
-import { body } from '../src/ui/avatar-art.js';
+import { body } from '../src/toolbox/avatar-art.js';
 import { ROBOTS, ALIENS, colours } from './robot-rope-looks.js';
 installPaperCut();
 const W = 1920, H = 1080, cv = document.body.appendChild(document.createElement('canvas')), c = cv.getContext('2d');
@@ -33,7 +33,7 @@ window.__scene = (robot, alien) => {
   rope(c, W, H, 0);
   return cv.toDataURL('image/jpeg', 0.92);
 };
-const LOOK = (await import('../src/ui/look.js')).normalizeLook(null);
+const LOOK = (await import('../src/toolbox/look.js')).normalizeLook(null);
 await document.fonts.load('800 40px Outfit'); scene(c, 10, 10, 1);
 await new Promise(r => setTimeout(r, 2500)); window.__ready = true;
 </script></body></html>

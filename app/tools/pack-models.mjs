@@ -2,7 +2,7 @@
 /* Pack the Blender models (the performance audit, 2026-12-15): every .glb in src/art/models/ is stored with meshopt compression
    (EXT_meshopt_compression), its numbers first rounded to steps too fine to see (`rounded`: Blender writes digits no screen can show, and they do
    not compress). Every triangle keeps its corners and its order; the only change the coder makes is which corner of a triangle is listed first
-   (same triangle, same facing). ui/model-slots.js reads the files with three.js's meshopt decoder.
+   (same triangle, same facing). toolbox/model-slots.js reads the files with three.js's meshopt decoder.
 
      cd app && node tools/pack-models.mjs            (packs the files not packed and rounded yet; the others are left alone)
 

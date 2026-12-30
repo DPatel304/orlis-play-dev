@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { newGame } from '../src/ui/creator-kit.js';
+import { newGame } from '../src/toolbox/creator-kit.js';
 import { T } from './harness/slowness.mjs';
 import { start } from '../../server/src/app.js';
 

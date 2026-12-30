@@ -83,7 +83,7 @@ export const SECOND_AFTER = 3, SECOND_ALONE = 8;
 
 export default {
   id: 'keep-it-up', moods: ['team'], unit: 'bounces', name: 'Keep It Up', stars: 1, accent: color('touch.skyBlue'),
-  theme: 'summer',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'summer',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['bat', 'reach'],
   cover,
   create(n){ return new KeepItUp(n); },

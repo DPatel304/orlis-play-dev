@@ -22,7 +22,7 @@ games; `--out` is relative to app/tools/), `playtest/made.mjs`, `playtest2-compa
 | 6 | Should | Camera check says "Two people can play." but four can (judged) | `ui/screens.js:36` | `camera-check-*.png` | "Up to four people can play" |
 | 7 | Should | LKP's star chip and gem bar sit over Nova's portrait and "SIGNAL WEAK"; an empty dark bar bottom left (judged) | `lkp-ui.js` / `lkp-game.js` | `last-known-position-4m-mid.png` | Move the chips right of the portrait; hide the empty bar |
 | 8 | Polish | Bursts and "+1" hang frozen over the pause card (judged) | pause card | `pause-4.png` | Clear effects on pause |
-| 9 | Polish | Two orbs within 4% of screen height for 20-29% of the time (Pop Party 29, Stack 27, Leaf 23, Keep It Up 20, made keep-up 76) (measured) | `ui/handfeel.js` | orb table in `playtest2-compare.mjs` | Nudge overlapping orbs apart |
+| 9 | Polish | Two orbs within 4% of screen height for 20-29% of the time (Pop Party 29, Stack 27, Leaf 23, Keep It Up 20, made keep-up 76) (measured) | `toolbox/handfeel.js` | orb table in `playtest2-compare.mjs` | Nudge overlapping orbs apart |
 | 10 | Polish | LKP, Peekaboo and the story draw no glow orbs; 0062 says "same in every game" (judged) | those games | any 4-player round | Add orbs, or record the exemption |
 | 11 | Polish | Tower Defense and LKP never end on their own: castle 7+ min in 3 of 6 child rounds, LKP 24 of 24 (measured) | `castle-defense.js:264`, `lkp-game.js:264` | `--games castle-defense,last-known-position` | A "Still there?" card after a minute with nobody moving |
 | 12 | Polish | "balloons popped" sits 10 px from the results card's right edge (judged) | `clean-screens.css:12` `.gbig` | `results-4p.png` | Padding or wrap |

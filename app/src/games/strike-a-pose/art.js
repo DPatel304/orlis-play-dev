@@ -8,7 +8,7 @@ import { color, alpha, assets, OBJECT, PLAYER_COLORS, tone, aiOn, pic } from '..
 import { kidBody, anglesOf, REACH } from './poses.js';
 import { CubeKid } from '../../../kit/index.js';
 
-/* The cube kid and its stars are shared art (ui/cube-kid.js, the kit's CubeKid; 0140): named here as before. */
+/* The cube kid and its stars are shared art (toolbox/cube-kid.js, the kit's CubeKid; 0140): named here as before. */
 export const { drawKid, star, dizzy } = CubeKid;
 
 /* Playroom (the owner, 2026-12-12: Toy Works on the Playroom theme, "room 1": wall 1, floor 1, shelf 1, rug 1, all toys): when its pictures are here the hall is a

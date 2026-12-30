@@ -11,10 +11,10 @@
    Test puts a game on the family's TV Orlis (Play's Testing row); Publish
    downloads it there, under Play. All between this PC and the family's
    server - nobody else is in it (ui/tv.js). */
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 import { button, onPick } from './cursor.js';
 import { screen, h, clearUI } from './screens.js';
-import { fadeOutLayer } from './transition.js';
+import { fadeOutLayer } from '../toolbox/transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { setup, claudeConnected } from './setup.js';

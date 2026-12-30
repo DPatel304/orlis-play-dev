@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countText, singular } from '../src/ui/units.js';
+import { countText, singular } from '../src/toolbox/units.js';
 import { GAMES } from '../src/games/index.js';
 
 test('one and many: "1 balloon", "12 balloons"', () => {

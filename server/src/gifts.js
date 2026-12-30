@@ -1,7 +1,7 @@
 /* The weekly gifts (decisions 0106 and 0107): three accessories a week, two tied to the week's featured games and one for any game.
 
    ITEMS is the library, in the ORDER the rotation takes them in (hat, eyes and neck pieces mixed, so three in a row are usually three different spots). The server cannot import the
-   app, so this is the one copy it keeps; app/test/gifts-items.test.mjs checks it against app/src/ui/accessories.js (a spot is 'hat', 'face' (the eyes), 'neck' or 'back').
+   app, so this is the one copy it keeps; app/test/gifts-items.test.mjs checks it against app/src/toolbox/accessories.js (a spot is 'hat', 'face' (the eyes), 'neck' or 'back').
 
    The week's three are the first three items in the rotation (it moves on by three every Monday) that the family did not already have BEFORE this week: a gift missed in an earlier
    week is simply still unowned, so it comes round again; and what the family opens this week stays one of this week's three (it is only "owned" for the weeks after). Nobody is

@@ -17,12 +17,12 @@ import PARTS from 'virtual:orlis-live';
 import { GAMES, LABS, SOURCES, byId, listed } from '../games/index.js';
 import { account } from './account.js';
 import { give, inApp } from './game-files.js';
-import { readOrlis, sha256 } from './orlis-file.js';
+import { readOrlis, sha256 } from '../toolbox/orlis-file.js';
 import { newer } from './store.js';
 
 /* what is kept: info (small, all read at the start: { id, version, code (its hash), needs, files, used (last played), bytes } a game, and the list), each game's
    script by itself, and each file by its hash */
-const LIST = '.list', STORES = ['info', 'script', 'file'];
+const LIST = '.list', COVERS = '.covers', STORES = ['info', 'script', 'file'];
 let opened = null;
 const db = () => (opened ||= new Promise((ok, no) => {
   const r = indexedDB.open('orlis-own-games', 2);
@@ -47,14 +47,15 @@ export const io = {
 };
 
 let list = new Map(), files = {}, said = '';            /* the signed list: its games by id, its files by name; and as it came */
+let covers = [], dressed = true;            /* the covers and moving previews here, of games newer than this app; are they all here? */
 const here = new Map(), running = new Map();  /* on this PC: id -> its info;  started: 'id version' -> the game */
 
-/* newer than the copy built into this app? */
-const beats = (g) => !!g && !io.built.dev && g.code !== io.built.codes[g.id] && newer(g.version, io.built.at);
+/* newer than the copy built into this app (or put back to an older version: "hold", kit/build-feed.mjs)? */
+const beats = (g) => !!g && !io.built.dev && g.code !== io.built.codes[g.id] && (io.built.held?.includes(g.id) || newer(g.version, io.built.at));
 /* the files a game is played with that the app does not carry: [{ name, sha256, bytes, song }] */
 const filesOf = (names = []) => names.filter(n => files[n] && !inApp(n)).map(name => ({ name, ...files[name] }));
 /* the hashes of every file kept (but for one game's) */
-const kept = (but) => new Set([...here.values()].filter(r => r.id !== but).flatMap(r => (r.files || []).map(f => f.sha256)));
+const kept = (but) => new Set([{ id: COVERS, files: covers }, ...here.values()].filter(r => r.id !== but).flatMap(r => (r.files || []).map(f => f.sha256)));
 /* is some of its music or art not here, though the game itself is (they changed, or came with the app once)? */
 const lacks = (g, have) => !!g && g.version === have.version && filesOf(g.files).some(f => !have.files?.some(h => h.sha256 === f.sha256));
 /* does it play with nothing to download? */
@@ -78,18 +79,37 @@ function take(rec){
   return came;
 }
 
+/* The covers and moving previews of the listed games this app does not carry, given to Home before the games are on it, so a new one is there whole. ask: the server for
+   those not here; one that does not come is tried again with the next look, and until then Home draws the game a cover. */
+async function dress({ games, files: all = {} }, ask){
+  const had = covers, shas = kept(), fresh = new Map(), got = [];
+  dressed = true;
+  for (const f of games.flatMap(g => g.covers || []).filter(n => all[n] && !inApp(n)).map(name => ({ name, ...all[name] }))) try {
+    let blob = shas.has(f.sha256) && await io.blob(f.sha256);
+    if (!blob && ask) fresh.set(f.sha256, blob = new Blob([await download(`/api/game-files/${f.sha256}`, f.sha256)]));
+    if (!blob){ dressed = false; continue; }
+    await give(f, async () => blob); got.push(f);
+  } catch { dressed = ask = false; }
+  covers = got;
+  if (got.length === had.length && !fresh.size) return;
+  const now = kept();
+  await io.put({ id: COVERS, files: got }, null, fresh).catch(() => {});
+  await io.drop('', had.map(f => f.sha256).filter(sha => !now.has(sha))).catch(() => {});
+}
+
 /* As the app starts: what is on this PC, and the last list, so Home is whole with no server in reach. */
 export async function loadOwn(){
   const all = await io.all().catch(() => []);
-  for (const r of all) if (r.id !== LIST) here.set(r.id, r);
+  for (const r of all) if (r.id === COVERS) covers = r.files; else if (r.id !== LIST) here.set(r.id, r);
   const last = all.find(r => r.id === LIST);
-  if (last) take(last.rec);
+  if (last){ await dress(JSON.parse(last.rec.list), false); take(last.rec); }
 }
 
 /* Ask the server for the list. If it changed: the names of the games new on Home (maybe none); else null. */
 export async function refreshOwn(){
   const { list: text, sig, out = [] } = await io.list(), rec = { list: text, sig, out };
-  if (!text || JSON.stringify(rec) === said || !(await io.signed(text, sig))) return null;
+  if (!text || (dressed && JSON.stringify(rec) === said) || !(await io.signed(text, sig))) return null;
+  await dress(JSON.parse(text), true);
   const came = take(rec);
   await io.put({ id: LIST, rec }).catch(() => {});
   return came;
@@ -142,7 +162,7 @@ async function bring(g, progress = () => {}, used = Date.now()){
   return game;
 }
 /* A file, whole and the very one listed: a drop-out on the way is tried again, twice. */
-async function download(path, sha, progress){
+async function download(path, sha, progress = () => {}){
   let why;
   for (const pause of [0, 1000, 3000]){
     if (pause) await io.wait(pause);

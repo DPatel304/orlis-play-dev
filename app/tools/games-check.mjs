@@ -7,7 +7,7 @@
 
    Fails (exit 1) when:
      1. Home, All games or a game no longer plays cleanly (a page error, a console error, never reaching play, a blank picture) and it did on main;
-     2. the change touches only some games' own folders, but Home or All games looks different (more than 1% of the picture: these are drawn the
+     2. the change touches only some games' own folders, but Home, All games or another screen (the intro, loading, pause, results, Create, Who's playing, Settings) looks different (more than 1% of the picture: these are drawn the
         same every time, so any change is real);
      3. the app is over the performance budget (app/budget.json): its size, its biggest file, how much it grew, or a game that got much slower
         to start than on main.
@@ -55,7 +55,7 @@ try {
     let changed = null;
     const kind = t.kind === 'game' ? 'game' : 'page';
     if (b && bf && fs.existsSync(bf) && fs.existsSync(a)) changed = kind === 'game' ? await lookDiff(browser, bf, a) : (await pictureDiff(browser, bf, a, path.join(OUT, `${t.id}-diff.png`))).changed;
-    const own = touches.games.includes(t.id), differs = changed != null && changed > CHANGED[kind];
+    const own = touches.games.includes(t.id), differs = changed != null && changed > (t.id === 'screen-results' ? 0.02 : CHANGED[kind]);      /* (the results: the game behind them goes on, so a bird or a blink may land elsewhere) */
     /* a change to the kit or shared art: before and after for every picture that moved at all, and for the games it names, so a small change
        to shared art (a leaf, a tile) is still seen even when it is too small to count as "looks different" */
     const show = differs || (wide && changed != null && (own || changed > CHANGED.shown[kind]));
@@ -112,7 +112,7 @@ for (const r of rows){
 
 /* the summary */
 const scope = wide ? `This change touches ${[touches.home && 'Home', touches.kit && 'the kit or shared art', touches.shared && 'shared code'].filter(Boolean).join(', ')}, so any picture may change: changed ones are listed below with before-and-after pictures.`
-  : touches.games.length ? `This change touches only ${touches.games.join(', ')}: Home and every other game must look the same as on main.` : 'This change touches no game, Home or shared code.';
+  : touches.games.length ? `This change touches only ${touches.games.join(', ')}: Home, the other screens and every other game must look the same as on main.` : 'This change touches no game, Home or shared code.';
 const md = [
   `## Games and Home ${problems.length ? '- problems' : '- all good'}`, '', scope, '',
   ...(problems.length ? ['### Problems', ...problems.map(p => `- ${p}`), ''] : []),

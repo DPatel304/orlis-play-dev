@@ -16,7 +16,7 @@ import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { topBar } from './tabs.js';
 import { icon, homeButton } from './brand.js';
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 import { faceOf } from './avatar-maker.js';
 import { openProfileSheet } from './menu.js';
 import { launch } from './launch.js';
@@ -33,7 +33,7 @@ import { creations } from '../create/creations.js';
 import { level } from './family-level.js';
 import { madeGame } from '../create/made-game.js';
 import { assets } from '../games/assets/index.js';
-import { OVERLAY_MS as FADE_MS } from './transition.js';
+import { OVERLAY_MS as FADE_MS } from '../toolbox/transition.js';
 
 /* a saved game, played now: the standard way in (0117: the Orlis backdrop fades in), then the shell takes it like any game */
 export function playMade(c, onPlay){

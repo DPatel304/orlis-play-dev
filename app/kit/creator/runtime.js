@@ -1,6 +1,6 @@
 /* The Orlis runtime for a creator's game: everything a game made with
    Create uses, under one name - Orlis - with nothing to build or install.
-   Orlis Play packs it in front of the creator's game.js (ui/creator-kit.js),
+   Orlis Play packs it in front of the creator's game.js (toolbox/creator-kit.js),
    with the game's orlis.json as Orlis.manifest; the game ends with
    Orlis.run({ ... }).
 

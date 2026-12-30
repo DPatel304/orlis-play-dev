@@ -7,7 +7,7 @@ and every Cubo in Orlis reads it from the look (`wornOf(look)`):
 
 | Cubo | where it is drawn | where its accessories come from |
 |---|---|---|
-| The 2D Cubo: menus, Home, results, every 2D game | `app/src/ui/avatar-art.js` | the 2D drawing in `app/src/ui/accessories.js` |
+| The 2D Cubo: menus, Home, results, every 2D game | `app/src/toolbox/avatar-art.js` | the 2D drawing in `app/src/toolbox/accessories.js` |
 | Ninja Course's three-quarter Cubo | `app/src/games/ninja-course/figure-side.js` | the same 2D drawing, turned three-quarters |
 | The 3D Cubo: Tiny Dash and the other Run games, Tumble Town, Cubo's Board Game, the sandboxes | `app/src/kit3d/character.js` | the 3D model in `app/src/kit3d/accessories3d.js` |
 
@@ -15,7 +15,7 @@ So a new item is **one 2D drawing and one small 3D model**. Nothing in any game 
 
 ## Adding an item (five new hats, say)
 
-1. **Draw it in 2D.** In `app/src/ui/accessories.js`, add `{ id: 'my-hat', slot: 'hat' }` to `ACCESSORIES` (slot: `hat`, `face` for the eyes, `neck` or
+1. **Draw it in 2D.** In `app/src/toolbox/accessories.js`, add `{ id: 'my-hat', slot: 'hat' }` to `ACCESSORIES` (slot: `hat`, `face` for the eyes, `neck` or
    `back`) and a drawer under the same id in `DRAW`, in the chunky ink-edged look of the others. Palette colours by name only, never a band colour (0106).
    Hats also get a height in `HAT_UP`; back items with a part behind the body go in `BACK_ITEMS`.
 2. **Give it its 3D model.** In `app/src/kit3d/accessories3d.js`, add an entry under the same id to `MODELS3D`: `on: 'head'` for a hat or eyes, `'body'`

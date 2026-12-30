@@ -57,7 +57,7 @@ const BODY = [0, 11, 12, 23, 24], WRISTS = [15, 16];
 
 export default {
   id: 'sleepy-bear', moods: ['move', 'versus'], unit: 'stars', name: 'Sleepy Bear', stars: 1, accent: color('fur.brown'), secs: ROUND,
-  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['dance'],
   cover,
   create(n){ return new SleepyBear(n); }

@@ -8,7 +8,7 @@
    invite. Nothing else is kept about a child: a name and a picture. */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
-import { fadeOutLayer } from './transition.js';
+import { fadeOutLayer } from '../toolbox/transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { openMaker, faceOf } from './avatar-maker.js';

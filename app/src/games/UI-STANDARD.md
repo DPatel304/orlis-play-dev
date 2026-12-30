@@ -119,7 +119,7 @@ Dock pieces **dim to 70% after 3 s without a change** and come back (with a boun
 ## Icons
 
 Every picture on the HUD, in hint words, toasts, buttons and Create's hints is a **painted icon from the asset library**, named by id
-(`assets/icons.js`: animals, nature, food, things; `Orlis.assets.draw` for games, `iconHTML('id')` from `ui/icons.js` for the shell's
+(`assets/icons.js`: animals, nature, food, things; `Orlis.assets.draw` for games, `iconHTML('id')` from `toolbox/icons.js` for the shell's
 screens). There are **no emoji anywhere on screen** (they look different on every device); `test/no-emoji.test.mjs` fails if one comes back.
 If no icon fits, add a small painted one to `icons.js` in the same style (flat fill, one shade tone, a thin ink edge, square).
 An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js` turns the common ones into the icon that says the same.
@@ -149,7 +149,7 @@ An old-style hint that starts with an emoji still shows: `assets/legacy-emoji.js
    or strobes. Pop-up messages ("Star earned") drop in below the clock, never over it or the hint words.
 9. **Same sounds.** The same cheer, tick and whoosh for the same events everywhere.
 10. **The cover, pause and results show Cubo.** The cover that opens from the tile carries the game's card and waits for the camera (Cubo marches while it starts;
-    the start of the round itself is item 12); pause shows him frozen; results show him cheering (`ui/cubo.js`).
+    the start of the round itself is item 12); pause shows him frozen; results show him cheering (`toolbox/cubo.js`).
 11. **Results are the shell's (0088).** A game gives `tally()`, `winner()` and optionally `summary()` or `teamTotal()`; the HUD goes away, the live game
     is only a blurred backdrop, and the shell draws the results stage (stands, count-up, crown, "Winner!", Play again and Home). Nothing of the game's own
     players is drawn behind it: the shell's flag hides the hand orbs and bodies, and a game that draws figures itself honours `resultsView(on)`. Stories keep the plain card.

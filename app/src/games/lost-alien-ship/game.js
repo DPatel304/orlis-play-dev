@@ -297,7 +297,7 @@ class LostAlienShip {
     if (this.fx){ const x = (w.a.x + w.b.x) / 2 * this.W, y = (Math.max(w.a.y, w.b.y) * this.H + 30 * this.H / 1080); this.fx.sparkle(x, y, 'earth.snow', 14); }
   }
 
-  /* ---------- the door: open, cheer, then the next room fades in (ui/transition.js's page fade) ---------- */
+  /* ---------- the door: open, cheer, then the next room fades in (toolbox/transition.js's page fade) ---------- */
   _open(){ if (this.opening >= 0) return; this.opening = 0; this.lamps = this.roomName === 'wires' ? this.sets : this.roomName === 'antenna' ? this.homes.length : 3; sfx.whoosh?.(); sfx.tada?.(); this.zibPose.cheer = 1.5; if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.35, 30, 1.1); }
   _opening(dt){
     this.opening += dt;

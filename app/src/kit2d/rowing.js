@@ -5,7 +5,7 @@
    the canvas state, so the transform is left exactly as it was found (test/dpr-transform.test.mjs). Nothing here knows about the game. */
 import { color, alpha, tone, aiOn, pic, drawPic } from './index.js';
 import { clamp } from '../math.js';
-import { sunny } from '../ui/sunlight.js';
+import { sunny } from '../toolbox/sunlight.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');

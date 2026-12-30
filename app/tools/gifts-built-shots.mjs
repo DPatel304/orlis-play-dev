@@ -118,7 +118,7 @@ async function main(){
     /* children wearing things on How to play and on the results stands (the crew knows who is who: the line-up's answer is set by hand) */
     if (want('wear')){
       const dress = async (p) => p.evaluate(async () => {
-        const { account } = await import('/src/ui/account.js'), gf = await import('/src/ui/gifts.js'), { ACCESSORIES } = await import('/src/ui/accessories.js');
+        const { account } = await import('/src/ui/account.js'), gf = await import('/src/ui/gifts.js'), { ACCESSORIES } = await import('/src/toolbox/accessories.js');
         account.set({ household: { ...account.state.household, wardrobe: ACCESSORIES.map(a => a.id) } });
         const ids = account.state.profiles.map(x => x.id);
         const sets = [{ hat: 'party-hat', face: 'star-glasses', neck: 'bow-tie', back: 'cape' }, { hat: 'chef-hat', face: 'round-glasses' }, { hat: 'beanie', neck: 'scarf', back: 'cape' }];

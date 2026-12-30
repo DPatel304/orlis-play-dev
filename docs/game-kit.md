@@ -43,6 +43,7 @@ Every game on Home is packed on each merge (`app/kit/build-feed.mjs`) and downlo
 - **Songs, pictures and models** come with the app when two games or more use them, and with the game's download when only it does (decision
   [0304](decisions/0304-shared-songs-and-pictures-stored-once.md)). Packing finds the ones a game uses from its code, so write a
   picture's name whole (`'moon'`) or put the changing part last (`'spring-' + k`).
+- **Cover pictures and the moving preview** of a game newer than the installed app come with the list, before Home shows the game.
 - To play every Home game this way, as a TV does: `ORLIS_GAMES=download node tools/every-game.mjs --packed`.
 
 ## 1. Drawing in 2D
@@ -116,7 +117,7 @@ A body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the
 
 ## 10. The cube kid
 
-`CubeKid` (`app/src/ui/cube-kid.js`), one object so its short names don't clash with the kit's own: the shapes a child
+`CubeKid` (`app/src/toolbox/cube-kid.js`), one object so its short names don't clash with the kit's own: the shapes a child
 can make (`STAND`, `POSES`, `POSE_IDS`, `posesFor`, `anglesOf`), matching a body to one (`MATCH`, `bodyAngles`,
 `matchShape`), where the body is drawn (`BODY`, `kidBody`, `REACH`, `drawnAngles`), the cube kid drawn in a pose with its
 stars (`drawKid`, `star`, `dizzy`; he is Home's own Cubo, 0236), and `seededRandom` for a planned round. Made for Toy Works; Dance Like Cubo uses it too.
@@ -124,7 +125,7 @@ Use it as `const { kidBody, drawKid } = CubeKid;`.
 
 ## 11. A canvas to paint on
 
-`newCanvas` (`app/src/ui/draw-cache.js`), called as `newCanvas(w, h)`: a canvas for a game that bakes a picture of its own (a sprite, a texture, a still).
+`newCanvas` (`app/src/toolbox/draw-cache.js`), called as `newCanvas(w, h)`: a canvas for a game that bakes a picture of its own (a sprite, a texture, a still).
 It is the page's canvas when the game is built in and an OffscreenCanvas in a downloaded game's sealed worker, so the game works
 the same either way. Use it instead of `document.createElement('canvas')`, which a downloaded game does not have.
 
@@ -140,7 +141,7 @@ Every game now has its own folder (0140), and the per-game art that was in `app/
 beach, leaf, glow party, river friends, Pterry's sky, Tumble Town's town...) moved with its game. Still shared, and in the
 kit, because art is shared and never copied (a game's code lives in its folder, its pictures come from the kit): Pop
 Party's scene and balloon animals (the 2D kit exports them), the river set (section 8: five games use it), and the
-playroom toys and their flat toolkit (`app/src/ui/playroom.js`; the 2D kit exports the toys by name and the whole
+playroom toys and their flat toolkit (`app/src/toolbox/playroom.js`; the 2D kit exports the toys by name and the whole
 toolkit as one object, `Playroom`, which Tiny Dash uses as `Playroom as A`).
 
 Creator games made in Create use the smaller `Orlis` object (`app/kit/creator/runtime.js`), which will be built from

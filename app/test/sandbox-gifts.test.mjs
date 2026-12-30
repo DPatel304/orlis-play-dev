@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const { WORKER_PRELUDE } = await import('../src/ui/sandbox.js');
-const { modelFamilies } = await import('../src/ui/model-slots.js');
-const { slotsNamed } = await import('../src/ui/art-slots.js');
+const { modelFamilies } = await import('../src/toolbox/model-slots.js');
+const { slotsNamed } = await import('../src/toolbox/art-slots.js');
 
 test('the app hands a game only the model families and picture slots its code names', () => {
   /* (under Node there are no model files, so no family is named) */

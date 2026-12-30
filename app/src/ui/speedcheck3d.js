@@ -3,7 +3,7 @@
    screen, one picture per animation frame. It measures the real time between frames (not an estimate), and reports the frames a second and the quality tier the kit's governor settled on (it steps the picture down
    by itself when the PC is slow: smaller shadows, then none, then a smaller picture). With no WebGL it says so plainly and measures nothing.
    Nothing is sent anywhere; no camera is used. The report lines are pure (tested without a browser); the runner needs the running app. */
-import { frameStats, gpuName } from './perfreport.js';
+import { frameStats, gpuName } from '../toolbox/perfreport.js';
 import { color } from '../games/assets/palette.js';
 
 export const SECS_3D = 8;

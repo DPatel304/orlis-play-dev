@@ -3,7 +3,7 @@
 /* Basketball Shootout's hands and ball as one flat picture for its cover, the game's own 3D models, on nothing. window.__pic is the
    picture, saved as src/art/pilot/basketball-hands.webp. */
 import * as THREE from 'three';
-import '../src/ui/paper-cut.js';
+import '../src/toolbox/paper-cut.js';
 import { PLAYER_COLORS } from '../kit/index.js';
 import { litMaterial, LOOK, model, smoothed } from '../kit/3d.js';
 const S = 900, slots = ['hoops-ball', 'hoops-hand']; while (!slots.every(model)) await new Promise(r => setTimeout(r, 100));

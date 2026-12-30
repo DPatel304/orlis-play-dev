@@ -10,7 +10,7 @@
    five styles: all cream with a dark outline (one family), each with its own
    tilt, layout and a touch of the game's colour. */
 import { GAMES, LABS, SOURCES, about, byId, loadGame } from '../games/index.js';
-import { artIsDefault, loadArt } from './art-slots.js';
+import { artIsDefault, loadArt } from '../toolbox/art-slots.js';
 import { still as stillOf } from './trailer.js';
 
 const TAU = Math.PI * 2;
@@ -19,6 +19,9 @@ const TAU = Math.PI * 2;
 let FILES = {};
 try { FILES = import.meta.glob('../games/*/cover*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
 const file = (id, which = '') => FILES[`../games/${id}/cover${which}.webp`] || null;
+/* cover pictures of a game newer than this app, downloaded with the list (ui/game-files.js): name is 'leaf-pile', 'leaf-pile-wide' or 'leaf-pile-big' */
+export const COVERS = Object.keys(FILES).map(f => f.replace(/^.*games\/(.*)\/cover(.*)\.webp$/, '$1$2'));
+export const giveCover = (name, url) => { const [, id, which = ''] = name.match(/^(.*?)(-wide|-big)?$/); FILES[`../games/${id}/cover${which}.webp`] = url; };
 /* does the game have cover art of its own (every game of ours on Home and in LABS; never a Store game, nor one made in Create)? */
 export const hasArt = (id) => !!file(id) || (id in SOURCES && [...GAMES, ...LABS].some(g => g.id === id));
 /* its pictures: { square (the tile's close-up, 0174), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one), wide (the whole scene, 16:9) }, or null when

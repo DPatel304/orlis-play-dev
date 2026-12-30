@@ -1,8 +1,8 @@
 /* Painting for the pad page: the painted asset library (pictures, Cubo) and the app's avatars, drawn on small canvases.
    A picture id the library does not have is drawn as a calm blank card, never a "?" box on a child's phone. */
 import { assets } from '../src/games/assets/index.js';
-import { body, head } from '../src/ui/avatar-art.js';
-import { normalizeLook } from '../src/ui/look.js';
+import { body, head } from '../src/toolbox/avatar-art.js';
+import { normalizeLook } from '../src/toolbox/look.js';
 import { color } from '../src/games/assets/palette.js';
 import { DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
 

@@ -5,7 +5,7 @@
 
    games   the games whose own folder (app/src/games/<id>/) or own tests/docs changed
    home    Home and the screens around it (the catalogue, the shell, Home's pages and styles)
-   kit     the kit and shared art: app/kit/, kit2d/, kit3d/, the shared asset files, app/art/, app/src/art/, app/public/
+   kit     the kit and shared art: app/kit/, kit2d/, kit3d/, toolbox/, the shared asset files, app/art/, app/src/art/, app/public/
    shared  anything else in the app that more than one game can reach (app/src outside a game's folder, the build, packages)
    With --one-thing it checks instead that the change keeps to one game, or to none (0311): a change to a game's folder that also edits another game's, the UI
    or shared code fails, unless the pull request's description (PR_BODY) has a line "Shared on purpose: <why>". New files break nothing, so they never count.
@@ -17,11 +17,11 @@ import { fileURLToPath } from 'node:url';
 const HOME = [/^app\/src\/ui\/(home|menu|all-games|front|backdrop|covers|season-games|bento)[^/]*$/, /^app\/src\/clean-home\.css$/, /^app\/src\/games\/index\.js$/,
   /^app\/src\/main\.js$/, /^app\/index\.html$/, /^app\/src\/style\.css$/, /^app\/src\/clean\.css$/];
 const KIT = [/^app\/kit\//, /^app\/src\/kit2d\//, /^app\/src\/kit3d\//, /^app\/src\/kit\.js$/, /^app\/src\/games\/assets\//, /^app\/art\//, /^app\/src\/art\//, /^app\/public\//,
-  /^app\/src\/ui\/(cube-kid|playroom|themes?|theme-[^/]*|paper-cut|icons|figure)[^/]*$/];
+  /^app\/src\/toolbox\//];
 const SHARED = [/^app\/src\//, /^app\/package(-lock)?\.json$/, /^app\/vite[^/]*\.js$/];
 
 /* a game's lines in the app's lists: the catalogue, its song and its sounds; and the generated kit guide */
-const LISTS = /^app\/src\/(games\/(index\.js|catalogue\.gen\.json)$|audio\/(songs|loudness|sfx-levels|cues|voice)|ui\/creator-kit\.gen\.js$)/;
+const LISTS = /^app\/src\/(games\/(index\.js|catalogue\.gen\.json)$|audio\/(songs|loudness|sfx-levels|cues|voice)|toolbox\/creator-kit\.gen\.js$)/;
 
 const GAMES_DIR = 'app/src/games';
 const gameIds = () => existsSync(GAMES_DIR) ? readdirSync(GAMES_DIR).filter(d => existsSync(`${GAMES_DIR}/${d}/game.js`)) : [];

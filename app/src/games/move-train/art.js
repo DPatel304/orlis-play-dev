@@ -52,7 +52,7 @@ function paintMeadow(g, W, H){
 export function scenery(c, W, H, { t = 0, d = 0, reduced = false } = {}){
   const u = H / 1080, rail = H * RAIL;
   c.save();
-  /* the grassy shore by the sea when its pictures are here (ui/themes.js PLACES): its sky, painted clouds, sea and
+  /* the grassy shore by the sea when its pictures are here (toolbox/themes.js PLACES): its sky, painted clouds, sea and
      grass, with the track bed laid over it; else the code meadow and clouds */
   if (drawTheme(c, W, H, 'seaside', { t: reduced ? t * 0.3 : t })){
     c.fillStyle = color('earth.sand'); c.globalAlpha = 0.55; c.fillRect(0, rail + 8 * u, W, 34 * u); c.globalAlpha = 1;

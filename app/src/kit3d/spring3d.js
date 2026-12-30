@@ -1,4 +1,4 @@
-/* Spring in 3D (the owner, 2026-12-11: "can we do 3d spring ... My idea is to make 2d/3d feel like the same family"): the 2D Spring theme's meadow (ui/themes.js THEMES.spring) as a real
+/* Spring in 3D (the owner, 2026-12-11: "can we do 3d spring ... My idea is to make 2d/3d feel like the same family"): the 2D Spring theme's meadow (toolbox/themes.js THEMES.spring) as a real
    3D place, so a 3D game and a 2D one on Spring look like one family. The same palette names as the 2D strips (the sky's high blue fading to the pale horizon, hills from meadow.far in the
    haze to meadow.grass up close, trees in meadow.deep / leaf / fresh on a bark trunk, cloud white), the same light from the upper left, the same layering: far hazy hills, a middle ridge
    with its trees, the near meadow.

@@ -5,7 +5,7 @@ import { pose } from '../src/tracking/pose.js';
 import { shown, unseen, seatColour, GRACE } from '../src/tracking/away.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 import { color } from '../src/games/assets/palette.js';
-import { crew } from '../src/ui/crew.js';
+import { crew } from '../src/toolbox/crew.js';
 
 let now = 1000; pose.clock = () => now;
 const p = pose.players[0], at = (s) => { now = 1000 + (s - p.lostFor) * 1000; };

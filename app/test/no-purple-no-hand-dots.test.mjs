@@ -13,7 +13,7 @@ const BL = await import('../src/games/balloon-look.js');
 const { ANIMALS, animalCol } = await import('../src/games/pop-party-animals.js');
 const { GAMES, LABS } = await import('../src/games/index.js');
 const { fxState } = await import('../src/games/common.js');
-const { Avatars } = await import('../src/ui/avatars.js');
+const { Avatars } = await import('../src/toolbox/avatars.js');
 const { pose } = await import('../src/tracking/pose.js');
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 

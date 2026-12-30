@@ -22,7 +22,7 @@ const { account } = await import('../src/ui/account.js');
 const { remote } = await import('../src/ui/remote.js');
 const { colourOf, wearOf } = await import('../src/ui/gifts.js');
 const { GROUPS, CLOSET_HATS } = await import('../src/ui/closet.js');
-const { PARTS } = await import('../src/ui/look.js');
+const { PARTS } = await import('../src/toolbox/look.js');
 const { color } = await import('../src/games/assets/palette.js');
 hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
@@ -169,7 +169,7 @@ test('Hats: no hat and every hat; the lit one is on Cubo live; OK puts it on the
     const tiles = qa(c, '.cltile');
     assert.deepEqual(tiles.map(t => t.getAttribute('aria-label')).slice(0, 6), ['no hat', 'party hat', 'pirate hat', 'wizard hat', 'propeller cap', 'dino hood']);
     assert.equal(tiles.length, 16, 'no hat and all fourteen hats (the owner, 2026-12-15), and the outfit pack\'s space antennae (0182)');
-    const { ACCESSORIES } = await import('../src/ui/accessories.js');
+    const { ACCESSORIES } = await import('../src/toolbox/accessories.js');
     assert.deepEqual([...CLOSET_HATS].sort(), ACCESSORIES.filter(a => a.slot === 'hat').map(a => a.id).sort(), 'every hat there is');
     assert.ok(tiles[0].classList.contains('clworn'), 'no hat yet: the first tile is ticked');
     /* Up and Down go along the grid's columns, never off to the list (the owner, 2026-12-16: hats past the first row could not be reached) */

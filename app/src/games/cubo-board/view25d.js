@@ -69,7 +69,7 @@ export class View25D {
     }
     /* flat things: the pond */
     for (const f of this.scenery) if (f.kind === 'flat'){ const [x, y] = B(f.X, f.Z, 0), im = pic(f.id), w = f.h * SB; c.drawImage(im, x - w / 2, y - w * K / 2, w, w * K); }
-    /* the spaces (the shared board look, ui/board-game.js); in the river, a lily pad */
+    /* the spaces (the shared board look, toolbox/board-game.js); in the river, a lily pad */
     for (const sp of this.board.spaces){
       const [x, y] = B(sp.X, sp.Z, elev(sp.X, sp.Z));
       if (sp.ground) continue;   /* (where everyone begins: just the grass) */

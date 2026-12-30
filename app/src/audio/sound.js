@@ -845,7 +845,7 @@ export const sfx = {
     hiss({ dur: 1.2, gain: 0.045 * v, hp: 4200, sweep: -2200, type: 'bandpass', q: 0.7 }); hiss({ dur: 0.7, gain: 0.025 * v, hp: 1500, sweep: 1200, type: 'bandpass', q: 0.8 });
     [1568, 2093].forEach((f, i) => blip({ freq: f, dur: 0.5, type: 'sine', gain: 0.007 * v, delay: 0.12 + i * 0.11 }));
   },
-  /* A hand swept quickly through the air (ui/handfeel.js; k: 0 a brisk move .. 1 a very fast one): a soft, breathy whoosh, much quieter than a game's own sounds. The caller keeps a cooldown. */
+  /* A hand swept quickly through the air (toolbox/handfeel.js; k: 0 a brisk move .. 1 a very fast one): a soft, breathy whoosh, much quieter than a game's own sounds. The caller keeps a cooldown. */
   handWhoosh(k = 0){ const v = Math.max(0, Math.min(1, k)); hiss({ dur: 0.26, gain: 0.14 + 0.24 * v, hp: 350, sweep: 1400, type: 'bandpass', q: 0.9 }); },      /* (0092: +10 dB: it was far below every other effect) */
   /* A hand held on a target: a soft tone that climbs as the ring fills (k: 0 at the start .. 1 when it is picked). Call it a few times a second. */
   rise(k = 0){ const f = 330 * Math.pow(2, Math.max(0, Math.min(1, k)) * 1.5); blip({ freq: f, dur: 0.14, type: 'sine', gain: 0.07 }); blip({ freq: f * 2, dur: 0.1, type: 'sine', gain: 0.02 }); },

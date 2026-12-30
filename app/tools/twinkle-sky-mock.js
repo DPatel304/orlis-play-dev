@@ -5,7 +5,7 @@
 import { color, alpha } from '../src/games/assets/palette.js';
 import { lettering } from '../src/games/results-stage.js';
 import { drawCard } from '../src/games/figure.js';
-import { portrait, body } from '../src/ui/avatar-art.js';
+import { portrait, body } from '../src/toolbox/avatar-art.js';
 import { paintLook, lookFor } from '../src/games/balloon-look.js';
 import { lookOf, confetti, sparkle, rays, rr, INK, FONT, rnd } from './gifts-mock-art.js';
 

@@ -8,7 +8,7 @@
    A game turns it on for itself: its Board3D view has `painted` true (Cubo Kart Polished, Two-Headed Cubo Polished). */
 import * as THREE from 'three';
 import { col } from './geo.js';
-import { newCanvas } from '../ui/draw-cache.js';
+import { newCanvas } from '../toolbox/draw-cache.js';
 import { alpha, color } from '../games/assets/palette.js';
 
 const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };

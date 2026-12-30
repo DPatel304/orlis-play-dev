@@ -1,9 +1,9 @@
 /* A1 (decision 0042): the one cube character, old looks carried over, and U8: the avatar's colour is the player colour. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARTS, CUBO, FAVS, normalizeLook, fromOld, nearestFav, storable, surprise, isPaletteName } from '../src/ui/look.js';
-import { body, head, portrait, figure, cuboFigure } from '../src/ui/avatar-art.js';
-import { makeCrew, GENERIC } from '../src/ui/crew.js';
+import { PARTS, CUBO, FAVS, normalizeLook, fromOld, nearestFav, storable, surprise, isPaletteName } from '../src/toolbox/look.js';
+import { body, head, portrait, figure, cuboFigure } from '../src/toolbox/avatar-art.js';
+import { makeCrew, GENERIC } from '../src/toolbox/crew.js';
 import { resolveColours, setPlayerColours } from '../src/tracking/player-colours.js';
 import { PLAYER_COLORS, DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
 import { PALETTE } from '../src/games/assets/palette.js';

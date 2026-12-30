@@ -238,7 +238,7 @@ export function drawWorld(c, W, H, z, t, alarm, L, bare = false, above = SKY.abo
   /* The ground. */
   /* (its far edge: the horizon - higher with a rise ahead, lower with a dip) */
   const GY = Math.min(H * (HORIZON + 0.06), groundTop() * H);
-  /* (a gradient over the lower half of the screen: baked once, see ui/draw-cache.js vband) */
+  /* (a gradient over the lower half of the screen: baked once, see toolbox/draw-cache.js vband) */
   const groundStops = [[0, mix(L.ground[0], L.haze, 0.45 * FOG)], [0.3, L.ground[1]], [1, L.ground[2]]];
   if (!vband(c, -SKY.wide, GY + H * 0.005, W + SKY.wide * 2, H - GY + H * 0.1, GY, H, groundStops)){
     const gg = c.createLinearGradient(0, GY, 0, H);
@@ -434,7 +434,7 @@ function path(c, W, H, z, L){
   c.beginPath();
   Ls.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); for (let i = N; i >= 0; i--) c.lineTo(Rs[i].x, Rs[i].y);
   c.closePath();
-  /* (the path's shape filled with a gradient: the baked gradient laid down through the shape, see ui/draw-cache.js vband) */
+  /* (the path's shape filled with a gradient: the baked gradient laid down through the shape, see toolbox/draw-cache.js vband) */
   if (!vbandIn(c, -W, HY, W * 3, H - HY + 1, HY, H, pathStops)){
     const pg = c.createLinearGradient(0, HY, 0, H);
     for (const [o, col] of pathStops) pg.addColorStop(o, col);

@@ -5,8 +5,8 @@
    Each drawer paints one thing, centred or based on (x, y), with a size s; every one saves and restores the canvas state, so the transform is left exactly as it was found
    (test/dpr-transform.test.mjs). Nothing here knows about the game. */
 import { color, alpha, tone } from './index.js';
-import { aiOn, pic } from '../ui/art-slots.js';
-import { head as avatarHead } from '../ui/avatar-art.js';
+import { aiOn, pic } from '../toolbox/art-slots.js';
+import { head as avatarHead } from '../toolbox/avatar-art.js';
 import { clamp } from '../math.js';
 
 const TAU = Math.PI * 2;

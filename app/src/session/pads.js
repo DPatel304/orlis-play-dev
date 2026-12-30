@@ -16,7 +16,7 @@
 import { createSession } from './session.js';
 import { createHostLink, hubConfig } from './host-link.js';
 import { createTrust } from './trust.js';
-import { FAVS, nearestFav, normalizeLook } from '../ui/look.js';
+import { FAVS, nearestFav, normalizeLook } from '../toolbox/look.js';
 import { color } from '../games/assets/palette.js';
 import { DEFAULT_PLAYER_FAVS } from '../tracking/pose-shared.js';
 

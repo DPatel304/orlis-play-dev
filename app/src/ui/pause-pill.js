@@ -4,7 +4,7 @@
      const pill = padWaitPill({ rt, onEnd });     // rt: the pads runtime; pill.refresh() after a change; pill.remove()                  */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
-import { faceChip } from './pad-faces.js';
+import { faceChip } from '../toolbox/pad-faces.js';
 import { waitingText } from '../session/pads.js';
 
 export function padWaitPill({ rt, onEnd }) {

@@ -7,7 +7,7 @@ import { makePlay } from '../src/games/play/engine.js';
 import { EXAMPLES, CATCH, POP, KEEP_UP } from '../src/games/play/examples.js';
 import { MOVES, TRIGGERS, RESULTS, SOUNDS } from '../src/games/play/vocabulary.js';
 import { assets, lock } from '../src/games/assets/index.js';
-import { TEMPLATE } from '../src/ui/creator-kit.gen.js';
+import { TEMPLATE } from '../src/toolbox/creator-kit.gen.js';
 
 const env0 = playEnv(), DT = 1 / 30, W = 1920, H = 1080;
 const people = () => ({ players: Array.from({ length: 4 }, (_, i) => ({ present: i < 2, hands: { left: { x: 0.1, y: 1.6, vx: 0, vy: 0, speed: 0 }, right: { x: 0.9, y: 1.6, vx: 0, vy: 0, speed: 0 } } })), mouse: { active: false } });

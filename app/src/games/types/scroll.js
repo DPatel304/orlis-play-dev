@@ -38,8 +38,8 @@ import { LeanWatch } from '../../tracking/lean.js';
 import { L } from '../../tracking/pose-shared.js';
 import { MomentSlot } from '../moments.js';
 import { sfx } from '../../audio/sound.js';
-import { createFx } from '../../ui/juice.js';
-import { awaySign } from '../../ui/avatar-art.js';
+import { createFx } from '../../toolbox/juice.js';
+import { awaySign } from '../../toolbox/avatar-art.js';
 import { shown, unseen } from '../../tracking/away.js';
 
 const TAU = Math.PI * 2;

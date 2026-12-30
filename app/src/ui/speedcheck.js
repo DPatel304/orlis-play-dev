@@ -8,7 +8,7 @@
 
    This file has the report (pure: tested without a browser) and the runner (needs the running app: window.__go, __round, ...). The screens are
    in speedcheck-screen.js. */
-import { frameStats, gpuName } from './perfreport.js';
+import { frameStats, gpuName } from '../toolbox/perfreport.js';
 import { build3dLines, run3dCheck, SECS_3D } from './speedcheck3d.js';
 
 /* (Pop Party 2.5D and 3D sit beside Pop Party, and Tumble Town beside Pterry Flight, so one check on the TV compares 2D, 2.5D and 3D: the owner, 2026-12-11, "I really want to make sure performance doesn't suffer in 3d") */

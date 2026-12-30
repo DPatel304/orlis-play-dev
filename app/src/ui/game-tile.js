@@ -1,10 +1,10 @@
 /* What every game's tile wears, on Home and on the wall (game-wall.js): its colours and name, the heart, who made it, a PlayPad mark, and a download mark on another family's game not here yet. */
 import { h } from './screens.js';
 import { icon } from './brand.js';
-import { iconEl } from './icons.js';
+import { iconEl } from '../toolbox/icons.js';
 import { iconOf } from './menu.js';
 import { needsTablet } from './home-model.js';
-import { hearted, toggleHeart } from './hearts.js';
+import { hearted, toggleHeart } from '../toolbox/hearts.js';
 import { makerFace } from '../create/maker.js';
 import { sfx } from '../audio/sound.js';
 import { color } from '../games/assets/palette.js';

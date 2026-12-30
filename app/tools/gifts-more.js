@@ -6,9 +6,9 @@
      sheet  a working sheet: every item's tag at the real size, at 480x270's size, and big (not committed)
    Capture only: nothing here is in the app. */
 import { color } from '../src/games/assets/palette.js';
-import { body, head } from '../src/ui/avatar-art.js';
-import { ACCESSORIES, icon } from '../src/ui/accessories.js';
-import '../src/ui/paper-cut.js';
+import { body, head } from '../src/toolbox/avatar-art.js';
+import { ACCESSORIES, icon } from '../src/toolbox/accessories.js';
+import '../src/toolbox/paper-cut.js';
 
 const frame = new URLSearchParams(location.search).get('frame') || 'm1';
 const cv = document.getElementById('c'), c = cv.getContext('2d');
@@ -19,7 +19,7 @@ function back(W, H){ const g = c.createLinearGradient(0, 0, 0, H); g.addColorSto
 const COLS = ['sky', 'green', 'yellow', 'pink'];
 const look = (colour, wear, face = { eyes: 'happy', mouth: 'grin' }) => ({ colour, face, top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none', wear });
 const nice = (id) => id.replace(/-/g, ' ');
-/* the tag the gifts row draws on a present: a cream disc with an ink edge and the item's silhouette (ui/gift-art.js present(); tr is the tag's radius) */
+/* the tag the gifts row draws on a present: a cream disc with an ink edge and the item's silhouette (toolbox/gift-art.js present(); tr is the tag's radius) */
 function tag(x, y, tr){
   c.beginPath(); c.arc(x, y, tr, 0, 7); c.fillStyle = color('shade.card'); c.fill(); c.lineWidth = Math.max(1.5, tr * 0.09); c.strokeStyle = color('shade.ink'); c.stroke();
 }
