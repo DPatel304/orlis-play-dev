@@ -397,7 +397,7 @@ export class CuboBoard {
   /* whose turn it is, as their go begins: their Cubo's face and "Pink's turn!" in their colour, popping in and out */
   _drawTurn(c, W, H){
     const u = H / 1080, k = Math.min(ease((this.pt - SAY_AT) / 0.35), ease((INTRO_SECS - this.pt) / 0.3)), size = 150 * u * (0.6 + 0.4 * k), text = turnLine(this.mover);
-    c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 200 * u;
+    c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 260 * u;      /* (clear of the players' faces along the top) */
     portrait(c, x - w / 2 - 130 * u, y, 180 * u * k, this._lookOf(this.mover), this.t); this._words(c, text, x, y, size, PLAYER_COLORS[this.mover]); c.restore();
   }
   _words(c, text, x, y, size, fill = color('earth.snow')){
