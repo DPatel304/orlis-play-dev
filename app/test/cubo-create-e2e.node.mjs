@@ -373,7 +373,7 @@ test('slots full: Make a game says so and starts nothing; remove one and it star
   for (const [w, h] of SIZES){
     const s = await rig.open({ w, h, items, profiles: ONE });
     await s.stepIs('start');
-    assert.match(await s.text('.chero'), /slots are full/i);
+    await until(async () => /slots are full/i.test(await s.text('.chero')), 8000, 'the family\'s games to arrive and the slots to be full');
     await s.shot('slots-full');
     const before = await mark(s);
     await s.keys('Enter'); await s.pageWait(0.6);
