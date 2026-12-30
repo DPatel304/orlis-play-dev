@@ -2,5 +2,8 @@
   "id": "big-swing",
   "name": "Big Swing",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Swing the bat and send the balls flying over the fence",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["thing.orange", "thing.teal"], "glyph": "ball"}
 }

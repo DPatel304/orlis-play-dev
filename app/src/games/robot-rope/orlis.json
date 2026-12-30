@@ -2,5 +2,8 @@
   "id": "robot-rope",
   "name": "Robot Rope",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Two robots turn a long rope: jump it together, and see how many you can clear!",
+  "moods": ["move", "team"],
+  "icon": {"cols": ["thing.orange", "touch.skyBlue"], "glyph": "pose"}
 }

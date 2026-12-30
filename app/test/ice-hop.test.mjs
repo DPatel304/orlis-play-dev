@@ -7,8 +7,7 @@ import { pose } from '../src/tracking/pose.js';
 import game from '../src/games/ice-hop/game.js';
 import { ROUND, JUDGES, GOLDEN, PICTURES, planRound, swapped, timeline } from '../src/games/ice-hop/round.js';
 import { checkTimeline } from '../src/games/pacing.js';
-import { LABS, GAMES } from '../src/games/index.js';
-import { BLURB, ICONS } from '../src/ui/menu.js';
+import { LABS, GAMES, about } from '../src/games/index.js';
 
 const DT = 1 / 30, W = 1920, H = 1080, WIDE = 0.06;
 /* a child whose hips are at x; wide: how wide their shoulders look */
@@ -27,7 +26,7 @@ const canvas = () => { const f = () => p, p = new Proxy(f, { get: (t, k) => k ==
 test('a test game, read from the whole body, with a blurb and an icon', () => {
   assert.ok(LABS.some(g => g.id === 'ice-hop') && !GAMES.some(g => g.id === 'ice-hop'));
   assert.equal(game.noHands, true);
-  assert.ok(BLURB['ice-hop'] && ICONS['ice-hop']);
+  assert.ok(about({ id: 'ice-hop' }).blurb && about({ id: 'ice-hop' }).icon);
   for (const f of ['game.js', 'round.js', 'art.js']) assert.ok(!/#[0-9a-f]{3,8}\b/i.test(readFileSync(new URL(`../src/games/ice-hop/${f}`, import.meta.url), 'utf8')), `${f}: palette names only`);
 });
 

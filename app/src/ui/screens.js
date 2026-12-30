@@ -2,9 +2,10 @@ import { pose, BONES } from '../tracking/pose.js';
 import { cubo } from './cubo.js';
 import { button, onPick } from './cursor.js';
 import { sfx } from '../audio/sound.js';
-import { icon, propIcon, GAME_PROP } from './brand.js';
+import { icon, propIcon } from './brand.js';
 import { faceOf } from './avatar-maker.js';
 import { looks } from './menu.js';
+import { about } from '../games/index.js';
 import { resultWords } from './units.js';
 import { color } from '../games/assets/palette.js';
 import { hearted, toggleHeart } from './hearts.js';
@@ -189,7 +190,7 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
   const total = extra && Number.isFinite(extra.total) && extra.total > 0 ? Math.round(extra.total) : 0;
   if (total && !game.passive){
     const big = h('div', 'gbig'); big.setAttribute('data-nocursor', '');       /* (a hand's ring or orb is never drawn over the count) */
-    const [prop, opts] = game.prop || GAME_PROP[game.id] || [];
+    const [prop, opts] = game.prop || about(game).prop || [];
     big.appendChild(prop ? propIcon(prop, 240, opts || {}, 'gico') : looks({ id: game.id, icon: game.store && game.store.icon }).icon('gico sicon'));
     const num = h('b'); num.textContent = String(total);
     big.setAttribute('data-digits', String(Math.min(4, String(total).length)));      /* (the count's size steps down for a long one, so its words keep room: clean-screens.css) */

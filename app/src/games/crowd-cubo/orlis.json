@@ -2,5 +2,8 @@
   "id": "crowd-cubo",
   "name": "Cubo in the Crowd",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Hide in a crowd of Cubos, or find the three who are hiding",
+  "moods": ["versus"],
+  "icon": {"cols": ["thing.teal", "sky.mid"], "glyph": "blocks"}
 }
