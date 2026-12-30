@@ -204,10 +204,10 @@ Date: YYYY-MM-DD
 | 0184 | The power-on intro opens like a window onto Home's season (about 10 seconds) | Accepted |
 | 0185 | The power-on intro always plays in full | Accepted |
 | 0186 | The power-on intro is about 6 seconds | Accepted |
-| 0187 | Games arrive on Home with no restart; app updates are only for the app (replaces 0081's built-in rule) | Accepted; amended by 0190 (3D games too) and 0280 (no "New" tags) |
+| 0187 | Games arrive on Home with no restart; app updates are only for the app (replaces 0081's built-in rule) | Accepted; amended by 0190 (3D games too) and 0280 (no "New" tags), and 0300 (games download when picked) |
 | 0188 | Home appears all at once | Accepted |
 | 0189 | Cubo's second outfit pack (eight more, from library pieces, every family's); the mirror's row shows a pack at a time | Accepted |
-| 0190 | 3D games arrive with no restart too; the built-in copy is the fallback (no 3D in the sealed worker, or under 25 fps) | Accepted |
+| 0190 | 3D games arrive with no restart too; the built-in copy is the fallback (no 3D in the sealed worker, or under 25 fps) | Superseded by 0300 |
 | 0191 | A game may offer a song picker before its round (one big song at a time); Glow Beats has five songs, two of them new | Accepted |
 | 0192 | After the song picker, How to play goes over the game's own world (no second Orlis backdrop) | Superseded by 0193 |
 | 0193 | How to play comes before the song picker; after the pick, Ready, Set, GO! over the game's own world | Accepted |
@@ -314,4 +314,6 @@ Date: YYYY-MM-DD
 | 0297 | Each line of Home's side menu opens its thing at once: Profile, Settings, Quit | Accepted by Claude; the owner has not seen it yet |
 | 0298 | Games teach by showing, one move at a time, and a small Cubo helps whoever is stuck (amends 0159, 0230, 0233) | Accepted |
 | 0299 | The places to join say how many can play; no "1-4 players" label (amends 0200, 0285) | Accepted |
+| 0300 | A game downloads when it is picked and stays on the TV; it carries its own kit and plays in the page, signed (replaces most of 0187's TV side and 0190; amends 0081, 0090) | Accepted |
 | 0301 | Cubo is orange when he plays along with the children, a colour no player can have (amends 0042) | Accepted; the owner has not seen the orange yet |
+| 0302 | After a pause every game counts 3, 2, 1 before it goes on (Keep playing, or Back on the remote); none for a pause before GO | Accepted |

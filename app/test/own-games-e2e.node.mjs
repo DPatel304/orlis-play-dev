@@ -1,0 +1,42 @@
+/* Games downloaded when picked, on the real page (headless Chromium; ui/own-games.js), with an app that has none of Home's games in it but the two starters: they are on
+   Home from the server's list; one picked downloads and plays (a flat one and a 3D one); with the server gone, after the app is opened again, it still plays, and one never
+   played says why it can't; a game added to the list is on Home with no restart. Run by own-games-e2e.test.mjs. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startCuboRig } from './harness/cubo-rig.mjs';
+
+const until = async (page, fn, what, ms = 60000) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ if (await page.evaluate(fn).catch(() => false)) return; await new Promise(r => setTimeout(r, 200)); } throw new Error('timed out: ' + what); };
+const home = async (page) => {
+  await until(page, () => window.__mode && window.__mode() !== 'boot', 'past the logo');
+  await page.evaluate(() => { if (window.__mode() !== 'menu') window.__home(); });
+  await until(page, () => window.__mode() === 'menu', 'Home');
+};
+const pick = (page, id) => page.evaluate(async (id) => { window.__go.toGame((await import('/src/games/index.js')).byId(id)); }, id);
+const plays = async (page, id) => { await pick(page, id); await until(page, `window.__mode() === 'play' && window.__game().id === '${id}' && !!window.__round()`, `${id} plays`); await home(page); };
+
+test('picked, downloaded, played, kept; a new game arrives by itself', { timeout: 380000 }, async () => {
+  const rig = await startCuboRig({ packed: true });
+  try {
+    const s = await rig.open({ stayHome: true, live: true, app: true }), { page, fake: { store } } = s;
+    const all = store.own.list, some = JSON.parse(all); some.games = some.games.filter(g => g.id !== 'crumbs');
+    store.own.list = JSON.stringify(some);
+    await home(page);
+    await until(page, async () => (await import('/src/games/index.js')).GAMES.length > 30, 'every game on Home');
+    const files = () => store.calls.filter(c => /\/file$/.test(c)).map(c => c.split('/')[3]);
+    assert.deepEqual(files(), [], 'nothing is downloaded before it is picked');
+    await plays(page, 'leaf-pile'); await plays(page, 'cubo-board'); await plays(page, 'leaf-pile');
+    assert.deepEqual(files(), ['leaf-pile', 'cubo-board'], 'each downloaded once');
+    /* a new game */
+    await page.evaluate(() => { window.__samePage = true; });
+    store.own.list = all; store.bump();
+    await until(page, async () => !!(await import('/src/games/index.js')).byId('crumbs'), 'the new game on Home');
+    assert.equal(await page.evaluate(() => window.__samePage && window.__mode()), 'menu', 'with no restart');
+    assert.deepEqual(s.errors.filter(e => !/favicon/.test(e)), []);
+    /* the app opened again, the server gone */
+    store.down = true;
+    await page.reload(); await home(page);
+    await plays(page, 'cubo-board');
+    await pick(page, 'crumbs');
+    await until(page, () => window.__mode() === 'menu' && /can't be reached/.test(document.body.innerText), 'why it can\'t be played');
+  } finally { await rig.close(); }
+});

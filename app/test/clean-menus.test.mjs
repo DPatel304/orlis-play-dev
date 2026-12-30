@@ -9,9 +9,10 @@ const ui = resetDom();
 const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
-const { twoSquares, logo, icon, ICON_NAMES, homeButton, launchScene, GAME_PROP } = await import('../src/ui/brand.js');
+const { twoSquares, logo, icon, ICON_NAMES, homeButton, launchScene } = await import('../src/ui/brand.js');
 const { results, pauseOverlay, stillOverlay } = await import('../src/ui/screens.js');
 const { resultWords, countText } = await import('../src/ui/units.js');
+const { about } = await import('../src/games/index.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 
 const text = (el) => [el._text, ...el.children.map(text)].join('');
@@ -116,7 +117,7 @@ test('the words under the count: the game\'s own, singular for one, its unit oth
   assert.deepEqual(resultWords({ id: 'x', unit: 'moves' }, 5), ['moves']);
   assert.deepEqual(resultWords({ id: 'x' }, 1), ['point']);
   assert.equal(countText(1, 'balloons'), '1 balloon');
-  assert.ok(GAME_PROP['pop-party'][0] === 'balloon', 'Pop Party\'s painted balloon');
+  assert.ok(about({ id: 'pop-party' }).prop[0] === 'balloon', 'Pop Party\'s painted balloon');
 });
 
 test('pause: a card on the left with the name, the time left, a Who\'s who slot and the big Keep playing and Home buttons', () => {

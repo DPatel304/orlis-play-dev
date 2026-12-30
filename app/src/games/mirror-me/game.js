@@ -21,6 +21,7 @@ const SONG = songFor('mirror-me'), PARTY = 87, TRICK_POSE = 'superhero';
 
 export default {
   id: 'mirror-me', moods: ['move', 'versus'], unit: 'stars', name: 'Dance Like Cubo', stars: 1, accent: color('thing.teal'), secs: ROUND,
+  previewFrom: 9,
   theme: 'outer', moves: ['reach', 'lean', 'side'], lab: true, noHands: true,
   timeline(){ return timeline(); },
   create(n){ return new MirrorMe(n); }

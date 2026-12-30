@@ -63,6 +63,7 @@ function load3D(){ if (!loading3D) loading3D = import('./planet3d.js').then(m =>
 export function boardMeta(over = {}){
   return {
     id: 'cubo-board', name: "Cubo's Board Game", moods: ['versus', 'move'], unit: 'crystals', stars: 1, accent: color('touch.skyBlue'), lab: true,
+    previewFrom: g => g.phase === 'roll',
     theme: 'spring',   /* its theme: the Spring song plays */
     /* PLAYTEST for now (the owner, 2026-12-14: "Don't go into a mini game for now, I want to simply play around with the board"): no game times, the turns just go on.
        Set back to true to play the family's games between turns (decision 0171). */
@@ -397,7 +398,7 @@ export class CuboBoard {
   /* whose turn it is, as their go begins: their Cubo's face and "Pink's turn!" in their colour, popping in and out */
   _drawTurn(c, W, H){
     const u = H / 1080, k = Math.min(ease((this.pt - SAY_AT) / 0.35), ease((INTRO_SECS - this.pt) / 0.3)), size = 150 * u * (0.6 + 0.4 * k), text = turnLine(this.mover);
-    c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 200 * u;
+    c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 260 * u;      /* (clear of the players' faces along the top) */
     portrait(c, x - w / 2 - 130 * u, y, 180 * u * k, this._lookOf(this.mover), this.t); this._words(c, text, x, y, size, PLAYER_COLORS[this.mover]); c.restore();
   }
   _words(c, text, x, y, size, fill = color('earth.snow')){

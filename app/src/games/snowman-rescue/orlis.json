@@ -2,5 +2,8 @@
   "id": "snowman-rescue",
   "name": "Snowman Rescue",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Jump to roll, lean to go, and build the snowman before the sun gets high!",
+  "moods": ["team", "move"],
+  "icon": {"cols": ["sky.high", "thing.scarlet"], "glyph": "tower"}
 }

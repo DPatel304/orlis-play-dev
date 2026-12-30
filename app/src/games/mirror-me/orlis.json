@@ -2,5 +2,8 @@
   "id": "mirror-me",
   "name": "Dance Like Cubo",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Dance with Cubo, and copy his pose when the music stops!",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["thing.scarlet", "thing.teal"], "glyph": "pose"}
 }

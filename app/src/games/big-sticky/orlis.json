@@ -2,5 +2,8 @@
   "id": "big-sticky",
   "name": "Big Sticky",
   "by": "Orlis Play",
-  "kit": 2
+  "kit": 2,
+  "blurb": "Roll your ball over everything: whatever is small enough sticks. Whose gets the biggest?",
+  "moods": ["move", "versus"],
+  "icon": {"cols": ["touch.mint", "thing.orange"], "glyph": "ball"}
 }
