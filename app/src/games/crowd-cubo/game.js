@@ -238,7 +238,7 @@ class CrowdCubo {
   }
 
   /* ---------- the shell's side ---------- (no words or move cards in play) */
-  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!', secs: 3.4 }, { move: 'jump', text: '', secs: 2.2 }, { move: 'duck', text: '', secs: 2.4 }, { move: 'tag', text: 'Point, then put your other hand up to tag!', secs: 5 }] }; }
+  howTo(){ return { move: 'lean', text: 'Find out who you are!', steps: [{ move: 'lean', text: 'Lean, jump and duck to move!', secs: 3.4 }, { move: 'jump', text: '', secs: 2.2 }, { move: 'duck', text: '', secs: 2.4 }, { move: 'tag', text: 'Point, then hand up to tag!', secs: 5 }] }; }
   /* the loading screen's moments (0293): a hider, their Cubo in their own colour this once, and then the spotter */
   teach(n){
     if (n % 3) return false;

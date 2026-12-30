@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import { readFileSync, existsSync } from 'node:fs';
-import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, JUMP_CARD_AT, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline, heapAt, TREES, MAX_LEAVES, TALLEST, zoomFor } from '../src/games/leaf-pile/game.js';
+import leafPile, { bandOf, BAND, ROUND, PILE, GROW, FLURRY, SWEEP_END, FINALE, JUMP_WAIT, SWEEP_SPEED, SWEEP_GAP, MAX_SLIDE, SCHEDULE, COUNT_AT, NUM_SECS, GUST_AT, GUST_LEN, SHOWER_AT, STAGES, timeline, heapAt, TREES, MAX_LEAVES, TALLEST, zoomFor } from '../src/games/leaf-pile/game.js';
 import { COUNTDOWN_CUE, COUNTDOWN_CHOICE, COUNTDOWN_WORDS, CUES, cuesFor } from '../src/audio/cues.js';
 import { createSongPlayer } from '../src/audio/songs.js';
 import { checkTimeline } from '../src/games/pacing.js';
@@ -422,11 +422,11 @@ test('the song player plays a cue once over the song, turns the music down under
   assert.doesNotThrow(() => blocked.cue(COUNTDOWN_CUE, 77));
 });
 
-test('no Cubo in Leaf Pile (the owner, 2026-12-12): no move cards at any time, How to play is the words alone', () => {
+test('no move cards in Leaf Pile (the owner, 2026-12-12); the loading screen teaches the sweep and then the jump, by showing (0293)', () => {
   players(1);
   const g = leafPile.create(1);
-  for (const t of [0, 5, 20, JUMP_CARD_AT + 0.1, 85]){ g.t = t; assert.equal(g.card(), null, 'no card at ' + t); }
-  assert.equal(g.howTo().move, null); assert.equal(g.howTo().text, 'Sweep to the pile!');
+  assert.equal(g.card, undefined); assert.deepEqual(g.howTo().steps.map(s => s.move), ['sweep', 'jump']); assert.equal(g.howTo().text, 'Sweep to the pile!');
+  assert.equal(g.needs(), 'sweep'); g.teach(1); assert.equal(g.needs(), 'jump', 'a full pile asks for the jump');
   assert.deepEqual(leafPile.moves, ['sweep', 'jump'], '(the moves themselves are unchanged)');
 });
 

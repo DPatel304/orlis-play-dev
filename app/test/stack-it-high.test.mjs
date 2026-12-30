@@ -40,7 +40,7 @@ test('one 90 s round: no rocket, no lanes and no goal bar, just one tower to bui
   assert.equal(g.towers, undefined); assert.equal(g.lanes, undefined);
   assert.equal(g.hud().goal, undefined, 'no goal bar');
   assert.deepEqual(g.hud().words.text, 'Lift with both hands!');
-  assert.equal(g.card(), 'lift'); assert.ok(POSE_NAMES.includes('lift'), 'Cubo has a lifting move');
+  assert.equal(g.howTo().move, 'lift'); assert.ok(POSE_NAMES.includes('lift'), 'Cubo has a lifting move');
   assert.ok(!g.over);
   g.t = ROUND - 0.1; g.step(DT, W, H); g.step(DT, W, H); g.step(DT, W, H);
   assert.ok(g.over, 'the round is over at 90 s');

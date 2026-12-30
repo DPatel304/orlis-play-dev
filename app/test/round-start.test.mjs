@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { StartRun, START, timesFor, howOf, linesOf, lineAt, stepAt, Opening, armsBigger, ARM_GAIN, drawStartOver, drawStartWorld } from '../src/games/round-start.js';
 import popParty from '../src/games/pop-party/game.js';
 import rocketRace, { BLAST, SPURTS } from '../src/games/rocket-race.js';
-import leafPile from '../src/games/leaf-pile/game.js';
 import { GAMES } from '../src/games/index.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { pose, L, sizeOf, seated, CLOSE, STAY_CLOSE, WATCH_AFTER, headOf } from '../src/tracking/pose.js';
@@ -153,8 +152,6 @@ test('the hint is not drawn again over the opening of play, but the first move c
   assert.match(main, /opening \? opening\.card\(want\) : want/);
   assert.match(main, /spec = opening\.words\(spec\)/);
   assert.match(main, /opening = new Opening\(start \? start\.hw : null, previewed\)/);
-  pose.players.forEach((p, i) => { p.present = i < 2; });
-  const lp = leafPile.create(2); assert.equal(lp.card(), howOf(lp).move, 'Leaf Pile: the sweep card is the first card');
 });
 
 test('the move card is not drawn, nor the HUD, before GO; the lettering is over everything', () => {
@@ -255,7 +252,7 @@ test('0197: a game with more than one rule shows them one after another (Cubo do
   for (const lines of [[{}, {}], [{}, { secs: 4 }, {}]]) assert.ok(timesFor({ lines }).still >= START.lineAt + lines.reduce((a, l) => a + (l.secs || START.step), 0) - 1e-9, 'each rule has its whole step');
   const own = { steps: [{ move: 'run', secs: 4 }, { move: 'lean' }] }; assert.equal(lineAt(START.lineAt + 3.9, own).move, 'run'); const l = lineAt(START.lineAt + 4.5, own); assert.ok(l.move === 'lean' && Math.abs(l.at - 0.5) < 1e-9);
   assert.equal(timesFor({ how: false, lines: [{}, {}] }).ready, timesFor({ how: false }).ready, 'Play again: no steps');
-  assert.match(readFileSync(new URL('../src/games/snowman-rescue/game.js', import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!' \}, \{ move: 'lean'/);
+  assert.match(readFileSync(new URL('../src/games/snowman-rescue/game.js', import.meta.url), 'utf8'), /steps: \[\{ move: 'jump', text: 'Jump to roll!', secs: 3 \}, \{ move: 'lean'/);
 });
 
 test('how many play is next to the name on How to play (0200: one screen, not a loading card first)', async () => {

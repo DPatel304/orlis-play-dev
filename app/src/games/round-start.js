@@ -46,7 +46,7 @@ export function timesFor({ how = true, own = false, lines = [{}] } = {}){
 }
 
 /* a move Cubo can show: one of the drawn ones by its name, or a pose of the game's own (avatar-art.js cuboFigure's: { of, arms, legs, rot }) */
-const known = (m) => m?.of || (typeof m === 'string' && (POSES[m] || m === 'stomp')) ? m : null;
+const known = (m) => m?.of || (typeof m === 'string' && POSES[m]) ? m : null;
 /* What How to play shows for a game: { move, text } (either may be null). The game's own `howTo()` if it has one, else its first move card and its first words,
    as they are at the start of a round. A move that is not a card (or no move) draws no card; no words, no line. */
 export function howOf(inst){

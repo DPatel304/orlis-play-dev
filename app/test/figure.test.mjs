@@ -9,9 +9,9 @@ const fakeCanvas = () => {
 };
 
 test('the move card has the poses the games ask for', () => {
-  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift', 'scrub', 'sweep', 'wiggle', 'armsout', 'armsup', 'steer', 'hold', 'tag', 'roll', 'shoot', 'swing', 'broom', 'back', 'watch'])
+  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift', 'scrub', 'sweep', 'wiggle', 'armsout', 'armsup', 'steer', 'hold', 'tag', 'roll', 'shoot', 'swing', 'broom', 'back', 'watch', 'wings', 'tip'])
     assert.ok(POSE_NAMES.includes(n), `has ${n}`);
-  assert.equal(POSE_NAMES.length, 30);        /* (17 with Sky Painter's scrub and Leaf Pile's sweep: both arms swooshing low to one side; 18 with White Water's paddle; 19 with Sandcastle Guard's wiggle; 21 with Cubo Kart's arms out and arms up; 28 with its steer and the six of 0292; 30 with Telephone Dance's turned back and watching, 0293) */
+  assert.equal(POSE_NAMES.length, 32);        /* (17 with Sky Painter's scrub and Leaf Pile's sweep: both arms swooshing low to one side; 18 with White Water's paddle; 19 with Sandcastle Guard's wiggle; 21 with Cubo Kart's arms out and arms up; 28 with its steer and the six of 0292; 30 with Telephone Dance's turned back and watching, 0293) */
 });
 
 test('every pose draws a card, with two arms and two legs, at any moment', () => {
@@ -64,19 +64,6 @@ test('march lifts the left knee and then the right', () => {
   const left = POSES.march(0.5).legs, right = POSES.march(1).legs, down = POSES.march(0).legs;
   assert.ok(left[0][1][1] < down[0][1][1] && left[1][1][1] === down[1][1][1], 'left foot up');
   assert.ok(right[1][1][1] < down[1][1][1] && right[0][1][1] === down[0][1][1], 'right foot up');
-});
-
-test('the games that teach a move say which card to show, and it is one of the cards we have', async () => {
-  const { GAMES } = await import('../src/games/index.js');
-  /* (not Leaf Pile: it shows no move cards since the owner took Cubo out of it, 2026-12-12; test/leaf-pile.test.mjs checks it shows none; nor Sky Painter, 0227: test/sky-painter-game.test.mjs; nor Sleepy Bear, whose only card is the freeze, 0233; nor the games that teach by showing, 0293: test/helper.test.mjs) */
-  const wants = ['stack-it-high', 'keep-it-up', 'ptero-flight'];
-  for (const id of wants){
-    const g = GAMES.find(x => x.id === id); assert.ok(g, `${id} exists`);
-    const i = g.create(1); assert.equal(typeof i.card, 'function', `${id} has a card()`);
-    const first = i.card(); assert.ok(first === null || POSE_NAMES.includes(first), `${id}: ${first} is a card`);
-    assert.ok(first !== null, `${id} shows a card at the start`);   /* (Leaf Pile shows the sweep from the start since its rebuild, 2026-12-02: it used to wait for its jump) */
-    i.t = 30; i.say = { text: '', t: 30 }; const later = i.card(); assert.ok(later === null || POSE_NAMES.includes(later), `${id}: later card is a card`);
-  }
 });
 
 test('the scrub card: Cubo washes with both hands in circles, the hands going round the opposite ways, with motion marks (Sky Painter, 2026-12-02)', () => {

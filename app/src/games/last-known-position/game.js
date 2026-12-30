@@ -1888,7 +1888,7 @@ class LastKnownPosition {
   cutscene(){ return !!(this.scene || (this.out && this.out.scene) || this.inIntro || this.demo || this.ride || this.home); }
   /* The children's faces top left, stepping aside while Nova's window is there; the team's level and XP clear of it: the level (and a badge for each level up
      waiting to be picked) top right, the XP filling a meter down the left edge. (Nothing while the intro or a demo plays.) */
-  card(){ return CARDS[guideMove(this)] || null; }
+  needs(){ return CARDS[guideMove(this)] || null; }
   hud(){
     const show = !this.demo && !this.inIntro && !this.noHud, out = { score: pose.players.map(() => this.crystals), showLives: false, hideScore: true, hideClock: true };
     if (show){

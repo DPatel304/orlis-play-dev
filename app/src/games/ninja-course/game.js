@@ -15,7 +15,7 @@
    The score is the seconds each child was running; the longest wins. The run's own time is in the top right corner.
 
    The pictures are stages.js (`art`). `auto` (the cover, the preview, tests and tools): true plays perfectly, 'idle' does nothing, 'manual' takes the moves a test sets in `inp`. */
-import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, crew, sfx, scores, MomentSlot, createFx, clamp, color } from '../../../kit/index.js';
+import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, crew, sfx, scores, MomentSlot, createFx, clamp, color, skipTo } from '../../../kit/index.js';
 import { Track, COURSE, placeAt, speedAt, easeAt, WALL, HOLD } from './track.js';
 import { art } from './stages.js';
 
@@ -36,7 +36,7 @@ const FAR = `ninja-course-${COURSE}`;             /* (what the furthest place is
 const LOST = 2;                                 /* a child the camera loses is not judged for this long */
 const BACK_FROM = 5;                            /* u behind their place that a returning child comes running in from */
 const TAIL = 1.6;                                /* seconds from the last stumble to "Finished!" */
-const CARDS = { jump: 'jump', duck: 'duck', reach: 'reach' };
+const LESSONS = [['reach', 'armsup', 'Reach up and swing!'], ['jump', 'jump', 'Jump!'], ['duck', 'duck', 'Duck!']];      /* the trail's move, Cubo's, and what is said */
 
 class NinjaCourse {
   constructor(players, { rng } = {}){
@@ -215,14 +215,15 @@ class NinjaCourse {
     }).filter(m => m.x < from);
   }
 
-  /* what is coming for seat i, nearest first ({ move, k, dtA: seconds away, x }): the perfect player, the move card and the playtest rig read it */
+  /* what is coming for seat i, nearest first ({ move, k, dtA: seconds away, x }): the perfect player, the small Cubo that helps and the playtest rig read it */
   cueFor(i){
     const r = this.R[i];
     return r.out ? [] : this.track.obstacles.filter(o => !o.s[i]).map(o => ({ move: o.move, k: o.k, x: o.x, first: o.first, dtA: this._eta(r, o) })).filter(c => c.dtA < 2.5);
   }
-  /* the move card: each move the first time it comes (a vine is a rope up in the trees: shown again) */
-  card(){ const c = this.cueFor(this.seatList()[0])[0]; return c?.first ? CARDS[c.move] : null; }
-  howTo(){ return { move: 'jump', text: 'Jump, duck and reach up!', icon: 'acrobat' }; }
+  howTo(){ return { move: 'armsup', text: 'Jump, duck and reach up!', icon: 'acrobat', steps: LESSONS.map(([, move, text]) => ({ move, text, secs: 2.6 })) }; }
+  /* the loading screen's moments (0293): on along the trail to the next rope, hole or star */
+  teach(n){ skipTo(this, () => { const c = this.cueFor(this.seatList()[0])[0]; return c?.move === LESSONS[n][0] && c.dtA < 1.6; }); return n > 0; }
+  needs(i){ const c = this.cueFor(i)[0]; return c ? LESSONS.find(l => l[0] === c.move)[1] : null; }
   hud(){
     const secs = Math.floor(this.t), value = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     return { score: this.R.map(() => 0), scoreStyle: 'faces', showLives: false, hideClock: true, moment: this.moment.spec, top: { badges: [{ icon: 'clock', value, cells: 3 }] } };

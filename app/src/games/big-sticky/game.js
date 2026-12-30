@@ -176,11 +176,11 @@ export class BigSticky {
   draw(c, W, H){ this.W = W; this.H = H; this._come(); drawRoll(c, W, H, this, this.hidePlayers || fxState.hidePlayers); this.fx?.draw(c); this.j.draw(c, H); }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ const steps = [['run', 'Run on the spot to roll!'], ['steer', 'Lean to steer!']].map(([move, text]) => ({ move, text })); return { ...steps[0], steps }; }
-  /* the move a child still has to learn: running, then the lean */
-  cardFor(b){ return this.teaching || this.fin ? null : b.ran < 1.5 ? 'run' : this.t > 14 && b.leant < 0.8 ? 'steer' : null; }
-  /* the shell's card is for a child alone; with more, each has a small one in their own part of the screen (view3d.js) */
-  card(){ return this.seats.length > 1 ? null : this.cardFor(this.balls[this.seats[0]]); }
+  howTo(){ const steps = [['run', 'Run on the spot!'], ['steer', 'Lean to steer!']].map(([move, text]) => ({ move, text, secs: 3 })); return { ...steps[0], steps }; }
+  /* the loading screen names a move and the pretend children do it (tools/playtest/rig.mjs, 0293) */
+  teach(){ return false; }
+  /* the move a child still has to learn: running, then the lean. A small Cubo does it in their own part of the screen (view3d.js) */
+  helpFor(b){ return this.teaching || this.fin ? null : b.ran < 1.5 ? 'run' : this.t > 14 && b.leant < 0.8 ? 'steer' : null; }
   /* a ball's width in feet */
   _sizes(){ return Array.from({ length: this.players }, (_, i) => this.seen[i] || !this.order.length ? Math.round(this.balls[i].size * 2 * 3.28) : 0); }
   get score(){ return this.final || this._sizes(); }

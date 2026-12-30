@@ -1097,6 +1097,7 @@ export const BRAINS = {
       const aim = g && typeof g.aim === 'function' ? g.aim() : 0.5, err = (aim - g.x) / 0.1, mine = Math.max(-1, Math.min(1, err));
       p.mem.leanNow = (p.mem.leanNow || 0) + (mine - (p.mem.leanNow || 0)) * Math.min(1, dt * (p.isChild ? 3 : 2.2));
       p.cmd.lean = p.mem.leanNow * 0.9 * p.amp.lean;
+      if (ctx.cue) p.cmd.lean = ctx.cue === 'lean' ? Math.sin(now * 1.8) * 0.9 * p.amp.lean : 0;      /* (the loading screen shows the paddling first, and then the lean) */
     }
   },
 
@@ -1224,7 +1225,7 @@ export const BRAINS = {
      to side in the lean window (a child notices a card a second late), and now and then a child rests their arms for a few seconds */
   'garden-grow': {
     act(ctx, p, now, dt){
-      const g = ctx.inst, m = p.mem, card = g && g.card ? g.card() : 'wave', late = p.isChild ? 1 : 0.6;
+      const g = ctx.inst, m = p.mem, card = g.needs(), late = p.isChild ? 1 : 0.6;
       p.state = 'on'; p.cmd.hold = false; p.cmd.lean = 0;
       if (card !== m.card){ m.card = card; m.cardAt = now; }
       const fresh = now - (m.cardAt || 0) < late;
@@ -1532,7 +1533,7 @@ export const BRAINS = {
     act(ctx, p, now, dt){
       const seat = p.slot >= 0 ? p.slot : p.idx, m = p.mem; doMove(p, 'run', now, dt); p.state = 'on';
       if (!(now < m.bsNext)){ m.bsNext = now + (p.isChild ? 0.45 : 0.25); m.bsWant = ctx.inst.wantFor(seat, p.isChild ? 0.5 : 0.35); }
-      m.bsLean = (m.bsLean || 0) + ((m.bsWant || 0) * LEAN_SIGN * (p.isChild ? 0.8 : 1) - (m.bsLean || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = m.bsLean * p.amp.lean;
+      m.bsLean = (m.bsLean || 0) + ((m.bsWant || 0) * LEAN_SIGN * (p.isChild ? 0.8 : 1) - (m.bsLean || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = ctx.cue === 'run' ? 0 : m.bsLean * p.amp.lean;
     }
   },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */

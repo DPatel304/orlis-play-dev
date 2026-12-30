@@ -120,3 +120,6 @@ export class Juice {
 }
 
 export { clamp, lerp, spreadOut } from '../math.js';
+
+/* (0293) for the loading screen's lessons: play game g on by itself with one child, perfectly, until there() */
+export function skipTo(g, there){ g.players = 1; g.auto = true; for (let k = 0; k < 2400 && !g.over && !there(); k++) g.step(1 / 30, 1920, 1080); g.auto = false; }

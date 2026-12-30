@@ -96,7 +96,6 @@ class LostAlienShip {
     this.aim = 0; this.home = 0; this.ring = 0; this.lastGain = 0; this.locked = -9; this.waveAt = -9; this.boingAt = -9; this.leans = each(() => 0);
     /* room 4 */
     this.power = 0; this.powerNeed = launchNeed(players); this.liftAt = -1; this.flame = 0; this.bulbs = 0; this.fired = false;
-    this.cardMove = 'reach'; this.cardUntil = 3;
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   get present(){ const out = []; for (let i = 0; i < Math.min(this.players, MAX_PLAYERS); i++) if (this._here(i)) out.push(i); return out; }
@@ -306,9 +305,9 @@ class LostAlienShip {
   _enter(r){
     this.fade = { k: 0, from: this.roomName, snap: this._snap() };
     this.room = r; this.roomT = 0; this.opening = -1; this.lamps = 0; this.lastJump = 0; this.lastGain = 0;
-    if (this.roomName === 'fuel'){ this.cardMove = 'jump'; this.cardUntil = this.t + 3; this.need = fuelNeed(this._team()); }
-    if (this.roomName === 'antenna'){ this.cardMove = 'lean'; this.cardUntil = this.t + 3; this.home = 0; this.ring = 0; this.homes = HOMES.slice(0, homesFor(this._team())); this.lock = lockSecs(this._team()); }
-    if (this.roomName === 'launch'){ this.cardMove = 'jump'; this.cardUntil = this.t + 2.5; this.powerNeed = launchNeed(this._team()); }
+    if (this.roomName === 'fuel'){ this.need = fuelNeed(this._team()); }
+    if (this.roomName === 'antenna'){ this.home = 0; this.ring = 0; this.homes = HOMES.slice(0, homesFor(this._team())); this.lock = lockSecs(this._team()); }
+    if (this.roomName === 'launch'){ this.powerNeed = launchNeed(this._team()); }
   }
   /* what the old room needs to be drawn once more while it fades out */
   _snap(){ return { lamps: this.lamps, fill: this.fill, aim: this.aim, home: this.home, ring: this.ring, fixed: this.fixed }; }
@@ -592,8 +591,10 @@ class LostAlienShip {
   }
 
   /* ---------- the shell's side ---------- */
-  card(){ return this.t < this.cardUntil ? this.cardMove : null; }
-  howTo(){ return { move: 'reach', text: 'Touch the glowing plugs' }; }
+  howTo(){ return { move: 'reach', text: 'Touch the glowing plugs', steps: [{ move: 'reach', text: 'Touch the glowing plugs', secs: 3.4 }, { move: 'jump', text: 'Jump to pump the fuel!', secs: 2.8 }, { move: 'lean', text: 'Lean to find home!', side: Math.sign(this.homes[this.home]) || 1, secs: 3 }] }; }
+  /* the loading screen's moments (0293): the first three rooms */
+  teach(n){ if (!n) return false; this._enter(n); this.fade = null; this.need = 4; return true; }
+  needs(){ return this.opening >= 0 || this.over ? null : { wires: 'reach', fuel: 'jump', antenna: 'lean', launch: 'jump' }[this.roomName]; }
   hud(){ return { score: this.score.map(s => Math.round(s)), scoreStyle: 'face', showLives: false, words: null, hideClock: true }; }
   tally(){
     const rows = [];

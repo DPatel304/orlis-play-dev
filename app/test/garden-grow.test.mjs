@@ -111,16 +111,16 @@ test('the garden has room for four children waving all round, and the goal grows
   for (let n = 1; n < 4; n++) assert.ok(GOAL[n] > GOAL[n - 1]);
 });
 
-test('the move card: wave at the start, reach and lean in their windows', () => {
+test('what a stuck child is shown: wave at the start, reach and lean in their windows', () => {
   const g = game.create(1);
   players(1); g.step(DT, W, H);
-  assert.equal(g.card(), 'wave');
+  assert.equal(g.needs(), 'wave');
   run(g, 1, WINDOW.reach[0] + 0.5, () => [{}]);
-  assert.equal(g.card(), 'reach');
+  assert.equal(g.needs(), 'reach');
   run(g, 1, WINDOW.lean[0] - g.t + 0.5, () => [{}]);
-  assert.equal(g.card(), 'lean');
+  assert.equal(g.needs(), 'lean');
   run(g, 1, 12, () => [{}]);
-  assert.equal(g.card(), null);
+  assert.equal(g.needs(), 'wave');
 });
 
 test('every stage draws, for one to four children, and the round ends', () => {

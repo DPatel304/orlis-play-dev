@@ -381,13 +381,13 @@ class GardenGrow {
 
   /* "Finished!": nothing scores now, but the world stays alive */
   holdStep(dt){ this.t += dt; this.j.step(dt); }
-  /* the move card: wave at the start, reach up tall and lean side to side in their windows */
-  card(){
-    if (this.inWindow('reach')) return 'reach';
-    if (this.inWindow('lean')) return 'lean';
-    return this.t < 8 ? 'wave' : null;
+  howTo(){ return { move: 'wave', text: FIRST_WORDS, icon: '', steps: [{ move: 'wave', text: FIRST_WORDS, secs: 3 }, { move: 'reach', text: 'Reach up for the sun!', secs: 2.6 }, { move: 'lean', text: 'Lean for a breeze!', secs: 2.6 }] }; }
+  /* the loading screen's moments (0293): rain on a thirsty flower, the sun coming up, and a breeze over open flowers */
+  teach(n){
+    this.t = [0, WINDOW.reach[0], WINDOW.lean[0]][n]; for (const s of SCHEDULE) if (s.at <= this.t) this.fired.add(s.at);
+    for (const s of this.spots) if (s.on) s.water = n ? 1 : RAIN.bud * 0.9; return n > 0;
   }
-  howTo(){ return { move: 'wave', text: FIRST_WORDS, icon: '' }; }
+  needs(){ return this.over ? null : ['reach', 'lean'].find(m => this.inWindow(m)) || 'wave'; }
   hud(){ return { score: this.score, showLives: false, goal: clamp(this.total / goalFor(this.clouds().length), 0, 1), words: { ...this.say }, moment: this.moment.spec }; }
   tally(){
     const rows = [];

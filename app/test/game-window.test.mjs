@@ -70,7 +70,7 @@ test('every game with people in it plays itself in the window with pretend playe
   assert.deepEqual(none.filter(id => !['last-known-position'].includes(id)), []);
   const g = GAMES.find(x => x.id === 'apple-catch'), inst = g.create(4), p = preview(g, inst), end = Date.now() + 20000;
   while (!p.step(1 / 30, 1280, 720)) assert.ok(Date.now() < end, 'it gets there');
-  assert.ok(inst.t >= 12, 'something is going on when it is first seen'); assert.equal(pose.players, real); assert.ok(real.every(q => !q.present));
+  assert.ok(inst.t < 1, 'a game that teaches by showing plays from its start (0293)'); assert.equal(pose.players, real); assert.ok(real.every(q => !q.present));
 });
 
 test('the window keeps its words when the fresh round takes the preview\'s place (Sky Painter\'s may be sand after snow)', () => {

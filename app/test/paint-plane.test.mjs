@@ -58,7 +58,7 @@ test('lean to steer (owner): leaning glides the plane that way, standing upright
   players([0.5]);
   const g = quiet(2);   /* (the shell makes a game for every place; one child is here) */
   run(g, 1);
-  assert.equal(g.card(), 'lean'); assert.equal(g.howTo().move, 'lean'); assert.match(g.howTo().text, /Lean/);
+  assert.equal(g.needs(0), 'lean'); assert.equal(g.howTo().move, 'lean'); assert.match(g.howTo().text, /Lean/);
   const x0 = g.pods[0].x;
   players([0.6]); run(g, 1);
   assert.ok(Math.abs(g.pods[0].x - x0) < 0.02, 'a step is not a lean: ' + g.pods[0].x);
@@ -261,7 +261,7 @@ test('the Rainbow Burst charges only from the child\'s own landed paint (not fro
   assert.equal(g.pods[0].charge, 0, 'flying about with nothing to hit charges nothing');
   for (let k = 0; k < g._hitsNeeded(); k++) g._charge(0);
   assert.equal(g.superReady(0), true);
-  assert.equal(g.card(), 'reach');
+  assert.equal(g.needs(0), 'armsup');
   for (let k = 0; k < 5; k++) g._thing('mini', 0.1 + k * 0.2, g.t + 1, 0, KINDS.mini);
   players([0.5], [true]);
   run(g, 1.2);

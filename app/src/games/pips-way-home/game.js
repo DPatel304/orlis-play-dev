@@ -1,7 +1,7 @@
 /* Pip's Way Home: a puppet show in a little theatre, about three minutes long (its brief: docs/pips-way-home/README.md; the owner's pick, 2026-12-22).
 
    Pip, a baby penguin, floats away on a piece of ice and is brought home. The children mostly WATCH: the curtains open on each act (show.js, all data),
-   paper puppets play it out, and the children's Cubos sit in the front row. Five times the show asks them to join in (the shell's move card):
+   paper puppets play it out, and the children's Cubos sit in the front row. Five times the show asks them to join in (a small Cubo shows whoever is stuck):
      the ice      reach   wave to Pip                    ArmsUpWatch
      the sea      jump    over the big waves             JumpWatch (HOP)
      the snow     duck    under the icicles              DuckWatch
@@ -42,6 +42,9 @@ export default {
   secs: 90, endless: true, noHands: true, moves: ['reach', 'jump', 'duck', 'lean'],
   create(n, opts = {}){ return new PipsWayHome(n, opts); }
 };
+
+/* what the loading screen teaches, act by act */
+const LESSONS = [['armsup', 'Wave to Pip!'], ['jump', 'Jump the waves!'], ['duck', 'Duck under the icicles!'], ['lean', 'Sway with the lights!']];
 
 class PipsWayHome {
   constructor(players, { seed = null } = {}){
@@ -220,8 +223,10 @@ class PipsWayHome {
   holdStep(dt){ dt = Math.min(dt, 0.1); this.t += dt; this.j.step(dt); this.fx?.step(dt); }
   startStep(dt){ this.idle += dt; }
   resultsView(on){ this.hidePlayers = !!on; }
-  card(){ return this.asked?.move ?? null; }
-  howTo(){ return { move: 'reach', text: 'Watch the show and join in!' }; }
+  howTo(){ return { move: 'armsup', text: 'Watch the show and join in!', steps: LESSONS.map(([move, text]) => ({ move, text, side: this.moveSoon() === 'lean-left' ? -1 : 1, secs: 2.4 })) }; }
+  /* the loading screen's moments (0293): each time the show asks for a move */
+  teach(n){ this._enter(n); this.k = this.act.join.at + 1.2; return n > 0; }
+  needs(){ return this.asked ? { reach: 'armsup' }[this.asked.move] || this.asked.move : null; }
   hud(){ return { score: Array(MAX_PLAYERS).fill(0), scoreStyle: 'faces', showLives: false, hideClock: true, words: null, moment: null }; }
   pausable(){ return true; }
   tally(){

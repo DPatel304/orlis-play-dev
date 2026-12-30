@@ -313,7 +313,7 @@ export class TurboCubo {
   }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot to rev up!', secs: 4 }, { move: 'armsout', text: 'Arms out to go!', secs: 3 }, { move: 'steer', text: 'Lean to steer!', secs: 2.8, side: this.karts[this._seats()[0]].way }, { move: 'armsout', text: 'Drive over a cube!', secs: 3.6 }, { move: 'armsup', text: 'Arms up to use it!', secs: 2.6 }] }; }
+  howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot!', secs: 4 }, { move: 'armsout', text: 'Arms out to go!', secs: 3 }, { move: 'steer', text: 'Lean to steer!', secs: 2.8, side: this.karts[this._seats()[0]].way }, { move: 'armsout', text: 'Drive over a cube!', secs: 3.6 }, { move: 'armsup', text: 'Arms up to use it!', secs: 2.6 }] }; }
   /* the move a child needs help with now, if any, shown by a small Cubo in their own part of the screen (view3d.js, 0293): one they have not done for a while when it is needed, and arms up the first time they hold something */
   helpFor(k){
     if (this.teaching || this.flying || this.fin || k.home) return null;

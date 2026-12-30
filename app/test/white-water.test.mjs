@@ -130,8 +130,8 @@ test('a child who steps out of view never stops the game', () => {
 
 test('the hud, the move cards and the how-to', () => {
   players(2); const g = game.create(2); run(g, 1);
-  const h = g.hud(); assert.equal(h.score.length, 4); assert.equal(h.goal.journey, 'raft'); assert.ok(h.goal.fill >= 0 && h.goal.fill <= 1, 'the top bar is the way to the finish (a little raft), not stars'); assert.equal(g.card(), 'paddle'); assert.equal(g.howTo().move, 'paddle'); assert.equal(g.pausable(), false);
-  run(g, 25); assert.equal(g.card(), 'lean');
+  const h = g.hud(); assert.equal(h.score.length, 4); assert.equal(h.goal.journey, 'raft'); assert.ok(h.goal.fill >= 0 && h.goal.fill <= 1, 'the top bar is the way to the finish (a little raft), not stars'); assert.equal(g.needs(), 'paddle'); assert.equal(g.howTo().move, 'paddle'); assert.equal(g.pausable(), false);
+  run(g, 25); assert.equal(g.needs(), 'lean');
 });
 
 test('every stage draws, for one to four players, and leaves the transform and the save stack as it found them', () => {

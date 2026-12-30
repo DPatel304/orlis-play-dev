@@ -4,20 +4,24 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { HOWTO_VOICE, howtoVoice } from '../src/audio/howto-voice.js';
 import { cueFor } from '../src/audio/cues.js';
+import { GAMES, LABS, byId, loadGame } from '../src/games/index.js';
+import { howOf, linesOf } from '../src/games/round-start.js';
 import { LINES, fileOf } from '../tools/record-howto-voice.mjs';
 
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
-test('every line has its recording, and every recording a line', () => {
-  assert.deepEqual(Object.keys(HOWTO_VOICE).sort(), [...LINES].sort());
+test('every line the games say is in the list to record, and every recording is one of them (a line not recorded yet is silent)', async () => {
+  for (const { id } of [...GAMES, ...LABS]){ const g = byId(id); await loadGame(g); for (const l of linesOf(howOf(g.create(4)))) assert.ok(!l.text || LINES.includes(l.text), `${id}: ${l.text}`); }
+  const said = Object.keys(HOWTO_VOICE);
   const dir = new URL('../src/audio/cues/howto/', import.meta.url);
-  for (const t of LINES){
+  for (const t of said){
+    assert.ok(LINES.includes(t), t);
     const v = HOWTO_VOICE[t];
     assert.ok(existsSync(new URL(fileOf(t) + '.ogg', dir)), 'recorded: ' + t);
     assert.ok(v.secs > 0.3 && v.secs < 3, 'short: ' + t + ' ' + v.secs);
     assert.deepEqual(cueFor(v.id), { src: v.src, secs: v.secs }, 'a cue the player can play');
   }
-  assert.equal(readdirSync(dir).length, LINES.length, 'no stray files');
+  assert.equal(readdirSync(dir).length, said.length, 'no stray files');
 });
 
 test('howtoVoice finds a line by its words, and nothing for a line with none', () => {

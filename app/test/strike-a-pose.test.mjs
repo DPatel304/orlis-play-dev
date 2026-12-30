@@ -181,8 +181,7 @@ test('no move card and nothing hanging over the middle (owner, 2026-12-09: the g
   pose.mouse.active = false;
   for (let i = 0; i < 4; i++){ const p = pose.players[i]; p.present = i < 2; p.lm = i < 2 ? body(STAND) : null; p.centre = { x: 0.25 + i * 0.5, y: 0.5 }; }
   const g = strikeAPose.create(2), dt = 1 / 30;
-  assert.equal(g.howTo().move, null, 'none in How to play');
-  for (let f = 0; f < ROUND / dt; f++){ g.step(dt, W, H); if (f % 15 === 0) assert.equal(g.card(), null, `no move card at ${g.t.toFixed(1)} s`); }
+  assert.equal(g.card, undefined); assert.equal(g.needs, undefined);
   assert.equal(ART.shapeSign, undefined, 'the shape screens over the belts are gone');
   assert.equal(ART.gear, undefined, 'and the big gear in the middle');
 });

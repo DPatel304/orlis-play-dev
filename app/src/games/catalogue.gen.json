@@ -3,7 +3,7 @@
  "last-known-position": {"id":"last-known-position","moods":["team","move"],"name":"Last Known Position","stars":4,"accent":"#3fd0ff","secs":1200,"endless":true,"moves":["lean","jump","duck","clap","hug"],"pauseHold":2.5,"idleAfter":60,"music":"action"},
  "sleepy-bear": {"id":"sleepy-bear","moods":["move","versus"],"unit":"stars","name":"Sleepy Bear","stars":1,"accent":"#8a5a3b","secs":90,"theme":"spring","moves":["dance"]},
  "leaf-pile": {"id":"leaf-pile","moods":["move","versus"],"unit":"leaves","name":"Leaf Pile","stars":1,"accent":"#e0893b","secs":90,"theme":"autumn","moves":["sweep","jump"]},
- "stack-it-high": {"id":"stack-it-high","moods":["team","calm"],"unit":"blocks","name":"Stack It High","stars":1,"accent":"#29b2c7","secs":90,"theme":"spring","moves":["lift"]},
+ "stack-it-high": {"id":"stack-it-high","moods":["team","calm"],"unit":"blocks","name":"Stack It High","stars":1,"accent":"#29b2c7","secs":90,"teachers":"1c","theme":"spring","moves":["lift"]},
  "sky-painter": {"id":"sky-painter","moods":["team","calm"],"unit":"pictures","done":["pictures","uncovered"],"name":"Sky Painter","stars":1,"accent":"#7ba3c4","secs":90,"theme":"spring","moves":["scrub"]},
  "keep-it-up": {"id":"keep-it-up","moods":["team"],"unit":"bounces","name":"Keep It Up","stars":1,"accent":"#5392ea","theme":"summer","secs":90,"moves":["bat","reach"]},
  "save-the-harvest": {"id":"save-the-harvest","moods":["team"],"unit":"fruit","name":"Save the Harvest","stars":1,"accent":"#e07a5f","secs":150,"endless":true,"theme":"spring","moves":["reach","jump","squat","flap"],"keepSitters":true},
