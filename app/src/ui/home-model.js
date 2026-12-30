@@ -22,6 +22,7 @@
    (clamped to the row's length). Up from the first row goes to the profile face (home.js). */
 
 import { MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from './moods.js';
+import { KINDS, kindOf } from './kinds.js';
 import { giftRow } from './gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
 export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Trending', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
@@ -210,6 +211,31 @@ export function homeGroups({ season = null, worlds = [], pool = [], played = {},
   return out;
 }
 
+/* Every group of games, for Home's rows and their walls (ui/game-wall.js): Favorites, the moods, the kinds, then all of them A to Z. In each the games played here come first, the latest leading,
+   then the rest in the pool's own order. [{ key, title, games, letters }] */
+export const ROW_MAX = 10;
+export function allGroups({ pool = [], played = {}, fav = [] } = {}){
+  const games = [...new Map(pool.map(g => [g.id, g])).values()].sort((a, b) => (played[b.id] || 0) - (played[a.id] || 0));
+  return [{ key: 'fav', title: 'Favorites', games: fav },
+    ...MOODS.map(m => ({ key: m, title: MOOD_TITLES[m], games: games.filter(g => moodsOf(g).includes(m)) })),
+    ...Object.entries(KINDS).map(([k, title]) => ({ key: k, title, games: games.filter(g => kindOf(g) === k) })),
+    { key: 'az', title: 'A to Z', letters: true, games: [...games].sort((a, b) => a.name.localeCompare(b.name)) }].filter(x => x.games.length);
+}
+/* The groups as rows: ROW_MAX games each, the ones no row above has shown first, then a tile that opens the whole group. A kind of game gets a row only once it has FRESH_MIN games the rows above
+   have not shown, so a small library keeps its few rows and a big one grows more. */
+const FRESH_MIN = 5;
+export function groupRows(groups){
+  const shown = new Set(), rows = [];
+  for (const x of groups){
+    const fresh = x.games.filter(g => !shown.has(g.id));
+    if (KINDS[x.key] && fresh.length < FRESH_MIN) continue;
+    const first = (x.letters ? x.games : fresh.concat(x.games.filter(g => shown.has(g.id)))).slice(0, ROW_MAX);
+    first.forEach(g => shown.add(g.id));
+    rows.push({ key: x.key, title: x.title, items: [...first.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) })), ...(x.games.length > ROW_MAX ? [{ kind: 'more', key: x.key, title: x.title, n: x.games.length }] : [])] });
+  }
+  return rows;
+}
+
 /* The bento row (0150): while a season is on, a row of wider tiles right under Play, each a way in: the season's games (opens All games, where they lead), All games (it moves here from the
    end of Play), the week's gifts while any is unopened (it goes up to the gifts row), and Make a game for a player who may make one. No season: no row, and Home is as before.
      season  the season (home-theme.js) or null;  games  the family's games for it (season-games.js; no tile when there are none);  gifts  how many presents are left;  all, make: is there the page */
@@ -276,7 +302,7 @@ export function tabsFor({ waiting = false, creatorApp = false, modeTabs = ['home
 export function startFocus(rows, { session = null, sessionRow = null, last = null, all = false } = {}){
   const find = (id, only) => { for (let r = 0; r < rows.length; r++){ if (only && rows[r].id !== only) continue; const c = rows[r].items.findIndex(it => it.kind === 'game' && it.g && it.g.id === id); if (c >= 0) return { row: r, col: c }; } return null; };
   if (all){
-    for (let r = 0; r < rows.length; r++){ const c = rows[r].items.findIndex(it => it.kind === 'all' || (it.kind === 'door' && (all === true || it.key === all))); if (c >= 0) return { row: r, col: c }; }
+    for (let r = 0; r < rows.length; r++){ const c = rows[r].items.findIndex(it => it.kind === 'all' || ((it.kind === 'door' || it.kind === 'more') && (all === true || it.key === all))); if (c >= 0) return { row: r, col: c }; }
     /* the group rows (2026-12-16): back from a group's page on its row; back up from All games below Home, on the last group row (the one just above it) */
     const gr = rows.map((x, r) => x.group ? r : -1).filter(r => r >= 0);
     const at = all === true ? gr[gr.length - 1] : gr.find(r => rows[r].group === all);
@@ -323,6 +349,7 @@ export function heroOf(item, { blurb = '', cap = 4 } = {}){
   if (item.kind === 'season') return { name: SEASON_TITLES[item.season] || 'Season games', line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'giftbox') return { name: item.n === 1 ? '1 gift to open' : `${item.n} gifts to open`, line: '', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'door') return { name: item.title, line: item.make ? 'Make your own game' : (item.n === 1 ? '1 game' : `${item.n} games`), players: null, cta: { label: 'Open', icon: 'play' } };
+  if (item.kind === 'more') return { name: item.title, line: '', players: null, cta: { label: 'See all', icon: 'play' } };
   if (item.kind === 'all') return { name: 'All games', line: 'Every game your family can play, in one place', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'discover') return { name: 'Discover', line: 'Every game your family can get', players: null, cta: { label: 'Open', icon: 'play' } };
   if (item.kind === 'test') return { name: item.d.name, line: item.d.asking ? 'On this TV, asking to publish' : 'On this TV to try', players: null, cta: { label: 'Try it', icon: 'play' } };

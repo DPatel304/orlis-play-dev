@@ -35,7 +35,8 @@ import { cycleHands, handsName } from './ui/handshow.js';
 import { toggleFullscreen, played as playedLately, BLURB, appWindow, openSettings, testingHooks } from './ui/menu.js';
 import { placeTwoScreen } from './ui/place-two.js';
 import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
-import { allGamesPage } from './ui/all-games.js';
+import { gameWall } from './ui/game-wall.js';
+import { wallGroups } from './ui/home.js';
 import { PAPER } from './ui/boot.js';
 import { remote, typing } from './ui/remote.js';
 import { installGamepad } from './ui/gamepad.js';
@@ -272,7 +273,7 @@ function toAll(only = null, { below = false } = {}){
   allOnly = typeof only === 'string' ? only : null;
   allBelow = !allOnly && !!below;
   scrollWay = allBelow && !calmerMotion() ? 'down' : null;     /* (Calmer motion: the usual fade) */
-  go('all', () => allGamesPage({ only: allOnly, below: allBelow, onPlay: toGame, onRecalibrate: toCalibration, onWho: () => toWho(false), onBack: toMenuFromAll }));
+  go('all', () => gameWall({ groups: wallGroups(), key: allOnly || 'all', chips: allBelow, onPlay: toGame, onBack: toMenuFromAll }));
 }
 function toMenuFromAll(){ homeHooks.backFromAll(allOnly); scrollWay = allBelow && !calmerMotion() ? 'up' : null; allBelow = false; toMenu(false); }
 function toStore(){

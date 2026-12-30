@@ -55,7 +55,7 @@ import { calmerMotion } from './motion.js';
 import { SECTION_DOT, SECTION_ICON, sectionOf } from './section-colours.js';
 import { FILES as ART } from './art-slots.js';
 import { hearted, heartedIds, toggleHeart } from './hearts.js';
-import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, allGroups, groupRows, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
 import { layout as storeLayout, newer } from './store.js';
@@ -69,6 +69,7 @@ import { introArrive } from './intro.js';
 import { seasonReady, seasonPicture } from './home-season.js';
 import { seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } from './season-games.js';
 
+const MOCK_B = typeof location !== 'undefined' && /mockb/.test(location.search);      /* PROTOTYPE */
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 10;                     /* where the bento box's top sits while it is in view (0156, 0289; units of the screen height) */
@@ -125,6 +126,12 @@ export function worldOf(g){
   return url;
 }
 
+/* PROTOTYPE: the groups for the wall */
+export function wallGroups(){
+  const pool = GAMES.filter(onShow), played = playedMap(), fav = favouriteGames({ pool, plays: playsMap(), played, hearts: heartedIds(), max: 60 });
+  const all = allGroups({ pool, played, fav }), az = all.find(x => x.key === 'az');
+  return [{ ...az, key: 'all', title: 'All' }, ...all.filter(x => !['az', 'team', 'versus', 'move', 'calm'].includes(x.key) || !MOCK_B)];
+}
 /* nav: { home(), store(), create() } */
 export const menu = (opts) => build(opts, 'play');
 /* the Discover page (the app store): what's not on this PC yet, by category */
@@ -208,9 +215,10 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     const newGames = pool.filter(g => g && newIds.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
     const big = featuredGames(season, pool)[0] || (play[0] && play[0].g);
     const box = bentoItems({ big, trending: trendingGames({ pool: pool.concat(madeGames, shared), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: big ? [big.id] : [], picks: rowPicks(pool), fresh: newGames }) });
-    const favRow = fav.length ? [{ key: 'fav', title: 'Favorites', items: fav.map(g => ({ kind: 'game', g, ...(g.made ? { made: true } : {}) })) }] : [];
+    const every = allGroups({ pool: pool.concat(madeGames, shared), played, fav });
     const groups = [...(seesWaiting() && !appMode.creator() ? [{ key: 'waiting', title: TITLES.waiting, items: (week.waiting || []).map(e => ({ kind: 'try', g: waitingTile(e) })) }] : []),
-      { key: 'families', title: TITLES.families, items: shared.map(g => ({ kind: 'game', g, made: true })) }, ...homeGroups({ worlds: worldSections(pool), pool, played, last: lastId }), ...favRow];
+      { key: 'families', title: TITLES.families, items: shared.map(g => ({ kind: 'game', g, made: true })) }, ...groupRows(every)];
+    if (MOCK_B) groups.length = 0;
     rows = homeRows({ bento: box, groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }
@@ -436,6 +444,8 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       if (item.sec === 'made'){ el.classList.add('made'); el.appendChild(playroomDoor()); }
       else { const cl = h('span', 'dcl'); cl.setAttribute('aria-hidden', 'true'); cl.appendChild(h('i')); el.appendChild(cl); t.dcl = cl; fillDoor(t); }
       el.setAttribute('aria-label', item.make ? `${item.title}: Make a game` : item.title);
+    } else if (item.kind === 'more'){
+      el.classList.add('more'); const n = h('b'); n.textContent = item.n; el.querySelector('.hname').append('See all', n);
     } else if (item.kind === 'all'){
       el.classList.add('allg'); if (item.wide) el.classList.add('bento', 'b15'); el.insertAdjacentHTML('beforeend', '<span class="agrid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'); el.querySelector('.hname').textContent = 'All games';
     } else if (item.kind === 'settings'){
@@ -619,7 +629,9 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   heroAgain = () => { try { paintHero(current()); } catch (e){} };
   let shown = 0;               /* (the row the page is scrolled to: the mouse can light a tile in another row) */
   function layout(){
-    const big = bigHero(pos, rows, bigRows), r = shown = pos.row;
+    const big = bigHero(pos, rows, bigRows);
+    s.classList.toggle('snap', Math.abs(pos.row - shown) > 2);      /* (a far row comes at once: sliding there would only show empty land) */
+    const r = shown = pos.row;
     /* the bento Home (0156): on the box, the box fills the screen (at BENTO_Y), with an arrow down to the rows; below it the box is gone and the rows are as on today's Home, without Cubo */
     const onBox = bentoOn && rows[0].id === 'bento' && r === 0;
     if (bentoOn) s.classList.toggle('deep', !onBox);
@@ -680,6 +692,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     focusAt({ row: t.row, col: t.col }, { quiet: true, pointer: true });
     sfx.select();
     if (it.kind === 'discover') return nav.store && nav.store();
+    if (it.kind === 'more') return nav.all && nav.all(it.key);
     if (it.kind === 'all' || it.kind === 'season') return nav.all && nav.all();
     /* a world door: All games with only its group (a Made by us door with no made games yet: Create) */
     if (it.kind === 'door') return it.make ? nav.create && nav.create() : nav.all && nav.all(it.key);
@@ -768,7 +781,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
      rows over to the right (the owner, 2026-12-27, "Games slide over"): Home first (the box), then one line per row below (its colour, icon and title), then Profile (Who's playing?) and Settings at the bottom, with Quit under them in the Windows app; each opens at once (0297). Up and Down move, OK jumps to that row's
      first tile (or opens Settings), Right closes it. A small tab on the left edge says it is there. ---------- */
   let cats = null, catAt = 0, catsFromCubo = false;
-  const catsEl = bentoOn && !discovering ? h('div', 'hcats') : null;
+  const catsEl = bentoOn && !discovering ? h('div', 'hcats' + (rows.length > 9 ? ' many' : '')) : null;
   if (catsEl){
     const tab = h('i', 'hcatstab'); tab.setAttribute('aria-hidden', 'true'); s.appendChild(tab);
     const line = (title, ic, cls, pick) => {
@@ -777,7 +790,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       return b;
     };
     rows.forEach((r, ri) => {
-      const k = sectionOf(r), b = line(k === 'bento' ? 'Home' : r.title, SECTION_ICON[k] || 'star', '', () => { catsFromCubo = false; closeCats(); focusAt({ row: ri, col: 0 }, { remote: true }); });
+      const k = sectionOf(r), b = line(k === 'bento' ? 'Home' : r.title, SECTION_ICON[k] || 'star', '', () => { catsFromCubo = false; const all = r.items.find(it => it.kind === 'more'); closeCats(); if (all && nav.all){ focusAt({ row: ri, col: 0 }, { remote: true, quiet: true }); return nav.all(all.key); } focusAt({ row: ri, col: 0 }, { remote: true }); });
       b.catRow = ri; b.style.setProperty('--m', color(SECTION_DOT[k] || 'touch.skyBlue'));
     });
     catsEl.appendChild(h('i', 'hcatsep'));

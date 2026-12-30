@@ -32,6 +32,7 @@ export function squareOf(g, size = squareSize()){
     const u = madeCover(g.made.creation, size, size);
     return u ? { cover: u, vacant: null, generated: false } : null;
   }
+  if (g.cover) return { cover: g.cover, vacant: null, generated: false };      /* (PROTOTYPE: own-games.js coverUrl) */
   const p = coverPics(g.id);
   if (p) return { cover: p.square, vacant: p.vacant, generated: false };
   const e = kept.get(keyOf(g, size));

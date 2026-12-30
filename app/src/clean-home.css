@@ -687,3 +687,27 @@ body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
   transition:top .45s var(--ease), left .45s var(--ease), transform .45s var(--ease), padding .45s var(--ease), background .3s var(--ease), box-shadow .3s var(--ease); }
 .home .hall.title{ left:calc(var(--u)*5); top:calc(var(--u)*var(--y)); padding:0; transform:scale(1.5); background:transparent; box-shadow:none; }
 .home.calm .hall{ transition:none; }
+
+/* The wall of games (ui/game-wall.js): the same soft land and tiles as Home's rows, six across, three lines and a peek */
+.screen.wall{ display:block; padding:0; background:var(--ink); overflow:hidden; color:#fff; font-family:var(--ui); text-align:left; }
+.wall .wbg{ position:absolute; inset:-2%; background:center/cover no-repeat; } .wall .wbg::after{ content:''; position:absolute; inset:0; background:rgba(20,16,44,.38); }
+.wall .wview{ position:absolute; inset:calc(var(--u)*13.4) 0 0; overflow:hidden; }
+.wall .wgrid{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*1.8); display:grid; grid-template-columns:repeat(6,calc(var(--u)*26.6)); grid-template-rows:repeat(var(--lines),calc(var(--u)*26.6)); gap:calc(var(--u)*1.6); transition:transform .3s var(--ease); }
+.wall.fast .wgrid{ transition:transform .12s linear; } .wall.calm .wgrid{ transition:none; }
+.wall .btn.htile{ width:auto; aspect-ratio:1; border-radius:calc(var(--u)*2.2); overflow:visible; }
+.wall .btn.htile.on{ transform:translateY(calc(var(--u)*-.6)); box-shadow:var(--focus-ring), 0 calc(var(--u)*1.4) calc(var(--u)*3) rgba(8,4,24,.45); }
+.wall .htile .hname{ font-size:calc(var(--u)*3.4); line-height:1.08; }
+.wall .htile.covered::before{ border-radius:0 0 calc(var(--u)*2.2) calc(var(--u)*2.2); }
+.wall .wtitle{ position:absolute; left:calc(var(--u)*5); top:calc(var(--u)*4); font:800 calc(var(--u)*5.6)/1 var(--ui); text-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(0,0,0,.45); }
+.wall .wletter{ position:absolute; right:calc(var(--u)*8); top:50%; width:calc(var(--u)*30); height:calc(var(--u)*30); margin-top:calc(var(--u)*-15); display:grid; place-items:center; border-radius:calc(var(--u)*6); background:rgba(29,27,46,.82); font:800 calc(var(--u)*20)/1 var(--ui); opacity:0; transition:opacity .2s; pointer-events:none; } .wall .wletter.on{ opacity:1; }
+.wall .wchips{ position:absolute; left:calc(var(--u)*37); right:calc(var(--u)*5); top:calc(var(--u)*3.6); display:flex; gap:calc(var(--u)*1.2); }
+.wall .btn.agchip{ flex:none; width:auto; min-width:0; height:calc(var(--u)*6); padding:0 calc(var(--u)*1.7); border:0; border-radius:var(--pill); background:rgba(29,27,46,.45); color:#fff; font:700 calc(var(--u)*2.5)/1 var(--ui); box-shadow:none; white-space:nowrap; } .wall .btn.agchip .fill{ display:none; }
+.wall .btn.agchip.now{ background:#fff; color:#2a2350; } body.remote .wall .btn.agchip.kfocus{ box-shadow:var(--focus-ring); transform:none; }
+/* a row's last tile: every game of its group */
+.home.bentohome.grows:not(.discover) .btn.htile.more{ background:rgba(29,27,46,.5); box-shadow:none; }
+.home.bentohome.grows:not(.discover) .htile.more .hname{ inset:0; display:grid; place-content:center; justify-items:center; gap:calc(var(--u)*1.2); text-align:center; font-size:calc(var(--u)*3.9); }
+.home .htile.more .hname b{ font:800 calc(var(--u)*9)/1 var(--ui); }
+.home .hcats.many{ gap:calc(var(--u)*.5); padding-block:calc(var(--u)*2.5); } .home .hcats.many .hcat .i{ height:86%; padding:calc(var(--u)*.6); border-radius:calc(var(--u)*1.2); }
+.home .hcats .hcat .lbl{ white-space:nowrap; }
+.home.snap .hsec, .home.snap .hrow, .home.snap .hall{ transition:none !important; } .home.snap .hrows{ animation:hsnap .3s var(--ease); } @keyframes hsnap{ from{ opacity:0; } }
+#ui.scroll-down > .screen.home.bentohome.grows .hbgwrap::after{ opacity:0; } #ui.scroll-down > .screen.home.bentohome.grows .hblur{ opacity:1; }
