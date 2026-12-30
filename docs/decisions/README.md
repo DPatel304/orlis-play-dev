@@ -306,4 +306,4 @@ Date: YYYY-MM-DD
 | 0289 | Home is the big game and scrolling 2 x 2 blocks of trending games; the rows of all games are one press down (amends 0156, 0286, 0288; replaces 0246 point 1) | Accepted |
 | 0290 | Home says "Trending" over the trending games and "All games" on the down arrow (amends 0289) | Accepted |
 | 0291 | Two-Headed Cubo is the 3D one on Home, and one child can play it (amends 0284) | Accepted |
-| 0292 | Quit leaves the pause card and goes at the bottom of Home's side menu | Accepted |
+| 0292 | The pause card is only Keep playing and Home; Settings and Quit are at the bottom of Home's side menu | Accepted |

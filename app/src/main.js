@@ -719,9 +719,7 @@ function openPause(){
   paused = pauseOverlay(game, game.endless || game.finishLine ? null : roundLeft,      /* (no "time left" on the pause card for a game the finish line ends, 0103) */
     () => { fadeOutLayer(paused); paused = null; cursor.reset(); },
     () => { fadeOutLayer(paused); paused = null; roundDone(); exitGame(); },
-    game.back ? game.backLabel || 'Back to Create' : 'Home',
-    /* Settings opens over the paused game (2026-12-16), and closing it is the pause card again */
-    { onSettings: () => { sfx.select?.(); openSettings(() => { if (paused){ fadeOutLayer(paused); paused = null; } roundDone(); leaveGame(toCalibration); }); } });
+    game.back ? game.backLabel || 'Back to Create' : 'Home');
   /* who's who, to put right a mix-up */
   if (MAKING && crew.profiles.length >= 2) paused.querySelector('.pwho').appendChild(whoRow(crew.profiles));
   sfx.whoosh();
@@ -731,7 +729,7 @@ function openPause(){
    Backspace, a remote's Back, a controller's B) shows Home, Settings and Quit. Home is lit first and only closes the card, so a child can't
    quit by accident; Back again closes it too. Quit is there only in the Windows app (in a browser there is no window to close).
    Only on Home itself, with nothing else open over it: Back first closes whatever is open (the profile sheet, Cubo's closet, Home's own
-   menu), and a second Back then asks. In a game, Back pauses it; the pause card has Settings but no Quit (openPause, 0292): Quit is at the bottom of Home's side menu.
+   menu), and a second Back then asks. In a game, Back pauses it; the pause card is only Keep playing and Home (openPause, 0292): Settings and Quit are at the bottom of Home's side menu.
    (?quit=1 stands in for the Windows app in a browser, for testing: Quit there just closes the card.) */
 const QUIT_TEST = /[?&]quit=1\b/.test(location.search);
 function closeQuit(){ if (!quitUp) return; sfx.back(); fadeOutLayer(quitUp); quitUp = null; cursor.reset(); }
