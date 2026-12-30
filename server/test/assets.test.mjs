@@ -126,7 +126,8 @@ test('filters: by category and by status, with counts', async () => {
     const g = all.games.find(x => x.id === game);
     assert.deepEqual(g, { id: game, name: 'Pop Party', n: inGame.length }, 'the games list names each game and counts its assets');
     assert.deepEqual(await ids('?game=none'), ASSETS.filter(a => !a.from.length).map(a => a.id), 'the ones no game uses');
-    assert.ok((await ids('?kind=sound')).length >= 5 && (await ids('?kind=sound')).every(id => /^(song|cue)\./.test(id)), 'the songs and cues');
+    assert.ok((await ids('?kind=sound')).length >= 5 && (await ids('?kind=sound')).every(id => /^(song|cue|hit)\./.test(id)), 'the songs, cues and hits');
+    assert.ok((await ids('?kind=model')).length >= 50 && (await ids('?kind=model')).every(id => id.startsWith('model.')), 'the 3D models');
     const row = all.rows.find(x => x.id === A);
     assert.deepEqual(row.games.map(x => x.id), ASSETS.find(a => a.id === A).from, 'each row says which games use it');
   } finally { await s.close(); }
@@ -249,15 +250,17 @@ test('the files: art slots with their versions, songs and cues, each with the ga
   assert.ok(ids.some(id => id.startsWith('art.')) && ids.some(id => id.startsWith('song.')) && ids.some(id => id.startsWith('cue.')));
   for (const a of MEDIA){
     assert.ok(a.name && a.category && a.file, a.id);
-    assert.ok(['picture', 'sound'].includes(a.kind), a.id);
+    assert.ok(['picture', 'model', 'sound'].includes(a.kind) && a.size > 0, a.id);
     assert.equal(a.keys.length, a.versions.length, a.id);
     for (const k of a.keys) assert.ok(MEDIA_FILES[k], k);
     for (const g of a.from) assert.ok(GAME_NAMES[g], a.id + ': ' + g + ' has a name');
   }
   assert.deepEqual(Object.keys(MEDIA_FILES).sort(), MEDIA.flatMap(a => a.keys).sort(), 'a file for every version, nothing extra');
+  /* (on 2026-12-30 the page said no game used 196 of its pictures: how games are listed had changed under the tool) */
+  assert.ok(MEDIA.filter(a => a.from.length).length > MEDIA.length * 0.8, 'most assets have a game that uses them');
   const tree = MEDIA.find(a => a.id === 'art.autumn-tree');
   if (tree) assert.ok(tree.versions.length > 1 && tree.versions[0] === 'in use', 'a slot lists its tries');
-  /* (10 MB since the themes' own songs joined the page, 2026-12-12: each 90 s song is about 0.48 MB here; 12 MB since Glow Beats' two more songs, 2026-12-17, the same way) */
+  /* (10 MB since the themes' own songs joined the page, 2026-12-12: each 90 s song is about 0.48 MB here; 12 MB since Glow Beats' two more songs, 2026-12-17, the same way; songs are cut at 60 s since the 3D models and spoken lines joined, 2026-12-30) */
   assert.ok(readFileSync(new URL('../src/assets-media.gen.js', import.meta.url)).length < 12 * 1024 * 1024, 'under 12 MB');
   assert.ok(ASSETS.every(a => Array.isArray(a.from)));
 });
