@@ -5,6 +5,7 @@
   "kit": 2,
   "blurb": "Tap the glowing pads right on the beat of the song",
   "moods": ["move", "team"],
+  "kind": "dance",
   "icon": {"cols": ["touch.grape", "touch.bubblegum"], "glyph": "note"},
   "coverClose": [0.15, 0.1, 0.7]
 }

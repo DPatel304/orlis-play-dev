@@ -15,7 +15,7 @@ export const standIn = (e) => {
   const moods = cleanMoods(e.moods);
   return { id: e.id, name: e.name, theme: e.theme || null, accent: (e.icon && e.icon.cols && e.icon.cols[0]) || color('fav.purple'),
     moods: moods.length ? moods : ['move'],
-    store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '', moods }, discover: e };
+    store: { icon: e.icon, blurb: e.blurb, version: e.version, cover: e.cover || '', moods, kind: e.kind }, discover: e };
 };
 
 /* The server's games that are not on this PC and not already in `pool`, as stand-ins, filtered by `show` (the same hiding rules as the games that are here). */

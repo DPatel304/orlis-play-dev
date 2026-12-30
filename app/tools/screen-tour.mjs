@@ -345,13 +345,9 @@ tasks.shell = async () => {
   if (want('all')) { const { ctx, p } = await atHome('Mia');
     await p.waitForTimeout(3000); await dismissWeek(p); await p.waitForTimeout(1500);
     await p.evaluate(() => window.__go.toAll()); await p.waitForTimeout(3500);
-    await shotTo(p, '0301-all-games-top', 'all-games-top', 'All games, top: the mood buttons across the top (Get moving, Play as a team, ...), the first section of square tiles, Back and Cubo\'s face.');
-    const secs = await p.evaluate(() => [...document.querySelectorAll('.agsec h2')].map(h => h.textContent));
-    console.log('all-games sections', JSON.stringify(secs));
-    const focusSec = async (sec, idx = 0, wait = 1600) => { await p.evaluate(([s, i]) => window.__scene().focusAt({ sec: s, idx: i }, { remote: true }), [sec, idx]); await p.waitForTimeout(wait); };
-    await focusSec(1, 0); await shotTo(p, '0302-all-games-second', 'all-games-scrolled-1', 'All games, scrolled to the second mood section (a tile lit, the caption at the bottom naming it).');
-    await focusSec(secs.length - 2, 0, 2000); await shotTo(p, '0303-all-games-scrolled', 'all-games-scrolled-2', 'All games, scrolled further down.');
-    await focusSec(secs.length - 1, 0, 2000); await shotTo(p, '0304-all-games-made-by-us', 'all-games-made-by-us', 'All games, the "Made by us" section at the bottom (the family\'s made games).');
+    await shotTo(p, '0301-all-games-top', 'all-games-top', 'All games, A to Z, six across: the first game lit, the Home pill and the title on top.');
+    await p.evaluate(() => { const sc = window.__scene(); sc.focus(sc.group.games.length - 1); }); await p.waitForTimeout(1600);
+    await shotTo(p, '0302-all-games-end', 'all-games-end', 'All games, the last game lit.');
     await ctx.close(); }
 
   /* ---- 5. Discover / Store: top, a game page, the Get flow ---- */
