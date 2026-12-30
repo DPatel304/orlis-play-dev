@@ -59,7 +59,7 @@ function turned(c, h, { arms, reach = 1.12, roll = 0 }, { turn = 2.2, colour = '
       fill(b.outline, ink, 2 * b.r + 0.024); fill(b.outline, b.col, 2 * b.r);
       for (const f of b.faces) if (f.up > 0.5) fill(f.points, mixHex(b.col, light, 0.5), b.r * 1.2); else if (f.i !== 2 && f.up > -0.5) fill(f.points, mixHex(b.col, shade, 0.6), b.r * 1.2);
       if (b.lower) fill(b.lower, b.lowerCol, 1.96 * b.r);
-      if (b === body[1]){ face(cc, view, ink); if (wear?.hat){ const [x, y] = view([0, HEAD_Y + HEAD[1] / 2, 0]); cc.save(); cc.translate(x, y); cc.rotate(roll); cc.scale(1.2, 1.2); drawHeadFront(cc, { hat: wear.hat }, h / FLAT); cc.restore(); } }
+      if (b === body[1]){ if (turn > PI / 2) face(cc, view, ink); if (wear?.hat){ const [x, y] = view([0, HEAD_Y + HEAD[1] / 2, 0]); cc.save(); cc.translate(x, y); cc.rotate(roll); cc.scale(1.2, 1.2); drawHeadFront(cc, { hat: wear.hat }, h / FLAT); cc.restore(); } }
     }
     cc.save(); prop?.(cc, hands, view); cc.restore();
   });
@@ -124,12 +124,14 @@ const SHOW = {
     const s = [-1, -0.2, 0.7, 1][i]; turned(c, h, { arms: [[0.62 - s * 0.6, -0.3, 1], [-0.62 - s * 0.6, -0.65, 1]], reach: 1.3, roll: s * 0.1 }, { ...o, turn: 2.95, prop: broom(h, s) }); if (i % 3 === 0) return;
     arrows(c, h, [-0.1, 0.17, 0.28, 0.17]); c.fillStyle = color('thing.orange'); c.strokeStyle = color('shade.ink'); c.lineWidth = h * 0.012; for (const [x, y, r] of [[0.52, -0.04, 0.025], [0.6, -0.14, 0.02], [0.66, 0.02, 0.028]]){ c.beginPath(); c.arc((x + i * 0.02) * h, y * h, r * h, 0, PI * 2); c.fill(); c.stroke(); }
   },
+  back(c, h, i, o){ turned(c, h, { arms: DOWN }, { ...o, turn: [2.6, 1.3, 0.15, 0.15][i] }); if (i < 2) arrows(c, h, [0, -1.12, 0.3, PI * 0.85, PI * 0.15, 0.3]); },
+  watch(c, h, i, o){ turned(c, h, { arms: DOWN, roll: 0.05 + (i > 1) * 0.04 }, { ...o, turn: 1.95 }); },
   tag(c, h, i, o){ const up = i > 1; turned(c, h, { arms: [[0.1, 0.05, 1], up ? [0.2, 1, -0.1] : DOWN[1]], reach: 1.75 }, o); arrows(c, h, [0.56, -0.24, 0.74, -0.24], ...(up ? [[-0.4, -0.72, -0.4, -1 - i * 0.01]] : [])); }
 };
 /* on a move card: how far his feet are from the middle across, and from their usual line down (shares of h), and h (a share of the card) */
-const FIT = { lean: [0, 0.03, 0.66], steer: [0, 0.03, 0.72], armsout: [-0.2, 0, 0.74], armsup: [0, 0.03, 0.64], wiggle: [0, 0.05, 0.6], squat: [0, 0, 0.72], roll: [-0.2, 0, 0.72], shoot: [-0.16, 0.02, 0.65], hold: [-0.18, 0, 0.74], swing: [0, -0.03, 0.65], broom: [0, -0.12, 0.7], tag: [-0.14, 0.05, 0.65] };
+const FIT = { lean: [0, 0.03, 0.66], steer: [-0.08, 0.03, 0.72], armsout: [-0.2, 0, 0.74], armsup: [0, 0.03, 0.64], wiggle: [0, 0.05, 0.6], squat: [0, 0, 0.72], roll: [-0.2, 0, 0.72], shoot: [-0.16, 0.02, 0.65], hold: [-0.18, 0, 0.74], swing: [0, -0.03, 0.65], broom: [0, -0.12, 0.7], tag: [-0.14, 0.05, 0.65], back: [0, 0.03, 0.7], watch: [0, 0, 0.74] };
 const FRONT = new Set(['lean', 'armsup', 'wiggle', 'squat']);      /* (the 2D Cubo, who is FLAT of his h tall; the turned one is made as tall) */
-const HELD = new Set(['armsout', 'armsup']);
+const HELD = new Set(['armsout', 'armsup', 'back']);
 export const SHOWN = Object.keys(SHOW), cardFit = (move) => FIT[move] || null;
 
 export function showMove(c, x, base, h, move, t = 0, { face: look = null, ...o } = {}){

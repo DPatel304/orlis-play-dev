@@ -965,10 +965,10 @@ export class PopParty {
 
   /* Each player's score, a number beside their face in the corner (owner, 2026-12-01; it was faces only). The face goes grey while the camera
      can't see that player; the round plays on. */
-  /* the move card: which move the card in the corner shows right now, or null for none (show it for the first few seconds, then get out of the way of the balloons) */
-  card(){ return this.t < 8 ? 'reach' : null; }
+  /* the move a child who stands still is shown (0293) */
+  needs(){ return this.over ? null : 'reach'; }
   /* How to play (0091): the move and the words the round starts with (shown on the start screen, not again over the opening of play) */
-  howTo(){ return { move: 'reach', text: 'Pop the balloons!', icon: 'balloon' }; }
+  howTo(){ return { move: 'reach', text: 'Pop the balloons!', icon: 'balloon', quiet: true }; }
   /* the world drifts behind How to play and Ready, Set, GO! (the round's own clock `t` does not move, nothing is popped, nothing scores) */
   startStep(dt){
     this.idleT = (this.idleT || 0) + dt;

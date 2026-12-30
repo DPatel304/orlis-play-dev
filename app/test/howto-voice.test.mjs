@@ -29,5 +29,5 @@ test('howtoVoice finds a line by its words, and nothing for a line with none', (
 
 test('the shell opens them with the round and says each once, as it appears (0197: each step in turn), only for How to play (not Play again)', () => {
   assert.match(main, /if \(start\.how\) for \(const l of linesOf\(hw\)\)\{ const v = howtoVoice\(l\.text\); if \(v\) songPlayer\.prepareShot\(v\.id\); \}/);
-  assert.match(main, /if \(start\.how && vi < ls\.length && start\.t >= START\.lineAt \+ vi \* START\.step\)\{ start\.voiced = vi \+ 1; const v = howtoVoice\(ls\[vi\]\.text\); if \(v\) songPlayer\.shot\(v\.id\); \}/);
+  assert.match(main, /if \(start\.how && vi < ls\.length && start\.t >= lineFrom\(ls, vi\)\)\{ start\.voiced = vi \+ 1; const v = howtoVoice\(ls\[vi\]\.text\); if \(v\) songPlayer\.shot\(v\.id\); \}/);
 });

@@ -23,6 +23,7 @@ import { watchTests } from './ui/tvwatch.js';
 import { hud, drawShellHud } from './games/hud.js';
 import { RoundEnd, finishedStamp, RESULTS_FADE, roundEndFrame } from './games/round-end.js';
 import { MomentRun, quietHud } from './games/moments.js';
+import { Helper } from './ui/helper.js';
 import { StartRun, START, howOf, linesOf, lineAt, lineFrom, Opening, drawStartWorld, drawStartOver, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
 import { renderScale, detectLaptop } from './tracking/budget.js';
@@ -483,7 +484,9 @@ let introLeft = 0, introN = 0, veilIntro = false;   /* (the old 3-2-1 over the g
 /* The move card: a game says which move to show (inst.card(), or null for none) and the shell draws it, the same way
    for every game: it slides in when the move changes and out when there is none. */
 const moveCard = cardTucker();
+let helper = null;      /* (0293) in a game with no move cards: a small Cubo for whoever is stuck, or meets a new move */
 function drawMoveCard(c, W, H, dt){
+  if (inst?.needs){ if (!hud.quiet){ helper.step(dt, pose.players, players, (i) => inst.needs(i)); helper.draw(c, W, H, pose.players, (i) => crew.lookOf(i)); } return; }
   const want = inst && inst.card ? inst.card() : null, card = opening ? opening.card(want) : want;      /* (not the move the window just showed, 0233) */
   const k = moveCard.step(hud.quiet ? null : card, !paused && introLeft <= 0 ? dt : 0);
   if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
@@ -557,7 +560,7 @@ function beginPlay(){
   joinLocked = true;
   if (joined.size) pose.admit = new Set([...joined]);       /* (with nobody there at GO the door stays open: a round with no players at all would be no round) */
   /* what How to play showed is not shown again over the opening of play (the game's own first words would arrive big in the middle: they have arrived) */
-  opening = new Opening(start ? start.hw : null, previewed);
+  opening = new Opening(start ? start.hw : null, previewed); helper = new Helper(howOf(inst).move);
   if (start && start.hw && start.hw.text){ hud.introText = start.hw.text; hud.introDone = true; hud.spoken = true; }
   if (shortPlan) toast(`Short round: ${shortPlan.secs || shortPlan.cutAt} seconds (Settings > Testing)`, { ms: 2500 });
   music.start(game.music);

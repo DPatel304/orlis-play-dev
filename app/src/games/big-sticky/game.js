@@ -27,7 +27,7 @@ export default {
   id: 'big-sticky', name: 'Big Sticky', moods: ['move', 'versus'], unit: 'feet wide', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true, theme: 'spring', moves: ['run', 'lean'],
   create(n){ return new BigSticky(n); },
   cover(c, W, H){ (poster ||= makePoster()).draw(c, W, H); return poster.view.ready; },      /* (false until the models are there) */
-  timeline
+  timeline, teachers: '2m'      /* (the loading screen shows two halves, so what each does is big enough to see) */
 };
 
 export class BigSticky {

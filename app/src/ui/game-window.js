@@ -70,7 +70,7 @@ export function drawWindow(c, W, H, s){
   c.save(); c.globalAlpha = s.cubo ? 1 : smooth(grow * 3);
   const t = s.calm ? 0 : s.t || 0;
   const [side, up] = cardFit(move) || [0, 0];
-  try { move ? showMove(c, cb.x + side * 0.6 * cb.h, cb.base + Math.min(0, up) * cb.h, cb.h, move, s.calm ? 0.6 : how.quiet ? how.at : t, { ...s.dress, side: how.side, hold: how.quiet }) : cuboFigure(c, cb.x, cb.base, cb.h, helloWave(t), t, frameAt('wave', t).face, s.dress); } catch { /* (a drawing problem never stops the start) */ }
+  try { move ? showMove(c, cb.x + side * cb.h, cb.base + Math.min(0, up) * cb.h, cb.h, move, s.calm ? 0.6 : how.quiet ? how.at : t, { ...s.dress, side: how.side, hold: how.quiet }) : cuboFigure(c, cb.x, cb.base, cb.h, helloWave(t), t, frameAt('wave', t).face, s.dress); } catch { /* (a drawing problem never stops the start) */ }
   c.restore();
   const mid = (win.x + win.w / 2 - ox) / k;
   c.globalAlpha = words;

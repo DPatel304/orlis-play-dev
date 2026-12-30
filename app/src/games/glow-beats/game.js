@@ -595,8 +595,8 @@ class GlowBeats {
 
   /* ---------- the shell's side ---------- */
   /* no move card: the pads and their cues say what to do, and the card sat over the left pads (the owner, 2026-12-14) */
-  card(){ return null; }
-  howTo(){ return { move: 'reach', text: 'Tap the pads on the beat!' }; }
+  howTo(){ return { move: 'reach', text: 'Tap the pads on the beat!', quiet: true }; }
+  needs(){ return this.over || this.fin ? null : 'reach'; }
   hud(){
     /* (the owner, 2026-12-08: no goal bar, no hint words and no big-moment captions during play: only the pads, the music and the dancing; the team's goal still decides the stars on the results stage) */
     /* (nightClock: the clock's numbers in white - dark ink was lost on the night sky at TV size, the playtest of 2026-12-13) */

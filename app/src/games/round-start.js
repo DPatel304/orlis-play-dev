@@ -58,7 +58,7 @@ export function howOf(inst){
   move = typeof move === 'string' && (POSES[move] || move === 'stomp') ? move : null;
   text = typeof text === 'string' && text.trim() ? text.trim() : null;
   const out = { move, text, icon: h && typeof h.icon === 'string' ? h.icon : (() => { try { const s = inst.hud && inst.hud(); return s && s.words && s.words.icon || ''; } catch { return ''; } })() };
-  const quiet = typeof inst.teach === 'function' && { quiet: true }; Object.assign(out, quiet);      /* (0293) a game that teaches by showing: its lines are said, not written */
+  const quiet = (h?.quiet || typeof inst.teach === 'function') && { quiet: true }; Object.assign(out, quiet, h?.at != null && { at: h.at });      /* (0293) a game that teaches by showing: its lines are said, not written */
   /* (0197) a game with more than one rule: howTo().steps, [{ move, text, secs, side: which way to lean just now }], shown one after another */
   if (h && Array.isArray(h.steps) && h.steps.length > 1) out.steps = h.steps.map(st => ({ ...st, ...quiet, move: POSES[st.move] || st.move === 'stomp' ? st.move : null }));
   return out;
@@ -67,8 +67,8 @@ export function howOf(inst){
 /* (0197) the lines How to play says, in order (a game with steps: each step's), when line n begins, and which one is showing at t */
 export const linesOf = (hw) => hw.steps || [hw];
 export const lineFrom = (lines, n) => lines.slice(0, n).reduce((t, l) => t + (l.secs || START.step), START.lineAt);
-/* what the window shows at t: that line, and for how long it has (at) */
-export const lineAt = (t, hw) => { const lines = linesOf(hw), n = stepAt(t, lines); return { ...lines[n], at: t - lineFrom(lines, n) }; };
+/* what the window shows at t: that line, and for how long it has (at; a game may say so itself, to keep Cubo in time with it) */
+export const lineAt = (t, hw) => { const lines = linesOf(hw), n = stepAt(t, lines); return { at: t - lineFrom(lines, n), ...lines[n] }; };
 export const stepAt = (t, lines) => Math.max(0, lines.findLastIndex((_, n) => t >= lineFrom(lines, n)));
 
 /* ---------- the clock of a start, and its sounds ---------- */

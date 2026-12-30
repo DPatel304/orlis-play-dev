@@ -13,7 +13,9 @@ move appears mid game sounds perfect", on a split screen too, and not to wait fo
 - The window is a little smaller (1260 wide) so that this Cubo can be big, in every game. He grows into his place from where he stands on Home.
 - **No move cards in play** in a game that teaches this way. A small Cubo, the child's own, does the move in that child's part of the screen, near the bottom and clear of the road (`drawHelper`): when they have not done a move
   they need for 3 seconds, or the first time a new one comes up. No card, no words, and it goes when they do it.
-- A game loses its cards only together with its new teaching. Cubo Kart is the first.
+- In a game with one picture for everybody the shell draws that small Cubo at the child's feet (`needs(seat)`, `ui/helper.js`): for a new move at once, else after 4 seconds of standing still while a move is wanted.
+- A game loses its cards only together with its new teaching. The first: Cubo Kart, Two-Headed Cubo, Cubo in the Crowd, Museum Heist, Sandcastle Guard, Telephone Dance, Pop Party, Robot Rope, Cosmic Cubo, Crumbs and
+  Glow Beats. The other games follow.
 
 ## Consequences
 - The test for a tutorial: with the words hidden, a child who cannot read still knows what to do and what happens.
