@@ -63,6 +63,11 @@ test('the giant: everybody fills their own part, a quick child helps, and the pa
   assert.ok(party(4, (i, g) => i < 3 ? good(i, g) : null) < LATEST); assert.ok(party(4) <= LATEST + 0.1);
 });
 
+test('the lesson: a light finds a ghost, then a duck lets the books by, each in its three seconds; a child is only asked for the move of the moment', () => {
+  const g = make(1, good), secs = game.create(1).howTo().steps.map(s => s.secs); assert.equal(g.teach(0), false); run(g, g.t + secs[0]); assert.ok(g.found); assert.equal(g.needs(0), 'reach');
+  assert.equal(g.teach(1), true); assert.equal(g.ghosts.length, 0); run(g, g.t + 1); assert.equal(g.needs(0), 'duck'); run(g, g.t + secs[1] - 1); assert.equal(g.flock, 1); assert.equal(g.kids[0].dark, 0); assert.equal(g.ghosts.length, 0);
+});
+
 test('with no WebGL the flat house draws every part of a round', () => {
   const c = new Proxy({}, { get: (t, p) => t[p] ??= () => ({ addColorStop(){}, width: 1 }), set: (t, p, v) => { t[p] = v; return true; } }), g = make(2, good);
   run(g, ROUND + DT, () => { if (Math.round(g.t / DT) % 10 === 0) g.draw(c, W, H); }); assert.equal(g.view, null);
