@@ -43,6 +43,7 @@ Every game on Home is packed on each merge (`app/kit/build-feed.mjs`) and downlo
 - **Songs, pictures and models** come with the app when two games or more use them, and with the game's download when only it does (decision
   [0304](decisions/0304-shared-songs-and-pictures-stored-once.md)). Packing finds the ones a game uses from its code, so write a
   picture's name whole (`'moon'`) or put the changing part last (`'spring-' + k`).
+- **Cover pictures and the moving preview** of a game newer than the installed app come with the list, before Home shows the game.
 - To play every Home game this way, as a TV does: `ORLIS_GAMES=download node tools/every-game.mjs --packed`.
 
 ## 1. Drawing in 2D
