@@ -148,7 +148,7 @@ class TelephoneDance {
   /* the loading screen's moments (0298): turn away while they come on, watch, and then dance it */
   teach(n){ this.t = [0.3, WATCH - 0.2, GO - 0.05].at(n - this.howTo().steps.length); return n > 0; }
   needs(i){ return this.dancing && i === this.who ? 'dance' : null; }
-  hud(){ return { score: Array(MAX_PLAYERS).fill(0), showLives: false }; }
+  hud(){ return { score: Array(MAX_PLAYERS).fill(0), scoreStyle: 'faces', showLives: false }; }
   pausable(){ return false; }        /* (both arms up is part of a dance; Back on the remote still pauses) */
   tally(){ return this.kids.flatMap((k, i) => k.seen ? [{ label: `Player ${i + 1}`, value: 0, color: PLAYER_COLORS[i], quiet: true }] : []); }
   winner(){ return null; }
