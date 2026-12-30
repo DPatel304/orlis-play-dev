@@ -789,7 +789,7 @@ test('the tiles: a picture without its painted title, the name over it as words 
   assert.match(css, /\.htile\.again \.getpill\{ left:/, 'Play again sits top left');
   /* (the games with long names - Save the Harvest, Cubion's Long Way Home - are hidden now (owner, 2026-12-02): the rule is checked on whatever shows, and in the code) */
   for (const t of qa(s, '.htile')){ const n = t.querySelector('.hname'); if (n) assert.equal(t.classList.contains('hlong'), txt(n).length > 15, 'hlong only for names over 15 letters: ' + txt(n)); }
-  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /if \(item\.g\.name\.length > 15\) el\.classList\.add\('hlong'\)/, 'long names get hlong');
+  assert.match(readFileSync(new URL('../src/ui/game-tile.js', import.meta.url), 'utf8'), /if \(g\.name\.length > 15\) el\.classList\.add\('hlong'\)/, 'long names get hlong');
   const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
   assert.ok(/squareOf\(t\.item\.g\)/.test(home), 'tiles use the square cover with its title in the art (0100)');
   assert.match(css, /\.hfade\{/, 'a fade at the right edge');

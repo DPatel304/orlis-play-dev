@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Your arm is a flashlight: shine it on the ghosts and see who is hiding inside!",
   "moods": ["team"],
+  "kind": "adventure",
   "icon": {"cols": ["sea.deep", "sky.sun"], "glyph": "star"}
 }

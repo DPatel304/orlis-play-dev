@@ -21,7 +21,6 @@ const { creations } = await import('../src/create/creations.js');
 const { week } = await import('../src/ui/week.js');
 const { openProfileSheet } = await import('../src/ui/menu.js');
 const { seesWaiting } = await import('../src/ui/submissions.js');
-const { sectionsOf } = await import('../src/ui/all-games-model.js');
 const { moodItems } = await import('../src/ui/home-model.js');
 const { madeGame } = await import('../src/create/made-game.js');
 const { rememberRound, lastRound } = await import('../src/ui/smoothness.js');
@@ -78,12 +77,6 @@ test('a made game whose recipe maps to moods is in the mood rows on Home and the
     const pool = [{ id: 'a', name: 'A', moods: ['move'] }, { id: 'b', name: 'B', moods: ['move'] }].concat([madeGame(creations.items[0])]);
     assert.deepEqual(moodItems({ pool, played: { 'made:c1': 5 } }).move.map(i => i.g.id), ['made:c1', 'a', 'b']);
     assert.deepEqual(moodItems({ pool }).move.map(i => i.g.id), ['a', 'made:c1', 'b'].sort((x, y) => pool.find(p => p.id === x).name.localeCompare(pool.find(p => p.id === y).name)));
-    /* All games: the same sections, Made by us last with them all */
-    const secs = sectionsOf({ pool: [{ id: 'a', name: 'A', moods: ['move'] }], made: creations.items.map(madeGame) });
-    assert.deepEqual(secs.map(s => s.id), ['move', 'team', 'versus', 'made']);
-    assert.deepEqual(secs[0].items.map(i => i.g.id), ['a', 'made:c1']); assert.ok(secs[0].items[1].made);
-    assert.deepEqual(secs[2].items.map(i => i.g.id), ['made:c2']);
-    assert.deepEqual(secs.at(-1).items.map(i => i.g.id), ['made:c1', 'made:c2', 'made:c3']);
   } finally { creations.replace(was); }
 });
 

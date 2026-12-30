@@ -11,7 +11,7 @@ class PaintedKarts extends TurboCubo {
   finish(W, H){ super.finish(W, H); races++; }
 }
 const create = (n) => new PaintedKarts(n);
-export default { ...base, id: 'turbo-cubo-painted',
+export default { ...base, id: 'turbo-cubo-painted', kind: 'race',
   blurb: 'The dinosaur jungle race with painted colours and ink lines: hands out to go, lean to steer!',
   icon: { cols: ['outer.coral', 'dusk.high'], glyph: 'sprint' },
   name: 'Cubo Kart Polished', lead: FLY, create, cover: coverOf(create) };
