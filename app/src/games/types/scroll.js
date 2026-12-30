@@ -87,7 +87,7 @@ export function createScrollGame(spec){
   const game = {
     id: spec.id, moods: spec.moods || ['move'], unit: spec.unit || 'points', ...(spec.bestId && { bestId: spec.bestId }), name: spec.name, stars: spec.stars || 1, accent: spec.accent,
     secs: spec.secs, moves: [spec.steer === 'lean' ? 'lean' : 'side', 'reach'], noHands: true, type: 'scroll', finishLine: !!spec.finishLine, fps: spec.fps,
-    create(n){ return new ScrollGame(spec, n); },
+    cover: spec.cover, create(n){ return new ScrollGame(spec, n); },
     timeline(){ return timelineOf(spec); }
   };
   return game;

@@ -6,5 +6,6 @@
   "blurb": "Hands out to go, lean to steer: race your kart through a dinosaur jungle!",
   "moods": ["move", "versus"],
   "kind": "race",
-  "icon": {"cols": ["outer.coral", "dusk.high"], "glyph": "sprint"}
+  "icon": {"cols": ["outer.coral", "dusk.high"], "glyph": "sprint"},
+  "coverClose": [0.03, 0.06, 0.94]
 }

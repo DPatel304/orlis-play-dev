@@ -7,5 +7,6 @@
   "moods": ["move", "versus"],
   "kind": "build",
   "icon": {"cols": ["touch.lagoon", "touch.sunflower"], "glyph": "pose"},
-  "homeTheme": "spring"
+  "homeTheme": "spring",
+  "coverClose": [0.1, 0.1, 0.8]
 }

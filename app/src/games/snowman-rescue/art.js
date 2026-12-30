@@ -329,8 +329,8 @@ export function basket(c, x, y, u, kinds){
   c.restore();
 }
 
-/* ================= the cover (ui/cover-art.js) ================= */
-export function coverArt(c, W, H){
+/* ================= the cover ================= */
+export function cover(c, W, H){
   const u = H / 1080;
   village(c, W, H, 0.6);
   sun(c, W * 0.86, H * 0.32, 80 * u); cloudPuff(c, W * 0.81, H * 0.38, 105 * u, { face: 'smile' });

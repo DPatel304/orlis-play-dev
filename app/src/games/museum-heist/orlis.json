@@ -6,5 +6,6 @@
   "blurb": "Skate out with the vase together, and both jump to catch it if it slips!",
   "moods": ["team", "versus"],
   "kind": "adventure",
-  "icon": {"cols": ["sea.deep", "thing.scarlet"], "glyph": "sprint"}
+  "icon": {"cols": ["sea.deep", "thing.scarlet"], "glyph": "sprint"},
+  "coverClose": [0.05, 0.1, 0.9]
 }

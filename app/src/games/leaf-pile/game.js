@@ -28,10 +28,11 @@ import {
   color, alpha, Juice, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, COUNTDOWN_WORDS, JumpWatch, HOP, Scene, rgbOf,
   Avatars, MomentSlot, aiOn, pic, drawPic, treeAt, drawTinted, drawTheme, themeOn, sprite, clamp } from '../../../kit/index.js';
 import { leaf, LEAF_COLS, star4, squirrel, windStreaks, leafFlip, landBurst, burstLeaves, bigTree, countdownNumeral, rng } from './leaf-fx.js';
+import { cover } from './cover.js';
 
 /* (the leaf itself is drawn by the kit's leaf-fx.js; the covers and the asset library still take it from here) */
 export { leaf };
-/* the leaf pile alone, k (0 to 1) how big, for the cover (ui/cover-art.js): the game's own pile close up, standing still */
+/* the leaf pile alone, k (0 to 1) how big, for the cover: the game's own pile close up, standing still */
 export const drawPile = (c, W, H, k) => heap(c, W, H, { hw: (0.0525 + k * 0.54) * H, top: (0.0325 + k * 0.575) * H, size: 1 + k * 0.7, edge: 24 + Math.round(k * 60) });
 
 /* the round: 90 s, a short round (0079). Sweeping goes on until SWEEP_END; then it's "Jump in!" (it bursts when everyone present has jumped, or after JUMP_WAIT s), and the leaves
@@ -111,6 +112,7 @@ export default {
   id: 'leaf-pile', moods: ['move', 'versus'], unit: 'leaves', name: 'Leaf Pile', stars: 1, accent: color('autumn.amber'), secs: ROUND,
   theme: 'autumn',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['sweep', 'jump'],
+  cover,
   create(n){ return new LeafPile(n); },
   /* the pacing checker's timeline of this round (src/games/pacing.js; `node tools/pacing-check.mjs leaf-pile`) */
   timeline(){ return timeline(); }

@@ -5,5 +5,6 @@
   "kit": 2,
   "blurb": "Bear cubs pop up from behind the stumps: bop them before they hide!",
   "moods": ["move", "versus"],
-  "kind": "pop"
+  "kind": "pop",
+  "coverClose": [0.15, 0.2, 0.7]
 }

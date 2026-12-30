@@ -110,16 +110,16 @@ jobs:
           report=$(node -e "const t=require('$RUNNER_TEMP/touches.json');const known=require('./layout-known.json').games.map(g=>g.id);console.log(t.games.filter(id=>known.includes(id)).join(','))")
           code=0
           if [ -n "$ids" ]; then
-            node tools/layout-check.mjs "$ids" --shots "$RUNNER_TEMP/pics/layout" | tee "$RUNNER_TEMP/layout.txt" || code=1
+            node tools/layout-check.mjs "$ids" --jobs 4 --shots "$RUNNER_TEMP/pics/layout" | tee "$RUNNER_TEMP/layout.txt" || code=1
             { echo '### Layout check'; echo '```'; cat "$RUNNER_TEMP/layout.txt"; echo '```'; echo 'Pictures of each problem: the **games-pictures** download, folder layout.'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -n "$report" ]; then
-            node tools/layout-check.mjs "$report" > "$RUNNER_TEMP/layout-known.txt" || true
+            node tools/layout-check.mjs "$report" --jobs 4 > "$RUNNER_TEMP/layout-known.txt" || true
             { echo '### Layout check (games with known findings: reported, not failing)'; echo '```'; cat "$RUNNER_TEMP/layout-known.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit 0
-      # Home's cover pictures (0198): drawn again from the cover recipes and compared with the saved ones. Reported, not failing (another
+      # Home's cover pictures (0198): drawn again from the games' covers and compared with the saved ones. Reported, not failing (another
       # machine's canvas may round a little differently); a picture listed here is out of date: run node tools/cover-pictures.mjs.
       - name: Cover pictures up to date
         if: github.event_name == 'pull_request'

@@ -9,7 +9,7 @@
    THE MOVES are read by the existing detectors only: arm rolls (CrankWatch), a duck held (DuckWatch) and both arms up (ArmsUpWatch).
    With the MOUSE there are no body points: a quick sweep is a roll, a click is a duck and a reach for a moment. */
 import { shown, color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, CrankWatch, DuckWatch, ArmsUpWatch, crew, body } from '../../../kit/index.js';
-import { scenery, engine, carriage, posts, over, halfOf, bridge, cow, speedLines, layout, KID } from './art.js';
+import { scenery, engine, carriage, posts, over, halfOf, bridge, cow, speedLines, layout, KID, cover } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
@@ -55,6 +55,7 @@ export default {
   id: 'move-train', name: 'Choo Choo Crew', moods: ['move', 'team'], unit: 'stars', stars: 1, accent: color('toy.red'), secs: ROUND, noHands: true,
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['scrub', 'duck', 'reach'],
+  cover,
   create(n){ return new MoveTrain(n); },
   timeline
 };

@@ -4,9 +4,9 @@
 <script type="module">
 /* Big Swing's cover at two shapes (the square Home tile and a wide one), for docs/big-swing/stills (tools/big-swing-mock.mjs serves it: --page big-swing-cover.html) */
 import { installPaperCut } from '../src/kit2d/index.js';
-import { drawCover as makeCover } from '../src/ui/cover-art.js';
+import { drawCover as makeCover, liveArt } from '../src/ui/covers.js';
 
-installPaperCut();
+installPaperCut(); await liveArt('big-swing');
 await document.fonts.load('900 40px Outfit');
 const c = document.getElementById('c').getContext('2d'), g = { id: 'big-swing', name: 'Big Swing', accent: '#ff8a3d' };
 window.__draw = async () => {

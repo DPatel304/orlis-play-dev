@@ -15,7 +15,7 @@
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through mirror-cubo-math.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { awaySign, CubeKid, seatColour, shown, unseen, color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
 import { ROUND, DANCE, APPROACH, CUE, STAND, anglesOf, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET } from './art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET, cover } from './art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
@@ -37,6 +37,7 @@ export default {
   id: 'strike-a-pose', moods: ['move', 'versus'], unit: 'stars', name: 'Toy Works', stars: 1, accent: color('thing.teal'), secs: ROUND,
   moves: ['reach', 'lean', 'side'], lab: true,
   timeline(){ return timeline(); },
+  cover,
   create(n){ return new StrikeAPose(n); }
 };
 

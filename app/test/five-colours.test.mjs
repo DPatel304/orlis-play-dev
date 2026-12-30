@@ -134,7 +134,7 @@ const PLAYER_HEX = new Set(PLAYER_FAVS.map(n => PALETTE.fav[n].toLowerCase()));
 
 /* Purple is the new player colour (0108): not one raw purple code (the player's #a855f7) may be left in any game, kit or screen, where a purple object used to be. The other four codes were raw in these
    few places before 0108 (a legacy game's gold coins, green fountain and dot; a poster's tower; the preview's own player), counted here so they cannot spread; they move onto the palette when those files are next worked on (0078). */
-const GRANDFATHERED = { 'src/games/last-known-position/art.js': 4, 'src/games/last-known-position/zip.js': 1, 'src/ui/posters.js': 1, 'src/create/preview.js': 2 };
+const GRANDFATHERED = { 'src/games/last-known-position/art.js': 4, 'src/games/last-known-position/zip.js': 1, 'src/create/preview.js': 2 };
 test('no game, kit or screen draws with a raw player colour code: purple not at all, the other four never more than before', () => {
   const found = {};
   for (const d of ['src/games', 'src/kit2d', 'src/kit3d', 'src/ui', 'src/create']) for (const p of files(join(root, d))){
@@ -167,7 +167,8 @@ test('the games name a player colour (fav.*) only where it is the player\'s own:
     'src/kit3d/character.js': 'the character\'s own colour from its look', 'src/kit3d/geo.js': 'the character\'s own colour from its look', 'src/kit3d/run-art.js': 'the runner, from the crew\'s look',
     'src/games/labs/pad-lab.js': 'a lab', 'src/games/labs/mirror-cubo.js': 'a lab', 'src/games/labs/phone-cam.js': 'a lab',
     'src/games/treasure-trail.js': 'a child\'s sparkle between the choices, in that child\'s own colour (from PLAYER_COLORS)',
-    'src/games/pips-way-home/game.js': 'a child\'s sparkle on the trail, in that child\'s own colour (from PLAYER_COLORS)'
+    'src/games/pips-way-home/game.js': 'a child\'s sparkle on the trail, in that child\'s own colour (from PLAYER_COLORS)',
+    'src/games/sandcastle-guard/cover.js': 'a flag on the castle, on the cover only'
   };
   const seen = {};
   for (const d of ['src/games', 'src/kit2d', 'src/kit3d']) for (const p of files(join(root, d))){

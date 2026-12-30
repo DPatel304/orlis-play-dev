@@ -488,7 +488,7 @@ function cloud(c, x, y, w, col, alpha){
 /* (for themes: a colour code as the [r, g, b] the scene works in) */
 export { hex as rgbOf };
 
-/* A balloon, as the game draws it and as the covers' pop-outs do (decision 0100): its outline, and the body at the origin, `r` the radius, the knot just under it, cel-shaded (one flat shadow
+/* A balloon, as the game draws it and as its cover does: its outline, and the body at the origin, `r` the radius, the knot just under it, cel-shaded (one flat shadow
    tone on the right, the sun up on the left) with a shine. `fill` is a fill style; the caller has translated to the balloon's middle. */
 export function balloonPath(c, r){
   c.beginPath();

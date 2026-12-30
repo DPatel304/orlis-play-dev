@@ -27,6 +27,7 @@
    Great (2), any other touch from EARLY s before the beat until 0.45 s after it Good (1). A hand scores when it ENTERS the pad's spot (or is on it at the beat), so a hand resting on a spot does not hand out a free Good. */
 import { color, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, songById, pickedSong, songPlayer, accentPulse, BeatClock, AUDIO_OUT, createFx, Avatars, reaches } from '../../../kit/index.js';
 import { party, firework, SPOT_R, FLY, BURST_S, flightE, flyPoint, drawSocket, drawSolidPad, drawHitPad, smallBurst, bigBurst, drawSnake } from './glow-party.js';
+import { cover } from './cover.js';
 
 const SONG = songById('glow-beats');
 const at = (section) => SONG.sections[section].t0;
@@ -304,6 +305,7 @@ export default {
   songs: SONG_LIST,   /* the song picker (ui/song-picker.js) before the round */
   /* the world behind the song picker: the party at the intro, the moon out */
   backdrop(c, W, H, t){ party(c, W, H, { t: t % 8, grid: SONG, reduced: reducedMotion(), wild: 0.15, calm: 0.6, moon: 1 }); },
+  cover,
   create(n, opts){ return new GlowBeats(n, opts && opts.song || pickedSong('glow-beats') || 'glow-beats'); },
   timeline(){ return timeline(); }
 };

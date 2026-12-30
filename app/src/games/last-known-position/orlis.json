@@ -8,5 +8,6 @@
   "kind": "adventure",
   "icon": {"cols": ["#7fb8c9", "#b4c79a"], "glyph": "rocket"},
   "homeTheme": "outer",
-  "coverTitle": ["tilt", "bl", "#2fa36b"]
+  "coverTitle": ["tilt", "bl", "#2fa36b"],
+  "coverClose": [0.12, 0.3, 0.6]
 }

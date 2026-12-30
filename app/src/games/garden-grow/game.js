@@ -16,6 +16,7 @@
    hands up high; the reach is both wrists above the nose; the lean is the kit's lean (riderLeanOf). The camera picture is never used. */
 import { color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, Avatars, crew, drawTheme, riderLeanOf as leanOf, aiOn, drawPic,
   flower, rainDrop as drop, rainSplash as splash, rainCloud, petal, FLOWER_STAGE_H as STAGE_H } from '../../../kit/index.js';
+import { cover } from './cover.js';
 
 export const ROUND = 90;
 export const FINALE = 75;
@@ -75,6 +76,7 @@ export default {
   id: 'garden-grow', moods: ['team'], unit: 'flowers', name: 'Garden Grow', stars: 1, accent: color('touch.bubblegum'),
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['wave', 'reach', 'lean'], noHands: true,
+  cover,
   create(n){ return new GardenGrow(n); },
   timeline(){ return timeline(); }
 };

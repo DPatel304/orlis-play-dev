@@ -5,11 +5,12 @@
 <script type="module">
 /* Contact sheet of the home-screen covers (art + title as the home screen draws them): tools/covers-sheet.mjs -> docs/covers/home-covers.jpg.  ?only=a,b for fewer */
 import { installPaperCut } from '../src/kit2d/index.js';
-import { drawCover as makeCover } from '../src/ui/cover-art.js';
+import { drawCover as makeCover, liveArt } from '../src/ui/covers.js';
 installPaperCut();
-const IDS = [['keep-it-up', 'Keep It Up'], ['pop-party', 'Pop Party'], ['rocket-race', 'Rocket Race'], ['leaf-pile', 'Leaf Pile'], ['sky-painter', 'Sky Painter'], ['sleepy-bear', 'Sleepy Bear']];
+const IDS = [['keep-it-up', 'Keep It Up'], ['pop-party', 'Pop Party'], ['leaf-pile', 'Leaf Pile'], ['sky-painter', 'Sky Painter'], ['sleepy-bear', 'Sleepy Bear']];
 const only = new URLSearchParams(location.search).get('only'), ids = only ? IDS.filter(([i]) => only.split(',').includes(i)) : IDS;
 const cv = document.getElementById('c'), c = cv.getContext('2d'); c.fillStyle = '#2f2b45'; c.fillRect(0, 0, 1920, 2400);
+await Promise.all(ids.map(([id]) => liveArt(id)));
 ids.forEach(([id, name], k) => {
   const m = makeCover({ id, name }); if (!m) return;
   c.drawImage(m.cover, 20 + (k % 2) * 950, 20 + Math.floor(k / 2) * 590, 930, 581);

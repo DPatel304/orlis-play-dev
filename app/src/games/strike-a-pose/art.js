@@ -498,7 +498,7 @@ export function doneStamp(c, x, y, r, k, rot = -0.18){
 /* ------------------------------------------------------------------------------------------------------------------ the cover */
 /* A finished toy robot in the star shape standing right in the hole of a big orange tester, its lights green and its rim glowing gold, a teal tester coming
    down the belt behind (the main thing in the middle, so a square tile and the wide hero both hold it). Drawn from the game's own pieces. */
-export function coverArt(c, W, H){
+export function cover(c, W, H){
   const torso = Math.min(H * 0.72 / (REACH.up + 0.35), W * 0.92 / (REACH.across + 0.4)), wallW = torso * (REACH.across + 0.4), wallH = torso * (REACH.up + 0.35), floor = H * 0.98, x = W / 2, hz = H * HORIZON, S = torso * 3;
   backdrop(c, W, H, 3, 1, { cam: 0.7 });
   const far = { id: 'y', colour: 1, gold: false }, near = { id: 'star', colour: 0, gold: false };

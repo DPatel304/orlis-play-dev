@@ -18,6 +18,7 @@
 import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, crew, sfx, scores, MomentSlot, createFx, clamp, color, skipTo } from '../../../kit/index.js';
 import { Track, COURSE, placeAt, speedAt, easeAt, WALL, HOLD } from './track.js';
 import { art } from './stages.js';
+import { cover } from './cover.js';
 
 const SLOT = 0.38;                              /* u between two runners, the first seat in front */
 const HOP_SECS = 0.75, STUMBLE_SECS = 1.2;
@@ -252,5 +253,6 @@ class NinjaCourse {
 export default {
   id: 'ninja-course', moods: ['move', 'versus'], unit: 'seconds', name: 'Ninja Course', stars: 3, accent: color('thing.orange'), moves: ['jump', 'duck', 'reach'], noHands: true,
   secs: 90, finishLine: true, lastTicks: false, resultFormat: 'time',         /* (secs: about how long a run lasts; it is over when the game says so, with the shell's "Finished!") */
+  cover,
   create(n, opts){ return new NinjaCourse(n, opts); }
 };

@@ -25,6 +25,7 @@ import {
   bird, aiOn, drawPic, clamp} from '../../../kit/index.js';
 import { butterfly } from './art.js';
 import { apple, basketBack, basketFront, orchardBack, canopy, frontGrass, squirrel, CANOPY } from './art.js';
+import { cover } from './cover.js';
 
 export const ROUND = 90;
 /* the stages: the warm-up, the breeze, the golden apple, the shower */
@@ -123,6 +124,7 @@ export default {
   id: 'apple-catch', moods: ['team'], unit: 'apples', name: 'Apple Catch', stars: 1, accent: color('thing.scarlet'),
   theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['lean'], noHands: true,
+  cover,
   create(n){ return new AppleCatch(n); },
   timeline(){ return timeline(); }
 };

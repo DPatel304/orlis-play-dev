@@ -14,6 +14,7 @@
 import {
   color, alpha, pose, body, crew, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, sprite, pic, aiOn, drawPic, bearCrown, DuckWatch, CrankWatch, MomentSlot, clamp, lerp
 } from '../../../kit/index.js';
+import { cover } from './cover.js';
 
 /* ---------- all of it in numbers ---------- */
 export const CHEER = 6;                                 /* seconds the crabs dance on the castle before the results */
@@ -65,6 +66,7 @@ export default {
   previewFrom: 18,
   theme: 'summer', moves: ['squat', 'scrub', 'wiggle'], noHands: true, keepSitters: true,
   layoutAllow: [['crab', 'crab']],   /* (crabs pass each other on the beach) */
+  cover,
   create(n){ return new SandcastleGuard(n); }
 };
 

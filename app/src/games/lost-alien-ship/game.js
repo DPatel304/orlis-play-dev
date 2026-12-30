@@ -20,7 +20,7 @@ import {shown,
   color, alpha, Juice, clamp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, Avatars, crew, body, blinkAt, figure, standLandmarks, JumpWatch,
   HOP, LeanWatch, measure, PAGE_S
 } from '../../../kit/index.js';
-import { rr as rr2, room, garden, shipDoor, zib, petVent, plug, ghostHand, wire, panel, pump, pipe, bubble, tank, screen, beam, dish, leanArrow, ship, gauge, sparkle, steam, groundCloud, flameTrail, countLamps, WALL_BASE } from './art.js';
+import { rr as rr2, room, garden, shipDoor, zib, petVent, plug, ghostHand, wire, panel, pump, pipe, bubble, tank, screen, beam, dish, leanArrow, ship, gauge, sparkle, steam, groundCloud, flameTrail, countLamps, WALL_BASE, cover } from './art.js';
 /* the end characters keep this much of the width clear of the screen's edges, as well as their arms */
 export const EDGE = 0.035;
 
@@ -68,6 +68,7 @@ export default {
   id: 'lost-alien-ship', name: 'Lost Alien Ship', moods: ['team', 'move'], unit: 'stars', stars: 1, accent: color('thing.orange'),
   endless: true, secs: TYPICAL,
   moves: ['reach', 'jump', 'lean'],
+  cover,
   create(n){ return new LostAlienShip(n); }
 };
 

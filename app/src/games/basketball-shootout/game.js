@@ -12,6 +12,7 @@ import { awaySign, color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, 
 import { aim, BALL, court, FAR, flightSecs, fly, goesIn, project, RIM_Y } from './court.js';
 import { flat } from './art.js';
 import { picture } from './view3d.js';
+import { cover } from './cover.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
@@ -52,6 +53,7 @@ export function timeline(){
 export default {
   id: 'basketball-shootout', name: 'Basketball Shootout', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('thing.orange'), secs: ROUND, noHands: true,
   theme: 'summer', moves: ['lift'], palms: true,
+  cover,
   create(n){ return new BasketballShootout(n); },
   timeline
 };

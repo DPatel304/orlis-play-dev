@@ -6,6 +6,7 @@
    how low they are. With the MOUSE there are no body points: a click is a squat. */
 import { shown, color, Juice, clamp, lerp, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, DuckWatch } from '../../../kit/index.js';
 import { layout, scene, visitors, pump, hose, balloon, cubo } from './art.js';
+import { cover } from './cover.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
@@ -35,6 +36,7 @@ export default {
   id: 'puff-up', name: 'Puff Up', moods: ['move', 'versus'], unit: 'balloons', stars: 1, accent: color('thing.teal'), secs: ROUND, noHands: true,
   theme: 'autumn', moves: ['squat'], lab: true,
   layoutAllow: [['pump-handle', 'pump']],   /* (the handle slides down into its pump) */
+  cover,
   create(n){ return new PuffUp(n); },
   timeline
 };

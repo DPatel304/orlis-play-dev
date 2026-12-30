@@ -36,13 +36,19 @@ if (hasDom){
   window.__setArt = (m) => { mode = m === 'ai' ? 'ai' : 'code'; if (mode === 'ai') loadArt(); return mode; };
 }
 
-/* ONE PICTURE, SEVERAL SEASONS (the owner, 2026-12-12: "combine the trees so it's the same asset"): a slot here has no file of its own; it is
-   another slot's picture recoloured in code when that one loads. 'tree-green' (Spring's tree, Save the Harvest's, Apple Catch's, Big Swing's)
+/* ONE PICTURE, SEVERAL COLOURS (the owner, 2026-12-12: "combine the trees so it's the same asset"): a slot here has no file of its own; it is
+   another slot's picture recoloured in code the first time a game asks for it. 'tree-green' (Spring's tree, Save the Harvest's, Apple Catch's, Big Swing's)
    is the one tree, autumn-tree.webp, its bright leaf colours turned green; trunk and branches as painted. Swap the tree once, both seasons follow.
-   (A pick in the Art picker still wins: tree-green~2 and ~3 are the old green trees.) */
+   (A pick in the Art picker still wins: tree-green~2 and ~3 are the old green trees.)
+   The gumdrop aliens are one picture too, gumdrop-green.webp; the numbers are its green turned into each colour (gumdropPixel). */
+const spring = (from) => ({ from, make: (im) => repaint(im, (p, i) => p.set(springPixel(p[i], p[i + 1], p[i + 2], p[i + 3]), i)) });
+const gumdrop = (...rows) => ({ from: 'gumdrop-green', make: (im) => repaint(im, (p, i) => gumdropPixel(rows, p, i)) });
 export const DERIVED = {
-  'tree-green': { from: 'autumn-tree', make: (im) => toSpring(im) },
-  'tree-green-wide': { from: 'autumn-tree-wide', make: (im) => toSpring(im) }
+  'tree-green': spring('autumn-tree'),
+  'tree-green-wide': spring('autumn-tree-wide'),
+  'gumdrop-pink': gumdrop([-0.71, 0.85, 0.79, 17, 109], [0.07, 0.23, 0.95, -62, -7], [0.18, 0.42, 0.3, 25, -7]),
+  'gumdrop-purple': gumdrop([0.09, 0.56, 0.42, -17, 67], [0.18, 0.26, 0.73, -43, -14], [-0.35, 0.82, 0.33, 49, 28]),
+  'gumdrop-yellow': gumdrop([-0.85, 0.63, 1, 55, 105], [-0.31, 0.75, 0.73, -44, 22], [-0.32, -0.95, 2.56, -75, 17])
 };
 const derivedKey = (slot) => '=' + slot;
 /* which file a slot draws: the owner's pick on this screen if it still exists, else the slot's own file (or its recolour); null = the code art */
@@ -73,19 +79,19 @@ let lazy = false;
 const opening = new Map();      /* name -> the promise of it opened (or loaded) */
 const asCanvas = (im) => { const cv = newCanvas(im.width, im.height); if (!cv) return im; cv.getContext('2d').drawImage(im, 0, 0); if (im.close) im.close(); return cv; };
 function loadOne(name){
-  if (name[0] === '='){ const d = DERIVED[name.slice(1)], f = d && chosen(d.from); if (f) opening.set(name, loadOne(f)); derive(); return opening.get(name); }
+  if (name[0] === '='){ const f = chosen(DERIVED[name.slice(1)].from); return f && loadOne(f); }
   if (pics[name] || !FILES[name]) return;
   if (opening.has(name)) return opening.get(name);
   if (lazy){
     if (typeof createImageBitmap !== 'function') return;
     /* (kept as a canvas, not the decoded bitmap itself: a 3D game turns pictures into textures, and WebGL does not flip a bitmap the way
        it flips a canvas or a page picture, so a bitmap texture would come out upside down) */
-    opening.set(name, createImageBitmap(FILES[name]).then((im) => { pics[name] = asCanvas(im); derive(); }, () => {}));
+    opening.set(name, createImageBitmap(FILES[name]).then((im) => { pics[name] = asCanvas(im); }, () => {}));
     return;
   }
   if (!hasDom) return;
   opening.set(name, new Promise((ok) => {
-    const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; derive(); ok(); }; im.onerror = ok; im.src = FILES[name];
+    const im = new Image(); im.decoding = 'async'; im.onload = () => { pics[name] = im; ok(); }; im.onerror = ok; im.src = FILES[name];
   }));
   return opening.get(name);
 }
@@ -129,20 +135,24 @@ export function givePictureFiles(files, open = []){
   if (!now.length) return n;
   return Promise.all(now.map(s => opening.get(s))).then(() => n);
 }
-/* (the app's side: the slots of `files` a game's code names, to open at once) */
-export const slotsNamed = (code, files) => Object.keys(files || {}).filter(s => String(code).includes(`'${s}'`) || String(code).includes(`"${s}"`)).slice(0, 64);
+/* (the app's side: the slots of `files` a game's code names, itself or by a recolour of it, to open at once) */
+export const slotsNamed = (code, files) => {
+  const named = (s) => String(code).includes(`'${s}'`) || String(code).includes(`"${s}"`);
+  return Object.keys(files || {}).filter(s => named(s) || Object.keys(DERIVED).some(d => DERIVED[d].from === s && named(d))).slice(0, 64);
+};
 /* (in a downloaded game's worker: where the runtime, kit/runtime/main.js, hands over the pictures the app sends) */
 if (!hasDom && typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof importScripts === 'function'){
   try { Object.defineProperty(self, '__orlisGivePictures', { value: givePictureFiles, writable: false, configurable: false }); } catch {}
 }
-/* make each recoloured slot from its picture once that has loaded (again if the picture it comes from was swapped) */
+/* the picture under this name, if it has loaded; a recoloured slot is made from its picture the first time it is asked for (again if that
+   picture was swapped), so a game that never draws it spends no time or memory on it */
 const madeFrom = {};
-function derive(){
-  for (const [slot, d] of Object.entries(DERIVED)){
-    const f = chosen(d.from), im = f && pics[f], key = derivedKey(slot);
-    if (!im || madeFrom[key] === f) continue;
-    try { pics[key] = d.make(im); madeFrom[key] = f; } catch { /* (no canvas: the code art) */ }
+function ready(name){
+  if (name?.[0] === '='){
+    const d = DERIVED[name.slice(1)], f = chosen(d.from);
+    if (pics[f] && madeFrom[name] !== f){ madeFrom[name] = f; try { pics[name] = d.make(pics[f]); } catch { /* (no canvas: the code art) */ } }
   }
+  return pics[name];
 }
 /* Load these slots' pictures (every slot's, with no list); a promise of them all. The app's page (index.html, data-art="later") starts with
    only the sun, which every scene draws, and its season's (home-season.js), and loads the rest when a game opens (main.js toGame); any other
@@ -161,8 +171,8 @@ export function givePicture(slot, url){
 }
 
 /* is the pilot art on, and (when id is given) is that picture ready to draw? */
-export const aiOn = (id) => mode === 'ai' && (!id || !!pics[chosen(id)] || (lazy && opens(id)));
-export const pic = (id) => (mode === 'ai' ? pics[chosen(id)] || (lazy && opens(id)) || null : null);
+export const aiOn = (id) => mode === 'ai' && (!id || !!ready(chosen(id)) || (lazy && opens(id)));
+export const pic = (id) => (mode === 'ai' ? ready(chosen(id)) || (lazy && opens(id)) || null : null);
 /* (a sealed game: asked for a picture not open yet, it starts opening it; the code art draws until it is) */
 function opens(id){ const f = chosen(id); if (f) loadOne(f); return false; }
 
@@ -198,11 +208,19 @@ export function springPixel(r, g, b, a = 255){
   const [R, G, B] = [[nv, T, P], [Q, nv, P], [P, nv, T], [P, Q, nv], [T, P, nv], [nv, P, Q]][i];
   return [r + (R * 255 - r) * fol, g + (G * 255 - g) * fol, b + (B * 255 - b) * fol].map(Math.round);
 }
-function toSpring(im){
-  const cv = newCanvas(im.width, im.height);
-  const t = cv.getContext('2d'); t.drawImage(im, 0, 0);
+/* the green gumdrop in another colour: only its green parts turn (each row is a new red, green or blue: so much of the old three, plus a bit),
+   and the cheeks, blush over green, get the row's last number on top. Ink, eyes, mouth and the yellow feelers stay as drawn. */
+export function gumdropPixel(rows, p, i = 0){
+  const r = p[i], g = p[i + 1], b = p[i + 2], blush = r - g < 60 && g > 120 && g < 212 && b > 120 && b < Math.max(r, g);
+  const k = blush ? 1 : Math.min(1, (g - r) / 12) * Math.min(1, (g - 50) / 80), q = blush ? Math.min(1, Math.max(0, (r - g + 105) / 138)) : 0;
+  if (blush || (g > r && g > 50)) for (let j = 0; j < 3; j++){ const m = rows[j]; p[i + j] += (m[0] * r + m[1] * g + m[2] * b + m[3] + m[4] * q - p[i + j]) * k; }
+  return p;
+}
+/* a copy of a picture with every pixel put through `pixel`, which changes it in place */
+function repaint(im, pixel){
+  const cv = newCanvas(im.width, im.height), t = cv.getContext('2d'); t.drawImage(im, 0, 0);
   const d = t.getImageData(0, 0, cv.width, cv.height), p = d.data;
-  for (let i = 0; i < p.length; i += 4){ if (!p[i + 3]) continue; const [r, g, b] = springPixel(p[i], p[i + 1], p[i + 2], p[i + 3]); p[i] = r; p[i + 1] = g; p[i + 2] = b; }
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3]) pixel(p, i);
   t.putImageData(d, 0, 0);
   return cv;
 }

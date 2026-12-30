@@ -12,7 +12,7 @@
 import { awaySign, color, CUBO_COLOUR, seatColour, shown, unseen, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, music, songFor, beatAt, CubeKid } from '../../../kit/index.js';
 const { bodyAngles, drawnAngles, STAND, dizzy } = CubeKid;
 import { ROUND, SETTLE, HOLD, SURPRISES, TRICK, TOPPLE, LEAP, WOBBLE, planRound, timeline, cuboPose, fullPose, matchPose, danceAt } from './round.js';
-import { layout, backdrop, lights, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, coverArt } from './art.js';
+import { layout, backdrop, lights, bulbs, spotlight, shade, pool, child, bakeCutout, bakeGhost, drawCutout, drawGhost, crown, notes, sparkle, cover } from './art.js';
 
 /* the feel: how long the dizzy stars and the crown last after a pose is judged (s); how long a child the camera loses keeps their place;
    how fast the arms must move to be dancing along (degrees a second) */
@@ -24,9 +24,9 @@ export default {
   previewFrom: 9,
   theme: 'outer', moves: ['reach', 'lean', 'side'], lab: true, noHands: true,
   timeline(){ return timeline(); },
+  cover,
   create(n){ return new MirrorMe(n); }
 };
-export { coverArt };
 
 class MirrorMe {
   constructor(players, o = {}){

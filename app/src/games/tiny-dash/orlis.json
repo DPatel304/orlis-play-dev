@@ -7,5 +7,6 @@
   "moods": ["move", "team"],
   "kind": "race",
   "icon": {"cols": ["touch.tangerine", "touch.skyBlue"], "glyph": "sprint"},
-  "homeTheme": "playroom"
+  "homeTheme": "playroom",
+  "coverClose": [0.1, 0.35, 0.65]
 }

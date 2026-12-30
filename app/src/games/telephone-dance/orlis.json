@@ -6,5 +6,6 @@
   "blurb": "Watch the dance once, dance it for the next player, and see what is left at the end!",
   "moods": ["team", "move"],
   "kind": "dance",
-  "icon": {"cols": ["thing.orange", "touch.lagoon"], "glyph": "pose"}
+  "icon": {"cols": ["thing.orange", "touch.lagoon"], "glyph": "pose"},
+  "coverClose": [0.02, 0.04, 0.96]
 }
