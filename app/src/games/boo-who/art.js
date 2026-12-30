@@ -24,8 +24,7 @@ export function rings(c, W, H, g){
 export function flat(c, W, H, g){
   const lit = clamp(g.party, 0, 1), wall = lit ? 'touch.lagoon' : 'sea.shade'; c.fillStyle = color(wall); c.fillRect(0, 0, W, H); c.fillStyle = color('room.woodDeep'); c.fillRect(0, H * 0.62, W, H * 0.38); c.fillStyle = color('sea.shade', 'shade'); c.fillRect(W * 0.32, H * 0.3, W * 0.36, H * 0.32);
   if (!lit) g.seats.forEach((i) => { const l = g.light(i); if (g.kids[i].dark) return; c.fillStyle = alpha('sky.sun', 0.4); c.beginPath(); c.arc(l.x * W, l.y * H, LIGHT * H, 0, TAU); c.fill(); c.lineWidth = H * 0.012; c.strokeStyle = PLAYER_COLORS[i]; c.stroke(); });
-  /* a sheet with nobody drawn on it but two eyes: only this picture's stand-in for the model */
-  const sheet = (x, y, h, off) => { c.save(); c.globalAlpha = 1 - off; c.translate(x, y - off * h); c.fillStyle = color('earth.snow'); c.beginPath(); c.roundRect(-h * 0.32, -h * 0.5, h * 0.64, h, h * 0.2); c.fill(); c.fillStyle = color('shade.ink'); for (const s of [-1, 1]){ c.beginPath(); c.ellipse(s * h * 0.11, -h * 0.22, h * 0.045, h * 0.07, 0, 0, TAU); c.fill(); } c.restore(); };
+  const sheet = (x, y, h, off) => { c.save(); c.globalAlpha *= 1 - off; drawPic(c, 'ghost', x, y - off * h, h); c.restore(); };
   const friend = (n, x, y, h) => drawPic(c, PICS[FRIENDS[n % FRIENDS.length][0]], x, y, h);
   for (const o of g.ghosts){ const p = g.at(o), h = p.k * o.size * TOP * H, off = o.off ? clamp(g.t - o.off, 0, 1) : 0; if (o.off) friend(o.friend, p.x * W, p.y * H, h * 0.8); sheet(p.x * W, p.y * H, h, off); }
   if (g.giant){ const p = place(GIANT_AT[0], GIANT_AT[1] + GIANT_TALL / 2, GIANT_AT[2]), off = clamp(g.party, 0, 1); if (off) FRIENDS.forEach((_, n) => friend(n, W * (0.2 + n * 0.15), H * 0.55, H * 0.2)); sheet(p.x * W, p.y * H, p.k * GIANT_TALL * H, off); }

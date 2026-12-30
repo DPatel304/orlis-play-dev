@@ -1,17 +1,17 @@
 # Boo Who: a haunted house by flashlight (LABS)
 
-**Pitch.** The children ride a runaway bed through a dark old house, and an arm is a flashlight. Hold the light on a ghost for a second: it giggles, its sheet flies off, and it was only a friend dressed up.
+**Pitch.** The children ride a runaway bed through a dark old house, and an arm is a flashlight. Hold the light on a ghost for a second: it giggles, flies off like a coat, and it was only a friend dressed up.
 In the ballroom a giant ghost needs everybody's light, and under it is a surprise party for the children.
 
 **Where it came from.** The owner, 2026-12-30, asked "Can we make a light gun game and also an FPS? Which works better", then wanted "to explore different themes" first, and chose the haunted house of six. Of three looks
-the owner chose "A: Moonlight": blue night rooms with warm candles. Pointing at things on a ride through a house is a mechanic; the bed, the sheets with friends under them, the flying books, the party and the name are Orlis's own. No gun:
+the owner chose "A: Moonlight": blue night rooms with warm candles. Pointing at things on a ride through a house is a mechanic; the bed, the ghosts with friends inside them, the flying books, the party and the name are Orlis's own. No gun:
 a light, and nobody is hurt or frightened by it.
 
 ## The Game Brief
 - **Type:** its own (3D, one shared screen). **Moods:** team. **Players:** 1 to 4. LABS only (Settings > Testing > Test games).
 - **Moves:** reach (point an arm); duck. No hands (`noHands: true`): nothing is touched.
 - **Round:** 90 s, a short round (0079). The `outer` theme's song and existing sounds; no spoken words, no score in play. Results: friends found, together and each.
-- **Art:** the library's 3D models for the friends, toys and presents. The house, the bed, the books and the sheets are simple shapes in palette colours. **The sheets are a stand-in**: a new ghost is painted first (0158).
+- **Art:** the library's 3D models for the friends, toys and presents. The house, the bed and the books are simple shapes in palette colours. **The ghost** was painted first (0158): of three styles ("A: Costumes", "B: Marshmallow", "C: Moonlight") the owner picked B (2026-12-30). Its model, with three faces, is made to match it (`app/tools/blender/ghost.py`; the look sheet: `docs/kit3d/look-sheets/base.jpg`).
 
 | Time | Stage | What happens |
 |---|---|---|
@@ -23,7 +23,7 @@ a light, and nobody is hurt or frightened by it.
 | 0:50 | The attic | Little ones again, and the books (0:52, 1:07) |
 | 1:03 | | A big one and a tower |
 | 1:15 | The ballroom (finale) | The giant: each child fills their own part of its ring |
-| 1:20 to 1:26 | | Its sheet comes off: the lights go on, and it is a party. An arm throws confetti |
+| 1:20 to 1:26 | | The giant flies off: the lights go on, and it is a party. An arm throws confetti |
 
 `node tools/pacing-check.mjs boo-who` passes.
 
