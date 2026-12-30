@@ -1,0 +1,170 @@
+/* Orlis Play's own games, downloaded when picked (the owner, 2026-12-30: "when they select a game, it downloads in real time while it is loading";
+   "once a user downloads a game once, it stays stored locally").
+
+   Home shows every game from one signed list (app/kit/build-feed.mjs makes it, the family's server passes it on). Picking a game asks here for its code
+   (games/index.js loadGame, behind the loading window): from this PC if it has been played before, else from the family's server, checked against the list
+   and kept. A newer version is fetched in the background and plays from the next round on.
+
+   These games play in the page, exactly as a built-in one does, so only a list signed with Orlis Play's update key is taken (the app's Rust side checks
+   it: web.rs signed), and only a file that matches it. Everyone else's games stay in the sandbox (library.js). A game brings the kit parts it was made
+   with and asks the app only for the live ones (kit/live.mjs), so a change to the kit never holds one back.
+
+   A game built into the app plays from there, unless a newer one has come. In development, your own folder's games always play. */
+import BUILT from 'virtual:orlis-built-in';
+import PARTS from 'virtual:orlis-live';
+import { GAMES, LABS, SOURCES, byId } from '../games/index.js';
+import { account } from './account.js';
+import { readOrlis, sha256 } from './orlis-file.js';
+import { newer } from './store.js';
+
+/* what is kept: info (small, all read at the start: { id, version, code (its hash), used (last played), bytes } a game, and the list), and each game's script by itself */
+const LIST = '.list';
+let opened = null;
+const db = () => (opened ||= new Promise((ok, no) => {
+  const r = indexedDB.open('orlis-own-games', 1);
+  r.onupgradeneeded = () => { for (const s of ['info', 'script']) r.result.createObjectStore(s, { keyPath: 'id' }); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => { opened = null; no(r.error); };
+}));
+const tx = async (mode, fn) => { const t = (await db()).transaction(['info', 'script'], mode), r = fn(t.objectStore('info'), t.objectStore('script')); return new Promise((ok, no) => { t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
+
+/* what reaches outside (a test swaps these) */
+export const io = {
+  built: BUILT,
+  all: () => tx('readonly', (info) => info.getAll()),
+  script: (id) => tx('readonly', (_, script) => script.get(id)).then(r => r && r.script),
+  put: (info, script) => tx('readwrite', (a, b) => { a.put(info); if (script) b.put({ id: info.id, script }); }),
+  drop: (id) => tx('readwrite', (a, b) => { a.delete(id); b.delete(id); }),
+  list: () => account.call('GET', '/api/own-games'),
+  signed: (text, signature) => window.__TAURI__.core.invoke('signed', { text, signature }),
+  disk: async () => window.__TAURI__.core.invoke('disk'),      /* [its size, what is free], in bytes; null: it does not say */
+  file: (id) => { const s = account.state; return fetch(`${s.server.url.replace(/\/$/, '')}/api/store/${id}/file`, { headers: { Authorization: `Bearer ${s.token}` }, signal: AbortSignal.timeout(60000) }); },
+  wait: (ms) => new Promise(r => setTimeout(r, ms))
+};
+
+let list = new Map(), said = '';            /* the signed list, by id; and as it came */
+const here = new Map(), running = new Map();  /* on this PC: id -> its info;  started: 'id version' -> the game */
+
+/* newer than the copy built into this app? */
+const beats = (g) => !!g && !io.built.dev && g.code !== io.built.codes[g.id] && newer(g.version, io.built.at);
+/* does it play with nothing to download? */
+export const isHere = (id) => !!SOURCES[id] || here.has(id);
+
+/* The list, taken: every game on it is on Home, as it says of itself; one no longer on it goes. */
+function take(rec){
+  said = JSON.stringify(rec);
+  list = new Map(JSON.parse(rec.list).games.filter(g => !rec.out.includes(g.id)).map(g => [g.id, g]));
+  const came = [];
+  for (const g of list.values()){
+    if (SOURCES[g.id] && !beats(g)) continue;
+    const e = Object.assign(byId(g.id) || { id: g.id }, g.game), lab = LABS.indexOf(e);
+    if (lab >= 0) LABS.splice(lab, 1);
+    if (!GAMES.includes(e)){ GAMES.unshift(e); came.push(e.name); }
+  }
+  for (let i = GAMES.length; i--;){ const g = GAMES[i]; if (!g.create && !SOURCES[g.id] && !list.has(g.id)) GAMES.splice(i, 1); }
+  return came;
+}
+
+/* As the app starts: what is on this PC, and the last list, so Home is whole with no server in reach. */
+export async function loadOwn(){
+  const all = await io.all().catch(() => []);
+  for (const r of all) if (r.id !== LIST) here.set(r.id, r);
+  const last = all.find(r => r.id === LIST);
+  if (last) take(last.rec);
+}
+
+/* Ask the server for the list. If it changed: the names of the games new on Home (maybe none); else null. */
+export async function refreshOwn(){
+  const { list: text, sig, out = [] } = await io.list(), rec = { list: text, sig, out };
+  if (!text || JSON.stringify(rec) === said || !(await io.signed(text, sig))) return null;
+  const came = take(rec);
+  await io.put({ id: LIST, rec }).catch(() => {});
+  return came;
+}
+
+/* In the background, one at a time: newer versions of the games here, and what is no longer wanted goes. A round being played is not touched. */
+export async function updateOwn(){
+  for (const [id, have] of here) if (SOURCES[id] ? !beats(have) : list.size && !list.has(id)) await forget(id);
+  for (const g of list.values()){
+    const have = here.get(g.id);
+    if (have ? newer(g.version, have.version) : SOURCES[g.id] && beats(g)) try {
+      const script = await download(g);
+      await start(g, script); await keep(g, script, have?.used);      /* (an update is not a play) */
+    } catch { /* (the copy here plays on; tried again when the list next changes, or the app next starts) */ }
+  }
+}
+
+/* A game's code, for a round: the copy on this PC, else the server's. null: the one built into the app. progress(0..1) while it downloads. */
+export async function ownGame(id, progress){
+  const have = here.get(id), builtIn = SOURCES[id] && !beats(have);
+  if (builtIn) return null;
+  if (have) try {
+    const game = running.get(key(have)) || await start(have, await io.script(id));
+    io.put(Object.assign(have, { used: Date.now() })).catch(() => {});
+    return game;
+  } catch { await forget(id); if (SOURCES[id]) return null; }      /* (not whole any more: fetched afresh) */
+  if (!list.has(id)) await refreshOwn().catch(() => {});      /* (picked before the first list has come) */
+  const g = list.get(id);
+  if (!g) throw new Error(NO_SERVER);
+  const script = await download(g, progress), game = await start(g, script);
+  await keep(g, script);
+  return game;
+}
+
+const NO_SERVER = 'This game isn\'t on this TV yet, and your Orlis server can\'t be reached. Check the Wi-Fi, or pick a game you\'ve played before.';
+/* The file, whole and the very one listed: a drop-out on the way is tried again, twice. */
+async function download(g, progress = () => {}){
+  let why;
+  for (const pause of [0, 1000, 3000]){
+    if (pause) await io.wait(pause);
+    try {
+      const r = await io.file(g.id);
+      if (!r.ok){ why = 'The download didn\'t work. Try again in a moment.'; continue; }
+      const parts = [], reader = r.body.getReader(); let got = 0;
+      for (let p; !(p = await reader.read()).done;){ parts.push(p.value); progress(Math.min(1, (got += p.value.length) / g.bytes)); }
+      const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+      if (await sha256(bytes) === g.sha256) return new TextDecoder().decode((await readOrlis(bytes))['game.js']);
+      why = 'The download didn\'t finish. Try again in a moment.';
+    } catch { why = NO_SERVER; }
+  }
+  throw new Error(why);
+}
+
+const key = (g) => `${g.id} ${g.version}`;
+/* The game, started: its script, handed the live parts it asks for. */
+async function start(g, script){
+  const parts = {};
+  for (const need of g.needs){
+    const [part, name] = need.split(' ');
+    parts[part] ||= await PARTS[part]?.() || {};
+    if (!(name in parts[part])) throw new Error('This game needs the newest Orlis Play. Close Orlis Play and open it again to update.');
+  }
+  const game = script && new Function('orlis', `${script}\n//# sourceURL=${g.id}.js`)((part, name) => parts[part][name]);
+  if (game?.id !== g.id) throw new Error('The game file is damaged.');
+  running.set(key(g), game);
+  return game;
+}
+
+/* Kept on this PC. When its disk is full, the game played longest ago makes room (the owner, 2026-12-30); with no room at all, the game plays this once without being kept. */
+async function keep({ id, version, code, needs }, script, used = Date.now()){
+  const info = { id, version, code, needs, used, bytes: script.length };
+  navigator.storage?.persist?.().catch(() => {});      /* (Windows running low on space does not clear them) */
+  for (;;) try { await io.put(info, script); here.set(id, info); break; }
+  catch { const old = oldest().find(r => r.id !== id); if (!old) return; await forget(old.id); }
+  await clearOld();
+}
+/* the games here that can be downloaded again, the one played longest ago first */
+const oldest = () => [...here.values()].filter(r => list.has(r.id)).sort((a, b) => a.used - b.used);
+/* Old games go (the owner, 2026-12-30: "if their local storage exceeds a certain number AND a game hasn't been played in 6 months, then we delete the local copy.
+   They can always redownload it again"): only as many as it takes, and only their files; best scores stay (games/common.js). How much games may take goes by this
+   PC's own disk: 2% of it, and no more than a tenth of what they could have (all 500 games come to some 450 MB with music and pictures). */
+const mayTake = (disk, kept) => disk ? Math.min(disk[0] * 0.02, (disk[1] + kept) * 0.1) : 250e6;      /* (250 MB where the disk does not say) */
+const OLD = 183 * 24 * 60 * 60 * 1000;
+async function clearOld(){
+  let total = [...here.values()].reduce((n, r) => n + r.bytes, 0);
+  const most = mayTake(await io.disk().catch(() => null), total);
+  for (const r of oldest()){
+    if (total <= most || Date.now() - r.used < OLD) return;
+    await forget(r.id); total -= r.bytes;
+  }
+}
+async function forget(id){ here.delete(id); await io.drop(id).catch(() => {}); }

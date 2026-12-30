@@ -12,6 +12,7 @@ export async function resolve(specifier, context, next){
   if (specifier === 'virtual:orlis-kit-lib') return { url: KIT_LIB, shortCircuit: true, format: 'module' };
   /* (what the built-in games are: nothing under Node, as in development; a test sets it with setBuiltInSources) */
   if (specifier === 'virtual:orlis-built-in') return { url: BUILT_IN, shortCircuit: true, format: 'module' };
+  if (specifier === 'virtual:orlis-live') return { url: 'orlis-live:live.js', shortCircuit: true, format: 'module' };
   if (specifier === '@mediapipe/tasks-vision'){
     return { url: VISION, shortCircuit: true, format: 'module' };
   }
@@ -27,6 +28,7 @@ export async function load(url, context, next){
     const { bundleLib } = await import('../../kit/build-orlis.mjs');
     return { format: 'module', shortCircuit: true, source: `export default ${JSON.stringify(await bundleLib())};` };
   }
+  if (url === 'orlis-live:live.js') return { format: 'module', shortCircuit: true, source: (await import('../../kit/live.mjs')).liveModule((p) => new URL(`../../src/${p}.js`, import.meta.url).href) };
   if (url === BUILT_IN) return { format: 'module', shortCircuit: true, source: 'export default { dev: true };' };
   /* (the catalogue: the app loads a game's code when it starts; under Node every game's code is loaded with the catalogue, so a test finds it there, as before) */
   if (url.endsWith('/src/games/index.js')){

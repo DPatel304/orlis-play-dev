@@ -1,5 +1,5 @@
 # 0187: Games arrive on Home with no restart; app updates are only for the app
-Status: Accepted
+Status: Accepted; its TV side is replaced by 0300
 Date: 2026-12-17
 ## Context
 The owner (2026-12-17): "My preference is that orlis play does updates only when the actual non-gaming portion is updated. If a game is updated or added, that should be handled within the home screen and not require any restart." He also wants a game made by voice during the family beta to "simply show up on the orlis play screen when it's ready", tagged New, and no long loading screen at start-up ("never download at boot"). He wants to keep testing his own changes locally the way he does today.
