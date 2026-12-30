@@ -64,15 +64,19 @@ export default {
 
 class GoalieRush {
   constructor(players){
-    this.players = clamp(players || 1, 1, MAX_PLAYERS);
     const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.saves = each(() => 0); this.faced = each(() => 0);
     /* a child: home where they usually stand (share of the camera's picture), size their torso (share of H), dx how far they have stepped (px), run saves in a row, hands their gloves [{ x, y, side, pop: a save just now 1..0 }] (px) */
     this.kids = each(() => ({ home: null, size: null, dx: 0, run: 0, hands: [] }));
-    this.shots = each((i) => shotsFor(i, i * STAGES[3].gap / this.players)).slice(0, this.players).flat().map(s => ({ ...s, kicker: Math.floor(s.kicker * KICKERS.length) })).sort((a, b) => a.from - b.from);
+    this._deal(clamp(players || 1, 1, MAX_PLAYERS));
     this.next = 0; this.live = []; this.kicks = KICKERS.map(() => -9); this.order = [];
     this.t = 0; this.idle = 0; this.shake = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion();
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
+  }
+  /* the goal is shared out, and the shots dealt, for n children */
+  _deal(n){
+    this.players = n;
+    this.shots = Array.from({ length: n }, (_, i) => shotsFor(i, i * STAGES[3].gap / n)).flat().map(s => ({ ...s, kicker: Math.floor(s.kicker * KICKERS.length) })).sort((a, b) => a.from - b.from);
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
 
@@ -91,6 +95,8 @@ class GoalieRush {
   _place(i){ const n = this.order.indexOf(i); return this.W * EDGE + ((n < 0 ? i : n) + 0.5) * this.lane; }
   _spot(i, spot, side){ const [ax, up] = SPOTS[spot]; return { x: this._place(i) + side * ax * this.across, y: (SHOULDERS - up * UP) * this.H }; }
   _read(dt){
+    const n = !this.next && pose.admit?.size ? Math.max(...pose.admit) + 1 : 0;      /* (the shell makes every round for four: only who joined has a part of the goal) */
+    if (n && n !== this.players) this._deal(n);
     const { W, H } = this, mouse = pose.mouse;
     for (let i = 0; i < this.players; i++) if (this._here(i) && !this.seen[i]){
       this.seen[i] = true; this.order.push(i);
