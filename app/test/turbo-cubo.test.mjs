@@ -76,7 +76,7 @@ test('only the children who are here race, with cubs in the places left; whoever
 
 test('the move card goes away: the lean at the start, arms up whenever something is held, arms out for somebody who has stopped', () => {
   const g = make(1), k = g.karts[0], hold = (hands, secs) => run(g, g.t + secs, () => stand(0, 1, { hands }));
-  hold('out', 3); assert.equal(g.card(), 'lean'); hold('out', 7); k.item = null; assert.equal(g.card(), null);
+  hold('out', 3); assert.equal(g.card(), 'steer'); hold('out', 7); k.item = null; assert.equal(g.card(), null);
   k.item = 'ball'; k.held = 0; assert.equal(g.card(), 'armsup'); hold('up', 1.5); assert.equal(k.item, null); assert.equal(g.card(), null); k.item = 'ball'; k.held = 0; assert.equal(g.card(), 'armsup'); k.item = null;
   hold('down', 4); assert.equal(g.card(), 'armsout');
 });
@@ -111,7 +111,7 @@ test('two karts that touch slide apart without a jump, side by side or from behi
 test('nobody is held up for long behind a kart that stands still, and the loading screen teaches every move', async () => {
   const g = run(make(2), 6, () => { stand(0, 2); stand(1, 2); }), [a, b] = g.karts; g.bears.forEach(q => { q.d += 200; }); Object.assign(a, { d: 100, x: 0 }); Object.assign(b, { d: 80, x: 0 });
   run(g, g.t + 6, () => { stand(0, 2, { hands: 'down' }); stand(1, 2, { lean: g.wantFor(1, 0.2) }); }); assert.ok(a.v === 0 && b.d > a.d + 20, `${b.d - a.d}`);
-  const { howOf } = await import('../src/games/round-start.js'); assert.deepEqual(howOf(g).steps.map(s => s.move), ['run', 'armsout', 'lean', 'armsup']);
+  const { howOf } = await import('../src/games/round-start.js'); assert.deepEqual(howOf(g).steps.map(s => s.move), ['run', 'armsout', 'steer', 'armsup']);
 });
 
 test('the volcano: the road climbs it and has a gap over the crater, and every kart gets across, even one that brakes before it or was just hit', () => {

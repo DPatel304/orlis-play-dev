@@ -71,8 +71,8 @@ const steerOf = (p, st, dt) => { const t = p.lm && torsoLean(p.lm); return t == 
 export class TurboCubo {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); this.rand = rng(7);
-    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rev: 0, home: 0, place: 0, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: -READY, brake: false, surge: 0, lean: {} });
-    /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out (below 0: still time to put them out); brake: braking, surge: how hard it speeds up (1) or slows down (-1) just now; spin: seconds left of the stop from a ball; rock, tip: rocking after a bump, and which way; touch: just touched another kart;
+    const kart = (i, bear) => ({ i, bear, d: 0, x: 0, v: 0, vx: 0, steer: 0, up: 0, vy: 0, turbo: 0, wobble: 0, spin: 0, drift: 0, tail: 0, puff: 0, rocket: false, rev: 0, home: 0, place: 0, rock: 0, tip: 0, touch: 0, safe: 0, item: null, held: 0, from: [0, 0], rest: -READY, brake: false, surge: 0, reach: 0, cheer: 0, lean: {} });
+    /* a kart: d metres driven, x metres right of the middle, v and vx its speed along and across, up off the road, item what a cube gave it, held for how long (below 0: still in its cube), from where the cube came (metres ahead, and across), rest how long since the hands were out (below 0: still time to put them out); brake: braking, surge: how hard it speeds up (1) or slows down (-1) just now; reach, cheer: the driver does what the child does: how far the arms are out in front, and how long they stay up (s) after using something; spin: seconds left of the stop from a ball; rock, tip: rocking after a bump, and which way; touch: just touched another kart;
        drift: how long it has been sliding, tail: how far its back swings out (0..1), puff: when the next smoke comes, rocket: whether a rocket drives this turbo; rev: how far the engine is revved up on the line (0..1); home, place: when it crossed the finish line, and as which */
     this.karts = Array.from({ length: this.players }, (_, i) => kart(i, false));
     this.cubs = Array.from({ length: KARTS - 1 }, (_, i) => kart(MAX_PLAYERS + i, true));
@@ -109,7 +109,7 @@ export class TurboCubo {
     const was = Math.ceil(this.count); this.count -= dt; this._read(dt); this._scene(dt);
     const run = this.running.step(dt, pose.players, this.players), n = Math.ceil(this.count);
     for (const k of this.all){
-      const hard = k.bear ? 0.35 : pose.mouse.active && !k.auto ? 0.8 : run[k.i]?.run || 0; k.rev = clamp(k.rev + (hard > 0.1 ? hard * REV : -0.12) * dt, 0, 1);
+      const hard = k.bear ? 0.35 : pose.mouse.active && !k.auto ? 0.8 : run[k.i]?.run || 0; k.revving = hard > 0.1; k.rev = clamp(k.rev + (hard > 0.1 ? hard * REV : -0.12) * dt, 0, 1);
       if ((k.puff -= dt * (0.4 + k.rev * 2)) <= 0){ k.puff = 0.22; for (const s of [-1, 1]) this._fly({ d: k.d - 1.5, x: k.x + s * 0.22, up: 0.6, vd: -2 - k.rev * 4, vy: 1.2, vx: s * 0.5, size: 0.4 + k.rev * 0.5 }); }
     }
     if (n < was && n > 0 && n <= 3) sfx.readyBeep?.(4 - n);
@@ -152,10 +152,11 @@ export class TurboCubo {
   /* ---------- the driving ---------- */
   _drive(k, dt){
     const { k: bend } = roadAt(k.d), behind = k.bear ? k.pace : CATCH_UP * clamp((this.lead - k.d) / CATCH_FAR, 0, 1);
-    for (const key of ['turbo', 'wobble', 'safe', 'spin', 'rock', 'touch']) k[key] = Math.max(0, k[key] - dt);
+    for (const key of ['turbo', 'wobble', 'safe', 'spin', 'rock', 'touch', 'cheer']) k[key] = Math.max(0, k[key] - dt);
     const braked = k.brake, speed = k.v; k.brake = !k.auto && k.rest > REST && !k.up; if (k.brake) k.turbo = 0;
     const off = Math.abs(k.x) > HALF, top = SPEED * (1 + behind) * (k.spin ? 0 : k.wobble ? WOBBLE : k.turbo ? TURBO : off && !k.up ? GRASS : 1);
     k.v = k.brake ? Math.max(0, k.v - BRAKE * dt) : k.v + (top - k.v) * Math.min(1, dt * (top > k.v ? 1.8 : k.spin ? 6 : 3));
+    k.reach += (!k.brake - k.reach) * Math.min(1, dt * 10);
     k.surge += (clamp((k.v - speed) / dt / BRAKE, -1, 1) - k.surge) * Math.min(1, dt * 8);
     if (!k.bear && k.brake !== braked){ if (k.brake && k.v > 4) sfx.scrub?.(1); else if (!k.brake && k.v < 4) sfx.whoosh?.(); }
     /* (nobody at the wheel, or a cub: it finds its own way round the bends; off the road, a kart rolls back to it) */
@@ -253,7 +254,7 @@ export class TurboCubo {
     k.item = this.dash || r < (last ? 0.8 : 0.5) ? 'rocket' : 'ball'; k.held = -HOVER; k.from = [ahead(k.d, d), x]; if (!k.bear) sfx.gather?.(2);
   }
   _use(k){
-    const kind = k.item; k.item = null;
+    const kind = k.item; k.item = null; k.cheer = 1.2;
     if (kind === 'rocket'){ this._turbo(k, 2.2); k.rocket = true; }
     else this._drop(kind, k.d + 2, k.x, k.v + 13, 5, k);
     if (!k.bear) sfx.pop?.(0.6);
@@ -296,9 +297,9 @@ export class TurboCubo {
   }
 
   /* ---------- the shell's side ---------- */
-  howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot to rev up!' }, { move: 'armsout', text: 'Arms out to go, down to stop!' }, { move: 'lean', text: 'Lean to steer!' }, { move: 'armsup', text: 'Arms up to use your item!' }] }; }
+  howTo(){ return { move: 'armsout', text: 'Arms out to go!', steps: [{ move: 'run', text: 'Run on the spot to rev up!' }, { move: 'armsout', text: 'Arms out to go, down to stop!' }, { move: 'steer', text: 'Lean to steer!' }, { move: 'armsup', text: 'Arms up to use your item!' }] }; }
   /* the move a child has to learn now, if any: hands out while they stand still, arms up whenever they hold something, the lean at the start */
-  cardFor(k){ return this.count > 0 ? 'run' : k.home ? null : k.brake && k.rest > 1 ? 'armsout' : k.item && k.held >= 0 ? 'armsup' : this.t < 8 ? 'lean' : null; }
+  cardFor(k){ return this.count > 0 ? 'run' : k.home ? null : k.brake && k.rest > 1 ? 'armsout' : k.item && k.held >= 0 ? 'armsup' : this.t < 8 ? 'steer' : null; }
   /* the shell's card is for a child alone; with more, each has a small one in their own part of the screen (view3d.js), so it never covers somebody else's road */
   card(){ const seats = this._seats(); return seats.length > 1 ? null : this.cardFor(this.karts[seats[0]]); }
   /* who is where in the race, cubs too: in the order they came home, then the furthest; and what each place is worth */

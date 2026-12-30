@@ -21,6 +21,7 @@ export function preview(game, inst){
   const brain = BRAINS[game.id]; if (!brain || game.passive) return null;
   const fake = Object.assign(Object.create(pose), { players: fakePlayers(), mouse: { active: false, x: 0.5, y: 0.5, clicks: 0 }, admit: null, door: null });
   resetPose(fake);
+  inst.teaching = true;      /* (a game that draws its own move cards leaves them out: How to play is showing the moves, the owner, 2026-12-30) */
   const world = makeWorld('4c', 1), feeder = new Feeder(fake, lib, { assist: true }), ctx = { inst, world, game };
   world.noLapse = true;
   for (let i = 0; i < 40; i++){ world.step(DT, null, null); feeder.step(world, DT); }      /* (they are let in, as anyone is) */

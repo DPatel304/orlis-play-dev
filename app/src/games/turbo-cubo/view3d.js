@@ -31,7 +31,7 @@ function speedDial(c, k, x, y, r){
 }
 /* what a child's part of the screen says about the race: the countdown and how far the engine is revved; the lap, as flags and as a word when it starts; the place when home */
 function raceSigns(c, p, race, k){
-  const x = p.x + p.w / 2, u = p.h, size = u * 0.2, move = race._seats().length > 1 && race.cardFor(k), K = Math.min(p.w, p.h) * 0.25;
+  const x = p.x + p.w / 2, u = p.h, size = u * 0.2, move = !race.teaching && race._seats().length > 1 && race.cardFor(k), K = Math.min(p.w, p.h) * 0.25;
   if (move && !race.fin) drawCard(c, move, K, p.x + K * 0.62, p.y + u * 0.42, race.idle);
   if (race.count > 0){
     const n = Math.ceil(race.count); if (n <= 3) bigWord(c, String(n), x, p.y + u * 0.3, size * 1.6, n - race.count);
@@ -43,6 +43,7 @@ function raceSigns(c, p, race, k){
   if (race.t < 0.9) return bigWord(c, 'GO!', x, p.y + u * 0.3, size * 1.6, race.t, 'touch.sunflower');
   if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * 0.24, size * 1.3, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
   const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; speedDial(c, k, p.x + p.w - u * 0.13, p.y + u * 0.87, u * 0.085);
+  if (race.teaching) return;
   if (k.brake && k.rest > 1) bigWord(c, 'Arms out!', x, p.y + u * 0.2, size * 0.66, k.rest - 1);
   else if (k.item && k.held >= 0) bigWord(c, 'Arms up!', x, p.y + u * 0.2, size * (0.72 + 0.05 * Math.sin(k.held * 9)), k.held, 'touch.sunflower');
   else if (lap > 1 && since < 1.6) bigWord(c, lap === LAPS ? 'Last lap!' : `Lap ${lap}`, x, p.y + u * 0.26, size * 0.8, since);
@@ -248,8 +249,8 @@ class RaceView extends Board3D {
 export function drawRace(c, W, H, race, hide = false){
   const view = race.view ||= new RaceView(race.painted), t = race.idle;
   const kids = hide ? [] : race.karts.filter(k => race._seats().includes(k.i)).map(k => {
-    const p = placeAt(k.d, k.x), turn = p.turn + view._turn(k), up = k.up > 0.4 || k.turbo > 0.3 || race.fin;
-    return { seat: k.i, look: crew.lookOf(k.i), X: p.X - Math.sin(turn) * 0.12, Z: p.Z - Math.cos(turn) * 0.12, air: p.Y + k.up + 0.42, scale: KID, turn, pose: up || k.home ? 'cheer' : 'lean', lean: up ? 0 : k.steer * 2 };
+    const p = placeAt(k.d, k.x), turn = p.turn + view._turn(k), up = k.cheer > 0 || race.fin || k.home > 0 || race.poster && k.turbo > 0;
+    return { seat: k.i, look: crew.lookOf(k.i), X: p.X - Math.sin(turn) * 0.12, Z: p.Z - Math.cos(turn) * 0.12, air: p.Y + k.up + 0.42, scale: KID, turn, pose: up ? 'cheer' : race.count > 0 && k.revving ? 'run' : 'lean', lean: up ? 0 : k.steer * 2, reach: up || race.count > 0 ? 0 : k.reach };
   });
   view.draw(c, W, H, { t, kids, race });
   /* the lines between the parts of the screen, and wind in a turbo */
