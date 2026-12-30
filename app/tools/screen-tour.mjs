@@ -349,9 +349,9 @@ tasks.shell = async () => {
     const secs = await p.evaluate(() => [...document.querySelectorAll('.agsec h2')].map(h => h.textContent));
     console.log('all-games sections', JSON.stringify(secs));
     const focusSec = async (sec, idx = 0, wait = 1600) => { await p.evaluate(([s, i]) => window.__scene().focusAt({ sec: s, idx: i }, { remote: true }), [sec, idx]); await p.waitForTimeout(wait); };
-    await focusSec(1, 0); await shotTo(p, '0302-all-games-second', 'all-games-scrolled-1', 'All games, scrolled to the second mood section (a tile lit, the caption at the bottom naming it).');
-    await focusSec(secs.length - 2, 0, 2000); await shotTo(p, '0303-all-games-scrolled', 'all-games-scrolled-2', 'All games, scrolled further down.');
-    await focusSec(secs.length - 1, 0, 2000); await shotTo(p, '0304-all-games-made-by-us', 'all-games-made-by-us', 'All games, the "Made by us" section at the bottom (the family\'s made games).');
+    await focusSec(1, 0); await shotTo(p, '0310-all-games-second', 'all-games-scrolled-1', 'All games, scrolled to the second mood section (a tile lit, the caption at the bottom naming it).');
+    await focusSec(secs.length - 2, 0, 2000); await shotTo(p, '0311-all-games-scrolled', 'all-games-scrolled-2', 'All games, scrolled further down.');
+    await focusSec(secs.length - 1, 0, 2000); await shotTo(p, '0312-all-games-made-by-us', 'all-games-made-by-us', 'All games, the "Made by us" section at the bottom (the family\'s made games).');
     await ctx.close(); }
 
   /* ---- 5. Discover / Store: top, a game page, the Get flow ---- */

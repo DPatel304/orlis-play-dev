@@ -7,7 +7,7 @@
    home    Home and the screens around it (the catalogue, the shell, Home's pages and styles)
    kit     the kit and shared art: app/kit/, kit2d/, kit3d/, toolbox/, the shared asset files, app/art/, app/src/art/, app/public/
    shared  anything else in the app that more than one game can reach (app/src outside a game's folder, the build, packages)
-   With --one-thing it checks instead that the change keeps to one game, or to none (0303): a change to a game's folder that also edits another game's, the UI
+   With --one-thing it checks instead that the change keeps to one game, or to none (0311): a change to a game's folder that also edits another game's, the UI
    or shared code fails, unless the pull request's description (PR_BODY) has a line "Shared on purpose: <why>". New files break nothing, so they never count.
    Used by the Owner OK workflow (labels) and by the Games and Home check (which pictures may change). */
 import { execFileSync } from 'node:child_process';
