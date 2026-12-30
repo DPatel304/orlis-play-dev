@@ -52,7 +52,7 @@ test('tools/build-song.mjs makes songs land on the target (a gain, a limiter tha
   assert.match(src, /import \{ normalise, TARGETS \} from '\.\/loudness\.mjs'/);
   assert.match(src, /normalise\(master, `\$\{SONGS\}\$\{id\}\.ogg`/);
   assert.match(tool, /'-c:a', 'libopus', '-b:a', bitrate, '-vbr', 'constrained'/, 'Opus, constrained VBR, as before');
-  assert.match(tool, /bitrate = '96k', |bitrate = '96k'/, '96 kbps for a song');
+  assert.match(tool, /bitrate = '64k'/, '64 kbps for a song');
   assert.match(tool, /alimiter=.*atrim=start=\$\{LIMITER_DELAY\}.*apad/, 'the limiter\'s look-ahead delay is cut off the front and given back at the end');
 });
 
