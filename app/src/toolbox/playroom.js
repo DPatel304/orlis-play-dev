@@ -543,7 +543,7 @@ export function groundShadow(c2, P, X, Z, a = 1, scale = 1){
   const k = P.k(Z), rp = P.rp * k * scale, x = sxP(P, X, k), fy = syP(P, 0, k);
   c2.globalAlpha = 0.3 * a; c2.fillStyle = c('shade.shadow'); c2.beginPath(); c2.ellipse(x + rp * 0.1, fy, rp * 0.5, rp * 0.1, 0, 0, TAU); c2.fill(); c2.globalAlpha = 1;
 }
-/* a runner: its shadow on the floor, then the avatar (ui/avatar-art.js: the stomp from behind, the same as the game). X across, Z ahead, air = how high off the floor (RH), scale */
+/* a runner: its shadow on the floor, then the avatar (toolbox/avatar-art.js: the stomp from behind, the same as the game). X across, Z ahead, air = how high off the floor (RH), scale */
 export function runner(c2, P, X, Z, look, t, pose = 'run', air = 0, scale = 1){
   const k = P.k(Z), rp = P.rp * k, x = sxP(P, X, k), y = syP(P, air, k);
   groundShadow(c2, P, X, Z, 1, scale);

@@ -1,6 +1,6 @@
 # Weekly gifts: mock-up for decision 0106
 
-Stills only, for the owner. Nothing in the app changes (the new module `app/src/ui/accessories.js` is not called by anything yet).
+Stills only, for the owner. Nothing in the app changes (the new module `app/src/toolbox/accessories.js` is not called by anything yet).
 Make them again with `cd app && node tools/gifts-mock.mjs [--only g1,g4]` (g2 and g3 load the real app: vite on port 6411 and a temp Orlis Server).
 
 | Still | What it shows |
@@ -14,7 +14,7 @@ Make them again with `cd app && node tools/gifts-mock.mjs [--only g1,g4]` (g2 an
 
 ## The twelve items
 
-All drawn in the cube character's own style (chunky shapes, the thin ink edge, a cream paper edge round whatever sticks out past the head), in `app/src/ui/accessories.js`:
+All drawn in the cube character's own style (chunky shapes, the thin ink edge, a cream paper edge round whatever sticks out past the head), in `app/src/toolbox/accessories.js`:
 one drawer per item, palette names only, no network, no dependencies beyond the palette. Where each sits:
 
 | Item | Id | Slot | Colours (palette names) |

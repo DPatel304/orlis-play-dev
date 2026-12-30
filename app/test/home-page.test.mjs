@@ -360,7 +360,7 @@ test('picking a game begins the standard way in (0230): launch.begin() with the 
 });
 
 test('Calmer motion (0095): the page says so (.calm) and the rows only crossfade, instead of travelling and growing', async () => {
-  const { setCalmerMotion } = await import('../src/ui/motion.js');
+  const { setCalmerMotion } = await import('../src/toolbox/motion.js');
   try {
     setCalmerMotion(true);
     const { s, page } = build(); assert.ok(s.classList.contains('calm')); page.leave();

@@ -20,14 +20,14 @@ FLAGS.GIFTS = true;             /* (0109: the gifts are hidden in the app; these
 const { account } = await import('../src/ui/account.js');
 const gifts = await import('../src/ui/gifts.js');
 const { week } = await import('../src/ui/week.js');
-const { crew } = await import('../src/ui/crew.js');
+const { crew } = await import('../src/toolbox/crew.js');
 const { remote } = await import('../src/ui/remote.js');
 const { menu, hooks } = await import('../src/ui/home.js');
 const { openWardrobe, tilesOf, comingCount } = await import('../src/ui/wardrobe.js');
 const { openProfileSheet } = await import('../src/ui/menu.js');
 const { showUnwrap, UNWRAP } = await import('../src/ui/unwrap.js');
 const { results, resultsStage } = await import('../src/ui/screens.js');
-const { ACCESSORIES } = await import('../src/ui/accessories.js');
+const { ACCESSORIES } = await import('../src/toolbox/accessories.js');
 hooks.world = (g) => `world:${g.id}`;
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);

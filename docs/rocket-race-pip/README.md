@@ -3,7 +3,7 @@
 The owner saw "a level within a level": the whole game drawn small in the top-left corner, with a stale or half-drawn picture around it.
 
 ## What it was
-`createFx().draw` (`app/src/ui/juice.js`) drew each turned particle (confetti and the four-point stars: boost sparkles, landing confetti, the winner's confetti)
+`createFx().draw` (`app/src/toolbox/juice.js`) drew each turned particle (confetti and the four-point stars: boost sparkles, landing confetti, the winner's confetti)
 with `c.setTransform(cos, sin, -sin, cos, x, y)` and then put the transform back with `c.setTransform(1, 0, 0, 1, 0, 0)`: the **identity**, not the caller's transform.
 
 The shell's canvas runs under a pixel-ratio scale (`c.setTransform(dpr, 0, 0, dpr, 0, 0)` in `main.js`), and the backdrops of How to play, the pause card and the

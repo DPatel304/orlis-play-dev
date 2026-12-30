@@ -19,8 +19,8 @@
    Six piece types only: score pill, chip, bar, meter, badge, portrait-with-notice. Icons are painted library icons (assets/icons.js) named by id.
    Dock pieces dim to 70% after 3 s without a change and come back when they change; anchors and the players' faces never dim. */
 import { slot, block, gridOf, SLOTS } from './grid.js';
-import { drawLog } from '../ui/draw-log.js';
-import { portrait, paintedLight } from '../ui/avatar-art.js';
+import { drawLog } from '../toolbox/draw-log.js';
+import { portrait, paintedLight } from '../toolbox/avatar-art.js';
 import { assets } from './assets/index.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
 import { clockStyle } from './round-end.js';

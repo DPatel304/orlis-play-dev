@@ -48,7 +48,7 @@ const SKY = [[0.36, 0.75, 0.13], [0.64, 1.05, 0.17], [0.4, 1.4, 0.1], [0.33, 1.7
 
 export default {
   id: 'stack-it-high', moods: ['team', 'calm'], unit: 'blocks', name: 'Stack It High', stars: 1, accent: color('touch.lagoon'), secs: ROUND, teachers: '1c',
-  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['lift'],
   cover,
   create(n){ return new StackItHigh(n); }

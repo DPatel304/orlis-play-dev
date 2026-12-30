@@ -171,7 +171,7 @@ export function moodItems({ pool = [], played = {}, last = null, unique = false 
    plays { id: n } counts every round started from Home; a family that played before the count existed has only `played` { id: when }: each of those counts once. */
 export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10, hearts = [] } = {}){
   const n = (g) => plays[g.id] || (played[g.id] ? 1 : 0);
-  /* hearted games first (ui/hearts.js, 2026-12-16), the latest hearted first, played or not; then the most played */
+  /* hearted games first (toolbox/hearts.js, 2026-12-16), the latest hearted first, played or not; then the most played */
   const loved = hearts.map(id => pool.find(g => g && g.id === id && !g.discover)).filter(Boolean);
   const seen = new Set(loved.map(g => g.id));
   return loved.concat(pool.filter(g => g && !g.discover && !seen.has(g.id) && seen.add(g.id) && n(g) > 0)
@@ -185,7 +185,7 @@ export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10, h
 export function trendingGames({ pool = [], played = {}, fav = [], fallback = [], skip = [], max = 12, recent = 4, hearts = [], pinned = 4, fresh = [], picks = [] } = {}){
   const out = [], seen = new Set(skip);
   const add = (g) => { if (g && !g.discover && !seen.has(g.id) && out.length < max){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}) }); } };
-  /* hearted games (ui/hearts.js, 2026-12-16: "hearted games pinned near the front"): up to `pinned`, the rest after the recent ones */
+  /* hearted games (toolbox/hearts.js, 2026-12-16: "hearted games pinned near the front"): up to `pinned`, the rest after the recent ones */
   const loved = hearts.map(id => pool.find(g => g && g.id === id)).filter(Boolean);
   [...picks, ...fresh].forEach(add);
   loved.slice(0, pinned).forEach(add);

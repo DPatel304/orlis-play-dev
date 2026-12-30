@@ -40,6 +40,6 @@ test('the kit file has no raw colour codes, and no network, fetch or eval', () =
     assert.ok(!bad.test(code), 'found ' + bad);
 });
 
-test('the kit reaches only files in app/src/games and app/src/ui', () => {
-  for (const [, , path] of pairs) assert.match(path, /^\.\.\/(games|ui)\//, path);
+test('the kit reaches only files in app/src/games and app/src/toolbox', () => {
+  for (const [, , path] of pairs) assert.match(path, /^\.\.\/(games|toolbox)\//, path);
 });

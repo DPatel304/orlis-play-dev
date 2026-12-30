@@ -8,8 +8,8 @@
    mock-up (docs/round-end/mock/ending.mjs), which has the same drawing and the same timings, with real players and live avatars.
    Time `t` is in seconds since the stage began (the end of the "Finished!" hold); all sizes are in a 1920 x 1080 picture, scaled to the window. */
 import { color as pal, alpha as palAlpha, tone } from './assets/palette.js';
-import { body, blinkAt, figure, bodyFrame } from '../ui/avatar-art.js';
-import { hatHeight } from '../ui/accessories.js';
+import { body, blinkAt, figure, bodyFrame } from '../toolbox/avatar-art.js';
+import { hatHeight } from '../toolbox/accessories.js';
 
 export const FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';
 export const DESIGN_W = 1920, DESIGN_H = 1080;

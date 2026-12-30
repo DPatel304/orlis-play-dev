@@ -2,11 +2,11 @@
    Seen from behind the batters: the children stand in a row at the bottom, each at their own home plate, a friendly toy pitching machine on the mound
    lobs a big soft ball to each child's hitting ring, and a swing sends it up over the field. Every colour is a palette name. */
 import { color, alpha } from '../src/games/assets/palette.js';
-import { body, portrait } from '../src/ui/avatar-art.js';
+import { body, portrait } from '../src/toolbox/avatar-art.js';
 import { POSES, FRAMES, figureCard } from '../src/games/figure.js';
 import { drawLook, OBJECT } from '../src/games/balloon-look.js';
 import { lettering } from '../src/games/results-stage.js';
-import '../src/ui/paper-cut.js';
+import '../src/toolbox/paper-cut.js';
 
 /* three batting poses for the mock-up only (move-card format; the app's poses are untouched): ready (hands by the back shoulder), out (arms out to the side mid-swing), through (the follow-through) */
 POSES.batUp = () => ({ arms: [[[0.05, 0.0], [0.35, -0.55]], [[0.55, 0.05], [0.4, -0.5]]] });

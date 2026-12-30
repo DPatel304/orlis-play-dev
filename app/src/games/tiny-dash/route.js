@@ -1,5 +1,5 @@
 /* Tiny Dash's route: the fixed 1:30 round (every game is 90 s; a short round, decision 0079), zone by zone, as plain data and pure functions (no canvas, no pose). The game (tiny-dash.js) walks it, the art
-   (ui/playroom.js, playroom-zones.js) draws it, and test/tiny-dash-route.test.mjs checks it: each zone starts on time, the lane-clear rule holds in every zone for 1 to 4 players, and every moment can be done.
+   (toolbox/playroom.js, playroom-zones.js) draws it, and test/tiny-dash-route.test.mjs checks it: each zone starts on time, the lane-clear rule holds in every zone for 1 to 4 players, and every moment can be done.
    The pacing checker (`node tools/pacing-check.mjs tiny-dash`) passes every rule on it, as a short round (`short: true`).
 
    THE PLAYROOM, in 90 s. Start (0:00, the runners tumble out of a tipped-over crayon box and warm up across the rug: running and treats only for the first 15 s; the first jump comes at 0:18), Rug race (0:25,

@@ -16,7 +16,7 @@ U2 notes (Sonnet, 2026-11-21):
    at least 4.5:1 with white for every game, in both the big and the shrunk banner.
 2. Ghost label: not the caption. A story's cover still included the story's own caption plate (small words behind the painted title). A still
    now sets `stillMode` and the plate leaves itself out (`ui/trailer.js`, `games/story-player.js`; test in `trailer.test.mjs`).
-3. "You got 1 points": `ui/units.js` (`countText`): "1 balloon", "12 balloons"; irregular words listed. Pop Party already had a unit
+3. "You got 1 points": `toolbox/units.js` (`countText`): "1 balloon", "12 balloons"; irregular words listed. Pop Party already had a unit
    ("points", since it also scores bonuses), so it now reads "1 point". Every game's unit is tested at 1 and 2.
 4. First-load flash: a tile with no cover yet is a calm paper card (no gradient, no icon) and the cover fades in over it. The banner
    already holds its picture until painted. Not done: the twirling Cubo head as a loader (needs the UI kit's loader; left for U5).

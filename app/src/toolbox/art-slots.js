@@ -162,7 +162,7 @@ function opens(id){ const f = chosen(id); if (f) loadOne(f); return false; }
 /* the i-th tree of a row: every other one is the tree's low, wide sister ('autumn-tree-wide', 'tree-green-wide'), so a row does not repeat itself */
 export const treeAt = (id, i) => (i % 2 && aiOn(id + '-wide') ? id + '-wide' : id);
 
-/* draw a picture with its middle at (x, y), h pixels tall; o: { rot, flip (mirror left-right), sx, sy, alpha, w (a width: stretch to it), as (a relit copy to paint in its place, ui/sunlight.js) } */
+/* draw a picture with its middle at (x, y), h pixels tall; o: { rot, flip (mirror left-right), sx, sy, alpha, w (a width: stretch to it), as (a relit copy to paint in its place, toolbox/sunlight.js) } */
 export function drawPic(c, id, x, y, h, o = {}){
   const im = pic(id); if (!im) return false;
   const w = o.w || h * im.width / im.height;

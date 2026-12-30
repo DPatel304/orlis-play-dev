@@ -40,7 +40,7 @@
   - **Dominoes are driven, not free physics.** cannon-es stalls long free domino runs, so each domino is a KINEMATIC body that tips on its front edge with `th'' = 1.5 g / h sin th`; when it reaches the next one the next starts with about 85 % of its speed. Dominoes do not collide with each other (collision group 2) but they push everything else.
   - Everything else is free physics. Bodies start asleep and wake only when something moving hits them: a landing never wakes the town.
   - The crash camera follows the front of one domino line, high and behind (height 25, distance 30; a low camera gets blocked by the towers). Big moments take it with about 0.5 s of slow motion (sim time scale 0.32), a shake and a lens punch; minor hits nudge it at most once every 0.8 to 1.1 s.
-  - Between shots the town is rebuilt behind the standard page fade (`ui/transition.js`, 0.3 s) over the last picture of the crash.
+  - Between shots the town is rebuilt behind the standard page fade (`toolbox/transition.js`, 0.3 s) over the last picture of the crash.
 - **The town stands close (0234).** The winding picture is taken from far back through a long lens (`BEHIND` in `town-3d.js`), so the town is about twice as big behind the trebuchet, and it slides over a little for each child beside the winch (`MATE`).
 - **Colours.** Object colours for the town and the trebuchet; the child's colour only on the ball's band (and Cubo). Cubo is the child's own cube in their band colour.
 

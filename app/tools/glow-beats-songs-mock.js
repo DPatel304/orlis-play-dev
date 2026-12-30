@@ -1,9 +1,9 @@
 /* Glow Beats song picker mock-ups (MOCK ONLY: nothing in the game changes). Open tools/glow-beats-songs-mock.html?frame=<a|b|c> on a static server.
-   The night party behind the picker, the pads and the hand orb are the REAL kit code (games/glow-beats/glow-party.js, ui/handfeel.js); the cards are drawn here.
+   The night party behind the picker, the pads and the hand orb are the REAL kit code (games/glow-beats/glow-party.js, toolbox/handfeel.js); the cards are drawn here.
    The six songs are songs Orlis already has (audio/songs.js), renamed for Glow Beats; palette names only. */
 import { color, alpha } from '../src/kit2d/index.js';
 import { party, drawSolidPad, drawSocket } from '../src/games/glow-beats/glow-party.js';
-import { drawOrb } from '../src/ui/handfeel.js';
+import { drawOrb } from '../src/toolbox/handfeel.js';
 import { PLAYER_COLORS } from '../src/tracking/pose-shared.js';
 
 const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');

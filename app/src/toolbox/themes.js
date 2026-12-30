@@ -1,6 +1,6 @@
 /* THEMES (the owner, 2026-12-11: "Perhaps the next step is to create asset 'themes'? For example, this screenshot I'm looking at could be
    a 'Spring' theme. Then we create new games, we could use existing themes?"). A theme is a named background any game draws in one line:
-   its sky (code), its painted clouds, its layered land strips (ui/layered-ground.js) and the shared trees standing among them, muted so
+   its sky (code), its painted clouds, its layered land strips (toolbox/layered-ground.js) and the shared trees standing among them, muted so
    they sit behind the play. Each piece is a shared art slot, so swapping one picture swaps it in every game on that theme.
 
    drawTheme(c, W, H, name, o) draws it and returns false when its pictures aren't there (the game then draws its own code art).
@@ -143,7 +143,7 @@ export function drawTheme(c, W, H, name, o = {}){
   const th = themeOf(name); if (!th || !themeOn(name)) return false;
   const t = o.t || 0;
   if (o.sky !== false){
-    /* (a gradient over the screen: baked once into a strip, ui/draw-cache.js vband; only down to where the first strip's bottom fill takes over, the land is opaque below that; all of it with a moving camera or no land) */
+    /* (a gradient over the screen: baked once into a strip, toolbox/draw-cache.js vband; only down to where the first strip's bottom fill takes over, the land is opaque below that; all of it with a moving camera or no land) */
     const stops = [[0, color(th.sky[0])], [1, color(th.sky[1])]], to = o.cam || o.strips === false ? H : fullBelow(name, H);
     if (!vband(c, 0, 0, W, to, 0, H * 0.62, stops)){
       const g = c.createLinearGradient(0, 0, 0, H * 0.62);
@@ -183,7 +183,7 @@ export function drawTheme(c, W, H, name, o = {}){
     if (th.tree && th.bright) trees(g);
     for (const p of th.props || []) prop(g, W, H, p);
   };
-  /* The land does not move (unless a 2.5D camera moves it): painted once at the screen's own pixels and laid down whole (ui/draw-cache.js),
+  /* The land does not move (unless a 2.5D camera moves it): painted once at the screen's own pixels and laid down whole (toolbox/draw-cache.js),
      the clouds above drifting behind it as before. The key holds all that changes the picture: the theme, the size, the trees and which
      paintings have loaded. */
   if (!o.cam && drawLand(c, W, H, name, o.trees, th, land)) return true;

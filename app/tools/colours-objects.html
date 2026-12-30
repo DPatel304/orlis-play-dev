@@ -7,11 +7,11 @@
    ?what=accessories draws every accessory as its wardrobe tile. ?what=five draws the five Cubos, one for each player colour, side by side. tools/colours-page-shot.mjs and tools/colours-built-shots.mjs photograph it. */
 import { installPaperCut } from '../src/kit2d/index.js';
 import { drawLongneck } from '../tools/ptero-dinos.js';
-import { present, PAPERS } from '../src/ui/gift-art.js';
-import { ACCESSORIES, icon } from '../src/ui/accessories.js';
+import { present, PAPERS } from '../src/toolbox/gift-art.js';
+import { ACCESSORIES, icon } from '../src/toolbox/accessories.js';
 import { color } from '../src/games/assets/palette.js';
-import { body } from '../src/ui/avatar-art.js';
-import { PARTS, cubo } from '../src/ui/look.js';
+import { body } from '../src/toolbox/avatar-art.js';
+import { PARTS, cubo } from '../src/toolbox/look.js';
 installPaperCut();
 const q = new URLSearchParams(location.search), what = q.get('what') || 'longneck';
 const cv = document.getElementById('c'), c = cv.getContext('2d');

@@ -74,7 +74,7 @@ test('no screen in the app leads to Create Pro, Claude Code or the Mode switch w
   /* only ui/create.js (and the walkthrough on joining) reach the Create Pro pieces */
   const pro = ['create.js', 'connect-claude.js', 'setup.js', 'making.js', 'tv.js', 'creator-kit.js', 'creator-kit.gen.js', 'account.js', 'tvwatch.js'];
   for (const f of readdirSync(new URL('../src/ui/', import.meta.url)).filter(x => x.endsWith('.js') && !pro.includes(x))){
-    assert.ok(!/from '\.\/(connect-claude|making|tv|creator-kit)\.js'/.test(read('ui/' + f)), `${f} does not reach the Create Pro pieces`);
+    assert.ok(!/from '(?:\.|\.\.\/toolbox)\/(connect-claude|making|tv|creator-kit)\.js'/.test(read('ui/' + f)), `${f} does not reach the Create Pro pieces`);
   }
   /* "Request a game": nothing in the app calls the requests endpoints (0056 took it out of Create; the flag keeps it out) */
   for (const f of ['main.js', ...readdirSync(new URL('../src/ui/', import.meta.url)).filter(x => x.endsWith('.js')).map(x => 'ui/' + x)]){

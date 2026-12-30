@@ -63,7 +63,7 @@ and this page is brought into line.
 | Winter | Snowman Rescue: snow, pines | present, sled, star, bell, ice floes | throwing, rescuing, gathering |
 | Outer World | Lost Alien Ship: a bright strange planet | Gumdrops (little aliens), gems, stars, Block Bot | finding, collecting |
 
-The full list of pieces by theme is `themePieces()` (`app/src/ui/theme-starter.js`) and the base kinds (0157). Use what's there.
+The full list of pieces by theme is `themePieces()` (`app/src/toolbox/theme-starter.js`) and the base kinds (0157). Use what's there.
 
 ## Before a game is shown to the owner, it passes
 

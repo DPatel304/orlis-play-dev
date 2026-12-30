@@ -1,6 +1,6 @@
 /* Cubo's outfits: a whole look in one pick (the first outfit pack, the owner's "Cubo outfits", 2026-12-17). An outfit is the accessories it puts on, one for each
    spot it uses (hat, eyes = `face`, neck, back): picking it in the closet puts all of them on at once and takes off what was worn in the spots it does not use,
-   so Cubo is dressed exactly as the outfit's tile shows him. The pieces are ordinary accessories (ui/accessories.js, each with its 3D model), so every Cubo in
+   so Cubo is dressed exactly as the outfit's tile shows him. The pieces are ordinary accessories (toolbox/accessories.js, each with its 3D model), so every Cubo in
    every game wears an outfit with no change to any game (0172).
 
    Outfits come in packs, so a later outfit shop can sell or give a pack at a time: PACKS says which outfits are in which pack. The first two packs are every family's
@@ -11,7 +11,7 @@
      outfitOf(id)            one outfit, or null
      wearingOutfit(wear)     the outfit a child is dressed in exactly (every spot as the outfit has it), or null
      outfitItems()           every accessory id any outfit uses */
-import { ACCESSORIES, SPOTS } from './accessories.js';
+import { ACCESSORIES, SPOTS } from '../toolbox/accessories.js';
 
 export const OUTFITS = [
   { id: 'pirate', name: 'pirate', pack: 'dress-up-1', wear: { hat: 'pirate-hat', neck: 'neckerchief', back: 'parrot' } },

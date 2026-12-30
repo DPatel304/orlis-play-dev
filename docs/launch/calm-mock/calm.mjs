@@ -6,7 +6,7 @@
    the palette are the app's own modules. */
 import { drawInto, DISSOLVE_AT, DRIFT, HOLD, DISSOLVE } from './zoom.mjs';
 import { color as pal, alpha as palAlpha } from '/src/games/assets/palette.js';
-import { figure, cuboFigure } from '/src/ui/avatar-art.js';
+import { figure, cuboFigure } from '/src/toolbox/avatar-art.js';
 import { drawCard } from '/src/games/figure.js';
 import { lettering, standLandmarks, FONT, DESIGN_W as W, DESIGN_H as H } from '/src/games/results-stage.js';
 import { armsBigger, START } from '/src/games/round-start.js';

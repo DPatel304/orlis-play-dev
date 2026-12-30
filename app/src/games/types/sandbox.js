@@ -20,7 +20,7 @@
               code: { shape: 'ball' | 'box' | 'tree' | 'disc', colour, w, h } (the stand-in when the model is missing) }
    Units are Cubo's height: +x to the right, +z toward the camera, y up. */
 import { color } from '../assets/palette.js';
-import { crew } from '../../ui/crew.js';
+import { crew } from '../../toolbox/crew.js';
 import { sfx } from '../../audio/sound.js';
 import { createSandboxArt } from '../../kit3d/sandbox-art.js';
 import { dprOf } from '../../kit3d/polish.js';
@@ -112,7 +112,7 @@ export function createSandboxGame(level){
   const artOf = (W, H, dpr) => { art ||= createSandboxArt(L); return art.get(W, H, dpr); };
   return {
     id: L.id, name: L.name, lab: true, moods: L.moods, unit: 'things', stars: 1, accent: color(L.accent || 'meadow.fresh'),
-    theme: L.theme,   /* its theme (ui/themes.js): it plays the theme's song (audio/songs.js) */
+    theme: L.theme,   /* its theme (toolbox/themes.js): it plays the theme's song (audio/songs.js) */
     secs: 90, endless: true, passive: true, moves: [], level: L,   /* (no camera, no clock, nothing to win) */
     create(n, opts = {}){ return new Sandbox(L, { ...opts, artOf }); }
   };

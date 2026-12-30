@@ -63,7 +63,7 @@ test('fence: nothing outside a game\'s folder reaches into it, except the catalo
   const now = fences.reachesIntoGames();
   const fresh = now.filter(x => !KNOWN.reaches.includes(x));
   assert.deepEqual(fresh, [], 'Home, the shell or shared code now reaches into a game\'s own folder, so changing that game could break it.\n' +
-    'Move what is shared out of the game\'s folder (kit2d/, kit3d/, tracking/) and give it a kit name (0151), then use it from there:\n' + fresh.join('\n'));
+    'Move what is shared out of the game\'s folder (toolbox/, kit2d/, kit3d/, tracking/) and give it a kit name (0151), then use it from there:\n' + fresh.join('\n'));
   const gone = KNOWN.reaches.filter(x => !now.includes(x));
   if (gone.length) t.diagnostic(`${gone.length} known reach(es) no longer happen (node test/harness/fences.mjs --write tidies the list):\n` + gone.join('\n'));
   t.diagnostic(`${now.length} older reaches into game folders still to move out`);
@@ -80,10 +80,9 @@ test('fence: no new files in the flat games folder (every new game gets its own 
 });
 
 /* The two below keep the UI and the games apart (0301): the toolbox both are built from knows neither, and a game leaves nothing behind on the page. */
-test('fence: the toolbox (kit, drawing kits, tracking, sound, game types) uses no part of the UI', (t) => {
-  const bad = fences.toolboxReaches(KNOWN.sharedUi);
+test('fence: the toolbox (kit, drawing kits, tracking, sound, game types) uses no part of the UI', () => {
+  const bad = fences.toolboxReaches();
   assert.deepEqual(bad, [], 'shared code now depends on a UI part, so changing that part could break games. Move the shared piece into the toolbox:\n' + bad.join('\n'));
-  t.diagnostic(`${KNOWN.sharedUi.length} shared files still in src/ui/ to move out`);
 });
 
 test('fence: a game never touches the page itself (storage, the internet, listeners, the address)', () => {

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { DEFAULT_PLAYER_FAVS, PLAYER_FAVS } from '../src/tracking/pose-shared.js';
-import { FAVS, PARTS } from '../src/ui/look.js';
+import { FAVS, PARTS } from '../src/toolbox/look.js';
 
 const rgbOf = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };

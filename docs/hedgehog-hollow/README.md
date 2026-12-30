@@ -3,7 +3,7 @@
 (The id and folder keep the game's first name, `hedgehog-hollow`, so saved plays and settings carry over. It was Hedgehog Hollow until 2026-12-17.)
 
 **Where it is:** on Home. Code in `app/src/games/hedgehog-hollow/` (`game.js`, `layout.js`, `orlis.json`), the bear in the kit
-(`app/src/ui/pop-bear.js`, kit names `popBear`, `bearCrown`, `goldGlow`; 0151, so the cover can draw it), tests in
+(`app/src/toolbox/pop-bear.js`, kit names `popBear`, `bearCrown`, `goldGlow`; 0151, so the cover can draw it), tests in
 `app/test/hedgehog-hollow.test.mjs`, the cover in `app/src/ui/covers.js`, and the playtest robot in `app/tools/playtest/rig.mjs`.
 Mock-up stills come from `app/tools/hedgehog-hollow-mock.mjs`.
 

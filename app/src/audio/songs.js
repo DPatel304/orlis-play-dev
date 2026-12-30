@@ -50,7 +50,7 @@ export const BORROWED = { 'apple-catch': 'leaf-pile', 'mirror-me': 'glow-moon-bo
 
 /* EACH THEME'S DEFAULT SONG (the owner, 2026-12-12: "each theme should have one default song. Any game that doesn't already have a song should use
    the default, but if a song is already in place we should use what is in place"). A game names its theme in its metadata (theme: 'spring', the same
-   name it hands the theme starter, ui/theme-starter.js); with no song of its own or borrowed, it plays its theme's. Spring has Sky Painter's lazy
+   name it hands the theme starter, toolbox/theme-starter.js); with no song of its own or borrowed, it plays its theme's. Spring has Sky Painter's lazy
    ukulele, Autumn Leaf Pile's (the owner), and Summer, Winter and Neon Night their own (docs/songs/theme-*.plan.json). A theme with no song here
    leaves its games silent, as before. A theme's song loops and is not held to the game's clock (a round may run past it: Snowman Rescue has no timer). */
 export const THEME_SONGS = { spring: 'sky-painter', summer: 'theme-summer', autumn: 'leaf-pile', winter: 'theme-winter', outer: 'theme-neon' };   /* (Outer World took Neon Night's song when Glow Beats moved there, 2026-12-14) */

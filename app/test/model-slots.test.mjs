@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sceneToGeometry, model, gltfLoader } from '../src/ui/model-slots.js';
+import { sceneToGeometry, model, gltfLoader } from '../src/toolbox/model-slots.js';
 import { PALETTE } from '../src/games/assets/palette.js';
 import { MODEL_SLOTS } from '../src/games/ptero-flight/sky-3d.js';
 import { SUMMER_THINGS } from '../src/kit3d/summer3d.js';

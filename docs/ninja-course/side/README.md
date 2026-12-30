@@ -35,7 +35,7 @@ Notes for the engine:
 
 - The ghost is drawn as one layer (the figure and its paper edge are composed first, then laid down at 50%), so limbs never show through each other.
 - A foot is planted on `base` automatically (the lowest foot touches the ground); `rig.lift` is how far it is off the ground, so the jump's arc is `lift` and the engine can set the height.
-- The figure makes its own paper edge (the same look as `ui/paper-cut.js`, but not cached), so it is for a few figures a frame; a Course round has at most 8 with ghosts. If the draw bench says it is too slow, the kept-cut route of paper-cut.js is the fix.
+- The figure makes its own paper edge (the same look as `toolbox/paper-cut.js`, but not cached), so it is for a few figures a frame; a Course round has at most 8 with ghosts. If the draw bench says it is too slow, the kept-cut route of paper-cut.js is the fix.
 - The jump's take-off is at p 0.14 to 0.26, its top at about 0.42 to 0.58 and the landing at 0.86 (a puff): the engine can line these up with the hurdle.
 - Not exported through `kit2d/index.js` (that file holds plain re-exports of existing modules only); import it by its own path, as the asset catalogue is.
 

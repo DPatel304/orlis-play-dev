@@ -52,7 +52,7 @@ export function drawTrees(c, W, H, sway = 0, z = 1, trees = TREES){
     c.rotate(sway); c.drawImage(tp, -w / 2, 6 * k * U - h, w, h); c.restore();
   }
 }
-/* the Autumn theme's far trees here ([x, h, sink, flip], ui/themes.js): a pale wood a little way back over the hill, none touching another and none right behind a near tree's trunk
+/* the Autumn theme's far trees here ([x, h, sink, flip], toolbox/themes.js): a pale wood a little way back over the hill, none touching another and none right behind a near tree's trunk
    (the owner, 2026-12-21: "6 more trees") */
 export const AUTUMN_TREES = [[0.012, 0.14, 0.05, false], [0.1, 0.13, 0.055, true], [0.165, 0.11, 0.05, false], [0.345, 0.15, 0.05, true], [0.41, 0.12, 0.05, false], [0.535, 0.13, 0.055, true],
   [0.595, 0.12, 0.05, false], [0.645, 0.14, 0.055, true], [0.775, 0.12, 0.05, false], [0.845, 0.14, 0.055, true], [0.988, 0.15, 0.05, false]];
@@ -110,7 +110,7 @@ const LEAF = 'fallenleaf', JUMP_IN = 'JUMP IN!';
 
 export default {
   id: 'leaf-pile', moods: ['move', 'versus'], unit: 'leaves', name: 'Leaf Pile', stars: 1, accent: color('autumn.amber'), secs: ROUND,
-  theme: 'autumn',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'autumn',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['sweep', 'jump'],
   cover,
   create(n){ return new LeafPile(n); },
@@ -612,7 +612,7 @@ class LeafPile {
 
   draw(c, W, H){
     const U = H / 900;
-    /* the AI art pilot (the art slots, ui/art-slots.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
+    /* the AI art pilot (the art slots, toolbox/art-slots.js): Apple Catch's orchard backdrop, its greens turned autumn, in place of the painted scene's back */
     /* the shared Autumn theme first (the owner, 2026-12-11), its trees kept clear of the big one on the left */
     const z = this.zoom, painted = drawLand(c, W, H, this.t, z);
     if (!painted) this.scene.drawBack(c, W, H);

@@ -20,7 +20,7 @@ const { MOODS, MOOD_TITLES, madeMoods, cleanMoods, validMoods, moodsOf } = await
 const { GAMES, LABS } = await import('../src/games/index.js');
 const { HIDDEN, blurbOf } = await import('../src/ui/menu.js');
 const { creations } = await import('../src/create/creations.js');
-const { setCalmerMotion } = await import('../src/ui/motion.js');
+const { setCalmerMotion } = await import('../src/toolbox/motion.js');
 hooks.world = (g) => `world:${g.id}`;
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);

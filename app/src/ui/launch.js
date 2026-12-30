@@ -21,8 +21,8 @@
    The power-on intro (ui/boot.js) is the Signature (below): its picture and clock, in the same file as it always was (decision 0089's signature, on white by 0094). */
 import { songPlayer } from '../audio/songs.js';
 import { STING_STRIKE } from '../audio/cues.js';
-import { calmerMotion } from './motion.js';
-import { PAGE_MS } from './transition.js';
+import { calmerMotion } from '../toolbox/motion.js';
+import { PAGE_MS } from '../toolbox/transition.js';
 import { lerp } from '../math.js';
 import { drawWindow, loadPictures, cuboSpot } from './game-window.js';
 import { account } from './account.js';
@@ -133,7 +133,7 @@ export class Signature {
 
 
 /* ======================= the way into a game and back out (decisions 0117, 0228) ======================= */
-/* seconds: the tile grows into the window (0230); the fades are the standard page crossfade (ui/transition.js) */
+/* seconds: the tile grows into the window (0230); the fades are the standard page crossfade (toolbox/transition.js) */
 export const FADE = { secs: 0.75 };
 
 const div = (cls, tag = 'div') => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };

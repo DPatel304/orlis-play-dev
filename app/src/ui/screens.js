@@ -1,14 +1,14 @@
 import { pose, BONES } from '../tracking/pose.js';
-import { cubo } from './cubo.js';
+import { cubo } from '../toolbox/cubo.js';
 import { button, onPick } from './cursor.js';
 import { sfx } from '../audio/sound.js';
 import { icon, propIcon } from './brand.js';
 import { faceOf } from './avatar-maker.js';
 import { looks } from './menu.js';
 import { about } from '../games/index.js';
-import { resultWords } from './units.js';
+import { resultWords } from '../toolbox/units.js';
 import { color } from '../games/assets/palette.js';
-import { hearted, toggleHeart } from './hearts.js';
+import { hearted, toggleHeart } from '../toolbox/hearts.js';
 import { ResultsStage, draw as drawStage, buttonsOpacity } from '../games/results-stage.js';
 
 const ui = () => document.getElementById('ui');
@@ -142,7 +142,7 @@ export function drawSkeletons(c, W, H, alpha = 0.35){
 /* The big buttons carry a picture, so a child who can't read knows which is which: round again, keep playing, home. Each has the hand
    ring (cursor.js fills it, in the colour of whoever waves) and is the one size everywhere. */
 const bigButton = (name, label, cls, fn) => onPick(button(`${icon(name)}<span>${label}</span>`, 'cbtn ringed ' + cls), fn);
-/* the heart on the results (ui/hearts.js; the owner, 2026-12-16): "Love it", pressed, turns red and says "Loved"; pressed again, it lets go. */
+/* the heart on the results (toolbox/hearts.js; the owner, 2026-12-16): "Love it", pressed, turns red and says "Loved"; pressed again, it lets go. */
 const heartButton = (id) => {
   const b = bigButton('heart', 'Love it', 'ghost heartbtn', () => { const on = toggleHeart(id); paint(on); if (on) sfx.gold?.(); });
   const paint = (on) => { b.classList.toggle('loved', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const l = b.querySelector('.lbl > span'); if (l) l.textContent = on ? 'Loved' : 'Love it'; };

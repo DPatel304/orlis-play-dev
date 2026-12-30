@@ -38,7 +38,7 @@ test('idle faces: look left and look right move the eyes clearly (the first try 
   assert.deepEqual(EXPRESSIONS.yawn.face, { eyes: 'sleepy', mouth: 'o' });
   assert.deepEqual(EXPRESSIONS.wink.face, { eyes: 'wink', mouth: 'smile' });
   /* the drawing: a tongue is at least three times the area of the old one (0.032 by 0.04 of the head's size) and stays inside the head; the glance can go no further than the head's edge */
-  const art = readFileSync(new URL('../src/ui/avatar-art.js', import.meta.url), 'utf8');
+  const art = readFileSync(new URL('../src/toolbox/avatar-art.js', import.meta.url), 'utf8');
   const tongue = art.match(/if \(mouth === 'tongue'\)\{[\s\S]*?\n    \}/)[0];
   const w = +/mx \+ S \* (0\.\d+) \+ S \* 0\.008, my \+ S \* 0\.05/.exec(tongue)[1], hgt = +/my \+ S \* (0\.\d+), mx \+ S/.exec(tongue)[1] - 0.012;
   assert.ok((w * 2) * hgt > 3 * (0.032 * 2) * 0.04 * 0.785, `a big tongue: ${w * 2} by ${hgt}`);

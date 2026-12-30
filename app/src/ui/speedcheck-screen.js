@@ -2,12 +2,12 @@
    (Esc stops), and one result card with the plain-text report, copied for the owner to paste to the assistant. The runner and the report are
    in speedcheck.js. Nothing is sent anywhere. */
 import { screen, h, orlisWord } from './screens.js';
-import { fadeOutLayer, placeOver } from './transition.js';
+import { fadeOutLayer, placeOver } from '../toolbox/transition.js';
 import { button, onPick } from './cursor.js';
 import { homeButton } from './brand.js';
 import { sfx } from '../audio/sound.js';
-import { toast } from './toast.js';
-import { copyText } from './clip.js';
+import { toast } from '../toolbox/toast.js';
+import { copyText } from '../toolbox/clip.js';
 import { runSpeedCheck, summarise, verdict, SPEED_GAMES, SECS } from './speedcheck.js';
 import { verdict3d, SECS_3D } from './speedcheck3d.js';
 

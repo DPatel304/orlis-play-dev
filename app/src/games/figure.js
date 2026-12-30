@@ -5,8 +5,8 @@
    Cubo moves like stop-motion: each move is three or four still drawings that repeat, and his face is part of each
    drawing, so he looks excited when his hands go up and strains a little in the squat. */
 import { slot } from './grid.js';
-import { poseBounds, paintedLight } from '../ui/avatar-art.js';
-import { cardFit, showMove } from '../ui/teach-cubo.js';
+import { poseBounds, paintedLight } from '../toolbox/avatar-art.js';
+import { cardFit, showMove } from '../toolbox/teach-cubo.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
 const L = (a, b, k) => a + (b - a) * k;
 
@@ -62,7 +62,7 @@ export const POSES = {
   side:   (p) => ({ lean: L(0, 0.25, p), arms: [[[-0.6, -0.25], [-0.25, 0.0]], [[0.6, -0.25], [0.25, 0.0]]],
     legs: [[[-0.15, 0.32], [-0.2, 0.7]], [[L(0.25, 0.6, p), 0.32], [L(0.3, 0.95, p), 0.7]]] }),
 };
-/* the moves that are only ever shown (ui/teach-cubo.js draws them): hands held together, one hand pointing and the other up, arms rolled round each other, a ball shot, a bat, a broom, a turned back, just watching, and arms spread like wings, straight or tipped. Anywhere
+/* the moves that are only ever shown (toolbox/teach-cubo.js draws them): hands held together, one hand pointing and the other up, arms rolled round each other, a ball shot, a bat, a broom, a turned back, just watching, and arms spread like wings, straight or tipped. Anywhere
    else Cubo does the nearest move he has */
 const NEAREST = { hold: 'clap', tag: 'reach', roll: 'scrub', shoot: 'lift', swing: 'sweep', broom: 'sweep', back: 'freeze', watch: 'freeze', wings: 'flap', tip: 'flap' };
 for (const [k, near] of Object.entries(NEAREST)) POSES[k] = POSES[near];

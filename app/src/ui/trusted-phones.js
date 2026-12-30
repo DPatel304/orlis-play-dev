@@ -6,13 +6,13 @@
      phoneRows(entries, profiles, now)   the list as plain rows (tested) */
 import { button, onPick } from './cursor.js';
 import { screen, h } from './screens.js';
-import { fadeOutLayer, placeOver } from './transition.js';
+import { fadeOutLayer, placeOver } from '../toolbox/transition.js';
 import { sfx } from '../audio/sound.js';
 import { account } from './account.js';
 import { createTrust } from '../session/trust.js';
 import { currentPads } from '../session/pads.js';
-import { faceChip, personOf } from './pad-faces.js';
-import { normalizeLook } from './look.js';
+import { faceChip, personOf } from '../toolbox/pad-faces.js';
+import { normalizeLook } from '../toolbox/look.js';
 
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };

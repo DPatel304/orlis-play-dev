@@ -4,8 +4,8 @@
 
    env says what to use: { pose, sfx, assets, ui: { say, goal }, colors, max, tuning? } - the sandbox's own in a creator's game, stand-ins in the tests. */
 import { MOVES, COLORS, LIMITS } from './vocabulary.js';
-import { HandFeel, FEEL } from '../../ui/handfeel.js';
-import { handsMode } from '../../ui/handsmode.js';
+import { HandFeel, FEEL } from '../../toolbox/handfeel.js';
+import { handsMode } from '../../toolbox/handsmode.js';
 import { reaches } from '../reach.js';
 import { fxState, popLook, POP, clamp } from '../common.js';
 import { lookFor } from '../balloon-look.js';
@@ -86,7 +86,7 @@ class PlayRound {
     });
     this.score = Array.from({ length: env.max }, () => 0); this.total = 0;
     this.things = []; this.fx = []; this.texts = [];
-    this.feel = new HandFeel();         /* the players' glow orbs (ui/handfeel.js): only what is drawn; hits are worked out below from the hands themselves */
+    this.feel = new HandFeel();         /* the players' glow orbs (toolbox/handfeel.js): only what is drawn; hits are worked out below from the hands themselves */
     this.counts = {};                 /* how many times each named thing scored (a catch, a dodge, a bat, a block stacked), for the results */
     this.tower = []; this.fliers = []; this.rockets = []; this.towers = 0; this.wob = 0;
     this.reach = reaches(env.max); this.here = []; this.low = null; this.laneTurns = {};

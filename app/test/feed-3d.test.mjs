@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 
 const { sandboxed, onSlowGame, slowJudge, SLOW_MS, SLOW_FRAMES, WORKER_PRELUDE } = await import('../src/ui/sandbox.js');
 const { feedCopyWins, markSlow, isSlow } = await import('../src/ui/built-in-sources.js');
-const { modelFamilies } = await import('../src/ui/model-slots.js');
-const { slotsNamed } = await import('../src/ui/art-slots.js');
+const { modelFamilies } = await import('../src/toolbox/model-slots.js');
+const { slotsNamed } = await import('../src/toolbox/art-slots.js');
 const { manifestOf, readOrlis, writeOrlis, FORMAT } = await import('../../server/src/orlis-file.js');
 
 function fakeFrames(){

@@ -1,9 +1,9 @@
 /* Two trees, a round one and its low, wide sister (0205), each one asset for every season (the owner, 2026-12-12: "combine the trees so it's the
-   same asset"): the green ones have no pictures of their own; they are the autumn ones recoloured in code (ui/art-slots.js DERIVED). */
+   same asset"): the green ones have no pictures of their own; they are the autumn ones recoloured in code (toolbox/art-slots.js DERIVED). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { DERIVED, springPixel } from '../src/ui/art-slots.js';
+import { DERIVED, springPixel } from '../src/toolbox/art-slots.js';
 
 const dir = new URL('../src/art/pilot/', import.meta.url);
 

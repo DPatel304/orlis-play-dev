@@ -14,7 +14,7 @@
    draft or one being made, goes through sandboxed() and nothing else. */
 import { GAMES, LABS } from '../games/index.js';
 import { KIT, MIN_KIT, runsKit } from '../kit.js';
-import { readOrlis, sha256 } from './orlis-file.js';
+import { readOrlis, sha256 } from '../toolbox/orlis-file.js';
 import { sandboxed, onSlowGame } from './sandbox.js';
 import { account } from './account.js';
 import { newer } from './store.js';

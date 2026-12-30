@@ -1,8 +1,8 @@
-/* The juice toolkit (src/ui/juice.js): easing endpoints, the jump's squash cycle, the particle pools, hit-stop limits, the shake, idle life by seed. */
+/* The juice toolkit (src/toolbox/juice.js): easing endpoints, the jump's squash cycle, the particle pools, hit-stop limits, the shake, idle life by seed. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as J from '../src/ui/juice.js';
+import * as J from '../src/toolbox/juice.js';
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} vs ${b}`);
 
@@ -166,7 +166,7 @@ test('UI juice: the card lands and rests, the clock pulses only in the last 10 s
 });
 
 test('juice.js keeps the house rules: palette names only, no Math.random, no network, no camera picture', () => {
-  const src = readFileSync(new URL('../src/ui/juice.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/toolbox/juice.js', import.meta.url), 'utf8');
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(src), 'a raw colour code'); assert.ok(!/\b(?:rgb|hsl)a?\(/.test(src));
   for (const no of [/Math\.random/, /fetch\(/, /eval\(/, /XMLHttpRequest/, /WebSocket/, /document\.createElement/]) assert.ok(!no.test(src), String(no));
 });

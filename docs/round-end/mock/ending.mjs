@@ -3,7 +3,7 @@
    It draws with the app's own pieces: the avatar art (body), the palette by name (color), the app's font and "Finished!" lettering style, and the app's
    real results buttons (their markup is copied by render.mjs into ending.html). The background is a picture of the real Pop Party world (bg.jpg). */
 import { color as pal, alpha as palAlpha } from '/src/games/assets/palette.js';
-import { body, blinkAt } from '/src/ui/avatar-art.js';
+import { body, blinkAt } from '/src/toolbox/avatar-art.js';
 
 export const W = 1920, H = 1080;
 export const FONT = 'Outfit, ui-rounded, "Segoe UI", system-ui, sans-serif';

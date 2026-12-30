@@ -19,7 +19,7 @@ import { library, isBuiltIn } from './library.js';
 import { feedCopyWins, otherKit } from './built-in-sources.js';
 import { appMode } from './mode.js';
 import { newer } from './store.js';
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 
 /* What to do with this Store list: the auto games to fetch, the ones to update, the ones to take off. Pure (tested).
    overHere: the built-in games now playing from a feed copy;  wins(entry): may the feed's copy of this built-in game play (feedCopyWins);

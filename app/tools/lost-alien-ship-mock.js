@@ -3,7 +3,7 @@
    Zib (the alien) and the ship are new art, drawn here for the first time. */
 import { color, alpha } from '../src/games/assets/palette.js';
 import { lettering } from '../src/games/results-stage.js';
-import { portrait } from '../src/ui/avatar-art.js';
+import { portrait } from '../src/toolbox/avatar-art.js';
 import { cubo, lookOf, confetti, sparkle, rr, INK, FONT, rnd } from './gifts-mock-art.js';
 
 const W = 1920, H = 1080, cv = document.getElementById('c'), c = cv.getContext('2d');

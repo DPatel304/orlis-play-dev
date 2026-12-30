@@ -3,9 +3,9 @@
    starts with (kit/creator/template/), with the checks' list
    (kit/creator/forbidden.json) put into the check hook. Orlis Play writes
    them out when Create makes a new game, and packs the runtime in front of
-   the game's own code (src/ui/creator-kit.js).
+   the game's own code (src/toolbox/creator-kit.js).
 
-     node kit/build-creator.mjs        -> src/ui/creator-kit.gen.js */
+     node kit/build-creator.mjs        -> src/toolbox/creator-kit.gen.js */
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = join(root, 'kit/creator');
-export const OUT = join(root, 'src/ui/creator-kit.gen.js');
+export const OUT = join(root, 'src/toolbox/creator-kit.gen.js');
 
 export async function generate(){
   /* (the words list goes into the runtime as character codes, not words:

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { newGame } from '../../src/ui/creator-kit.js';
+import { newGame } from '../../src/toolbox/creator-kit.js';
 
 if (process.platform !== 'win32'){ console.log('(Windows only)'); process.exit(0); }
 const dir = mkdtempSync(join(tmpdir(), 'Bird Hoops '));

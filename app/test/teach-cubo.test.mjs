@@ -1,7 +1,7 @@
 /* Cubo showing a move (0292): the turned one has the 3D Cubo's proportions, every drawing is made and leaves the canvas as it was, and each game shows what its players really do. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCKS, SHOWN, cardFit, showMove } from '../src/ui/teach-cubo.js';
+import { BLOCKS, SHOWN, cardFit, showMove } from '../src/toolbox/teach-cubo.js';
 import { PROPORTIONS } from '../src/kit3d/character.js';
 import { POSES, drawCard } from '../src/games/figure.js';
 import { howOf } from '../src/games/round-start.js';

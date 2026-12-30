@@ -516,7 +516,7 @@ export function firework(c, x, y, R, k, colName){
    A pad is a THING, so it is in an object colour (the palette names in PAD_COLS), never in a player's colour; a child's colour shows only in the hit burst (hexBurst), the rating word and the pop-up.
    The cue is the same hexagon outline, bigger, closing in onto the pad's edge exactly on the beat. The body is baked (per colour, size and kind); the cue, the pulse and the fade are drawn live by drawPad(). */
 export const PAD_COLS = { pad: 'thing.orange', soft: 'thing.teal', gold: 'ui.gold', giant: 'thing.teal' };
-/* the pad itself (drawPad, its cue, PAD_R) lives in the kit now: ui/glow-pad.js (2026-12-14) */
+/* the pad itself (drawPad, its cue, PAD_R) lives in the kit now: toolbox/glow-pad.js (2026-12-14) */
 
 /* A SWEEP RIBBON: a glowing band (an arc) across the screen from a start pad to an end pad, the way a hand glides (a slide). A light runs along it, starting on a beat and arriving at the end pad two beats on, so
    the speed of the glide is the speed of the light. rb { ax, ay, cx, cy, bx, by } in pixels (a quadratic curve), r the pad radius in pixels, o { a 0..1 how far it has appeared, u 0..1 the light's way along it

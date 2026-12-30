@@ -40,7 +40,7 @@ export async function startWorld(){
   const vite = spawn('npx', ['vite', '--port', String(VPORT), '--strictPort', '--host', '127.0.0.1'], { cwd: app, stdio: 'ignore', detached: true });
   const { writeOrlis } = await imp('server/src/orlis-file.js');
   const { stamped } = await imp('server/test/helpers/stamp.mjs');
-  const CK = await imp('app/src/ui/creator-kit.js'), EX = await imp('app/src/games/play/examples.js');
+  const CK = await imp('app/src/toolbox/creator-kit.js'), EX = await imp('app/src/games/play/examples.js');
   const variant = (id, name, blurb, about, cols, glyph, tags, moods, example = 'pop') => {
     const manifest = { id, name, version: '1.0', blurb, about, players: [1, 4], uses: 'hands', ages: 4, tags, moods, by: 'Orlis Play', howto: [{ move: 'reach', title: 'Reach', line: blurb }], icon: { cols, glyph: SHAPES[glyph] } };
     const { code, manifest: full } = CK.build({ game: 'Orlis.play(' + JSON.stringify(EX.EXAMPLES[example]) + ');', manifest });

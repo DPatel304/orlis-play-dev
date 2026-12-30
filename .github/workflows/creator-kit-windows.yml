@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - 'app/kit/creator/**'
-      - 'app/src/ui/creator-kit*.js'
+      - 'app/src/toolbox/creator-kit*.js'
       - 'app/kit/build-creator.mjs'
       - 'app/test/creator-kit.test.mjs'
       - '.github/workflows/creator-kit-windows.yml'

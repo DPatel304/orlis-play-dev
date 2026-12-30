@@ -200,7 +200,7 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
 export default {
   id: 'white-water', moods: ['team', 'move'], unit: 'treasures', done: ['collected', 'treasures'], name: 'Rapid Riders', stars: 1, accent: color('thing.orange'),
-  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   secs: ROUND, moves: ['paddle', 'lean', 'reach'],
   cover,
   create(n){ return new WhiteWater(n); },

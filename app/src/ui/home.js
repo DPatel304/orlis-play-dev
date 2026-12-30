@@ -33,28 +33,28 @@ import { week } from './week.js';
 import { appMode } from './mode.js';
 import { library, isBuiltIn } from './library.js';
 import { notHereGames } from './one-list.js';
-import { toast } from './toast.js';
+import { toast } from '../toolbox/toast.js';
 import { wardrobe, colourOf, dressOf } from './gifts.js';
 import { openCloset } from './closet.js';
 import { FLAGS } from '../flags.js';
-import { present as drawPresent, PAPERS } from './gift-art.js';
+import { present as drawPresent, PAPERS } from '../toolbox/gift-art.js';
 import { launch, STING } from './launch.js';
 import { songPlayer } from '../audio/songs.js';
 import { shotImage, makeShots } from './shots.js';
 import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from './covers.js';
 import { icon, homeButton, twoSquares } from './brand.js';
-import { iconEl } from './icons.js';
+import { iconEl } from '../toolbox/icons.js';
 import { blurbOf, iconOf, onShow, openProfileSheet, openSettings } from './menu.js';
 import { startIdleFace } from './cubo-idle.js';
-import { cuboFigure, helloWave } from './avatar-art.js';
+import { cuboFigure, helloWave } from '../toolbox/avatar-art.js';
 import { cuboSpot } from './game-window.js';
 import { tileClip } from './tile-clip.js';
 import { frameAt } from '../games/figure.js';
-import { reduced } from './reduced.js';
-import { calmerMotion } from './motion.js';
+import { reduced } from '../toolbox/reduced.js';
+import { calmerMotion } from '../toolbox/motion.js';
 import { SECTION_DOT, SECTION_ICON, sectionOf } from './section-colours.js';
-import { FILES as ART } from './art-slots.js';
-import { hearted, heartedIds, toggleHeart } from './hearts.js';
+import { FILES as ART } from '../toolbox/art-slots.js';
+import { hearted, heartedIds, toggleHeart } from '../toolbox/hearts.js';
 import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, homeGroups, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, needsTablet, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 /* (the All games page's groups are built in home-model.js homeGroups for Home's rows since 2026-12-16) */
@@ -391,7 +391,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
       el.querySelector('.hname').textContent = item.g.name;
       if (item.g.name.length > 15) el.classList.add('hlong');      /* (long names a touch smaller, so they never run to a third line) */
       paintTile(t);
-      /* the heart (ui/hearts.js): shown on a hearted game; with a mouse, a faint one shows on the tile under the pointer and a click on it hearts the game without starting it */
+      /* the heart (toolbox/hearts.js): shown on a hearted game; with a mouse, a faint one shows on the tile under the pointer and a click on it hearts the game without starting it */
       if (item.kind === 'game' && !item.g.discover){
         const hb = h('span', 'hheart'); hb.setAttribute('role', 'button'); hb.innerHTML = icon('heart');
         const paintHeart = () => { const on = hearted(item.g.id); el.classList.toggle('loved', on); hb.setAttribute('aria-label', on ? `Loved: ${item.g.name}` : `Love ${item.g.name}`); hb.setAttribute('aria-pressed', on ? 'true' : 'false'); };

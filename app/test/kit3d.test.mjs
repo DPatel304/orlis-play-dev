@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import * as kit from '../src/kit3d/index.js';
 import { DEFAULT_PLAYER_FAVS } from '../src/tracking/pose-shared.js';
-import { GENERIC } from '../src/ui/crew.js';
-import { normalizeLook } from '../src/ui/look.js';
+import { GENERIC } from '../src/toolbox/crew.js';
+import { normalizeLook } from '../src/toolbox/look.js';
 import { build3dLines, run3dCheck, verdict3d } from '../src/ui/speedcheck3d.js';
 import { buildSpeedReport } from '../src/ui/speedcheck.js';
 
@@ -52,7 +52,7 @@ test('the 3D character has the 2D one\'s proportions (avatar-art.js BODY: head 0
   disposeCharacter(R);
 });
 
-test('the accessory colour comes from the look (ui/crew.js GENERIC, ui/look.js), the same as the 2D character, and follows a change there', () => {
+test('the accessory colour comes from the look (toolbox/crew.js GENERIC, toolbox/look.js), the same as the 2D character, and follows a change there', () => {
   for (const look of GENERIC) assert.equal(hatColour(look), null, 'Phase 1: no accessory on ' + look.colour);
   const HATS = GENERIC.map((g, i) => ({ ...g, top: ['none', 'cap', 'beanie', 'bow'][i] }));
   for (const look of HATS.slice(1)){

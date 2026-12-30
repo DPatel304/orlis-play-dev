@@ -3,8 +3,8 @@
      four      one child wearing four items, in a few poses, next to a plain Cubo
    Capture only: nothing here is in the app. */
 import { color } from '../src/games/assets/palette.js';
-import { body, head } from '../src/ui/avatar-art.js';
-import '../src/ui/paper-cut.js';
+import { body, head } from '../src/toolbox/avatar-art.js';
+import '../src/toolbox/paper-cut.js';
 
 const W = 1920, H = 1080, c = document.getElementById('c').getContext('2d');
 const frame = new URLSearchParams(location.search).get('frame') || 'glasses';

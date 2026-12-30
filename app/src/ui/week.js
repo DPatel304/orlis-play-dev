@@ -9,7 +9,7 @@ import { newer } from './store.js';
 import { seesWaiting, waitingEntries } from './submissions.js';
 import { flushPending, gifts } from './gifts.js';
 import { FLAGS } from '../flags.js';
-import { onHeart } from './hearts.js';
+import { onHeart } from '../toolbox/hearts.js';
 
 /* Hearts go up to the server too (the Games page's Hearts, server weekly.js /api/hearts): each change is sent at once; one that could not be (out of reach, signed out)
    waits in `orlis.heartsPending` ({ id: on }, the last word for each game) and goes up with the next change or the next refresh. Only the game and on/off: never who. */

@@ -11,7 +11,7 @@ El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 const { twoSquares, logo, icon, ICON_NAMES, homeButton, launchScene } = await import('../src/ui/brand.js');
 const { results, pauseOverlay, stillOverlay } = await import('../src/ui/screens.js');
-const { resultWords, countText } = await import('../src/ui/units.js');
+const { resultWords, countText } = await import('../src/toolbox/units.js');
 const { about } = await import('../src/games/index.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 

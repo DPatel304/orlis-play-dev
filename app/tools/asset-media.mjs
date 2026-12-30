@@ -1,7 +1,7 @@
 /* The asset review page's files (server/src/assets-media.gen.js): the pictures and sounds that are real files in the app, for the owner to
    look at and listen to on the server's asset review page (/assets) and write feedback under. The drawn-in-code 2D assets have their own
    module (tools/asset-thumbs.mjs -> assets-catalogue.gen.js); this one carries:
-     - the art slots (src/art/pilot/*.webp, ui/art-slots.js): one asset per slot, with every version (slot~2.webp...) and the games whose
+     - the art slots (src/art/pilot/*.webp, toolbox/art-slots.js): one asset per slot, with every version (slot~2.webp...) and the games whose
        code names the slot;
      - the songs (src/audio/songs/*.ogg, audio/songs.js), one per game;
      - the recorded cues (src/audio/cues/*.ogg, audio/cues.js).

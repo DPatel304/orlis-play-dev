@@ -2,7 +2,7 @@
 /* Pack the Blender models (the performance audit, 2026-12-15): every .glb in src/art/models/ is stored with meshopt compression
    (EXT_meshopt_compression), about a third smaller (4.2 MB -> 2.8 MB for the whole folder) and LOSSLESS: every position, normal and colour is
    kept bit for bit (nothing is quantized), and every triangle keeps its corners and its order. The only change the coder makes is which corner
-   of a triangle is listed first (same triangle, same facing). ui/model-slots.js reads the files with three.js's meshopt decoder.
+   of a triangle is listed first (same triangle, same facing). toolbox/model-slots.js reads the files with three.js's meshopt decoder.
 
      cd app && node tools/pack-models.mjs            (packs the files not packed yet; a file already packed is left alone)
 

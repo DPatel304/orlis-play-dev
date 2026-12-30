@@ -4,7 +4,7 @@
    - body: a faint, see-through outline of each player, with a soft glow at each hand; no ring cursor
    - glow: no ring and no body, just a soft glow at each hand, and a short sparkle trail when it moves fast
    The choice itself lives in handsmode.js (which games in the sandbox carry too); this is the app's side, which remembers it. */
-import { HANDS, handsMode, setHandsMode, useHandsStore } from './handsmode.js';
+import { HANDS, handsMode, setHandsMode, useHandsStore } from '../toolbox/handsmode.js';
 export { HANDS, handsMode, setHandsMode };
 const KEY = 'orlis_handsmode';
 useHandsStore({ read: () => localStorage.getItem(KEY), write: (m) => localStorage.setItem(KEY, m) });

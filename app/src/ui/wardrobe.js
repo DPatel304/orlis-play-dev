@@ -9,18 +9,18 @@
      openWardrobe({ profile, onClosed })  -> the layer
    The swatches and the tiles are real buttons, so the remote's arrows, OK and Back work as on every page (remote.js; the Back button is `.btn.close`). */
 import { screen, h } from './screens.js';
-import { fadeOutLayer } from './transition.js';
+import { fadeOutLayer } from '../toolbox/transition.js';
 import { button, onPick } from './cursor.js';
 import { sfx } from '../audio/sound.js';
 import { remote } from './remote.js';
-import { body } from './avatar-art.js';
-import { ACCESSORIES, icon as drawIcon } from './accessories.js';
-import { present, nightBackdrop, PAPERS } from './gift-art.js';
+import { body } from '../toolbox/avatar-art.js';
+import { ACCESSORIES, icon as drawIcon } from '../toolbox/accessories.js';
+import { present, nightBackdrop, PAPERS } from '../toolbox/gift-art.js';
 import { wardrobe, wear as saveWear, wearOf, colourOf, setColour } from './gifts.js';
 import { toggled, SPOTS, normWear } from './gift-rules.js';
-import { normalizeLook, PARTS } from './look.js';
+import { normalizeLook, PARTS } from '../toolbox/look.js';
 import { color } from '../games/assets/palette.js';
-import { reduced } from './reduced.js';
+import { reduced } from '../toolbox/reduced.js';
 import { FLAGS } from '../flags.js';
 
 /* the owned items, by spot (head, eyes, neck, back), each spot in the library's order */

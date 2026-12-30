@@ -5,7 +5,7 @@ import { layoutDocks, drawShellHud, pieceState, hud, CAPS, DOCKS, IDLE_SECS, IDL
 import { cardTucker, CARD_HOLD, MOTION } from '../src/games/figure.js';
 import { block, slotBlock, gridOf } from '../src/games/grid.js';
 import { assets } from '../src/games/assets/index.js';
-import { normalizeLook } from '../src/ui/look.js';
+import { normalizeLook } from '../src/toolbox/look.js';
 
 const SIZES = [[1920, 1080], [1280, 720], [1024, 768]];
 const inside = (r, d, W, H, slop = 1) => { const b = block(W, H, ...d); return r.x >= b.x - slop && r.y >= b.y - slop && r.x + r.w <= b.x + b.w + slop && r.y + r.h <= b.y + b.h + slop; };

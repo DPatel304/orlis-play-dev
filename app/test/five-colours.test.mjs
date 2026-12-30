@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { PALETTE, color } from '../src/games/assets/palette.js';
 import { PLAYER_COLORS, DEFAULT_PLAYER_FAVS, PLAYER_FAVS } from '../src/tracking/pose-shared.js';
 import { resolveColours, setPlayerColours } from '../src/tracking/player-colours.js';
-import { makeCrew } from '../src/ui/crew.js';
-import { normalizeLook, FAVS, nearestFav, PARTS } from '../src/ui/look.js';
+import { makeCrew } from '../src/toolbox/crew.js';
+import { normalizeLook, FAVS, nearestFav, PARTS } from '../src/toolbox/look.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const L = (colour) => ({ colour, face: { eyes: 'dot', mouth: 'smile' }, top: 'none', outfit: 'plain', outfitColour: 'shade.card', extra: 'none' });
@@ -137,7 +137,7 @@ const PLAYER_HEX = new Set(PLAYER_FAVS.map(n => PALETTE.fav[n].toLowerCase()));
 const GRANDFATHERED = { 'src/games/last-known-position/art.js': 4, 'src/games/last-known-position/zip.js': 1, 'src/create/preview.js': 2 };
 test('no game, kit or screen draws with a raw player colour code: purple not at all, the other four never more than before', () => {
   const found = {};
-  for (const d of ['src/games', 'src/kit2d', 'src/kit3d', 'src/ui', 'src/create']) for (const p of files(join(root, d))){
+  for (const d of ['src/games', 'src/kit2d', 'src/kit3d', 'src/toolbox', 'src/ui', 'src/create']) for (const p of files(join(root, d))){
     const rel = relative(root, p).split('\\').join('/');
     if (rel === 'src/games/assets/palette.js') continue;                  /* (where the colours live) */
     const src = strip(readFileSync(p, 'utf8'));

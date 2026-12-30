@@ -4,11 +4,11 @@
 /* The page tools/cover-pictures.mjs draws the covers on: every game's own `cover` (or a picture of it playing), with every painted picture loaded first */
 let a = 1;   /* (a seeded Math.random, started again for each game: the same cover makes the same picture whatever else is drawn) */
 Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
-await import('../src/ui/paper-cut.js');
+await import('../src/toolbox/paper-cut.js');
 const { SOURCES, GAMES, LABS, byId, loadGame } = await import('../src/games/index.js');
 const { drawCover } = await import('../src/ui/covers.js');
 const { BIG_GAMES } = await import('../src/ui/season-games.js');
-const { SLOTS, DERIVED, aiOn } = await import('../src/ui/art-slots.js');
+const { SLOTS, DERIVED, aiOn } = await import('../src/toolbox/art-slots.js');
 await Promise.all(Object.keys(SOURCES).map(id => loadGame(byId(id))));
 const slots = [...Object.keys(SLOTS), ...Object.keys(DERIVED)];
 for (let t = 0; t < 600 && !slots.every(s => aiOn(s)); t++) await new Promise(r => setTimeout(r, 100));

@@ -96,7 +96,7 @@ const WHATIF = async ({ scale, frames, what }) => {
   const noSet = (name) => { const d = Object.getOwnPropertyDescriptor(proto, name); Object.defineProperty(proto, name, { configurable: true, get: d.get, set(){ } }); undo.push(() => Object.defineProperty(proto, name, d)); };
   if (what === 'noShadow'){ noSet('shadowBlur'); }
   if (what === 'noFilter'){ noSet('filter'); }
-  if (what === 'noPaperCut'){ const m = await import('/src/ui/avatar-art.js'); m.setPaperCut((c, box, S, flat) => flat(c)); undo.push(async () => { await import('/src/ui/paper-cut.js').then(x => x.installPaperCut()); }); }
+  if (what === 'noPaperCut'){ const m = await import('/src/toolbox/avatar-art.js'); m.setPaperCut((c, box, S, flat) => flat(c)); undo.push(async () => { await import('/src/toolbox/paper-cut.js').then(x => x.installPaperCut()); }); }
   if (what === 'noGradient'){
     for (const k of ['createRadialGradient', 'createLinearGradient']){ const o = proto[k]; proto[k] = function (...a){ const g = o.apply(this, a); const ad = g.addColorStop.bind(g); g.addColorStop = (p, col) => ad(0, col); return g; }; undo.push(() => { proto[k] = o; }); }
   }

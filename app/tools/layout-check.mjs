@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The layout check (the owner, 2026-12-17: no overlapping pieces or odd placement in a finished game). Plays a whole round of a 2D game on
    the real page in headless Chromium, with the painted pictures, logs where every painted piece and every thing to touch lands a few times a
-   second (ui/draw-log.js), and judges it (ui/layout-check.js): pieces mostly off the screen or stacked on each other, things to touch
+   second (toolbox/draw-log.js), and judges it (ui/layout-check.js): pieces mostly off the screen or stacked on each other, things to touch
    under the score chips, the clock, the badge or the move card, at the very edge, piled on each other or covered by another piece.
 
    Usage (from app/):
@@ -58,7 +58,7 @@ async function one(g){
   let s = null;
   try {
     s = await toGo(g);
-    await s.page.evaluate(async () => { const { drawLog } = await import('/src/ui/draw-log.js'); drawLog.on = true; window.__drawLog = drawLog; });
+    await s.page.evaluate(async () => { const { drawLog } = await import('/src/toolbox/draw-log.js'); drawLog.on = true; window.__drawLog = drawLog; });
     const secs = Number(SECS || g.secs || 90);
     const frames = [];
     for (let t = 0; t <= secs; t += EVERY){

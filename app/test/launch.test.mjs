@@ -11,7 +11,7 @@ globalThis.requestAnimationFrame = () => 0;
 const { launch, TIMES, STING, CAP, Signature, ZoomClock, FADE, drawSignature } = await import('../src/ui/launch.js');
 const { songPlayer, createSongPlayer } = await import('../src/audio/songs.js');
 const { CUES, STING_STRIKE, cueFor } = await import('../src/audio/cues.js');
-const { setCalmerMotion, calmerMotion } = await import('../src/ui/motion.js');
+const { setCalmerMotion, calmerMotion } = await import('../src/toolbox/motion.js');
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p) => readFileSync(here('../src/' + p), 'utf8');
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');

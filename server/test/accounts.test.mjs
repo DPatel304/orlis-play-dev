@@ -282,7 +282,7 @@ test("a profile's avatar: its look saved, checked, and sent with the profiles", 
     assert.equal((await call('PATCH', `/api/profiles/${kid.id}`, { look: { ...NEW, outfitColour: '#ffffff' } }, me.token)).error, 'bad_look');
     assert.equal((await call('PATCH', `/api/profiles/${kid.id}`, { look: { ...NEW, face: { eyes: 'dots' } } }, me.token)).error, 'bad_look');
     /* the app's choices and the server's are the same */
-    const app = await import('../../app/src/ui/avatar-art.js');
+    const app = await import('../../app/src/toolbox/avatar-art.js');
     const { PARTS } = await import('../src/looks.js');
     assert.deepEqual(app.PARTS, PARTS);
   } finally { await s.close(); }

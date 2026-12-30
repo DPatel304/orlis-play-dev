@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, L } from '../src/tracking/pose.js';
-import { figurePose } from '../src/ui/avatar-art.js';
+import { figurePose } from '../src/toolbox/avatar-art.js';
 import { standLandmarks } from '../src/games/results-stage.js';
 import { mulberry32 } from '../tools/playtest/rig.mjs';
 import { figure as synth } from './harness/synth-frames.mjs';

@@ -1,7 +1,7 @@
-/* The cube character in 3D, from behind AND from the front: the same little character as the 2D one (src/ui/avatar-art.js, decision 0042), built from rounded boxes and spheres in code, soft and cute, no outlines.
+/* The cube character in 3D, from behind AND from the front: the same little character as the 2D one (src/toolbox/avatar-art.js, decision 0042), built from rounded boxes and spheres in code, soft and cute, no outlines.
    Its proportions are the 2D body's (BODY in avatar-art.js, all as fractions of the head's size, scaled so the whole character is 1 RH tall, hat excluded): a cube head about 1.25 times the body's width, a short boxy
    torso with no neck, straight block arms and legs, dark square feet. The face is the 2D face: tall oval eyes with a white shine, a smile or a grin (no cheeks: 0075). The four players are the four band colours
-   (DEFAULT_PLAYER_FAVS in tracking/pose-shared.js) with a cap, a beanie or a bow (GENERIC in ui/crew.js), or nothing.
+   (DEFAULT_PLAYER_FAVS in tracking/pose-shared.js) with a cap, a beanie or a bow (GENERIC in toolbox/crew.js), or nothing.
 
      const R = buildCharacter(LOOK, look)           look: { colour: 'sky', top: 'none' | 'cap' | 'beanie' | 'bow' (| 'crown' | 'flower' | 'ears'), face: { eyes, mouth }, extra }
      poseCharacter(R, LOOK, { X, Z, t, pose, air, scale, rot, turn }, dt, lean)
@@ -14,8 +14,8 @@ import * as THREE from 'three';
 import { LP } from './toys.js';
 import { col, shapes, disposeTree } from './geo.js';
 import { litMaterial } from './gl.js';
-import { normalizeLook } from '../ui/look.js';
-import { wornOf, EYE_DROP } from '../ui/accessories.js';
+import { normalizeLook } from '../toolbox/look.js';
+import { wornOf, EYE_DROP } from '../toolbox/accessories.js';
 import { wearParts } from './accessories3d.js';
 import { clamp } from '../math.js';
 
@@ -45,7 +45,7 @@ export const ACCESSORIES = ['none', 'cap', 'beanie', 'bow'];
 const ALIAS = { run: 'stomp', jump: 'hop', duck: 'crouch', lean: 'side' };
 
 /* The accessory's colour, by palette name, FROM THE LOOK, the way the 2D character reads it (avatar-art.js resolve: the look's second colour, `outfitColour`; a white one, 'shade.card', becomes 'ui.go' so a hat
-   never vanishes into a white body). Nothing is chosen here: change a look's colour in ui/look.js or ui/crew.js and both kits follow. A crown is gold, a flower white and ears the body's own, as in 2D. */
+   never vanishes into a white body). Nothing is chosen here: change a look's colour in toolbox/look.js or toolbox/crew.js and both kits follow. A crown is gold, a flower white and ears the body's own, as in 2D. */
 const FIXED = { crown: 'ui.gold', flower: 'shade.card', ears: null };
 export function hatColour(look){
   const top = look && look.top;
@@ -129,7 +129,7 @@ export function buildCharacter(style, look, mats = null){
   };
   let p = new LP(style);
   p.rb(P.head.w, P.head.h, P.head.d, body, {}, P.head.r);
-  /* what the child wears (0106, 0107): the same items as the 2D character (ui/accessories.js), each a small 3D model (accessories3d.js) merged into the head or the torso.
+  /* what the child wears (0106, 0107): the same items as the 2D character (toolbox/accessories.js), each a small 3D model (accessories3d.js) merged into the head or the torso.
      A worn hat takes the place of the older built-in tops (cap, beanie, bow...), as one hat at a time */
   const wear = wornOf(L);
   if (!(wear && wear.hat)) hatParts(p, L, P.head.w, P.head.h, P.head.d);

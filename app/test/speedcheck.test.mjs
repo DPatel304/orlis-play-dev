@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSpeedReport, summarise, verdict, SPEED_GAMES, SECS } from '../src/ui/speedcheck.js';
-import { frameStats, buildReport } from '../src/ui/perfreport.js';
+import { frameStats, buildReport } from '../src/toolbox/perfreport.js';
 
 /* The Speed check's report (Settings > Testing > Speed check): the same arithmetic as the round report, one block a game and a pass, plain text. */
 const steady = (n, ms) => Array.from({ length: n }, (_, i) => ms + (i % 20 === 0 ? 4 : 0) - (i % 20 === 10 ? 4 : 0));   /* (an average of ms, with a bump now and then) */

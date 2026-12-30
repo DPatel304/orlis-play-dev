@@ -25,7 +25,7 @@ const { sectionsOf } = await import('../src/ui/all-games-model.js');
 const { moodItems } = await import('../src/ui/home-model.js');
 const { madeGame } = await import('../src/create/made-game.js');
 const { rememberRound, lastRound } = await import('../src/ui/smoothness.js');
-const { makeCrew } = await import('../src/ui/crew.js');
+const { makeCrew } = await import('../src/toolbox/crew.js');
 hooks.world = (g) => `world:${g.id}`;
 const read = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');

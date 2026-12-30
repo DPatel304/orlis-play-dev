@@ -86,7 +86,7 @@ export const SWEEP = 1.3, GIFT = 3.6, GALLERY_NO_GIFT = 2.0;
 
 export default {
   id: 'sky-painter', moods: ['team', 'calm'], unit: 'pictures', done: ['pictures', 'uncovered'], name: 'Sky Painter', stars: 1, accent: color('sky.high', 'shade'), secs: ROUND,
-  theme: 'spring',   /* its theme (ui/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
+  theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['scrub'],
   cover,
   create(n){ return new SkyPainter(n); },

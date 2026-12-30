@@ -35,7 +35,7 @@ Two of every part, so no part is a long hunt (the first build had one hat and on
 
 **The look since 2026-12-22 (the owner said yes to six changes, and asked for the same HUD as the other games):** everyone's own Cubo on the board; the choices, the die
 and the basket in the open middle; while choosing, a veil of snow lies over everything but the snowman, the two ways and the team; three clearly different ball sizes; the parts
-still to come as a soft pale shape that fills in, the next one gold; Pip's Way Home's mountains, hills and pines (`ui/winter-land.js`) and shaded snow; the standard face pills in
+still to come as a soft pale shape that fills in, the next one gold; Pip's Way Home's mountains, hills and pines (`toolbox/winter-land.js`) and shaded snow; the standard face pills in
 place of the small camera window, and the sun on the standard right meter in place of its own track along the top.
 
 ## 5. A turn
