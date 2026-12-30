@@ -19,11 +19,21 @@ const TAU = Math.PI * 2;
 let FILES = {};
 try { FILES = import.meta.glob('../games/*/cover*.webp', { eager: true, query: '?url', import: 'default' }); } catch { FILES = {}; }
 const file = (id, which = '') => FILES[`../games/${id}/cover${which}.webp`] || null;
+/* cover pictures of a game newer than this app, downloaded with the list (services/game-files.js): name is 'leaf-pile', 'leaf-pile-wide' or 'leaf-pile-big' */
+export const COVERS = Object.keys(FILES).map(f => f.replace(/^.*games\/(.*)\/cover(.*)\.webp$/, '$1$2'));
+export const giveCover = (name, url) => { const [, id, which = ''] = name.match(/^(.*?)(-wide|-big)?$/); FILES[`../games/${id}/cover${which}.webp`] = url; };
 /* does the game have cover art of its own (every game of ours on Home and in LABS; never a Store game, nor one made in Create)? */
 export const hasArt = (id) => !!file(id) || (id in SOURCES && [...GAMES, ...LABS].some(g => g.id === id));
 /* its pictures: { square (the tile's close-up, 0174), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one), wide (the whole scene, 16:9) }, or null when
    there are none to use (in Node, or the Art picker is showing other versions than the pictures were drawn with): the cover is then drawn here (liveArt, drawCover) */
 export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), big: file(id, '-big'), wide: file(id, '-wide') } : null);
+/* a game's moving preview (ui/menu/tile-clip.js plays it), in the app or downloaded like the covers */
+let CLIP_FILES = {};
+try { CLIP_FILES = import.meta.glob('../art/clips/*.webm', { eager: true, query: '?url', import: 'default' }); } catch { CLIP_FILES = {}; }
+const clipAt = (id) => `../art/clips/${id}.webm`;
+export const CLIPS = Object.keys(CLIP_FILES).map(f => f.slice(13, -5));
+export const giveClip = (id, url) => { CLIP_FILES[clipAt(id)] = url; };
+export const clipOf = (id) => (coverPics(id) && CLIP_FILES[clipAt(id)]) || null;
 /* a cover drawn here needs its game's code and the painted art: liveArt(id) loads them, liveNow(id) says they have come */
 const live = new Map();
 export const liveArt = (id) => { if (!live.has(id)) live.set(id, Promise.all([loadGame(byId(id)), loadArt()]).then(() => { live.set(id, true); })); return live.get(id); };
