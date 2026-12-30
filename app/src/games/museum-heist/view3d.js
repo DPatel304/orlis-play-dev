@@ -2,7 +2,8 @@
    picture(c, W, H, game) draws the game as it is and gives back view(X, Y, Z), where a point of the hall is on the screen; null with no WebGL (art.js then draws a flat one).
    The pair is at z = 0 and the hall comes towards us: a thing `at` metres down the course is at z = game.z - at. The renderer, the polish and the light are the kit's (Board3D).
    The creatures and exhibits are the asset library's models; the vase, the skates and the building are simple shapes in palette colours. */
-import { awaySign, clamp, color, crew, CUBO, drawPic, FAVS, fxState, lerp, newCanvas, pic, PLAYER_COLORS, unseen } from '../../../kit/index.js';
+import { lookOf } from './art.js';
+import { awaySign, clamp, color, drawPic, fxState, lerp, newCanvas, pic, PLAYER_COLORS, unseen } from '../../../kit/index.js';
 import { blobTexture, Board3D, buildCharacter, disposeCharacter, litMaterial, LOOK, lookKey, LP, model, poseCharacter, PROPORTIONS, smoothed, strong } from '../../../kit/3d.js';
 import * as THREE from 'three';
 import { CRACKS, FALL, LEN, LOOK as LOOKS, spots, WARN } from './heist.js';
@@ -152,9 +153,9 @@ class Hall extends Board3D {
     this._pair(g, t, dt); this._guard(g, t);
   }
   _pair(g, t, dt){
-    const ride = clamp(g.z - LEN - VAN + 1, 0, 1) * 0.62, roll = g.phase === 'next' ? 0 : 1, used = [0, 1].flatMap(k => g.pair[k] == null ? [] : [crew.ownLook(g.pair[k]).colour]);
+    const ride = clamp(g.z - LEN - VAN + 1, 0, 1) * 0.62, roll = g.phase === 'next' ? 0 : 1;
     for (const k of [0, 1]){
-      const s = g.skater3(k), side = k ? 1 : -1, look = s.seat == null ? { ...CUBO, colour: FAVS.find(f => ['sky', 'green', 'yellow', 'pink'].includes(f) && !used.includes(f)) || 'sky' } : crew.lookOf(s.seat), key = lookKey(look);
+      const s = g.skater3(k), side = k ? 1 : -1, look = lookOf(s.seat), key = lookKey(look);
       let b = this.two[k];
       if (!b || b.key !== key){ if (b) disposeCharacter(b); b = this.two[k] = buildCharacter(LOOK, look); this.put(b.root); b.skates = ['legL', 'legR'].map(n => { const m = this.mesh(this.skateGeo); m.position.y = -PROPORTIONS.leg.len - 0.1; b.m[n].add(m); return m; }); }
       const X = g.x + side * APART, air = FEET + (s.hop < 1 ? Math.sin(Math.PI * s.hop) * 0.55 : 0) + ride, pose = s.duck ? 'crouch' : s.cheer ? 'cheer' : 'stand';
