@@ -270,7 +270,7 @@ export async function startCuboRig(){
       /* (in 50 ms jumps, one frame each: a game's step is never longer than 50 ms, and a slow 3D frame is drawn a third as often as at 60 fps) */
       s.run = async (ms) => { for (let t = 0; t < ms; t += 50){ await settle(); await page.clock.fastForward(50); } };
     }
-    await page.goto(`${base}/?splash=0`);
+    await page.goto(opts.intro ? `${base}/` : `${base}/?splash=0`);      /* (opts.intro: the power-on intro plays) */
     if (opts.clock){ const t0 = Date.now(); while (!(await page.evaluate(() => !!(window.__go && window.__pose)))){ if (Date.now() - t0 > T(30000)) throw new Error('the page did not start'); await s.run(100); } }
     else await page.waitForFunction(() => !!(window.__go && window.__pose), null, { timeout: T(30000) });
     if (person !== false && opts.mouse !== true){ await page.evaluate((o) => window.__body.add(0, o), { x: 0.5, ...(kid ? KID : {}), ...(person || {}) }); }

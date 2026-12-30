@@ -31,13 +31,13 @@ Try the risk check on any branch: `node tools/risk-check.mjs origin/main`.
   `touches kit` (`tools/touches.mjs` decides). Labels only: they never block or ask for a review.
 
 ## Games and Home check (the safeguards, 2026-12-13)
-`.github/workflows/games.yml`, required like the tests. On every PR it opens Home, All games and every game in headless
+`.github/workflows/games.yml`, required like the tests. On every PR it opens Home, All games, the other screens (intro, loading, pause, results, Create, Who's playing, Settings) and every game in headless
 Chromium, plays each for a moment, keeps a picture of each, and does the same for main (kept per commit, so usually
 from the cache). `app/tools/games-check.mjs` then judges:
 - **Plays cleanly:** a page or console error, a game that never gets past How to play, or a blank picture fails the
   check (unless it was already so on main). The crash catcher's own log line counts as an error.
-- **Pictures:** Home and All games are drawn the same every time, so a PR that touches only some games' own folders
-  fails if either looks different. Games never draw exactly the same twice, so a game that looks different is listed
+- **Pictures:** Home and the other screens are drawn the same every time, so a PR that touches only some games' own
+  folders fails if any of them looks different. Games never draw exactly the same twice, so a game that looks different is listed
   as a note, never a failure.
 - **Kit and shared changes** (`touches kit` / `touches Home`): any picture may change. Nothing fails on pictures; the
   check comments on the PR with the list and the before-and-after pictures inline (kept on the branch
