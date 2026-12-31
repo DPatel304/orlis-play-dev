@@ -104,7 +104,7 @@ export function inked(mesh, { wide = 0.0034, far = 24 } = {}){
 export function sunOnce(renderer, sun, from, half, size = 4096){
   sun.position.copy(from); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); sun.castShadow = true; const s = sun.shadow; s.map?.dispose(); s.map = null;
   s.mapSize.set(size, size); Object.assign(s.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: from.length() * 2 }); s.camera.updateProjectionMatrix(); s.bias = -0.0008; s.normalBias = 0.12; s.radius = 2;
-  renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 }
 
 /* ---------- soft pictures ---------- */

@@ -15,7 +15,7 @@ export function createStudio(look = LOOK, { W = 1200, H = 600, antialias = true,
   sun.position.set(...l.sunPos); sun.target.position.set(0, 0, 0); scene.add(sun, sun.target);
   sun.castShadow = shadows; const sh = sun.shadow;
   sh.camera.left = -12; sh.camera.right = 12; sh.camera.top = 12; sh.camera.bottom = -12; sh.camera.near = 1; sh.camera.far = 60; sh.camera.updateProjectionMatrix();
-  sh.bias = look.shadow.bias; sh.normalBias = look.shadow.normalBias; sh.radius = look.shadow.radius; sh.mapSize.set(1024, 1024); if (look.shadow.type === 'vsm') sh.blurSamples = 10;
+  sh.bias = look.shadow.bias; sh.normalBias = look.shadow.normalBias; sh.radius = look.shadow.radius; sh.mapSize.set(1024, 1024);
   if (l.rim){ const r = new THREE.DirectionalLight(col(l.rim.color), l.rim.i); r.position.set(-l.rim.pos[0], l.rim.pos[1], -l.rim.pos[2]); r.target.position.set(0, 1, 0); scene.add(r, r.target); }
   const camera = new THREE.PerspectiveCamera(fov, W / H, 0.1, 200);
   camera.position.set(0, 1.4, 9); camera.lookAt(0, 0.6, 0);

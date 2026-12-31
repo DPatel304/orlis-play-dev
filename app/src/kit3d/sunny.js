@@ -78,7 +78,7 @@ export function groundShadows({ scene, renderer, sun, ground, tint, heightAt, S 
     catcher, mat, enabled: false, renderer,
     on(enabled, size = S.map){
       const R = me.renderer; if (!R) return;
-      me.enabled = !!enabled; R.shadowMap.enabled = me.enabled; R.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = me.enabled; catcher.visible = me.enabled;
+      me.enabled = !!enabled; R.shadowMap.enabled = me.enabled; sun.castShadow = me.enabled; catcher.visible = me.enabled;
       if (me.enabled && sh.mapSize.x !== size){ sh.mapSize.set(size, size); if (sh.map){ sh.map.dispose(); sh.map = null; } }
     },
     /* the sun keeps the same angle while the camera moves across */

@@ -59,7 +59,6 @@ export const LAPTOP_PIXELS = 1.44e6, LAPTOP_3D = 0.75;   /* on a laptop: about 1
 /* Is this a laptop? It has a real battery: a desktop or TV PC reports none, or the stand-in (charging, full, nothing to charge). The owner can force it
    either way (localStorage 'orlis_laptop' = '1' / '0'); a battery seen once counts from then on. Not a laptop until the check (startup, async) has answered, so CI pictures stay as they are. */
 export const isLaptopBattery = (b) => !!b && !(b.charging === true && b.level === 1 && !b.chargingTime);
-export const integratedGpu = (name) => /Intel.*(UHD|Iris|HD Graphics)|Radeon\(TM\) Graphics|Radeon Graphics/i.test(name || '');
 let laptop = false;
 export const isLaptop = () => laptop;
 export async function detectLaptop(nav = globalThis.navigator, store = globalThis.localStorage){

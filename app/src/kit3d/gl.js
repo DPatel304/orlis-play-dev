@@ -5,7 +5,6 @@ import { FRAME } from '../toolbox/frame-rate.js';
 import * as THREE from 'three';
 import { col } from './geo.js';
 import { alpha } from '../games/assets/palette.js';
-import { isLaptop, integratedGpu } from '../tracking/budget.js';
 import { newCanvas } from '../toolbox/draw-cache.js';
 
 /* quality tiers (the governor walks down them when frames run slow): shadow map size (0: none) and the pixel ratio of the offscreen picture */
@@ -36,11 +35,11 @@ export function webglAvailable(){
   } catch { return false; }
 }
 
-/* a crisp shadow map is read by its depth alone, but three.js keeps a full-colour picture of the same size beside it: one byte a point here instead of four */
+/* a shadow map is read by its depth alone, but three.js keeps a full-colour picture of the same size beside it: one byte a point here instead of four */
 function leanShadows(maps){
   const draw = maps.render;
   maps.render = (lights, ...rest) => {
-    if (maps.type !== THREE.VSMShadowMap) for (const { shadow: s } of lights) if (s?.isDirectionalLightShadow && !s.map){
+    for (const { shadow: s } of lights) if (s?.isDirectionalLightShadow && !s.map){
       const { x, y } = s.mapSize; s.map = new THREE.WebGLRenderTarget(x, y, { format: THREE.RedFormat, depthTexture: new THREE.DepthTexture(x, y, THREE.UnsignedIntType) });
       Object.assign(s.map.depthTexture, { compareFunction: THREE.LessEqualCompare, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); s.camera.updateProjectionMatrix();
     }
@@ -55,10 +54,6 @@ export function makeRenderer(canvas, look, antialias = true){
     if (!r.getContext()) return null;
     r.setPixelRatio(1);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = look.shadow.type === 'vsm' ? THREE.VSMShadowMap : THREE.PCFShadowMap;      /* (variance shadow maps: smooth and soft; the other look's: crisp) */
-    const gl = r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
-    r.cheapShadows = isLaptop() && integratedGpu(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : '');      /* (a laptop's shared graphics: plain shadows, not the soft kinds) */
-    if (r.cheapShadows) r.shadowMap.type = THREE.PCFShadowMap;
     leanShadows(r.shadowMap);
     r.setClearColor(col(look.sky.clear), 1);
     r.info.autoReset = true;
