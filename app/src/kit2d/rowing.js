@@ -6,6 +6,7 @@
 import { color, alpha, tone, aiOn, pic, drawPic } from './index.js';
 import { clamp } from '../math.js';
 import { sunny } from '../toolbox/sunlight.js';
+import { sprite } from '../toolbox/draw-cache.js';
 
 const TAU = Math.PI * 2;
 const INK = () => color('shade.ink');
@@ -163,11 +164,11 @@ const shoreX = (wy, side, d, wide) => { const x = bankEdge(wy, side, wide) + d; 
 /* Spring seen from above (the painted top-down set): grass and sand tiles laid inside a bank's outline, sliding with the river, and painted tree,
    bush and rock tops. Each falls back to the code drawing when its picture isn't here. */
 const TILE_TOP = 0.42;   /* a ground tile's size, in screen heights */
-function paintedFill(c, W, H, id, scroll){
+function paintedFill(c, W, H, id, scroll, side, wide){      /* only the tiles that reach the bank on this side */
   const p = aiOn(id) && pic(id), im = p && id === 'grass-top' ? sunny(p, 0.45) : p; if (!im) return false;
-  const s = H * TILE_TOP, off = mod(scroll * H, s);
+  const s = H * TILE_TOP, off = mod(scroll * H, s), out = (BANK_X + wide + 0.02) * W, from = side < 0 ? 0 : Math.floor((W - out) / s) * s, to = side < 0 ? out : W;
   c.save(); c.clip();
-  for (let y = -s + off; y < H; y += s) for (let x = 0; x < W; x += s) c.drawImage(im, x, y, s + 1, s + 1);
+  for (let y = -s + off; y < H; y += s) for (let x = from; x < to; x += s) c.drawImage(im, x, y, s + 1, s + 1);
   c.restore();
   return true;
 }
@@ -176,10 +177,14 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
   const wide = wild ? WILD_X : 0;
   c.save();
   /* the water: a pale shallow at the edges, deeper blue down the middle of the stream */
-  let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color('beach.sea')); g.addColorStop(0.5, color('sea.sunlit')); g.addColorStop(1, color('sea.sunlit'));
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, alpha('sea.far', 0)); g.addColorStop(0.25, alpha('sea.far', 0.2)); g.addColorStop(0.75, alpha('sea.far', 0.2)); g.addColorStop(1, alpha('sea.far', 0));
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const water = (c, W, H) => {
+    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color('beach.sea')); g.addColorStop(0.5, color('sea.sunlit')); g.addColorStop(1, color('sea.sunlit'));
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, alpha('sea.far', 0)); g.addColorStop(0.25, alpha('sea.far', 0.2)); g.addColorStop(0.75, alpha('sea.far', 0.2)); g.addColorStop(1, alpha('sea.far', 0));
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  };
+  const k = c.getTransform?.().a || 1, still = sprite(`river|${W}x${H}|${k}`, W * k, H * k, water);
+  if (still) c.drawImage(still, 0, 0, W, H); else water(c, W, H);
   if (rapids > 0.01){ c.fillStyle = alpha('sea.far', 0.2 * rapids); c.fillRect(0, 0, W, H); }
   /* flow streaks and sparkles: slide down with the world */
   c.lineCap = 'round';
@@ -213,12 +218,12 @@ export function riverWorld(c, W, H, scroll, { t = 0, rapids = 0, pads = 0, dusk 
     c.moveTo(x0, -H * 0.05);
     for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side, wide); c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
     c.lineTo(x0, H * 1.06); c.closePath();
-    if (!paintedFill(c, W, H, 'sand-top', scroll)){ c.fillStyle = color('earth.sand'); c.fill(); }
+    if (!paintedFill(c, W, H, 'sand-top', scroll, side, wide)){ c.fillStyle = color('earth.sand'); c.fill(); }
     /* the grass sits a little in from the water's edge */
     c.beginPath(); c.moveTo(x0, -H * 0.05);
     for (let yy = -0.05; yy <= 1.06; yy += 0.025){ const wy = yy - scroll, e = bankEdge(wy, side, wide) - 0.011; c.lineTo(side < 0 ? e * W : W - e * W, yy * H); }
     c.lineTo(x0, H * 1.06); c.closePath();
-    if (!paintedFill(c, W, H, 'grass-top', scroll)){ c.fillStyle = color('meadow.grass'); c.fill(); }
+    if (!paintedFill(c, W, H, 'grass-top', scroll, side, wide)){ c.fillStyle = color('meadow.grass'); c.fill(); }
     /* a foam line along the shore */
     c.strokeStyle = alpha('earth.snow', 0.7); c.lineWidth = Math.max(2, H * 0.004); c.beginPath();
     for (let yy = -0.05, f = true; yy <= 1.06; yy += 0.025, f = false){ const wy = yy - scroll, e = bankEdge(wy, side, wide) + 0.002; const px = side < 0 ? e * W : W - e * W; if (f) c.moveTo(px, yy * H); else c.lineTo(px, yy * H); }
