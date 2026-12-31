@@ -29,7 +29,8 @@ export const LINES = [
   'Reach up and swing!', 'Reach up for the sun!', 'Roll your arms to shoot faster!', 'Scrub off the bubbles!',
   'Squat for berries!', 'Squat, then lift the sand!', 'Sway with the lights!',
   'Sweep the crumbs off the table!', 'Tip them to turn!', 'Turn around, no peeking!', 'Up to climb!', 'Vase slipped? Both jump!', 'Wave to Pip!',
-  'Your turn? Watch the dance!', 'Squat to pump up your balloon!', 'Step to the matching ice!', 'Block the balls!', 'Push the clouds away!', 'Punch the pads!', 'Duck under the swing!'
+  'Your turn? Watch the dance!', 'Squat to pump up your balloon!', 'Step to the matching ice!', 'Block the balls!', 'Push the clouds away!', 'Punch the pads!', 'Duck under the swing!',
+  'Swing to putt!', 'Lean to aim!', 'Swing at the ball!'
 ];
 
 const VOICE = 'FGY2WhTYpPnrIDTdsKH5', MODEL = 'eleven_v3';
