@@ -16,6 +16,9 @@ with him: a picture, one great punch, then the round. What he asked for is in `d
 - **Stepping:** a child alone walks round the ring and the view goes with them; with more, the view stays and the gloves slide.
 - **Art:** nothing new. The hills, sun and pines are the painted `winter` place, Cubo is the kit's, and the ring, gloves, pads and tiny crowd are simple shapes in `view3d.js`. The song is winter's.
 
+**The entrance** (6.4 s, after How to play and before Ready, Set, GO!; Play again skips it): the giant Cubo jumps into the ring, seen from low in the corner, claps his pads and holds them up; each child's own Cubo hops in, as many as are playing;
+then they jump at us and their gloves become ours. It takes nothing from the 90 seconds.
+
 | Time | Stage | What happens |
 |---|---|---|
 | 0:00 | First pads | one pad at a time; every 8th is gold and sends him into the ropes |
@@ -33,9 +36,9 @@ Each step back waits until the pad that is out is done with. `node tools/pacing-
 - **With the mouse:** point, click to punch, and go to the bottom of the picture to duck.
 
 ## Where it is
-`app/src/games/cubo-boxing/`: `game.js` (the rules), `view3d.js` (the 3D picture and cover), `art.js` (the snowy hills, and a flat picture where there is no WebGL). Tests: `app/test/cubo-boxing.test.mjs`.
+`app/src/games/cubo-boxing/`: `game.js` (the rules), `view3d.js` (the 3D picture and cover), `entrance.js` (who stands where before the round, and the camera), `art.js` (the snowy hills, and a flat picture where there is no WebGL). Tests: `app/test/cubo-boxing.test.mjs`.
 
-It is light: about 26 3D drawing calls and 27,000 triangles a frame with one child, 38 and 38,000 with four (the limits are 400 and 600,000). On GitHub's check it takes 10.3 s to start and play 3 s, where the first version took 7.3 s. The hills and the mat are drawn once and kept.
+It is light: about 26 3D drawing calls and 27,000 triangles a frame with one child, 38 and 38,000 with four, 55 and 46,000 at most in the entrance (the limits are 400 and 600,000). On GitHub's check it takes 10.3 s to start and play 3 s, where the first version took 7.3 s. The hills and the mat are drawn once and kept.
 No reflections and no cast shadows (they were most of the work): the shine is the sun alone, the shadows are soft blobs.
 
 ## The playtest rig (pretend children, points, seeds 1 to 3)
