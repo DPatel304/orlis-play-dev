@@ -54,12 +54,13 @@ export function handBudget({ skip = 1, fullMs = 0, spentMs = 0, handMs = 0 } = {
 }
 
 export const MAX_PIXELS = 2.6e6;   /* about a 1080p screen and a bit */
+/* a 2D game that runs slow is drawn at fewer pixels: about 1600x900, then 1280x720 (governor.js) */
+export const SOFTER = [{ most: MAX_PIXELS }, { most: 1.44e6 }, { most: 0.93e6 }];
 export const LAPTOP_PIXELS = 1.44e6, LAPTOP_3D = 0.75;   /* on a laptop: about 1600x900 for 2D games; 3D games' picture at 3/4 of its usual pixel ratio */
 
 /* Is this a laptop? It has a real battery: a desktop or TV PC reports none, or the stand-in (charging, full, nothing to charge). The owner can force it
    either way (localStorage 'orlis_laptop' = '1' / '0'); a battery seen once counts from then on. Not a laptop until the check (startup, async) has answered, so CI pictures stay as they are. */
 export const isLaptopBattery = (b) => !!b && !(b.charging === true && b.level === 1 && !b.chargingTime);
-export const integratedGpu = (name) => /Intel.*(UHD|Iris|HD Graphics)|Radeon\(TM\) Graphics|Radeon Graphics/i.test(name || '');
 let laptop = false;
 export const isLaptop = () => laptop;
 export async function detectLaptop(nav = globalThis.navigator, store = globalThis.localStorage){

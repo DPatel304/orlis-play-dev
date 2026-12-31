@@ -26,7 +26,7 @@ export const LOOK = {
   sheen: 0,
   gloss: 0.3,                                                            /* the soft glossy spot on every rounded thing (gl.js litMaterial), as on the painted balloons */
   rim: { color: 'sky.sunGlow', power: 3.0, strength: 0.28 },             /* the soft glow at the edges, on top of the back light */
-  shadow: { type: 'vsm', size: 1024, radius: 4, bias: -0.0005, normalBias: 0.05, strength: 0.85 },
+  shadow: { size: 1024, radius: 1.5, bias: -0.0005, normalBias: 0.05, strength: 0.85 },
   blob: { soft: true, alpha: 0.34 },                                     /* the soft round shadow under things */
   fog: { near: 40, far: 170, color: 'sky.horizon' },
   sky: { top: 'sky.high', mid: 'sky.mid', low: 'sky.horizon', clear: 'sky.mid' },

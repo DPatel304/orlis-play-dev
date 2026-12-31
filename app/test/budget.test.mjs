@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAM, HD, posesWanted, nextSkip, isIdle, IDLE_AFTER, renderScale, isLaptopBattery, integratedGpu, detectLaptop, isLaptop, SLOW_MS, EASY_MS } from '../src/tracking/budget.js';
+import { CAM, HD, posesWanted, nextSkip, isIdle, IDLE_AFTER, renderScale, isLaptopBattery, detectLaptop, isLaptop, SLOW_MS, EASY_MS } from '../src/tracking/budget.js';
 
 test('the camera is asked for a small picture; the sharp one is bigger, same shape', () => {
   assert.ok(CAM.width * CAM.height < HD.width * HD.height / 3);
@@ -38,9 +38,6 @@ test('a laptop is told by its battery, and draws a smaller picture', async () =>
   assert.equal(isLaptopBattery({ charging: true, level: 1, chargingTime: 0 }), false, 'the desktop stand-in');
   assert.equal(isLaptopBattery({ charging: false, level: 0.6, chargingTime: Infinity }), true);
   assert.equal(isLaptopBattery(undefined), false);
-  assert.equal(integratedGpu('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)'), true);
-  assert.equal(integratedGpu('ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11)'), true);
-  assert.equal(integratedGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)'), false);
   const store = (v, m = {}) => ({ getItem: (k) => k === 'orlis_laptop' ? v : m[k] ?? null, setItem: (k, x) => { m[k] = x; } });
   assert.equal(isLaptop(), false, 'not a laptop until asked');
   assert.equal(await detectLaptop({ getBattery: async () => ({ charging: false, level: 0.5, chargingTime: Infinity }) }, store(null)), true);

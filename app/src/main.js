@@ -25,8 +25,9 @@ import { MomentRun, quietHud } from './games/moments.js';
 import { Helper } from './session/helper.js';
 import { StartRun, START, howOf, linesOf, lineAt, lineFrom, Opening, drawStartWorld, drawStartOver, drawCountBack, backdropPainter } from './games/round-start.js';
 import { figureCard, cardTucker } from './games/figure.js';
-import { renderScale, detectLaptop } from './tracking/budget.js';
+import { renderScale, detectLaptop, SOFTER } from './tracking/budget.js';
 import { FRAME, FPS_DEFAULT, drawGap } from './toolbox/frame-rate.js';
+import { Governor } from './toolbox/governor.js';
 import { switchOn } from './tracking/switches.js';
 import './services/tuning-apply.js';
 import { placement } from './tracking/placement.js';
@@ -101,10 +102,11 @@ const video = document.getElementById('cam');
 const over = document.getElementById('over');
 const oc = over.getContext('2d');
 
-let W = 0, H = 0, dpr = 1;
+const soft = new Governor({ tiers: SOFTER, hold: 3, name: '2d' });      /* a 2D game that runs slow is drawn at fewer pixels */
+let W = 0, H = 0, dpr = 1, most = SOFTER[0].most;
 function resize(){
   W = innerWidth; H = innerHeight;
-  dpr = renderScale(W, H, devicePixelRatio || 1);
+  dpr = Math.min(renderScale(W, H, devicePixelRatio || 1), Math.sqrt(most / (W * H)));
   stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   over.width = stage.width; over.height = stage.height;
@@ -360,7 +362,7 @@ function toGame(g){
   /* (the Creator app can't play games) */
   if (appMode.creator()) return;
   keepSeats = !!g.fromBoard || !!game && game.fromBoard === g || againNext && stayed;
-  game = g;
+  game = g; FRAME.game = g.id; soft.recall();
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
   if (playAgain) launch.cover(screenNow());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
@@ -971,6 +973,11 @@ function frame(now){
   const rawMs = last ? now - last : 16;
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
   last = now;
+
+  FRAME.game = game && IN_A_GAME.has(mode) ? game.id : '';
+  if (!away && mode === 'play' && inst && !start && !paused && !under.el) soft.frame(rawMs);
+  const px = FRAME.game && !under.el ? soft.cfg.most : SOFTER[0].most;
+  if (px !== most){ most = px; dispatchEvent(new Event('resize')); }      /* (as when the window changes size: the pictures kept at the old size go too) */
 
   pose.paused = !!paused; pose.palms = !!(game && game.palms);
   fxState.noHands = !!(game && game.noHands && mode === 'play') || !!(start && !start.went);      /* (a whole-body game draws no hand orbs while it is played: 0110, and no game does before GO; the pause card's own cursor still shows) */

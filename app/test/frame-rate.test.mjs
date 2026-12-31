@@ -42,3 +42,19 @@ test('a polished 3D game starts on the lighter step (1920 wide, FXAA, no multisa
   assert.equal(new Governor().tier, 0);
   g.set(0); assert.equal(g.tier, 0, 'the tools can still ask for the richest step');
 });
+
+test('what a game stepped down to is remembered on this machine, one game at a time, and a day later it tries one step better', () => {
+  const store = {}, was = globalThis.localStorage, now = Date.now;
+  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+  const round = (id, ms, o) => { FRAME.game = id; const g = new Governor(o); for (let i = 0; i < 300; i++) g.frame(ms); return g.tier; };
+  try {
+    const low = round('a', 60);
+    assert.ok(low > 1);
+    assert.equal(round('a', 16), low, 'the next round starts where the last one ran well');
+    assert.equal(round('b', 16), 0, 'another game starts at its own best');
+    assert.equal(round('a', 16, { name: '2d' }), 0, 'the 2D and 3D steps are apart');
+    const t = now() + 2 * 864e5; Date.now = () => t;
+    assert.equal(round('a', 16), low - 1);
+    assert.equal(round('a', 16), low - 1, 'one step a day');
+  } finally { Date.now = now; globalThis.localStorage = was; FRAME.game = ''; }
+});

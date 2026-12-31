@@ -700,8 +700,13 @@ export function jointed(c, j, col, { bare = false, t = 0 } = {}){
     limb(cc, S, p.x - ox, p.y - oy, Math.atan2(q.x - p.x, q.y - p.y) / DEG, Math.atan2(r.x - q.x, r.y - q.y) / DEG, d1 + d2 + over, d1, top, w, fill, end);
   };
   const ox = (j.hipL.x + j.hipR.x) / 2, oy = (j.hipL.y + j.hipR.y) / 2;
+  /* its box: round the joints, and the head and body as they lean (the paper edge costs by the box's size, eight times over) */
+  const cos = Math.cos(j.lean), sin = Math.sin(j.lean), up = S * 0.7, xs = [], ys = [];
+  for (const n of ['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle']) for (const s of ['L', 'R']){ xs.push(j[n + s].x - ox); ys.push(j[n + s].y - oy); }
+  for (const x of [-S * 0.23, S * 0.23]) for (const y of [-up, 0]){ xs.push(x * cos - y * sin); ys.push(x * sin + y * cos); }
+  const pad = S * 0.12, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
   c.save(); c.translate(ox, oy);
-  paper(c, [-S * 0.64, -S * 0.78, S * 1.28, S * 1.03], S, (cc) => {
+  paper(c, [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0], S, (cc) => {
     for (const s of ['L', 'R']) part(cc, j['hip' + s], j['knee' + s], j['ankle' + s], 0, S * 0.03, S * BODY.legW, a.shade, { col: INK(), len: S * BODY.foot });
     for (const s of ['L', 'R']) part(cc, j['shoulder' + s], j['elbow' + s], j['wrist' + s], S * BODY.hand / 2, S * BODY.armW / 2, S * BODY.armW, s === 'L' ? a.shade : a.c, { col: a.light, len: S * BODY.hand });
     cc.rotate(j.lean); cc.translate(0, -bh); drawTorso(cc, a, S, bw, bh);

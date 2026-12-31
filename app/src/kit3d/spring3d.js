@@ -105,7 +105,7 @@ export function createSpring3D({ W = 1280, H = 720, look = LOOK, pics = {}, seed
   sun.position.set(-18, 26, 14); sun.target.position.set(0, 0, -6); scene.add(sun, sun.target);
   sun.castShadow = shadows; const sh = sun.shadow;
   sh.camera.left = -30; sh.camera.right = 30; sh.camera.top = 24; sh.camera.bottom = -24; sh.camera.near = 1; sh.camera.far = 90; sh.camera.updateProjectionMatrix();
-  sh.bias = look.shadow.bias; sh.normalBias = look.shadow.normalBias; sh.radius = look.shadow.radius; sh.mapSize.set(1024, 1024); if (look.shadow.type === 'vsm') sh.blurSamples = 10;
+  sh.bias = look.shadow.bias; sh.normalBias = look.shadow.normalBias; sh.radius = look.shadow.radius; sh.mapSize.set(1024, 1024);
 
   const mat = litMaterial(look);
   /* the near meadow: one wide sheet with gentle swells, a little lighter on the tops */
