@@ -108,7 +108,8 @@ export function sunOnce(renderer, sun, from, half, size = 4096){
 }
 
 /* ---------- soft pictures ---------- */
-function picture(w, h, draw, repeat){ const c = newCanvas(w, h); draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = THREE.RepeatWrapping; return t; }
+/* (once the graphics card has it, the canvas is let go) */
+function picture(w, h, draw, repeat){ const c = newCanvas(w, h); draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = THREE.RepeatWrapping; t.onUpdate = () => { c.width = c.height = 0; }; return t; }
 /* what turns to face whoever looks, at each instance's place and size: a puff of dust, lit from above, soft at its edge */
 export function puffs(){
   const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(128, 128, (g) => {
