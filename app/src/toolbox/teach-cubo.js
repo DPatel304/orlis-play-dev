@@ -100,6 +100,10 @@ const ball = (h, up) => (c, hands, view) => {
   c.beginPath(); c.arc(0, 0, r, 0, PI * 2); c.fill(); c.stroke(); c.lineWidth = h * 0.012; c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.stroke();
 };
 const bat = (h, way) => (c, hands, view) => { const at = between(hands), a = view(at), b = view(add(at, norm(way), 0.55)); stroked(c, h, 0.07, color('toy.yellow'), () => { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }); };
+const putter = (h, s) => (c, hands, view) => {
+  const at = between(hands), a = view(at), b = view(add(at, [-s * 0.4, -0.9, 0.15], 0.41)); stroked(c, h, 0.03, color('toy.steel'), () => { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); });
+  stroked(c, h, 0.06, color('toy.steel'), () => { c.moveTo(b[0], b[1]); c.lineTo(b[0] + 0.09 * h, b[1] + 0.01 * h); });
+};
 const broom = (h, s) => (c, hands, view) => {
   const at = between(hands), a = view(at), b = view(add(at, [-s * 0.45, -0.85, 0.2], 0.42)); stroked(c, h, 0.045, color('toy.yellow'), () => { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); });
   c.translate(b[0], b[1]); c.rotate(-s * 0.35); c.fillStyle = color('touch.tangerine'); c.strokeStyle = color('shade.ink'); c.lineWidth = h * 0.025;
@@ -124,6 +128,7 @@ const SHOW = {
   hold(c, h, i, o){ const y = [-0.5, 0.15, 0.8, 0.15][i], up = [0.66, -0.45, 0.66, -0.73], down = [0.66, -0.45, 0.66, -0.17]; turned(c, h, { arms: [[0.72, y, 1], [-0.72, y, 1]], reach: 1.55 }, o); arrows(c, h, ...[[down], [up, down], [up], [up, down]][i]); },
   punch(c, h, i, o){ const d = i < 2 ? 1 : -1, out = i % 2; turned(c, h, { arms: [-1, 1].map(s => out && s === d ? [0, 0.1, 1] : [-s * 0.35, 0.75, 0.75]), reach: out ? 1.7 : 1.15, roll: d * 0.06 * out }, o); if (out) arrows(c, h, [0.52, -0.42, 0.74, -0.42]); },
   swing(c, h, i, o){ const [a, y] = [[2.3, 0.5], [1.3, 0.1], [0.1, 0.05], [-1, 0.5]][i], way = [Math.sin(a), y, Math.cos(a)]; turned(c, h, { arms: [0.3, -0.3].map(x => add(way, [x, 0, 0])), reach: 1.35 }, { ...o, turn: 2.75, prop: bat(h, i ? way : [0.3, 0.9, -0.2]) }); if (i % 3) arrows(c, h, [0, -0.16, 0.55, ...(i > 1 ? [PI * 0.75, PI * 0.2] : [PI * 0.95, PI * 0.6]), 0.35]); },
+  putt(c, h, i, o){ const s = [-1, -0.85, 0.2, 1][i]; turned(c, h, { arms: [0.62, -0.62].map(x => [x - s * 0.5, -0.75, 1]), reach: 1.45, roll: s * 0.06 }, { ...o, turn: 2.95, prop: putter(h, s) }); arrows(c, h, i < 2 ? [0.14, 0.26, -0.26, 0.26] : [-0.14, 0.26, 0.3, 0.26]); },
   broom(c, h, i, o){
     const s = [-1, -0.2, 0.7, 1][i]; turned(c, h, { arms: [[0.62 - s * 0.6, -0.3, 1], [-0.62 - s * 0.6, -0.65, 1]], reach: 1.3, roll: s * 0.1 }, { ...o, turn: 2.95, prop: broom(h, s) }); if (i % 3 === 0) return;
     arrows(c, h, [-0.1, 0.17, 0.28, 0.17]); c.fillStyle = color('thing.orange'); c.strokeStyle = color('shade.ink'); c.lineWidth = h * 0.012; for (const [x, y, r] of [[0.52, -0.04, 0.025], [0.6, -0.14, 0.02], [0.66, 0.02, 0.028]]){ c.beginPath(); c.arc((x + i * 0.02) * h, y * h, r * h, 0, PI * 2); c.fill(); c.stroke(); }
@@ -133,7 +138,7 @@ const SHOW = {
   tag(c, h, i, o){ const up = i > 1; turned(c, h, { arms: [[0.1, 0.05, 1], up ? [0.2, 1, -0.1] : DOWN[1]], reach: 1.75 }, o); arrows(c, h, [0.56, -0.24, 0.74, -0.24], ...(up ? [[-0.4, -0.72, -0.4, -1 - i * 0.01]] : [])); }
 };
 /* on a move card: how far his feet are from the middle across, and from their usual line down (shares of h), and h (a share of the card) */
-const FIT = { lean: [0, 0.03, 0.66], steer: [-0.08, 0.03, 0.72], armsout: [-0.2, 0, 0.74], armsup: [0, 0.03, 0.64], wiggle: [0, 0.05, 0.6], wings: [0, 0, 0.7], tip: [0, 0.03, 0.62], squat: [0, 0, 0.72], roll: [-0.2, 0, 0.72], shoot: [-0.16, 0.02, 0.65], hold: [-0.18, 0, 0.74], punch: [-0.16, 0, 0.74], swing: [0, -0.03, 0.65], broom: [0, -0.12, 0.7], tag: [-0.14, 0.05, 0.65], back: [0, 0.03, 0.7], watch: [0, 0, 0.74] };
+const FIT = { lean: [0, 0.03, 0.66], steer: [-0.08, 0.03, 0.72], armsout: [-0.2, 0, 0.74], armsup: [0, 0.03, 0.64], wiggle: [0, 0.05, 0.6], wings: [0, 0, 0.7], tip: [0, 0.03, 0.62], squat: [0, 0, 0.72], roll: [-0.2, 0, 0.72], shoot: [-0.16, 0.02, 0.65], hold: [-0.18, 0, 0.74], punch: [-0.16, 0, 0.74], swing: [0, -0.03, 0.65], putt: [0, -0.17, 0.68], broom: [0, -0.12, 0.7], tag: [-0.14, 0.05, 0.65], back: [0, 0.03, 0.7], watch: [0, 0, 0.74] };
 const FRONT = new Set(['lean', 'armsup', 'wiggle', 'squat', 'wings', 'tip']);      /* (the 2D Cubo, who is FLAT of his h tall; the turned one is made as tall) */
 const HELD = new Set(['armsout', 'armsup', 'back', 'wings']);
 export const SHOWN = Object.keys(SHOW), cardFit = (move) => FIT[move] || null;
