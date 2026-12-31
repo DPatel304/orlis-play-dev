@@ -10,11 +10,11 @@
    nobody is left behind, and once somebody has punched one the others have HURRY to do it too. Every BIG-th pad is gold: when everybody has had it, he flies into the ropes.
    THE LAST ROUND (75 s, 'flurry'): both pads stay out, every quick punch counts, and he is pushed back step by step until he bounces off the ropes and comes back cheering.
 
-   Before the first round they come on (entrance.js): the giant Cubo from another side, then each child's own Cubo.
+   Before the first round they come on (entrance.js): the giant Cubo from another side, then each child's own Cubo in the opposite corner.
    With the MOUSE the pointer is a glove and a click is a punch. */
 import { clamp, color, createFx, createHitStop, DuckWatch, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, seatColour, sfx, spring, unseen } from '../../../kit/index.js';
 import { BACK, flat, seen } from './art.js';
-import { CLAPS, entrance, FLY as LEAP, LAND, lands, ROAR, SECS } from './entrance.js';
+import { CHEER, CLAP, CLAPS, entrance, FLY as LEAP, LAND, lands, ROAR, SECS } from './entrance.js';
 import { cover, picture } from './view3d.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
@@ -208,15 +208,16 @@ class CuboBoxing {
   /* the entrance's sounds and sparks, each once */
   _comesOn(u){
     const n = this._seats().length, burst = (x, y, many) => this.fx?.confetti(this.W * x, this.H * y, many, 1.3), cues = [[0.1, () => sfx.whoosh?.()], [LAND, () => { sfx.boom?.(); sfx.thump?.(1.4); this.joy = 1; }], ...CLAPS.map(t => [t, () => { sfx.thud?.(); sfx.drum?.(true); }]), [ROAR, () => { sfx.tada?.(); sfx.cheer?.(); this.joy = 1; burst(0.3, 0.3, 30); burst(0.7, 0.3, 30); }],
-      ...Array.from({ length: n }, (_, k) => [lands(k, n), () => { sfx.boing?.(2 + k * 2); burst(0.5 + (k - (n - 1) / 2) * 0.2, 0.75, 8); }]), [LEAP, () => { sfx.whoosh?.(); sfx.rise?.(0.6); this.joy = 1; }]];
+      ...Array.from({ length: n }, (_, k) => [lands(k, n), () => { sfx.thump?.(0.9); sfx.boing?.(2 + k * 2); this.joy = 1; }]), [CLAP, () => { sfx.thud?.(); sfx.drum?.(true); }], [CHEER, () => { sfx.tada?.(); sfx.cheer?.(); this.joy = 1; burst(0.25, 0.3, 30); burst(0.75, 0.3, 30); }], [LEAP, () => { sfx.whoosh?.(); sfx.rise?.(0.6); this.joy = 1; }]];
     while (this.cue < cues.length && u >= cues[this.cue][0]) cues[this.cue++][1]();
   }
-  /* the entrance laid over the picture: who stands where, and the gloves on their way from the children's Cubos to us */
+  /* the entrance laid over the picture: who stands where, and the gloves on the children's Cubos, then coming up on our own hands */
   _enter(shown){
-    const seats = this._seats(), e = entrance(this.entering, seats.length), hold = 1 - e.back; shown.cam = e.cam; shown.cubo = { ...shown.cubo, ...e.cubo, turn: lerp(shown.cubo.turn, e.cubo.turn, hold) };
-    for (const p of shown.pads){ p.x = lerp(p.x, shown.cubo.x + p.side * 0.95, e.clap) + p.side * 0.6 * e.roar; p.y = lerp(p.y, 1.7, e.clap) + 1.3 * e.roar + e.cubo.y; p.z -= 0.5 * e.clap; p.lit = true; }
-    shown.crew = e.kids.map((k, n) => ({ ...k, i: seats[n] })); if (e.roar > 0.02) shown.flash = { x: shown.cubo.x, y: 3, z: shown.cubo.z, turn: this.now * 0.8, tint: 'toy.yellow', a: e.roar * 0.8 };
-    for (const g of shown.gloves){ const k = shown.crew[seats.indexOf(g.i)], s = g.side; for (const [n, v] of Object.entries({ x: k.x + s * 0.5, y: k.y + 0.72 + k.punch * (s > 0 ? 0.7 : 0.1), z: k.z - 0.35, r: 0.27 })) g[n] = lerp(v, g[n], e.back); }
+    const seats = this._seats(), e = entrance(this.entering, seats.length), { cubo } = shown, lit = Math.max(e.roar, e.cheer); Object.assign(cubo, e.cubo); shown.cam = e.cam; shown.corner = e.corner;
+    for (const p of shown.pads){ p.x = lerp(p.x, cubo.x + p.side * 0.95, e.clap) + p.side * 0.6 * e.roar; p.y = lerp(p.y, 1.7, e.clap) + 1.3 * e.roar + (e.cubo.y || 0); p.z -= 0.5 * e.clap; p.lit = true; }
+    shown.crew = e.kids.map((k, n) => ({ ...k, i: seats[n] })); if (lit > 0.02) shown.flash = { x: e.corner ? 0 : cubo.x, y: e.corner ? 1.6 : 3, z: e.corner ? 12 : cubo.z, turn: this.now * 0.8, tint: 'toy.yellow', a: lit * 0.8 };
+    if (!e.corner && !e.drop && e.cubo.y != null) shown.gloves = [];
+    for (const g of shown.gloves){ const k = shown.crew[seats.indexOf(g.i)], h = k?.hands[+(g.side > 0)]; if (h) Object.assign(g, { x: k.x + h.x * k.tall, y: k.y + h.y * k.tall, z: k.z - h.z * k.tall, r: 0.125 * k.tall }); else g.y -= e.drop * 1.5; }
   }
   resultsView(on){ this.hidePlayers = !!on; }
 
