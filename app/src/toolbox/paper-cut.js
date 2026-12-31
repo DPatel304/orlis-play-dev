@@ -15,7 +15,7 @@ import { color, alpha } from '../games/assets/palette.js';
 import { setPaperCut } from './avatar-art.js';
 import { sprite, peek, again as seenBefore, newCanvas } from './draw-cache.js';
 
-const scratch = [null, null, null, null];
+const scratch = [null, null, null];
 const EDGE = 2;                                /* spare pixels past the corner, cleared with it: a scaled copy blends in the pixel next door, and an older figure's left a thin line there */
 function sheet(i, w, h){
   w += EDGE; h += EDGE;
@@ -27,10 +27,10 @@ function sheet(i, w, h){
 /* The scratch sheets only ever grow, so only the corner a figure uses (w x h) is cleared and copied: work over the whole sheet would cost as much
    as the biggest figure ever drawn, for every figure after it. */
 const MAX_SHEET = 24 * 1024 * 1024;
-/* the cream shape of the figure on sheet A, in the corner w x h of sheet B (a 'copy' draw would clear the whole of B) */
-function stencil(b, A, w, h, cream){
-  b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, w + EDGE, h + EDGE); b.drawImage(A, 0, 0, w, h, 0, 0, w, h);
-  b.globalCompositeOperation = 'source-in'; b.fillStyle = cream; b.fillRect(0, 0, w, h); b.globalCompositeOperation = 'source-over';
+/* the cream shape of the figure on sheet A (w x h), in the corner bw x bh of sheet B (a 'copy' draw would clear the whole of B) */
+function stencil(b, A, w, h, cream, bw = w, bh = h){
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, bw + EDGE, bh + EDGE); b.drawImage(A, 0, 0, w, h, 0, 0, bw, bh);
+  b.globalCompositeOperation = 'source-in'; b.fillStyle = cream; b.fillRect(0, 0, bw, bh); b.globalCompositeOperation = 'source-over';
 }
 
 /* ---------- the way it always was (for anything unusual) ---------- */
@@ -99,57 +99,51 @@ function cut(c, box, S, flat, sc, again = true){
   if (!m || !(even || again) || c.globalAlpha !== 1 || c.globalCompositeOperation !== 'source-over' || (c.filter && c.filter !== 'none')) return cutPlain(c, box, S, flat, sc);
   if (!even) k = Math.round(k * 1e4) / 1e4;      /* (a turn's scale wobbles in its last digits, and the key must not) */
   const e = S * 0.009, pad = e + S * 0.06;
-  const bx = box[0] - pad, by = box[1] - pad, w = Math.ceil((box[2] + pad * 2) * k), h = Math.ceil((box[3] + pad * 2) * k);
+  let bx = box[0] - pad, by = box[1] - pad, w = Math.ceil((box[2] + pad * 2) * k), h = Math.ceil((box[3] + pad * 2) * k);
+  if (even && !again){ bx = (Math.floor(m.a * bx + m.e) - m.e) / m.a; by = (Math.floor(m.d * by + m.f) - m.f) / m.d; w++; h++; }      /* (its box follows its pose: on a whole pixel, so it never shakes) */
   if (w * h * 4 > MAX_SHEET || !sheet(0, w, h)) return cutPlain(c, box, S, flat, sc);
   const big = e * k >= BIG;
   const cream = color('shade.card'), shade = alpha('shade.shadow', 0.26);
-  const paint = (g) => compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade);
+  const paint = (g, x, y) => compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade, x == null, x || 0, y || 0);
   let C = null;
   if (again){
     const rk = recordKey(flat);
     if (rk){
       const key = 'cut|' + rk + '|' + S + '|' + box[2] + 'x' + box[3] + '|' + k + '|' + cream + '|' + shade;
       /* (kept the second time it is seen, not the first: a figure that never comes round again must not fill the cache) */
-      C = peek(key) || (seenBefore(key) ? sprite(key, w, h, paint) : null);
+      C = peek(key) || (seenBefore(key) ? sprite(key, w, h, (g) => paint(g)) : null);
     }
   }
   if (!C && !even) return cutPlain(c, box, S, flat, sc);
-  if (!C){                                   /* (not kept: made on the shared scratch sheet) */
-    const T = sheet(2, w, h);
-    if (!T || !T.getContext) return cutPlain(c, box, S, flat, sc);
-    const g = T.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w + EDGE, h + EDGE);
-    paint(g); C = T;
-  }
-  if (big && even){                          /* (on a whole pixel: a copy, where a half-pixel position is a blend of every pixel with its neighbours) */
+  const at = (v) => big ? Math.round(v) : v, X = at(m.a * bx + m.e), Y = at(m.d * by + m.f);      /* (on a whole pixel: a copy, where a half-pixel position is a blend of every pixel with its neighbours) */
+  if (!C){ c.save(); paint(c, X, Y); c.restore(); return; }      /* (not kept: laid straight on the screen) */
+  if (big && even){
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(C, 0, 0, w, h, Math.round(m.a * bx + m.e), Math.round(m.d * by + m.f), w, h);
+    c.drawImage(C, 0, 0, w, h, X, Y, w, h);
     c.restore();
   } else c.drawImage(C, 0, 0, w, h, bx, by, w / k, h / k);
 }
 
-/* the edge, the shadow and the figure, in pixels (the figure at scale k with its box's corner at the sprite's corner) */
-function compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade){
-  const A = sheet(0, w, h), B = sheet(1, w, h);
+/* the edge, the shadow and the figure, in pixels (the figure at scale k with its box's corner at x, y: a sprite's corner, or where it goes on the screen) */
+function compose(g, flat, S, k, e, bx, by, w, h, big, cream, shade, kept, x, y){
+  const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2), half = big && !kept, [bw, bh] = half ? [hw, hh] : [w, h];
+  const A = sheet(0, w, h), B = sheet(1, bw, bh);
   const a = A.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w + EDGE, h + EDGE);
   a.setTransform(k, 0, 0, k, -bx * k, -by * k);
   flat(a);
-  const b = B.getContext('2d'); stencil(b, A, w, h, cream);
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  const b = B.getContext('2d'); stencil(b, A, w, h, cream, bw, bh);
+  g.setTransform(1, 0, 0, 1, x, y);
   const blur = S * 0.014 * k, off = S * 0.04 * k, r = e * k;
   if (big){
+    const stamp = (to, r, round) => { for (let i = 0; i < 8; i++){ const an = i / 8 * Math.PI * 2; to.drawImage(B, 0, 0, bw, bh, round(Math.cos(an) * r), round(Math.sin(an) * r), bw, bh); } };
     /* the shadow of the first stamp, made at half size (a soft shadow does not need the pixels) and stretched back; only the shadow lands (the shape
-       itself is drawn far off to one side and its shadow thrown back) */
-    const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2), FAR = 4096, H = sheet(3, hw, hh);
-    if (H && H.getContext){
-      const q = H.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, hw + EDGE, hh + EDGE);
-      q.save(); q.shadowColor = shade; q.shadowBlur = blur / 2; q.shadowOffsetX = FAR + off / 2; q.shadowOffsetY = off / 2;
-      q.drawImage(B, 0, 0, w, h, r / 2 - FAR, 0, w / 2, h / 2); q.restore();
-      g.drawImage(H, 0, 0, hw, hh, 0, 0, hw * 2, hh * 2);
-    }
-    for (let i = 0; i < 8; i++){
-      const an = i / 8 * Math.PI * 2;
-      g.drawImage(B, 0, 0, w, h, Math.round(Math.cos(an) * r), Math.round(Math.sin(an) * r), w, h);
-    }
+       itself is drawn far off to one side and its shadow thrown back). A figure that is not kept has its edge made there too: a quarter of the pixels, eight times over */
+    const FAR = 4096, q = sheet(2, hw, hh).getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, hw + EDGE, hh + EDGE);
+    q.save(); q.shadowColor = shade; q.shadowBlur = blur / 2; q.shadowOffsetX = FAR + off / 2; q.shadowOffsetY = off / 2;
+    q.drawImage(B, 0, 0, bw, bh, r / 2 - FAR, 0, hw, hh); q.restore();
+    if (half) stamp(q, r / 2, Number);
+    g.drawImage(scratch[2], 0, 0, hw, hh, 0, 0, hw * 2, hh * 2);
+    if (!half) stamp(g, r, Math.round);
   } else {
     g.save();
     for (let i = 0; i < 8; i++){
