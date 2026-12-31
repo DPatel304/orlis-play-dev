@@ -24,14 +24,16 @@ export function picture(c, W, H, shown){
 }
 
 const shiny = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, ...o }), tone = (name) => new THREE.Color(color(name));
-const paper2D = (w, h, draw) => { const cv = newCanvas(w, h); draw(cv.getContext('2d'), w, h); return Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }); };
+const paper2D = (w, h, draw) => { const cv = newCanvas(w, h); draw(cv.getContext('2d'), w, h); return Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 }); };
 
 /* a pin, its middle at 0: white, with two red stripes round its neck */
 const OUTLINE = [[0, 0], [0.62, 0], [0.72, 0.03], [0.9, 0.13], [1, 0.27], [0.99, 0.36], [0.86, 0.48], [0.6, 0.61], [0.44, 0.7], [0.42, 0.745], [0.5, 0.82], [0.56, 0.885], [0.52, 0.945], [0.36, 0.985], [0, 1]];
+const STRIPES = [[0.625, 0.675], [0.72, 0.77]];
 function pinShape(){
-  const line = new THREE.SplineCurve(OUTLINE.map(([r, y]) => new THREE.Vector2(r * PIN.r, y * PIN.h - PIN.mid))).getPoints(46); for (const p of line) p.x = Math.max(0, p.x);
-  const g = new THREE.LatheGeometry(line, 18), y = g.attributes.position, tint = new Float32Array(y.count * 3), white = tone('earth.snow'), red = tone('toy.red');
-  for (let i = 0; i < y.count; i++){ const u = (y.getY(i) + PIN.mid) / PIN.h; (u > 0.625 && u < 0.675 || u > 0.72 && u < 0.77 ? red : white).toArray(tint, i * 3); }
+  const fine = new THREE.SplineCurve(OUTLINE.map(([r, y]) => new THREE.Vector2(Math.max(0, r) * PIN.r, y))).getPoints(480), edges = STRIPES.flat();
+  const line = fine.filter((p, k) => k % 20 === 0 || edges.some(e => (p.y - e) * ((fine[k + 1]?.y ?? 9) - e) <= 0 || (p.y - e) * ((fine[k - 1]?.y ?? -9) - e) <= 0)).map(p => new THREE.Vector2(Math.max(0, p.x), p.y * PIN.h - PIN.mid));      /* (a point on each side of a stripe's edge, so it is sharp) */
+  const g = new THREE.LatheGeometry(line, 16), y = g.attributes.position, tint = new Float32Array(y.count * 3), white = tone('earth.snow'), red = tone('toy.red');
+  for (let i = 0; i < y.count; i++){ const u = (y.getY(i) + PIN.mid) / PIN.h; (STRIPES.some(([from, to]) => u > from && u < to) ? red : white).toArray(tint, i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); return g;
 }
 /* a ball's skin: swirls lighter and darker than the child's colour, and three finger holes */
@@ -41,7 +43,7 @@ const skin = (col) => paper2D(512, 256, (g, w, h) => {
   g.filter = 'none'; g.fillStyle = color('shade.ink'); for (const [x, y] of [[0.22, 0.46], [0.28, 0.46], [0.25, 0.57]]){ g.beginPath(); g.ellipse(x * w, y * h, 9, 9, 0, 0, 7); g.fill(); }
 });
 const boards = () => paper2D(1024, 2048, (g, w, h) => {
-  const n = 14, wide = w / n, tones = [alpha('touch.tangerine', 0.22), alpha('touch.tangerine', 0.42), alpha('zone.bedSpill', 0.3), alpha('touch.tangerine', 0.1)];
+  const n = 14, wide = w / n, tones = [alpha('touch.tangerine', 0.22), alpha('touch.tangerine', 0.42), alpha('zone.bedSpill', 0.18), alpha('touch.tangerine', 0.1)];
   for (let i = 0; i < n; i++) for (let k = -1; k < 5; k++){
     const y = (k + i * 0.37 % 1) * h / 4; for (const tint of [color('beach.beak'), tones[(i * 7 + k * 5 + 20) % 4]]){ g.fillStyle = tint; g.fillRect(i * wide, y, wide, h / 4); } g.strokeStyle = alpha('toy.teddyDeep', 0.16); g.lineWidth = 2;
     for (let q = 0; q < 3; q++){ const x = (i + 0.2 + q * 0.28) * wide; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 8, y + h / 13, x - 8, y + h / 6, x + 3, y + h / 4); g.stroke(); }
@@ -76,10 +78,10 @@ class Alley {
     this.flash = mesh(new THREE.PlaneGeometry(13, 13), new THREE.MeshBasicMaterial({ map: flash(), transparent: true, depthWrite: false }), { castShadow: false, renderOrder: -4 }); this.flash.position.set(0, 1.4, -END - 0.5);
     this.ring = mesh(new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }), { castShadow: false, renderOrder: -5 });      /* whose turn it is */
     const shape = pinShape(), gold = tone('touch.sunflower'), plain = tone('earth.snow').multiplyScalar(0.86), many = (m, o) => { const k = Object.assign(new THREE.InstancedMesh(shape, m, MANY), { frustumCulled: false }, o); S.add(k); return k; };
-    const ghost = (m) => Object.assign(m, { transparent: true, opacity: GIVES, depthWrite: false, side: THREE.DoubleSide });
+    const ghost = (m) => Object.assign(m, { transparent: true, opacity: GIVES, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     this.pins = many(shiny({ vertexColors: true }), { castShadow: true, receiveShadow: true }); this.back = many(ghost(new THREE.MeshBasicMaterial({ color: tone('earth.snow') })), { renderOrder: -6 }); this.back.scale.y = -1;
-    const round = new THREE.SphereGeometry(1, 36, 24); this.balls = PLAYER_COLORS.map(col => { const map = skin(col), m = shiny({ map, roughness: 0.25 }), g = ghost(new THREE.MeshBasicMaterial({ map })); return Array.from({ length: 3 }, () => [mesh(round, m), mesh(round, g, { castShadow: false, renderOrder: -6 })]); });
-    const lit = litMaterial(LOOK); this.watch = WATCH.map(([slot, x, z, s, turn, y]) => { const m = mesh(smoothed(model(slot)), lit); m.position.set(x, y, -z); m.scale.setScalar(s); m.rotation.y = turn; return m; });
+    const round = new THREE.SphereGeometry(1, 32, 20); this.balls = PLAYER_COLORS.map(col => { const map = skin(col), m = shiny({ map, roughness: 0.25 }), g = ghost(new THREE.MeshBasicMaterial({ map })); return Array.from({ length: 3 }, () => [mesh(round, m), mesh(round, g, { castShadow: false, renderOrder: -6 })]); });
+    const lit = litMaterial(LOOK); this.watch = WATCH.map(([slot, x, z, s, turn, y]) => { const m = mesh(smoothed(model(slot)), lit, { castShadow: false }); m.position.set(x, y, -z); m.scale.setScalar(s); m.rotation.y = turn; return m; });
     this.tones = [plain, gold]; this.pins.setColorAt(0, plain); this.kids = PLAYER_COLORS.map(() => null); this.o = new THREE.Object3D(); this.place(); S.fog = new THREE.Fog(tone('autumn.straw'), 40, 125); this.q = new THREE.Quaternion(); this.axis = new THREE.Vector3(); this.upright = new THREE.Vector3(0, 1, 0);
   }
   /* the place: the land, the lane from end to end with its rails and arrows, and what stands along it */
@@ -88,17 +90,17 @@ class Alley {
     const under = { depthWrite: false }, many = (m, list) => { list.forEach(([x, y, z, sx = 1, sy = sx], i) => { this.o.position.set(x, y, -z); this.o.scale.set(sx, sy, 1); this.o.rotation.set(0, 0, 0); this.o.updateMatrix(); m.setMatrixAt(i, this.o.matrix); }); return m; };
     const tile = (map, x, y) => { map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(x, y); return map; };
     add(flat(160, 160), new THREE.MeshBasicMaterial({ map: tile(land(), 8, 8), toneMapped: false, ...under }), 0, -9).position.z = -78;
-    add(flat(HALF * 2, long), new THREE.MeshStandardMaterial({ map: tile(boards(), 1, long / 16.4), roughness: 0.5, ...under }), 0, -8).position.z = mid;
+    add(flat(HALF * 2, long), new THREE.MeshLambertMaterial({ map: tile(boards(), 1, long / 16.4), ...under }), 0, -8).position.z = mid;
     const arrows = [8, 17, 26, 35].flatMap(z => [-2, -1, 0, 1, 2].map(a => [a * 1.1, 0, z - Math.abs(a) * 0.3])), teal = shiny({ color: tone('touch.lagoon') }), white = shiny({ color: tone('earth.snow') });
     many(add(new THREE.CircleGeometry(0.17, 3).rotateZ(Math.PI / 2).scale(0.8, 1.5, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: tone('earth.clay'), ...under }), 0, -7, arrows.length), arrows);
     /* the rails: short pieces of tube, a white band round each, and a round end */
     const sides = [-1, 1].map(k => k * (HALF + 0.25)), bits = sides.flatMap(x => Array.from({ length: Math.ceil(long / 1.9) }, (_, k) => [x, 0.16, END - 0.95 - k * 1.9])), tube = (r, l) => new THREE.CylinderGeometry(r, r, l, 20, 1, l > 1).rotateX(Math.PI / 2);
     many(add(tube(0.27, 1.9), teal, 0, 0, bits.length), bits); many(add(tube(0.285, 0.5), white, 0, 0, bits.length), bits); many(add(new THREE.SphereGeometry(0.27, 20, 12), teal, 0, 0, 2), sides.map(x => [x, 0.16, END]));
-    const spots = [];
+    const spots = WATCH.flatMap(([, x, z]) => [0, STOP].map(on => [x, 0, z + on, 0.9, 1]));
     for (const [name, h, out, first, gap, tint] of ALONG){
       const im = tint ? recoloured(name, color(tint)) : pic(name), w = h * im.width / im.height, list = [];
       for (let z = LAST, n = 0; z > first; z -= gap / 2, n++){ const s = n % 2 ? 1 : -1, x = s * (out + n * 0.618 % 1 * 1.6), k = 0.85 + n * 0.37 % 1 * 0.3; list.push([x, -0.05, z, s * k, k]); spots.push([x, 0, z, w * 0.42 * k, 1]); }
-      const map = Object.assign(new THREE.CanvasTexture(im), { colorSpace: THREE.SRGBColorSpace }), m = many(add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(tint ? 1.7 : 1), transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide }), 0, -5, list.length), list); m.name = name;
+      const map = Object.assign(new THREE.CanvasTexture(im), { colorSpace: THREE.SRGBColorSpace }), m = many(add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(tint ? 1.7 : 1), transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }), 0, -5, list.length), list); m.name = name;
     }
     const dark = many(add(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).scale(1, 1, 0.35), new THREE.MeshBasicMaterial({ color: tone('room.woodDeep'), transparent: true, opacity: 0.2, toneMapped: false, ...under }), 0.01, -6, spots.length), spots); dark.name = 'shade';
   }
