@@ -48,9 +48,24 @@ const glove = (skin) => made(p => {
   p.rb(1, 0.62, 0.16, 'earth.snow', { y: 0.12, z: 0.33 }, 0.07); p.rb(1.45, 0.55, 0.8, 'earth.snow', { y: -1.05 }, 0.2);
 });
 
+/* Cubo's soccer kit, each piece a little bigger than the part it covers (its size read from the part): a teal jersey with a white band across the chest and short sleeves, and white shorts */
+const KIT = 'thing.teal', WHITE = 'earth.snow';
+function dress({ m }, mat){
+  const on = (part, draw) => { const g = part.geometry; g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3()); part.add(new THREE.Mesh(made(p => draw(p, s, mid, b.max.y)), mat)); };
+  on(m.body, (p, s, c) => {
+    p.rb(s.x * 1.1, s.y * 1.04, s.z * 1.12, KIT, { y: c.y, z: c.z }, 0.08);
+    p.rb(s.x * 1.13, s.y * 0.24, s.z * 1.15, WHITE, { y: c.y + s.y * 0.12, z: c.z }, 0.03);
+    p.rb(s.x * 1.12, s.y * 0.3, s.z * 1.16, WHITE, { y: c.y - s.y * 0.42, z: c.z }, 0.05);
+  });
+  for (const a of [m.armL, m.armR]) on(a, (p, s, c, top) => { p.rb(s.x * 1.22, s.y * 0.5, s.z * 1.2, KIT, { y: top - s.y * 0.24, z: c.z }, 0.05); });
+  for (const l of [m.legL, m.legR]) on(l, (p, s, c, top) => { p.rb(s.x * 1.16, s.y * 0.6, s.z * 1.12, WHITE, { y: top - s.y * 0.3, z: c.z }, 0.05); });
+}
+
 class Pitch {
   constructor(W, H, dpr){
     const P = this.place = createSpring3D({ W, H, dpr }), line = AT - D;
+    /* bare hills (the owner): the meadow's trees, half sunk in them, go under the ground */
+    const things = P.scene.children.filter(o => o.isMesh)[3].geometry.attributes.position; for (let i = 0; i < things.count; i++) if (things.getZ(i) < -16) things.setY(i, -50);
     P.look([0, EYE, AT], [0, EYE, 0]); this.key = '';
     /* what moves has a scene of its own: the meadow, the goal and the net's posts stand still, so they are drawn once (still) and laid behind it */
     const S = this.scene = new THREE.Scene(), add = this.add = (o) => { S.add(o); return o; }; P.scene.traverse(o => { if (o.isLight) S.add(o.clone()); }); S.environment = P.scene.environment; S.environmentIntensity = P.scene.environmentIntensity;
@@ -68,7 +83,7 @@ class Pitch {
     const cloth = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.12, 0, 0, 0, -0.3, 0, 0.12, 0, 0], 3));
     this.flags = LIT.map((_, k) => { const f = new THREE.Mesh(cloth, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); f.position.set((k - (FLAGS - 1) / 2) * 0.38, top - 0.09, line + 0.05); return add(f); });
     /* Cubo, his ball, and the balls on their way */
-    this.cubo = buildCharacter(LOOK, CUBO_PLAYS); add(this.cubo.root); this.under = this.blob();
+    this.cubo = buildCharacter(LOOK, CUBO_PLAYS); add(this.cubo.root); dress(this.cubo, lit); this.under = this.blob();
     this.geo = football(); this.gold = litMaterial(LOOK); this.gold.color.set(color('sky.sunGlow')); this.gold.emissive.set(color('ui.gold')); this.gold.emissiveIntensity = 0.45;
     this.glow = new THREE.SpriteMaterial({ map: blobTexture(true), color: color('sky.sunGlow'), transparent: true, opacity: 0.6, depthWrite: false });
     this.balls = []; this.toyMat = new THREE.MeshBasicMaterial({ vertexColors: true });
