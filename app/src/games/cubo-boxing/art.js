@@ -1,10 +1,10 @@
 /* Cubo Boxing's snowy place: where the eyes are, the painted hills behind the ring (drawn once and kept), and a flat picture for a machine with no WebGL and while the 3D one (view3d.js) loads. */
 import { color, CUBO_PLAYS, cuboFigure, drawPic, drawTheme } from '../../../kit/index.js';
 
-/* the eyes: how high (m), their line in the picture (share of H), and the lens (shares of H at 1 m) */
-export const EYE = 2.7, HORIZON = 0.4, LENS = 0.5 / Math.tan(20 * Math.PI / 180);
+/* how far off the back of the ring is (m); the eyes: how high (m), their line in the picture (share of H), and the lens (shares of H at 1 m) */
+export const BACK = 21, EYE = 2.7, HORIZON = 0.4, LENS = 0.5 / Math.tan(20 * Math.PI / 180);
 /* a place in the ring (m: right, up, and away from us) as the picture shows it to eyes at `eye` across: x, y, and px for a metre there */
-export const seen = (W, H, eye, x, y, z) => { const m = LENS * H / z; return { x: W / 2 + (x - eye) * m, y: HORIZON * H + (EYE - y) * m, m }; };
+export const seen = (W, H, eye, x, y, z, low = 0) => { const m = LENS * H / z; return { x: W / 2 + (x - eye) * m, y: HORIZON * H + (EYE - low - y) * m, m }; };
 
 /* the pines behind the bank: [x, foot, height (shares), turned round] */
 const TREES = [[0.1, 0.43, 0.2], [0.17, 0.435, 0.13, true], [0.29, 0.45, 0.17], [0.35, 0.455, 0.11], [0.66, 0.455, 0.12, true], [0.72, 0.45, 0.18], [0.88, 0.435, 0.21, true], [0.94, 0.43, 0.14]];
