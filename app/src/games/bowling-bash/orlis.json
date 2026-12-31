@@ -1,0 +1,11 @@
+{
+  "id": "bowling-bash",
+  "name": "Bowling Bash",
+  "by": "Orlis Play",
+  "kit": 2,
+  "blurb": "Swing your arm, roll the ball and knock down all the pins!",
+  "moods": ["move", "versus"],
+  "kind": "sport",
+  "icon": {"cols": ["touch.lagoon", "night.sky"], "glyph": "ball"},
+  "coverClose": [0.06, 0.03, 0.94]
+}
