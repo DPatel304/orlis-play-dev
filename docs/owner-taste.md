@@ -200,3 +200,5 @@ the line here points there. Keep this page short: one line each, no stories.
 - On the loading screen (2026-12-30): "Remove the 1-4 player label. Instead, we will show how many players each game is on the 'raise hands to play' screen": show it with Cubos, not with words.
 - On Boo Who's ghosts (2026-12-30): picked "Marshmallow", round, puffy and all alike, over patterned bed sheets that Claude recommended: one simple, soft shape beats variety.
 - On browsing 500 games under Home (2026-12-30): picked "Short rows with See all" over one big wall of every game: a calm screen with two rows of big tiles, and the long list only when asked for.
+- On a soccer game: he "loved the campaign mode" of a goalie game on another console, and "We have an existing soccer game already, let's make that the new game" (2026-12-31): somewhere to get to, match after match, and one game of a kind made better rather than two alike.
+- On Goalie Rush's kickers: "I don't like the bears kicking the ball at us, can we do something else" (2026-12-31): no bears as rivals; small cheeky creatures instead.

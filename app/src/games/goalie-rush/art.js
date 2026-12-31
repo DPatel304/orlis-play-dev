@@ -1,11 +1,12 @@
-/* Goalie Rush's picture: the Spring meadow as a football pitch, first person: we stand in the goal. Three bear cubs far off kick, the balls grow as they come, and each
+/* Goalie Rush's picture: a place on the road (campaign.js) as a football pitch, first person: we stand in the goal. Three animals far off kick, the balls grow as they come, and each
    child has a pair of see-through goalie gloves in their colour. Painted and library pieces throughout; only the pitch's chalk, the goal's frame and net, and the gloves are drawn here. */
-import { alpha, assets, BEAR_TALL, clamp, color, drawPic, lerp, popBear, sprite, startTheme, tone, PLAYER_COLORS } from '../../../kit/index.js';
+import { alpha, assets, bearCrown, clamp, color, drawPic, lerp, sprite, startTheme, tone, PLAYER_COLORS } from '../../../kit/index.js';
+import { FLAGS, MATCHES, PLACES } from './campaign.js';
 
 const TAU = Math.PI * 2;
 export const FOOT = 0.93;                                       /* the goal line (share of H) */
-export const FAR = 6;                                           /* how much further off the cubs are than the goal line */
-export const KICKERS = [0.27, 0.5, 0.73];                       /* where the cubs stand (shares of W) */
+export const FAR = 6;                                           /* how much further off the kickers are than the goal line */
+export const KICKERS = [0.27, 0.5, 0.73];                       /* where the kickers stand (shares of W) */
 const HORIZON = 0.615, POST = 0.035;
 
 /* a place on the pitch in the picture: x (px) as it is on the goal line, up (px) off the grass there, z how many times further than the goal line */
@@ -15,24 +16,26 @@ export const kickerX = (W, x) => W / 2 + (x - 0.5) * W * FAR;
 
 const shadow = (c, x, y, w, a = 0.24) => { c.fillStyle = alpha('shade.shadow', a); c.beginPath(); c.ellipse(x, y, w, w * 0.2, 0, 0, TAU); c.fill(); };
 
-const bg = startTheme('spring', 'side');
-export function scene(c, W, H, t){
-  if (!bg.draw(c, W, H, { t })){ c.fillStyle = color('sky.clear'); c.fillRect(0, 0, W, H); c.fillStyle = color('meadow.fresh'); c.fillRect(0, H * HORIZON, W, H); }
+const themes = {}, themeOf = (place) => themes[place.theme] ||= startTheme(place.theme, 'side');
+export function scene(c, W, H, t, place = PLACES[0]){
+  if (!themeOf(place).draw(c, W, H, { t })){ c.fillStyle = color('sky.clear'); c.fillRect(0, 0, W, H); c.fillStyle = color(place.col); c.fillRect(0, H * HORIZON, W, H); }
   const at = (x, z) => { const p = spotAt(W, H, W / 2 + (x - 0.5) * W, 0, z); return [p.x, p.y]; };
   /* mown stripes, then the chalk: the goal line and the box */
-  for (let z = 1; z < 5; z *= 1.5){ c.fillStyle = alpha('meadow.sunlit', 0.16); c.beginPath(); [[-9, z], [10, z], [10, z * 1.22], [-9, z * 1.22]].forEach(p => c.lineTo(...at(...p))); c.fill(); }
+  for (let z = 1; z < 5; z *= 1.5){ c.fillStyle = alpha(place.ground, 0.16); c.beginPath(); [[-9, z], [10, z], [10, z * 1.22], [-9, z * 1.22]].forEach(p => c.lineTo(...at(...p))); c.fill(); }
   c.strokeStyle = alpha('earth.snow', 0.85); c.lineJoin = 'round'; c.lineWidth = H * 0.009;
   c.beginPath(); c.moveTo(0, FOOT * H); c.lineTo(W, FOOT * H); c.stroke();
   c.lineWidth = H * 0.006; c.beginPath(); [[-0.35, 1], [-0.35, 2.6], [1.35, 2.6], [1.35, 1]].forEach(p => c.lineTo(...at(...p))); c.stroke();
 }
 
-/* a cub: since its last kick and until its next (s); its ball waits at its feet until then */
-export function kicker(c, W, H, x, since, until, t){
-  const p = spotAt(W, H, kickerX(W, x), 0, FAR), s = H * 0.28, back = clamp(1 - until / 0.35, 0, 1), swing = clamp(1 - since / 0.3, 0, 1), hop = Math.sin(swing * Math.PI) * s * 0.14 + Math.abs(Math.sin(t * 3 + x * 9)) * s * 0.02;
+/* one of the place's kickers: since its last kick and until its next (s); its ball waits at its feet until then. A captain is bigger, with a crown and a giant ball */
+export function kicker(c, W, H, x, since, until, t, place = PLACES[0], captain = false){
+  const p = spotAt(W, H, kickerX(W, x), 0, FAR), s = H * 0.28 * place.size * (captain ? 1.4 : 1), back = clamp(1 - until / 0.35, 0, 1), swing = clamp(1 - since / 0.3, 0, 1), hop = Math.sin(swing * Math.PI) * s * 0.14 + Math.abs(Math.sin(t * 3 + x * 9)) * s * 0.02;
   shadow(c, p.x, p.y, s * 0.3);
   c.save(); c.translate(p.x, p.y - hop); c.rotate((x > 0.5 ? 1 : -1) * (0.2 * back - 0.24 * Math.sin(swing * Math.PI)));
-  popBear(c, 0, -s, s / BEAR_TALL); c.restore();
-  if (since > 0.35 || since < 0) ball(c, p.x, p.y + s * 0.02, s * 0.12, 'ball', 0);
+  drawPic(c, place.pic, 0, -s / 2, s);
+  if (captain) bearCrown(c, place.crown[0] * s, (place.crown[1] - 1) * s, s * 0.8);
+  c.restore();
+  if (since > 0.35 || since < 0) ball(c, p.x, p.y + H * 0.005, H * 0.034, 'ball', 0);
 }
 
 /* a ball centred on (x, y): 'ball', the golden one, or the big beach ball. Drawn once, then turned and scaled */
@@ -88,14 +91,43 @@ export function goal(c, W, H, t, shake = 0){
   bar(w + H * 0.003, alpha('shade.shadow', 0.35)); bar(w, tone('earth.snow', 'shade')); c.save(); c.translate(-w * 0.12, -w * 0.12); bar(w * 0.62, color('earth.snow')); c.restore();
 }
 
-/* a squirrel runs across the pitch (u 0..1) */
-export const squirrel = (c, W, H, u) => bg.place(c, 'squirrel', W * (1.15 - u * 1.3), H * 0.7 - Math.abs(Math.sin(u * 40)) * H * 0.015, H * 0.08, { flip: true });
+/* a bluebird flies across the pitch (u 0..1) */
+export const bird = (c, W, H, u, place) => themeOf(place).place(c, 'bird', W * (u * 1.3 - 0.15), H * (0.3 + Math.sin(u * 14) * 0.025), H * 0.09);
 
-/* the cover: a cub has just kicked, and two gloves are on the ball */
+/* the five flags along the bar: grey until lit; ages: how long each lit one has been (s) */
+const LIT = ['touch.cherry', 'touch.sunflower', 'touch.mint', 'touch.lagoon', 'thing.orange'];
+export function flags(c, W, H, ages, t){
+  const y = H * 0.18, w = H * 0.05, gap = H * 0.085;
+  c.lineJoin = 'round'; c.lineWidth = H * 0.004; c.strokeStyle = color('shade.ink');
+  for (let k = 0; k < FLAGS; k++){
+    const on = k < ages.length, s = on ? 1.15 + 0.7 * Math.max(0, 1 - ages[k] / 0.5) : 1, x = W / 2 + (k - (FLAGS - 1) / 2) * gap, sway = Math.sin(t * 2 + k) * w * 0.12;
+    c.fillStyle = on ? color(LIT[k]) : alpha('earth.snow', 0.6);
+    c.beginPath(); c.moveTo(x - w * s / 2, y); c.lineTo(x + w * s / 2, y); c.lineTo(x + sway, y + w * 1.25 * s); c.closePath(); c.fill(); c.stroke();
+  }
+}
+
+/* the road after a win: the five places with their matches between them, and the ball hopping from this match to the next (u 0..1); a: how far it has faded in */
+export function road(c, W, H, { at, step }, u, a){
+  const spot = (n) => { const p = n / MATCHES; return [W * (0.14 + 0.18 * p), H * (0.54 + 0.1 * Math.sin(p * 2.2))]; }, here = at * MATCHES + step, all = PLACES.length * MATCHES;
+  c.save(); c.globalAlpha *= a; c.fillStyle = alpha('shade.ink', 0.55); c.fillRect(0, 0, W, H);
+  c.lineCap = c.lineJoin = 'round'; c.lineWidth = H * 0.03; c.strokeStyle = color('earth.snow');
+  c.beginPath(); for (let n = 0; n < all; n++) c.lineTo(...spot(n)); c.stroke();
+  for (let n = 0; n < all; n++) if (n % MATCHES){ c.fillStyle = color(n <= here ? 'ui.gold' : 'sky.mid'); c.beginPath(); c.arc(...spot(n), H * 0.024, 0, TAU); c.fill(); }
+  PLACES.forEach((p, k) => {
+    const [x, y] = spot(k * MATCHES), r = H * 0.085;
+    c.fillStyle = color(p.col); c.strokeStyle = color(k * MATCHES <= here ? 'ui.gold' : 'earth.snow'); c.lineWidth = H * 0.012; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
+    drawPic(c, p.pic, x, y, r * 1.5 * Math.min(1, p.size + 0.1));
+  });
+  const [x0, y0] = spot(here), [x1, y1] = spot((here + 1) % all), up = H * 0.12;
+  ball(c, lerp(x0, x1, u), lerp(y0, y1, u) - up - Math.abs(Math.sin(u * Math.PI * 3)) * H * 0.07, H * 0.04, 'ball', u * 9);
+  c.restore();
+}
+
+/* the cover: a squirrel has just kicked, and two gloves are on the ball */
 export function cover(c, W, H){
   const col = PLAYER_COLORS[0];
   scene(c, W, H, 0);
-  for (const d of [-1, 1]){ shadow(c, W / 2 + d * H * 0.34, H * 0.7, H * 0.09); popBear(c, W / 2 + d * H * 0.34, H * 0.38, H * 0.32 / BEAR_TALL); }
+  for (const d of [-1, 1]){ shadow(c, W / 2 + d * H * 0.34, H * 0.7, H * 0.09); drawPic(c, PLACES[0].pic, W / 2 + d * H * 0.38, H * 0.56, H * 0.27, { flip: d < 0 }); }
   ball(c, W / 2, H * 0.55, H * 0.2, 'ball', 0.3);
   for (const d of [-1, 1]) glove(c, W / 2 + d * H * 0.24, H * 0.72, H * 0.14, col, d, { rot: d * -0.25, a: 0.85 });
 }
