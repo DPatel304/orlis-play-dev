@@ -7,5 +7,6 @@
   "moods": ["move", "versus"],
   "kind": "sport",
   "icon": {"cols": ["touch.cherry", "night.sky"], "glyph": "star"},
+  "homeTheme": "outer",
   "coverClose": [0.02, 0.02, 0.96]
 }

@@ -41,7 +41,7 @@ class Ring {
     const lit = this.lit = litMaterial(LOOK), clear = litMaterial(LOOK), near = new THREE.MeshBasicMaterial({ colorWrite: false }); clear.transparent = true; clear.opacity = 0.74;
     const glow = this.glowing = litMaterial(LOOK); glow.emissive.set(color('touch.cherry')); glow.emissiveIntensity = 0.35;
     this.still = this.ring(); this.faces = { rest: pad('shade.light', 'earth.snow'), lit: pad('touch.cherry', 'earth.snow'), gold: pad('ui.gold', 'earth.snow') };
-    const arm = shapes.capsule(0.5, 1, 4, 10), sleeve = made(p => p.add(arm, 'fav.' + CUBO_PLAYS.colour, { sy: 0.5 })), foam = made(p => { for (let k = 0; k < 8; k++) p.add(shapes.cyl(0.085, 0.085, NOODLE / 8, 12), k % 2 ? 'earth.snow' : 'touch.mint', { rx: Math.PI / 2, z: (k + 0.5) * NOODLE / 8 }); p.sp(0.085, 'earth.snow', { z: NOODLE }); });
+    const arm = shapes.capsule(0.5, 1, 4, 10), sleeve = made(p => p.add(arm, 'fav.orange', { sy: 0.5 })), foam = made(p => { for (let k = 0; k < 8; k++) p.add(shapes.cyl(0.085, 0.085, NOODLE / 8, 12), k % 2 ? 'earth.snow' : 'touch.mint', { rx: Math.PI / 2, z: (k + 0.5) * NOODLE / 8 }); p.sp(0.085, 'earth.snow', { z: NOODLE }); });
     const band = made(p => { p.rb(0.56, 0.085, 0.54, 'touch.cherry', { y: 0.13 }, 0.03); }), shade = glassMaterial(col('shade.shadow'), 0.34, { map: blobTexture(true), offset: true }), round = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
     /* a child's part of the ring. The gloves are see-through: first only how near they are, then their colour, so a thumb never shows through a fist */
     this.lanes = PLAYER_COLORS.map(() => {
