@@ -10,9 +10,11 @@
    nobody is left behind, and once somebody has punched one the others have HURRY to do it too. Every BIG-th pad is gold: when everybody has had it, he flies into the ropes.
    THE LAST ROUND (75 s, 'flurry'): both pads stay out, every quick punch counts, and he is pushed back step by step until he bounces off the ropes and comes back cheering.
 
+   Before the first round they come on (entrance.js): the giant Cubo from another side, then each child's own Cubo.
    With the MOUSE the pointer is a glove and a click is a punch. */
 import { clamp, color, createFx, createHitStop, DuckWatch, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, seatColour, sfx, spring, unseen } from '../../../kit/index.js';
 import { BACK, flat, seen } from './art.js';
+import { CLAPS, entrance, FLY as LEAP, LAND, lands, ROAR, SECS } from './entrance.js';
 import { cover, picture } from './view3d.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
@@ -45,7 +47,7 @@ export function timeline(){
     moments: [...acts, ...ACTS.map(([t, move]) => ({ t, move, kind: 'surprise' })), { t: END, move: 'celebrate', kind: 'surprise' }].sort((a, b) => a.t - b.t), moves: { main: 'punch', extra: ['duck'] }, cues: acts.map(({ t, move }) => ({ t: t - 2, move })) };
 }
 
-export default { id: 'cubo-boxing', name: 'Cubo Boxing', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('touch.cherry'), secs: ROUND, noHands: true, moves: ['punch', 'duck'], previewFrom: 4, create(n){ return new CuboBoxing(n); }, timeline, cover };
+export default { id: 'cubo-boxing', name: 'Cubo Boxing', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('touch.cherry'), secs: ROUND, noHands: true, moves: ['punch', 'duck'], previewFrom: 4, entrance: SECS, create(n){ return new CuboBoxing(n); }, timeline, cover };
 
 class CuboBoxing {
   constructor(players){
@@ -58,7 +60,7 @@ class CuboBoxing {
     this.cubo = { x: 0.3, back: spring(95, 9), rock: spring(110, 8), tilt: spring(90, 7), turn: spring(100, 9), wow: 0, bounce: null };
     this.pads = [-1, 1].map(side => ({ side, x: side * 2.4, y: 2.3, out: 0, squash: spring(260, 13), back: spring(150, 12) }));
     this.call = null; this.next = FIRST; this.row = 0; this.rand = rng(31); this.side = 1; this.smack = null; this.push = spring(120, 13); this.joy = 0; this.eye = 0;
-    this.clicks = pose.mouse.clicks || 0; this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.stop = createHitStop(); this.reduced = reducedMotion();
+    this.clicks = pose.mouse.clicks || 0; this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.entering = null; this.cue = 0; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.stop = createHitStop(); this.reduced = reducedMotion();
   }
   _here(i){ return i < this.players && !!pose.players[i]?.present; }
   _seats(){ return this.order.length ? this.order : Array.from({ length: this.players }, (_, i) => i); }
@@ -202,7 +204,20 @@ class CuboBoxing {
   }
   finish(W, H){ this.W = W; this.H = H; this.fin = true; this.call = this.act = null; this.joy = 1; for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(W * x, H * 0.3, 36, 1.3); }
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }
-  startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; this._read(dt); this._scene(dt); }
+  startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; this._read(dt); this._scene(dt); if (this.entering) this._comesOn(this.entering); }
+  /* the entrance's sounds and sparks, each once */
+  _comesOn(u){
+    const n = this._seats().length, burst = (x, y, many) => this.fx?.confetti(this.W * x, this.H * y, many, 1.3), cues = [[0.1, () => sfx.whoosh?.()], [LAND, () => { sfx.boom?.(); sfx.thump?.(1.4); this.joy = 1; }], ...CLAPS.map(t => [t, () => { sfx.thud?.(); sfx.drum?.(true); }]), [ROAR, () => { sfx.tada?.(); sfx.cheer?.(); this.joy = 1; burst(0.3, 0.3, 30); burst(0.7, 0.3, 30); }],
+      ...Array.from({ length: n }, (_, k) => [lands(k, n), () => { sfx.boing?.(2 + k * 2); burst(0.5 + (k - (n - 1) / 2) * 0.2, 0.75, 8); }]), [LEAP, () => { sfx.whoosh?.(); sfx.rise?.(0.6); this.joy = 1; }]];
+    while (this.cue < cues.length && u >= cues[this.cue][0]) cues[this.cue++][1]();
+  }
+  /* the entrance laid over the picture: who stands where, and the gloves on their way from the children's Cubos to us */
+  _enter(shown){
+    const seats = this._seats(), e = entrance(this.entering, seats.length), hold = 1 - e.back; shown.cam = e.cam; shown.cubo = { ...shown.cubo, ...e.cubo, turn: lerp(shown.cubo.turn, e.cubo.turn, hold) };
+    for (const p of shown.pads){ p.x = lerp(p.x, shown.cubo.x + p.side * 0.95, e.clap) + p.side * 0.6 * e.roar; p.y = lerp(p.y, 1.7, e.clap) + 1.3 * e.roar + e.cubo.y; p.z -= 0.5 * e.clap; p.lit = true; }
+    shown.crew = e.kids.map((k, n) => ({ ...k, i: seats[n] })); if (e.roar > 0.02) shown.flash = { x: shown.cubo.x, y: 3, z: shown.cubo.z, turn: this.now * 0.8, tint: 'toy.yellow', a: e.roar * 0.8 };
+    for (const g of shown.gloves){ const k = shown.crew[seats.indexOf(g.i)], s = g.side; for (const [n, v] of Object.entries({ x: k.x + s * 0.5, y: k.y + 0.72 + k.punch * (s > 0 ? 0.7 : 0.1), z: k.z - 0.35, r: 0.27 })) g[n] = lerp(v, g[n], e.back); }
+  }
   resultsView(on){ this.hidePlayers = !!on; }
 
   /* ---------- drawing ---------- */
@@ -212,7 +227,7 @@ class CuboBoxing {
       cubo: { x: b.x + b.sway * (1 - s.droop), face: s.face, puff: s.puff, y: b.bob * (1 - s.droop) + s.hop + (b.bounce != null ? Math.sin(Math.PI * clamp(b.bounce / 1.4, 0, 1)) * 0.6 : 0), z, tall: TALL, rock: b.rock.x + b.slide * 0.03 + s.rock, tilt: b.tilt.x - b.sway * 0.12 + s.tilt + spin, turn: b.turn.x + s.turn + Math.atan2(b.x - this.eye, CUBO) * 0.8, wow: b.wow > 0, give: clamp((z - BACK + 1.2) / 1.3, 0, 1), steps: Math.sin(this.now * 3.8) * 0.12 }, flash: smack && { ...this.padAt(smack.pad), turn: smack.turn, a: (1 - smack.t / 0.34) * 0.9 } || whirl && { x: b.x, y: 2.7, z, turn: this.now * 1.6, tint: 'toy.yellow', a: this.act.part === 1 ? 0.75 * Math.min(1, this.act.u * 2) : 0.95 },
       pads: this.pads.map(p => ({ ...this.padAt(p), side: p.side, r: 1.18 + 0.22 * p.out + (call?.pad === p ? Math.sin((this.t - call.from) * 9) * 0.03 : 0), squash: clamp(p.squash.x, -0.3, 1.2), lit: p.out > 0.3, gold: this.flurry || call?.pad === p && call.gold || smack?.pad === p && smack.gold })),
       gloves: this.hidePlayers ? [] : this._seats().flatMap(i => [0, 1].map(n => this.gloveOf(i, n))) };
-    if (!picture(c, W, H, shown)) flat(c, W, H, shown);
+    if (this.entering != null) this._enter(shown); if (!picture(c, W, H, shown)) flat(c, W, H, shown);
     for (const pad of this.flurry ? this.pads : call ? [call.pad] : []){ const q = this._see(this.padAt(pad)), r = q.m * 1.5, left = clamp(call ? (call.until - this.t) / (call.until - call.from) : 1 - this.act.u, 0, 1); c.lineCap = 'round'; for (const [w, n] of [[0.02, 'earth.snow'], [0.011, call && !call.gold ? 'touch.lagoon' : 'ui.gold']]){ c.lineWidth = H * w; c.strokeStyle = color(n); c.beginPath(); c.arc(q.x, q.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); c.stroke(); } }      /* (how long it stays out) */
     if (smack){ const { px, r, col } = smack, u = smack.t / 0.34; c.save(); c.globalAlpha *= 1 - u; for (const [k, w, tint] of [[0.7, 0.014, color('earth.snow')], [0.95, 0.006, col]]){ c.lineWidth = H * w; c.strokeStyle = tint; c.beginPath(); c.arc(px.x, px.y, r * (k + 0.45 * ease(u)), 0, 7); c.stroke(); } c.restore(); }
     c.fillStyle = color('earth.snow'); for (let k = 0; k < 40; k++){ const s = 1 + k % 3, y = (k * 0.377 + this.now * 0.045 * s) % 1, x = (k * 0.618 + Math.sin(this.now * 0.6 + k) * 0.012 - this.eye * 0.02 * s + 2) % 1; c.beginPath(); c.arc(x * W, y * H, H * 0.0012 * (1 + s), 0, 7); c.fill(); }      /* (snow) */
