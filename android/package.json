@@ -1,0 +1,5 @@
+{
+  "name": "orlis-play-box",
+  "private": true,
+  "scripts": { "tauri": "../app/node_modules/.bin/tauri" }
+}

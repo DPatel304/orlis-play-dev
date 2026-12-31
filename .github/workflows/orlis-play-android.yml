@@ -1,0 +1,97 @@
+# Orlis Play for Android (android/): built and played on a virtual Android device when a change touches it, or by hand.
+# The run keeps the app for a TV box (orlis-play-android) and the pictures of the play-through (android-check).
+name: Orlis Play for Android
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'app/client/src-tauri/src/pad.rs'
+      - 'app/client/src-tauri/src/servers.rs'
+      - 'app/client/src-tauri/src/signed.rs'
+      - 'app/client/src-tauri/pad-hub/**'
+      - 'app/client/build-web.mjs'
+      - '.github/workflows/orlis-play-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orlis-play-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Android app (${{ matrix.for }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { for: TV box, target: aarch64, triple: aarch64-linux-android }
+          - { for: virtual device, target: x86_64, triple: x86_64-linux-android, debug: --debug }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: '${{ matrix.triple }}' }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: android -> target }
+      - run: npm ci
+        working-directory: app
+      - name: Build
+        run: |
+          export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" VERSION="$(tr -d ' \r\n' < app/client/VERSION).${{ github.run_number }}"
+          android/build.sh ${{ matrix.target }} ${{ matrix.debug }}
+          mkdir -p out && cp $(find android/gen/android/app/build/outputs/apk -name '*.apk') out/orlis-play.apk
+      # Android only installs a signed app. A key made for this run: a newer build needs the older one removed first, until there is a kept key.
+      - name: Sign
+        if: ${{ !matrix.debug }}
+        run: |
+          keytool -genkeypair -keystore k.jks -storepass orlisplay -alias k -keyalg RSA -validity 9999 -dname CN=OrlisTest
+          "$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner" sign --ks k.jks --ks-pass pass:orlisplay out/orlis-play.apk
+      - run: ls -la out
+      - uses: actions/upload-artifact@v7
+        with: { name: 'orlis-play-android-${{ matrix.target }}', path: out/orlis-play.apk }
+
+  check:
+    name: Plays on Android
+    permissions: { contents: write }      # (only for the pictures/android-<n> branch; main is protected)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v8
+        with: { name: orlis-play-android-x86_64 }
+      - name: Let the virtual device use the machine's processor
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: curl -sSf --retry 3 -o person.jpg https://storage.googleapis.com/mediapipe-assets/pose.jpg      # (the tracker's makers' own test photo)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
+          script: node android/check.mjs orlis-play.apk shots person.jpg
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: android-check, path: shots }
+      # On a branch of their own, replaced each run, as Games and Home does
+      - name: Keep the pictures where Claude and the owner can open them
+        if: always() && github.event.pull_request.number
+        env: { GH_TOKEN: '${{ github.token }}', B: 'pictures/android-${{ github.event.pull_request.number }}' }
+        run: |
+          cd shots && git init -q -b "$B" && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Orlis Play on Android, played by the check"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$B"

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
    reachable, updates that can't be checked, the camera not allowed. */
 const read = (f) => readFileSync(new URL(`../client/${f}`, import.meta.url), 'utf8');
 const conf = JSON.parse(read('src-tauri/tauri.conf.json'));
-const main = read('src-tauri/src/main.rs');
+const main = ['main', 'servers'].map(f => read(`src-tauri/src/${f}.rs`)).join('');
 
 test('the app is Orlis Play, carrying the game files built into client/dist', () => {
   assert.equal(conf.productName, 'Orlis Play');
@@ -202,4 +202,11 @@ test('a small update: only the changed files, signed, with the installer to fall
   const wf = readFileSync(new URL('../../.github/workflows/orlis-play-windows.yml', import.meta.url), 'utf8');
   assert.ok(wf.includes('ORLIS_SHELL=$(git rev-parse HEAD:app/client/src-tauri HEAD:app/pads') && web.includes('option_env!("ORLIS_SHELL")'), 'a changed program means the installer');
   assert.ok(wf.indexOf('"web-$VERSION.pack" "web-$VERSION.json" --clobber') < wf.indexOf('upload "$TAG" latest.json'), 'the pack is up before the file that offers it');
+});
+
+test('the Android app (android/) carries the same game files, checks signatures with the same key, and gives the page no window to close', () => {
+  const box = (f) => readFileSync(new URL(`../../android/${f}`, import.meta.url), 'utf8'), c = JSON.parse(box('tauri.conf.json')), rs = box('src/lib.rs');
+  assert.equal(c.build.frontendDist, '../app/client/dist');
+  assert.equal(c.plugins.updater.pubkey, conf.plugins.updater.pubkey);
+  assert.ok(rs.includes('window.ORLIS_BOX = true') && readFileSync(new URL('../src/services/app-window.js', import.meta.url), 'utf8').includes('!window.ORLIS_BOX'));
 });

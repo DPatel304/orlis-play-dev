@@ -22,6 +22,8 @@ use std::{borrow::Cow, collections::HashSet, fs, path::{Component, Path, PathBuf
 use tauri::{utils::assets::{AssetKey, AssetsIter, CspHash}, AppHandle, Assets, Manager, Wry};
 use tauri_plugin_updater::Update;
 
+use crate::signed::genuine;
+
 /// This program's own version of the Rust side (set by the build; without it, only installers).
 const SHELL: Option<&str> = option_env!("ORLIS_SHELL");
 const PAD: &str = "dist-pad/";
@@ -81,9 +83,12 @@ pub fn version(app: &AppHandle) -> String {
     ACTIVE.read().unwrap().as_ref().map(|a| a.version.clone()).unwrap_or_else(|| app.package_info().version.to_string())
 }
 
+/// The files that come with this program: the phones' page, and the games' pages for phones.
+pub fn resources(app: &AppHandle) -> Option<PathBuf> { app.path().resource_dir().ok() }
+
 /// The phones' page: a small update carries all of it.
 pub fn pad_dir(app: &AppHandle) -> Option<PathBuf> {
-    ACTIVE.read().unwrap().as_ref().map(|a| a.dir.join(PAD)).or_else(|| app.path().resource_dir().ok().map(|r| r.join(PAD)))
+    ACTIVE.read().unwrap().as_ref().map(|a| a.dir.join(PAD)).or_else(|| resources(app).map(|r| r.join(PAD)))
 }
 
 /// Use the small update that's here, if it's newer than this program, whole, and hasn't failed to start.
@@ -125,10 +130,6 @@ pub fn update_works(app: AppHandle) {
         let _ = fs::write(root.join("state"), format!("{} ok", a.version));
     }
 }
-
-/// Is this text signed with the update key? (The list of our own games, services/own-games.js: they play in the app's page, so only a genuine one is taken.)
-#[tauri::command]
-pub fn signed(app: AppHandle, text: String, signature: String) -> bool { genuine(&app, text.as_bytes(), &signature).is_ok() }
 
 /// The disk the app keeps its games on: its size, and what is free, in bytes (how much games may take, services/own-games.js).
 #[tauri::command]
@@ -224,15 +225,6 @@ async fn get(http: &reqwest::Client, url: &str, range: Option<(usize, usize)>) -
     let bytes = r.bytes().await.map_err(text)?;
     if range.is_some_and(|(from, to)| bytes.len() != to - from) { return Err(format!("{url}: cut short")); }
     Ok(bytes.into())
-}
-
-/// Signed with the update key in tauri.conf.json?
-fn genuine(app: &AppHandle, data: &[u8], signature: &str) -> Result<(), String> {
-    use base64::{engine::general_purpose::STANDARD, Engine};
-    let plain = |b64: &str| STANDARD.decode(b64.trim()).map_err(text).and_then(|b| String::from_utf8(b).map_err(text));
-    let key = app.config().plugins.0.get("updater").and_then(|u| u["pubkey"].as_str()).ok_or("no update key")?;
-    minisign_verify::PublicKey::decode(&plain(key)?).map_err(text)?
-        .verify(data, &minisign_verify::Signature::decode(&plain(signature)?).map_err(text)?, false).map_err(text)
 }
 
 fn save(dir: &Path, path: &str, bytes: &[u8]) -> Result<(), String> {

@@ -21,7 +21,7 @@ pub struct PadHub(Mutex<Option<Hub>>);
 
 /// Start the hub (once). If it cannot, say so in the log and carry on.
 pub async fn start(app: &AppHandle) {
-    let resources = app.path().resource_dir().ok();
+    let resources = crate::web::resources(app);
     let mut game_sources = Vec::new();
     if let Ok(docs) = app.path().document_dir() {
         game_sources.push(PadSource { root: docs.join("Orlis Play").join("Games"), sub: "pad" });
