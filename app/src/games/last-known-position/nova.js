@@ -18,7 +18,7 @@ const mk = (w, h) => {
 
 /* The feed, built for a box size: three colour-split copies of her (red,
    green, blue), so the split costs three draws a frame; and a few frames
-   of grain to cycle. */
+   of grain, with the scan lines, to cycle. */
 const FEEDS = new Map();
 function feedFor(w, h){
   const key = `${w}x${h}`, P = pic('nova-portrait');
@@ -31,7 +31,7 @@ function feedFor(w, h){
   try { bc.filter = 'brightness(1.25) contrast(1.05)'; } catch (e){}
   bc.drawImage(P, ox, oy, 600 * s, 600 * s); bc.filter = 'none';
   const chans = ['#ff0000', '#00ff00', '#0000ff'].map(col => { const cv = mk(w, h), cc = cv.getContext('2d'); cc.drawImage(base, 0, 0); cc.globalCompositeOperation = 'multiply'; cc.fillStyle = col; cc.fillRect(0, 0, w, h); return cv; });
-  const grain = [0, 1, 2, 3].map(() => { const cv = mk(w, h), gc = cv.getContext('2d'), d = gc.createImageData(w, h), p = d.data; for (let i = 0; i < p.length; i += 4){ const n = Math.random() * 255; p[i] = p[i + 1] = p[i + 2] = n; p[i + 3] = 34; } gc.putImageData(d, 0, 0); return cv; });
+  const grain = [0, 1, 2, 3].map(() => { const cv = mk(w, h), gc = cv.getContext('2d'), d = gc.createImageData(w, h), p = d.data; for (let i = 0; i < p.length; i += 4){ const n = Math.random() * 255; p[i] = p[i + 1] = p[i + 2] = n; p[i + 3] = 34; } gc.putImageData(d, 0, 0); gc.fillStyle = 'rgba(0,0,0,.22)'; for (let k = 0; k < h; k += 3) gc.fillRect(0, k, w, 1); return cv; });
   const mix = mk(w, h);
   const f = { chans, grain, mix };
   FEEDS.set(key, f); return f;
@@ -55,7 +55,6 @@ export function novaFeed(c, x, y, w, h, t, talking){
   if (burst) for (let k = 0; k < 5; k++){ const r = hash(tick * 7 + k), yy = r * h, hh = 3 + hash(tick * 3 + k) * h * 0.06, sx = (hash(tick * 11 + k) - 0.5) * w * 0.15; m.drawImage(f.mix, 0, yy, w, hh, sx, yy, w, hh); }
   /* grain, scan lines, a faint bright line rolling down */
   m.drawImage(f.grain[tick % 4], 0, 0);
-  m.fillStyle = 'rgba(0,0,0,.22)'; for (let k = 0; k < h; k += 3) m.fillRect(0, k, w, 1);
   m.fillStyle = 'rgba(255,255,255,.12)'; m.fillRect(0, ((t * 0.25) % 1) * h, w, Math.max(2, h * 0.012));
   c.drawImage(f.mix, x, y);
   /* a dark strip along the bottom, so what's on it can be read */
