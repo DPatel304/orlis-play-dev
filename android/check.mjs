@@ -83,7 +83,8 @@ try {
   }
   shell('input', 'keyevent', 'KEYCODE_BACK');
   await until('Back pauses', () => run('/Keep playing/.test(document.body.innerText)'), 20);
-  picture('4-back-pauses');
+  await wait(15000); picture('4-back-pauses');   /* (its card takes a virtual device seconds to draw) */
+  assert.match(adb('shell', 'dumpsys', 'window').toString(), /InsetsSource id=\S+ type=statusBars \S+ visible=false/, "Android's status bar is hidden");
   assert.equal(shell('dumpsys', 'activity', 'activities').includes(`topResumedActivity=ActivityRecord`) && shell('dumpsys', 'activity', 'activities').match(/topResumedActivity=.*/)[0].includes(APP), true, 'Back never leaves the app');
   assert.deepEqual(errors, []);
   console.log('played cleanly');
