@@ -77,7 +77,7 @@ try {
   for (const [i, id] of ['pop-party', 'tumble-town'].entries()){
     await send('Page.navigate', { url: `${page.url.split('?')[0]}?game=${id}` });
     await until(`${id}: the camera and the tracker`, () => run('window.__pose?.ready && __pose.usingCamera'), 120);
-    await until(`${id}: GO`, () => run(`(() => { const st = __start(); if (st && st.t >= (st.waitAt ?? Infinity)) __join()?.start(); return __mode() === 'play' && !!__round() && !st; })()`), 240);
+    await until(`${id}: GO`, () => run(`(() => { const st = __start(); if (st && st.t >= (st.waitAt ?? Infinity)) __join()?.start(); return __mode() === 'play' && !!__round() && !st; })()`), 600);   /* (a virtual device draws 3D without a graphics chip: over 4 minutes to GO) */
     await wait(5000); picture(`${i + 2}-${id}`);
     about[id] = await run('({ people: __pose.seenCount, looks: __pose.fps, ms: __pose.inferMs, video: __pose.video.videoWidth + "x" + __pose.video.videoHeight })');
   }
@@ -90,5 +90,5 @@ try {
 } catch (e) { about.stopped = e.message; try { picture('stopped-here'); } catch { about.device = 'gone'; } about.mode = await run('window.__mode?.()').catch(() => null); about.reason = await run('window.__pose && (__pose.reason + " " + __pose.detail)').catch(() => null); process.exitCode = 1; }
 console.log(JSON.stringify({ ...about, errors }, null, 1));
 writeFileSync(`${out}/about.json`, JSON.stringify({ ...about, errors }, null, 1));
-if (!about.device) writeFileSync(`${out}/device-log.txt`, adb('logcat', '-d', '-t', '4000'));
+if (!about.device) writeFileSync(`${out}/device-log.txt`, adb('logcat', '-d', '-t', '4000')), writeFileSync(`${out}/windows.txt`, adb('shell', 'dumpsys', 'window'));
 process.exit();
