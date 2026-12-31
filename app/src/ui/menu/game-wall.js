@@ -12,7 +12,7 @@ import { dressTile } from './game-tile.js';
 import { calmerMotion } from '../../toolbox/motion.js';
 import { homeTheme } from '../../toolbox/home-theme.js';
 import { homeButton } from '../../toolbox/brand.js';
-import { softSeason } from '../../toolbox/home-season.js';
+import { loadSeason, softSeason } from '../../toolbox/home-season.js';
 import { remember, hooks as homeHooks } from './home.js';
 
 export const PER_LINE = 6;
@@ -25,7 +25,8 @@ export const stride = (held) => (held < 5 ? 1 : held < 12 ? 2 : 4);
 export function gameWall({ groups, key, onPlay, onBack = () => {} }){
   clearUI();
   const s = screen('wall' + (calmerMotion() ? ' calm' : '')), ground = h('div', 'wbg'), view = h('div', 'wview'), grid = h('div', 'wgrid'), title = h('div', 'wtitle'), back = homeButton(() => going || onBack()), letter = h('div', 'wletter');
-  const soft = softSeason(homeTheme()); if (soft) ground.style.backgroundImage = `url(${soft})`;
+  const season = homeTheme(), land = () => { const soft = softSeason(season); if (soft) ground.style.backgroundImage = `url(${soft})`; return soft; };
+  if (!land() && season) loadSeason(season).then(land);      /* (opened before its pictures were there) */
   view.appendChild(grid); s.append(ground, view, title, back, letter);
   const group = groups.find(x => x.key === key) || groups.at(-1), tiles = new Map(), n = group.games.length, last = Math.floor((n - 1) / PER_LINE);
   title.textContent = group.title; grid.style.setProperty('--lines', last + 1);
