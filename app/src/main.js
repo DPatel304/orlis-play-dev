@@ -547,7 +547,7 @@ function startRound(){
   /* The standard start (0091): How to play (the first round of a game), then Ready, Set, GO!. The game is NOT stepped until GO: its clock, its song and its music start there, and nobody can
      score before. A game with its own countdown (Rocket Race, 0085: ownStart) has that for its GO. */
   const hw = howOf(inst);
-  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), blurred: playAgain, lines: linesOf(hw), wait: !keep && joins() });
+  start = new StartRun({ how: !playAgain && !viaPicker, own: !!game.ownStart, sound: StartRun.soundOf(sfx), blurred: playAgain, lines: linesOf(hw), wait: !keep && joins(), entrance: game.entrance });
   if (start.waited){
     if (!crew.lined) crew.clear();                     /* (the first hand up is not the child who stood there last round) */
     join = new JoinIn({ pose, need: game.minPlayers, room: game.maxPlayers, lookOf: (i) => crew.ownLook(i), onJoin: () => sfx.gold?.() });
@@ -1012,6 +1012,7 @@ function frame(now){
     /* the start (0091): its clock runs while the game's does not; GO starts the game's own */
     if (join) stepJoin(dt);
     if (start && !start.done){ if (start.step(dt)) beginPlay(); }
+    if (start) inst.entering = start.entering;
     /* a game with a song picker (0193): the window first; when it has grown into the game's world, before Ready..., the picker comes up over it. After a pick the round starts again with the song, Ready, Set, GO! only */
     if (pickAfterHow && start && start.how && start.t >= start.times.ready - START.winRest / 2){ pickAfterHow = false; toSongs(); }
     if (start && !start.went){
@@ -1020,7 +1021,7 @@ function frame(now){
       /* (0196) Cubo says each line as it appears (once; 0197: each step's in turn; the app's volume and mute; nothing for a line with no recording) */
       const ls = linesOf(start.hw), vi = start.voiced | 0;
       if (start.how && vi < ls.length && start.t >= lineFrom(ls, vi)){ start.voiced = vi + 1; const v = howtoVoice(ls[vi].text); if (v) songPlayer.shot(v.id); }
-      if (show && start.t < start.times.ready) show.step(dt, W, H);
+      if (show && start.t < start.times.enter) show.step(dt, W, H);
       else try { inst.startStep && inst.startStep(dt, W, H); } catch (e) { /* (a world that cannot drift just stands) */ }
     } else if (roundEnd && roundEnd.holding){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */

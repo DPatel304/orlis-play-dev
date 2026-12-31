@@ -211,7 +211,7 @@ test('main.js wiring (0230): every fresh round takes the window over from the pa
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
   assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker && !playAgain\) launch\.begin\(\{ g: game, under: screenNow\(\), sting: false \}\);\s*const art = viaPicker \|\| playAgain \? null : launch\.takeCover\(\);/);
   assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
-  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), blurred: playAgain, lines: linesOf\(hw\), wait: !keep && joins\(\) \}\)/);
+  assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), blurred: playAgain, lines: linesOf\(hw\), wait: !keep && joins\(\), entrance: game\.entrance \}\)/);
   assert.match(startRound, /show = art \? new WindowShow\(\{ start, art, preview: demo, fresh: \(\) => \(demo \? newRound\(\) : inst\) \}\) : null;/, 'the round that is played is a fresh one, never the one the preview used');
   assert.match(main, /show\.draw\(c, W, H, startEnv\(\)\)\)\{\s*if \(launch\.el\) launch\.release\(true\);/);
 });
@@ -225,7 +225,16 @@ test('the creator kit: a sandboxed game says what to show in How to play, and it
 /* 0096 (owner, 2026-12-03): "When the screen shows 'ready set go', I want the avatars and instructions to be gone completely, so that all you see is ready set go." */
 test('Ready Set GO! stand alone: the window has grown into the game before Ready... stamps in', () => {
   const T = timesFor({ how: true }); assert.ok(T.zoom + START.winZoom < T.ready);
-  assert.match(main, /if \(show && start\.t < start\.times\.ready\) show\.step\(dt, W, H\);/);
+  assert.match(main, /if \(show && start\.t < start\.times\.enter\) show\.step\(dt, W, H\);/); assert.equal(T.enter, T.ready, 'no entrance: Ready... comes as the window has landed');
+});
+
+test('a game with an entrance: its players come on after the window has grown and before Ready..., the first time only', () => {
+  const T = timesFor({ entrance: 5 }), plain = timesFor({}), run = new StartRun({ entrance: 5 }), seen = [];
+  assert.equal(T.enter, plain.ready); assert.ok(Math.abs(T.ready - plain.ready - 5) < 1e-9 && T.enter > T.zoom + START.winZoom);
+  assert.equal(run.entering, null, 'not during How to play'); while (!run.went){ run.step(1 / 30); if (run.entering != null) seen.push(run.entering); }
+  assert.equal(seen[0], 0, 'its first picture is what the window grows into'); assert.ok(seen.at(-1) > 4.9 && seen.at(-1) < 5); assert.equal(run.entering, null);
+  const again = new StartRun({ how: false, entrance: 5 }); assert.equal(again.times.go, timesFor({ how: false }).go); again.step(0.1); assert.equal(again.entering, null, 'Play again starts at once');
+  assert.match(main, /inst\.entering = start\.entering;/);
 });
 
 test('the first move card comes after GO! has lifted (0096: Ready, Set, GO stand alone; 0109: then the card)', () => {

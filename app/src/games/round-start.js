@@ -2,6 +2,8 @@
 
    First round of a game:  the window on the game (How to play, timed, it never waits for anyone: ui/loading/game-window.js, 0230)  ->  Ready... Set... GO!  ->  play.
    Play again, or after the song picker:  Ready... Set... GO! (about 2 s) over the round's own world, softly blurred; on GO only the blur clears.
+   A game with an entrance (`entrance`: seconds): once the window has grown into the round, its players come on before Ready... The game draws it: `inst.entering` is how far into it we are (s), null outside it.
+     Only after How to play, so Play again starts at once.
    A game with its own countdown (Rocket Race, 0085: `ownStart: true`): its countdown is the GO (no Ready, Set, GO!).
 
    Ready... Set... GO! stamp in with the lettering of "Finished!", three rising beeps and a bright horn on GO. THE GAME'S CLOCK, ITS SONG AND ITS MUSIC START on GO: until then the shell does not
@@ -38,12 +40,12 @@ export const ARM_GAIN = 1.7;
 /* ---------- the timeline ---------- */
 /* The moments of a start, in seconds since the world appeared. how: the window on the game comes first (lines: the rules it shows, one after another). own: the game has its own countdown,
    so its GO is the end of How to play (or at once, with none). Every other moment is derived, so a test can name them. */
-export function timesFor({ how = true, own = false, lines = [{}] } = {}){
+export function timesFor({ how = true, own = false, lines = [{}], entrance = 0 } = {}){
   const still = Math.max(START.winStill, lineFrom(lines, lines.length)), zoom = still + START.winStillA;
-  const ready = how ? zoom + START.winZoom + START.winRest : own ? 0 : START.againReady;
-  if (own) return { still, zoom, ready, set: ready, go: ready, done: ready + START.clear };
+  const enter = zoom + START.winZoom + START.winRest, ready = how ? enter + entrance : own ? 0 : START.againReady;
+  if (own) return { still, zoom, enter, ready, set: ready, go: ready, done: ready + START.clear };
   const set = ready + START.gap, go = set + START.gap;
-  return { still, zoom, ready, set, go, done: go + START.goShown + START.goLift };
+  return { still, zoom, enter, ready, set, go, done: go + START.goShown + START.goLift };
 }
 
 /* a move Cubo can show: one of the drawn ones by its name, or a pose of the game's own (avatar-art.js cuboFigure's: { of, arms, legs, rot }) */
@@ -78,15 +80,17 @@ export const stepAt = (t, lines) => Math.max(0, lines.findLastIndex((_, n) => t 
 /* sound: { whoosh, readyBeep(n 1..3), goHorn }: sfx has them all; a test passes a recorder. */
 export class StartRun {
   /* wait: the clock stands (just before the window's last picture, or before Ready...) until open(): hands up to play, 0285 */
-  constructor({ how = true, own = false, sound = null, lines = [{}], blurred = false, wait = false } = {}){
-    this.how = how; this.own = own; this.sound = sound || {};
+  constructor({ how = true, own = false, sound = null, lines = [{}], blurred = false, wait = false, entrance = 0 } = {}){
+    this.how = how; this.entrance = how ? entrance : 0; this.own = own; this.sound = sound || {};
     this.blurred = blurred;                                            /* (the world is blurred from the first frame: the end of the last round is still fading away over it) */
-    this.times = timesFor({ how, own, lines });
+    this.times = timesFor({ how, own, lines, entrance });
     this.waited = wait;                                                /* (a game with its own countdown stands blurred while it waits) */
     this.waitAt = wait ? (how ? this.times.still : this.times.ready) - 0.001 : null;
     this.t = wait ? Math.min(0, this.waitAt) : 0; this.age = 0; this.fired = new Set();
     this.hw = { move: null, text: null };                              /* what How to play shows (the shell keeps it up to date until GO) */
   }
+  /* how far into the game's entrance (s; 0 while the window grows into it), null when there is none now */
+  get entering(){ return this.entrance && this.t >= this.times.still && this.t < this.times.ready ? Math.max(0, this.t - this.times.enter) : null; }
   /* GO has happened: from here the game's clock runs, its song and music play, and nobody can join */
   get went(){ return this.t >= this.times.go; }
   /* the whole start is over: nothing of it is drawn any more */
