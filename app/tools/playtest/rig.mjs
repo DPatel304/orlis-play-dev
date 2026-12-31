@@ -1416,7 +1416,8 @@ export const BRAINS = {
       if (b !== m.grBall){ m.grBall = b; m.grMiss = p.rng() < (p.isChild ? 0.22 : 0.08); m.grAt = b && b.from + (p.isChild ? 0.35 : 0.25) + p.rng() * 0.3; }
       if (!b || m.grMiss || g.t < m.grAt) return p.releaseHands(now);
       const T = p.armLen * p.k * 1.08, right = b.side > 0, [ax, up] = b.reach, x = (p.J.lSh.x + p.J.rSh.x) / 2 + b.side * ax * T / A;
-      (right ? p.L : p.R).release(now); (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
+      if (b.both) (right ? p.L : p.R).goal(p.J.lSh.x + p.J.rSh.x - x, p.J.shY - up * T, now); else (right ? p.L : p.R).release(now);
+      (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
     }
   },
   /* each child is one arm (both hands together, where the game says) and one leg (a jump); they do their part a moment after they see it is their turn */

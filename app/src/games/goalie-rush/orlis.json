@@ -3,8 +3,8 @@
   "name": "Goalie Rush",
   "by": "Orlis Play",
   "kit": 2,
-  "blurb": "The bears keep kicking and kicking: block every ball you can!",
-  "moods": ["move", "versus"],
+  "blurb": "Save the balls together, win the match and travel on to the next place!",
+  "moods": ["move", "team"],
   "kind": "sport",
   "icon": {"cols": ["meadow.fresh", "thing.scarlet"], "glyph": "ball"},
   "coverClose": [0.02, 0.04, 0.96]
