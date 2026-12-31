@@ -7,20 +7,19 @@
  "growthPercent": 15,
  "startKB": 1300,
  "work": {
-  "about": "What a game or Home asks of the graphics in one frame (tools/frame-work.mjs). A PR fails when one grows by more than factor AND atLeast over main, or is over most. own: the one allowed more.",
+  "about": "What a game or Home asks of the graphics in one frame (tools/frame-work.mjs). A PR fails when one grows by more than factor AND atLeast over main, or is over most. own: any allowed more.",
   "draws": { "factor": 2, "atLeast": 150, "most": 700 },
   "soft": { "factor": 2, "atLeast": 6, "most": 20 },
   "gl": { "factor": 1.4, "atLeast": 30, "most": 400 },
-  "tris": { "factor": 1.4, "atLeast": 40, "most": 600 },
-  "own": { "strike-a-pose": { "draws": 1300 } }
+  "tris": { "factor": 1.4, "atLeast": 40, "most": 600 }
  },
  "slowerFactor": 1.6,
  "slowerMs": 6000,
  "units": {
-  "about": "Each game (its folder in src/games/) and each screen (its folder in src/ui/) has its own limit, in KB as written: code, and pictures and the rest (its own art, covers and clip; not its song). A game on Home also has one for what a TV downloads when it is picked: download (its packed code, and the pictures and models only it uses) and song (a song only it plays). own: the ones allowed more, each with its number.",
-  "game": { "code": 140, "other": 360, "download": 500, "song": 1500 },
+  "about": "Each game (its folder in src/games/) and each screen (its folder in src/ui/) has its own limit, in KB as written: code, and the rest (a game's covers and clip; not its art and song). A game on Home also has one for what a TV downloads when it is picked: download (its packed code, and the pictures and models only it uses) and song (a song only it plays). own: the ones allowed more, each with its number.",
+  "game": { "code": 140, "other": 300, "download": 500, "song": 1500 },
   "screen": { "code": 120, "other": 60 },
-  "own": { "menu": { "code": 150, "other": 90 }, "last-known-position": { "code": 660, "other": 480 }, "spring-sandbox": { "other": 450 } }
+  "own": { "menu": { "code": 150, "other": 90 }, "last-known-position": { "code": 660 } }
  },
  "newIn3D": { "games": ["snowman-rescue", "cubo-board"], "like": "tumble-town" }
 }

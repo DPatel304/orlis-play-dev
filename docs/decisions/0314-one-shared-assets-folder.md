@@ -15,6 +15,6 @@ handle things more specific to the game (like game mechanics?)". Every picture, 
 - A theme's song is shared even when it began as one game's (Leaf Pile's, Sky Painter's), and so is one another game's song picker offers.
 - A picture the toolbox names is shared, because any game may draw it.
 - Ten pictures nothing used are gone (git has them).
-- A game's own size limit now counts its own art, covers and clip, so it went from 200 to 360 KB; its song has its own limit by length.
+- A game's own art and song count toward what a TV downloads for it (`download` and `song` in `app/budget.json`). Its covers and clip, which come with the app, have a limit of 300 KB.
 ## Replaces
 Nothing. Builds on 0151 (art shared, never copied), 0300 and 0311.

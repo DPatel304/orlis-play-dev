@@ -8,9 +8,10 @@ import { drawTheme, themeOn, themeArt } from './themes.js';
 import { aiOn, loadArt } from './art-slots.js';
 import { SEASONS } from './home-theme.js';
 
+export const loadSeason = (season) => loadArt(themeArt(season));      /* a promise: its pictures are there */
 export function seasonReady(season){
   if (!SEASONS.includes(season)) return false;
-  loadArt(themeArt(season));
+  loadSeason(season);
   return themeOn(season) && themeArt(season).every(aiOn);
 }
 
