@@ -150,7 +150,7 @@ export function radio(c, x, y, w, h, t, talking, staticK = 0, who = 'nova', labe
   else if (!novaFeed(c, x, y, w, h, t, talking)){ const bg = c.createLinearGradient(0, y, 0, y + h); bg.addColorStop(0, '#2a5a86'); bg.addColorStop(1, '#0f2240'); c.fillStyle = bg; c.fillRect(x, y, w, h); }
   /* Scan lines, and a fizz of static. */
   c.fillStyle = 'rgba(0,0,0,.18)';
-  for (let k = 0; k < h; k += 4) c.fillRect(x, y + k, w, 1.5);
+  c.beginPath(); for (let k = 0; k < h; k += 4) c.rect(x, y + k, w, 1.5); c.fill();
   if (staticK > 0.05){
     c.globalAlpha = staticK;
     for (let k = 0; k < 80; k++){ c.fillStyle = Math.random() < 0.5 ? '#ffffff' : '#7a8396'; c.fillRect(x + Math.random() * w, y + Math.random() * h, w * 0.06, 2); }

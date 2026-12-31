@@ -272,6 +272,7 @@ export async function startCuboRig({ packed = false } = {}){
         HTMLMediaElement.prototype.play = function(){ return Promise.reject(new DOMException('no sound in the check', 'NotAllowedError')); };
       });
       await page.clock.install({ time: new Date('2026-06-01T10:00:00Z') });
+      await page.clock.pauseAt(new Date('2026-06-01T10:00:01Z'));      /* (install alone lets the clock run on between the jumps, further on a busy machine) */
       /* (files on their way in arrive before the clock moves on, so a picture or a module always lands at the same moment of the page's time) */
       let inflight = 0;
       page.on('request', () => { inflight++; }); page.on('requestfinished', () => { inflight--; }); page.on('requestfailed', () => { inflight--; });
