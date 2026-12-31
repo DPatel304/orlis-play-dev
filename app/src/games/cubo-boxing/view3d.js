@@ -1,107 +1,129 @@
-/* Cubo Boxing in 3D: the ring, a Cubo for each child with his pads, cushion and foam noodle, and each child's see-through gloves. Every shape is made in code; the night behind is the kit's painted one.
-   picture(c, W, H, shown) draws what the game hands it and says whether it could; without WebGL the game draws the flat picture (art.js).
-   The eyes stand still, so the night and the ring are drawn once for a size and kept; only what moves is drawn each frame. A place is a spot in the picture (px) and how far off it is (z, 1: D metres). */
+/* Cubo Boxing in 3D: a bouncy ring in the snow, one giant Cubo with two giant pads, and each child's gloves. Every shape is made in code; the hills behind are the kit's painted winter.
+   picture(c, W, H, shown) draws what the game hands it and says whether it could; without WebGL the game draws the flat picture (art.js). Places are in metres: x right, y up, z away from us.
+   What bends (a pad, the ropes) has a second shape it is drawn part of the way to. */
 import * as THREE from 'three';
-import { alpha, clamp, color, CUBO_PLAYS, lerp, newCanvas, PLAYER_COLORS, themeOn } from '../../../kit/index.js';
-import { blobTexture, buildCharacter, col, dprOf, glassMaterial, Governor, litMaterial, LOOK, LP, makeCanvas, makeRenderer, poseCharacter, shapes, show3D, webglAvailable } from '../../../kit/3d.js';
-import { BACK, flat, HORIZON, night, PLACE } from './art.js';
+import { alpha, clamp, color, CUBO_PLAYS, lerp, newCanvas, pic, PLAYER_COLORS, themeOn } from '../../../kit/index.js';
+import { blobTexture, buildCharacter, dprOf, Governor, LOOK, makeCanvas, makeRenderer, Parts, poseCharacter, shapes, show3D, webglAvailable } from '../../../kit/3d.js';
+import { BACK, EYE, flat, hills, HORIZON, LENS } from './art.js';
 
-const EYE = 1.5, D = 5, PER = (1 - HORIZON) / EYE, FOCAL = PER * D;      /* the eyes' height, how far ahead z = 1 is, a metre there, and the camera's length (shares of H) */
-const CUBO = 1.5, PAD = 1.28, GLOVE = 0.92, FAR = (1 - HORIZON) / (BACK - HORIZON), POST = 4.3, NOODLE = 2;      /* how far off Cubo, his pads, our gloves and the back of the ring are; its posts (m from the middle), the noodle's length (of a Cubo 2.4 m tall) */
-const STEPS = [1, 0.75, 0.5].map(pr => ({ pr }));                          /* a slow machine draws a smaller picture */
-let art = null;
+const SIDE = 8.3, LONG = BACK + 3, FAR = 90, ROPES = [[2.55, 'toy.red'], [1.75, 'earth.snow'], [0.95, 'toy.red']], CROWD = 14;      /* the ring's half width and its length, how far the hills hang; the ropes' heights */
+let art = null; export const ring = () => art;
 
 export function picture(c, W, H, shown){
   if (art === false || typeof document === 'undefined') return false;
   if (!art){ art = webglAvailable() && new Ring(); if (!art || !art.renderer) return art = false; }
   art.draw(W, H, dprOf(c), shown); show3D(c, art.canvas, W, H); return true;
 }
-/* the cover: a glove lands on a lit pad */
+/* the cover: a glove lands in the middle of a pad */
 export function cover(c, W, H){
-  const size = H * 1.5, x = W / 2, y = H * 0.55, pad = (side, dx, dy, lit) => ({ side, lit, gold: false, x: x + dx * H, y: y + dy * H });
-  const shown = { t: 0.4, size, kids: [{ x, col: PLAYER_COLORS[0], knock: 0, pads: [pad(-1, -0.27, -0.13, true), pad(1, 0.28, 0.02, true)],
-    hands: [{ x: x - H * 0.3, y: H * 0.72, side: -1, out: 0, rot: -0.3 }, { x: x + H * 0.33, y: H * 0.7, side: 1, out: 0.4, rot: 0.2 }] }] };
-  if (!picture(c, W, H, shown)) flat(c, W, H, shown);
+  const near = W < H * 1.4 ? 0.7 : 1, shown = { t: 0.4, eye: 0, push: 0, joy: 0, cubo: { x: 0.3, z: 10.6, y: 0.1, tall: 4.6, turn: 0.06, rock: 0.16, tilt: -0.1, wow: true, give: 0 }, smack: null,
+    pads: [{ side: -1, x: -2.1 * near, y: 2.7, z: 8.9, r: 1.3, squash: 0.8, lit: true }, { side: 1, x: 2.5 * near, y: 2.2, z: 8.9, r: 1.2, squash: 0, lit: true }],
+    gloves: [{ i: 0, side: -1, col: PLAYER_COLORS[0], x: -1.9 * near, y: 2.6, z: 8, r: 0.75, out: 1 }, { i: 0, side: 1, col: PLAYER_COLORS[0], x: 0.95 * near, y: 1.3, z: 4.4, r: 0.42, out: 0 }] };
+  shown.smack = { x: shown.pads[0].x, y: 2.7, z: 8.45, u: 0.3, size: 1.3 }; shown.flash = { x: shown.pads[0].x, y: 2.7, z: 8.9, a: 0.9, turn: 0.1 }; if (!picture(c, W, H, shown)) flat(c, W, H, shown);
 }
 
-const made = (f) => { const p = new LP(LOOK); f(p); return p.build(); };
-/* a boxing glove from behind in the child's colour, half a hand wide = 1 (the right hand's: the thumb on the left), with a white cuff */
-const glove = (skin) => made(p => {
-  p.rb(1.9, 1.9, 1.5, skin, { y: 0.2 }, 0.72); p.add(shapes.capsule(0.36, 0.6, 5, 12), skin, { x: -0.92, y: 0.05, z: -0.25, rz: 0.35 });
-  p.rb(1.45, 0.75, 1.15, 'earth.snow', { y: -0.95 }, 0.28); p.rb(1.5, 0.16, 1.2, skin, { y: -0.95 }, 0.07);
+const tone = (n) => new THREE.Color(color(n)), parts = (f) => { const p = new Parts(); f(p); return p.build(); };
+const paper = (w, h, draw) => { const cv = newCanvas(w, h); draw(cv.getContext('2d'), w, h); return Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }); };
+/* the second shape: every point moved by f(x, y, z) -> [x, y, z] */
+const bends = (g, f) => { const p = g.attributes.position, to = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) to.set(f(p.getX(i), p.getY(i), p.getZ(i)), i * 3); g.morphAttributes.position = [new THREE.BufferAttribute(to, 3)]; return g; };
+
+/* a glove pointing up the z line, 1 from its middle to its knuckles, in white and grey to be coloured (the right hand's: its thumb on the left); the cuff is its own shape, always white */
+const glove = () => parts(p => { p.add(shapes.sphere(1, 22, 16), 'earth.snow', { y: 0.09, z: 0.18, sy: 0.98, sz: 1.08 }); p.add(shapes.sphere(0.82, 18, 12), 'earth.snow', { z: -0.36 }); p.add(shapes.capsule(0.3, 0.6, 5, 12), 'earth.snow', { x: 0.9, y: 0.34, z: 0.05, rx: Math.PI / 2 - 0.2, ry: 0.25 }); });
+const cuff = () => parts(p => p.add(shapes.torus(0.48, 0.19, 10, 24), 'earth.snow', { z: -1.08 }));
+/* a pad facing us, 1 from its middle to its edge: a fat cushion with a target; bent, its middle is punched in */
+const RED = ['toy.yellow', 'toy.red', 'earth.snow', 'toy.red'], GOLD = ['toy.red', 'earth.snow', 'toy.yellow', 'toy.yellow'];
+function pad(names){
+  const line = [[0, 0.34], [0.12, 0.34], [0.219, 0.338], [0.221, 0.338], [0.3, 0.334], [0.409, 0.329], [0.411, 0.329], [0.52, 0.318], [0.629, 0.3], [0.631, 0.3], [0.72, 0.275], [0.86, 0.19], [0.95, 0.09], [1, -0.05], [0.95, -0.2], [0.8, -0.3], [0, -0.34]];
+  const g = new THREE.LatheGeometry(line.reverse().map(([r, z]) => new THREE.Vector2(r, z)), 40).rotateX(Math.PI / 2), p = g.attributes.position, tint = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++){ const d = Math.hypot(p.getX(i), p.getY(i)); tone(names[p.getZ(i) < 0.12 ? 3 : d < 0.22 ? 0 : d < 0.41 ? 1 : d < 0.63 ? 2 : 3]).toArray(tint, i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); return bends(g, (x, y, z) => { const d = x * x + y * y; return [x * 1.12, y * 1.12, z > 0 ? z - 0.5 * Math.exp(-d * 5) : z]; });
+}
+/* the comic star of a punch that lands */
+const star = (names) => parts(p => names.forEach(([r, n], k) => { const s = new THREE.Shape(); for (let q = 0; q < 22; q++){ const a = q * Math.PI / 11, d = r * (q % 2 ? 0.61 : q % 4 ? 0.85 : 1); s[q ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } p.add(new THREE.ShapeGeometry(s), n, { z: k * 0.02 }); }));
+/* one of the crowd: a snow person in a woolly hat, small and pale so the eye stays on Cubo */
+const snowPerson = (hat) => parts(p => {
+  const far = (n) => tone(n).lerp(tone('sky.horizon'), 0.45); p.add(shapes.sphere(0.72, 12, 8), 'earth.snow', { y: 0.5 }); p.add(shapes.sphere(0.54, 12, 8), 'earth.snow', { y: 1.35 }); p.add(shapes.sphere(0.56, 12, 6), far(hat), { y: 1.62, sy: 0.75 });
+  for (const s of [-1, 1]){ p.add(shapes.sphere(0.08, 6, 4), far('shade.ink'), { x: s * 0.19, y: 1.42, z: 0.5 }); p.add(shapes.capsule(0.05, 0.6, 2, 5), far('fur.brown'), { x: s * 0.78, y: 1.25, rz: -s * 0.7 }); } p.add(shapes.cone(0.09, 0.4, 6), far('toy.orange'), { y: 1.3, z: 0.66, rx: Math.PI / 2 });
 });
-/* a punching pad, facing us, 1 across from the middle: a fat cushion with a ring and a spot to aim at */
-const pad = (face, mark) => made(p => { const disc = (r, d, c, z) => p.add(shapes.cyl(r, r, d, 28), c, { rx: Math.PI / 2, z }); p.add(shapes.torus(0.86, 0.17, 8, 28), face, {}); disc(0.9, 0.26, face, 0); disc(0.6, 0.04, mark, 0.14); disc(0.4, 0.04, face, 0.17); disc(0.18, 0.04, mark, 0.2); });
 
 class Ring {
   constructor(){
-    this.canvas = makeCanvas(2, 2); this.renderer = makeRenderer(this.canvas, LOOK); this.cam = new THREE.PerspectiveCamera(2 * Math.atan(0.5 / FOCAL) * 180 / Math.PI, 16 / 9, 0.5, 60); this.cam.position.y = EYE;
-    this.gov = new Governor({ tiers: STEPS }); this.at = 0; this.key = '';
-    const S = this.scene = new THREE.Scene(), l = LOOK.light, sun = new THREE.DirectionalLight(col('sky.sun'), l.sunI); sun.position.set(-4, 6, 12); S.add(new THREE.HemisphereLight(col('earth.snow'), col('sky.high'), 2.1), sun);
-    const lit = this.lit = litMaterial(LOOK), clear = litMaterial(LOOK), near = new THREE.MeshBasicMaterial({ colorWrite: false }); clear.transparent = true; clear.opacity = 0.74;
-    const glow = this.glowing = litMaterial(LOOK); glow.emissive.set(color('touch.cherry')); glow.emissiveIntensity = 0.35;
-    this.still = this.ring(); this.faces = { rest: pad('shade.light', 'earth.snow'), lit: pad('touch.cherry', 'earth.snow'), gold: pad('ui.gold', 'earth.snow') };
-    const arm = shapes.capsule(0.5, 1, 4, 10), sleeve = made(p => p.add(arm, 'fav.orange', { sy: 0.5 })), foam = made(p => { for (let k = 0; k < 8; k++) p.add(shapes.cyl(0.085, 0.085, NOODLE / 8, 12), k % 2 ? 'earth.snow' : 'touch.mint', { rx: Math.PI / 2, z: (k + 0.5) * NOODLE / 8 }); p.sp(0.085, 'earth.snow', { z: NOODLE }); });
-    const band = made(p => { p.rb(0.56, 0.085, 0.54, 'touch.cherry', { y: 0.13 }, 0.03); }), shade = glassMaterial(col('shade.shadow'), 0.34, { map: blobTexture(true), offset: true }), round = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-    /* a child's part of the ring. The gloves are see-through: first only how near they are, then their colour, so a thumb never shows through a fist */
-    this.lanes = PLAYER_COLORS.map(() => {
-      const all = new THREE.Group(), add = (geo, mat = lit) => { const m = new THREE.Mesh(geo, mat); all.add(m); return m; }, cubo = buildCharacter(LOOK, CUBO_PLAYS); S.add(all); all.add(cubo.root);
-      cubo.m.armL.visible = cubo.m.armR.visible = false; cubo.m.head.add(new THREE.Mesh(band, lit));
-      const hands = [0, 1].map(() => { const g = new THREE.Group(); all.add(g); for (const [k, m] of [near, clear].entries()){ const h = new THREE.Mesh(undefined, m); h.renderOrder = 20 + k; g.add(h); } return g; });
-      return { all, cubo, hands, arms: [add(sleeve), add(sleeve)], pads: [add(this.faces.rest), add(this.faces.rest)], places: [null, null], big: add(this.faces.lit), noodle: add(foam), under: add(round, shade), col: null };
+    this.canvas = makeCanvas(2, 2); this.renderer = makeRenderer(this.canvas, LOOK); if (!this.renderer) return;
+    this.gov = new Governor({ tiers: [{ pr: 1 }, { pr: 0.75 }, { pr: 0.5 }] }); this.last = 0; this.key = ''; this.o = new THREE.Object3D(); this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
+    const S = this.scene = new THREE.Scene(), cam = this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 120), shiny = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, ...o }), dull = new THREE.MeshLambertMaterial({ vertexColors: true }); cam.position.y = EYE;
+    const sun = new THREE.DirectionalLight(tone('earth.snow').lerp(tone('sky.sunGlow'), 0.4), 2.1); sun.position.set(-6, 9, 11); S.add(sun, new THREE.HemisphereLight(color('earth.snow'), color('sky.horizon'), 2.7));      /* (no reflections and no cast shadows: they were half of every frame's work) */
+    const lit = this.lit = shiny(), mesh = (g, m, o = {}) => { const k = Object.assign(new THREE.Mesh(g, m), { frustumCulled: false }, o); S.add(k); return k; }, plain = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
+    this.hills = mesh(new THREE.PlaneGeometry(1, 1), plain({ depthWrite: false }), { renderOrder: 2 }); this.rays = mesh(new THREE.PlaneGeometry(80, 80), plain({ map: paper(512, 512, rays), transparent: true, depthWrite: false }), { renderOrder: -8 }); this.edge = mesh(this.still(), dull);
+    this.floor = mesh(new THREE.PlaneGeometry(SIDE * 2, LONG).rotateX(-Math.PI / 2), plain({ map: paper(1024, 1536, mat), color: new THREE.Color(1.25, 1.25, 1.25) }), { renderOrder: 1 }); this.floor.position.z = LONG / 2 - BACK;
+    this.ropes = mesh(backRopes(), dull); const blob = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade = plain({ map: blobTexture(true), color: color('shade.shadow'), opacity: 0.42, transparent: true, depthWrite: false }); this.shades = [0, 1, 2, 3].map(() => mesh(blob, shade, { renderOrder: 2 }));      /* (soft shadows on the mat: Cubo's, his pads', the giant glove's) */
+    this.crowd = ['toy.red', 'touch.lagoon'].map(hat => { const m = new THREE.InstancedMesh(snowPerson(hat), dull, CROWD / 2); m.frustumCulled = false; S.add(m); return m; });
+    /* the giant Cubo: his arms are ours, so they reach wherever the pads are */
+    const k = this.cubo = buildCharacter(LOOK, CUBO_PLAYS); S.add(k.root); k.m.armL.visible = k.m.armR.visible = false; k.m.head.add(new THREE.Mesh(parts(p => { p.add(shapes.rbox(0.56, 0.095, 0.535, 0.045, 3), 'toy.red', { y: 0.135 }); for (const a of [1.7, 1.1]) p.add(shapes.capsule(0.03, 0.17, 4, 8), 'toy.red', { x: 0.33, y: 0.19 - a * 0.05, z: 0.18, rz: a }); }), lit));
+    this.faces3 = { smile: k.m.face, wow: k.m.faceWow }; for (const [n, eyes, mouth] of [['fierce', 'star', 'grin'], ['tired', 'sleepy', 'o']]){ const f = buildCharacter(LOOK, { ...CUBO_PLAYS, face: { eyes, mouth } }).m.face; f.material = k.lit; k.m.head.add(f); this.faces3[n] = f; }
+    this.faces3.fierce.add(new THREE.Mesh(parts(p => { for (const s of [-1, 1]) p.add(shapes.rbox(0.15, 0.034, 0.03, 0.014, 1), 'shade.ink', { x: s * 0.115, y: 0.082, z: -0.262, rz: s * 0.38 }); }), lit));
+    const arm = parts(p => p.add(shapes.capsule(0.5, 1, 4, 12), 'fav.orange', { sy: 0.5 })), faces = this.faces = [pad(RED), pad(GOLD)]; this.arms = [0, 1].map(() => mesh(arm, k.lit));
+    this.pads = [0, 1].map(() => mesh(faces[0], shiny())); const white = [[1.42, 'earth.snow'], [1.16, 'toy.yellow'], [0.9, 'toy.cream']];
+    this.smack = mesh(star(white), plain({ vertexColors: true, transparent: true, depthWrite: false }), { renderOrder: 3 });
+    const fist = glove(), wrist = cuff(), swoosh = new THREE.CylinderGeometry(1, 0.25, 1, 20, 1, true).translate(0, -0.5, 0), q = swoosh.attributes.position, fade = new Float32Array(q.count * 4).fill(1); for (let i = 0; i < q.count; i++) fade[i * 4 + 3] = q.getY(i) > -0.5 ? 0.5 : 0; swoosh.setAttribute('color', new THREE.BufferAttribute(fade, 4));
+    this.mitt = new THREE.Group(); S.add(this.mitt); for (const [a, m] of [[fist, shiny({ color: color('toy.red') })], [wrist, lit]]){ const n = new THREE.Mesh(a, m); n.frustumCulled = false; this.mitt.add(n); }
+    this.kids = PLAYER_COLORS.map(col => { const skin = shiny({ color: col }), wind = plain({ color: tone('earth.snow').lerp(new THREE.Color(col), 0.45), vertexColors: true, transparent: true, depthWrite: false }); return [0, 1].map(() => { const g = new THREE.Group(); S.add(g); for (const [a, m] of [[fist, skin], [wrist, lit]]){ const n = new THREE.Mesh(a, m); n.frustumCulled = false; g.add(n); } return { g, skin, wind: mesh(swoosh, wind, { renderOrder: 4 }) }; }); });
+  }
+  /* what never moves: the ring's edge, the side ropes, the fat posts with snow on them */
+  still(){
+    return parts(p => {
+      const along = (r, x, y, n) => p.add(shapes.cyl(r, r, BACK + 2, 14).rotateX(Math.PI / 2), n, { x, y, z: 1 - BACK / 2 }); p.add(shapes.cyl(0.34, 0.34, SIDE * 2, 14).rotateZ(Math.PI / 2), 'earth.snow', { y: -0.05, z: -BACK });
+      for (const s of [-1, 1]){
+        along(0.34, s * SIDE, -0.05, 'earth.snow'); for (const [y, n] of ROPES) along(0.17, s * SIDE, y, n);
+        const line = Array.from({ length: 41 }, (_, k) => new THREE.Vector2(0.44 + 0.22 * Math.abs(Math.sin(k / 40 * 5 * Math.PI)), k / 40 * 3.1));
+        for (let k = 0; k < 5; k++) p.add(new THREE.LatheGeometry(line.slice(k * 8, k * 8 + 9), 20), k % 2 ? 'earth.snow' : 'toy.red', { x: s * SIDE, z: -BACK });
+        p.add(shapes.sphere(0.5, 16, 12), 'toy.yellow', { x: s * SIDE, y: 3.45, z: -BACK }); p.add(shapes.sphere(0.42, 14, 10), 'earth.snow', { x: s * SIDE, y: 3.8, z: -BACK, sy: 0.45 }); p.add(shapes.sphere(0.72, 16, 8), 'earth.snow', { x: s * SIDE, y: 3.05, z: -BACK, sy: 0.2 });
+      }
     });
   }
-  /* what stands still: the mat, the posts with their cushions, three ropes round the back */
-  ring(){
-    const S = new THREE.Scene(), z = -D * FAR, wood = made(p => {
-      p.rb(POST * 2 + 1.6, 0.3, 30, 'sky.clear', { y: -0.15, z: z + 14.4 }, 0.05); p.rb(POST * 2 + 1.7, 0.34, 0.2, 'touch.cherry', { y: -0.18, z: z - 0.6 }, 0.05);
-      for (const s of [-1, 1]){ p.cy(0.11, 0.11, 2.35, 'shade.light', { x: s * POST, y: 1.17, z }); p.sp(0.17, 'ui.gold', { x: s * POST, y: 2.4, z }); p.rb(0.42, 1.5, 0.42, s < 0 ? 'touch.cherry' : 'touch.skyBlue', { x: s * (POST - 0.12), y: 1.25, z: z + 0.12 }, 0.14); }
-      ['touch.cherry', 'earth.snow', 'touch.skyBlue'].forEach((c, k) => { const y = 1.8 - k * 0.5; p.cy(0.045, 0.045, POST * 2, c, { y, z, rz: Math.PI / 2 }); for (const s of [-1, 1]) p.cy(0.045, 0.045, 12, c, { x: s * POST, y, z: z + 6, rx: Math.PI / 2 }); });
-    });
-    S.add(new THREE.Mesh(wood, this.lit)); for (const l of this.scene.children) if (l.isLight) S.add(l.clone()); return S;
+  size(W, H, w, h){
+    const cv = newCanvas(w, h), g = cv.getContext('2d'), m = this.hills.material, tall = FAR / LENS, cam = this.camera; g.scale(w / W, h / H); hills(g, W, H); this.renderer.setSize(w, h, false); cam.aspect = W / H;
+    m.map?.dispose(); m.map = Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter }); m.needsUpdate = true; this.hills.scale.set(tall * W / H * 1.06, tall * 1.06, 1);
   }
-  /* px in the picture, z times D away -> the ring; and how long px there are */
-  to(o, x, y, z){ return o.position.set((x - this.W / 2) / this.m * z, EYE + (HORIZON * this.H - y) / this.m * z, -D * z); }
-  size(W, H, dpr){
-    const w = Math.round(Math.min(W * dpr, 1920) * this.gov.cfg.pr), key = [W, H, w, themeOn(PLACE)].join(); if (key === this.key) return;
-    const h = Math.round(w * H / W), bg = newCanvas(w, h), g = bg.getContext('2d'), k = w / W, tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
-    this.key = key; this.W = W; this.H = H; this.m = PER * H; this.renderer.setSize(w, h, false); this.cam.aspect = W / H; this.cam.setViewOffset(W, H, 0, (0.5 - HORIZON) * H, W, H);
-    g.scale(k, k); night(g, W, H); this.still.background = tex(bg); this.renderer.render(this.still, this.cam); this.still.background.dispose();
-    g.drawImage(this.canvas, 0, 0, W, H); lamps(g, W, H); this.scene.background?.dispose(); this.scene.background = tex(bg);
-  }
-  draw(W, H, dpr, { t, size, kids }){
-    const now = performance.now(), dt = clamp((now - this.at) / 1000, 0, 0.1); if (this.gov.frame(now - this.at)) this.key = ''; this.at = now;
-    this.size(W, H, dpr); this.lanes.forEach((l, i) => { l.all.visible = !!kids[i]; if (kids[i]) this.lane(l, kids[i], t + i * 0.7, dt, size); }); this.renderer.render(this.scene, this.cam);
-  }
-  lane(l, { x, col: tint, hands, pads, big, swing, knock, joy, wow }, t, dt, size){
-    const { cubo, noodle } = l, tall = size * 0.44 / this.m * CUBO, X = (x - this.W / 2) / this.m * CUBO + Math.sin(t * 2.2) * tall * 0.04, bob = Math.abs(Math.sin(t * 4.4)) * tall * 0.025, face = Math.atan2(X, D * CUBO), R = size / this.m;
-    const wind = swing ? clamp(1 + swing.u, 0, 1) : 0, by = swing ? clamp(swing.u, 0, 1) : 0, s = swing?.side || 1;
-    poseCharacter(cubo, LOOK, { X, Z: D * CUBO + knock * 0.18, t, pose: joy ? 'cheer' : 'stand', scale: tall, air: bob, turn: Math.PI - face + (swing ? s * (0.5 * Math.min(1, wind * 3) - 1.1 * by) : 0), rot: 0.22 * knock }, dt);
-    cubo.m.faceWow.visible = !!wow; cubo.m.face.visible = !wow; l.under.position.set(X, 0.02, -D * CUBO); l.under.scale.set(tall * 0.42, 1, tall * 0.3);
-    /* the noodle: up over his shoulder, then round in front of him at our own height, past our eyes */
-    noodle.visible = !!swing; if (swing){ noodle.scale.setScalar(tall * 0.42); const up = Math.min(1, wind * 3) * (1 - Math.min(1, by * 6)); noodle.position.set(X + s * tall * 0.42 * (1 - by * 1.6), lerp(EYE - 0.12, tall * 0.75, up), -D * CUBO + tall * 0.35); noodle.rotation.set(-1.15 * up, s * (1.35 - 2.7 * by), 0, 'YXZ'); }
-    /* the pads go where he holds them, his arms after them */
+  draw(W, H, dpr, { t, eye, push, joy, cubo, pads, gloves, smack, flash, mitt, low = 0 }){
+    const now = performance.now(), dt = clamp((now - this.last) / 1000, 0, 0.1), cam = this.camera; this.gov.frame(now - this.last); this.last = now;
+    const s = Math.min(dpr, 1920 / W) * this.gov.cfg.pr, w = Math.round(W * s), h = Math.round(H * s), key = [w, h, W, H, themeOn('winter'), !!pic('sun'), !!pic('pine-snow')].join(); if (key !== this.key){ this.key = key; this.size(W, H, w, h); }
+    /* a small push in on a good punch; the hills go most of the way with us, so the ring slides in front of them */
+    const z = 1 + push * 0.035; cam.position.set(eye, EYE - low, 0); cam.setViewOffset(W, H, W * (1 - 1 / z) / 2, (0.5 - HORIZON) * H + H * (1 - 1 / z) * 0.35, W / z, H / z); this.hills.position.set(eye * 0.75, EYE - low * 0.9 - (0.5 - HORIZON) * FAR / LENS, -FAR);
+    for (let k = 0; k < CROWD; k++){
+      const s = k % 2 ? 1 : -1, n = k >> 1, o = this.o, x = 11 + n * 5.5 + k * 37 % 5 * 0.5, hop = Math.abs(Math.sin(t * (3 + joy * 5) + k * 1.7)) * (0.12 + joy * 0.7);      /* (their feet on the bank of snow in the hills' picture) */
+      o.position.set(eye * 0.75 + s * x, EYE - 3 + x * 0.05 + hop, -79); o.rotation.y = -s * 0.15; o.scale.setScalar(1.3 + k * 7 % 3 * 0.12); o.updateMatrix(); this.crowd[k % 2].setMatrixAt(n, o.matrix);
+    }
+    for (const c of this.crowd) c.instanceMatrix.needsUpdate = true;
+    const { m } = this.cubo; poseCharacter(this.cubo, LOOK, { X: cubo.x, Z: cubo.z, t, pose: 'stand', scale: cubo.tall, air: cubo.y, turn: Math.PI + cubo.turn, rot: -cubo.rock }, dt); this.cubo.root.rotation.z = cubo.tilt; this.cubo.root.scale.y *= 1 + (cubo.puff || 0);
+    for (const n in this.faces3) this.faces3[n].visible = n === (cubo.wow ? 'wow' : cubo.face || 'smile'); for (const [n, s] of [[m.legL, 1], [m.legR, -1]]) n.rotation.x = clamp(-s * cubo.tilt * 5 - cubo.rock * 1.6, -1, 0.5) + (cubo.steps || 0) * s; this.cubo.root.updateMatrixWorld(true); this.ropes.morphTargetInfluences[0] = cubo.give;
     pads.forEach((p, n) => {
-      const m = l.pads[n], arm = l.arms[n], holds = swing && p.side === s, z = PAD + 0.1 * knock, ease = 1 - Math.exp(-dt * 18);
-      if (big) this.to(m, big.x + p.side * size * 0.1, big.y, CUBO - 0.08); else this.to(m, p.x, joy ? this.H * 0.4 - Math.abs(Math.sin(t * 7)) * size * 0.05 : p.y, z);
-      if (holds) m.position.copy(noodle.position); const was = l.places[n] ||= m.position.clone(); was.lerp(m.position, holds ? 1 : ease); m.position.copy(was);
-      m.visible = !holds && !big; m.geometry = this.faces[p.gold ? 'gold' : p.lit ? 'lit' : 'rest']; m.material = p.lit ? this.glowing : this.lit; m.scale.setScalar(R * z * (p.lit ? 0.078 : 0.062)); m.rotation.y = -face;
-      const from = SH.set(X + p.side * tall * 0.27, tall * 0.5 + bob, -D * CUBO - knock * 0.18), reach = TO.copy(m.position).sub(from), long = reach.length();
-      arm.position.copy(from).addScaledVector(reach, 0.5); arm.quaternion.setFromUnitVectors(UPRIGHT, reach.normalize()); arm.scale.set(tall * 0.13, long, tall * 0.13);
+      const g = this.pads[n], arm = this.arms[n], held = mitt?.side === p.side && mitt, from = m.body.localToWorld(this.v.set(-p.side * 0.2, 0.1, 0)), long = (held ? this.w.set(held.x, held.y, -held.z) : this.w.set(p.x, p.y, -p.z - 0.3)).sub(from); g.visible = !held; g.position.set(p.x, p.y, -p.z); g.lookAt(eye * 0.6 + p.x * 0.35, 2.6, 0); g.scale.setScalar(p.r); g.morphTargetInfluences[0] = p.squash;
+      g.geometry = this.faces[+!!p.gold]; g.material.color.setScalar(p.lit ? 1 : 0.8); arm.scale.set(cubo.tall * 0.12, long.length(), cubo.tall * 0.12); arm.position.copy(from).addScaledVector(long, 0.5); arm.quaternion.setFromUnitVectors(this.up, long.normalize());
     });
-    l.big.visible = !!big; if (big){ this.to(l.big, big.x, big.y, PAD + 0.1 * knock); const r = R * PAD * (0.13 + 0.08 * big.full) * (1 + 0.12 * Math.sin(knock * 9) * knock); l.big.scale.set(r, r, r * (1.4 - 0.5 * knock)); l.big.rotation.y = -face; }
-    if (l.col !== tint){ l.col = tint; const geo = glove(new THREE.Color(tint)); l.hands[0].children[0].geometry.dispose(); for (const g of l.hands) for (const h of g.children) h.geometry = geo; }
-    l.hands.forEach((g, n) => { const h = hands[n]; g.visible = !!h; if (!h) return; const z = lerp(GLOVE, PAD - 0.12, h.out), r = R * z * 0.062; this.to(g, h.x, h.y, z); g.scale.set(h.side * r, r, r); g.rotation.set(-0.3 - 0.5 * h.out, 0, -h.rot); });
+    [{ ...cubo, r: 1.9, y: cubo.y }, ...pads.map(p => p.side === mitt?.side ? null : { ...p, r: p.r * 1.25 }), mitt && { ...mitt, r: mitt.r * 1.4 }].forEach((o, n) => { const g = this.shades[n]; g.visible = !!o; if (o){ g.position.set(o.x + 0.3, 0.02 + n * 0.004, -o.z - 0.2); g.scale.set(o.r * 2.3, 1, o.r * 1.5); } });
+    this.rays.visible = !!flash; if (flash){ const f = 80 / flash.z; this.rays.position.set(eye + (flash.x - eye) * f, EYE + (flash.y - EYE) * f, -80); this.rays.rotation.z = flash.turn; this.rays.material.opacity = flash.a; this.rays.material.color.set(color(flash.tint || 'earth.snow')); this.rays.scale.setScalar(1.1 + (1 - flash.a) * 0.3); }
+    this.mitt.visible = !!mitt; if (mitt){ const g = this.mitt; g.position.set(mitt.x, mitt.y, -mitt.z); g.up.set(0, 1, 0); g.lookAt(mitt.x + mitt.ax, mitt.y + mitt.ay, -mitt.z + mitt.az); g.scale.set(mitt.side * mitt.r, mitt.r, mitt.r); }
+    this.smack.visible = !!smack; if (smack){ const { u, size } = smack, k = size * (u < 0.25 ? 0.6 + u * 2 : 1.1 + (u - 0.25) * 0.25); this.smack.position.set(smack.x, smack.y, -smack.z); this.smack.scale.set(k, k, 1); this.smack.rotation.z = smack.turn || 0; this.smack.material.opacity = 1 - clamp((u - 0.45) / 0.55, 0, 1); }
+    this.kids.forEach((pair, i) => pair.forEach((k, n) => {
+      const g = gloves.find(q => q.i === i && q.side === (n ? 1 : -1)), fast = g?.from && g.out > 0.25; k.g.visible = !!g; k.wind.visible = !!fast; if (!g) return;
+      k.g.position.set(g.x, g.y, -g.z); k.g.up.set(0, 0, 1); k.g.lookAt(g.x - g.side * 0.35 * (1 - g.out) + (g.x - (g.from?.x ?? g.x)) * g.out, g.y + 2, -g.z - lerp(0.9, 2.6, g.out)); k.g.scale.set(g.side * g.r, g.r, g.r * (1 - 0.25 * (g.flat || 0)));
+      if (fast){ const to = this.v.copy(k.g.position), d = this.w.set(g.from.x, g.from.y, -g.from.z).sub(to), L = d.length(); d.normalize(); k.wind.position.copy(to).addScaledVector(d, g.r * 1.5); k.wind.quaternion.setFromUnitVectors(this.up, d.negate()); k.wind.scale.set(g.r * 0.62, Math.max(0.01, L - g.r * 1.5), g.r * 0.62); k.wind.material.opacity = g.out; }
+    }));
+    this.renderer.render(this.scene, cam);
   }
 }
-const SH = new THREE.Vector3(), TO = new THREE.Vector3(), UPRIGHT = new THREE.Vector3(0, 1, 0);
-
-/* over the ring: two floodlights and a string of lamps between the posts */
-function lamps(c, W, H){
-  const X = POST * PER / FAR * H, y = H * (HORIZON - (2.45 - EYE) * PER / FAR);
-  c.save(); c.globalCompositeOperation = 'lighter';
-  for (const s of [-1, 1]){ const x = W / 2 + s * W * 0.42, g = c.createLinearGradient(x, 0, W / 2 - s * W * 0.1, H); g.addColorStop(0, alpha('sky.sunGlow', 0.3)); g.addColorStop(0.75, alpha('sky.sunGlow', 0)); c.fillStyle = g; c.beginPath(); c.moveTo(x - s * W * 0.02, -H * 0.02); c.lineTo(x + s * W * 0.03, -H * 0.02); c.lineTo(W / 2 + s * W * 0.32, H); c.lineTo(W / 2 - s * W * 0.42, H); c.fill(); }
-  c.restore(); c.strokeStyle = color('night.shade'); c.lineWidth = H * 0.003; const at = (u) => [W / 2 + (u * 2 - 1) * X, y + Math.sin(u * Math.PI) * H * 0.045];
-  c.beginPath(); for (let k = 0; k <= 24; k++) c.lineTo(...at(k / 24)); c.stroke();
-  for (let k = 1; k < 14; k++){ const [x, b] = at(k / 14), g = c.createRadialGradient(x, b, 0, x, b, H * 0.035); g.addColorStop(0, alpha('sky.sunGlow', 0.8)); g.addColorStop(1, alpha('sky.sunGlow', 0)); c.fillStyle = g; c.fillRect(x - H * 0.04, b - H * 0.04, H * 0.08, H * 0.08); c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(x, b, H * 0.008, 0, 7); c.fill(); }
+/* the ropes with enough rings along them to bend: straight, and pushed back by Cubo in the middle */
+function backRopes(){
+  const g = parts(p => ROPES.forEach(([y, n]) => p.add(new THREE.CylinderGeometry(0.17, 0.17, SIDE * 2, 10, 24).rotateZ(Math.PI / 2), n, { y, z: -BACK }))); return bends(g, (x, y, z) => [x, y, z - 2.1 * Math.cos(clamp(x / SIDE, -1, 1) * Math.PI / 2) ** 2]);
+}
+/* the rays that shoot out behind a pad when a punch lands */
+function rays(g, w){
+  const m = w / 2, k = g.createRadialGradient(m, m, 0, m, m, m); k.addColorStop(0, alpha('earth.snow', 0.95)); k.addColorStop(1, alpha('earth.snow', 0)); g.fillStyle = k;
+  for (let n = 0; n < 16; n++){ const a = n * Math.PI / 8, d = n % 2 ? 0.045 : 0.085; g.beginPath(); g.moveTo(m, m); g.lineTo(m + Math.cos(a - d) * m, m + Math.sin(a - d) * m); g.lineTo(m + Math.cos(a + d) * m, m + Math.sin(a + d) * m); g.fill(); }
+}
+/* the mat: two pale blues in squares, and a big snowflake */
+function mat(g, w, h){
+  const q = w / 8; for (let i = 0; i < 96; i++){ g.fillStyle = color((i + (i >> 3)) % 2 ? 'sky.clear' : 'sky.mid'); g.fillRect(i % 8 * q, (i >> 3) * q, q, q); }
+  g.translate(w / 2, h * 0.5); g.lineCap = 'round'; g.strokeStyle = color('earth.snow'); g.globalAlpha = 0.6; g.lineWidth = 22; g.beginPath(); g.arc(0, 0, w * 0.3, 0, 7); g.stroke();
+  for (let k = 0; k < 6; k++){ g.save(); g.rotate(k * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -w * 0.23); for (const [y, l] of [[0.1, 0.055], [0.165, 0.05]]) for (const d of [-1, 1]){ g.moveTo(0, -w * y); g.lineTo(d * w * l, -w * (y + l)); } g.stroke(); g.restore(); }
 }
