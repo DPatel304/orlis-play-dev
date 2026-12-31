@@ -54,7 +54,7 @@ export class Director {
     sun.position.set(...l.sunPos); sun.target.position.set(0, 0, -6); sc.add(sun, sun.target);
     sun.castShadow = true; const sh = sun.shadow;
     sh.camera.left = -11; sh.camera.right = 11; sh.camera.top = 15; sh.camera.bottom = -15; sh.camera.near = 1; sh.camera.far = 70;
-    sh.camera.updateProjectionMatrix(); sh.bias = L.shadow.bias; sh.normalBias = L.shadow.normalBias; sh.radius = L.shadow.radius; sh.mapSize.set(L.shadow.size, L.shadow.size); if (L.shadow.type === 'vsm') sh.blurSamples = 10;
+    sh.camera.updateProjectionMatrix(); sh.bias = L.shadow.bias; sh.normalBias = L.shadow.normalBias; sh.radius = L.shadow.radius; sh.mapSize.set(L.shadow.size, L.shadow.size);
     if (l.rim){ const r = new THREE.DirectionalLight(col(l.rim.color), l.rim.i); r.position.set(...l.rim.pos); r.target.position.set(0, 1, 0); sc.add(r, r.target); }
     this.camera = new THREE.PerspectiveCamera(L.cam.fov, 16 / 9, 0.1, 400);
     this.camera.position.set(0, L.cam.height, L.cam.dist);

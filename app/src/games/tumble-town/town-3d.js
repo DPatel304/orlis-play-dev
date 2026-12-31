@@ -374,7 +374,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     W = w; H = h; A.dpr = dpr; const sz = pictureSize(w, h, dpr, A.gov.cfg); A.canvas = makeCanvas(sz.pw, sz.ph);
     A.renderer = makeRenderer(A.canvas, look, false);        /* (no canvas antialiasing: the polish kit's multisampling does it) */
     if (!A.renderer){ A.dead = true; A.canvas = null; return false; }
-    if (!A.renderer.cheapShadows) A.renderer.shadowMap.type = THREE.PCFSoftShadowMap; A.polish = createPolish(A.renderer, { look: { ...POLISH, bloom: null } });      /* (nothing here is bright enough to glow) */
+    A.polish = createPolish(A.renderer, { look: { ...POLISH, bloom: null } });      /* (nothing here is bright enough to glow) */
     buildScene(); sizeTo(w, h, true); return true;
   }
 

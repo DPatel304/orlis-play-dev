@@ -108,7 +108,7 @@ export class Board3D {
     const sun = new THREE.DirectionalLight(strong(LL.sun), LL.sunI); sun.position.set(-14, 26, 16); scene.add(sun, sun.target);
     sun.castShadow = true; const [sw, sh] = this.far ? [14, 11] : [26, 18];   /* (the shadows cover what a still camera shows, no more) */
     Object.assign(sun.shadow.camera, { left: -sw, right: sw, top: sh, bottom: -sh, near: 1, far: 80 });
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 4;
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.08; sun.shadow.radius = 1.5;
     const rim = new THREE.DirectionalLight(strong(LL.rim.color), LL.rim.i * 0.6); rim.position.set(...LL.rim.pos); scene.add(rim);
     const polish = createPolish(renderer, { look: { ...SUNNY.polish, bloom: null } });   /* the sunny painted look (kit3d/sunny.js, the owner 2026-12-15); nothing on a board is bright enough to glow */
     polish.environment(scene, { top: strong('sky.clear'), horizon: strong('sky.horizon'), ground: strong(this.season.ground), sun: strong(LL.sun), sunDir: sun.position.clone().normalize(), hemi });
