@@ -1,0 +1,51 @@
+{
+ "mode": "who",
+ "secure": true,
+ "box": true,
+ "size": "960x540 @2",
+ "browser": "Chrome/113.0.5672.136",
+ "gpu": "Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))",
+ "disk": [
+  6228115456,
+  5118873600
+ ],
+ "hub": {
+  "key": "895c479ebe12c098fefee9f563b78bd9",
+  "lan": "10.0.2.16",
+  "port": 47880
+ },
+ "remote": [
+  "ArrowLeft",
+  "ArrowUp",
+  "Enter",
+  "Escape"
+ ],
+ "photo": {
+  "GPU": {
+   "noses": [],
+   "ms": 8804
+  },
+  "CPU": {
+   "noses": [
+    [
+     0.46510833501815796,
+     0.4225843548774719
+    ]
+   ],
+   "ms": 1057
+  }
+ },
+ "pop-party": {
+  "people": 0,
+  "looks": 1.2166930283489992,
+  "ms": 732.4765905406176,
+  "video": "360x640"
+ },
+ "tumble-town": {
+  "people": 0,
+  "looks": 1.0794473229706119,
+  "ms": 858.4014859606939,
+  "video": "360x640"
+ },
+ "errors": []
+}
