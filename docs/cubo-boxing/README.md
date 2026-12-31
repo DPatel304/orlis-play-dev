@@ -35,7 +35,8 @@ Each step back waits until the pad that is out is done with. `node tools/pacing-
 ## Where it is
 `app/src/games/cubo-boxing/`: `game.js` (the rules), `view3d.js` (the 3D picture and cover), `art.js` (the snowy hills, and a flat picture where there is no WebGL). Tests: `app/test/cubo-boxing.test.mjs`.
 
-It is light: 34 3D drawing calls and 34,000 triangles a frame with one child, 60 and 56,000 with four (the limits are 400 and 600,000). The hills and the mat are drawn once and kept.
+It is light: about 26 3D drawing calls and 27,000 triangles a frame with one child, 38 and 38,000 with four (the limits are 400 and 600,000), and it starts as fast as the first version. The hills and the mat are drawn once and kept.
+No reflections and no cast shadows (they were most of the work): the shine is the sun alone, the shadows are soft blobs.
 
 ## The playtest rig (pretend children, points, seeds 1 to 3)
 | Who | Points |

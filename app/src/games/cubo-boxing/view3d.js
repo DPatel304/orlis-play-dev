@@ -2,13 +2,12 @@
    picture(c, W, H, shown) draws what the game hands it and says whether it could; without WebGL the game draws the flat picture (art.js). Places are in metres: x right, y up, z away from us.
    What bends (a pad, the ropes) has a second shape it is drawn part of the way to. */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { alpha, clamp, color, CUBO_PLAYS, lerp, newCanvas, PLAYER_COLORS, themeOn } from '../../../kit/index.js';
-import { buildCharacter, dprOf, Governor, litMaterial, LOOK, makeCanvas, makeRenderer, Parts, poseCharacter, shapes, show3D, webglAvailable } from '../../../kit/3d.js';
+import { alpha, clamp, color, CUBO_PLAYS, lerp, newCanvas, pic, PLAYER_COLORS, themeOn } from '../../../kit/index.js';
+import { blobTexture, buildCharacter, dprOf, Governor, LOOK, makeCanvas, makeRenderer, Parts, poseCharacter, shapes, show3D, webglAvailable } from '../../../kit/3d.js';
 import { BACK, EYE, flat, hills, HORIZON, LENS } from './art.js';
 
 const SIDE = 8.3, LONG = BACK + 3, FAR = 90, ROPES = [[2.55, 'toy.red'], [1.75, 'earth.snow'], [0.95, 'toy.red']], CROWD = 14;      /* the ring's half width and its length, how far the hills hang; the ropes' heights */
-let art = null;
+let art = null; export const ring = () => art;
 
 export function picture(c, W, H, shown){
   if (art === false || typeof document === 'undefined') return false;
@@ -23,7 +22,7 @@ export function cover(c, W, H){
   shown.smack = { x: shown.pads[0].x, y: 2.7, z: 8.45, u: 0.3, size: 1.3 }; shown.flash = { x: shown.pads[0].x, y: 2.7, z: 8.9, a: 0.9, turn: 0.1 }; if (!picture(c, W, H, shown)) flat(c, W, H, shown);
 }
 
-const tone = (n) => new THREE.Color(color(n)), shiny = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, ...o }), parts = (f) => { const p = new Parts(); f(p); return p.build(); };
+const tone = (n) => new THREE.Color(color(n)), parts = (f) => { const p = new Parts(); f(p); return p.build(); };
 const paper = (w, h, draw) => { const cv = newCanvas(w, h); draw(cv.getContext('2d'), w, h); return Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }); };
 /* the second shape: every point moved by f(x, y, z) -> [x, y, z] */
 const bends = (g, f) => { const p = g.attributes.position, to = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) to.set(f(p.getX(i), p.getY(i), p.getZ(i)), i * 3); g.morphAttributes.position = [new THREE.BufferAttribute(to, 3)]; return g; };
@@ -51,25 +50,23 @@ class Ring {
   constructor(){
     this.canvas = makeCanvas(2, 2); this.renderer = makeRenderer(this.canvas, LOOK); if (!this.renderer) return;
     this.gov = new Governor({ tiers: [{ pr: 1 }, { pr: 0.75 }, { pr: 0.5 }] }); this.last = 0; this.key = ''; this.o = new THREE.Object3D(); this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
-    const S = this.scene = new THREE.Scene(), cam = this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 120), env = new THREE.PMREMGenerator(this.renderer), room = new RoomEnvironment(); cam.position.y = EYE;
-    S.environment = env.fromScene(room, 0.04).texture; S.environmentIntensity = 0.42; room.dispose(); env.dispose();
-    const sun = this.sun = new THREE.DirectionalLight(tone('earth.snow').lerp(tone('sky.sunGlow'), 0.4), 2.1); sun.position.set(-7, 13, 5); sun.target.position.set(0, 0, -9); sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 2, far: 30 }); sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; S.add(sun, sun.target, new THREE.HemisphereLight(color('earth.snow'), color('sky.high'), 0.95));
+    const S = this.scene = new THREE.Scene(), cam = this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 120), shiny = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, ...o }), dull = new THREE.MeshLambertMaterial({ vertexColors: true }); cam.position.y = EYE;
+    const sun = new THREE.DirectionalLight(tone('earth.snow').lerp(tone('sky.sunGlow'), 0.4), 2.1); sun.position.set(-6, 9, 11); S.add(sun, new THREE.HemisphereLight(color('earth.snow'), color('sky.horizon'), 2.7));      /* (no reflections and no cast shadows: they were half of every frame's work) */
     const lit = this.lit = shiny(), mesh = (g, m, o = {}) => { const k = Object.assign(new THREE.Mesh(g, m), { frustumCulled: false }, o); S.add(k); return k; }, plain = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
-    this.hills = mesh(new THREE.PlaneGeometry(1, 1), plain({ depthWrite: false }), { renderOrder: -9 }); this.rays = mesh(new THREE.PlaneGeometry(80, 80), plain({ map: paper(512, 512, rays), transparent: true, depthWrite: false }), { renderOrder: -8 }); mesh(this.still(), lit);
-    mesh(new THREE.PlaneGeometry(SIDE * 2, LONG).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: paper(1024, 1536, mat), roughness: 0.45 }), { receiveShadow: true }).position.z = LONG / 2 - BACK;
-    this.ropes = mesh(backRopes(), lit);
-    this.crowd = ['toy.red', 'touch.lagoon'].map(hat => { const m = new THREE.InstancedMesh(snowPerson(hat), litMaterial(LOOK), CROWD / 2); m.frustumCulled = false; S.add(m); return m; });
+    this.hills = mesh(new THREE.PlaneGeometry(1, 1), plain({ depthWrite: false }), { renderOrder: 2 }); this.rays = mesh(new THREE.PlaneGeometry(80, 80), plain({ map: paper(512, 512, rays), transparent: true, depthWrite: false }), { renderOrder: -8 }); this.edge = mesh(this.still(), dull);
+    this.floor = mesh(new THREE.PlaneGeometry(SIDE * 2, LONG).rotateX(-Math.PI / 2), plain({ map: paper(1024, 1536, mat), color: new THREE.Color(1.25, 1.25, 1.25) }), { renderOrder: 1 }); this.floor.position.z = LONG / 2 - BACK;
+    this.ropes = mesh(backRopes(), dull); const blob = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade = plain({ map: blobTexture(true), color: color('shade.shadow'), opacity: 0.42, transparent: true, depthWrite: false }); this.shades = [0, 1, 2, 3].map(() => mesh(blob, shade, { renderOrder: 2 }));      /* (soft shadows on the mat: Cubo's, his pads', the giant glove's) */
+    this.crowd = ['toy.red', 'touch.lagoon'].map(hat => { const m = new THREE.InstancedMesh(snowPerson(hat), dull, CROWD / 2); m.frustumCulled = false; S.add(m); return m; });
     /* the giant Cubo: his arms are ours, so they reach wherever the pads are */
     const k = this.cubo = buildCharacter(LOOK, CUBO_PLAYS); S.add(k.root); k.m.armL.visible = k.m.armR.visible = false; k.m.head.add(new THREE.Mesh(parts(p => { p.add(shapes.rbox(0.56, 0.095, 0.535, 0.045, 3), 'toy.red', { y: 0.135 }); for (const a of [1.7, 1.1]) p.add(shapes.capsule(0.03, 0.17, 4, 8), 'toy.red', { x: 0.33, y: 0.19 - a * 0.05, z: 0.18, rz: a }); }), lit));
     this.faces3 = { smile: k.m.face, wow: k.m.faceWow }; for (const [n, eyes, mouth] of [['fierce', 'star', 'grin'], ['tired', 'sleepy', 'o']]){ const f = buildCharacter(LOOK, { ...CUBO_PLAYS, face: { eyes, mouth } }).m.face; f.material = k.lit; k.m.head.add(f); this.faces3[n] = f; }
     this.faces3.fierce.add(new THREE.Mesh(parts(p => { for (const s of [-1, 1]) p.add(shapes.rbox(0.15, 0.034, 0.03, 0.014, 1), 'shade.ink', { x: s * 0.115, y: 0.082, z: -0.262, rz: s * 0.38 }); }), lit));
-    const arm = parts(p => p.add(shapes.capsule(0.5, 1, 4, 12), 'fav.orange', { sy: 0.5 })), faces = this.faces = [pad(RED), pad(GOLD)]; this.arms = [0, 1].map(() => mesh(arm, k.lit, { castShadow: true }));
-    this.pads = [0, 1].map(() => mesh(faces[0], shiny(), { castShadow: true })); const white = [[1.42, 'earth.snow'], [1.16, 'toy.yellow'], [0.9, 'toy.cream']];
+    const arm = parts(p => p.add(shapes.capsule(0.5, 1, 4, 12), 'fav.orange', { sy: 0.5 })), faces = this.faces = [pad(RED), pad(GOLD)]; this.arms = [0, 1].map(() => mesh(arm, k.lit));
+    this.pads = [0, 1].map(() => mesh(faces[0], shiny())); const white = [[1.42, 'earth.snow'], [1.16, 'toy.yellow'], [0.9, 'toy.cream']];
     this.smack = mesh(star(white), plain({ vertexColors: true, transparent: true, depthWrite: false }), { renderOrder: 3 });
     const fist = glove(), wrist = cuff(), swoosh = new THREE.CylinderGeometry(1, 0.25, 1, 20, 1, true).translate(0, -0.5, 0), q = swoosh.attributes.position, fade = new Float32Array(q.count * 4).fill(1); for (let i = 0; i < q.count; i++) fade[i * 4 + 3] = q.getY(i) > -0.5 ? 0.5 : 0; swoosh.setAttribute('color', new THREE.BufferAttribute(fade, 4));
-    this.mitt = new THREE.Group(); S.add(this.mitt); for (const [a, m] of [[fist, shiny({ color: color('toy.red') })], [wrist, lit]]){ const n = new THREE.Mesh(a, m); n.castShadow = true; n.frustumCulled = false; this.mitt.add(n); }
-    this.kids = PLAYER_COLORS.map(col => { const skin = shiny({ color: col }), wind = plain({ color: tone('earth.snow').lerp(new THREE.Color(col), 0.45), vertexColors: true, transparent: true, depthWrite: false }); return [0, 1].map(() => { const g = new THREE.Group(); S.add(g); for (const [a, m] of [[fist, skin], [wrist, lit]]){ const n = new THREE.Mesh(a, m); n.castShadow = true; n.frustumCulled = false; g.add(n); } return { g, skin, wind: mesh(swoosh, wind, { renderOrder: 4 }) }; }); });
+    this.mitt = new THREE.Group(); S.add(this.mitt); for (const [a, m] of [[fist, shiny({ color: color('toy.red') })], [wrist, lit]]){ const n = new THREE.Mesh(a, m); n.frustumCulled = false; this.mitt.add(n); }
+    this.kids = PLAYER_COLORS.map(col => { const skin = shiny({ color: col }), wind = plain({ color: tone('earth.snow').lerp(new THREE.Color(col), 0.45), vertexColors: true, transparent: true, depthWrite: false }); return [0, 1].map(() => { const g = new THREE.Group(); S.add(g); for (const [a, m] of [[fist, skin], [wrist, lit]]){ const n = new THREE.Mesh(a, m); n.frustumCulled = false; g.add(n); } return { g, skin, wind: mesh(swoosh, wind, { renderOrder: 4 }) }; }); });
   }
   /* what never moves: the ring's edge, the side ropes, the fat posts with snow on them */
   still(){
@@ -89,9 +86,9 @@ class Ring {
   }
   draw(W, H, dpr, { t, eye, push, joy, cubo, pads, gloves, smack, flash, mitt, low = 0 }){
     const now = performance.now(), dt = clamp((now - this.last) / 1000, 0, 0.1), cam = this.camera; this.gov.frame(now - this.last); this.last = now;
-    const s = Math.min(dpr, 1920 / W) * this.gov.cfg.pr, w = Math.round(W * s), h = Math.round(H * s), key = [w, h, W, H, themeOn('winter')].join(); if (key !== this.key){ this.key = key; this.size(W, H, w, h); }
+    const s = Math.min(dpr, 1920 / W) * this.gov.cfg.pr, w = Math.round(W * s), h = Math.round(H * s), key = [w, h, W, H, themeOn('winter'), !!pic('sun'), !!pic('pine-snow')].join(); if (key !== this.key){ this.key = key; this.size(W, H, w, h); }
     /* a small push in on a good punch; the hills go most of the way with us, so the ring slides in front of them */
-    const z = 1 + push * 0.035; cam.position.set(eye, EYE - low, 0); this.sun.position.z = 5 - (cubo.z - 10.6); this.sun.target.position.z = 1.6 - cubo.z; cam.setViewOffset(W, H, W * (1 - 1 / z) / 2, (0.5 - HORIZON) * H + H * (1 - 1 / z) * 0.35, W / z, H / z); this.hills.position.set(eye * 0.75, EYE - low * 0.9 - (0.5 - HORIZON) * FAR / LENS, -FAR);
+    const z = 1 + push * 0.035; cam.position.set(eye, EYE - low, 0); cam.setViewOffset(W, H, W * (1 - 1 / z) / 2, (0.5 - HORIZON) * H + H * (1 - 1 / z) * 0.35, W / z, H / z); this.hills.position.set(eye * 0.75, EYE - low * 0.9 - (0.5 - HORIZON) * FAR / LENS, -FAR);
     for (let k = 0; k < CROWD; k++){
       const s = k % 2 ? 1 : -1, n = k >> 1, o = this.o, x = 11 + n * 5.5 + k * 37 % 5 * 0.5, hop = Math.abs(Math.sin(t * (3 + joy * 5) + k * 1.7)) * (0.12 + joy * 0.7);      /* (their feet on the bank of snow in the hills' picture) */
       o.position.set(eye * 0.75 + s * x, EYE - 3 + x * 0.05 + hop, -79); o.rotation.y = -s * 0.15; o.scale.setScalar(1.3 + k * 7 % 3 * 0.12); o.updateMatrix(); this.crowd[k % 2].setMatrixAt(n, o.matrix);
@@ -103,6 +100,7 @@ class Ring {
       const g = this.pads[n], arm = this.arms[n], held = mitt?.side === p.side && mitt, from = m.body.localToWorld(this.v.set(-p.side * 0.2, 0.1, 0)), long = (held ? this.w.set(held.x, held.y, -held.z) : this.w.set(p.x, p.y, -p.z - 0.3)).sub(from); g.visible = !held; g.position.set(p.x, p.y, -p.z); g.lookAt(eye * 0.6 + p.x * 0.35, 2.6, 0); g.scale.setScalar(p.r); g.morphTargetInfluences[0] = p.squash;
       g.geometry = this.faces[+!!p.gold]; g.material.color.setScalar(p.lit ? 1 : 0.8); arm.scale.set(cubo.tall * 0.12, long.length(), cubo.tall * 0.12); arm.position.copy(from).addScaledVector(long, 0.5); arm.quaternion.setFromUnitVectors(this.up, long.normalize());
     });
+    [{ ...cubo, r: 1.9, y: cubo.y }, ...pads.map(p => p.side === mitt?.side ? null : { ...p, r: p.r * 1.25 }), mitt && { ...mitt, r: mitt.r * 1.4 }].forEach((o, n) => { const g = this.shades[n]; g.visible = !!o; if (o){ g.position.set(o.x + 0.3, 0.02 + n * 0.004, -o.z - 0.2); g.scale.set(o.r * 2.3, 1, o.r * 1.5); } });
     this.rays.visible = !!flash; if (flash){ const f = 80 / flash.z; this.rays.position.set(eye + (flash.x - eye) * f, EYE + (flash.y - EYE) * f, -80); this.rays.rotation.z = flash.turn; this.rays.material.opacity = flash.a; this.rays.material.color.set(color(flash.tint || 'earth.snow')); this.rays.scale.setScalar(1.1 + (1 - flash.a) * 0.3); }
     this.mitt.visible = !!mitt; if (mitt){ const g = this.mitt; g.position.set(mitt.x, mitt.y, -mitt.z); g.up.set(0, 1, 0); g.lookAt(mitt.x + mitt.ax, mitt.y + mitt.ay, -mitt.z + mitt.az); g.scale.set(mitt.side * mitt.r, mitt.r, mitt.r); }
     this.smack.visible = !!smack; if (smack){ const { u, size } = smack, k = size * (u < 0.25 ? 0.6 + u * 2 : 1.1 + (u - 0.25) * 0.25); this.smack.position.set(smack.x, smack.y, -smack.z); this.smack.scale.set(k, k, 1); this.smack.rotation.z = smack.turn || 0; this.smack.material.opacity = 1 - clamp((u - 0.45) / 0.55, 0, 1); }
