@@ -20,6 +20,7 @@
    Dock pieces dim to 70% after 3 s without a change and come back when they change; anchors and the players' faces never dim. */
 import { slot, block, gridOf, SLOTS } from './grid.js';
 import { drawLog } from '../toolbox/draw-log.js';
+import { newCanvas } from '../toolbox/draw-cache.js';
 import { portrait, paintedLight } from '../toolbox/avatar-art.js';
 import { assets } from './assets/index.js';
 import { color as pal, alpha as palAlpha } from './assets/palette.js';
@@ -358,6 +359,7 @@ function noticePill(c, r, text){
 
 /* The clock (0046): a thin sun-coloured ring that empties as the time runs out, and the numbers, top right, ending at the right margin. No pill: a soft white
    glow behind them lets them read on any background (an anchor: it never dims). */
+const clockArt = { cv: null, key: '' }, fontsIn = () => typeof document === 'undefined' || document.fonts?.status;
 export function clockPill(c, W, H, secsLeft, total = 0, soft = false, night = false){
   const cs = slot(W, H, 'clock'), t = Math.max(0, Math.ceil(secsLeft));
   const text = t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : String(t);
@@ -376,14 +378,27 @@ export function clockPill(c, W, H, secsLeft, total = 0, soft = false, night = fa
   }
   /* (night: a game played on a dark sky, hud().nightClock - the numbers are white on a dark glow, as dark ink on a white glow is lost there; the last ten seconds are the same either way) */
   const dark = night && !st.last;
-  c.shadowColor = dark ? palAlpha('shade.ink', 0.8) : palAlpha('earth.snow', 0.9);   /* (white, soft; dark, soft at night) */ c.shadowBlur = h * (st.last ? 0.4 : 0.25);
-  c.lineWidth = h * 0.11; c.lineCap = 'round'; c.strokeStyle = dark ? palAlpha('earth.snow', 0.35) : TRACK(); c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.stroke();
-  if (k > 0.001){ c.strokeStyle = st.red ? pal('touch.cherry') : pal('ui.gold'); c.beginPath(); c.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + k * 6.2832); c.stroke(); }
-  c.font = font; c.textAlign = 'right'; c.textBaseline = 'middle';
-  /* (a white edge round the red numbers, so they read on a dark sky and a bright one) */
-  if (st.last){ c.lineJoin = 'round'; c.lineWidth = h * 0.12; c.strokeStyle = pal('earth.snow'); c.strokeText(text, right, cs.cy + h * 0.04); }
-  c.fillStyle = st.red ? pal('touch.cherry', 'shade') : dark ? pal('earth.snow') : INK();
-  c.fillText(text, right, cs.cy + h * 0.04);
+  const face = (c) => {
+    c.shadowColor = dark ? palAlpha('shade.ink', 0.8) : palAlpha('earth.snow', 0.9);   /* (white, soft; dark, soft at night) */ c.shadowBlur = h * (st.last ? 0.4 : 0.25);
+    c.lineWidth = h * 0.11; c.lineCap = 'round'; c.strokeStyle = dark ? palAlpha('earth.snow', 0.35) : TRACK(); c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.stroke();
+    if (k > 0.001){ c.strokeStyle = st.red ? pal('touch.cherry') : pal('ui.gold'); c.beginPath(); c.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + k * 6.2832); c.stroke(); }
+    c.font = font; c.textAlign = 'right'; c.textBaseline = 'middle';
+    /* (a white edge round the red numbers, so they read on a dark sky and a bright one) */
+    if (st.last){ c.lineJoin = 'round'; c.lineWidth = h * 0.12; c.strokeStyle = pal('earth.snow'); c.strokeText(text, right, cs.cy + h * 0.04); }
+    c.fillStyle = st.red ? pal('touch.cherry', 'shade') : dark ? pal('earth.snow') : INK();
+    c.fillText(text, right, cs.cy + h * 0.04);
+  };
+  /* its soft glow is a blur, the slowest thing there is to draw: painted when the numbers or the ring move on (by a third of a pixel), and laid down in between */
+  const m = st.last || !c.drawImage ? null : c.getTransform?.(), step = m && Math.round(k * 19 * rr * m.a);
+  if (m && !m.b && !m.c && (clockArt.cv ||= newCanvas(1, 1))){
+    const { cv } = clockArt, x0 = Math.floor((rx - rr - h * 0.5) * m.a + m.e), y0 = Math.floor((ry - h) * m.d + m.f), w = Math.ceil((right + h * 0.5) * m.a + m.e) - x0, hh = Math.ceil(h * 2 * m.d) + 1;
+    const key = [text, step, dark, w, hh, x0, y0, m.a, m.e, m.f, fontsIn()].join();
+    if (clockArt.key !== key){
+      const g = cv.getContext('2d'); clockArt.key = key; cv.width = w; cv.height = hh;      /* (which clears it) */
+      g.setTransform(m.a, 0, 0, m.d, m.e - x0, m.f - y0); face(g);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, x0, y0);
+  } else face(c);
   c.restore();
 }
 
