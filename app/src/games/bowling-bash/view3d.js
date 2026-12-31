@@ -48,11 +48,10 @@ class Alley {
     this.canvas = makeCanvas(2, 2); this.renderer = makeRenderer(this.canvas, LOOK); if (!this.renderer) return;
     this.renderer.shadowMap.enabled = false; this.gov = new Governor({ tiers: [{ pr: 1 }, { pr: 0.75 }, { pr: 0.5 }] }); this.last = 0; this.key = '';
     const S = this.scene = new THREE.Scene(), l = LOOK.light, sun = new THREE.DirectionalLight(color('earth.snow'), l.sunI); sun.position.set(-4, 9, 6);
-    this.camera = new THREE.PerspectiveCamera(50, 1, 0.3, 60); this.lights = [new THREE.HemisphereLight(color('earth.snow'), color('shade.light'), l.hemi), sun]; S.add(...this.lights);
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.3, 60); S.add(new THREE.HemisphereLight(color('earth.snow'), color('shade.light'), l.hemi), sun);
     const lit = litMaterial(LOOK), pin = pinShape(), ball = ballShape(), hand = smoothed(model('hoops-hand')), flatOn = (g) => g.rotateX(-Math.PI / 2), ghost = (m) => Object.assign(m, { transparent: true, opacity: CLEAR, depthWrite: false, side: THREE.DoubleSide });
     const dark = new THREE.MeshBasicMaterial({ map: blobTexture(true), color: color('shade.ink'), transparent: true, opacity: 0.35, depthWrite: false }), blob = flatOn(new THREE.PlaneGeometry(2, 2)), dot = flatOn(new THREE.CircleGeometry(0.055, 16));
     const rail = new THREE.CapsuleGeometry(0.05, FAR - 1, 4, 10).rotateX(Math.PI / 2).translate(0, 0.13, -FAR / 2);
-    this.lit = lit; this.glow = new THREE.SpriteMaterial({ map: blobTexture(true), color: color('sky.sunGlow'), transparent: true, opacity: 0.45, depthWrite: false });
     this.lanes = PLAYER_COLORS.map(() => {
       const g = new THREE.Group(), many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; g.add(m); return m; }, one = (geo, mat, to = g) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; to.add(m); return m; };
       g.matrixAutoUpdate = false; S.add(g);
