@@ -4,7 +4,7 @@ import { alpha, assets, clamp, color, CUBO_PLAYS, cuboFigure, drawPic, lerp, spr
 
 const TAU = Math.PI * 2, POST = 0.035;
 export const FOOT = 0.93, HORIZON = 0.615, BAR = 0.155, POST_X = 0.04;      /* the goal line, the horizon and the bar (shares of H), a post from the edge (share of W) */
-export const FAR = 3.2;                                          /* how much further off Cubo is than the goal line */
+export const FAR = 4;                                          /* how much further off Cubo is than the goal line */
 export const FLAGS = 5, LIT = ['touch.cherry', 'touch.sunflower', 'touch.mint', 'touch.lagoon', 'thing.orange'];
 
 /* a place on the pitch in the picture: x (px) as it is on the goal line, up (px) off the grass there, z how many times further than the goal line */
