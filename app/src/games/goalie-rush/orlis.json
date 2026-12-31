@@ -3,7 +3,7 @@
   "name": "Goalie Rush",
   "by": "Orlis Play",
   "kit": 2,
-  "blurb": "Save the balls together, win the match and travel on to the next place!",
+  "blurb": "Cubo keeps kicking and kicking: block the balls together and light every flag!",
   "moods": ["move", "team"],
   "kind": "sport",
   "icon": {"cols": ["meadow.fresh", "thing.scarlet"], "glyph": "ball"},

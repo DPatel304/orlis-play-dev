@@ -1,19 +1,19 @@
-/* Goalie Rush (LABS; its brief: docs/goalie-rush/README.md): first person. We all stand in one big goal and three animals kick footballs at us, over and over, faster and faster.
+/* Goalie Rush (LABS; its brief: docs/goalie-rush/README.md): in 3D and first person. We all stand in one big goal and Cubo kicks footballs at us, over and over, faster and faster.
+   This file is the rules, in pixels on the goal line and how many times further off a thing is; view3d.js draws them in 3D, art.js flat where there is no WebGL.
 
-   THE ROAD (campaign.js): each round is a match somewhere on it, against whoever lives there. We are one team: every save helps to light the five flags on the bar, and five are a win.
-   A place has its own KICKS, from the second stage on: 'hop' bounces on the way, 'float' hangs in the air, 'curve' bends, 'twin' is two at once, one for each glove.
-   The third match in a place is against its captain, who ends it with a GIANT ball for each child, stopped with both gloves.
-
+   ONE KICK of Cubo's sends one ball to every child. He runs to a new spot between kicks. We are one team: every save helps to light the five flags on the bar, and five are a win.
+   The kicks get trickier with each stage (TRICKS): 'hop' bounces on the way, 'float' hangs in the air, 'curve' bends, 'twin' is two at once, one for each glove. He ends with a GIANT ball for each child,
+   stopped with both gloves.
    THE GLOVES: each child has a part of the goal and a pair of see-through gloves that go where their hands go. A hand is read from the middle of the child's own shoulders and in their
    own size (torso lengths), so an arm stretched out reaches the edge of their part whether it is a small child's or a grown-up's. A step to the side moves both gloves.
    A BALL is kicked at one child's part, somewhere they have to reach (SPOTS), and grows as it comes; a ring in their colour closes where it will arrive. A glove there is a save.
-   Everybody gets the same balls, a moment apart, so nobody waits and nobody has more to save (gold is three points, a beach ball two, a giant five).
+   Everybody gets the same balls at the same moment, so nobody waits and nobody has more to save (gold is three points, a beach ball two, a giant five).
    A ball that gets by just rustles the net: nothing is lost, and the next is already on its way.
 
    With the MOUSE there are no body points: the pointer is a glove. */
 import { awaySign, clamp, color, createFx, Juice, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, seatColour, sfx, unseen } from '../../../kit/index.js';
-import { ball, ballShadow, bird, cover, FAR, flags, FOOT, glove, goal, kicker, KICKERS, kickerX, ring, road, scene, spotAt } from './art.js';
-import { FLAGS, matchAt, MATCHES, PLACES, win, won } from './campaign.js';
+import { FAR, flat, FLAGS, FOOT, kickerX, ring } from './art.js';
+import { cover, picture } from './view3d.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
@@ -21,14 +21,16 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5, FIRST = 3.5;
 /* each stage: from when, s between one child's balls, s a ball takes to come */
 export const STAGES = [{ from: 0, gap: 2.2, fly: 1.6 }, { from: 25, gap: 1.75, fly: 1.4 }, { from: 50, gap: 1.45, fly: 1.25 }, { from: FINALE, gap: 1.05, fly: 1.1 }];
-export const GOLD = [22, 54.5], BEACH = 44, RAPID = [33, 65], RAPID_SECS = 5, RAPID_GAP = 0.85;
+export const TRICKS = [[], ['hop'], ['hop', 'curve', 'float'], ['curve', 'twin']], TRICKY = 0.45, NEED = 0.55;      /* each stage's kicks, how many of its balls are one, and how many of all the balls light every flag */
+export const GOLD = [12, 22, 54.5], BEACH = 44, RAPID = [33, 65], RAPID_SECS = 5, RAPID_GAP = 0.85;
 export const POINTS = { ball: 1, beach: 2, gold: 3, giant: 5 }, SIZE = { ball: 0.06, beach: 0.1, gold: 0.068, giant: 0.15 };     /* a ball's radius (share of H, times BIG) */
 export const BIG = [1.4, 1.3, 1.1, 1], GLOVE = 0.055, HAND = 0.08;     /* everything a little bigger with fewer children; a glove's half width, and how far round it saves (shares of H) */
 export const EARLY = 0.12, LATE = 0.18;      /* it can be blocked from so long before it arrives to so long after (the tracker is a moment late) */
 /* where a ball comes, from the middle of a child's shoulders, in their torso lengths: [across, up]. Low ones join after the first stage */
 export const SPOTS = { high: [1, 0.8], mid: [1.35, 0], low: [1.1, -0.6], top: [0.25, 1], centre: [0, -0.15], giant: [0, 0.55] };
-export const GIANT = 86.4, CLEAR = 2.4, TRAVEL = 2.8;      /* the captain's giant ball arrives, with no other ball so long before it; the ball rolls on along the road after a win (s) */
-export const SURPRISES = [[12, 'bird'], [GOLD[0], 'gold'], [RAPID[0], 'rapid'], [BEACH, 'beach'], [GOLD[1], 'gold'], [RAPID[1], 'rapid'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
+export const GIANT = 86.4, CLEAR = 2.4;      /* the captain's giant ball arrives, with no other ball so long before it (s) */
+export const SURPRISES = [[GOLD[0], 'gold'], [GOLD[1], 'gold'], [RAPID[0], 'rapid'], [BEACH, 'beach'], [GOLD[2], 'gold'], [RAPID[1], 'rapid'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
+const RUN_ON = 0.25, RUN_UP = 0.3;      /* after a kick, and before the next, Cubo stands still (s) */
 const HOP = 0.6;      /* how far along its way a 'hop' bounces */
 const SHOULDERS = 0.57, UP = 0.32, EDGE = 0.05;     /* where the shoulders are in the picture and a torso length up and down (shares of H); the room left at each end of the goal (share of W) */
 
@@ -36,22 +38,21 @@ const stageAt = (t) => STAGES.findLast(s => t >= s.from);
 const rapidAt = (t) => RAPID.some(r => t >= r && t < r + RAPID_SECS);
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-/* every ball one child gets in a match: { at: when it arrives, from: when it is kicked, kind, trick, both: it takes both gloves, spot, side, kicker (0..1: which one) }.
-   The times, kinds and tricks are the same for every seat, `late` apart */
-export function shotsFor(seat, late = 0, { m, pace, tricky, captain, place } = matchAt(0)){
-  const rand = rng(41 + seat), tricks = rng(7 + m), out = [];
-  for (let t = FIRST, n = 0, prev = null; t + late < (captain ? GIANT - CLEAR : CELEBRATE); t += (rapidAt(t) ? RAPID_GAP : stageAt(t).gap) * pace, n++){
-    const first = (from) => t >= from && (!prev || prev.at - late < from), last = prev?.spot;
+/* every ball one child gets: { at: when it arrives, from: when it is kicked, kind, trick, both: it takes both gloves, spot, side, x: where Cubo kicks it from (share of W) }.
+   All but the spot and the side are the same for every seat */
+export function shotsFor(seat){
+  const rand = rng(41 + seat), same = rng(7), out = [];
+  for (let t = FIRST, n = 0, odd = 0, prev = null; t < GIANT - CLEAR; t += rapidAt(t) ? RAPID_GAP : stageAt(t).gap, n++){
+    const first = (from) => t >= from && (!prev || prev.at < from), last = prev?.spot, { fly, from } = stageAt(t), own = TRICKS[STAGES.findIndex(s => s.from === from)];
     const kind = GOLD.some(first) || (t >= FINALE && n % 4 === 0) ? 'gold' : t >= BEACH && t < BEACH + 5 ? 'beach' : 'ball';
-    const own = tricks(), which = tricks(), trick = t >= STAGES[1].from && !rapidAt(t) && kind === 'ball' && own < tricky ? place.tricks[Math.floor(which * place.tricks.length)] : null, both = trick === 'twin';
+    const trick = same() < TRICKY && !rapidAt(t) && kind === 'ball' && own.length ? own[odd++ % own.length] : null, both = trick === 'twin';
     const pick = rand(), spot = both ? (pick < 0.5 ? 'high' : 'mid') : pick < 0.12 && last !== 'centre' ? 'centre' : pick < 0.24 && last !== 'top' ? 'top' : pick < 0.5 ? 'high' : pick < 0.78 || t < STAGES[1].from ? 'mid' : 'low';
     /* (mostly from one side to the other, so there is always somewhere to go) */
-    const side = !prev ? 1 : rand() < 0.75 ? -prev.side : prev.side, fly = stageAt(t).fly * Math.max(0.85, pace) * (kind === 'beach' || trick === 'float' ? 1.3 : 1);
-    prev = { seat, at: t + late, from: t + late - fly, kind, trick, both, spot, side, kicker: rand() };
+    const side = !prev ? 1 : rand() < 0.75 ? -prev.side : prev.side;
+    prev = { seat, at: t, from: t - fly * (kind === 'beach' || trick === 'float' ? 1.3 : 1), kind, trick, both, spot, side, x: 0.36 + same() * 0.28 };
     out.push(prev); if (both) out.push({ ...prev, side: -side });
   }
-  if (captain) out.push({ seat, at: GIANT, from: GIANT - 2, kind: 'giant', trick: null, both: true, spot: 'giant', side: 1, kicker: 0.5 });
-  return out;
+  return [...out, { seat, at: GIANT, from: GIANT - 2, kind: 'giant', trick: null, both: true, spot: 'giant', side: 1, x: 0.5 }];
 }
 
 /* the pacing checker's timeline (src/games/pacing.js): the saves are the action all the way through */
@@ -70,26 +71,27 @@ export default {
   id: 'goalie-rush', name: 'Goalie Rush', moods: ['move', 'team'], unit: 'saves', stars: 1, accent: color('thing.scarlet'), secs: ROUND, noHands: true,
   previewFrom: 2,
   theme: 'spring', moves: ['reach'],
-  create(n, o){ return new GoalieRush(n, o?.match); },
+  create(n){ return new GoalieRush(n); },
   timeline, cover
 };
 
 class GoalieRush {
-  constructor(players, match = won()){
-    this.match = matchAt(match); this.got = 0; this.lit = []; this.gone = 0;      /* got: how much is saved of what lights the flags; lit: when each one was; gone: s along the road after a win */
+  constructor(players){
+    this.got = 0; this.lit = [];      /* got: how much is saved of what lights the flags; lit: when each one was */
     const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.saves = each(() => 0); this.faced = each(() => 0);
     /* a child: home where they usually stand (share of the camera's picture), size their torso (share of H), dx how far they have stepped (px), run saves in a row, hands their gloves [{ x, y, side, pop: a save just now 1..0 }] (px) */
     this.kids = each(() => ({ home: null, size: null, dx: 0, run: 0, hands: [] }));
     this._deal(clamp(players || 1, 1, MAX_PLAYERS));
-    this.next = 0; this.live = []; this.kicks = KICKERS.map(() => -9); this.order = [];
+    this.next = 0; this.live = []; this.frame = 0; this.order = [];
     this.t = 0; this.idle = 0; this.shake = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion();
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
   }
   /* the goal is shared out, and the shots dealt, for n children */
   _deal(n){
     this.players = n;
-    this.shots = Array.from({ length: n }, (_, i) => shotsFor(i, i * STAGES[3].gap / n, this.match)).flat().map(s => ({ ...s, kicker: Math.floor(s.kicker * KICKERS.length) })).sort((a, b) => a.from - b.from);
+    this.shots = Array.from({ length: n }, (_, i) => shotsFor(i)).flat().sort((a, b) => a.from - b.from);
+    this.kicks = this.shots.filter((s, k) => !k || s.from !== this.shots[k - 1].from);      /* (Cubo's kicks: one for all the balls that leave together) */
   }
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
 
@@ -142,8 +144,8 @@ class GoalieRush {
     for (; this.next < this.shots.length && this.t >= this.shots[this.next].from; this.next++){
       const s = this.shots[this.next]; if (!this._here(s.seat)){ s.skipped = true; continue; }
       const { x, y } = this._spot(s.seat, s.spot, s.side);
-      this.live.push({ ...s, reach: SPOTS[s.spot], x, up: FOOT * this.H - y, r: SIZE[s.kind] * this.big, saved: null, gone: false });
-      this.kicks[s.kicker] = this.t; this.faced[s.seat]++; sfx.thump?.(s.kind === 'ball' ? 0.35 : 0.6); if (s.kind === 'giant') sfx.goldenAppears?.();
+      this.live.push({ ...s, from0: s.x, reach: SPOTS[s.spot], x, up: FOOT * this.H - y, r: SIZE[s.kind] * this.big, saved: null, gone: false });
+      this.faced[s.seat]++; if (this.kicked !== s.from){ this.kicked = s.from; sfx.thump?.(s.kind === 'ball' ? 0.35 : 0.6); if (s.kind === 'giant') sfx.goldenAppears?.(); }
     }
   }
   _balls(){
@@ -169,22 +171,27 @@ class GoalieRush {
   _flags(kind){
     const worth = (k) => k === 'giant' ? POINTS.giant : 1; this.got += worth(kind);
     const all = this.shots.reduce((n, s, i) => n + (s.skipped || i >= this.next && !this._here(s.seat) ? 0 : worth(s.kind)), 0);
-    while (this.lit.length < FLAGS && this.got >= this.match.need * all * (this.lit.length + 1) / FLAGS){
+    while (this.lit.length < FLAGS && this.got >= NEED * all * (this.lit.length + 1) / FLAGS){
       this.lit.push(this.t); sfx.fanfare?.(); if (this.won) this._confetti(30);
     }
   }
   get won(){ return this.lit.length === FLAGS; }
-  /* where a ball is: { x, y } in the picture, r, z how far off. A saved one is knocked back up the pitch */
+  /* where a ball is: x and up on the goal line (px), z how many times further off, r its size there, a how much of it is left. A saved one is knocked back up the pitch */
   where(b){
-    const v = (this.t - b.from) / (b.at - b.from), u = b.trick === 'float' && v < 1 ? v + Math.sin(v * 2 * Math.PI) * 0.13 : v, s = b.saved;
-    if (s){
-      const f = this.t - s.t, z = 1 + f * 3.2, p = spotAt(this.W, this.H, b.x + s.away * f * this.H * 0.7, Math.max(b.r, b.up + this.H * (1.2 * f - 1.4 * f * f)), z);
-      return { ...p, r: b.r / z, z, x0: b.x + s.away * f * this.H * 0.7, a: clamp((0.9 - f) * 4, 0, 1) };
-    }
-    const z = u < 1 ? lerp(FAR, 1, u) : Math.max(0.55, 1 - (this.t - b.at) * 1.6), k = clamp(u, 0, 1), arc = Math.sin(k * Math.PI);
-    const x0 = lerp(kickerX(this.W, KICKERS[b.kicker]), b.x, k) - (b.trick === 'curve' ? b.side * arc * this.W * 0.28 : 0), h = (k - HOP) / (1 - HOP);
-    const up = b.trick !== 'hop' ? lerp(b.r, b.up, k) + arc * this.H * 0.5 : h < 0 ? b.r + Math.sin(k / HOP * Math.PI) * this.H * 0.6 : lerp(b.r, b.up, h) + Math.sin(h * Math.PI) * this.H * 0.12;
-    return { ...spotAt(this.W, this.H, x0, up, z), r: b.r / z, z, x0, a: b.gone ? clamp(1 - (this.t - b.at - LATE) * 5, 0, 1) : 1 };
+    const v = (this.t - b.from) / (b.at - b.from), u = b.trick === 'float' && v < 1 ? v + Math.sin(v * 2 * Math.PI) * 0.13 : v, s = b.saved, f = s ? this.t - s.t : 0;
+    if (s) return { x: b.x + s.away * f * this.H * 0.7, up: Math.max(b.r, b.up + this.H * (1.2 * f - 1.4 * f * f)), z: 1 + f * 3.2, r: b.r, a: clamp((0.9 - f) * 4, 0, 1) };
+    const k = clamp(u, 0, 1), arc = Math.sin(k * Math.PI), h = (k - HOP) / (1 - HOP), z = u < 1 ? lerp(FAR, 1, u) : Math.max(0.55, 1 - (this.t - b.at) * 1.6);
+    const x = lerp(kickerX(this.W, b.from0), b.x, k) - (b.trick === 'curve' ? b.side * arc * this.W * 0.2 : 0);
+    const up = b.trick !== 'hop' ? lerp(b.r, b.up, k) + arc * this.H * 0.35 : h < 0 ? b.r + Math.sin(k / HOP * Math.PI) * this.H * 0.45 : lerp(b.r, b.up, h) + Math.sin(h * Math.PI) * this.H * 0.12;
+    return { x, up, z, r: b.r * (b.kind === 'giant' ? lerp(0.4, 1, k) : 1), a: b.gone ? clamp(1 - (this.t - b.at - LATE) * 5, 0, 1) : 1 };
+  }
+  /* Cubo: where he stands (share of W), run -1..1 as he goes to his next spot, back his leg swung back, swing the kick itself, joy at the end, and the ball at his feet */
+  cubo(){
+    const n = this.kicks.findIndex(k => k.from > this.t), next = this.kicks[n], last = n < 0 ? this.kicks.at(-1) : this.kicks[n - 1], to = next || last, was = last || next;
+    const since = last ? this.t - last.from : 9, until = next ? next.from - this.t : 9, room = next && last ? next.from - last.from - RUN_UP - RUN_ON : 1, go = room > 0 ? clamp((since - RUN_ON) / room, 0, 1) : +(until < RUN_UP);
+    const giant = to.kind === 'giant' && next, r = this.H * (giant ? 0.1 : SIZE.ball * 1.3), x = lerp(was.x, to.x, go);
+    return { x, run: go > 0 && go < 1 && Math.abs(to.x - was.x) > 0.02 ? Math.sign(to.x - was.x) : 0, back: clamp(1 - until / 0.3, 0, 1), swing: clamp(1 - since / 0.35, 0, 1), joy: this.t >= CELEBRATE,
+      ball: next && since > 0.3 ? { x: kickerX(this.W, x) + this.H * 0.16, up: r, z: FAR * 0.95, r, turn: go * 9 } : null };
   }
 
   /* ---------- everything that only moves the picture ---------- */
@@ -193,7 +200,6 @@ class GoalieRush {
     this.shake = Math.max(0, this.shake - dt * 2.5);
     if (this.fin) return;
     for (const [at, kind] of SURPRISES) if (this.t >= at && this.t - dt < at){
-      if (kind === 'bird') sfx.chirp?.();
       if (kind === 'gold') sfx.goldenAppears?.();
       if (kind === 'rapid') sfx.speedup?.();
       if (kind === 'beach') sfx.boing?.(1);
@@ -202,34 +208,22 @@ class GoalieRush {
     }
   }
   _confetti(n){ for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(this.W * x, this.H * 0.3, n, 1.3); }
-  finish(W, H){ this.W = W; this.H = H; this.fin = true; if (this.won){ win(this.match.m); this._confetti(40); } }
+  finish(W, H){ this.W = W; this.H = H; this.fin = true; if (this.won) this._confetti(40); }
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }
   startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; this._read(dt); this._scene(dt); }
-  /* after a win the ball rolls on along the road to the next match, then the results */
-  outro(dt, W, H){ if (!this.won) return true; this.startStep(dt, W, H); this.gone += dt; return this.gone >= TRAVEL; }
   resultsView(on){ this.hidePlayers = !!on; }
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
     if (W !== this.W || H !== this.H){ this.W = W; this.H = H; this._read(0); }
-    const { place, captain } = this.match, t = this.t + this.idle, sq = (this.t - SURPRISES[0][0]) / 5;
-    scene(c, W, H, t, place);
-    if (sq > 0 && sq < 1) bird(c, W, H, sq, place);
-    KICKERS.forEach((x, k) => kicker(c, W, H, x, this.t - this.kicks[k], (this.shots.slice(this.next).find(s => s.kicker === k && this._here(s.seat))?.from ?? Infinity) - this.t, t, place, captain && k === 1));
-    const all = this.live.map(b => [b, this.where(b)]).sort((p, q) => q[1].z - p[1].z), draw = ([b, p]) => ball(c, p.x, p.y, p.r, b.kind, (b.side * p.z + (b.saved ? this.t : 0)) * 5, p.a);
-    for (const [b, p] of all){
-      ballShadow(c, W, H, p.x0, p.z, b.r);
-      const k = clamp(1 - (b.at - this.t) / 0.9, 0, 1); if (k > 0 && !b.saved && !b.gone) ring(c, b.x, FOOT * H - b.up, b.r, k, PLAYER_COLORS[b.seat]);
-    }
-    /* (a ball on its way is beyond the gloves; one that got by is on our side of them) */
-    all.filter(([, p]) => p.z >= 1).forEach(draw);
-    if (!this.hidePlayers) this.kids.forEach((k, i) => k.hands.forEach(h => glove(c, h.x, h.y, GLOVE * this.big, seatColour(i), h.side, { rot: clamp((h.x - this._place(i)) / this.across, -1.2, 1.2) * 0.5, pop: h.pop })));
-    if (!this.hidePlayers) this.kids.forEach(({ hands: [a, b = a] }, i) => { if (a && unseen(i)) awaySign(c, (a.x + b.x) / 2, Math.min(a.y, b.y) - GLOVE * this.big * 2, H * 0.075, PLAYER_COLORS[i]); });
-    all.filter(([, p]) => p.z < 1).forEach(draw);
-    goal(c, W, H, t, this.reduced ? 0 : this.shake);
-    flags(c, W, H, this.lit.map(at => this.t - at), t);
+    const now = this.t + this.idle, dt = clamp(now - this.frame, 0, 0.1), size = GLOVE * this.big; this.frame = now;
+    const balls = this.live.map(b => ({ ...this.where(b), kind: b.kind, turn: (b.saved ? this.t : this.t - b.from) * 7 * b.side })).sort((p, q) => q.z - p.z);
+    const kids = this.kids.map((k, i) => this.hidePlayers || i >= this.players ? null : { col: seatColour(i), size, hands: k.hands.map(h => ({ ...h, rot: clamp((h.x - this._place(i)) / this.across, -1.2, 1.2) * 0.5 })) });
+    const shown = { t: now, dt, cubo: this.cubo(), balls, kids, lit: this.lit.map(at => this.t - at), shake: this.reduced ? 0 : this.shake };
+    if (!picture(c, W, H, shown)) flat(c, W, H, shown);
+    for (const b of this.live){ const k = clamp(1 - (b.at - this.t) / 0.9, 0, 1); if (k > 0 && !b.saved && !b.gone) ring(c, b.x, FOOT * H - b.up, b.r, k, PLAYER_COLORS[b.seat]); }
+    if (!this.hidePlayers) this.kids.forEach(({ hands: [a, b = a] }, i) => { if (a && unseen(i)) awaySign(c, (a.x + b.x) / 2, Math.min(a.y, b.y) - size * 2, H * 0.075, PLAYER_COLORS[i]); });
     this.fx?.draw(c); this.j.draw(c, H);
-    if (this.gone && !this.hidePlayers) road(c, W, H, this.match, clamp((this.gone - 0.5) / 1.4, 0, 1), clamp(this.gone / 0.3, 0, 1));
   }
 
   /* ---------- the shell's side ---------- (no words or move cards in play: the ring shows where to reach) */
@@ -241,7 +235,7 @@ class GoalieRush {
   winner(){ return this.tally().length < 2 ? null : -1; }      /* (one team) */
   teamTotal(){ return this.score.reduce((a, b) => a + b, 0); }
   value(){ return this.teamTotal(); }
-  headline(){ const { at, step } = this.match; return !this.won ? 'So close! Try again' : step < MATCHES - 1 ? 'Match won!' : `On to ${PLACES[(at + 1) % PLACES.length].name}!`; }
+  headline(){ return this.won ? 'You beat Cubo!' : 'So close! Try again'; }
 
   /* for the playtest rig: the ball child i should be going for ({ side, both (gloves), reach: [across, up] in torso lengths, from, at }), or null */
   ballFor(i){ return this.live.find(b => b.seat === i && !b.saved && !b.gone) || null; }
