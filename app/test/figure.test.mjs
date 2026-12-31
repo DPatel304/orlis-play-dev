@@ -9,9 +9,9 @@ const fakeCanvas = () => {
 };
 
 test('the move card has the poses the games ask for', () => {
-  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift', 'scrub', 'sweep', 'wiggle', 'armsout', 'armsup', 'steer', 'hold', 'tag', 'roll', 'shoot', 'swing', 'broom', 'back', 'watch', 'wings', 'tip'])
+  for (const n of ['reach', 'flap', 'wave', 'clap', 'hug', 'jump', 'squat', 'march', 'lean', 'duck', 'run', 'dance', 'freeze', 'side', 'lift', 'scrub', 'sweep', 'wiggle', 'armsout', 'armsup', 'steer', 'hold', 'tag', 'roll', 'shoot', 'punch', 'swing', 'broom', 'back', 'watch', 'wings', 'tip'])
     assert.ok(POSE_NAMES.includes(n), `has ${n}`);
-  assert.equal(POSE_NAMES.length, 32);        /* (17 with Sky Painter's scrub and Leaf Pile's sweep: both arms swooshing low to one side; 18 with White Water's paddle; 19 with Sandcastle Guard's wiggle; 21 with Cubo Kart's arms out and arms up; 28 with its steer and the six of 0292; 30 with Telephone Dance's turned back and watching, 0298) */
+  assert.equal(POSE_NAMES.length, 33);        /* (17 with Sky Painter's scrub and Leaf Pile's sweep: both arms swooshing low to one side; 18 with White Water's paddle; 19 with Sandcastle Guard's wiggle; 21 with Cubo Kart's arms out and arms up; 28 with its steer and the six of 0292; 30 with Telephone Dance's turned back and watching, 0298; 33 with Cubo Boxing's punch) */
 });
 
 test('every pose draws a card, with two arms and two legs, at any moment', () => {
