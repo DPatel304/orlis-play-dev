@@ -10,7 +10,7 @@ const adb = (...a) => execFileSync('adb', a, { maxBuffer: 64 << 20 });
 const shell = (...a) => adb('shell', ...a).toString().trim();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 async function until(what, fn, seconds){
-  for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(1000)){ const v = await Promise.resolve().then(fn).catch(() => null); if (v) return v; }
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(1000)){ const v = await Promise.resolve().then(fn).catch(() => null); if (v){ console.log(`ok  ${what}`); return v; } }
   throw new Error(`${what}: not within ${seconds} s`);
 }
 mkdirSync(out, { recursive: true });
@@ -35,7 +35,7 @@ ws.onmessage = (e) => {
   else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
 };
 const send = (method, params = {}) => new Promise(ok => { asked.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
-const run = async (expression) => { const { result: r } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
+const run = async (expression) => { const { result: r } = await Promise.race([wait(20000).then(() => { throw new Error('no answer'); }), send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })]); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
 await send('Runtime.enable'); await send('Page.enable');
 
 const about = {};
@@ -63,8 +63,8 @@ try {
   assert.equal(shell('dumpsys', 'activity', 'activities').includes(`topResumedActivity=ActivityRecord`) && shell('dumpsys', 'activity', 'activities').match(/topResumedActivity=.*/)[0].includes(APP), true, 'Back never leaves the app');
   assert.deepEqual(errors, []);
   console.log('played cleanly');
-} catch (e) { picture('stopped-here'); about.stopped = e.message; about.mode = await run('window.__mode?.()').catch(() => null); about.reason = await run('window.__pose && (__pose.reason + " " + __pose.detail)').catch(() => null); process.exitCode = 1; }
+} catch (e) { about.stopped = e.message; try { picture('stopped-here'); } catch { about.device = 'gone'; } about.mode = await run('window.__mode?.()').catch(() => null); about.reason = await run('window.__pose && (__pose.reason + " " + __pose.detail)').catch(() => null); process.exitCode = 1; }
 console.log(JSON.stringify({ ...about, errors }, null, 1));
 writeFileSync(`${out}/about.json`, JSON.stringify({ ...about, errors }, null, 1));
-writeFileSync(`${out}/device-log.txt`, adb('logcat', '-d', '-t', '4000'));
-ws.close();
+if (!about.device) writeFileSync(`${out}/device-log.txt`, adb('logcat', '-d', '-t', '4000'));
+process.exit();

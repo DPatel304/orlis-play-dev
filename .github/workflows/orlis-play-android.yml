@@ -61,6 +61,7 @@ jobs:
 
   check:
     name: Plays on Android
+    permissions: { contents: write }      # (only for the pictures/android-<n> branch; main is protected)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -80,8 +81,16 @@ jobs:
           profile: tv_1080p
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
           script: node android/check.mjs orlis-play.apk shots
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: android-check, path: shots }
+      # On a branch of their own, replaced each run, as Games and Home does
+      - name: Keep the pictures where Claude and the owner can open them
+        if: always() && github.event.pull_request.number
+        env: { GH_TOKEN: '${{ github.token }}', B: 'pictures/android-${{ github.event.pull_request.number }}' }
+        run: |
+          cd shots && git init -q -b "$B" && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Orlis Play on Android, played by the check"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$B"
