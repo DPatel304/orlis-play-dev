@@ -77,7 +77,7 @@ export function paint(mat, { tile = 'strokes', size = 4, strength = 1, by = 'sid
 function outward(g){
   if (g.attributes.outw) return g;
   const p = g.attributes.position, n = g.attributes.normal, sum = new Map(), key = (i) => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`, a = new Float32Array(p.count * 3), v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++){ const k = key(i), s = sum.get(k) || sum.set(k, new THREE.Vector3()).get(k); s.add(v.fromBufferAttribute(n, i)); }
+  for (let c = 0, ix = g.index, i; c < (ix || p).count; c++){ i = ix ? ix.getX(c) : c; const k = key(i), s = sum.get(k) || sum.set(k, new THREE.Vector3()).get(k); s.add(v.fromBufferAttribute(n, i)); }
   for (let i = 0; i < p.count; i++) v.copy(sum.get(key(i))).normalize().toArray(a, i * 3);
   g.setAttribute('outw', new THREE.BufferAttribute(a, 3)); return g;
 }

@@ -1455,6 +1455,17 @@ export const BRAINS = {
       m.bsLean = (m.bsLean || 0) + ((m.bsWant || 0) * LEAN_SIGN * (p.isChild ? 0.8 : 1) - (m.bsLean || 0)) * Math.min(1, dt * (p.isChild ? 4 : 6)); p.cmd.lean = ctx.cue === 'run' ? 0 : m.bsLean * p.amp.lean;
     }
   },
+  /* ------------------------------------------------------------ Cubo Putt: lean until the line points the right way, then both hands back (further for a longer putt) and through */
+  'cubo-putt': {
+    act(ctx, p, now){
+      const m = p.mem, want = ctx.inst.wantFor(p.slot >= 0 ? p.slot : p.idx), off = p.isChild ? 0.09 : 0.05; p.cmd.hold = false; p.state = 'on';
+      if (now < m.cpThrough) return;
+      if (!want || (Math.abs(want.turn) > off && m.cpBack == null)){ m.cpBack = null; p.cmd.lean = want ? LEAN_SIGN * Math.sign(want.turn) * clamp(Math.abs(want.turn) * 2, 0.4, 0.9) : 0; return p.releaseHands(now); }
+      p.cmd.lean = 0; if (m.cpBack == null){ m.cpBack = now + p.delay; m.cpWant = want.power * (1 + (p.rng() - 0.5) * (p.isChild ? 0.35 : 0.15)); m.cpFar = 0.36 + 0.6 * want.power; m.cpEnd = m.cpBack + 0.9 + p.rng() * 0.3; }
+      const T = p.torso(), x = (p.J.lSh.x + p.J.rSh.x) / 2, to = (far) => { for (const [h, d] of [[p.L, -0.01], [p.R, 0.01]]) h.goal(x + far * T / A + d, p.J.shY + Math.sqrt(Math.max(0.04, 1 - far * far)) * T * 0.9, now); };
+      if (now < m.cpBack) p.releaseHands(now); else if (now < m.cpEnd){ if (now > m.cpBack + 0.4) m.cpFar = clamp(m.cpFar + (m.cpWant - ctx.inst.kids[p.slot >= 0 ? p.slot : p.idx].reach) * 0.03, 0.34, 1.1); to(-m.cpFar); }      /* (they watch the line grow) */ else { to(0.35); m.cpBack = null; m.cpThrough = now + 0.6; }
+    }
+  },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */
   'crumbs': {
     act(ctx, p, now){

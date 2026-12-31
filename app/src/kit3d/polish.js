@@ -12,8 +12,6 @@
    Shadows are the game's own (tier.shadow), as before. Nothing here reads the camera picture; palette names only (the game passes colours it made from names); no model or texture files.
      const P = createPolish(renderer, { look: POLISH });    P.environment(scene, { top, horizon, ground, sun, sunDir });    P.resize(pw, ph, tier);    P.render(scene, camera);    P.dispose(); */
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
@@ -79,7 +77,7 @@ function addGrade(m, g){
 }
 
 export function createPolish(renderer, { look = POLISH } = {}){
-  const P = { renderer, look, composer: null, tier: null, pw: 0, ph: 0, env: null, passes: null };
+  const P = { renderer, look, on: null, tier: null, pw: 0, ph: 0, env: null };
   if (renderer){
     renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = look.exposure; renderer.outputColorSpace = THREE.SRGBColorSpace;
   }
@@ -106,25 +104,19 @@ export function createPolish(renderer, { look = POLISH } = {}){
     return rt.texture;
   };
 
-  function build(scene, camera){
+  /* two pictures, not the two alike of three's composer: the scene with its light and depth, and the finished colours FXAA reads (8 bits, no depth: half the pixels' weight, a third of the memory less) */
+  function build(){
     drop();
-    const t = P.plain ? { msaa: 4 } : P.tier, rt = new THREE.WebGLRenderTarget(P.pw, P.ph, { type: THREE.HalfFloatType, samples: t.msaa || 0 });
-    const comp = new EffectComposer(renderer, rt); comp.setPixelRatio(1); comp.setSize(P.pw, P.ph);
-    const ps = { render: new RenderPass(scene, camera) };
-    comp.addPass(ps.render);
-    if (t.bloom && look.bloom && !P.plain){ const b = look.bloom; ps.bloom = new UnrealBloomPass(new THREE.Vector2(P.pw, P.ph), b.strength, b.radius, b.threshold); comp.addPass(ps.bloom); }
-    ps.output = new OutputPass(); if (!P.plain) addGrade(ps.output.material, look.grade); comp.addPass(ps.output);
-    if (t.fxaa && !P.plain){ ps.fxaa = new FXAAPass(); ps.fxaa.setSize(P.pw, P.ph); comp.addPass(ps.fxaa); }
-    P.composer = comp; P.passes = ps; P.scene = scene; P.camera = camera;
+    const t = P.plain ? { msaa: 4 } : P.tier, b = t.bloom && !P.plain && look.bloom, target = (o) => new THREE.WebGLRenderTarget(P.pw, P.ph, o);
+    const on = P.on = { scene: target({ type: THREE.HalfFloatType, samples: t.msaa || 0 }), output: new OutputPass() };
+    if (b) on.bloom = new UnrealBloomPass(new THREE.Vector2(P.pw, P.ph), b.strength, b.radius, b.threshold);
+    if (!P.plain) addGrade(on.output.material, look.grade);
+    if (t.fxaa && !P.plain){ on.colours = target({ depthBuffer: false }); on.fxaa = new FXAAPass(); on.fxaa.setSize(P.pw, P.ph); on.fxaa.renderToScreen = true; }
+    on.output.renderToScreen = !on.fxaa;
   }
-  function drop(){
-    if (!P.composer) return;
-    for (const p of P.composer.passes) if (p.dispose) p.dispose();
-    P.composer.renderTarget1.dispose(); P.composer.renderTarget2.dispose(); P.composer.dispose?.();
-    P.composer = null; P.passes = null;
-  }
+  function drop(){ for (const p of Object.values(P.on || {})) p.dispose(); P.on = null; }
 
-  /* the picture's size or the tier changed (the composer is made again on the next render) */
+  /* the picture's size or the tier changed (its pictures are made again on the next render) */
   P.resize = function(pw, ph, tier){
     if (P.pw === pw && P.ph === ph && P.tier === tier) return;
     P.pw = pw; P.ph = ph; P.tier = tier; drop();
@@ -138,8 +130,10 @@ export function createPolish(renderer, { look = POLISH } = {}){
     renderer.setRenderTarget(null);
     if (POLISH_SWITCH.on === !!P.plain) setPlain(!POLISH_SWITCH.on);
     if (!t.post && !P.plain){ renderer.render(scene, camera); return; }
-    if (!P.composer || P.scene !== scene || P.camera !== camera) build(scene, camera);
-    P.composer.render();
+    if (!P.on) build();
+    const { scene: lit, bloom, output, colours, fxaa } = P.on;
+    renderer.setRenderTarget(lit); renderer.render(scene, camera);
+    bloom?.render(renderer, null, lit); output.render(renderer, colours, lit); fxaa?.render(renderer, null, colours);
   };
 
   function setPlain(plain){

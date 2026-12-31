@@ -2,7 +2,7 @@
    fourth part of the screen follows the race from above. What stands still is one mesh for each stretch of the lap, and a view draws only the stretches it can see (its layer).
    The land is level.js, the kart kart.js; here are the cameras and everything that moves. */
 import * as THREE from 'three';
-import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, inked, litMaterial, LOOK, model, modelsOn, paint, Parts, puffs, shapes, softShape, starGeo, strong, sunOnce } from '../../../kit/3d.js';
+import { blobTexture, Board3D, col, crystalCube3D, faceted, glassMaterial, inked, litMaterial, LOOK, model, modelsOn, paint, Parts, puffs, shapes, softShape, starGeo, strong, sunOnce } from '../../../kit/3d.js';
 import { alpha, clamp, color, crew, drawHelper, lerp, MAX_PLAYERS, PLAYER_COLORS } from '../../../kit/index.js';
 import { racer } from './kart.js';
 import { buildLand, EGGS, MODELS, paintRoad, RIBS, sceneryOf } from './level.js';
@@ -136,7 +136,7 @@ class RaceView extends Board3D {
   stand(){
     const slots = [...new Set(MODELS.concat(Object.values(THINGS), 'base-bear', 'spring-cloud-a'))], geo = Object.fromEntries(slots.map(s => [s, model(s)]));
     if (modelsOn() && slots.some(s => !geo[s])) return false;
-    for (const g of Object.values(geo)) if (g && !g.attributes.normal) g.computeVertexNormals();       /* (a model with baked light comes without) */
+    for (const s of slots) if (geo[s]) geo[s] = faceted(geo[s]);       /* (a model with baked light comes without) */
     const { world } = this;
     this.stretches = sceneryOf(geo, STRETCHES, this.painted).map(p => { const m = new THREE.Mesh(p.build(), this.flat); m.castShadow = m.receiveShadow = this.painted; m.frustumCulled = false; world.add(m); return m; });
     const clouds = geo['spring-cloud-a'] && new Parts();

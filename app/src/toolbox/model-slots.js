@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { color } from '../games/assets/palette.js';
+import { weld } from './weld.js';
 import { MODEL_FILES, family, modelFamilies } from './model-files.js';
 
 export { MODEL_FILES, modelFamilies };
@@ -66,7 +67,7 @@ export function sceneToGeometry(root){
     list.push(paintPart(g, o.material && o.material.name));
   });
   if (!list.length) return null;
-  const g = mergeGeometries(list, false); list.forEach(p => p.dispose());
+  const g = weld(mergeGeometries(list, false)); list.forEach(p => p.dispose());
   g.computeBoundingSphere(); g.computeBoundingBox();
   return g;
 }
@@ -107,7 +108,7 @@ export async function modelArrays(code){
   while (!slots.every(s => geos[s] || failed[s]) && Date.now() - t0 < MODEL_WAIT) await new Promise(r => setTimeout(r, 30));
   const out = {};
   for (const s of slots){
-    const g = geos[s]; if (!g) continue;
+    const g = geos[s]?.toNonIndexed(); if (!g) continue;
     const a = (k) => g.attributes[k] ? new Float32Array(g.attributes[k].array) : null;
     out[s] = { position: a('position'), normal: a('normal'), color: a('color') };
   }
@@ -123,7 +124,7 @@ export function giveModels(map){
       if (m.normal instanceof Float32Array) g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); else g.computeVertexNormals();
       if (m.color instanceof Float32Array) g.setAttribute('color', new THREE.BufferAttribute(m.color, 3));
       g.computeBoundingSphere(); g.computeBoundingBox();
-      geos[slot] = g; asked[slot] = true;
+      geos[slot] = weld(g); asked[slot] = true;
     } catch {}
   }
 }
