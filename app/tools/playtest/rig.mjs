@@ -1589,10 +1589,9 @@ BRAINS['basketball-shootout'] = {
 /* ------------------------------------------------------------ Bowling Bash: one arm swings from hanging to the shoulder, out to the side the pins are on (a child judges it worse, and now and then swings anyhow), and hangs again */
 BRAINS['bowling-bash'] = {
   act(ctx, p, now){
-    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, k = g.kids[seat], T = p.armLen * p.k; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = 'on';
-    if (m.bbUp && g.balls[seat] !== m.bbBalls){ m.bbUp = false; m.bbNext = now + (p.isChild ? 0.7 : 0.5) + p.rng() * 0.5; }      /* (it has left their hand, or a new round began) */
-    if (!m.bbUp && g._ready(k) && now >= (m.bbNext ??= now + 0.8)){ m.bbUp = true; m.bbBalls = g.balls[seat]; m.bbSide = clamp(g.best(k).x + k.lane.off - k.x + (p.rng() + p.rng() - 1) * (p.isChild ? 0.55 : 0.2), -0.6, 0.6); }
-    p.L.release(now); if (m.bbUp) p.R.goal(p.J.rSh.x + (m.bbSide - 0.22) * T / A, p.J.shY + T * 0.05, now); else p.R.release(now);
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, T = p.armLen * p.k, mine = g.up === seat && g.trip === 'home' && !g.done; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = mine ? 'on' : 'idle';
+    if (!mine) m.bbNext = null; else if (m.bbNext == null){ m.bbNext = now + (p.isChild ? 0.9 : 0.6) + p.rng() * 0.6; m.bbSide = (p.rng() + p.rng() - 1) * (p.isChild ? 0.5 : 0.25); }
+    p.L.release(now); if (mine && now >= m.bbNext) p.R.goal(p.J.rSh.x + (m.bbSide - 0.22) * T / A, p.J.shY + T * 0.05, now); else p.R.release(now);
   }
 };
 /* ------------------------------------------------------------ Cubo in the Crowd: a hider leans toward the nearest cupcake and copies the crowd's dance a moment late (a child forgets it more often); the
