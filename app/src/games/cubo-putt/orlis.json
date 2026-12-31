@@ -1,0 +1,10 @@
+{
+  "id": "cubo-putt",
+  "name": "Cubo Putt",
+  "by": "Orlis Play",
+  "kit": 2,
+  "blurb": "Mini golf on the beach: swing your arms to putt, and sink it past the windmill!",
+  "moods": ["move", "versus"],
+  "kind": "sport",
+  "icon": {"cols": ["touch.mint", "touch.cherry"], "glyph": "ball"}
+}
