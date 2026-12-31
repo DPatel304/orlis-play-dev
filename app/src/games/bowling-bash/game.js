@@ -16,7 +16,7 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 
 /* ---------- the rules ---------- */
 export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5;
-export const GOLD = [[12, 18], [37, 44], [FINALE, ROUND]], GIANTS = [[24, 30], [62, 68]], GLIDE = [50, 62];      /* golden pins pay double; a giant ball; the pins slide from side to side */
+export const GOLD = [[12, 18], [37, 44], [FINALE, ROUND + 1]], GIANTS = [[24, 30], [62, 68]], GLIDE = [50, 62];      /* golden pins pay double; a giant ball; the pins slide from side to side */
 export const TOP = 4, PAYS = [1, 1, 1, 2, 2], STRIKE = 10, SPARE = 5;             /* the highest level, what a pin is worth on each, and what clearing them all adds */
 export const RAILS = 1, OWN = [0.15, 0.4, 0.65, 0.85, 1];                         /* the last level with rails; how much of the aim is the child's own */
 export const SURPRISES = [[12, 'gold'], [24, 'giant'], [37, 'gold'], [50, 'glide'], [62, 'giant'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
@@ -66,7 +66,7 @@ class BowlingBash {
   _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   /* everyone seen has a lane, left to right as they stood when they came in */
   _places(){
-    if (!this.t && pose.admit?.size) this.players = Math.max(...pose.admit) + 1;      /* (the shell makes every round for four) */
+    if (this.t < 0.2 && pose.admit?.size) this.players = Math.max(...pose.admit) + 1;      /* (the shell makes every round for four) */
     for (let i = 0; i < this.players; i++) if (this._here(i) && !this.seen[i]){
       this.seen[i] = true; this.order.push(i);
       this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b);
@@ -142,11 +142,15 @@ class BowlingBash {
       if (k.rolled && (still(L) || k.hit > SETTLE)) this._count(i);
     }
   }
+  /* what the pins down on lane L are worth to child k */
+  _worth(k, L){
+    const down = L.pins.filter(p => p.down), clear = down.length === L.pins.length, strike = clear && k.throws === 1;
+    return { down, clear, strike, won: (down.length + (strike ? STRIKE : clear ? SPARE : 0)) * PAYS[k.level] * (goldAt(this.t) ? 2 : 1) };
+  }
   /* the pins that are down are counted, and swept away; all of them down, or two balls gone, and ten new ones drop in */
   _count(i){
-    const k = this.kids[i], L = k.lane, down = L.pins.filter(p => p.down), clear = down.length === L.pins.length, strike = clear && k.throws === 1, pays = PAYS[k.level] * (goldAt(this.t) ? 2 : 1);
-    const won = (down.length + (strike ? STRIKE : clear ? SPARE : 0)) * pays, at = this.spot(i, 0, 0.9, LONG); L.ball = null;
-    this.score[i] += won;
+    const k = this.kids[i], L = k.lane, { down, clear, strike, won } = this._worth(k, L), at = this.spot(i, 0, 0.9, LONG); L.ball = null;
+    if (!this.fin) this.score[i] += won;      /* (else it has been counted: finish) */
     if (won){ this.j.score(at.x, at.y, won, { color: PLAYER_COLORS[i], level: strike ? 3 : clear ? 2 : 1 }); this.fx?.sparkle(at.x, at.y + at.k * 0.5, goldAt(this.t) || clear ? 'ui.gold' : 'earth.snow', 4 + down.length * (clear ? 3 : 1)); }
     if (strike){ this.strikes[i]++; sfx.cheer?.(); sfx.fanfare?.(); this.fx?.confetti(at.x, at.y, 40, 1.1); } else if (clear){ sfx.hooray?.(); this.fx?.confetti(at.x, at.y, 16, 0.8); } else if (won) sfx.gather?.(Math.min(5, down.length >> 1));
     k.swept = { pins: down, off: L.off, t: this.now };
@@ -168,7 +172,11 @@ class BowlingBash {
   /* (a ball on its way as the time runs out counts: it is rolled to its end at once, unseen) */
   finish(W, H){
     this.W = W; this.H = H; this.fin = true;
-    for (const i of this.seats()) if (this.kids[i].rolled){ const { lane } = this.kids[i], L = { ...lane, ball: lane.ball && { ...lane.ball }, pins: lane.pins.map(p => ({ ...p })) }; for (let t = 0; t < 4 && !still(L); t += 0.05) run(L, 0.05); this.score[i] += L.pins.filter(p => p.down).length * PAYS[this.kids[i].level] * 2; }
+    for (const i of this.seats()){
+      const k = this.kids[i], L = { ...k.lane, ball: k.lane.ball && { ...k.lane.ball }, pins: k.lane.pins.map(p => ({ ...p })) }; if (!k.rolled) continue;
+      for (let s = 0; s < 4 && !still(L); s += 0.05) run(L, 0.05);
+      this.score[i] += this._worth(k, L).won;
+    }
     this._confetti(40);
   }
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }

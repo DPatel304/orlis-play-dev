@@ -21,10 +21,11 @@ export function picture(c, W, H, shown){
   art.draw(W, H, dprOf(c), shown); c.drawImage(art.canvas, 0, 0, W, H); return true;
 }
 
-/* the cover: one lane, the ball just let go */
+/* the cover: the ball has just left the hand, seen a little nearer. (Without its hand model it waits: false) */
 export function cover(c, W, H){
-  const col = PLAYER_COLORS[0], shown = { t: 0, gold: false, kids: [{ i: 0, col, rails: false, off: 0, pins: rack(), drop: 0, swept: null, aim: null, ball: null, hand: { x: 0, y: 0.75, z: 0.3, r: 0.34, side: 1, full: 1, up: 0.5 } }] };
-  if (!picture(c, W, H, shown)) flat(c, W, H, shown);
+  const shown = { t: 0, gold: false, kids: [{ i: 0, col: PLAYER_COLORS[0], rails: false, off: 0, pins: rack(), drop: 0, swept: null, aim: null, ball: { x: 0.05, y: BALL, z: 1.7, r: BALL, spun: 0.3 }, hand: { x: 0.28, y: 0.42, z: -0.1, r: BALL, side: 1, full: 0, up: 0.6 } }] }, k = 1.5;
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.translate(W * (1 - k) / 2, H * (0.42 - k * 0.42)); const done = picture(c, W * k, H * k, shown); if (!done) flat(c, W * k, H * k, shown); c.restore();
+  return done || !webglAvailable();
 }
 
 const PROFILE = [[0, 0], [0.5, 0], [0.62, 0.08], [0.92, 0.26], [1, 0.36], [0.92, 0.48], [0.62, 0.62], [0.42, 0.72], [0.4, 0.78], [0.5, 0.87], [0.48, 0.94], [0.3, 0.99], [0, 1]];
@@ -46,8 +47,8 @@ class Alley {
   constructor(){
     this.canvas = makeCanvas(2, 2); this.renderer = makeRenderer(this.canvas, LOOK); if (!this.renderer) return;
     this.renderer.shadowMap.enabled = false; this.gov = new Governor({ tiers: [{ pr: 1 }, { pr: 0.75 }, { pr: 0.5 }] }); this.last = 0; this.key = '';
-    const S = this.scene = new THREE.Scene(), l = LOOK.light, sun = new THREE.DirectionalLight(color(l.sun), l.sunI); sun.position.set(-4, 9, 6);
-    this.camera = new THREE.PerspectiveCamera(50, 1, 0.3, 60); this.lights = [new THREE.HemisphereLight(color(l.hemiSky), color(l.hemiGround), l.hemi), sun]; S.add(...this.lights);
+    const S = this.scene = new THREE.Scene(), l = LOOK.light, sun = new THREE.DirectionalLight(color('earth.snow'), l.sunI); sun.position.set(-4, 9, 6);
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.3, 60); this.lights = [new THREE.HemisphereLight(color('earth.snow'), color('shade.light'), l.hemi), sun]; S.add(...this.lights);
     const lit = litMaterial(LOOK), pin = pinShape(), ball = ballShape(), hand = smoothed(model('hoops-hand')), flatOn = (g) => g.rotateX(-Math.PI / 2), ghost = (m) => Object.assign(m, { transparent: true, opacity: CLEAR, depthWrite: false, side: THREE.DoubleSide });
     const dark = new THREE.MeshBasicMaterial({ map: blobTexture(true), color: color('shade.ink'), transparent: true, opacity: 0.35, depthWrite: false }), blob = flatOn(new THREE.PlaneGeometry(2, 2)), dot = flatOn(new THREE.CircleGeometry(0.055, 16));
     const rail = new THREE.CapsuleGeometry(0.05, FAR - 1, 4, 10).rotateX(Math.PI / 2).translate(0, 0.13, -FAR / 2);
