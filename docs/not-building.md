@@ -19,8 +19,8 @@ To add a line, there must be a decision record or an owner's answer behind it. T
 
 | Do not build | Why | Where |
 |---|---|---|
-| A console box, or any custom hardware | Orlis runs on the family's own Windows PC. One webcam always works; two webcams plus coloured bands are the recommended extra. Products Orlis may sell: its own bands first; everything else is recommended, not stocked | 0066 (supersedes 0003) |
-| A native tracking helper (a Windows program that reads the cameras) | Only if the home trial shows the web tracker falls short on frame rate, delay or the bands in living-room light. Until then the stack stays as it is | 0067 |
+| Custom hardware (a board or case of our own design) | A box to sell is a ready-made one with Orlis on it. One webcam always works; two webcams plus coloured bands are the recommended extra | 0315, 0066 |
+| A native tracking helper for Windows (a box has its own, 0315) | Only if the home trial shows the web tracker falls short on frame rate, delay or the bands in living-room light. Until then the stack stays as it is | 0067 |
 | A game engine (Unity, Godot) or Electron in place of Tauri and JavaScript games | Harder for Claude, kids and parents to write for; bigger downloads; breaks sealed packages. Electron is about ten times bigger than Tauri for nothing gained | 0067 |
 | Phone as the tracking camera | Declined by the owner. (Peekaboo Garden's phone view is a game camera for the hider, not tracking, and stays: 0039.) Reopened only as a test: the owner asked for the LABS "Phone camera (lag test)" on 2026-12-20, to measure a phone as a wireless camera for a handheld Orlis | Owner, declined (2026-11-29); test asked (2026-12-20) |
 | Upside-down camera detection | Declined by the owner | Owner, declined (2026-11-29) |

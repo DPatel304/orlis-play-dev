@@ -22,6 +22,7 @@ decision is only *Proposed* or *Open*, that is marked. Status: first draft, Nov 
 ```
 
 - **The platform** (the Tauri app, `app/`): menu, games, Store, Create, body tracking, drawing the TV.
+- **The Android app** (`android/`, 0315): the same page and files in a thin shell for a TV box. It can be the box's home screen, so the box starts into Orlis; the remote's Back is Escape. What it shares with the Windows app is used from `app/client/src-tauri/`.
 - **The Orlis Server** (`server/`): accounts, kid profiles, the Store, submissions and approval. Needed for sign-in, the Store
   and updates; not needed to play an installed game.
 - **The pad** (built for Phase 1, `app/pad/`; the "PlayPad", 0054): a web page served by the Box, opened by QR or code on any phone (0019, 0030). A small hub in

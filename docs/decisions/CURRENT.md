@@ -1,11 +1,11 @@
 # Where we stand
 
-The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-30 (0102-0314).
+The rules that are true today, in one place, by topic. Each line points to the record behind it. The records are the authority and are never edited; if this page and a record disagree, the record wins. Updated 2026-12-31 (0102-0315).
 
 ## What Orlis is and the business
 - Orlis is a family motion-game platform. Kids move, the camera sees them, the TV shows the game. ([0004](0004-seats.md))
 - Phase 1 is a small closed beta on Windows PCs with two testing families. Phase 2 is later: setup on the phone and an online service for accounts, Discover and requests. ([0053](0053-two-phases.md), [0017](0017-closed-distribution.md))
-- Orlis sells no console box. It runs on the family's own Windows PC. ([0066](0066-no-box-two-webcams-and-bands.md))
+- Orlis runs on the family's own Windows PC today, and will also be sold as a cheap box that starts straight into Orlis Play. One Orlis for every system, with a thin shell for each; Android and Linux are tried side by side on a test unit. ([0315](0315-a-box-to-sell-android-and-linux-tried-side-by-side.md), [0066](0066-no-box-two-webcams-and-bands.md))
 - Orlis may sell its own coloured wrist bands. Other hardware is recommended, with affiliate links, not stocked. ([0066](0066-no-box-two-webcams-and-bands.md))
 - Phase 1 is free. How Orlis makes money is not decided; that waits for real family feedback. ([0010](0010-money.md))
 - Never: ads to kids, selling data, loot boxes, purchases by kids. ([0010](0010-money.md))
@@ -18,7 +18,7 @@ The rules that are true today, in one place, by topic. Each line points to the r
 - Every add-on is optional and found automatically. No game needs one. If one drops out, tracking carries on with what is left. ([0066](0066-no-box-two-webcams-and-bands.md))
 - Two-webcam tracking sits behind a Testing switch. It becomes the default only when the owner's recordings show it helps. ([0066](0066-no-box-two-webcams-and-bands.md))
 - The stack stays: Tauri on WebView2, JavaScript games (2D canvas or three.js), MediaPipe tracking in the app, Node with SQLite, sealed game packages. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md), [0029](0029-drawing-2d-painter-and-three-js.md))
-- A native tracking helper is built only if the home trial shows the web tracker struggles with two webcams. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md))
+- On a box, body tracking moves to its AI chip, with the same models as now. ([0315](0315-a-box-to-sell-android-and-linux-tried-side-by-side.md)) On Windows, a native tracking helper is built only if the home trial shows the web tracker struggles with two webcams. ([0067](0067-keep-the-stack-native-tracker-only-with-evidence.md))
 - Windows asks once to allow Orlis Play on private networks. Guest Wi-Fi that isolates devices blocks phones. ([0027](0027-the-pad-link.md))
 
 ## Tracking and the camera picture
