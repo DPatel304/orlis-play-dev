@@ -5,7 +5,7 @@
    swing against how hard they usually do: a harder swing is a faster ball that sends the pins higher. A step to the side moves their Cubo along the line, an arm that swings across sends the ball that way.
    A pin belongs to the child whose ball sent it off, or whose pin knocked it. All ten with one ball is a strike. With the MOUSE, where it points is where Cubo stands, and a click rolls the ball. */
 import { awaySign, clamp, createFx, createHitStop, drawTinted, color, Juice, L as POINT, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, SEEN, seatColour, sfx, unseen, visOf } from '../../../kit/index.js';
-import { BALL, HALF, HELD, LINE, project, rack, RACK, run, standing } from './lane.js';
+import { BALL, EYE, HALF, HELD, HOME, LINE, project, rack, RACK, run, standing, STOP } from './lane.js';
 import { cover, picture } from './view3d.js';
 import { flat } from './art.js';
 
@@ -14,9 +14,10 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 /* ---------- the rules ---------- */
 export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5, STRIKE = 10;              /* STRIKE: what all ten with one ball adds to their ten */
 const LOW = -0.62, HIGH = -0.25, READY = 0.05;                                    /* a hand under LOW (torso lengths from the shoulders) for READY s is ready; over HIGH the ball goes */
-const SPEED = 7, OWN = 0.45, RELOAD = 1.5;                                       /* m/s; how much of the aim is the child's own; s until the next ball is in the hand */
+const SPEED = 8, TOP = 19, OWN = 0.45, RELOAD = 0.3;                                       /* m/s as it leaves the hand, and at its fastest; how much of the aim is the child's own; s after the camera is home until the next ball is in the hand */
+const BEHIND = 5.6, LOW_EYE = 2.3, STAY = 1.1, BACK = 1.25;                          /* the camera: m behind the ball, how high as it races along, s it stays to watch the pins fly, and s to come back */
 const ASIDE = 0.26, ACROSS = 3, STEPS = 2.2, REST = [0.34, -0.95];                /* an arm this far out swings straight; m a torso length across sends it; m a torso length to the side moves Cubo; where a hand hangs */
-const COUNT = 0.75, SWEEP = 1.25, JOY = 1.5, SLOW = 0.42;                         /* s after the first pin is hit until the points show; until fallen pins go; how long a strike's joy lasts, and the slow motion as it hits */
+const COUNT = 0.75, SWEEP = 1.25, JOY = 1.7, SLOW = 0.42;                         /* s after the first pin is hit until the points show; until fallen pins go; how long a strike's joy lasts, and the slow motion as it hits */
 const HANDS = [[POINT.L_WRIST, POINT.L_ELBOW, -1], [POINT.R_WRIST, POINT.R_ELBOW, 1]], PALM = 0.35, LEAVES = ['autumn.rust', 'autumn.amber', 'ui.gold'];      /* (PALM: how far past the wrist the palm is, in forearms) */
 
 export function timeline(){
@@ -43,7 +44,7 @@ class BowlingBash {
     /* a child: hands where theirs are [{ at: [across, up] from the shoulders, v how fast it rises, peak, low: for how long it has hung (s), ready }], main the one with the ball, usual how hard they swing,
        home and mid where they usually and now stand (share of the picture), size their torso, x where Cubo is (m), up how high each hand is as drawn, next until the next ball, joy left of a strike's */
     this.kids = each(() => ({ hands: HANDS.map(([,, side]) => ({ at: [side * REST[0], REST[1]], v: 0, peak: 0, low: 0, ready: true })), main: 1, usual: 0, home: null, mid: 0, size: 0, x: 0, step: 0, up: [-1, -1], next: 0, joy: 0, t: 0 }));
-    this.lane = { pins: rack(), balls: [] }; this.rolls = []; this.thrown = 0; this.fresh = 0.9;
+    this.lane = { pins: rack(), balls: [] }; this.rolls = []; this.thrown = 0; this.fresh = 0.9; this.cam = { ...HOME, v: 0 }; this.trip = 'home'; this.trek = 0;
     this.t = 0; this.idle = 0; this.clicks = pose.mouse.clicks || 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion();
     this.flash = { a: 0, size: 1, x: 0, turn: 0 }; this.rings = []; this.push = 0; this.slow = 0; this.joy = 0; this.clack = 0; this.leaf = Array.from({ length: 9 }, (_, k) => ({ x: k * 0.37 % 1, y: k * 0.61 % 1, k }));
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.hs = createHitStop({ enabled: !this.reduced });
@@ -58,7 +59,7 @@ class BowlingBash {
     }
   }
   seats(){ return this.order.length ? this.order : Array.from({ length: this.players }, (_, i) => i); }
-  spot(x, y, z){ return project(this.W, this.H, x, y, z); }
+  spot(x, y, z){ return project(this.W, this.H, x, y, z, this.cam); }
   /* where child i stands when they have not stepped aside, and how far they may */
   home(i){ const s = this.seats(), n = s.length; return n < 2 ? -1.7 : ((s.indexOf(i) + 0.5) / n - 0.5) * 7.6; }
   room(){ return [0, 2.4, 1, 0.6, 0.45][this.seats().length]; }
@@ -74,9 +75,9 @@ class BowlingBash {
     this._places();
     const mouse = pose.mouse, clicked = mouse.active && (mouse.clicks || 0) > this.clicks; this.clicks = mouse.clicks || 0;
     for (const i of this.seats()){
-      const k = this.kids[i], p = pose.players[i], ease = (n) => 1 - Math.exp(-dt * n), room = this.room(), show = [REST[1], REST[1]]; k.next = Math.max(0, k.next - dt); k.mouse = Math.max(0, (k.mouse || 0) - dt);
+      const k = this.kids[i], p = pose.players[i], ease = (n) => 1 - Math.exp(-dt * n), room = this.room(), show = [REST[1], REST[1]]; k.next = this.trip === 'home' ? Math.max(0, k.next - dt) : RELOAD; k.mouse = Math.max(0, (k.mouse || 0) - dt);
       if (mouse.active && this._here(i)){
-        k.step = clamp((mouse.x * this.W - this.spot(this.home(i), 0, LINE).x) / this.spot(0, 0, LINE).k, -room, room); if (k.mouse > 0) show[1] = 0.6;
+        k.step = clamp((mouse.x * this.W - project(this.W, this.H, this.home(i), 0, LINE).x) / project(this.W, this.H, 0, 0, LINE).k, -room, room); if (k.mouse > 0) show[1] = 0.6;
         if (clicked && playing && k.next <= 0){ k.mouse = 0.35; this._roll(i, 0, 0); }
       } else if (this._here(i) && p.lm){
         const lm = p.lm, across = (q) => q.x * 16 / 9, mid = (across(lm[POINT.L_SHOULDER]) + across(lm[POINT.R_SHOULDER])) / 2, top = (lm[POINT.L_SHOULDER].y + lm[POINT.R_SHOULDER].y) / 2, size = Math.max(0.05, p.scale / 2.4);      /* (the tracker's scale is 2.4 torsos) */
@@ -99,11 +100,11 @@ class BowlingBash {
   best(x){ const up = standing(this.lane); return up.length > 8 ? (x < 0 ? -0.35 : 0.35) : up.reduce((a, b) => Math.abs(b.x - x) + b.z < Math.abs(a.x - x) + a.z ? b : a, up[0] || { x: 0, z: RACK }).x; }
   /* the ball leaves the hand: toward where the child's arm sends it, and some of the way to where it is best sent */
   _roll(i, across, peak){
-    const k = this.kids[i], hard = k.usual && peak ? clamp(1 + Math.log(peak / k.usual) * 0.6, 0.8, 1.35) : 1, vz = SPEED * hard, from = this.hand(k), secs = (RACK - from.z) / vz;
+    const k = this.kids[i], hard = k.usual && peak ? clamp(1 + Math.log(peak / k.usual) * 0.6, 0.8, 1.35) : 1, from = this.hand(k);
     if (peak) k.usual = k.usual ? lerp(k.usual, peak, 0.25) : peak;
     const to = lerp(this.best(k.x), clamp(k.x + across, -HALF, HALF), OWN), roll = { i, n: this.balls[i], full: standing(this.lane).length === 10, pins: 0, t: null };
-    this.lane.balls.push({ i, x: from.x, y: from.y, z: from.z, vx: (to - from.x) / secs, vy: 1.2, vz, r: HELD, grow: BALL * lerp(1, hard, 0.5), power: hard * 1.05, bend: 0, spin: 0, hits: 0, roll });
-    this.rolls.push(roll); k.next = RELOAD; k.joy = 0; this.balls[i]++; this.thrown++; sfx.handWhoosh?.(0.9); sfx.thump?.(0.6);
+    this.lane.balls.push({ i, x: from.x, y: from.y, z: from.z, way: (to - from.x) / (RACK - from.z), vy: 1.2, vz: SPEED * hard, top: TOP * hard, r: HELD, grow: BALL * lerp(1, hard, 0.5), power: hard * 1.05, bend: 0, spin: 0, hits: 0, roll });
+    this.rolls.push(roll); k.next = RELOAD; k.joy = 0; if (this.trip === 'home'){ this.trip = 'chase'; this.trek = 0; sfx.crashRumble?.(2.4); } this.balls[i]++; this.thrown++; sfx.handWhoosh?.(0.9); sfx.thump?.(0.6);
     const at = this.spot(from.x, 0, LINE + 0.4); this.fx?.dust(at.x, at.y, 0, 'earth.sand', 6);
   }
   /* the middle of the ball in child k's hand: Cubo's arm turns at the shoulder as theirs does */
@@ -122,39 +123,52 @@ class BowlingBash {
   }
   /* the ball meets the pins: the picture holds its breath for a moment, a flash, a ring in the child's colour, leaves and a boom */
   _smash(roll, b){
-    roll.t = 0; this.clack = 0; const big = roll.full && Math.abs(b.x) < 1.1, at = this.spot(b.x, b.r, b.z);
+    roll.t = 0; this.clack = 0; sfx.crashImpact?.(); const big = roll.full && Math.abs(b.x) < 1.1, at = this.spot(b.x, b.r, b.z);
     this.hs.trigger(60); if (big && !this.reduced) this.slow = SLOW; this.flash = { a: big ? 1 : 0.6, size: big ? 0.5 : 0.35, x: b.x * 1.3, turn: b.x * 0.4 }; this.push = big && !this.reduced ? 1 : 0.4;
     this.rings.push({ x: at.x, y: at.y, r: at.k * b.r, age: 0, col: PLAYER_COLORS[roll.i], big }); this.fx?.sparkle(at.x, at.y, 'touch.sunflower', big ? 26 : 12);
-    big ? sfx.blast?.() : sfx.drumHit?.(1); sfx.burst?.(big ? 1 : 0.5, 0);
+    big ? sfx.blast?.() : sfx.drumHit?.(1);
   }
   _lane(dt){
     const L = this.lane; run(L, dt, (...a) => this._hear(...a));
-    for (const b of L.balls) if (!b.hits && b.z > LINE + 0.4 + 0.5 * (b.board ||= 0)){ b.board++; sfx.thump?.(0.3 + b.board * 0.05); }      /* (the ball rumbles over the boards) */
     for (const r of this.rolls) if (r.t != null){ r.t += dt; if (r.t > COUNT && !r.told) this._tell(r); }
     this.rolls = this.rolls.filter(r => !r.told && (r.t != null || L.balls.some(b => b.roll === r)));
     for (const p of L.pins) if (!p.up && p.age > SWEEP) p.gone = Math.min(1, (p.gone || 0) + dt * 5);
     if (L.pins.some(p => p.gone >= 1)) L.pins = L.pins.filter(p => !(p.gone >= 1));
     /* all down, or everybody has had two balls at these: ten new ones drop in */
     this.fresh = Math.max(0, this.fresh - dt); const up = standing(L).length;
-    if (!L.balls.length && !this.rolls.length && !this.fresh && (up === 0 || up < 10 && this.thrown >= this.seats().length * 2)){ for (const p of L.pins) if (p.up){ p.up = false; p.age = SWEEP; } L.pins = [...L.pins, ...rack()]; this.thrown = 0; this.fresh = 0.8; sfx.whoosh?.(); }
+    if (this.trip === 'back' && !this.fresh && (up === 0 || up < 10 && this.thrown >= this.seats().length * 2)){ for (const p of L.pins) if (p.up){ p.up = false; p.age = SWEEP; } L.pins = [...L.pins, ...rack()]; this.thrown = 0; this.fresh = 0.8; sfx.whoosh?.(); }
   }
   /* the points of a ball, once its pins are on their way */
   _tell(r){
     r.told = true; const strike = r.full && r.pins >= 10, won = r.pins + (strike ? STRIKE : 0), k = this.kids[r.i], at = this.spot(0, 2.3, RACK);
     if (!this.fin) this.score[r.i] += won;
     this.j.score(this.spot(k.x * 0.4, 0, RACK).x, at.y, won, { color: PLAYER_COLORS[r.i], level: strike ? 3 : r.pins > 5 ? 2 : 1 });
-    if (!strike){ if (r.pins > 5) sfx.gather?.(4); k.joy = r.pins > 5 ? 0.6 : 0; return; }
-    this.strikes[r.i]++; k.joy = JOY; k.t = 0; this.joy = 1; sfx.hooray?.(); sfx.fanfare?.();
+    if (!strike){ if (r.pins > 5) sfx.gather?.(4); return; }
+    this.strikes[r.i]++; k.cheer = true; this.joy = 1; sfx.hooray?.(); sfx.fanfare?.();
     for (const [x, y, n] of [[0.3, 0.42, 26], [0.5, 0.5, 30], [0.7, 0.42, 26]]) this.fx?.confetti(this.W * x, this.H * y, n, 1.2, 1.7);
+  }
+  /* the camera races along behind the ball, stops short of the pins to watch them fly, then comes back to the children: by then there are new pins, or the next ball */
+  _camera(dt){
+    const m = this.cam, was = m.z, ball = this.lane.balls.reduce((a, b) => b.z > (a?.z ?? 0) ? b : a, null), ease = (n) => 1 - Math.exp(-dt * n); this.trek += dt;
+    if (this.trip === 'chase'){
+      if (ball || m.z < STOP && this.rolls.length) this.trek = 0;
+      const to = clamp((ball?.z ?? STOP) - BEHIND, 0, STOP); m.z = lerp(m.z, to, ease(9)); m.x = lerp(m.x, (ball?.x ?? 0) * 0.5 * (to < STOP ? 1 : 0), ease(4)); m.y = lerp(m.y, to > 0 && to < STOP ? LOW_EYE : EYE, ease(3));
+      if (this.trek > STAY && !this.rolls.length){ this.trip = 'back'; this.trek = 0; this.from = { ...m }; }
+    } else if (this.trip === 'back'){
+      const u = Math.min(1, this.trek / BACK), e = u * u * u * (u * (u * 6 - 15) + 10); for (const a of ['x', 'y', 'z']) m[a] = lerp(this.from[a], HOME[a], e); m.y += Math.sin(e * Math.PI) * 1.6; if (u >= 1) this.trip = 'home';
+      if (e > 0.6) for (const k of this.kids) if (k.cheer){ k.cheer = false; k.joy = JOY; k.t = 0; sfx.cheer?.(); }      /* (a strike: their Cubo is cheering as the camera gets back) */
+    }
+    m.v = dt ? (m.z - was) / dt : 0;
   }
   _scene(dt){
     this.fx ||= createFx({ scale: this.H / 1080, seed: 23, reduced: this.reduced }); this.j.step(dt); this.fx.step(dt);
     this.slow = Math.max(0, this.slow - dt); const slow = this.hs.step(dt) * (this.slow > 0 ? lerp(1, 0.4, Math.min(1, this.slow / 0.2)) : 1);
     this.flash.a = Math.max(0, this.flash.a - dt * 0.8); this.flash.size = lerp(this.flash.size, 1.1, 1 - Math.exp(-dt * 12)); this.flash.turn += dt * 0.12; this.push *= Math.exp(-dt * 2.2); this.joy = Math.max(0, this.joy - dt / JOY);
     for (const r of this.rings) r.age += dt; this.rings = this.rings.filter(r => r.age < 0.5);
-    for (const l of this.leaf){ l.y += dt * (0.05 + l.k % 3 * 0.012); l.x += dt * 0.02 * Math.sin(this.now * 0.8 + l.k); if (l.y > 1){ l.y = 0; l.x = (l.x + 0.37) % 1; } if (this.flash.a > 0.6){ l.x += (l.x - 0.5) * dt * 1.4; l.y -= dt * 0.5; } }
+    /* leaves drift down, and stream past as the camera races along */
+    for (const l of this.leaf){ const go = Math.max(0, this.cam.v) * 0.07 * dt; l.y += dt * (0.05 + l.k % 3 * 0.012) + (l.y - 0.55) * go; l.x += dt * 0.02 * Math.sin(this.now * 0.8 + l.k) + (l.x - 0.5) * go; if (l.y > 1 || l.y < -0.1 || l.x < -0.05 || l.x > 1.05){ l.n = (l.n || 0) + 1; l.x = go > 0.004 ? 0.3 + (l.n * 0.37 + l.k * 0.23) % 0.4 : (l.n * 0.37 + l.k * 0.23) % 1; l.y = go > 0.004 ? 0.35 + (l.n * 0.61 + l.k * 0.17) % 0.4 : -0.05; } }
     for (const k of this.kids){ k.joy = Math.max(0, k.joy - dt); k.t += dt; }
-    this._lane(slow);
+    this._lane(slow); this._camera(slow);
   }
   get now(){ return this.t + this.idle; }
 
@@ -170,7 +184,7 @@ class BowlingBash {
       const k = this.kids[i], grown = 1 - clamp(k.next / 0.25, 0, 1); if (grown > 0 && k.joy <= 0) held.push({ i, ...this.hand(k), r: HELD * grown, spin: -0.4 - this.swingOf(k.up[k.main]) });
       return { i, x: k.x, col: seatColour(i), arms: k.up.map(u => this.swingOf(u)), joy: k.joy, t: k.joy > 0 ? k.t : this.now + i, lean: k.lean || 0 };
     });
-    return { t: this.now, pins: this.lane.pins, balls: [...this.lane.balls, ...held].map(b => ({ ...b, col: PLAYER_COLORS[b.i] })), kids, flash: this.flash, push: this.push, joy: this.joy };
+    return { t: this.now, cam: this.cam, pins: this.lane.pins, balls: [...this.lane.balls, ...held].map(b => ({ ...b, col: PLAYER_COLORS[b.i] })), kids, flash: this.flash, push: this.push, joy: this.joy };
   }
   draw(c, W, H){
     this.W = W; this.H = H; this._places(); const shown = this.shown();
@@ -182,7 +196,7 @@ class BowlingBash {
   }
   /* the cover: a strike, a moment after it hit */
   pose(){
-    this.lane.pins = rack(false); this.kids[0].x = -1.6; this._roll(0, 0, 0); for (let k = 0; k < 60 && !this.rolls.some(r => r.t > 0.3); k++) this._scene(1 / 60);
+    this.lane.pins = rack(false); this.kids[0].x = -1.6; this._roll(0, 0, 0); for (let k = 0; k < 400 && !this.rolls.some(r => r.t > 0.3); k++) this._scene(1 / 60);
     this.kids[0].joy = 1; this.kids[0].t = 0.25; this.flash.a = 1; this.flash.size = 1; this.joy = 0.6;
   }
 

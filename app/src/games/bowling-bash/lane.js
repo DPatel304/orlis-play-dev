@@ -2,13 +2,15 @@
    The pins are giants, twice as tall as Cubo, and light: a hit sends one up and away, turning over, and what it knocks on its way goes too. */
 import { clamp } from '../../../kit/index.js';
 
-export const HALF = 3.5, LINE = 6.7, END = 14.4, RACK = 10.4, BALL = 0.66, HELD = 0.33, PIN = { r: 0.4, h: 2.3, mid: 0.92 };      /* half the lane; where the children stand, the lane ends and the front pin is; a ball rolling and in the hand; mid: how high a pin's middle is */
+export const HALF = 3.5, LINE = 6.7, RACK = LINE + 37, END = RACK + 4, BALL = 0.66, HELD = 0.33, PIN = { r: 0.4, h: 2.3, mid: 0.92 };      /* half the lane; where the children stand, the lane ends and the front pin is; a ball rolling and in the hand; mid: how high a pin's middle is */
 export const EYE = 3, HORIZON = 0.33, LENS = 0.5 / Math.tan(20 * Math.PI / 180);                                                /* how high the eyes are, where they look (share of H), and the lens (shares of H at 1 m) */
 export const SPOTS = [0, 1, 2, 3].flatMap(row => Array.from({ length: row + 1 }, (_, k) => [(k - row / 2) * 1.3, RACK + row * 0.86]));
-export const project = (W, H, x, y, z) => ({ x: W / 2 + LENS * H * x / z, y: H * HORIZON + LENS * H * (EYE - y) / z, k: LENS * H / z });
+/* the camera { x, y, z } looks straight down the lane from there; at the pins it stops with the front one as far off as it is from here in the picture of the lane's end */
+export const HOME = { x: 0, y: EYE, z: 0 }, STOP = RACK - 10.4;
+export const project = (W, H, x, y, z, cam = HOME) => { const k = LENS * H / Math.max(0.5, z - cam.z); return { x: W / 2 + k * (x - cam.x), y: H * HORIZON + k * (cam.y - y), k }; };
 
 const NEAR = 1.2, AHEAD = 0.6, FADE = 0.86, WEAK = 0.45, PASS = 0.06;      /* a pin that is hit takes the ones next to it (m) that lie the way it was sent (cosine), softer each time until it is too weak, a moment later (s) */
-const STEP = 1 / 120, DOWN = 13, UP = [9.4, 8, 10.4, 6.6, 9, 11.2, 7.4, 10, 8.4, 6], AWAY = [-0.6, 0.2, 0.7, -0.3, 0.5, -0.8, 0.3, 0.9, -0.5, 0.1];      /* gravity; how hard each pin flies up and which way it strays: every pin its own, always the same */
+const STEP = 1 / 120, GAIN = 13, DOWN = 13, UP = [9.4, 8, 10.4, 6.6, 9, 11.2, 7.4, 10, 8.4, 6], AWAY = [-0.6, 0.2, 0.7, -0.3, 0.5, -0.8, 0.3, 0.9, -0.5, 0.1];      /* gravity; how hard each pin flies up and which way it strays: every pin its own, always the same */
 /* ten pins that drop in from the sky, the front one first */
 export const rack = (drop = true) => SPOTS.map(([x, z], n) => ({ n, x, z, x0: x, z0: z, y: drop ? 5.5 + n * 0.45 : 0, vx: 0, vy: 0, vz: 0, ax: 1, az: 0, tilt: 0, w: 0, turn: 0, up: true, age: 0, squash: 0, by: -1 }));
 export const standing = (L) => L.pins.filter(p => p.up);
@@ -34,12 +36,12 @@ function movePin(p, h, say){
   p.y = low; p.vy = Math.abs(p.vy) > 1.6 ? Math.abs(p.vy) * 0.38 : 0; p.vx *= 0.8; p.vz *= 0.8;
   const flat = Math.round((p.tilt - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2; p.w = p.vy ? p.w * 0.6 : (flat - p.tilt) * 9;      /* (it comes to lie on its side) */
 }
-/* a ball: { i, x, y, z, vx, vz, r, grow: its full size, power, bend, hits } */
+/* a ball: { i, x, y, z, vy, vz, top: as fast as it gets, way: how much it goes across for each m along, bend: how that changes, r, grow: its full size, power, hits } */
 function moveBall(b, h){
-  b.vx += b.bend * h; b.x += b.vx * h; b.z += b.vz * h; b.r = Math.min(b.grow, b.r + h * 1.5); b.spin += b.vz / b.r * h;
+  if (!b.hits) b.vz = Math.min(b.top, b.vz + GAIN * h); b.way += b.bend * h; b.x += b.way * b.vz * h; b.z += b.vz * h; b.r = Math.min(b.grow, b.r + h * 1.5); b.spin += b.vz / b.r * h;
   if (b.z > END + 0.2){ b.vy -= DOWN * h; b.y += b.vy * h; return; }
   b.vy -= DOWN * h; b.y += b.vy * h; if (b.y < b.r){ b.y = b.r; b.vy = b.vy < -1.5 ? b.vy * -0.35 : 0; }
-  const edge = HALF - b.r; if (Math.abs(b.x) > edge){ b.x = Math.sign(b.x) * edge; b.vx *= -0.7; b.bend = 0; return 'rail'; }
+  const edge = HALF - b.r; if (Math.abs(b.x) > edge){ b.x = Math.sign(b.x) * edge; b.way *= -0.7; b.bend = 0; return 'rail'; }
 }
 /* the lane { pins, balls } goes on by dt; say(what, whose) hears 'rail' (ball), 'hit' (pin, ball), 'knock' (pin), 'clatter' and 'land' (pin) */
 export function run(L, dt, say = () => {}){
@@ -47,7 +49,7 @@ export function run(L, dt, say = () => {}){
     for (const p of L.pins) movePin(p, STEP, say);
     for (const b of L.balls){
       if (moveBall(b, STEP)) say('rail', b);
-      for (const p of L.pins) if (p.up && p.y < 1.6 && Math.hypot(p.x - b.x, p.z - b.z) < b.r + PIN.r * 0.95){ launch(p, p.x - b.x, p.z - b.z + 0.25, b.power, b.i); b.hits++; b.vx *= 0.94; say('hit', p, b); }
+      for (const p of L.pins) if (p.up && p.y < 1.6 && Math.hypot(p.x - b.x, p.z - b.z) < b.r + PIN.r * 0.95){ launch(p, p.x - b.x, p.z - b.z + 0.25, b.power, b.i); b.vz *= b.hits++ ? 0.95 : 0.6; say('hit', p, b); }
     }
     for (const p of L.pins) if (!p.up && !p.sent && p.age > PASS){
       p.sent = true; if (p.power * FADE < WEAK) continue;
