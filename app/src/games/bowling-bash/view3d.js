@@ -4,7 +4,7 @@
    lanes) is drawn once and kept as the picture behind; only the pins, balls, hands and rails are drawn each frame, the pins of a lane in one go. */
 import * as THREE from 'three';
 import { color, drawTheme, lerp, newCanvas, PLAYER_COLORS } from '../../../kit/index.js';
-import { blobTexture, dprOf, Governor, litMaterial, LOOK, makeCanvas, makeRenderer, model, Parts, shapes, smoothed, webglAvailable } from '../../../kit/3d.js';
+import { blobTexture, dprOf, Governor, litMaterial, LOOK, makeCanvas, makeRenderer, model, Parts, shapes, smoothed, show3D, webglAvailable } from '../../../kit/3d.js';
 import { BALL, GUTTER, HALF, HORIZON, LONG, PIN, rack, startOf, VIEWS } from './lane.js';
 import { flat, PLACE } from './art.js';
 
@@ -18,7 +18,7 @@ export function picture(c, W, H, shown){
     art = webglAvailable() && new Alley();
     if (!art || !art.renderer) return art = false;
   }
-  art.draw(W, H, dprOf(c), shown); c.drawImage(art.canvas, 0, 0, W, H); return true;
+  art.draw(W, H, dprOf(c), shown); show3D(c, art.canvas, W, H); return true;
 }
 
 /* the cover: the ball has just left the hand, seen a little nearer. (Without its hand model it waits: false) */
