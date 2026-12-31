@@ -1,12 +1,10 @@
 /* Goalie Rush: first person, balls kicked at everyone in the goal, over and over. The plan meets the pacing rules; everybody gets the same balls, faster and faster; a glove in the way is a save,
-   and nothing else is; the family is one team on a road of matches, and enough saves light the flags and win; a gold ball is three; a small child's arms reach as far across their part of the goal as a grown-up's; a missed ball costs nothing; no Cubo is drawn; the mouse can play. */
+   and nothing else is; the family is one team, and enough saves light the flags and win; one kick of Cubo's sends everyone a ball; a gold ball is three; a small child's arms reach as far across their part of the goal as a grown-up's; a missed ball costs nothing; no Cubo is drawn; the mouse can play. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
-import game, { timeline, shotsFor, ROUND, STAGES, RAPID, RAPID_GAP, RAPID_SECS, GOLD, POINTS, CELEBRATE, FINALE } from '../src/games/goalie-rush/game.js';
-import { matchAt, PLACES, ROAD, MATCHES, FLAGS } from '../src/games/goalie-rush/campaign.js';
-import { FOOT } from '../src/games/goalie-rush/art.js';
+import game, { timeline, shotsFor, ROUND, STAGES, RAPID, RAPID_GAP, RAPID_SECS, GOLD, POINTS, CELEBRATE, FINALE, GIANT, TRICKS } from '../src/games/goalie-rush/game.js';
+import { FLAGS, FOOT } from '../src/games/goalie-rush/art.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -38,8 +36,8 @@ test('everybody gets the same balls, faster every stage, with rapid fire twice a
   const [a, b] = [shotsFor(0), shotsFor(3)];
   assert.deepEqual(a.map(s => [s.at, s.kind]), b.map(s => [s.at, s.kind])); assert.notDeepEqual(a.map(s => s.spot), b.map(s => s.spot));
   const gapAt = (t) => { const n = a.findIndex(s => s.at >= t); return +(a[n + 1].at - a[n].at).toFixed(3); };
-  for (const s of STAGES) assert.equal(gapAt(s.from), +(s.gap * matchAt(0).pace).toFixed(3));
-  for (const t of RAPID) assert.ok(a.filter(s => s.at >= t && s.at < t + RAPID_SECS).length >= Math.floor(RAPID_SECS / (RAPID_GAP * matchAt(0).pace)));
+  for (const s of STAGES) assert.equal(gapAt(s.from), s.gap);
+  for (const t of RAPID) assert.ok(a.filter(s => s.at >= t && s.at < t + RAPID_SECS).length >= Math.floor(RAPID_SECS / RAPID_GAP));
   for (const t of GOLD) assert.equal(a.find(s => s.at >= t).kind, 'gold');
   assert.ok(a.every(s => s.at < CELEBRATE)); assert.ok(!a.some(s => s.spot === 'low' && s.at < STAGES[1].from)); assert.ok(a.some(s => s.at >= FINALE && s.kind === 'gold'));
 });
@@ -78,10 +76,9 @@ test('a child alone has no winner, and the mouse is a glove', () => {
   pose.mouse.active = false; assert.ok(m.saves[0] >= 5); assert.equal(m.winner(), null);
 });
 
-test('first person: a pair of gloves each, in their place, and no Cubo', () => {
+test('first person: a pair of gloves each, in their place', () => {
   players(4); const g = run(game.create(4), 5);
   g.kids.forEach((k, i) => { assert.equal(k.hands.length, 2); assert.ok(k.hands[0].x < g._place(i) && k.hands[1].x > g._place(i)); });
-  assert.ok(!/\b(figure|body|drawCubos|crew)\b\(/.test(readFileSync(new URL('../src/games/goalie-rush/game.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/games/goalie-rush/art.js', import.meta.url), 'utf8')));
 });
 
 test('it draws at every stage with the save stack balanced, before the first step too', () => {
@@ -99,48 +96,32 @@ test('only the children who joined share the goal', () => {
   } finally { pose.admit = null; }
 });
 
-/* ---------- the campaign ---------- */
-test('the road: every match can be won by children who reach, none by hands that hang, at any size and number', () => {
-  for (const match of [...Array(ROAD).keys(), 40]) for (const [n, size] of match % 5 ? [[2, 0.15]] : [[1, 0.1], [4, 0.2]]){
-    players(n, size);
-    const g = run(game.create(n, { match }), ROUND, (h) => { for (let i = 0; i < n; i++) keeper(i, n, size)(h); });
-    assert.ok(g.won, `match ${match}, ${n} playing: ${g.lit.length} flags`);
-    players(n, size); assert.ok(!run(game.create(n, { match }), ROUND).won, `match ${match} won by doing nothing`);
+/* ---------- one team against Cubo ---------- */
+test('children who reach light every flag, hands that hang do not, at any size and number; and it is said kindly', () => {
+  for (const [n, size] of [[1, 0.1], [2, 0.15], [4, 0.2]]){
+    players(n, size); const g = run(game.create(n), ROUND, (h) => { for (let i = 0; i < n; i++) keeper(i, n, size)(h); });
+    assert.equal(g.lit.length, FLAGS); assert.match(g.headline(), /beat Cubo/);
+    players(n, size); const h = run(game.create(n), ROUND); assert.ok(!h.won); assert.match(h.headline(), /Try again/);
   }
 });
 
-test('each match is a little harder, the first is kind, and a place teaches its kick only after the first stage', () => {
-  for (let m = 1; m < 40; m++){ const [a, b] = [matchAt(m - 1), matchAt(m)]; assert.ok(b.pace <= a.pace && b.need >= a.need); }
-  assert.ok(matchAt(0).pace > 1 && matchAt(0).need < 0.5);
-  for (let m = 0; m < ROAD; m++){
-    const all = shotsFor(0, 0, matchAt(m)), odd = all.filter(s => s.trick);
-    assert.ok(odd.length >= 3 && odd.every(s => s.at >= STAGES[1].from && matchAt(m).place.tricks.includes(s.trick)), `match ${m}: ${odd.length}`);
-    assert.equal(all.filter(s => s.kind === 'giant').length, m % MATCHES === MATCHES - 1 ? 1 : 0);
-  }
+test('each stage has its own kicks, the first none, and all four come', () => {
+  const all = shotsFor(0), at = (t) => STAGES.findLastIndex(s => t >= s.from);
+  assert.ok(all.every(s => !s.trick || TRICKS[at(s.at)].includes(s.trick)));
+  assert.deepEqual([...new Set(all.map(s => s.trick).filter(Boolean))].sort(), ['curve', 'float', 'hop', 'twin']); assert.equal(TRICKS[0].length, 0);
+});
+
+test('one kick sends every child a ball, and Cubo is at its spot, standing, when he kicks', () => {
+  players(4); const g = game.create(4); let was = 0;
+  run(g, GIANT, () => { const n = g.live.filter(b => b.from > g.t - DT); if (n.length) assert.equal(new Set(n.map(b => b.seat)).size, 4); });
+  const h = game.create(1);
+  for (const k of h.kicks){ h.t = k.from - 0.01; const c = h.cubo(); assert.ok(Math.abs(c.x - k.x) < 0.02 && !c.run && c.back > 0.9, `at ${k.from}: ${JSON.stringify(c)}`); assert.ok(k.from - was > 0.3, `${was} then ${k.from}`); was = k.from; }
 });
 
 test('a giant ball takes both gloves', () => {
   for (const both of [false, true]){
     let saved = false; players(1);
-    run(game.create(1, { match: 2 }), ROUND, (g) => { stand(0, 1, 0.15, [0, 0.55], 1, both); saved ||= g.live.some(b => b.kind === 'giant' && b.saved); });
+    run(game.create(1), ROUND, (g) => { stand(0, 1, 0.15, [0, 0.55], 1, both); saved ||= g.live.some(b => b.kind === 'giant' && b.saved); });
     assert.equal(saved, both);
   }
-});
-
-test('a win is kept and the next round is the next match; a miss keeps the same one, and says so kindly', () => {
-  const kept = {}, was = globalThis.localStorage;
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } });
-  try {
-    players(1); const lost = run(game.create(1), ROUND); lost.finish(W, H);
-    assert.equal(lost.outro(DT, W, H), true); assert.match(lost.headline(), /Try again/); assert.equal(game.create(1).match.m, 0);
-    for (let m = 0; m < MATCHES; m++){
-      players(1); const g = run(game.create(1), ROUND, keeper(0, 1)); assert.equal(g.match.m, m); assert.equal(g.lit.length, FLAGS); g.finish(W, H);
-      assert.equal(g.outro(DT, W, H), false); if (m === MATCHES - 1) assert.equal(g.headline(), `On to ${PLACES[1].name}!`);
-    }
-    assert.equal(game.create(1).match.place, PLACES[1]);
-  } finally { Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: was }); }
-});
-
-test('no bears kick (the owner, 2026-12-31), and the neighbours are all different', () => {
-  const pics = PLACES.map(p => p.pic); assert.equal(new Set(pics).size, PLACES.length); assert.ok(!pics.some(p => /bear/.test(p)));
 });

@@ -202,3 +202,4 @@ the line here points there. Keep this page short: one line each, no stories.
 - On browsing 500 games under Home (2026-12-30): picked "Short rows with See all" over one big wall of every game: a calm screen with two rows of big tiles, and the long list only when asked for.
 - On a soccer game: he "loved the campaign mode" of a goalie game on another console, and "We have an existing soccer game already, let's make that the new game" (2026-12-31): somewhere to get to, match after match, and one game of a kind made better rather than two alike.
 - On Goalie Rush's kickers: "I don't like the bears kicking the ball at us, can we do something else" (2026-12-31): no bears as rivals; small cheeky creatures instead.
+- On Goalie Rush: "Make this a 3d game. Let's use cubo as the kicker and just make this one level for now" (2026-12-31): Cubo himself as the friendly rival, in 3D, and one good level before a campaign.
