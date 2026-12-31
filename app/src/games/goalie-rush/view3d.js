@@ -3,7 +3,7 @@
    The camera is the flat picture's own: a place given as { x, y, z } (pixels on the goal line, how many times further off) is the same spot on the screen in both, so the rules never know which one is up. */
 import * as THREE from 'three';
 import { clamp, color, CUBO_PLAYS, newCanvas, PLAYER_COLORS } from '../../../kit/index.js';
-import { blobTexture, buildCharacter, createSpring3D, dprOf, litMaterial, LOOK, LP, model, Parts, poseCharacter, shapes, webglAvailable } from '../../../kit/3d.js';
+import { blobTexture, buildCharacter, createSpring3D, dprOf, litMaterial, LOOK, LP, model, Parts, poseCharacter, shapes, show3D, webglAvailable } from '../../../kit/3d.js';
 import { BAR, FAR, flat, FLAGS, FOOT, HORIZON, LIT, POST_X } from './art.js';
 
 const EYE = 1.4, D = 5, AT = 4;                                    /* the eyes' height, how far ahead the goal line is, where the eyes stand on the meadow (z) */
@@ -17,7 +17,7 @@ export function picture(c, W, H, shown){
     art = webglAvailable() && new Pitch(W, H, dprOf(c));
     if (!art || !art.place.renderer) return art = false;
   }
-  art.draw(W, H, dprOf(c), shown); c.drawImage(art.place.canvas, 0, 0, W, H); return true;
+  art.draw(W, H, dprOf(c), shown); show3D(c, art.place.canvas, W, H); return true;
 }
 
 /* the cover: Cubo has just kicked, and two gloves are up for the ball */

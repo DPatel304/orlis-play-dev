@@ -89,8 +89,8 @@ test('begin (0117): the sting is started by the launch clock a hair before the b
     assert.equal([...stripComments(src).matchAll(/songPlayer\.shot\(/g)].length, 1, 'one place, the clock the launch and the power-on signature share');
     const leave = stripComments(src.slice(src.indexOf('  cover(snap){'), src.indexOf('  dropBack(){')));
     assert.ok(!/shot\(|ZoomClock|STING/.test(leave), 'the way out plays no sound');
-    assert.match(main, /if \(playAgain\) launch\.cover\(launch\.snapshot\(\)\);/, 'Play again: no window and no sting, straight from the end into the new round (0228)');
-    assert.match(main, /launch\.begin\(\{ g: game, under: launch\.snapshot\(\), sting: false \}\)/, 'a round from a screen that is not the window: the quiet begin, over a copy of that screen');
+    assert.match(main, /if \(playAgain\) launch\.cover\(screenNow\(\)\);/, 'Play again: no window and no sting, straight from the end into the new round (0228)');
+    assert.match(main, /launch\.begin\(\{ g: game, under: screenNow\(\), sting: false \}\)/, 'a round from a screen that is not the window: the quiet begin, over a copy of that screen');
   } finally { songPlayer.shot = real.shot; songPlayer.prepareShot = real.prep; raf.restore(); launch.release(true); }
 });
 
@@ -196,7 +196,7 @@ test('the way out and Play again (0228): the screen as it was stays over the nex
     assert.ok(!('shrink' in launch), 'no shrink any more');
     const main = read('main.js');
     const fn = main.slice(main.indexOf('function leaveGame(to){'), main.indexOf('/* The menus are quiet'));
-    assert.ok(fn.indexOf('launch.snapshot()') < fn.indexOf('to();') && fn.indexOf('to();') < fn.indexOf('launch.cover('), 'the screen is copied before the next is built, and faded after');
+    assert.ok(fn.indexOf('screenNow()') < fn.indexOf('to();') && fn.indexOf('to();') < fn.indexOf('launch.cover('), 'the screen is copied before the next is built, and faded after');
     assert.match(fn, /function toHomeFromGame\(\)\{ leaveGame\(/);
     assert.match(fn, /if \(back\) leaveGame\(back\)/, 'a game made in Create goes back to Create the same way');
     assert.match(main, /const back = exitGame, backLabel/, 'the results stage');

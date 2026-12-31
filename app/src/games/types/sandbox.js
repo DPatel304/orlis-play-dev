@@ -24,6 +24,7 @@ import { crew } from '../../toolbox/crew.js';
 import { sfx } from '../../audio/sound.js';
 import { createSandboxArt } from '../../kit3d/sandbox-art.js';
 import { dprOf } from '../../kit3d/polish.js';
+import { show3D } from '../../toolbox/under-stage.js';
 
 /* how Cubo moves (units a second, a second squared) */
 export const MOVE = {
@@ -146,7 +147,7 @@ export class Sandbox {
   }
   draw(c, W, H){
     const A = this.art = this.artOf(W, H, dprOf(c));
-    if (A){ A.draw(this, this.dt); c.drawImage(A.canvas, 0, 0, W, H); return; }
+    if (A){ A.draw(this, this.dt); show3D(c, A.canvas, W, H); return; }
     /* no WebGL (or the models still loading): a plain field with Cubo as a square */
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color('sky.high')); g.addColorStop(0.62, color('sky.horizon')); g.addColorStop(0.62, color('meadow.lawn')); g.addColorStop(1, color('meadow.grass'));
     c.fillStyle = g; c.fillRect(0, 0, W, H);

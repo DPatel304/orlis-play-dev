@@ -9,6 +9,7 @@ import { Parts, col, smoothed, disposeTree, shapes } from './geo.js';
 import { buildCharacter, poseCharacter, setGhost, lookKey } from './character.js';
 import { layoutOf, project } from './mapping.js';
 import { clamp } from '../math.js';
+import { show3D } from '../toolbox/under-stage.js';
 
 const smooth = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const TAU = Math.PI * 2;
@@ -377,7 +378,7 @@ export class Director {
     if (!this.renderer) return false;
     const t0 = (typeof performance !== 'undefined' ? performance.now() : 0);
     this.renderer.render(this.scene, this.camera);
-    c.drawImage(this.canvas, 0, 0, W, H);
+    show3D(c, this.canvas, W, H);
     const info = this.renderer.info.render;
     this.stats.calls = info.calls; this.stats.triangles = info.triangles;
     this.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - t0) - this.stats.ms) * 0.2;

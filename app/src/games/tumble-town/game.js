@@ -284,7 +284,7 @@ class TumbleTown {
       if (!ART || !ART.canvas) { this.snap = null; return; }
       const cv = newCanvas(ART.canvas.width, ART.canvas.height);
       const g = cv && cv.getContext && cv.getContext('2d'); if (!g || !g.drawImage) { this.snap = null; return; }
-      g.drawImage(ART.canvas, 0, 0); this.snap = cv;
+      ART.render(g, cv.width, cv.height); this.snap = cv;      /* (drawn again: a canvas on the page is empty once it has been shown) */
     } catch (e){ this.snap = null; }
   }
 

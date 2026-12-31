@@ -209,7 +209,7 @@ test('Play again: the blur and the wash come in, or are there from the first fra
 
 test('main.js wiring (0230): every fresh round takes the window over from the page (not after the song picker, 0193, nor Play again, 0228), and the page\'s copy goes only once the canvas has the same picture', () => {
   const startRound = main.slice(main.indexOf('function startRound(){'), main.indexOf('function beginPlay(){'));
-  assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker && !playAgain\) launch\.begin\(\{ g: game, under: launch\.snapshot\(\), sting: false \}\);\s*const art = viaPicker \|\| playAgain \? null : launch\.takeCover\(\);/);
+  assert.match(startRound, /const viaPicker = fromPicker; fromPicker = false;\s*if \(!launch\.el && !viaPicker && !playAgain\) launch\.begin\(\{ g: game, under: screenNow\(\), sting: false \}\);\s*const art = viaPicker \|\| playAgain \? null : launch\.takeCover\(\);/);
   assert.equal((main.match(/fromPicker = true/g) || []).length, 1, 'only the song picker skips it');
   assert.match(startRound, /new StartRun\(\{ how: !playAgain && !viaPicker, own: !!game\.ownStart, sound: StartRun\.soundOf\(sfx\), blurred: playAgain, lines: linesOf\(hw\), wait: !keep && joins\(\) \}\)/);
   assert.match(startRound, /show = art \? new WindowShow\(\{ start, art, preview: demo, fresh: \(\) => \(demo \? newRound\(\) : inst\) \}\) : null;/, 'the round that is played is a fresh one, never the one the preview used');

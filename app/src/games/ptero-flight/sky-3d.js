@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import {
   LOOK, litMaterial, makeCanvas, makeRenderer, Governor, glassMaterial, createPolish, POLISH_TIERS, pictureSize, dprOf, col, shapes, Parts,
-  pastel, disposeTree
+  pastel, disposeTree, show3D
 } from '../../../kit/3d.js';
 import { alpha, clamp, lerp } from '../../../kit/index.js';
 import { createFriends } from './friends-3d.js';
@@ -718,7 +718,7 @@ diffuseColor.rgb = mix(mix(${g3(col('touch.lagoon'))}, ${g3(col('sea.sunlit'))},
     A.lastNow = now;
     cull();
     const r = A.renderer; A.polish.render(S.scene, cam);
-    c.drawImage(A.canvas, 0, 0, w, h);
+    show3D(c, A.canvas, w, h);
     const info = r.info.render; A.stats.calls = info.calls; A.stats.triangles = info.triangles; A.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - now) - A.stats.ms) * 0.2;
     return true;
   }

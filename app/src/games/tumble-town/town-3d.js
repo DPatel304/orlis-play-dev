@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import {
   LOOK, strong, litMaterial, makeCanvas, makeRenderer, Governor, createPolish, POLISH, POLISH_TIERS, pictureSize, dprOf, skyFog, col, shapes, Parts,
-  disposeTree, buildCharacter, poseCharacter, disposeCharacter
+  disposeTree, buildCharacter, poseCharacter, disposeCharacter, show3D
 } from '../../../kit/3d.js';
 import { drawSun } from '../../../kit/index.js';
 import { SET, TOWN, BALL_R, TAU } from './world.js';
@@ -499,7 +499,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     A.lastNow = now;
     const r = A.renderer, pw = A.canvas.width, ph = A.canvas.height, v = state.view || {};
     r.setScissorTest(false); r.setViewport(0, 0, pw, ph); A.polish.render(S.scene, cam);
-    c.drawImage(A.canvas, 0, 0, w, h);
+    show3D(c, A.canvas, w, h);
     const info = r.info.render; A.stats.calls = info.calls; A.stats.triangles = info.triangles; A.stats.ms += (((typeof performance !== 'undefined' ? performance.now() : 0) - now) - A.stats.ms) * 0.2;
     return true;
   }
