@@ -3,7 +3,7 @@
    Places come in the game's units (art.js): how far to the side, y down from the ceiling (the floor at FLOOR), how far along the house. A unit is K in the scene, and along the house is -Z.
    The fruit, trees, fences, cottages, car and animals are the asset library's models; Cubo is the kit's, his shared body, the furniture, the shirt, the boots and the toast simple shapes. */
 import * as THREE from 'three';
-import { blobTexture, Board3D, buildCharacter, col, disposeCharacter, inked, litMaterial, LOOK, lookKey, LP, model, MODELS3D, modelsOn, paint, PROPORTIONS, shapes, strong } from '../../../../kit/3d.js';
+import { blobTexture, Board3D, buildCharacter, col, disposeCharacter, faceted, inked, litMaterial, LOOK, lookKey, LP, model, MODELS3D, modelsOn, paint, PROPORTIONS, shapes, strong } from '../../../../kit/3d.js';
 import { alpha, clamp, color, crew, lerp, newCanvas, PLAYER_COLORS, startTheme, tone } from '../../../../kit/index.js';
 import { BOWL, FLOOR, HEAD, HIP, HOSE, NECK, onBody, ROOM, SHOULDER, STOOL, TOASTER, WIDE } from '../art.js';
 import { ENTRY, EXIT, PAN, STATIONS, SURPRISES, TUMBLE } from '../game.js';
@@ -97,7 +97,7 @@ function kitchen(p){
 /* ---------- a library model ---------- (with normals worked out for the ones saved without; turned by ry, `size` along its longest side or its height, standing on 0 or with its middle there) */
 function sized(slot, size, { up = false, stand = false, ry = 0 } = {}){
   const g = model(slot); if (!g) return shapes.sphere(size / 2, 14, 10);
-  const o = g.clone(); if (!o.attributes.normal) o.computeVertexNormals(); o.rotateY(ry); o.computeBoundingBox();
+  const o = faceted(g.clone()); o.rotateY(ry); o.computeBoundingBox();
   const b = o.boundingBox, s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), k = size / (up ? s.y : Math.max(s.x, s.y, s.z));
   return o.translate(-m.x, stand ? -b.min.y : -m.y, -m.z).scale(k, k, k);
 }

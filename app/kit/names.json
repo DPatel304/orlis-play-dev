@@ -3,6 +3,7 @@
   "core": [
    "ArmsUpWatch",
    "Avatars",
+   "CUBO_PLAYS",
    "CrankWatch",
    "CubeKid",
    "DuckWatch",
@@ -89,7 +90,6 @@
    "COUNTDOWN_WORDS",
    "CUBO",
    "CUBO_COLOUR",
-   "CUBO_PLAYS",
    "CUE_FAR",
    "ClapWatch",
    "ClimbWatch",
@@ -365,6 +365,7 @@
  "3d": {
   "core": [
    "Board3D",
+   "Governor",
    "LOOK",
    "LP",
    "Parts",
@@ -374,10 +375,13 @@
    "crystalCube3D",
    "disposeCharacter",
    "dprOf",
+   "faceted",
    "glassMaterial",
    "inked",
    "litMaterial",
    "lookKey",
+   "makeCanvas",
+   "makeRenderer",
    "model",
    "modelsOn",
    "paint",
@@ -385,7 +389,8 @@
    "shapes",
    "show3D",
    "smoothed",
-   "strong"
+   "strong",
+   "webglAvailable"
   ],
   "more": [
    "ACCESSORIES",
@@ -398,7 +403,6 @@
    "FEET_FRAC",
    "FG_Z",
    "FLAT",
-   "Governor",
    "HOUSE",
    "LEAP",
    "MODELS3D",
@@ -455,8 +459,6 @@
    "loadThree",
    "lump",
    "makeCam",
-   "makeCanvas",
-   "makeRenderer",
    "meadowH",
    "newCubo",
    "painted",
@@ -487,8 +489,7 @@
    "toyBox",
    "track",
    "train",
-   "wearParts",
-   "webglAvailable"
+   "wearParts"
   ]
  },
  "live": [

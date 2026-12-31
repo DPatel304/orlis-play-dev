@@ -2,7 +2,7 @@
    valley from above. The land is made once. Everything that lies about or sticks is drawn from pools, one for each view and kind, holding only what that view can see: a small thing is left out as
    soon as it is far away, so four views cost little more than one. */
 import * as THREE from 'three';
-import { blobTexture, Board3D, col, crystalCube3D, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, strong } from '../../../kit/3d.js';
+import { blobTexture, Board3D, col, crystalCube3D, faceted, glassMaterial, litMaterial, LOOK, model, modelsOn, Parts, shapes, strong } from '../../../kit/3d.js';
 import { color, crew, drawHelper, lerp, PLAYER_COLORS } from '../../../kit/index.js';
 import { BACK, ease, EDGE, KINDS, startOf } from './field.js';
 
@@ -68,8 +68,8 @@ class RollView extends Board3D {
   stand(){
     const slots = [...KINDS, 'spring-cloud-a'], geo = Object.fromEntries(slots.map(s => [s, model(s)])); if (modelsOn() && slots.some(s => !geo[s])) return false;
     for (const s of KINDS){
-      const g = geo[s] ||= new Parts().add(shapes.sphere(0.5), 'toy.orange', { y: 0.5 }).build(); if (!g.attributes.normal) g.computeVertexNormals();
-      if (s === 'base-apple'){ const red = strong('touch.cherry'), c = (geo[s] = g.clone()).attributes.color; for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - c.getY(i)) < 0.12 && c.getZ(i) > 0.3) c.setXYZ(i, c.getX(i) * red.r, c.getY(i) * red.g, c.getZ(i) * red.b); }          /* (the kit's apple is pale, for a game to colour) */
+      geo[s] = faceted(geo[s] || new Parts().add(shapes.sphere(0.5), 'toy.orange', { y: 0.5 }).build());
+      if (s === 'base-apple'){ const red = strong('touch.cherry'), c = (geo[s] = geo[s].clone()).attributes.color; for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - c.getY(i)) < 0.12 && c.getZ(i) > 0.3) c.setXYZ(i, c.getX(i) * red.r, c.getY(i) * red.g, c.getZ(i) * red.b); }          /* (the kit's apple is pale, for a game to colour) */
     }
     if (geo['spring-cloud-a']){ const sky = new Parts(); for (let k = 0; k < 9; k++){ const a = k * 0.7 + 0.3; sky.append(geo['spring-cloud-a'], { x: Math.cos(a) * 300, z: Math.sin(a) * 300, y: 95 + k * 5 % 23 * 2, ry: -a + Math.PI / 2, sx: 9, sy: 7, sz: 5 }); } this.air = new THREE.Mesh(sky.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, color: new THREE.Color(1.7, 1.85, 1.65) })); this.world.add(this.air); }
     const dark = glassMaterial(col('shade.shadow'), 0.4, { map: blobTexture(true), offset: true }), kinds = { ...Object.fromEntries(KINDS.map(s => [s, [geo[s], this.lit]])), cube: [cubeGeo(), this.flat], shadow: [new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), dark], bit: [shapes.box(1, 1, 1), new THREE.MeshBasicMaterial()] };
