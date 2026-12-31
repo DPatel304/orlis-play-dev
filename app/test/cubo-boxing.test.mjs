@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import game, { timeline, ROUND, ACTS, FINALE, END, LIT, TOP, STEP, FIRST } from '../src/games/cubo-boxing/game.js';
-import { entrance, FLY, LAND, lands, SECS } from '../src/games/cubo-boxing/entrance.js';
+import { CLAP, entrance, FLY, IN, LAND, lands, OVER, SECS } from '../src/games/cubo-boxing/entrance.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -115,16 +115,16 @@ test('it draws at every stage with the save stack balanced, before the first ste
   assert.equal(depth, 0);
 });
 
-test('the entrance: Cubo lands, then every child\'s Cubo that is playing, all before it ends, and the camera finishes at the children\'s own eyes', () => {
+test('the entrance: Cubo lands, then in the opposite corner every child\'s Cubo that is playing, and the camera finishes at the children\'s own eyes', () => {
   assert.equal(game.entrance, SECS); assert.ok(SECS < 7);
   for (const n of [1, 2, 3, 4]){
-    const at = (u) => entrance(u, n); assert.equal(at(2).kids.length, n); assert.ok(at(0).cubo.y > 5 && at(LAND).cubo.y === 0); assert.ok(lands(0, n) > LAND && lands(n - 1, n) < FLY - 0.4);
-    assert.ok(Math.abs(at(1).cam.yaw) > 0.3, 'from the side'); const { cam, kids } = at(SECS); for (const k of ['x', 'z', 'yaw', 'pitch']) assert.ok(Math.abs(cam[k]) < 1e-6, k); assert.ok(Math.abs(cam.y - 2.7) < 1e-6 && kids.every(k => k.tall < 1e-6));
+    const at = (u) => entrance(u, n); assert.deepEqual([at(2).kids.length, at(OVER).kids.length, at(IN).kids.length], [0, n, 0]); assert.deepEqual([at(2).corner, at(OVER).corner, at(IN).corner], [false, true, false]); assert.ok(at(0).cubo.y > 5 && at(LAND).cubo.y === 0); assert.ok(lands(0, n) > LAND && lands(n - 1, n) < CLAP && CLAP < FLY); assert.ok(at(CLAP).kids.every(k => k.y === 0), 'all standing when they clap');
+    assert.ok(Math.abs(at(1).cam.yaw) > 0.3, 'from the side'); assert.ok(at(1).cam.yaw * at(4).cam.yaw < 0, 'and from the other side'); const { cam, drop } = at(SECS); for (const k of ['x', 'z', 'yaw', 'pitch']) assert.ok(Math.abs(cam[k]) < 1e-6, k); assert.ok(Math.abs(cam.y - 2.7) < 1e-6 && drop < 1e-6);
   }
 });
 
 test('coming on takes nothing from the round: nobody scores, the clock stands, and it leaves the picture as it was', () => {
   players(3); const g = game.create(3), c = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient$/.test(k) ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 9 }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
   for (let u = 0; u < SECS; u += DT){ g.entering = u; g.startStep(DT, W, H); g.draw(c, W, H); } g.entering = null; g.startStep(DT, W, H); g.draw(c, W, H);
-  assert.equal(g.t, 0); assert.ok(g.score.every(v => !v)); assert.equal(g.cue, 6 + 3); assert.equal(g.call, null);
+  assert.equal(g.t, 0); assert.ok(g.score.every(v => !v)); assert.equal(g.cue, 8 + 3); assert.equal(g.call, null);
 });
