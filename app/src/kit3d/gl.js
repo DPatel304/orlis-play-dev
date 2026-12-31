@@ -1,20 +1,11 @@
 /* The WebGL side of the 3D kit: the one offscreen canvas and its renderer (made once, reused every frame, freed on dispose), the soft material of the D look (standard lighting with a rim glow), the flat
-   translucent material and the soft blob texture of the shadows under things, and the quality governor that steps down when frames run slow (a smaller shadow map, then no shadows, then a lower pixel ratio of the
+   translucent material and the soft blob texture of the shadows under things, and the steps the quality governor (toolbox/governor.js) goes down when frames run slow (a smaller shadow map, then no shadows, then a lower pixel ratio of the
    offscreen picture). A look may bring its own lit material (`look.makeLit`): the look-off's toon style C did (removed in 0119), so nothing of C lives here. Nothing here reads the camera video. */
-import { FRAME } from '../toolbox/frame-rate.js';
+export { Governor, TIERS } from '../toolbox/governor.js';
 import * as THREE from 'three';
 import { col } from './geo.js';
 import { alpha } from '../games/assets/palette.js';
 import { newCanvas } from '../toolbox/draw-cache.js';
-
-/* quality tiers (the governor walks down them when frames run slow): shadow map size (0: none) and the pixel ratio of the offscreen picture */
-export const TIERS = [
-  { shadow: 1024, pr: 1.0 },
-  { shadow: 512, pr: 1.0 },
-  { shadow: 0, pr: 1.0 },
-  { shadow: 0, pr: 0.75 },
-  { shadow: 0, pr: 0.5 }
-];
 
 /* a canvas for the renderer: a page canvas where there is a document, else an OffscreenCanvas, else none (Node) */
 export function makeCanvas(w, h){
@@ -94,31 +85,4 @@ export function blobTexture(soft){
   r.addColorStop(0, on); r.addColorStop(soft ? 0.35 : 0.88, on); r.addColorStop(soft ? 1 : 0.9, off); r.addColorStop(1, off);
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-/* ---------- the quality governor ----------
-   Frames come in; when the average frame time stays above `slow` ms for a while the picture steps down one tier (a smaller shadow map, no shadows, a lower pixel ratio of the offscreen picture). It never
-   steps back up by itself (that is how a game ends up flickering between two looks); `set()` is for the tools. A frame longer than `hitch` ms (a tab that was hidden, a load) is not counted.
-   EVERY frame that long is a slow machine, not a hitch (the performance audit, 2026-12-15: a PC that drew every frame in over 300 ms never stepped down, so it stayed on
-   the heaviest tier): `longRun` such frames in a row step down one tier (a shader compiling or a tab coming back is one to three long frames, never five). */
-export class Governor {
-  constructor({ slow = 26, hold = 1.2, hitch = 300, longRun = 5, tiers = TIERS } = {}){ this.tiers = tiers; this.tier = Math.max(0, Math.min(tiers.length - 1, tiers.start | 0));     /* (a tier list may say where a round starts: POLISH_TIERS.start) */
-     this.slow = slow; this.hold = hold; this.hitch = hitch; this.longRun = longRun; this.long = 0; this.ema = 16; this.since = 0; this.locked = false; }
-  get cfg(){ return this.tiers[this.tier]; }
-  set(t){ this.tier = Math.max(0, Math.min(this.tiers.length - 1, t | 0)); this.since = 0; this.ema = 16; this.long = 0; return this.cfg; }
-  /* a frame took `ms`; returns true if the tier changed. At 30 frames a second (frame-rate.js FRAME) every frame is ~17 ms longer than at 60 by
-     design: that wait is taken off before judging, so `slow` stays "this much over the frame the app meant to draw". */
-  frame(ms){
-    if (!(ms > 0)) return false;
-    ms -= Math.max(0, (FRAME.ms || 0) - 1000 / 60);
-    if (!(ms > 0)) ms = 1;
-    if (ms > this.hitch){
-      if (++this.long < this.longRun || this.locked || this.tier >= this.tiers.length - 1) return false;
-      this.tier++; this.long = 0; this.since = 0; this.ema = this.slow * 0.8; return true;
-    }
-    this.long = 0;
-    this.ema += (ms - this.ema) * 0.12; this.since += ms / 1000;
-    if (!this.locked && this.ema > this.slow && this.since > this.hold && this.tier < this.tiers.length - 1){ this.tier++; this.since = 0; this.ema = this.slow * 0.8; return true; }
-    return false;
-  }
 }
