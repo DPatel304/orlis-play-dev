@@ -9,10 +9,10 @@ const G = 'app/src/games/';
 
 test('one game with its tests, its line in the catalogue and its song is one thing; so is a change to the UI or the kit alone', () => {
   assert.equal(mixed([G + 'pop-party/game.js', G + 'pop-party/orlis.json', 'app/test/pop-party.test.mjs', G + 'index.js', G + 'catalogue.gen.json', 'app/src/audio/songs.js']), null);
-  assert.equal(mixed(['app/src/ui/home.js', 'app/src/main.js', 'app/kit/index.js', 'app/test/home.test.mjs']), null);
+  assert.equal(mixed(['app/src/ui/menu/home.js', 'app/src/main.js', 'app/kit/index.js', 'app/test/home.test.mjs']), null);
 });
 test('a game with the UI, the kit or another game is not', () => {
-  for (const f of ['app/src/ui/home.js', 'app/kit/index.js', 'app/src/kit2d/index.js', 'app/src/tracking/pose.js', 'app/src/main.js', G + 'types/run.js'])
+  for (const f of ['app/src/ui/menu/home.js', 'app/kit/index.js', 'app/src/kit2d/index.js', 'app/src/tracking/pose.js', 'app/src/main.js', G + 'types/run.js'])
     assert.deepEqual(mixed([G + 'pop-party/game.js', f]), { games: ['pop-party'], shared: [f] });
   assert.deepEqual(mixed([G + 'pop-party/game.js', G + 'leaf-pile/game.js']).games, ['pop-party', 'leaf-pile']);
 });

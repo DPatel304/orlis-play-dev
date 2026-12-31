@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentFor, giftRow, giftsLeft, toggled, normWear, applyPending, pendingEmpty, slotOf, SPOTS } from '../src/services/gift-rules.js';
 import { ACCESSORIES } from '../src/toolbox/accessories.js';
-import { giftItems, homeRows, ROW_ORDER, titled } from '../src/ui/home-model.js';
+import { giftItems, homeRows, ROW_ORDER, titled } from '../src/ui/menu/home-model.js';
 
 const G = [
   { n: 1, item: 'party-hat', slot: 'hat', game: 'pop-party', opened: false },

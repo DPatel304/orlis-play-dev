@@ -17,7 +17,8 @@
 
    L is the level's world palette. */
 import { P } from './art.js';
-import { glow, mix, rgba } from './world.js';
+import { stamp, dots } from './stamps.js';
+import { glow, mix, rgba, tuft } from './world.js';
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, 6.2832); c.fill(); };
@@ -46,13 +47,8 @@ export const SITE = {
 export function worldMeadow(c, W, H, rel0, L){
   for (let n = 0; n < 300; n++){
     const rel = rel0 - 0.05 + hash(n + 1200) * 0.8, lane = -1.35 - Math.pow(hash(n + 1201), 0.8) * 11, p = P(lane, rel, W, H);
-    if (p.x > W + 40 || rel < -0.1 || rel > 1) continue;
-    const h = H * (0.014 + hash(n + 1202) * 0.024) * p.k;
-    c.strokeStyle = rgba(L.grass[n % 2], 0.6 + 0.35 * Math.min(1, p.k)); c.lineWidth = Math.max(1, H * 0.003 * p.k);
-    c.beginPath();
-    for (const dx of [-1, 0, 1]){ c.moveTo(p.x + dx * h * 0.2, p.y); c.quadraticCurveTo(p.x + dx * h * 0.25, p.y - h * 0.6, p.x + dx * h * 0.45 - h * 0.15, p.y - h); }
-    c.stroke();
-    if (hash(n + 1203) < 0.16){ c.fillStyle = L.flowers[n % L.flowers.length]; circ(c, p.x, p.y - h, h * 0.18); }
+    if (rel < -0.1 || rel > 1) continue;
+    tuft(c, p.x, p.y, H * (0.014 + hash(n + 1202) * 0.024) * p.k, p.k, L.grass[n % 2], 0.6 + 0.35 * Math.min(1, p.k), hash(n + 1203) < 0.16 ? L.flowers[n % L.flowers.length] : '');
   }
 }
 
@@ -253,11 +249,11 @@ export function worldPatch(c, W, H, lane, rel, t, L){
   /* moss: little lumpy cushions, a few bobbles each, lit on top */
   for (let n = 0; n < 8; n++){
     const [x, y] = at((hash(n + 40) - 0.5) * 560, (hash(n + 41) - 0.5) * 280), r = (5 + hash(n + 42) * 5) * sx;
-    for (let j = 0; j < 6; j++){
-      const bx = x + (hash(n * 9 + j) - 0.5) * r * 4, by = y + (hash(n * 9 + j + 3) - 0.5) * r * 1.6;
-      c.fillStyle = mix(L.grass[0], '#30463e', 0.25); circ(c, bx, by, r);
-      c.fillStyle = mix(L.grass[1], '#ebf6de', 0.25); circ(c, bx - r * 0.25, by - r * 0.3, r * 0.45);
-    }
+    stamp(c, 'moss|' + n, x, y, r, [3, 1.8, 3, 1.8], (g, r) => { for (let j = 0; j < 6; j++){
+      const bx = (hash(n * 9 + j) - 0.5) * r * 4, by = (hash(n * 9 + j + 3) - 0.5) * r * 1.6;
+      g.fillStyle = mix(L.grass[0], '#30463e', 0.25); circ(g, bx, by, r);
+      g.fillStyle = mix(L.grass[1], '#ebf6de', 0.25); circ(g, bx - r * 0.25, by - r * 0.3, r * 0.45);
+    } });
   }
   /* grass tufts, a few blades each */
   for (let n = 0; n < 16; n++){
@@ -270,15 +266,16 @@ export function worldPatch(c, W, H, lane, rel, t, L){
   /* pebbles, smooth and lavender-grey, lit from above */
   for (let n = 0; n < 7; n++){
     const [x, y] = at((hash(n + 60) - 0.5) * 600, (hash(n + 61) - 0.5) * 300), r = (7 + hash(n + 62) * 12) * sx;
-    c.fillStyle = 'rgba(20,15,45,.3)'; c.beginPath(); c.ellipse(x + r * 0.2, y + r * 0.45, r * 1.2, r * 0.45, 0, 0, 6.2832); c.fill();
-    c.fillStyle = '#9d98a6'; c.beginPath(); c.ellipse(x, y, r * 1.15, r * 0.72, hash(n) - 0.5, 0, 6.2832); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(x - r * 0.3, y - r * 0.25, r * 0.4, r * 0.2, -0.3, 0, 6.2832); c.fill();
+    stamp(c, 'patch-stone|' + n, x, y, r, [1.2, 1.2, 1.4, 1.2], (g, r) => {
+      g.fillStyle = 'rgba(20,15,45,.3)'; g.beginPath(); g.ellipse(r * 0.2, r * 0.45, r * 1.2, r * 0.45, 0, 0, 6.2832); g.fill();
+      g.fillStyle = '#9d98a6'; g.beginPath(); g.ellipse(0, 0, r * 1.15, r * 0.72, hash(n) - 0.5, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-r * 0.3, -r * 0.25, r * 0.4, r * 0.2, -0.3, 0, 6.2832); g.fill();
+    });
   }
   /* clover: three round leaves */
   for (let n = 0; n < 6; n++){
     const [x, y] = at((hash(n + 80) - 0.5) * 520, (hash(n + 81) - 0.5) * 260), r = (6 + hash(n + 82) * 4) * sx;
-    c.fillStyle = mix(L.grass[1], '#4a6b58', 0.3);
-    for (let j = 0; j < 3; j++){ const a = j * 2.094 + n; circ(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, r); }
+    dots(c, mix(L.grass[1], '#4a6b58', 0.3), 3, (j) => { const a = j * 2.094 + n; return [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, r]; });
   }
   /* a fiddlehead, uncurling */
   { const [x, y] = at(150, 40), r = 14 * sx;
@@ -288,8 +285,7 @@ export function worldPatch(c, W, H, lane, rel, t, L){
   /* star-flowers */
   for (let n = 0; n < 6; n++){
     const [x, y] = at((hash(n + 100) - 0.5) * 580, (hash(n + 101) - 0.5) * 290), r = (5 + hash(n + 102) * 3) * sx;
-    c.fillStyle = L.flowers[n % L.flowers.length];
-    for (let j = 0; j < 5; j++){ const a = j * 1.2566 + t * 0.2; circ(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, r * 0.6); }
+    dots(c, L.flowers[n % L.flowers.length], 5, (j) => { const a = j * 1.2566 + t * 0.2; return [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, r * 0.6]; });
     c.fillStyle = '#eee7bc'; circ(c, x, y, r * 0.45);
   }
   /* a scrap of the ship: a bent bit of white panelling, its stripe */

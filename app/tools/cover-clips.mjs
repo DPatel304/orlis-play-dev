@@ -1,5 +1,5 @@
 /* Home's clips (the owner, 2026-12-30: "Bring the highlighted tile to life"): each game playing itself for a few seconds, silent, in src/art/clips/<id>.webm, shown in its tile once it has
-   been lit for a moment (ui/tile-clip.js). Run it after changing how a game looks:
+   been lit for a moment (ui/menu/tile-clip.js). Run it after changing how a game looks:
      node tools/cover-clips.mjs [id ...]       film these games again (none named: all of them)
    Starts vite on port 6197 itself and stops it afterwards. Needs ffmpeg. */
 import { spawn, execFileSync } from 'node:child_process';

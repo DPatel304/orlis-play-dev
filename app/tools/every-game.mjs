@@ -10,6 +10,7 @@
    ok: it reached its moment with no page error or console error, and the picture is not one flat colour.
    ms: real milliseconds from start to the picture (the work a game's frames take; compared with main's by tools/games-check.mjs).
    Never fails by itself: tools/games-check.mjs judges. Needs Playwright with Chromium (as the tests do). */
+import { startCounting, stopCounting } from './frame-work.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { in3d, startCuboRig } from '../test/harness/cubo-rig.mjs';
@@ -61,7 +62,7 @@ async function one(t){
     s = await rig.open({ stayHome: true, clock: true, laptop: process.argv.includes('--laptop'), reduced: t.kind !== 'game', ...t.open, ...(t.in3d ? { w: 640, h: 360 } : { w: 1280, h: 720 }) });
     if (!t.open?.intro && !(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
     if (!t.open?.intro) await runUntil(s, () => !!document.querySelector('.landed'), 5000);      /* (the season's land, which All games and Loading draw behind them, is in: it is decoded on the real clock) */
-    if (t.kind === 'home'){ await s.run(2500); r.reached = true; }
+    if (t.kind === 'home'){ await s.page.evaluate(startCounting); await s.run(2500); r.reached = true; r.work = await s.page.evaluate(stopCounting); }
     else if (t.id === 'all-games'){ await s.page.evaluate(() => window.__go.toAll()); await s.run(2500); r.reached = await s.page.evaluate(() => window.__mode() === 'all'); }
     else if (t.go) r.reached = await t.go(s);
     else {
@@ -70,7 +71,7 @@ async function one(t){
          optional, the phone camera test: Start on the join card is pressed with no phone; nobody is there to put a hand up, 0285: OK, once How to play is over) */
       r.reached = await playing(s);
       /* (from GO, the same random numbers every time, however many the frames before it used) */
-      if (r.reached){ await reseed(s); await s.run(PLAY_MS); }
+      if (r.reached){ await reseed(s); await s.page.evaluate(startCounting); await s.run(PLAY_MS); r.work = await s.page.evaluate(stopCounting); }
       else r.errors.push(`never got past How to play and GO (now on ${await s.page.evaluate(() => window.__mode())})`);
     }
     /* (the fonts and pictures the page asked for are in before its picture is taken: they arrive on the real clock, and a slower machine would

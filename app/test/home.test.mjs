@@ -2,7 +2,7 @@
    Discover) and Get moving / Play as a team / Head to head / Wind down (fixed mood rows, 0098) and Made by us (made games, then open slots); who may create; where focus starts and how it moves; what the hero says; the Discover page's rows. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, CREATE_MIN, MAKE_SLOTS, ROW_ORDER, LAYOUT, FRESH_PICKS, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/home-model.js';
+import { homeRows, discoverRows, playItems, newForYou, madeItems, moodItems, mayCreate, CREATE_MIN, MAKE_SLOTS, ROW_ORDER, LAYOUT, FRESH_PICKS, startFocus, step, heroOf, bigHero, PLAY_BIG } from '../src/ui/menu/home-model.js';
 import { tabsFor } from '../src/ui/create/tabs.js';
 
 const g = (id, name, more = {}) => ({ id, name, ...more });
@@ -209,7 +209,7 @@ test('the Discover page\'s rows: updates first, then a row per category, each ti
   assert.deepEqual(discoverRows({}), []);
 });
 
-import { howYouPlay, needsTablet } from '../src/ui/home-model.js';
+import { howYouPlay, needsTablet } from '../src/ui/menu/home-model.js';
 test('how you play (0052, trimmed): players, then PlayPad / PlayPad optional; nothing else; a story shows no row', () => {
   const ids = (x, o) => howYouPlay(x, o).map(i => i.id);
   assert.deepEqual(ids({ id: 'a', minPlayers: 1, maxPlayers: 2 }), ['players'], 'a camera game: players only (no Move)');

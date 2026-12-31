@@ -13,64 +13,64 @@
    Home is driven by the remote, keyboard and mouse only (arrows move, OK picks, a click plays). No hand mode: no pointing, no waving
    and no camera here (decision 0049); the cursor is off on this page.
 
-   The look of Home since decision 0100 (the approved mock-up docs/home/pop-mock/): the tiles are SQUARE covers with the game's own title lettering inside the art (ui/squares.js; no text label on a
+   The look of Home since decision 0100 (the approved mock-up docs/home/pop-mock/): the tiles are SQUARE covers with the game's own title lettering inside the art (ui/menu/squares.js; no text label on a
    tile), six across at 1920 x 1080; the focused game's art fills the whole screen behind, dimmed; the top is only the focused game's name, small, top left, with the players icon and "1-4" right next to
    it, and Cubo's face top right (no blurb, no "Full body"); the first row, Play, has no title, the others a small one above their tiles. A lit tile grows 10% about its bottom middle with the white
    ring. Discover keeps the older 16:10 look below.
 
    The rows and focus live in home-model.js (tested). */
-import { GAMES, LABS, STARTER_GAMES } from '../games/index.js';
+import { GAMES, LABS, STARTER_GAMES } from '../../games/index.js';
 /* Cubo's Board Game holds the box's wide spot (the owner, 2026-12-14: "Change make a game with the board game"), even while it is in LABS */
-import { testGamesOn } from '../services/testing.js';
-import { button, onPick } from '../toolbox/cursor.js';
-import { screen, h, clearUI } from '../toolbox/page.js';
-import { sfx, ambience } from '../audio/sound.js';
-import { pose } from '../tracking/pose.js';
-import { remote } from '../toolbox/remote.js';
-import { account } from '../services/account.js';
-import { faceOf } from '../toolbox/faces.js';
-import { week } from '../services/week.js';
-import { appMode } from '../services/mode.js';
-import { library, isBuiltIn } from '../services/library.js';
-import { notHereGames } from '../services/one-list.js';
-import { toast } from '../toolbox/toast.js';
-import { wardrobe, dressOf } from '../services/gifts.js';
-import { FLAGS } from '../flags.js';
-import { present as drawPresent, PAPERS } from '../toolbox/gift-art.js';
-import { STING } from '../audio/launch-sting.js';
-import { songPlayer } from '../audio/songs.js';
-import { shotImage, makeShots } from '../toolbox/shots.js';
-import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from '../toolbox/covers.js';
-import { icon, homeButton, twoSquares } from '../toolbox/brand.js';
-import { iconEl } from '../toolbox/icons.js';
-import { blurbOf, iconOf } from '../toolbox/game-icon.js';
-import { onShow } from '../services/shown-games.js';
-import { doors } from '../services/doors.js';
+import { testGamesOn } from '../../services/testing.js';
+import { button, onPick } from '../../toolbox/cursor.js';
+import { screen, h, clearUI } from '../../toolbox/page.js';
+import { sfx, ambience } from '../../audio/sound.js';
+import { pose } from '../../tracking/pose.js';
+import { remote } from '../../toolbox/remote.js';
+import { account } from '../../services/account.js';
+import { faceOf } from '../../toolbox/faces.js';
+import { week } from '../../services/week.js';
+import { appMode } from '../../services/mode.js';
+import { library, isBuiltIn } from '../../services/library.js';
+import { notHereGames } from '../../services/one-list.js';
+import { toast } from '../../toolbox/toast.js';
+import { wardrobe, dressOf } from '../../services/gifts.js';
+import { FLAGS } from '../../flags.js';
+import { present as drawPresent, PAPERS } from '../../toolbox/gift-art.js';
+import { STING } from '../../audio/launch-sting.js';
+import { songPlayer } from '../../audio/songs.js';
+import { shotImage, makeShots } from '../../toolbox/shots.js';
+import { generatedArt, hasArt, coverPics, liveArt, liveNow, drawCover } from '../../toolbox/covers.js';
+import { icon, homeButton, twoSquares } from '../../toolbox/brand.js';
+import { iconEl } from '../../toolbox/icons.js';
+import { blurbOf, iconOf } from '../../toolbox/game-icon.js';
+import { onShow } from '../../services/shown-games.js';
+import { doors } from '../../services/doors.js';
 import { startIdleFace } from './cubo-idle.js';
-import { cuboFigure, cuboSpot, helloWave } from '../toolbox/avatar-art.js';
+import { cuboFigure, cuboSpot, helloWave } from '../../toolbox/avatar-art.js';
 import { tileClip } from './tile-clip.js';
-import { frameAt } from '../games/figure.js';
-import { reduced } from '../toolbox/reduced.js';
-import { calmerMotion } from '../toolbox/motion.js';
+import { frameAt } from '../../games/figure.js';
+import { reduced } from '../../toolbox/reduced.js';
+import { calmerMotion } from '../../toolbox/motion.js';
 import { SECTION_DOT, SECTION_ICON, sectionOf } from './section-colours.js';
-import { heartedIds } from '../toolbox/hearts.js';
+import { heartedIds } from '../../toolbox/hearts.js';
 import { dressTile } from './game-tile.js';
 import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, allGroups, groupRows, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
-import { layout as storeLayout, newer } from '../services/store.js';
-import { seesWaiting, tryIt } from '../services/submissions.js';
-import { color, alpha } from '../games/assets/palette.js';
-import { creations } from '../create/creations.js';
-import { sharedGame, madeGame, madeWorld } from '../create/made-game.js';
-import { homeTheme } from '../toolbox/home-theme.js';
-import { seasonReady, seasonPicture, softSeason } from '../toolbox/home-season.js';
+import { layout as storeLayout, newer } from '../../services/store.js';
+import { seesWaiting, tryIt } from '../../services/submissions.js';
+import { color, alpha } from '../../games/assets/palette.js';
+import { creations } from '../../create/creations.js';
+import { sharedGame, madeGame, madeWorld } from '../../create/made-game.js';
+import { homeTheme } from '../../toolbox/home-theme.js';
+import { seasonReady, seasonPicture, softSeason } from '../../toolbox/home-season.js';
 import { seasonGames, featuredGames, rowPicks, worldSections, SEASON_TITLES } from './season-games.js';
 
 const LAUNCH = 0.2;    /* seconds of going in (the loading screen fading in) */
 const WORLD = { w: 1600, h: 900 };     /* the hero's art: the whole screen (16:9; Discover's banner shows the top of it) */
 const BENTO_Y = 10;                     /* where the bento box's top sits while it is in view (0156, 0289; units of the screen height) */
-const GROW_UNDER = 106, GROW_TOP = 12, GROW_STEP = 42, TITLE_Y = 3.6, TITLE_ROOM = 11;   /* the section rows (2026-12-16; clean-home.css .grows): the first row's tiles while the box is in view, below the screen (0289); below the box, the lit row's tiles from the top, a row every 42 units (a 33-unit tile, its title and a gap) */
-const ROW_BIG = 1.3;                   /* the focused row's size (clean-home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
+const GROW_UNDER = 106, GROW_TOP = 12, GROW_STEP = 42, TITLE_Y = 3.6, TITLE_ROOM = 11;   /* the section rows (2026-12-16; ui/menu/home.css .grows): the first row's tiles while the box is in view, below the screen (0289); below the box, the lit row's tiles from the top, a row every 42 units (a 33-unit tile, its title and a gap) */
+const ROW_BIG = 1.3;                   /* the focused row's size (ui/menu/home.css .hsec.cur .hrow scale; the owner, 2026-12-12: "just the highlighted row should be increased in size") */
 const SOFT_VEIL = alpha('shade.ink', 0.38);   /* the dark veil over the blurred art */
 
 /* The pick made this session ({ id, row }): coming back (from a game, or another page) it's still the one (in the row it was picked in). */
@@ -331,7 +331,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
 
   /* ---------- tiles ---------- */
   const tiles = [];                                   /* tiles[row][col] = { el, item, pic } */
-  /* Every tile, Home's and Discover's, is a square cover with the title lettering in the art (0100, ui/squares.js; Discover is built on the same rows and tiles, 0102) */
+  /* Every tile, Home's and Discover's, is a square cover with the title lettering in the art (0100, ui/menu/squares.js; Discover is built on the same rows and tiles, 0102) */
   const paintTile = (t) => {
     const e = t.item.g ? squareOf(t.item.g) : null;
     if (!e || !e.cover) return;
@@ -441,7 +441,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   const clip = calm || reduced() ? null : tileClip();      /* (the lit game plays a short clip of itself, 0294) */
 
   /* The art cross-fades: the new picture fades in over the old one, which stays whole under it until the new one is fully there (so there is never a dip to the dark between two
-     pictures); each drifts the other way (a pan and a zoom, hpan in clean-home.css; `was` keeps the one leaving where it is). */
+     pictures); each drifts the other way (a pan and a zoom, hpan in ui/menu/home.css; `was` keeps the one leaving where it is). */
   const softs = new Map();
   let settle = null, clock = 0, lastMove = -1, litAt = 0, litEl = null;
   const dirOf = (id) => ([...String(id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2 ? 1 : -1);
@@ -503,7 +503,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   function paintHero(t){
     const it = t.item, hero = heroOf(it, { blurb: it.g ? blurbOf(it.g) : '', cap: pose.cap });
     /* Home (0100): the name only, small, top left, with the players icon and number right next to it; no blurb. Discover is the same (0102).
-       Below the bento box (consistency audit, 2026-12-15): the name, its one line and the players are a bar along the bottom, as on the All games page (clean-home.css .hgrid .hinfo). */
+       Below the bento box (consistency audit, 2026-12-15): the name, its one line and the players are a bar along the bottom, as on the All games page (ui/menu/home.css .hgrid .hinfo). */
     blurb.textContent = bentoOn && !discovering ? hero.line : '';
     head.textContent = hero.name;
     riseIn();
@@ -556,7 +556,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   let pan = 0;
   function slide(t, pointer = false){
     if (!t) return;
-    /* (the box slides along a game at a time, and the games it has passed fade: clean-home.css, 0296. The mouse only opens the game it is on, unless that one is past the screen's edge) */
+    /* (the box slides along a game at a time, and the games it has passed fade: ui/menu/home.css, 0296. The mouse only opens the game it is on, unless that one is past the screen's edge) */
     if (rows[t.row].id === 'bento'){
       if (!pointer || t.col < pan || t.col >= pan + BOX_SHOWN) pan = bentoPan(t.col, tiles[t.row].length);
       s.style.setProperty('--pan', pan); tiles[t.row].forEach((x, k) => x.el.classList.toggle('past', k < pan)); return;
@@ -796,7 +796,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   /* the pictures still to make (one at a time, between frames) */
   const gamesHere = [...new Map([...items.filter(t => t.item.g && !t.item.g.made).map(t => t.item.g), ].map(g => [g.id, g])).values()];
   const repaint = (g) => items.forEach(t => { if (t.item.g && t.item.g.id === g.id) paintTile(t); else if (t.item.any || t.fan){ const fan = t.el.querySelector('.gfan'); if (fan) fillFan(fan, t.fan || pool); } });
-  /* The square covers (ui/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
+  /* The square covers (ui/menu/squares.js), the lit game's first, then the rest in the order they are on the page, one at a time between frames; a game that
      has no art of its own still gets its picture saved (makeShots), and its square is made again from it. */
   const stopShots = makeShots(gamesHere.filter(g => !hasArt(g.id)), (g) => { makeSquare(g); repaint(g); });
   /* the covers of the tiles on screen are made now, before the page is first painted, so Home appears whole, all at once (the owner, 2026-12-17: "I want everything to appear

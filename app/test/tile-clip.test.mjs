@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { tileClip, CLIP_AFTER } from '../src/ui/tile-clip.js';
+import { tileClip, CLIP_AFTER } from '../src/ui/menu/tile-clip.js';
 import { GAMES, LABS } from '../src/games/index.js';
-import { ROW_PICKS, BIG_PICK } from '../src/ui/season-games.js';
+import { ROW_PICKS, BIG_PICK } from '../src/ui/menu/season-games.js';
 
 const dir = new URL('../src/art/clips/', import.meta.url), files = readdirSync(dir);
 const tile = (id, kind = 'game') => ({ el: document.createElement('div'), item: { kind, g: { id } } });

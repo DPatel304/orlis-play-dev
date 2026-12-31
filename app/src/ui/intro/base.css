@@ -1,0 +1,3 @@
+/* the power-on signature's ground (decision 0095: a game's launch is the tile zoom now, .zoomveil in ui/loading/launch.css) */
+.launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--paper);   /* (owner, 2026-12-03: the signature on white again, as it used to be) */ overflow:hidden; animation:fadein var(--t-base) ease; }
+.launchveil.away{ animation:none; opacity:0; pointer-events:none; transition:opacity var(--t-slow) ease; }

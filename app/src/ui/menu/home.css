@@ -1,4 +1,4 @@
-/* ---------- Home: one page (ui/home.js); the approved mockup is docs/screens-mockup.html ---------- */
+/* ---------- Home: one page (ui/menu/home.js); the approved mockup is docs/screens-mockup.html ---------- */
 
 /* the dwell ring: a ring round a button, in the colour of whoever waves at it, filling as the wave goes (cursor.js writes --k) */
 .btn.ringed{ overflow:visible; } .btn.ringed .fill{ display:none; }
@@ -575,7 +575,7 @@ body:not(.remote) .htile .hheart:hover{ transform:scale(1.12); }
 .home .hall.title{ left:calc(var(--u)*5); top:calc(var(--u)*var(--y)); padding:0; transform:scale(1.5); background:transparent; box-shadow:none; }
 .home.calm .hall{ transition:none; }
 
-/* The wall of games (ui/game-wall.js): the same soft land and tiles as Home's rows, six across, three lines and a peek */
+/* The wall of games (ui/menu/game-wall.js): the same soft land and tiles as Home's rows, six across, three lines and a peek */
 .screen.wall{ display:block; padding:0; background:var(--ink); overflow:hidden; color:#fff; font-family:var(--ui); text-align:left; }
 .wall .wbg{ position:absolute; inset:-2%; background:center/cover no-repeat; } .wall .wbg::after{ content:''; position:absolute; inset:0; background:rgba(20,16,44,.38); }
 .wall .wview{ position:absolute; inset:calc(var(--u)*13.4) 0 0; overflow:hidden; }

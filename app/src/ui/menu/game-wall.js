@@ -1,22 +1,22 @@
 /* The wall: one group of games (or all of them, A to Z) as a grid, PER_LINE across. Only the lines near the screen are on the page, so 500 games cost the same as 30.
    Holding Up or Down goes faster the longer it is held; A to Z shows the letter it is passing. */
-import { button, onPick } from '../toolbox/cursor.js';
-import { screen, h, clearUI } from '../toolbox/page.js';
-import { sfx, ambience } from '../audio/sound.js';
-import { remote } from '../toolbox/remote.js';
-import { doors } from '../services/doors.js';
-import { getFirst } from '../services/one-list.js';
-import { toast } from '../toolbox/toast.js';
+import { button, onPick } from '../../toolbox/cursor.js';
+import { screen, h, clearUI } from '../../toolbox/page.js';
+import { sfx, ambience } from '../../audio/sound.js';
+import { remote } from '../../toolbox/remote.js';
+import { doors } from '../../services/doors.js';
+import { getFirst } from '../../services/one-list.js';
+import { toast } from '../../toolbox/toast.js';
 import { squareOf, makeSquare } from './squares.js';
 import { dressTile } from './game-tile.js';
-import { calmerMotion } from '../toolbox/motion.js';
-import { homeTheme } from '../toolbox/home-theme.js';
-import { homeButton } from '../toolbox/brand.js';
-import { softSeason } from '../toolbox/home-season.js';
+import { calmerMotion } from '../../toolbox/motion.js';
+import { homeTheme } from '../../toolbox/home-theme.js';
+import { homeButton } from '../../toolbox/brand.js';
+import { softSeason } from '../../toolbox/home-season.js';
 import { remember, hooks as homeHooks } from './home.js';
 
 export const PER_LINE = 6;
-const LAUNCH = 0.2, AROUND = 3, KEEP = 9, STEP = 28.2;      /* AROUND: lines made above and below the lit one; KEEP: lines away at which one is dropped (the slide may still be passing it); STEP: a line's height (units; clean-home.css .wall) */
+const LAUNCH = 0.2, AROUND = 3, KEEP = 9, STEP = 28.2;      /* AROUND: lines made above and below the lit one; KEEP: lines away at which one is dropped (the slide may still be passing it); STEP: a line's height (units; ui/menu/home.css .wall) */
 const WAY = { ArrowUp: -1, ArrowDown: 1 }, SIDE = { ArrowLeft: -1, ArrowRight: 1 }, PAGE = { PageUp: -1, PageDown: 1 }, BACK = ['Escape', 'Backspace', 'BrowserBack', 'GoBack', 'Back'];
 /* (PAGE: a controller's L and R, four lines at once)  Lines a press moves, after `held` repeats of the key */
 export const stride = (held) => (held < 5 ? 1 : held < 12 ? 2 : 4);

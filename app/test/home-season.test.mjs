@@ -13,7 +13,7 @@ globalThis.removeEventListener = () => {};
 
 const { homeSeason, homeLook, setHomeLook, homeTheme, LOOKS, SEASONS } = await import('../src/toolbox/home-theme.js');
 const { seasonReady, seasonPicture } = await import('../src/toolbox/home-season.js');
-const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
+const { menu, discoverPage, hooks } = await import('../src/ui/menu/home.js');
 const { doors } = await import('../src/services/doors.js'); doors.settings = (await import('../src/ui/profiles/settings.js')).openSettings;      /* (as main.js does) */
 hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
@@ -72,7 +72,7 @@ test('off is today\'s plain Home; Discover is never on the land', () => {
 });
 
 test('the CSS lightens the scrim on Home only once the land is in, and Settings > Screen has Home season', () => {
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.match(css, /\.home\.seasonal\.landed:not\(\.discover\) \.hscrim\{/);
   assert.doesNotMatch(css, /\.home\.seasoned/, 'the busy dressing is gone');
   const menuJs = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
@@ -82,8 +82,8 @@ test('the CSS lightens the scrim on Home only once the land is in, and Settings 
 });
 
 /* ---------- the bento row (0150) ---------- */
-const { waysItems, homeRows, heroOf } = await import('../src/ui/home-model.js');
-const { seasonGames, SEASON_GAMES, SEASON_TITLES } = await import('../src/ui/season-games.js');
+const { waysItems, homeRows, heroOf } = await import('../src/ui/menu/home-model.js');
+const { seasonGames, SEASON_GAMES, SEASON_TITLES } = await import('../src/ui/menu/season-games.js');
 
 test('the bento row: the season\'s games, All games, the gifts while any is left, Make a game; none with no season', () => {
   const g = (id) => ({ id, name: id });

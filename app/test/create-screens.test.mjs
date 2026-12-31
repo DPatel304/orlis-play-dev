@@ -18,9 +18,9 @@ const { madeGame, isMade, resultsOf, summaryOf } = await import('../src/create/m
 const { headless } = await import('../src/create/preview.js');
 const { createHome } = await import('../src/ui/create/create-home.js');
 const { createMakePage } = await import('../src/ui/create/create-page.js');
-const { tabsFor } = await import('../src/ui/create/tabs.js'); const { homeRows, madeItems, TITLES } = await import('../src/ui/home-model.js');
+const { tabsFor } = await import('../src/ui/create/tabs.js'); const { homeRows, madeItems, TITLES } = await import('../src/ui/menu/home-model.js');
 const { account } = await import('../src/services/account.js');
-const { menu, hooks } = await import('../src/ui/home.js');
+const { menu, hooks } = await import('../src/ui/menu/home.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 const env = playEnv();
 const txt = (el) => [el._text, ...el.children.map(txt)].join('');
@@ -394,7 +394,7 @@ test('the old request flow is out of the app: no builder, no "Your requests", no
     assert.ok(!/from '\.\/(request|building)\.js'/.test(code), f);
   }
   /* and the dead styles it left */
-  const css = ['style.css', 'toolbox/look.css', 'ui/intro/intro.css', 'ui/loading/launch.css', 'clean-home.css', 'toolbox/cards.css', 'ui/create/create.css', 'ui/profiles/welcome.css', 'ui/profiles/settings.css'].map(read).join('\n');
+  const css = ['style.css', 'toolbox/look.css', 'ui/intro/intro.css', 'ui/loading/launch.css', 'ui/menu/home.css', 'toolbox/cards.css', 'ui/create/create.css', 'ui/profiles/welcome.css', 'ui/profiles/settings.css'].map(read).join('\n');
   for (const dead of ['.reqwrap', '.reqgrid', '.reqchips', '.reqfoot', '.reqpop', '.cask', '.csent', '.ygrid', '.createpage.flow', '.cbuild', '.buildingtile', '.cnotice.requests']) assert.ok(!css.includes(dead), dead + ' is gone');
   /* Create Pro is still there for grown-up creators */
   assert.match(read('ui/create/create.js'), /Create Pro/);

@@ -1,0 +1,126 @@
+.screen.tvhome.arrive .hero{ animation:heroin var(--t-slow) .2s var(--ease) both; }
+.screen.tvhome.arrive .shelf h3{ animation:fadein var(--t-slow) .5s ease both; }
+/* setup's checklist: each step ticks itself off as it's done */
+.setupsteps{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:1.2vh; width:min(86vw, 36em); font-size:clamp(14px, 2.3vh, 26px); text-align:left; }
+.setupstep{ display:grid; grid-template-columns:1.9em 1fr; gap:.8em; align-items:start; background:#fff; border-radius:16px; padding:.9em 1.1em; box-shadow:0 4px 16px rgba(20,24,50,.06); }
+.setupstep .tick{ width:1.6em; height:1.6em; border-radius:50%; border:2px solid #c9c6dc; display:grid; place-items:center; font-weight:700; color:#fff; }
+.setupstep.done .tick{ background:#6fb070; border-color:#6fb070; }
+.setupstep.now .tick{ border-color:#6d5efc; }
+.setupstep.later{ opacity:.55; }
+.setupstep b{ display:block; color:#24242e; }
+.setupnote{ min-height:1.2em; color:#4a3fe0 !important; }
+
+/* ---------- shared page pieces (Create, Create Pro; Discover is home.js) ---------- */
+.tvhome .sscroll{ position:absolute; inset:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
+.tvhome .sscroll::-webkit-scrollbar{ display:none; }
+
+/* the banner */
+.shero{ position:relative; height:66vh; overflow:hidden; }
+.sheroart{ position:absolute; inset:0; width:100%; height:100%; }
+.shshade{ position:absolute; inset:0; background:
+  linear-gradient(0deg, #f3f4f7 0, #f3f4f7 4%, rgba(243,244,247,.9) 13%, rgba(243,244,247,0) 36%),
+  linear-gradient(90deg, rgba(10,10,24,.78) 0, rgba(10,10,24,.66) 40%, rgba(10,10,24,.36) 60%, rgba(10,10,24,0) 80%),
+  linear-gradient(180deg, rgba(10,10,24,.35) 0, rgba(10,10,24,0) 18%); }
+.shtext{ position:absolute; left:4vw; bottom:19vh; max-width:48vw; color:#fff; }
+.skicker{ font-size:1.9vh; font-weight:700; letter-spacing:.16em; text-transform:uppercase; opacity:.85; }
+.shtext h1{ color:#fff; font-size:8.4vh; margin:1vh 0 .6vh; line-height:1; letter-spacing:-.02em; text-shadow:0 .3vh 1.5vh rgba(0,0,0,.25); }   /* white on the dark side of the banner, 4.5:1 or better (U2) */
+
+/* the rows */
+.srow{ position:relative; margin-top:-7vh; padding:0 4vw; }
+.srow + .srow{ margin-top:1vh; }
+.srow h3{ font-size:2.9vh; font-weight:700; margin:0; color:#1b1b25; letter-spacing:-.01em; }
+.srow h3 span{ font-weight:500; color:#8a8ea0; font-size:2.1vh; margin-left:1vh; }
+.sshelf{ display:flex; gap:2vw; overflow-x:auto; scrollbar-width:none; padding:2.6vh 4vw 3vh; margin:0 -4vw; }
+.sshelf::-webkit-scrollbar{ display:none; }
+.btn.slock{ flex:none; width:22vw; padding:0; border:none; background:transparent; box-shadow:none; border-radius:0; overflow:visible; display:flex; flex-direction:column; gap:1.4vh; color:#16161d; text-align:left; font-family:inherit; }
+.btn.slock .fill{ display:none; }
+.sthumb{ position:relative; width:100%; aspect-ratio:16/9; border-radius:2.2vh; overflow:hidden; box-shadow:0 1vh 2.6vh rgba(20,24,50,.16); transition:transform var(--t-fast) ease, box-shadow var(--t-fast) ease; }
+.btn.slock:hover, .btn.slock.hot{ transform:none; }
+.btn.slock:hover .sthumb, .btn.slock.focus .sthumb{ transform:translateY(-.8vh) scale(1.05); box-shadow:0 0 0 .5vh #fff, 0 2.6vh 5vh rgba(20,24,50,.3); }
+.btn.slock:hover .sthumb::after, .btn.slock.focus .sthumb::after{ content:""; position:absolute; inset:0; background:linear-gradient(115deg, rgba(255,255,255,.35) 0, rgba(255,255,255,0) 40%); }
+.smeta{ display:flex; gap:1.3vh; align-items:center; }
+.stxt .nm{ font-size:2.2vh; font-weight:700; }
+.stxt .sub{ font-size:1.7vh; color:#8a8ea0; }
+.snote{ margin:2vh 4vw 6vh; max-width:70vw; font-size:1.8vh; line-height:1.5; color:#8a8ea0; }
+
+/* ---------- Create (ui/create/create.js): the Store's banner and rows ---------- */
+.createpage .cbody{ padding-bottom:8vh; }
+.createpage .srow + .srow{ margin-top:4vh; }
+.createpage .srow h3{ margin-bottom:2vh; }
+.cempty{ color:#8a8ea0; font-size:2.2vh; margin:0; }
+
+/* Create: New game and your games */
+.ffield{ display:block; margin:1.8vh 0 .7vh; color:#5b5f6e; font-size:.9em; font-weight:600; }
+.cfrom{ display:flex; flex-direction:column; gap:.8vh; max-height:24vh; overflow-y:auto; }
+.btn.setbtn.cstart .lbl{ display:flex; flex-direction:column; }
+.btn.setbtn.cstart small{ color:#8a8ea0; font-weight:500; font-size:.85em; }
+.btn.setbtn.cstart.chosen{ border-color:#6d5efc; box-shadow:0 0 0 .4vh rgba(109,94,252,.18); }
+.sicon.cpopicon{ width:9vh; height:9vh; margin:0 auto 1.6vh; }
+.smeta{ min-width:0; } .stxt{ min-width:0; }
+.stxt .sub{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Create: a game's own card - Try it, Check and send */
+.cacts{ display:flex; gap:1.2vh; justify-content:center; margin:2.2vh 0 .4vh; }
+.btn.setbtn.cbig{ font-size:1.15em; padding:.7em 1.5em; }
+.btn.setbtn.cbig .lbl{ display:flex; align-items:center; gap:.5em; }
+.cprobs{ text-align:left; margin:1.4vh 0; padding-left:1.2em; line-height:1.45; color:#3b3e4d; }
+.cprobs li{ margin:.6vh 0; }
+.sicon.cpopicon{ margin:0 0 1.6vh; }
+.cacts{ justify-content:flex-start; }
+.fpop .claudecheck .setupsteps{ width:100%; font-size:1em; }
+.fpop .claudecheck .setupstep{ box-shadow:none; border:1px solid #ecebf3; }
+.fpop .claudecheck .setupnote{ margin:1.2vh 0 0; }
+/* the remote on a game card: the card's own lift and white edge show it (no box round the name) */
+body.remote .btn.slock.kfocus{ outline:none; box-shadow:none; transform:none; border-color:transparent; }
+body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); box-shadow:0 0 0 .5vh #fff, 0 2.6vh 5vh rgba(20,24,50,.3); }
+.btn.slock{ position:relative; }
+.btn.slock.getting .sthumb{ animation:getpulse 1s ease-in-out infinite; }
+/* a tile with a still of the game itself: the picture, and no icon over it */
+.sthumb.shot{ background-size:cover; background-position:center; }
+.sthumb.shot .g{ display:none; }
+/* waiting for its cover: a paper card with the name, no gradient and no icon, then the cover fades in over it (no placeholder flash) */
+.btn.slock.waiting .sthumb{ background:#e9e6dc; box-shadow:0 1vh 2.6vh rgba(20,24,50,.10); }
+.btn.slock.waiting .sthumb .g{ display:none; }
+.btn.slock.waiting .stxt .nm{ color:#6b6680; }
+/* a cover has the game's name on it: no second one under it */
+.btn.slock.covered .smeta{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+/* ---- Create: Make a game, built on the page ---- */
+.createpage .shero{ transition:height var(--t-base) var(--ease); }
+.newchip{ position:absolute; top:1.3vh; left:1.4vh; z-index:3; padding:.5vh 1.4vh; border-radius:999px; background:rgba(20,18,60,.42); color:#fff; font:700 1.9vh/1.1 var(--sys); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+
+/* the name ideas: titles, lettered like a cover, on the game's colours */
+
+/* a refresh swaps just the three ideas: they flip in one after another, nothing else moves */
+
+/* some questions are asked as a picture and a ?, not a sentence */
+
+.btn.setbtn.cbig.off{ opacity:.55; }
+
+/* Create Pro: a short banner, then three step cards (Connected, Build a game, Test it on the TV) */
+.createpage .shero.prohero{ height:38vh; }
+.createpage .shero.prohero .shtext{ bottom:auto; top:15vh; max-width:80vw; }
+.psteps{ display:flex; gap:2.4vh; padding:0 4vw; margin-top:-6vh; position:relative; z-index:2; }
+.pstep{ position:relative; flex:1; height:36vh; border-radius:3.6vh; color:#fff; overflow:hidden; box-shadow:0 1.6vh 3.6vh rgba(20,24,50,.22); }
+.pstep:before{ content:""; position:absolute; left:-4vh; top:-4vh; width:19vh; height:19vh; border-radius:50%; background:rgba(255,255,255,.16); }
+.pstep .pn{ position:absolute; right:2.4vh; top:2vh; width:5.6vh; height:5.6vh; border-radius:50%; background:rgba(255,255,255,.28); display:grid; place-items:center; font-weight:800; font-size:2.8vh; }
+.pstep .pem{ position:absolute; left:0; right:0; top:5vh; text-align:center; font-size:11vh; filter:drop-shadow(0 .8vh 1.2vh rgba(0,0,0,.25)); }
+.pstep .plb{ position:absolute; left:0; right:0; bottom:10vh; text-align:center; font-weight:800; font-size:4vh; text-shadow:0 .2vh .8vh rgba(0,0,0,.3); }
+.pstep .pact{ position:absolute; left:0; right:0; bottom:2.6vh; text-align:center; }
+.pstep.s1{ background:linear-gradient(145deg,#7be0a0,#2fa8d8); }
+.pstep.s2{ background:linear-gradient(145deg,#a45aff,#ff6bb0); }
+.pstep.s3{ background:linear-gradient(145deg,#ffd86b,#ff8f6b); }
+.pstep.todo{ background:linear-gradient(145deg,#8f8bff,#4fb0e8); }
+.pstep.lock{ filter:saturate(.3) brightness(1.06); opacity:.75; }
+.pchip{ display:inline-flex; align-items:center; height:5vh; padding:0 2.4vh; border-radius:99px; background:rgba(255,255,255,.28); font-weight:800; font-size:2.1vh; }
+.btn.pbtn{ height:5.8vh; padding:0 3.4vh; border-radius:99px; background:#fff; color:#16161d; font-weight:800; font-size:2.3vh; box-shadow:0 .6vh 1.6vh rgba(0,0,0,.2); }
+.createpage .psteps + .srow{ margin-top:5vh; }
+
+/* One chip, on a tile: the same size and place, a colour for what it means (dark glass: neutral; white: a label;
+   green: yours; purple: updated; amber: waiting) */
+.newchip{ top:1.3vh; left:1.4vh; padding:.5vh 1.4vh; border-radius:999px; font:700 1.9vh/1.1 var(--sys); letter-spacing:0; z-index:3; }
+
+/* The keyboard's focus ring on a tile is the tile's own (white ring and a lift), never a box round its name */
+.btn.slock:focus-visible{ outline:none; }
+/* (a tile's ring is its picture's, white; the generic purple box round a whole focused button never shows on a tile) */
+body.remote .btn.slock.kfocus:not(.tvtile):not(.play){ outline:none; box-shadow:none; transform:none; border-color:transparent; }

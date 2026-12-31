@@ -29,6 +29,13 @@ then BACKLOG.md. If a decision changes, write a new record that supersedes the o
 **How we work (owner, 2026-11-21):** the owner talks only to Opus. Opus designs, reviews and decides; it hands well-specified build
 packages to Sonnet 5.5 helper agents (brief from `docs/handoff-sonnet.md` plus the package), reviews their work, and reports to the owner.
 
+**Light and fast, in every change (owner, 2026-12-30):** "I care a lot about optimization, clean code, less lines of code when possible, lightweight, low storage, fast performance, low resources."
+- Load late: Home opens before anything it does not show is fetched; a game's code, pictures and songs come when it is picked.
+- A frame makes nothing it could keep: no new canvas, gradient, blur or big array per frame. Draw what stands still once (`toolbox/draw-cache.js`) and reuse it. Blurs and shadows are the slowest.
+- Pictures, models and songs as small as they can be with no visible or audible loss; delete the ones nothing uses.
+- Stop what is not on screen: timers, listeners, videos, sounds, the camera.
+- The limits are in `app/budget.json`, checked on every PR: app size, what loads before Home, each game's and screen's own size, and the drawing work per frame. Raising one needs a reason in the PR.
+
 **Clean, short code (owner, 2026-12-18):** write the shortest clear version. If something can be done in 10 lines instead of
 50, do it in 10. Reuse what the kit and shared helpers already have instead of writing a new copy; delete code nothing uses
 instead of keeping it "just in case"; no copy-pasted blocks that differ by a number (make a table or a small function).
