@@ -1078,15 +1078,17 @@ function frame(now){
   if (starting && start && !paused && !backIn) drawStartOver(c, W, H, start);      /* (Ready, Set, GO!, over the HUD) */
   if (mode === 'play' && backIn) drawCountBack(c, W, H, backIn);      /* (3, 2, 1 after a pause) */
   if (join && !show && !paused) join.draw(c, W, H);
-  const ovStill = hold && !cursor.rings.length && !ovDirty;      /* (the overlay is blank and stays so) */
-  ovDirty = cursor.rings.length > 0;
-  over.hidden = ovStill;      /* (a blank sheet over the whole screen still costs the graphics chip) */
-  if (!ovStill) oc.clearRect(0, 0, W, H);
+  /* the overlay: a sheet over the whole screen costs the graphics chip even when it is blank, so it is there only while a present or a hand's orb is on it */
+  const gift = !!giftRun?.active;
+  if (ovDirty) oc.clearRect(0, 0, W, H);
   stepGift(dt);
   startUnwrapWhenReady(dt);
   /* (the hands' orbs wait on the results stage until Play again and Home are there to be chosen: before that there is nothing to point at, 0088) */
   const stageWaits = mode === 'results' && scene && scene.stage && !scene.run.buttonsOn;
-  if (!ovStill && ((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits && !unwrapUp) cursor.draw(oc, W, H);      /* (no hand orbs over the unwrap) */
+  const orbs = cursor.rings.length > 0 && ((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits && !unwrapUp;      /* (no hand orbs over the unwrap) */
+  if (orbs) cursor.draw(oc, W, H);
+  ovDirty = orbs || gift || !!giftRun?.active;
+  over.hidden = !ovDirty;
   drawPerf(dt);
   drawTrackInfo();
   drawTwoCamCalib();
