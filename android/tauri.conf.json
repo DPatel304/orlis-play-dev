@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Orlis Play",
+  "version": "0.1.0",
+  "identifier": "com.orlisplay.tv",
+  "build": { "frontendDist": "../app/client/dist" },
+  "app": { "withGlobalTauri": true, "windows": [], "security": { "csp": null } },
+  "bundle": { "active": true, "icon": ["../app/client/src-tauri/icons/icon.png"], "android": { "minSdkVersion": 28 } },
+  "plugins": { "updater": { "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzRTVCRDAwRkE1Qjg3RjYKUldUMmgxdjZBTDNsNDBLU2pUVlBEQnc1WmU2dlBWU2F4T1JleElvb0xGVElVVjhra2czU3pYT3oK" } }
+}
