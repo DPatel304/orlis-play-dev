@@ -4,7 +4,7 @@
    The creatures and exhibits are the asset library's models; the vase, the skates and the building are simple shapes in palette colours. */
 import { lookOf } from './art.js';
 import { awaySign, clamp, color, drawPic, fxState, lerp, newCanvas, pic, PLAYER_COLORS, unseen } from '../../../kit/index.js';
-import { blobTexture, Board3D, buildCharacter, disposeCharacter, litMaterial, LOOK, lookKey, LP, model, poseCharacter, PROPORTIONS, smoothed, strong } from '../../../kit/3d.js';
+import { blobTexture, Board3D, buildCharacter, disposeCharacter, faceted, litMaterial, LOOK, lookKey, LP, model, poseCharacter, PROPORTIONS, smoothed, strong } from '../../../kit/3d.js';
 import * as THREE from 'three';
 import { CRACKS, FALL, LEN, LOOK as LOOKS, spots, WARN } from './heist.js';
 
@@ -36,7 +36,7 @@ const crackGeo = (n) => {
 };
 
 /* a library model, with normals worked out for the ones saved without */
-const made = {}, shape = (slot) => made[slot] ||= (() => { const g = model(slot).clone(); if (!g.attributes.normal) g.computeVertexNormals(); return g; })();
+const made = {}, shape = (slot) => made[slot] ||= faceted(model(slot).clone());
 
 class Hall extends Board3D {
   land(world){

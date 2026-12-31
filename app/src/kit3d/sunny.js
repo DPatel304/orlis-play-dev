@@ -55,7 +55,7 @@ export function deeperSky(dome, fog, S = SUNNY.sky){
 
 /* the ground's height, read once from the world mesh (an average per 1-unit cell; 0 where there is none): for standing the dressing on it */
 export function heightField(geo){
-  const cells = new Map(), p = geo.attributes.position, key = (x, z) => Math.floor(x) + ',' + Math.floor(z);
+  const cells = new Map(), p = (geo.index ? geo.toNonIndexed() : geo).attributes.position, key = (x, z) => Math.floor(x) + ',' + Math.floor(z);
   for (let i = 0; i < p.count; i++){ const k = key(p.getX(i), p.getZ(i)), c = cells.get(k); if (c){ c[0] += p.getY(i); c[1]++; } else cells.set(k, [p.getY(i), 1]); }
   return (x, z) => { const c = cells.get(key(x, z)); return c ? c[0] / c[1] : 0; };
 }
