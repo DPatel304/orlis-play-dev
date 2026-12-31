@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { color } from '../games/assets/palette.js';
+import { weld } from '../toolbox/weld.js';
 
 const memo = new Map();
 /* a palette colour as a three.js Color: col('toy.red'), col('fav.sky', 'shade') (the tone as in assets.color) */
@@ -59,14 +60,14 @@ export class Parts {
     if (geo !== g) geo.dispose();
     return this;
   }
-  /* append an already built geometry (non-indexed, with position, normal and colour: what `build()` makes), moved by { x y z rx ry rz sx sy sz } */
+  /* append an already built geometry (with position, normal and colour: what `build()` makes), moved by { x y z rx ry rz sx sy sz } */
   append(built, o){
-    const g = built.clone(); if (o) g.applyMatrix4(matrixOf(o));
+    const g = built.index ? built.toNonIndexed() : built.clone(); if (o) g.applyMatrix4(matrixOf(o));
     this.list.push(g); this.tris += g.attributes.position.count / 3; return this;
   }
   /* the merged geometry (empty parts give an empty geometry) */
   build(){
-    const g = this.list.length ? mergeGeometries(this.list, false) : new THREE.BufferGeometry();
+    const g = this.list.length ? weld(mergeGeometries(this.list, false)) : new THREE.BufferGeometry();
     for (const p of this.list) p.dispose();
     this.list.length = 0;
     g.computeBoundingSphere(); g.computeBoundingBox();
@@ -74,7 +75,7 @@ export class Parts {
   }
 }
 /* the same shape with smooth (averaged) normals: what an outline hull needs, so it grows evenly and does not tear at the corners */
-export const smoothed = (g) => toCreasedNormals(g, Math.PI);
+export const smoothed = (g) => weld(toCreasedNormals(g, Math.PI));
 
 /* a tint of a colour toward white (pastel) or toward the palette's shadow */
 export const pastel = (c, k) => c.clone().lerp(col('shade.card'), k);
