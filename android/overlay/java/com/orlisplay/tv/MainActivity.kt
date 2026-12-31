@@ -1,4 +1,4 @@
-package com.orlisplay.box
+package com.orlisplay.tv
 
 import android.os.Bundle
 import android.view.KeyEvent

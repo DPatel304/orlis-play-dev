@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const [apk, out] = process.argv.slice(2), APP = 'com.orlisplay.box', PORT = 9333;
+const [apk, out] = process.argv.slice(2), APP = 'com.orlisplay.tv', PORT = 9333;
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 64 << 20 });
 const shell = (...a) => adb('shell', ...a).toString().trim();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
