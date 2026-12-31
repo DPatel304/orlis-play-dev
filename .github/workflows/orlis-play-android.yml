@@ -73,6 +73,7 @@ jobs:
         with: { name: orlis-play-android-x86_64 }
       - name: Let the virtual device use the machine's processor
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: curl -sSf --retry 3 -o person.jpg https://storage.googleapis.com/mediapipe-assets/pose.jpg      # (the tracker's makers' own test photo)
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -82,7 +83,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
-          script: node android/check.mjs orlis-play.apk shots
+          script: node android/check.mjs orlis-play.apk shots person.jpg
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: android-check, path: shots }

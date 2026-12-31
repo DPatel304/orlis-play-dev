@@ -1,11 +1,11 @@
-/* Play Orlis Play on an Android device (or the virtual one in the checks), through adb: node android/check.mjs <apk> <folder for pictures>
+/* Play Orlis Play on an Android device (or the virtual one in the checks), through adb: node android/check.mjs <apk> <folder for pictures> [a photo of one person]
    Installs it, starts it the way a box does (as the home screen), and looks at the real page inside it: Home's page opens, the camera and the
    tracker start, the phones' page is served, a 2D and a 3D game reach GO, and the remote's Back pauses. The app must be a debug build. */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const [apk, out] = process.argv.slice(2), APP = 'com.orlisplay.tv', PORT = 9333;
+const [apk, out, picked] = process.argv.slice(2), photo = picked && readFileSync(picked, 'base64'), APP = 'com.orlisplay.tv', PORT = 9333;
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 64 << 20 });
 const shell = (...a) => adb('shell', ...a).toString().trim();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -35,7 +35,7 @@ ws.onmessage = (e) => {
   else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
 };
 const send = (method, params = {}) => new Promise(ok => { asked.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
-const run = async (expression) => { const { result: r } = await Promise.race([wait(20000).then(() => { throw new Error('no answer'); }), send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })]); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
+const run = async (expression) => { const { result: r } = await Promise.race([wait(60000).then(() => { throw new Error('no answer'); }), send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })]); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
 await send('Runtime.enable'); await send('Page.enable');
 
 const about = {};
@@ -50,12 +50,22 @@ try {
   adb('forward', 'tcp:9334', `tcp:${about.hub.port}`);
   assert.match(await (await fetch('http://127.0.0.1:9334/')).text(), /<script/, "the phones' page");
 
+  /* the remote: what the page hears of each button */
+  await run('window.__keys = []; addEventListener("keydown", (e) => __keys.push(e.key), true)');
+  for (const key of ['DPAD_LEFT', 'DPAD_UP', 'DPAD_CENTER', 'BACK']) shell('input', 'keyevent', 'KEYCODE_' + key);
+  await wait(3000); about.remote = await run('__keys');
+  assert.deepEqual(about.remote, ['ArrowLeft', 'ArrowUp', 'Enter', 'Escape']);
+
   for (const [i, id] of ['pop-party', 'tumble-town'].entries()){
     await send('Page.navigate', { url: `${page.url.split('?')[0]}?game=${id}` });
     await until(`${id}: the camera and the tracker`, () => run('window.__pose?.ready && __pose.usingCamera'), 120);
-    await until(`${id}: GO`, () => run('window.__mode?.() === "play"'), 240);
-    await wait(8000); picture(`${i + 2}-${id}`);
+    await until(`${id}: GO`, () => run(`(() => { const st = __start(); if (st && st.t >= (st.waitAt ?? Infinity)) __join()?.start(); return __mode() === 'play' && !!__round() && !st; })()`), 240);
+    await wait(5000); picture(`${i + 2}-${id}`);
     about[id] = await run('({ people: __pose.seenCount, looks: __pose.fps, ms: __pose.inferMs, video: __pose.video.videoWidth + "x" + __pose.video.videoHeight })');
+    /* the virtual camera has nobody in it: the same tracker is shown a photo of one person */
+    if (photo) about[id].photo = await run(`(async () => { const i = new Image(); i.src = 'data:image/jpeg;base64,${photo}'; await i.decode();
+      const t = performance.now(), r = __pose.lm.detectForVideo(i, t + 1000); return { people: r.landmarks.length, ms: Math.round(performance.now() - t) }; })()`);
+    assert.equal(about[id].photo?.people ?? 1, 1, 'the person in the photo is found');
   }
   shell('input', 'keyevent', 'KEYCODE_BACK');
   await until('Back pauses', () => run('/Keep playing/.test(document.body.innerText)'), 20);
