@@ -14,7 +14,8 @@ has nothing else installed." The box being tested against is one with the Rockch
   Google's model card gives them under Apache 2.0, which allows selling. The model in Rockchip's own examples (YOLO) needs a paid licence, so it is not used. The runtime it needs exists for Android and Linux.
 ## Consequences
 - The Android app is built and played on a virtual device in the checks (`.github/workflows/orlis-play-android.yml`, `android/check.mjs`). A virtual device says nothing about speed.
-- Until the AI chip's tracker is written (it needs the test unit), the Android app tracks on the graphics chip as Windows does.
+- Until the AI chip's tracker is written (it needs the test unit), the Android app tracks on the graphics chip as Windows does. On the virtual device that way finds nobody, with no error, while the same tracker on
+  the processor finds the person exactly; the first thing to run on the test unit is `node android/check.mjs`, which says which of the two work there.
 - Still to do for a box: updating itself, a kept signing key, starting the camera without a question (set by the box's own system), accounts without the owner's server.
 - Children's-privacy, radio and safety checks come before any sale.
 ## Replaces
