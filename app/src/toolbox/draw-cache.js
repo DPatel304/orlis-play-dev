@@ -80,7 +80,8 @@ const stopKey = (stops) => stops.map(s => s[0] + ':' + s[1]).join(',');
    rows, so a rectangle that starts or ends part-way through a row is drawn to the row's edge (the gradients this is used on fade out at both ends). */
 export function vband(c, x, y, w, h, y0, y1, stops){
   const top = Math.floor(y), rows = Math.max(1, Math.ceil(y + h) - top);
-  const s = sprite('v|' + rows + '|' + r3(y0 - top) + '|' + r3(y1 - top) + '|' + stopKey(stops), 1, rows, (g) => {
+  /* (kept the second time it is asked for: one that moves on every frame, as a walker's horizon does, never comes round again, and making its strip costs four times what the plain fill does) */
+  const key = 'v|' + rows + '|' + r3(y0 - top) + '|' + r3(y1 - top) + '|' + stopKey(stops), s = peek(key) || again(key) && sprite(key, 1, rows, (g) => {
     const gr = g.createLinearGradient(0, y0 - top, 0, y1 - top);
     for (const [o, col] of stops) gr.addColorStop(o, col);
     g.fillStyle = gr; g.fillRect(0, 0, 1, rows);
