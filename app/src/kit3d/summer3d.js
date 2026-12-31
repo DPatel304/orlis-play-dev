@@ -7,7 +7,7 @@
    (no models, Node, ?models=code) it builds a plain code beach: flat sand, a foam line and the sea to the horizon. The painted sun and clouds are cards, as in Spring.
 
      const place = createSummer3D({ W, H, dpr, pics: { cloud: [...], sun }, world });
-     place.add(thing); place.render(t); ctx.drawImage(place.canvas, 0, 0, W, H); ... place.dispose();
+     place.add(thing); place.render(t); show3D(ctx, place.canvas, W, H); ... place.dispose();
    Units: about a child's (Cubo's) height. The play area is flat sand (y = 0) for x within 26 and z from -3 to 15; the sea starts at about z = -7. */
 import * as THREE from 'three';
 import { LOOK } from './look.js';

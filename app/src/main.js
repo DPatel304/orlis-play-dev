@@ -42,6 +42,7 @@ import { menu, discoverPage, hooks as homeHooks } from './ui/menu/home.js';
 import { gameWall } from './ui/menu/game-wall.js';
 import { familyGroups } from './ui/menu/home.js';
 import { PAPER } from './toolbox/brand.js';
+import { under, tidyUnder } from './toolbox/under-stage.js';
 import { remote, typing } from './toolbox/remote.js';
 import { installGamepad } from './toolbox/gamepad.js';
 import { account } from './services/account.js';
@@ -239,10 +240,15 @@ function go(next, build){
 function hidePlayers(){ fxState.hidePlayers = true; try { inst && inst.resultsView && inst.resultsView(true); } catch {} }
 function showPlayers(){ if (!fxState.hidePlayers) return; fxState.hidePlayers = false; try { inst && inst.resultsView && inst.resultsView(false); } catch {} }
 
+/* a copy of the screen to fade from. A 3D game's picture is not on the stage (toolbox/under-stage.js), so it is drawn there first */
+function screenNow(){
+  if (under.el && inst){ under.copy = true; try { inst.draw(c, W, H); scene?.draw(c, W, H); drawHUD(); } catch { /* (the copy is only for the fade) */ } under.copy = false; }
+  return launch.snapshot();
+}
 /* The way out of a game (0117), the same for every game: the screen fades straight into the next one, built beneath it (0228). Home's button on the
    results stage, the pause card and "Still there?" goes Home; a game made in Create goes back to Create the same way. */
 function leaveGame(to){
-  const snap = game && (mode === 'results' || mode === 'play' || mode === 'outro') ? launch.snapshot() : null;
+  const snap = game && (mode === 'results' || mode === 'play' || mode === 'outro') ? screenNow() : null;
   to();
   launch.cover(snap); launch.reveal();
 }
@@ -357,7 +363,7 @@ function toGame(g){
   game = g;
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
-  if (playAgain) launch.cover(launch.snapshot());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
+  if (playAgain) launch.cover(screenNow());      /* (Play again: the screen stays until the new round is there, then fades straight into it, 0228) */
   playedLately(g.id);
   /* (its code and the painted pictures arrive while the tile grows: only the catalogue and Home's own pictures are loaded at start) */
   const loaded = Promise.all([loadGame(g, (k) => { if (game === g) launch.getting(k); }), loadArt(), playAgain ? null : import('./ui/loading/preview.js').then(m => { previewOf = m.preview; }, () => {})]);
@@ -526,7 +532,7 @@ function startRound(){
      the phones' join card), it comes up over a copy of that screen first. */
   /* (after the song picker the game is loaded and its world is on screen: no window again, Ready, Set, GO! goes over the game's own world, blurred, as Play again's; owner 2026-12-17: "The loading screen feels out of place for this particular game") */
   const viaPicker = fromPicker; fromPicker = false;
-  if (!launch.el && !viaPicker && !playAgain) launch.begin({ g: game, under: launch.snapshot(), sting: false });
+  if (!launch.el && !viaPicker && !playAgain) launch.begin({ g: game, under: screenNow(), sting: false });
   const art = viaPicker || playAgain ? null : launch.takeCover();
   /* An endless game has no clock: it runs until it says it's over. */
   roundLeft = game.endless ? Infinity : game.secs;
@@ -620,7 +626,7 @@ function gamesForBoard(board){
 function openFromBoard(board, id){
   const g = byId(id); if (!g) return false;
   const child = { ...g, back: () => { try { board.comeBack?.(); } catch {} againNext = true; toGame(board); }, backLabel: 'Back to the board', fromBoard: board };
-  launch.begin({ g: child, under: launch.snapshot(), sting: false });
+  launch.begin({ g: child, under: screenNow(), sting: false });
   go('starting', () => null);                          /* (the board's round is over: nothing steps or ends it again while the game opens) */
   toGame(child);
   return true;
@@ -1087,6 +1093,7 @@ function frame(now){
   /* (the hands' orbs wait on the results stage until Play again and Home are there to be chosen: before that there is nothing to point at, 0088) */
   const stageWaits = mode === 'results' && scene && scene.stage && !scene.run.buttonsOn;
   if (!ovStill && ((mode !== 'play' && mode !== 'outro') || paused || lost || padWait) && !stageWaits && !unwrapUp) cursor.draw(oc, W, H);      /* (no hand orbs over the unwrap) */
+  tidyUnder();
   drawPerf(dt);
   drawTrackInfo();
   drawTwoCamCalib();

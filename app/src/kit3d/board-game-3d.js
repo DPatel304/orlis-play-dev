@@ -13,6 +13,7 @@ import { color } from '../games/assets/palette.js';
 import { SEASONS } from '../toolbox/board-game.js';
 import { crew } from '../toolbox/crew.js';
 import { awaySign } from '../toolbox/avatar-art.js';
+import { show3D } from '../toolbox/under-stage.js';
 import { unseen } from '../tracking/away.js';
 import { PLAYER_COLORS } from '../tracking/pose-shared.js';
 import { LOOK, strong } from './look.js';
@@ -161,7 +162,7 @@ export class Board3D {
         this._kids(scene.kids || [], t, dt);
         this._aim(W, H);
         A.polish.render(A.scene, this.camera);
-        c.save(); c.drawImage(A.renderer.domElement, 0, 0, W, H); c.restore();
+        show3D(c, A.renderer.domElement, W, H);
         for (const kd of scene.kids || []) if (unseen(kd.seat)) awaySign(c, ...this.P(kd.X, kd.Z, this.groundY(kd.X, kd.Z) + (kd.air || 0) + (kd.scale || 1.2) * 1.1), H * 0.06, PLAYER_COLORS[kd.seat]);
         ok = true;
       } catch { this.broken = true; }

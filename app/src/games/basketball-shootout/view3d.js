@@ -1,7 +1,7 @@
 /* Basketball Shootout in 3D: the Summer beach, a hoop for each child, the balls, and each child's see-through hands (Blender models, tools/blender/basketball.py).
    picture(c, W, H, shown) draws what the game hands it and says whether it could; without WebGL the game draws the flat picture (art.js). One picture, made once and kept. */
 import { clamp, color, lerp, PLAYER_COLORS } from '../../../kit/index.js';
-import { blobTexture, createSummer3D, dprOf, litMaterial, LOOK, model, smoothed, webglAvailable } from '../../../kit/3d.js';
+import { blobTexture, createSummer3D, dprOf, litMaterial, LOOK, model, show3D, smoothed, webglAvailable } from '../../../kit/3d.js';
 import * as THREE from 'three';
 import { BALL, EYE, FAR, HALF, LIFT, RIM_Y } from './court.js';
 
@@ -16,7 +16,7 @@ export function picture(c, W, H, shown){
     art = webglAvailable() && new Court(W, H, dprOf(c));
     if (!art || !art.place.renderer) return art = false;
   }
-  art.draw(W, H, dprOf(c), shown); c.drawImage(art.place.canvas, 0, 0, W, H); return true;
+  art.draw(W, H, dprOf(c), shown); show3D(c, art.place.canvas, W, H); return true;
 }
 
 class Court {

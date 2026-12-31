@@ -11,6 +11,7 @@ export { Director } from './director.js';
 export { createArt, dxFor, TUMBLE, LEAP } from './run-art.js';
 export { POLISH, POLISH_TIERS, POLISH_SWITCH, createPolish, pictureSize, dprOf, skyFog } from './polish.js';
 export { createStudio } from './studio.js';
+export { show3D } from '../toolbox/under-stage.js';               /* the last line of a 3D game's draw: show3D(c, canvas, W, H), never drawImage */
 export { createBench, BENCH } from './bench.js';
 export { createSpring3D, SPRING3D, meadowH } from './spring3d.js';
 export { createSummer3D, SUMMER3D, SUMMER_THINGS, beachH, shoreZ } from './summer3d.js';

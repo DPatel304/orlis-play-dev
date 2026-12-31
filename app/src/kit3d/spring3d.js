@@ -8,7 +8,7 @@
    clouds and sun are built in code. Everything near (hills, trees, bushes, rocks) is real 3D built in code.
 
      const sp = createSpring3D({ W, H, pics: { cloud: [pic('cloud-puffy'), ...], sun: pic('sun') } });
-     sp.add(thing); sp.render(t); ctx.drawImage(sp.canvas, 0, 0, W, H); ... sp.dispose();
+     sp.add(thing); sp.render(t); show3D(ctx, sp.canvas, W, H); ... sp.dispose();
    With no WebGL (Node) the scene is still built and `renderer` is null: render() does nothing and returns false. */
 import * as THREE from 'three';
 import { LOOK } from './look.js';

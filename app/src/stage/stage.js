@@ -16,6 +16,7 @@
    or none on this machine), so a game always draws. */
 import { assets } from '../games/assets/index.js';
 import { newCanvas } from '../toolbox/draw-cache.js';
+import { show3D } from '../toolbox/under-stage.js';
 
 export const WORLD_H = 12;     /* the flat view is 12 units tall; its width follows the screen */
 export const FG_Z = 2;         /* actors with a larger z draw over the painted foreground; the rest draw behind it */
@@ -205,7 +206,7 @@ export class Stage {
     const t2 = performance.now();
     r.render(this.scene, this.cam);
     const t3 = performance.now();
-    c.drawImage(r.domElement, 0, 0, W, H);
+    show3D(c, r.domElement, W, H);
     const t4 = performance.now(), p = this.perf;
     p.n++; p.painter += t1 - now; p.gl += t3 - t2; p.copy += t4 - t3;
   }
