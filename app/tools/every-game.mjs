@@ -60,6 +60,7 @@ async function one(t){
        still, so the same build draws the same Home every time - 2026-12-13, after the bento Home) */
     s = await rig.open({ stayHome: true, clock: true, laptop: process.argv.includes('--laptop'), reduced: t.kind !== 'game', ...t.open, ...(t.in3d ? { w: 640, h: 360 } : { w: 1280, h: 720 }) });
     if (!t.open?.intro && !(await runUntil(s, atHome, 30000))) throw new Error('Home never opened');
+    if (!t.open?.intro) await runUntil(s, () => !!document.querySelector('.landed'), 5000);      /* (the season's land, which All games and Loading draw behind them, is in: it is decoded on the real clock) */
     if (t.kind === 'home'){ await s.run(2500); r.reached = true; }
     else if (t.id === 'all-games'){ await s.page.evaluate(() => window.__go.toAll()); await s.run(2500); r.reached = await s.page.evaluate(() => window.__mode() === 'all'); }
     else if (t.go) r.reached = await t.go(s);
