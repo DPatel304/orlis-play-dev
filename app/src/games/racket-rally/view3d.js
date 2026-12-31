@@ -2,7 +2,7 @@
    picture(c, W, H, shown) draws what the game hands it and says whether it could; without WebGL the game draws the flat picture (art.js). One picture, made once and kept. */
 import * as THREE from 'three';
 import { color, CUBO_PLAYS, newCanvas, PLAYER_COLORS, themeOn } from '../../../kit/index.js';
-import { blobTexture, buildCharacter, col, dprOf, litMaterial, LOOK, LP, makeCanvas, makeRenderer, model, poseCharacter, shapes, webglAvailable } from '../../../kit/3d.js';
+import { blobTexture, buildCharacter, col, dprOf, litMaterial, LOOK, LP, makeCanvas, makeRenderer, model, poseCharacter, shapes, show3D, webglAvailable } from '../../../kit/3d.js';
 import { flat, PLACE, scene } from './art.js';
 import { EYE, HIM, HORIZON, LENS, ME, NET, NET_H, SIDE } from './court.js';
 
@@ -12,7 +12,7 @@ let art = null;
 export function picture(c, W, H, shown){
   if (art === false || typeof document === 'undefined') return false;
   if (!art){ art = webglAvailable() && new Court(); if (!art || !art.renderer) return art = false; }
-  art.draw(W, H, dprOf(c), shown); c.drawImage(art.canvas, 0, 0, W, H); return true;
+  art.draw(W, H, dprOf(c), shown); show3D(c, art.canvas, W, H); return true;
 }
 
 /* the cover: Cubo has just hit the ball, and a racket is up for it */

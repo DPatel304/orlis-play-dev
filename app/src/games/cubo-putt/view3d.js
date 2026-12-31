@@ -2,7 +2,7 @@
    The beach stands still, so while the camera does it is drawn once and kept, and only the course and what moves on it is drawn each frame. */
 import * as THREE from 'three';
 import { clamp, color, crew, lerp, newCanvas, PLAYER_COLORS, genericLook } from '../../../kit/index.js';
-import { blobTexture, buildCharacter, createSummer3D, disposeCharacter, dprOf, glassMaterial, litMaterial, LOOK, lookKey, LP, model, poseCharacter, smoothed, strong, webglAvailable } from '../../../kit/3d.js';
+import { blobTexture, buildCharacter, createSummer3D, disposeCharacter, dprOf, glassMaterial, litMaterial, LOOK, lookKey, LP, model, poseCharacter, smoothed, strong, show3D, webglAvailable } from '../../../kit/3d.js';
 import { BALL, cupAt, EYE, heightAt, HALF, HOLES, NEAR, RAIL, SAILS } from './course.js';
 
 const Z = 7.5, UP = 0.16, TALL = 1.55, DOTS = 11, MANY = 32;                    /* the tees on the beach (z), how high the felt lies, a Cubo's height, dots on a line, the most balls drawn */
@@ -18,7 +18,7 @@ export function picture(c, W, H, game, hide = false){
     if (!MODELS.map(model).every(Boolean)){ c.fillStyle = color('summer.sky'); c.fillRect(0, 0, W, H); return false; }      /* (still loading) */
     art = webglAvailable() && new Beach(W, H, dprOf(c)); if (!art || !art.place.renderer) return art = false;
   }
-  art.draw(W, H, dprOf(c), game, hide); c.drawImage(art.place.canvas, 0, 0, W, H); return true;
+  art.draw(W, H, dprOf(c), game, hide); show3D(c, art.place.canvas, W, H); return true;
 }
 /* the cover: one Cubo has just putted, and the ball is on its way to the windmill */
 export function cover(c, W, H){

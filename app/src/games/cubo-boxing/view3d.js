@@ -3,7 +3,7 @@
    The eyes stand still, so the night and the ring are drawn once for a size and kept; only what moves is drawn each frame. A place is a spot in the picture (px) and how far off it is (z, 1: D metres). */
 import * as THREE from 'three';
 import { alpha, clamp, color, CUBO_PLAYS, lerp, newCanvas, PLAYER_COLORS, themeOn } from '../../../kit/index.js';
-import { blobTexture, buildCharacter, col, dprOf, glassMaterial, Governor, litMaterial, LOOK, LP, makeCanvas, makeRenderer, poseCharacter, shapes, webglAvailable } from '../../../kit/3d.js';
+import { blobTexture, buildCharacter, col, dprOf, glassMaterial, Governor, litMaterial, LOOK, LP, makeCanvas, makeRenderer, poseCharacter, shapes, show3D, webglAvailable } from '../../../kit/3d.js';
 import { BACK, flat, HORIZON, night, PLACE } from './art.js';
 
 const EYE = 1.5, D = 5, PER = (1 - HORIZON) / EYE, FOCAL = PER * D;      /* the eyes' height, how far ahead z = 1 is, a metre there, and the camera's length (shares of H) */
@@ -14,7 +14,7 @@ let art = null;
 export function picture(c, W, H, shown){
   if (art === false || typeof document === 'undefined') return false;
   if (!art){ art = webglAvailable() && new Ring(); if (!art || !art.renderer) return art = false; }
-  art.draw(W, H, dprOf(c), shown); c.drawImage(art.canvas, 0, 0, W, H); return true;
+  art.draw(W, H, dprOf(c), shown); show3D(c, art.canvas, W, H); return true;
 }
 /* the cover: a glove lands on a lit pad */
 export function cover(c, W, H){
