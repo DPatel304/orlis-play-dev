@@ -3,10 +3,10 @@
   "name": "Cubo Boxing",
   "by": "Orlis Play",
   "kit": 2,
-  "blurb": "Punch the pads Cubo holds up, and duck when he swings his noodle!",
+  "blurb": "Punch the pads Cubo holds up, and duck when he swings his giant glove!",
   "moods": ["move", "versus"],
   "kind": "sport",
   "icon": {"cols": ["touch.cherry", "night.sky"], "glyph": "star"},
-  "homeTheme": "outer",
+  "homeTheme": "winter",
   "coverClose": [0.02, 0.02, 0.96]
 }

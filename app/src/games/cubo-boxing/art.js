@@ -17,10 +17,11 @@ export function hills(c, W, H){
   c.fillStyle = g; c.beginPath(); c.moveTo(0, H); c.lineTo(0, H * 0.405); c.bezierCurveTo(W * 0.3, H * 0.425, W * 0.36, H * 0.45, W * 0.5, H * 0.45); c.bezierCurveTo(W * 0.64, H * 0.45, W * 0.7, H * 0.425, W, H * 0.405); c.lineTo(W, H); c.fill();
 }
 const ball = (c, x, y, r, col) => { c.fillStyle = color('shade.ink'); c.beginPath(); c.arc(x, y, r * 1.06, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
-export function flat(c, W, H, { t, eye, cubo, pads, gloves }){
-  const at = (p) => seen(W, H, eye, p.x, p.y, p.z), foot = seen(W, H, eye, cubo.x, 0, cubo.z);
+export function flat(c, W, H, { t, eye, cubo, pads, gloves, mitt, low }){
+  const at = (p) => seen(W, H, eye, p.x, p.y, p.z, low), foot = at({ ...cubo, y: 0 });
   hills(c, W, H); c.fillStyle = color('sky.clear'); c.fillRect(0, H * 0.67, W, H);
   cuboFigure(c, foot.x, foot.y, foot.m * cubo.tall, 'stand', t, null, { colour: CUBO_PLAYS.colour });
-  for (const p of pads){ const q = at(p); ball(c, q.x, q.y, q.m * p.r, color(p.lit ? 'toy.red' : 'dusk.rose')); if (p.lit) ball(c, q.x, q.y, q.m * p.r * 0.4, color('toy.yellow')); }
+  for (const p of pads) if (p.side !== mitt?.side){ const q = at(p); ball(c, q.x, q.y, q.m * p.r, color(p.lit ? 'toy.red' : 'dusk.rose')); if (p.lit) ball(c, q.x, q.y, q.m * p.r * 0.4, color('toy.yellow')); }
+  if (mitt){ const q = at(mitt); ball(c, q.x, q.y, q.m * mitt.r, color('toy.red')); }
   for (const g of gloves){ const q = at(g); ball(c, q.x, q.y, q.m * g.r, g.col); }
 }

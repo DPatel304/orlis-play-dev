@@ -1644,7 +1644,7 @@ BRAINS['boo-who'] = {
     P.goal(S.x + ((m.bwAt.x + m.bwX - 0.5) / 0.85 + (l ? -1 : 1) * 0.15) * tor / A, p.J.shY + (m.bwAt.y + m.bwY - 0.71) / 0.68 * tor, now);
   }
 };
-/* ------------------------------------------------------------ Cubo Boxing: gloves up on guard, a punch at each pad as it lights and back again, quick punches at the cushion, and down for the noodle, a child sometimes too late */
+/* ------------------------------------------------------------ Cubo Boxing: gloves up on guard, a punch at each pad as it comes out and back again, quick punches in the last round, and down for the giant glove, a child sometimes too late */
 BRAINS['cubo-boxing'] = {
   act(ctx, p, now){
     const g = ctx.inst, m = p.mem, want = g.wants(p.slot >= 0 ? p.slot : p.idx), kid = p.isChild, tor = p.torso(), mid = (p.J.lSh.x + p.J.rSh.x) / 2; p.cmd.hold = false; p.cmd.crouch = 0; p.state = 'on';
@@ -1652,7 +1652,7 @@ BRAINS['cubo-boxing'] = {
     if (want?.duck){ if (m.cbSwing !== want.at){ m.cbSwing = want.at; m.cbDuck = p.rng() < (kid ? 0.8 : 0.95) ? now + p.rng() * (kid ? 0.5 : 0.25) : 1e9; } m.cbLow = now > m.cbDuck ? now + 0.15 : 0; }
     if (now < m.cbLow){ p.cmd.crouch = 0.9 * p.amp.squat; return; }
     if (!want || want.duck) return;
-    if (want.big){ const beat = now * (kid ? 2.4 : 3) + p.idx * 0.3; if (beat % 1 < 0.5) to(Math.floor(beat) % 2 ? p.L : p.R, 0, 0.1); return; }
+    if (want.flurry){ const beat = now * (kid ? 2.4 : 3) + p.idx * 0.3, left = Math.floor(beat) % 2; if (beat % 1 < 0.5) to(left ? p.L : p.R, left ? -0.8 : 0.8, 0.2); return; }
     if (m.cbPad !== want.at){ m.cbPad = want.at; m.cbAt = now + p.rng() * (kid ? 0.35 : 0.15); m.cbMiss = p.rng() < (kid ? 0.12 : 0.05); }
     if (now > m.cbAt && !m.cbMiss && (now - m.cbAt) % 0.9 < 0.5) to(want.reach[0] < 0 ? p.L : p.R, ...want.reach);
   }
