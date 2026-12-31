@@ -4,6 +4,7 @@
    is made to match the painting the owner picked, "B: Marshmallow"); the house and the bed are simple shapes in palette colours ("A: Moonlight", 2026-12-30).
    THE FLASHLIGHTS cost nothing: no lamp and no shadow, but a round patch of the screen where every surface of the house is lit (`torchlit`), which is also just what the rules measure. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { alpha, clamp, color, crew, drawPic, fxState, lerp, newCanvas, pic, PLAYER_COLORS } from '../../../kit/index.js';
 import { Board3D, buildCharacter, disposeCharacter, inked, LOOK, lookKey, LP, model, paint, Parts, poseCharacter, smoothed, strong } from '../../../kit/3d.js';
 import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, LIGHT, LONG, ROOMS, STOP, TILT, TOP } from './house.js';
@@ -105,9 +106,9 @@ class House extends Board3D {
     const g = new THREE.Group(), R = new Room(), r = rng(11 + n * 7), last = n === ROOMS.length - 1, long = last ? 36 : LONG, front = n ? 0 : 10, len = long + front, mid = (front - long) / 2; world.add(g); g.at = n * LONG; g.long = long;
     /* the walls in their paper, the ceiling, the boards of the floor, the wainscot and the beams */
     const map = paper(PAPER[id]), wall = (w, h) => { const q = new THREE.PlaneGeometry(w, h, Math.ceil(w / 4), 2), uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 2.2, uv.getY(i) * h / 2.2); return q; };
-    const m = torchlit(new THREE.MeshLambertMaterial({ map })), add = (geo, mat, ink = false) => { const o = mesh(geo, mat, ink); g.add(o); return o; };
-    for (const s of [-1, 1]) add(wall(len, tall).rotateY(-s * Math.PI / 2).translate(s * half, tall / 2, mid), m);
-    const end = (z, wide, high) => { if (last){ add(wall(half * 2, tall).translate(0, tall / 2, z), m); return; } for (const s of [-1, 1]) add(wall(12 - wide, 12).translate(s * (12 + wide) / 2, 6, z), m); add(wall(wide * 2, 12 - high).translate(0, (12 + high) / 2, z), m); R.put(p => { for (const s of [-1, 1]) p.rb(0.5, high, 0.7, 'room.woodDeep', { x: s * wide, y: high / 2 }); p.rb(wide * 2 + 1.2, 0.55, 0.8, 'room.woodDeep', { y: high }); }, { z }); };
+    const m = torchlit(new THREE.MeshLambertMaterial({ map })), walls = [], add = (geo, mat, ink = false) => { const o = mesh(geo, mat, ink); g.add(o); return o; };
+    for (const s of [-1, 1]) walls.push(wall(len, tall).rotateY(-s * Math.PI / 2).translate(s * half, tall / 2, mid));
+    const end = (z, wide, high) => { if (last){ walls.push(wall(half * 2, tall).translate(0, tall / 2, z)); return; } for (const s of [-1, 1]) walls.push(wall(12 - wide, 12).translate(s * (12 + wide) / 2, 6, z)); walls.push(wall(wide * 2, 12 - high).translate(0, (12 + high) / 2, z)); R.put(p => { for (const s of [-1, 1]) p.rb(0.5, high, 0.7, 'room.woodDeep', { x: s * wide, y: high / 2 }); p.rb(wide * 2 + 1.2, 0.55, 0.8, 'room.woodDeep', { y: high }); }, { z }); };
     end(-long + 0.05, 4.4, 5.6);
     R.soft.add(new THREE.BoxGeometry(half * 2, 0.1, len), pal('sea.shade', 0.4), { y: tall + 0.05, z: mid });
     for (let x = -half; x < half; x += 0.7) for (let z = front; z > -long;){ const l = Math.min(3 + r() * 3.4, z + long); R.wood.add(new THREE.BoxGeometry(0.68, 0.1, l - 0.03), pal(r() > 0.5 ? 'room.wood' : 'room.woodDark', 0.85 + r() * 0.25), { x: x + 0.35, y: -0.05, z: z - l / 2 }); z -= l; }
@@ -117,7 +118,7 @@ class House extends Board3D {
     if (!last) for (const s of [-1, 1]) R.web(s * (half - 0.25), tall - 0.25, front - 1 - STRIDE * 3 + 0.25, 1.4, -s);
     g.toys = R.toys || []; g.candles = R.candles; g.hung = (R.hung || []).map((q, i) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.1), torchlit(new THREE.MeshLambertMaterial({ map: texture(256, 320, () => {}) }))); o.position.set(q.x, q.y, q.z); o.rotation.y = q.ry; o.of = PICTURES[(i + n * 2) % PICTURES.length]; g.add(o); return o; });
     add(R.soft.build(), surface(), true); add(R.wood.build(), surface('wood', 2.6), true); add(R.plain.build(), this.unlit);
-    for (const [list, mat] of [[R.panes, this.pane], [R.glows, this.halo], [R.shafts, this.shaft]]) for (const q of list) add(q, mat);
+    for (const [list, mat] of [[walls, m], [R.panes, this.pane], [R.glows, this.halo], [R.shafts, this.shaft]]) if (list.length) add(mergeGeometries(list), mat);      /* (each kind drawn at once) */
     return g;
   }
   _rug(R, w, from, len){ R.soft.add(new THREE.BoxGeometry(w, 0.05, len), strong('toy.red'), { y: 0.02, z: from - len / 2 }); for (const s of [-1, 1]) R.soft.add(new THREE.BoxGeometry(0.16, 0.06, len), strong('ui.gold'), { x: s * (w / 2 - 0.22), y: 0.02, z: from - len / 2 }); for (let z = from - 1; z > from - len + 0.5; z -= 2.2) R.soft.add(new THREE.BoxGeometry(0.62, 0.06, 0.62), strong('ui.gold'), { y: 0.021, z, ry: Math.PI / 4 }); }
