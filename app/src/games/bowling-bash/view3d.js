@@ -3,13 +3,13 @@
    The land goes with the lane: trees, leaf piles and stumps stand along both sides all the way (painted pictures on boards that face us), and only the sky and the farthest hills stay where they are. */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { clamp, color, crew, lerp, newCanvas, pic, PLAYER_COLORS, recoloured, tinted } from '../../../kit/index.js';
+import { alpha, clamp, color, crew, lerp, newCanvas, pic, PLAYER_COLORS, recoloured, tinted } from '../../../kit/index.js';
 import { buildCharacter, disposeCharacter, dprOf, Governor, litMaterial, LOOK, lookKey, makeCanvas, makeRenderer, model, poseCharacter, show3D, smoothed, webglAvailable } from '../../../kit/3d.js';
 import { END, HALF, HORIZON, LENS, LINE, PIN, STOP, tremble } from './lane.js';
 import { flat, hills } from './art.js';
 
 const TALL = 1.12, MANY = 24, FAR = 160, GIVES = 0.13;      /* a Cubo's height, the most pins at once, how far the hills hang, how much of a thing the boards give back */
-const WATCH = [['base-bear', -6, 11.4, 1.45, 0.4, -0.1], ['base-squirrel', 5.35, 9.6, 1.2, Math.PI - 0.3, -0.12]];      /* [model, x, z, size, turn, y] */
+const WATCH = [['base-bear', -6.6, 12.4, 1.45, 0.4, -0.1], ['base-squirrel', 6.4, 12.4, 1.2, Math.PI - 0.3, -0.12]];      /* [model, x, z, size, turn, y] */
 /* what stands along the lane: [picture, how high (m), how far from the middle, the first one, the next one after, its colour] */
 const ALONG = [['autumn-tree', 5.6, 7.4, 12, 17], ['autumn-tree-wide', 4.6, 12.5, 15, 15], ['autumn-tree', 6.4, 20, 20, 19], ['leaf-pile', 0.95, 8.8, 8.5, 16, 'touch.tangerine'], ['leaf-pile', 0.7, 11, 17, 21, 'touch.cherry'], ['stump', 0.8, 6.3, 20, 29]], LAST = 100;
 let art = null;
@@ -29,8 +29,8 @@ const paper2D = (w, h, draw) => { const cv = newCanvas(w, h); draw(cv.getContext
 /* a pin, its middle at 0: white, with two red stripes round its neck */
 const OUTLINE = [[0, 0], [0.62, 0], [0.72, 0.03], [0.9, 0.13], [1, 0.27], [0.99, 0.36], [0.86, 0.48], [0.6, 0.61], [0.44, 0.7], [0.42, 0.745], [0.5, 0.82], [0.56, 0.885], [0.52, 0.945], [0.36, 0.985], [0, 1]];
 function pinShape(){
-  const line = new THREE.SplineCurve(OUTLINE.map(([r, y]) => new THREE.Vector2(r * PIN.r, y * PIN.h - PIN.mid))).getPoints(72); for (const p of line) p.x = Math.max(0, p.x);
-  const g = new THREE.LatheGeometry(line, 24), y = g.attributes.position, tint = new Float32Array(y.count * 3), white = tone('earth.snow'), red = tone('toy.red');
+  const line = new THREE.SplineCurve(OUTLINE.map(([r, y]) => new THREE.Vector2(r * PIN.r, y * PIN.h - PIN.mid))).getPoints(46); for (const p of line) p.x = Math.max(0, p.x);
+  const g = new THREE.LatheGeometry(line, 18), y = g.attributes.position, tint = new Float32Array(y.count * 3), white = tone('earth.snow'), red = tone('toy.red');
   for (let i = 0; i < y.count; i++){ const u = (y.getY(i) + PIN.mid) / PIN.h; (u > 0.625 && u < 0.675 || u > 0.72 && u < 0.77 ? red : white).toArray(tint, i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); return g;
 }
@@ -41,23 +41,23 @@ const skin = (col) => paper2D(512, 256, (g, w, h) => {
   g.filter = 'none'; g.fillStyle = color('shade.ink'); for (const [x, y] of [[0.22, 0.46], [0.28, 0.46], [0.25, 0.57]]){ g.beginPath(); g.ellipse(x * w, y * h, 9, 9, 0, 0, 7); g.fill(); }
 });
 const boards = () => paper2D(1024, 2048, (g, w, h) => {
-  const n = 14, wide = w / n, tones = ['#f0ba77', '#ebb06b', '#f2c27f', '#e7a963'];
+  const n = 14, wide = w / n, tones = [alpha('touch.tangerine', 0.22), alpha('touch.tangerine', 0.42), alpha('zone.bedSpill', 0.3), alpha('touch.tangerine', 0.1)];
   for (let i = 0; i < n; i++) for (let k = -1; k < 5; k++){
-    const y = (k + i * 0.37 % 1) * h / 4; g.fillStyle = tones[(i * 7 + k * 5 + 20) % 4]; g.fillRect(i * wide, y, wide + 1, h / 4 + 1); g.strokeStyle = 'rgba(176,104,44,.16)'; g.lineWidth = 2;
+    const y = (k + i * 0.37 % 1) * h / 4; for (const tint of [color('beach.beak'), tones[(i * 7 + k * 5 + 20) % 4]]){ g.fillStyle = tint; g.fillRect(i * wide, y, wide, h / 4); } g.strokeStyle = alpha('toy.teddyDeep', 0.16); g.lineWidth = 2;
     for (let q = 0; q < 3; q++){ const x = (i + 0.2 + q * 0.28) * wide; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 8, y + h / 13, x - 8, y + h / 6, x + 3, y + h / 4); g.stroke(); }
-    g.fillStyle = 'rgba(150,84,30,.4)'; g.fillRect(i * wide, y, wide, 3); g.fillRect(i * wide - 1.5, 0, 3, h);
+    g.fillStyle = alpha('fur.brown', 0.45); g.fillRect(i * wide, y, wide, 3); g.fillRect(i * wide - 1.5, 0, 3, h);
   }
 });
 /* the ground: soft patches of light and dark, and fallen leaves */
 const land = () => paper2D(1024, 1024, (g, w) => {
-  g.fillStyle = '#e9a64f'; g.fillRect(0, 0, w, w); const at = (n, k) => (n * k) % 1 * w;
-  for (let n = 1; n <= 26; n++) for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]){ g.fillStyle = n % 2 ? 'rgba(255,216,140,.3)' : 'rgba(214,120,40,.12)'; g.beginPath(); g.ellipse(at(n, 0.618) + dx, at(n, 0.755) + dy, 90 + n * 37 % 120, 40 + n * 23 % 50, 0, 0, 7); g.fill(); }
+  g.fillStyle = color('zone.rugBoard'); g.fillRect(0, 0, w, w); const at = (n, k) => (n * k) % 1 * w;
+  for (let n = 1; n <= 26; n++) for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]){ g.fillStyle = n % 2 ? alpha('zone.bedSpill', 0.3) : alpha('autumn.amber', 0.2); g.beginPath(); g.ellipse(at(n, 0.618) + dx, at(n, 0.755) + dy, 90 + n * 37 % 120, 40 + n * 23 % 50, 0, 0, 7); g.fill(); }
   for (let n = 1; n <= 46; n++){ const im = tinted('leaf', color(n % 3 ? 'autumn.rust' : 'ui.gold')); if (!im) break; g.save(); g.globalAlpha = 0.75; g.translate(40 + at(n, 0.618) * 0.92, 40 + at(n, 0.41) * 0.92); g.rotate(n); g.drawImage(im, -8, -8, 16, 16); g.restore(); }
 });
 /* the flash behind the pins: a soft glow and a fan of rays */
 const flash = () => paper2D(512, 512, (g, w) => {
   const m = w / 2, glow = (r, list) => { const k = g.createRadialGradient(m, m, 0, m, m, r); list.forEach(([at, c]) => k.addColorStop(at, c)); return k; };
-  g.fillStyle = glow(m * 0.8, [[0, 'rgba(255,244,205,1)'], [0.4, 'rgba(255,222,130,.5)'], [1, 'rgba(255,210,110,0)']]); g.fillRect(0, 0, w, w); g.fillStyle = glow(m, [[0.1, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]);
+  g.fillStyle = glow(m * 0.8, [[0, color('sky.sun')], [0.4, alpha('zone.bedSpill', 0.5)], [1, alpha('zone.bedSpill', 0)]]); g.fillRect(0, 0, w, w); g.fillStyle = glow(m, [[0.1, alpha('earth.snow', 0.85)], [1, alpha('earth.snow', 0)]]);
   for (let k = 0; k < 14; k++){ const a = k / 14 * Math.PI * 2 + 0.12, d = k % 2 ? 0.05 : 0.085, r = m * (k % 2 ? 0.76 : 1); g.beginPath(); g.moveTo(m, m); g.lineTo(m + Math.cos(a - d) * r, m + Math.sin(a - d) * r); g.lineTo(m + Math.cos(a + d) * r, m + Math.sin(a + d) * r); g.fill(); }
 });
 
@@ -74,12 +74,13 @@ class Alley {
     this.hills = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ toneMapped: false, depthWrite: false, fog: false }), { castShadow: false, renderOrder: -9 });
     const shade = this.shade = mesh(plane(30, 14), new THREE.ShadowMaterial({ color: tone('room.woodDeep'), opacity: 0.3, depthWrite: false }), { castShadow: false, receiveShadow: true, renderOrder: -5 }); shade.position.set(0, 0.005, -10);
     this.flash = mesh(new THREE.PlaneGeometry(13, 13), new THREE.MeshBasicMaterial({ map: flash(), transparent: true, depthWrite: false }), { castShadow: false, renderOrder: -4 }); this.flash.position.set(0, 1.4, -END - 0.5);
-    const shape = pinShape(), many = (m, o) => { const k = Object.assign(new THREE.InstancedMesh(shape, m, MANY), { frustumCulled: false }, o); S.add(k); return k; };
+    this.ring = mesh(new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }), { castShadow: false, renderOrder: -5 });      /* whose turn it is */
+    const shape = pinShape(), gold = tone('touch.sunflower'), plain = tone('earth.snow').multiplyScalar(0.86), many = (m, o) => { const k = Object.assign(new THREE.InstancedMesh(shape, m, MANY), { frustumCulled: false }, o); S.add(k); return k; };
     const ghost = (m) => Object.assign(m, { transparent: true, opacity: GIVES, depthWrite: false, side: THREE.DoubleSide });
-    this.pins = many(shiny({ vertexColors: true, color: tone('earth.snow').multiplyScalar(0.86) }), { castShadow: true, receiveShadow: true }); this.back = many(ghost(new THREE.MeshBasicMaterial({ color: tone('earth.snow') })), { renderOrder: -6 }); this.back.scale.y = -1;
+    this.pins = many(shiny({ vertexColors: true }), { castShadow: true, receiveShadow: true }); this.back = many(ghost(new THREE.MeshBasicMaterial({ color: tone('earth.snow') })), { renderOrder: -6 }); this.back.scale.y = -1;
     const round = new THREE.SphereGeometry(1, 36, 24); this.balls = PLAYER_COLORS.map(col => { const map = skin(col), m = shiny({ map, roughness: 0.25 }), g = ghost(new THREE.MeshBasicMaterial({ map })); return Array.from({ length: 3 }, () => [mesh(round, m), mesh(round, g, { castShadow: false, renderOrder: -6 })]); });
     const lit = litMaterial(LOOK); this.watch = WATCH.map(([slot, x, z, s, turn, y]) => { const m = mesh(smoothed(model(slot)), lit); m.position.set(x, y, -z); m.scale.setScalar(s); m.rotation.y = turn; return m; });
-    this.kids = PLAYER_COLORS.map(() => null); this.o = new THREE.Object3D(); this.place(); S.fog = new THREE.Fog(tone('autumn.straw'), 40, 125); this.q = new THREE.Quaternion(); this.axis = new THREE.Vector3(); this.upright = new THREE.Vector3(0, 1, 0);
+    this.tones = [plain, gold]; this.pins.setColorAt(0, plain); this.kids = PLAYER_COLORS.map(() => null); this.o = new THREE.Object3D(); this.place(); S.fog = new THREE.Fog(tone('autumn.straw'), 40, 125); this.q = new THREE.Quaternion(); this.axis = new THREE.Vector3(); this.upright = new THREE.Vector3(0, 1, 0);
   }
   /* the place: the land, the lane from end to end with its rails and arrows, and what stands along it */
   place(){
@@ -114,29 +115,30 @@ class Alley {
     const z = 1 + shown.push * 0.03; cam.setViewOffset(W, H, W * (1 - 1 / z) / 2, (0.5 - HORIZON) * H + H * (1 - 1 / z) * 0.45, W / z, H / z);
     const { x, y, z: gone } = shown.cam, far = gone > STOP / 2 ? STOP : 0, big = 1 + gone / STOP * 0.05; cam.position.set(x, y, -gone); this.hills.position.set(x, y - (0.5 - HORIZON) * FAR / LENS * big, -gone - FAR); this.hills.scale.z = big;
     this.sun.position.z = 3 - gone; this.sun.target.position.z = -9.5 - gone; this.shade.position.z = -10 - gone;
-    let n = 0; for (const p of shown.pins) if (n < MANY) this.pin(n++, p, shown); this.pins.count = this.back.count = n; this.pins.instanceMatrix.needsUpdate = this.back.instanceMatrix.needsUpdate = true;
+    let n = 0; for (const p of shown.pins) if (n < MANY) this.pin(n++, p, shown); this.pins.count = this.back.count = n; this.pins.instanceColor.needsUpdate = this.pins.instanceMatrix.needsUpdate = this.back.instanceMatrix.needsUpdate = true;
     for (const [i, set] of this.balls.entries()){
       const mine = shown.balls.filter(b => b.i === i); set.forEach(([m, g], k) => { const b = mine[k]; m.visible = g.visible = !!b; if (!b) return; m.position.set(b.x, b.y, -b.z); m.scale.setScalar(b.r); m.rotation.set(-b.spin, 0.5, 0); g.position.set(b.x, -b.y, -b.z); g.scale.set(b.r, -b.r, b.r); g.rotation.copy(m.rotation); g.visible = b.y > 0 && b.z < END; });
     }
     this.kids.forEach((k, i) => { const on = shown.kids.find(q => q.i === i); if (k) k.root.visible = !!on; if (on) this.kid(i, on, dt); });
+    const turn = shown.turn; this.ring.visible = !!turn; if (turn){ const k = 0.62 + Math.sin(shown.t * 5) * 0.05; this.ring.position.set(turn.x, 0.02, -LINE); this.ring.scale.set(k, 1, k); this.ring.material.color.set(PLAYER_COLORS[turn.i]); }
     const f = shown.flash; this.flash.visible = f.a > 0.01; this.flash.material.opacity = f.a; this.flash.scale.setScalar(f.size); this.flash.position.x = f.x; this.flash.rotation.z = f.turn;
     this.watch.forEach((m, k) => { const hop = Math.abs(Math.sin(shown.t * 9 + k)) * 0.45 * shown.joy, breath = 1 + Math.sin(shown.t * 2.2 + k * 2) * 0.012, [,,, size,, y] = WATCH[k]; m.position.y = y + hop; m.position.z = -WATCH[k][2] - far; m.scale.set(size, size * breath * (1 + hop * 0.12), size); });
     R.render(this.scene, cam);
   }
   pin(n, p, { balls, t }){
     const o = this.o, k = p.gone ? 1 - p.gone : 1, sq = Math.sin(p.squash * Math.PI) * 0.16, lean = p.up ? tremble(p, balls, t) : 0;
-    o.position.set(p.x, p.y + PIN.mid * (1 - sq), -p.z); o.quaternion.setFromAxisAngle(this.axis.set(-p.az, 0, -p.ax), p.tilt + lean).multiply(this.q.setFromAxisAngle(this.upright, p.turn)); o.scale.set(k * (1 + sq * 0.6), k * (1 - sq), k * (1 + sq * 0.6)); o.updateMatrix(); this.pins.setMatrixAt(n, o.matrix);
+    o.position.set(p.x, p.y + PIN.mid * (1 - sq), -p.z); o.quaternion.setFromAxisAngle(this.axis.set(-p.az, 0, -p.ax), p.tilt + lean).multiply(this.q.setFromAxisAngle(this.upright, p.turn)); o.scale.set(k * (1 + sq * 0.6), k * (1 - sq), k * (1 + sq * 0.6)); o.updateMatrix(); this.pins.setMatrixAt(n, o.matrix); this.pins.setColorAt(n, this.tones[+p.gold]);
     o.scale.multiplyScalar(clamp(1 - p.y * 1.6, 0, 1)); o.updateMatrix(); this.back.setMatrixAt(n, o.matrix);      /* (the boards give back only what is near them) */
   }
   /* a child's Cubo: seen from behind as they bowl, the arm with the ball where theirs is; a strike turns it round to us, jumping, arms up */
-  kid(i, { x, arms, joy, t, lean }, dt){
+  kid(i, { x, z, waits, arms, joy, t, lean }, dt){
     const look = crew.lookOf(i), key = lookKey(look); let k = this.kids[i];
     if (!k || k.key !== key){ if (k){ this.scene.remove(k.root); disposeCharacter(k); } k = this.kids[i] = buildCharacter(LOOK, look); this.scene.add(k.root); k.turn = 0; }
-    k.turn = lerp(k.turn, joy > 0 ? Math.PI - 0.3 * Math.sign(-x || 1) * -1 : 0, 1 - Math.exp(-dt * 14));
-    poseCharacter(k, LOOK, { X: x, Z: LINE, t, pose: joy > 0 ? 'cheer' : 'stand', air: joy > 0 ? Math.abs(Math.sin(t * 7)) * 0.42 : 0, scale: TALL, turn: k.turn }, dt); k.root.rotation.z = joy > 0 ? 0 : -lean;
-    ['armL', 'armR'].forEach((n, a) => { const s = a ? 1 : -1, r = k.m[n].rotation; joy > 0 ? r.set(0, 0, s * (2.05 + Math.sin(t * 14) * 0.2)) : r.set(arms[a], 0, s * (0.12 + Math.max(0, 0.5 - Math.abs(arms[a])) * 0.15)); });
+    k.turn = lerp(k.turn, joy > 0 || waits ? Math.PI - 0.35 * Math.sign(x) : 0, 1 - Math.exp(-dt * 14));
+    poseCharacter(k, LOOK, { X: x, Z: z, t, pose: joy > 0 ? 'cheer' : 'stand', air: joy > 0 ? Math.abs(Math.sin(t * 7)) * 0.42 : 0, scale: TALL, turn: k.turn }, dt); k.root.rotation.z = joy > 0 || waits ? 0 : -lean;
+    ['armL', 'armR'].forEach((n, a) => { const s = a ? 1 : -1, r = k.m[n].rotation; joy > 0 ? r.set(0, 0, s * (2.05 + Math.sin(t * 14) * 0.2)) : r.set(arms[waits ? 1 - a : a], 0, s * (0.12 + Math.max(0, 0.5 - Math.abs(arms[a])) * 0.15)); });
   }
 }
 
-/* the cover: a strike, the pins on their way up */
-export function cover(c, W, H, shown){ if (!picture(c, W, H, shown)) flat(c, W, H, shown); }
+/* the cover, false until the models and the pictures are there */
+export function cover(c, W, H, shown){ const good = picture(c, W, H, shown); if (!good) flat(c, W, H, shown); return good; }

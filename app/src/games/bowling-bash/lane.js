@@ -2,17 +2,17 @@
    The pins are giants, twice as tall as Cubo, and light: a hit sends one up and away, turning over, and what it knocks on its way goes too. */
 import { clamp } from '../../../kit/index.js';
 
-export const HALF = 3.5, LINE = 6.7, RACK = LINE + 37, END = RACK + 4, BALL = 0.66, HELD = 0.33, PIN = { r: 0.4, h: 2.3, mid: 0.92 };      /* half the lane; where the children stand, the lane ends and the front pin is; a ball rolling and in the hand; mid: how high a pin's middle is */
+export const HALF = 3.5, LINE = 6.7, RACK = LINE + 37, END = RACK + 4, BALL = 0.66, GIANT = 1.15, HELD = 0.33, PIN = { r: 0.4, h: 2.3, mid: 0.92 };      /* half the lane; where the children stand, the lane ends and the front pin is; a ball rolling and in the hand; mid: how high a pin's middle is */
 export const EYE = 3, HORIZON = 0.33, LENS = 0.5 / Math.tan(20 * Math.PI / 180);                                                /* how high the eyes are, where they look (share of H), and the lens (shares of H at 1 m) */
 export const SPOTS = [0, 1, 2, 3].flatMap(row => Array.from({ length: row + 1 }, (_, k) => [(k - row / 2) * 1.3, RACK + row * 0.86]));
 /* the camera { x, y, z } looks straight down the lane from there; at the pins it stops with the front one as far off as it is from here in the picture of the lane's end */
 export const HOME = { x: 0, y: EYE, z: 0 }, STOP = RACK - 10.4;
 export const project = (W, H, x, y, z, cam = HOME) => { const k = LENS * H / Math.max(0.5, z - cam.z); return { x: W / 2 + k * (x - cam.x), y: H * HORIZON + k * (cam.y - y), k }; };
 
-const NEAR = 1.2, AHEAD = 0.6, FADE = 0.86, WEAK = 0.45, PASS = 0.06;      /* a pin that is hit takes the ones next to it (m) that lie the way it was sent (cosine), softer each time until it is too weak, a moment later (s) */
+const NEAR = 1.2, AHEAD = 0.6, FADE = 0.86, WEAK = 0.62, PASS = 0.06, GLANCE = 0.5;      /* a pin that is hit takes the ones next to it (m) that lie the way it was sent (cosine), softer each time until it is too weak, a moment later (s); how hard a ball that only brushes a pin hits it */
 const STEP = 1 / 120, GAIN = 13, DOWN = 13, UP = [9.4, 8, 10.4, 6.6, 9, 11.2, 7.4, 10, 8.4, 6], AWAY = [-0.6, 0.2, 0.7, -0.3, 0.5, -0.8, 0.3, 0.9, -0.5, 0.1];      /* gravity; how hard each pin flies up and which way it strays: every pin its own, always the same */
 /* ten pins that drop in from the sky, the front one first */
-export const rack = (drop = true) => SPOTS.map(([x, z], n) => ({ n, x, z, x0: x, z0: z, y: drop ? 5.5 + n * 0.45 : 0, vx: 0, vy: 0, vz: 0, ax: 1, az: 0, tilt: 0, w: 0, turn: 0, up: true, age: 0, squash: 0, by: -1 }));
+export const rack = (drop = true, gold = false) => SPOTS.map(([x, z], n) => ({ n, x, z, x0: x, z0: z, y: drop ? 5.5 + n * 0.45 : 0, vx: 0, vy: 0, vz: 0, ax: 1, az: 0, tilt: 0, w: 0, turn: 0, up: true, age: 0, squash: 0, by: -1, gold }));
 export const standing = (L) => L.pins.filter(p => p.up);
 
 /* pin p is hit: off it goes along (dx, dz), `power` 0..1.4 hard, by child i */
@@ -43,13 +43,15 @@ function moveBall(b, h){
   b.vy -= DOWN * h; b.y += b.vy * h; if (b.y < b.r){ b.y = b.r; b.vy = b.vy < -1.5 ? b.vy * -0.35 : 0; }
   const edge = HALF - b.r; if (Math.abs(b.x) > edge){ b.x = Math.sign(b.x) * edge; b.way *= -0.7; b.bend = 0; return 'rail'; }
 }
+/* the pins that still stand slide to `off` (m) from their places */
+export const slide = (L, off) => { for (const p of L.pins) if (p.up) p.x = p.x0 = SPOTS[p.n][0] + off; };
 /* the lane { pins, balls } goes on by dt; say(what, whose) hears 'rail' (ball), 'hit' (pin, ball), 'knock' (pin), 'clatter' and 'land' (pin) */
 export function run(L, dt, say = () => {}){
   for (L.left = (L.left || 0) + dt; L.left >= STEP; L.left -= STEP){
     for (const p of L.pins) movePin(p, STEP, say);
     for (const b of L.balls){
       if (moveBall(b, STEP)) say('rail', b);
-      for (const p of L.pins) if (p.up && p.y < 1.6 && Math.hypot(p.x - b.x, p.z - b.z) < b.r + PIN.r * 0.95){ launch(p, p.x - b.x, p.z - b.z + 0.25, b.power, b.i); b.vz *= b.hits++ ? 0.95 : 0.6; say('hit', p, b); }
+      for (const p of L.pins) if (p.up && p.y < 1.6 && Math.hypot(p.x - b.x, p.z - b.z) < b.r + PIN.r * 0.95){ launch(p, p.x - b.x, p.z - b.z + 0.25, b.power * (GLANCE + (1 - GLANCE) * (p.z - b.z) / (b.r + PIN.r)), b.i); b.vz *= b.hits++ ? 0.95 : 0.6; say('hit', p, b); }
     }
     for (const p of L.pins) if (!p.up && !p.sent && p.age > PASS){
       p.sent = true; if (p.power * FADE < WEAK) continue;

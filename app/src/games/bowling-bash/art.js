@@ -1,12 +1,12 @@
 /* Bowling Bash's place, a bowling lane in the autumn hills, and the flat picture for a machine with no 3D. */
-import { color, drawPic, drawTheme } from '../../../kit/index.js';
+import { alpha, color, drawPic, drawTheme } from '../../../kit/index.js';
 import { END, HALF, LINE, PIN, project } from './lane.js';
 
 /* the sky and the far hills: the theme's own, set where the land ends, and the sun */
 export function hills(c, W, H){
   c.fillStyle = color('sky.high'); c.fillRect(0, 0, W, H);
   c.save(); c.translate(0, -H * 0.13); drawTheme(c, W, H, 'autumn', { t: 2 }); c.restore();
-  const warm = c.createLinearGradient(0, H * 0.3, 0, H * 0.45); warm.addColorStop(0, 'rgba(255,196,120,0)'); warm.addColorStop(0.2, 'rgba(255,196,120,.7)'); warm.addColorStop(1, 'rgba(255,196,120,.4)');
+  const warm = c.createLinearGradient(0, H * 0.3, 0, H * 0.45); warm.addColorStop(0, alpha('beach.beak', 0)); warm.addColorStop(0.2, alpha('beach.beak', 0.7)); warm.addColorStop(1, alpha('beach.beak', 0.4));
   c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = warm; c.fillRect(0, H * 0.3, W, H * 0.7); c.restore();
   drawPic(c, 'sun', W * 0.755, H * 0.14, H * 0.19);
 }
