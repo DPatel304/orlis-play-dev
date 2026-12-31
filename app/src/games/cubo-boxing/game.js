@@ -122,7 +122,7 @@ class CuboBoxing {
     this.smack = { gold, t: 0, x: pad.x, y: pad.y, pad, size: gold ? 1.75 : 1.32, turn: this.rand() * 0.5, col: seatColour(i), px: q, r: big }; if (!fast) this.stop.trigger(gold ? 60 : 50);
     sfx.thud?.(); if (fast){ if (this.hits[i] % 4 === 0) sfx.boing?.(2 + this.hits[i] / 4 % BIG); } else { sfx.thump?.(1.3); if (!gold) sfx.boing?.(2 + this.row % BIG); } this.fx?.confetti(q.x, q.y, gold ? 24 : fast ? 5 : 14, 1.1);
     for (let n = 0; n < (fast ? 3 : 8); n++) this.fx?.sparkle(q.x + Math.cos(n * 0.79) * big * 0.8, q.y + Math.sin(n * 0.79) * big * 0.8, n % 2 ? 'earth.snow' : 'ui.gold', 3);
-    if (!fast) this.j.score(q.x + this.W * (0.03 + 0.05 * this._spot(i)), q.y - this.H * 0.17, points, { color: PLAYER_COLORS[i], level: gold ? 3 : 2 });
+    if (!fast) this.j.score(q.x + this.W * (0.03 + (gold ? 0.08 : 0.05) * this._spot(i)), q.y - this.H * 0.17, points, { color: PLAYER_COLORS[i], level: gold ? 3 : 2 });
   }
 
   /* he goes into the ropes, and comes back */
