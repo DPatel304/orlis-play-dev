@@ -64,9 +64,12 @@ class Hall extends Board3D {
       const map = new THREE.CanvasTexture(newCanvas(256, 192)); map.colorSpace = THREE.SRGBColorSpace; return Object.assign(new THREE.MeshLambertMaterial({ map }), { back, piece });
     });
     const oil = new THREE.PlaneGeometry(2.4, 1.85), stand = this.plinth = lp(p => { p.rb(1, 0.8, 1, 'earth.snow', { y: 0.4 }); p.rb(1.16, 0.14, 1.16, 'ui.gold', { y: 0.8 }); });
+    /* the frames and plinths, as the hall: one stretch of them, repeated with it */
+    const trim = lp(p => { for (const s of [-1, 1]){ p.append(frame, { x: s * (HALF - 0.06), y: 3, z: -SEG / 2 }); p.append(stand, { x: s * SHOW, z: 4 - SEG / 2 }); } }); frame.dispose();
+    this.trim = this.put(new THREE.InstancedMesh(trim, lit, SEGS)); this.trim.instanceMatrix = this.stretches.instanceMatrix; this.trim.castShadow = this.trim.receiveShadow = true; this.trim.frustumCulled = false;
     this.walls = Array.from({ length: SEGS * 2 }, (_, n) => {
-      const s = n % 2 ? 1 : -1, g = this.put(new THREE.Group()), f = mesh(frame), o = new THREE.Mesh(oil), pl = mesh(stand), e = new THREE.Group();
-      f.position.set(s * (HALF - 0.06), 3, 0); o.position.set(s * (HALF - 0.03), 3, 0); o.rotation.y = -s * Math.PI / 2; pl.position.set(s * SHOW, 0, 4); e.position.set(s * SHOW, 0.87, 4); e.rotation.y = -s * 0.5; g.add(f, o, pl, e);
+      const s = n % 2 ? 1 : -1, g = this.put(new THREE.Group()), o = new THREE.Mesh(oil), e = new THREE.Group();
+      o.position.set(s * (HALF - 0.03), 3, 0); o.rotation.y = -s * Math.PI / 2; e.position.set(s * SHOW, 0.87, 4); e.rotation.y = -s * 0.5; g.add(o, e);
       return Object.assign(g, { oil: o, exhibit: e });
     });
     /* outside: grass and the sky behind the last arch */
