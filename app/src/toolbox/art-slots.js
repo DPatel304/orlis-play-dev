@@ -1,7 +1,7 @@
 /* Art slots (2026-12-10, the owner: "can we make it easy to 'swap' out art for each asset?"). Started as the AI art pilot (the owner:
    "do the pilot"; plan: the Orlis Play shared art kit for AI).
 
-   Every picture is a SLOT, named by its file in app/src/art/pilot/: autumn-tree.webp is the slot 'autumn-tree'. Games ask for the slot,
+   Every picture is a SLOT, named by its file in app/src/assets/pictures/: autumn-tree.webp is the slot 'autumn-tree'. Games ask for the slot,
    never a file. To swap a piece's art everywhere, put a new picture in that folder under the same name. Other tries sit beside it as
    <slot>~<n>.webp (autumn-tree~2.webp): they ship (but not in the Windows app: toolbox/art-files-tv.js), are never drawn unless picked, and the Art picker (?artpick, ui/art-picker/art-picker.js)
    shows every slot with its versions so the owner can choose one on that screen (saved in localStorage 'orlis.artpick',

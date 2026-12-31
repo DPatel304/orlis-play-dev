@@ -85,12 +85,14 @@ ask the owner before building. A rule changes only by a new decision record.
     the intake card and wait. Backgrounds stay very simple: layers of shared pieces, never one
     picture painted for the game. Name the theme in the game's metadata too (`theme: 'spring'`):
     that gives it the theme's song.
-13. **Its own folder, shared art** (0140, 0151). Every new or reworked game lives in
+13. **Its own folder, shared art** (0140, 0151, 0314). Every new or reworked game lives in
     `app/src/games/<id>/` (`game.js`, `orlis.json`, its tests) and imports only its own files and the
     kit. Art goes the other way: anything another game already draws (pieces, characters, toys, the cube
     kid, the river set) comes from the kit, never copied into the folder. If the art you need sits in
     another game's folder, move it to a shared place (`app/src/toolbox/`, `kit2d/`, `kit3d/`) and export it
     from the kit first. Copying a little code (rules, a round's plan) is fine; copying art is not.
+    Files: a picture, model or song that two or more games or the toolbox use is in `app/src/assets/`; what only this game uses is in its
+    own `art/` (or `song.ogg`). Look with `node tools/asset-use.mjs` before making one. Never edit a shared file for one game: a different look is a new file, a new name.
 14. **Blender or painted, by how much it moves** (0153). A 3D game's art is Blender models (a script in
     `app/tools/blender/`, palette names on the materials, `model(slot)` from `kit/3d.js`, the code shape as the
     fallback; still scenery bakes its light and is drawn unlit). A character or creature that moves a lot (walks,

@@ -6,7 +6,7 @@ into the haze like the 2D layers), and the light BAKED into the models in Blende
 (Cycles), with soft shadows in the creases, under the trees and between the puffs, and stored in each vertex. The game then draws them
 with no lighting at all (unlit, like a 2D picture), which is both the flat painted look and the cheapest way to draw.
 
-    python3 app/tools/blender/spring-meadow.py               (writes app/src/art/models/spring-*.glb)
+    python3 app/tools/blender/spring-meadow.py               (writes app/src/assets/models/spring-*.glb)
 
 Colours are palette NAMES on the materials (see pterry-scenery.py); the baked light goes in the colour attribute as grey (1 = full sun,
 0 = deepest shade), and app/src/toolbox/model-slots.js colours each vertex: the palette colour, darkened toward a soft lavender shade where
@@ -16,7 +16,7 @@ import sys, os, math, random, argparse
 import bpy, bmesh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'art', 'models'))
+OUT_DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'assets', 'models'))
 GROW = 1.62
 R = random.Random(7)
 

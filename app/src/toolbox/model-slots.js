@@ -1,6 +1,6 @@
 /* Model slots (2026-12-13, the owner: "try it on pterry flight" — the Blender trial). The 3D twin of art-slots.js.
 
-   Every model is a SLOT, named by its file in app/src/art/models/: pterry-longneck.glb is the slot 'pterry-longneck'. The files are made by a
+   Every model is a SLOT, named by its file in app/src/assets/models/: pterry-longneck.glb is the slot 'pterry-longneck'. The files are made by a
    script in Blender (app/tools/blender/, run headless: no one opens Blender), and are shapes only: each part's material is named for its PALETTE
    colour ('meadow.deep', 'meadow.deep/shade' for a tone, 'meadow.deep>meadow.grass' for a soft blend from the foot to the top), and this file
    colours the model from palette.js when it loads it. So the palette stays the one place for colours, and a model never carries a colour code.

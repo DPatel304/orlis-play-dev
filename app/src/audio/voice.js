@@ -1,4 +1,4 @@
-/* Spoken lines: ONLY recorded ones (voice-lines.js and src/audio/voice/, made once with ElevenLabs by tools/record-voice.mjs and shipped in the game).
+/* Spoken lines: ONLY recorded ones (voice-lines.js and src/assets/voice/, made once with ElevenLabs by tools/record-voice.mjs and shipped in the game).
 
    The computer's own text-to-speech (the browser's speech synthesis, Windows' voices) is NEVER used anywhere in Orlis (owner,
    2026-12-01: "completely removed from Orlis entirely"). A line with no recording is simply not spoken: the game still shows its
@@ -39,8 +39,8 @@ export function lineTime(text, who = 'nova'){
 
 /* ---------- the recordings ---------- */
 
-/* a recording's address: its own file in src/audio/voice/, fetched only when it plays (not packed into the code) */
-export const clipUrl = (clip) => new URL(`./voice/${clip.file}.mp3`, import.meta.url).href;
+/* a recording's address: its own file in src/assets/voice/, fetched only when it plays (not packed into the code) */
+export const clipUrl = (clip) => new URL(`../assets/voice/${clip.file}.mp3`, import.meta.url).href;
 const Player = () => (typeof window !== 'undefined' && window.Audio) || (typeof Audio !== 'undefined' ? Audio : null);
 /* now: what's playing; later: the lines waiting their turn (polite). */
 let now = null, later = [];

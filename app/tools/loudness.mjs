@@ -14,6 +14,7 @@
    `measure(file)` and TARGETS are exported for the tests and for tools/build-song.mjs. */
 import { spawnSync } from 'node:child_process';
 import { readdirSync, writeFileSync, renameSync } from 'node:fs';
+import { songFile, songIds } from './asset-use.mjs';
 import { fileURLToPath } from 'node:url';
 
 /* the limiter looks ahead by its attack time and delays the sound by it: that much is cut off the front and given back at the end, so nothing moves in time */
@@ -23,7 +24,7 @@ export const TARGETS = { songLufs: -14, songTolerance: 1, truePeakMax: -1, cueLu
 export const CUE_LUFS = { 'leaf-pile-countdown': TARGETS.cueLufs, 'leaf-pile-countdown-kids': TARGETS.cueLufs };
 const CUE_CHANNELS = { 'leaf-pile-countdown': 1, 'leaf-pile-countdown-kids': 2 };
 const here = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
-export const SONG_DIR = here('src/audio/songs/'), CUE_DIR = here('src/audio/cues/'), OUT = here('src/audio/loudness.json');
+export const CUE_DIR = here('src/assets/cues/'), OUT = here('src/audio/loudness.json');
 
 /* is ffmpeg there? (the tests that measure the real files need it; the checked-in table is what they fall back to) */
 export const haveFfmpeg = () => { try { return spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }).status === 0; } catch { return false; } };
@@ -73,7 +74,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
     process.exit(0);
   }
   const table = { targets: TARGETS, songs: {}, cues: {} };
-  for (const id of idsIn(SONG_DIR)) table.songs[id] = measure(`${SONG_DIR}${id}.ogg`);
+  for (const id of songIds()) table.songs[id] = measure(songFile(id));
   for (const id of idsIn(CUE_DIR)) table.cues[id] = measure(`${CUE_DIR}${id}.ogg`);
   const row = (k, m) => console.log(`${k.padEnd(36)} ${String(m.lufs).padStart(7)} LUFS   LRA ${String(m.lra).padStart(5)} LU   true peak ${String(m.tp).padStart(6)} dBTP`);
   for (const [k, m] of Object.entries(table.songs)) row('song  ' + k, m);

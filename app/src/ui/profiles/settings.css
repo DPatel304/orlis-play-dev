@@ -70,5 +70,5 @@ body.remote .setslider.kfocus{ outline:calc(var(--u)*.6) solid var(--surface); o
 .speedtable th:first-child,.speedtable td:first-child{ text-align:left; border-radius:calc(var(--u)*1.4) 0 0 calc(var(--u)*1.4); }
 .speedtable td:last-child{ border-radius:0 calc(var(--u)*1.4) calc(var(--u)*1.4) 0; }
 .speedtable td small{ display:block; font-size:calc(var(--u)*2.1); opacity:.8; }
-.speedtable td.sp-smooth{ color:var(--p3); } .speedtable td.sp-bumpy{ color:var(--gold); } .speedtable td.sp-slow{ color:var(--bad); } .speedtable td.spna{ color:var(--surface); opacity:.7; }
+.speedtable td.spna{ color:var(--surface); opacity:.7; }
 .speedtext{ white-space:pre-wrap; font:500 calc(var(--u)*2.3)/1.4 ui-monospace,Consolas,monospace; background:var(--glass-lo); padding:calc(var(--u)*2); border-radius:calc(var(--u)*2); color:var(--surface); max-height:calc(var(--u)*70); overflow:auto; user-select:text; }

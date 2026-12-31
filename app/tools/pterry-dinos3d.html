@@ -55,7 +55,7 @@ await Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load(
 const L = gltfLoader();
 const glb = (url) => new Promise((ok) => L.load(url, (g) => ok(sceneToGeometry(g.scene)), undefined, () => ok(null)));
 const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-const pilot = (id) => img(new URL(`../src/art/pilot/${id}.webp`, import.meta.url).href);
+const pilot = (id) => img(new URL(`../src/assets/pictures/${id}.webp`, import.meta.url).href);
 function label(x, y, text, size, weight = 600, fill = 'shade.ink', align = 'center'){ c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); }
 const BG = 'sky.low';
 if (view === 'game'){ await gameView(); throw new Error('(done)'); }

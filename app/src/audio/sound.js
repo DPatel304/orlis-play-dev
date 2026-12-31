@@ -81,7 +81,7 @@ const HITS = { pop: [0, 4], splat: [4, 3], slice: [7, 3], swipe: [10, 1], giant:
 let hits = null, hitsAsked = null;
 export const loadHits = () => hitsAsked ??= (async () => {
   try {
-    const file = await (await fetch(new URL('./hits/pop-party.ogg', import.meta.url))).arrayBuffer();
+    const file = await (await fetch(new URL('../assets/hits/pop-party.ogg', import.meta.url))).arrayBuffer();
     hits = await ctx().decodeAudioData(file);
   } catch {}
 })();

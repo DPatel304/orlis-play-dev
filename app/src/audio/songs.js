@@ -4,7 +4,7 @@
    The lengths and section times are in songs/data.js, made by tools/build-song.mjs from the plan in docs/songs/ (one source of
    truth); the game's schedule reads its stages from `sections` (Pop Party: games/pop-party.js).
 
-   HOW THE FILE SHIPS. The song (Opus, 64 kbps stereo, in an .ogg file) sits beside this file and is named with `new URL('./songs/x.ogg', import.meta.url)`: Vite sees that,
+   HOW THE FILE SHIPS. The song (Opus, 64 kbps stereo, in an .ogg file) sits beside this file and is named with `new URL('../assets/songs/x.ogg', import.meta.url)`: Vite sees that,
    puts the file in the build with a hashed name and gives back its address - the dev server serves it, the Windows app carries it
    inside client/dist (frontendDist), so it plays with no network and no fetch. Nothing is read or decoded by our code.
 
@@ -18,27 +18,27 @@ import { cueFor, cuesFor } from './cues.js';
 import { loopAudio } from './loop-audio.js';
 
 export const SONGS = {
-  'pop-party': { src: new URL('./songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
-  'keep-it-up': { src: new URL('./songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] },
+  'pop-party': { src: new URL('../assets/songs/pop-party.ogg', import.meta.url).href, ...SONG_DATA['pop-party'] },
+  'keep-it-up': { src: new URL('../assets/songs/keep-it-up.ogg', import.meta.url).href, ...SONG_DATA['keep-it-up'] },
   /* (Rocket Race's song left the app with the game, the owner's asset review, 2026-12-11; its master and grid stay in docs/songs and data.js) */
   /* Sky Painter's: no sections (no lyrics, and the music does not follow the gameplay, 0084): the game never reads them */
-  'sky-painter': { src: new URL('./songs/sky-painter.ogg', import.meta.url).href, ...SONG_DATA['sky-painter'] },
+  'sky-painter': { src: new URL('../assets/songs/sky-painter.ogg', import.meta.url).href, ...SONG_DATA['sky-painter'] },
   /* Leaf Pile's: a cozy autumn instrumental, no sections, no beat sync (0084); Cubo's countdown plays over it as a cue (cues.js) */
-  'leaf-pile': { src: new URL('./songs/leaf-pile.ogg', import.meta.url).href, ...SONG_DATA['leaf-pile'] },
+  'leaf-pile': { src: new URL('../assets/songs/leaf-pile.ogg', import.meta.url).href, ...SONG_DATA['leaf-pile'] },
   /* Glow Beats' (a Labs rhythm game): an original kids' dance-pop song, 120 bpm, sections Intro / Hook / Build / Drop / Breakdown / Build 2 / Final drop / Ending; the game's chart lands on its beat grid */
-  'glow-beats': { src: new URL('./songs/glow-beats.ogg', import.meta.url).href, ...SONG_DATA['glow-beats'] },
+  'glow-beats': { src: new URL('../games/glow-beats/song.ogg', import.meta.url).href, ...SONG_DATA['glow-beats'] },
   /* Glow Beats' two more (the owner, 2026-12-17: "Can you create 2 more songs for me?"): the same 90 s, 120 bpm and eight sections as 'glow-beats', so its dance lands on them beat for beat.
      Sky High: euphoric piano house, a female lead. Moon Bounce: bouncy electro house, a male lead (docs/songs/glow-*.plan.json). They play only when picked in Glow Beats' song picker. */
-  'glow-sky-high': { src: new URL('./songs/glow-sky-high.ogg', import.meta.url).href, ...SONG_DATA['glow-sky-high'] },
-  'glow-moon-bounce': { src: new URL('./songs/glow-moon-bounce.ogg', import.meta.url).href, ...SONG_DATA['glow-moon-bounce'] },
+  'glow-sky-high': { src: new URL('../assets/songs/glow-sky-high.ogg', import.meta.url).href, ...SONG_DATA['glow-sky-high'] },
+  'glow-moon-bounce': { src: new URL('../assets/songs/glow-moon-bounce.ogg', import.meta.url).href, ...SONG_DATA['glow-moon-bounce'] },
   /* Ninja Course's: three minutes of jungle drums and marimba, no words, no sections, no beat sync (as Leaf Pile, 0084). The course has no end, so it loops, and `seamless` plays it with no gap (loop-audio.js) */
-  'ninja-course': { src: new URL('./songs/ninja-course.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'], loop: true, seamless: true },
+  'ninja-course': { src: new URL('../games/ninja-course/song.ogg', import.meta.url).href, ...SONG_DATA['ninja-course'], loop: true, seamless: true },
   /* Cubo Kart's: racing brass and slap bass, no words, no sections. Its first 6 s are the game's countdown and it lasts as long as the longest race */
-  'turbo-cubo': { src: new URL('./songs/turbo-cubo.ogg', import.meta.url).href, ...SONG_DATA['turbo-cubo'] },
+  'turbo-cubo': { src: new URL('../assets/songs/turbo-cubo.ogg', import.meta.url).href, ...SONG_DATA['turbo-cubo'] },
   /* The themes' own songs (below): cozy instrumentals, no lyrics, no sections, no beat sync (as Leaf Pile, 0084) */
-  'theme-summer': { src: new URL('./songs/theme-summer.ogg', import.meta.url).href, ...SONG_DATA['theme-summer'] },
-  'theme-winter': { src: new URL('./songs/theme-winter.ogg', import.meta.url).href, ...SONG_DATA['theme-winter'] },
-  'theme-neon': { src: new URL('./songs/theme-neon.ogg', import.meta.url).href, ...SONG_DATA['theme-neon'] }
+  'theme-summer': { src: new URL('../assets/songs/theme-summer.ogg', import.meta.url).href, ...SONG_DATA['theme-summer'] },
+  'theme-winter': { src: new URL('../assets/songs/theme-winter.ogg', import.meta.url).href, ...SONG_DATA['theme-winter'] },
+  'theme-neon': { src: new URL('../assets/songs/theme-neon.ogg', import.meta.url).href, ...SONG_DATA['theme-neon'] }
 };
 
 /* A game may play another game's song (it has no plan or file of its own): Apple Catch plays Leaf Pile's cozy instrumental (the owner,

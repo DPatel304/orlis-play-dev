@@ -4,14 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { TARGETS, measure, haveFfmpeg, idsIn, SONG_DIR, CUE_DIR, CUE_LUFS } from '../tools/loudness.mjs';
+import { TARGETS, measure, haveFfmpeg, idsIn, CUE_DIR, CUE_LUFS } from '../tools/loudness.mjs';
+import { songFile, songIds } from '../tools/asset-use.mjs';
 import { DUCK } from '../src/audio/songs.js';
 import { SONG_DATA } from '../src/audio/songs/data.js';
 import { CUES } from '../src/audio/cues.js';
 
 const table = JSON.parse(readFileSync(fileURLToPath(new URL('../src/audio/loudness.json', import.meta.url)), 'utf8'));
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
-const SONGS = idsIn(SONG_DIR), CUE_IDS = idsIn(CUE_DIR);
+const SONGS = songIds(), CUE_IDS = idsIn(CUE_DIR);
 
 test('the targets are the decision\'s: songs -14 LUFS (within 1 LU) and a true peak of at most -1 dBTP', () => {
   assert.equal(TARGETS.songLufs, -14); assert.equal(TARGETS.songTolerance, 1); assert.equal(TARGETS.truePeakMax, -1);
@@ -50,7 +51,7 @@ test('the recorded cues speak over a song turned down to half: about 7 LU over i
 test('tools/build-song.mjs makes songs land on the target (a gain, a limiter that gives its delay back, the same Opus settings), so future builds do too', () => {
   const src = read('../tools/build-song.mjs'), tool = read('../tools/loudness.mjs');
   assert.match(src, /import \{ normalise, TARGETS \} from '\.\/loudness\.mjs'/);
-  assert.match(src, /normalise\(master, `\$\{SONGS\}\$\{id\}\.ogg`/);
+  assert.match(src, /normalise\(master, songFile\(id\)/);
   assert.match(tool, /'-c:a', 'libopus', '-b:a', bitrate, '-vbr', 'constrained'/, 'Opus, constrained VBR, as before');
   assert.match(tool, /bitrate = '64k'/, '64 kbps for a song');
   assert.match(tool, /alimiter=.*atrim=start=\$\{LIMITER_DELAY\}.*apad/, 'the limiter\'s look-ahead delay is cut off the front and given back at the end');
@@ -59,7 +60,7 @@ test('tools/build-song.mjs makes songs land on the target (a gain, a limiter tha
 const ff = haveFfmpeg();
 test('with ffmpeg: the real files measure what the checked-in table says (and so meet the target)', { skip: ff ? false : 'ffmpeg is not here: the checked-in measurement above is what is checked' }, () => {
   for (const id of SONGS){
-    const m = measure(`${SONG_DIR}${id}.ogg`);
+    const m = measure(songFile(id));
     assert.ok(Math.abs(m.lufs - TARGETS.songLufs) <= TARGETS.songTolerance, `${id}: ${m.lufs} LUFS`);
     assert.ok(m.tp <= TARGETS.truePeakMax, `${id}: ${m.tp} dBTP`);
     assert.ok(Math.abs(m.lufs - table.songs[id].lufs) <= 0.2 && Math.abs(m.tp - table.songs[id].tp) <= 0.2, `${id}: the table is out of date (run node tools/loudness.mjs --write)`);

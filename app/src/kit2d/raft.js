@@ -330,7 +330,6 @@ export function boulder(c, x, y, r, big = 0, t = 0){
 /* ------------------------------------------------------------------------------------------------------------------------------ the boinkables
    Bouncy things to bump into (White Water, all rapids): each is drawn centred on (x, y) with a radius r (pixels), a = its alpha, and o = { rot: radians, jelly: 0..1 a wobble after a boink }.
    Object colours only (touch, toy, thing, earth), an ink edge like the gems, a soft shadow and a little glow so they read on the white water. */
-export const BOINKABLES = ['ball', 'ring', 'barrel', 'duck', 'bumper'];
 const jelly = (c, k, t) => { if (k > 0.01){ const w = k * 0.18 * Math.sin(t * 30); c.scale(1 + w, 1 - w); } };
 const soft = (c, r) => { ell(c, r * 0.18, r * 0.75, r * 1.0, r * 0.45); c.fillStyle = alpha('sea.shade', 0.3); c.fill(); ell(c, 0, 0, r * 1.45, r * 1.45); c.fillStyle = alpha('earth.snow', 0.2); c.fill(); };
 /* a beach ball: six wedges of bright colour round a white cap, a shine */

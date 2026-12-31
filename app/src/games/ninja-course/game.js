@@ -15,7 +15,7 @@
    The score is the seconds each child was running; the longest wins. The run's own time is in the top right corner.
 
    The pictures are stages.js (`art`). `auto` (the cover, the preview, tests and tools): true plays perfectly, 'idle' does nothing, 'manual' takes the moves a test sets in `inp`. */
-import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, crew, sfx, scores, MomentSlot, createFx, clamp, color, skipTo } from '../../../kit/index.js';
+import { pose, PLAYER_COLORS, MAX_PLAYERS, RunWatch, JumpWatch, HOP, RUN_JUMP, DuckWatch, ArmsUpWatch, Avatars, sfx, scores, MomentSlot, createFx, clamp, color, skipTo } from '../../../kit/index.js';
 import { Track, COURSE, placeAt, speedAt, easeAt, WALL, HOLD } from './track.js';
 import { art } from './stages.js';
 import { cover } from './cover.js';

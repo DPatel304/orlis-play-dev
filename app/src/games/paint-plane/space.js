@@ -9,8 +9,6 @@ let UH = 1080;
 export const unit = (H) => { UH = H; };
 const INK = () => color('shade.ink');
 const edge = (c, w = 1) => { c.strokeStyle = INK(); c.lineWidth = Math.max(1, UH * 0.0032 * w); c.lineJoin = 'round'; c.lineCap = 'round'; };
-const fillEdge = (c, f, w) => { c.fillStyle = f; c.fill(); edge(c, w); c.stroke(); };
-const rrect = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
 /* ---------- the players: their own Cubo from above, face down, arms out like a plane ---------- */
 /* (x, y) his middle; s his size (he is 1.95 s tall); o: tilt (he banks as he glides), boing (a bump's squash), glow (the Rainbow Burst is ready), charge (0..1, a gold arc over his head), t the clock */
 export function flyer(c, x, y, s, look, { tilt = 0, boing = 0, glow: ready = 0, charge = 0, t = 0 } = {}){

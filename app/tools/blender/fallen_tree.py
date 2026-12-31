@@ -1,7 +1,7 @@
-"""The Strange Planet mushroom tree (art/pilot/mushroom-tree.webp) knocked over, for Last Known Position: the same cap, spots and cream stem as a model,
+"""The Strange Planet mushroom tree (assets/pictures/mushroom-tree.webp) knocked over, for Last Known Position: the same cap, spots and cream stem as a model,
 laid on its side and made flat again. It shares Zubu's paint and helpers (zubu.py).
 
-    python3 app/tools/blender/fallen_tree.py --out /tmp/fallen          (writes tree-fallen.png and tree-stump.png; trimmed and saved as webp they are art/pilot/tree-*.webp)
+    python3 app/tools/blender/fallen_tree.py --out /tmp/fallen          (writes tree-fallen.png and tree-stump.png; trimmed and saved as webp they are assets/pictures/tree-*.webp)
 """
 import sys, os, math, argparse
 import bpy

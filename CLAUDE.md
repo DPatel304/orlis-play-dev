@@ -20,7 +20,8 @@
 **Keep the parts apart (0311):** the director (`app/src/main.js`) shows one part at a time. The parts are the intro, the main menu, loading and How to
 play, pause, results, Create, profiles and settings, and each game. The UI's parts each have a folder in `app/src/ui/`, share data through `app/src/services/` and open each other
 through `services/doors.js` (0313). A part otherwise uses only the toolbox (`app/kit/`, `app/src/toolbox/`, `kit2d/`, `kit3d/`, `tracking/`, `audio/`,
-`games/types/`), never another part. Everything about a game is in `app/src/games/<id>/`. One pull request changes one game, or none: do the shared
+`games/types/`), never another part. Everything about a game is in `app/src/games/<id>/`; pictures, models and songs that two or more games use are in `app/src/assets/`, once, and are
+asked for by name (0314; `node tools/asset-use.mjs`). One pull request changes one game, or none: do the shared
 change first, on its own. The checks enforce this; `Shared on purpose: <why>` in the description lets a real exception through.
 
 **When documents disagree:** tests and code (for what is built), then decision records, then ARCHITECTURE.md, then VISION.md,

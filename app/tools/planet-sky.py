@@ -1,4 +1,4 @@
-"""The outer space behind Cubo's Board Game's cube planet: app/src/art/pilot/planet-sky.webp (Pillow and numpy; run from app/: python3 tools/planet-sky.py).
+"""The outer space behind Cubo's Board Game's cube planet: app/src/assets/pictures/planet-sky.webp (Pillow and numpy; run from app/: python3 tools/planet-sky.py).
 Deep blue to violet, a faint glow of gas along a band and a few stars: calm, so the planet in front stands out (the owner: "a little too busy")."""
 import numpy as np
 from PIL import Image
@@ -34,4 +34,4 @@ for i in range(420):
     if big: a = np.maximum(a, np.maximum(np.exp(-d / 7) * 0.5, np.maximum(np.clip(1 - dx / 34, 0, 1) ** 2 * np.exp(-(dy / 1.3) ** 2), np.clip(1 - dy / 34, 0, 1) ** 2 * np.exp(-(dx / 1.3) ** 2))))
     sky[s] += (rgb(('#ffffff', '#fff1c9', '#cfe6ff', '#ffd6ec')[i % 4]) - sky[s]) * a[..., None]
 
-out = Image.fromarray(np.clip(sky + rng.uniform(-0.8, 0.8, sky.shape), 0, 255).astype(np.uint8)); out.save('src/art/pilot/planet-sky.webp', quality=86, method=6)
+out = Image.fromarray(np.clip(sky + rng.uniform(-0.8, 0.8, sky.shape), 0, 255).astype(np.uint8)); out.save('src/assets/pictures/planet-sky.webp', quality=86, method=6)

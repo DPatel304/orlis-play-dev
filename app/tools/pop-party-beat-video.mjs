@@ -17,7 +17,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(opt('out', '/tmp/claude-0/-home-user/3663e17c-9ca3-50bf-aa50-d8ae32923e81/scratchpad/pop-party-beat.mp4'));
 const FROM = +opt('from', 75), SECS = +opt('secs', 15);
 const SHOTS = opt('shots'), AT = String(opt('at', '')).split(',').filter(Boolean).map(Number);
-const SONG = resolve(HERE, '../src/audio/songs/pop-party.ogg');
+const SONG = resolve(HERE, '../src/assets/songs/pop-party.ogg');
 mkdirSync(dirname(OUT), { recursive: true });
 
 const VIRTUAL = () => {

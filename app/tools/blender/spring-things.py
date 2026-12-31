@@ -1,5 +1,5 @@
 """Ten Spring things in 3D, made in Blender for the Spring 3D sandbox (the owner, 2026-12-13: "a plain flat level which features Cubo in 3D
-space ... and it features 10 assets in 3D from the theme"). Each one is the 3D twin of a painted 2D Spring piece (app/src/art/pilot/), so the two
+space ... and it features 10 assets in 3D from the theme"). Each one is the 3D twin of a painted 2D Spring piece (app/src/assets/pictures/), so the two
 read as the same thing (0153): the round green tree (tree-green), the hedge (hedge-clump), the blossom bush (bush-flower-top), the mossy rocks
 (mossy-rock), the wooden fence (fence-panel), the cream cottage with its red-brown roof (house-front, house-roof), the blue butterfly (butterfly),
 the bluebird (bluebird-up), the smiling strawberry (strawberry) and the lily pond with its reeds (lily-pad-flower, reeds).
@@ -7,7 +7,7 @@ the bluebird (bluebird-up), the smiling strawberry (strawberry) and the lily pon
 The look is the Spring meadow's (spring-meadow.py, whose helpers this script uses): soft smooth shapes, the light baked into each vertex in
 Blender, drawn unlit by the game (the flat painted look, and the cheapest way to draw). Colours are palette NAMES on the materials.
 
-    python3 app/tools/blender/spring-things.py                         (from the repo root; writes app/src/art/models/spring-*.glb)
+    python3 app/tools/blender/spring-things.py                         (from the repo root; writes app/src/assets/models/spring-*.glb)
     python3 app/tools/blender/spring-things.py --only spring-tree --out /tmp/models
 
 Axes are the game's: +y up, standing on y = 0, the front faces +z (the camera). 1 unit is Cubo's height. The butterfly's and the bird's wings

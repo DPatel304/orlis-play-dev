@@ -44,11 +44,11 @@ test('without its pictures a theme is not ready and stamps nothing (the game dra
 });
 
 /* THE BASE (0157): pieces every theme shares, by kind, with a theme's swaps and tints */
-import { readdirSync } from 'node:fs';
+import { slotsIn } from '../tools/asset-use.mjs';
 import { BASE, BASE_GROUPS, baseFor } from '../src/kit2d/index.js';
 import { BASE_MODELS } from '../src/kit3d/index.js';
-const PILOT = readdirSync(new URL('../src/art/pilot/', import.meta.url)).map(f => f.replace(/~\d+\.webp$|\.webp$/, ''));
-const MODELS = readdirSync(new URL('../src/art/models/', import.meta.url)).map(f => f.replace(/\.glb$/, ''));
+const PILOT = slotsIn('webp');
+const MODELS = slotsIn('glb');
 
 test('every base kind is in exactly one group and names a painted slot that exists', () => {
   const grouped = Object.values(BASE_GROUPS).flat();

@@ -1,6 +1,6 @@
 /* The looks for Nova, on her video call in Last Known Position:
      cd app && node tools/nova-looks.mjs <folder> [look ...]      each look's picture, and the game with her in it, as jpegs (no look: today's too)
-     cd app && node tools/nova-looks.mjs --art A                  a picked look as the game's picture (src/art/pilot/nova-portrait.webp) */
+     cd app && node tools/nova-looks.mjs --art A                  a picked look as the game's picture (src/assets/pictures/nova-portrait.webp) */
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ const inGame = async (k, img) => {
   await p.evaluate(() => { window.__start(2); window.__to(45); }); await p.waitForTimeout(1500); await p.evaluate(() => window.__to(45.1));
   await (await p.$('canvas')).screenshot({ path: join(OUT, `game-${k}.jpg`), type: 'jpeg', quality: 90 }); await p.close();
 };
-if (OUT === '--art') writeFileSync('src/art/pilot/nova-portrait.webp', await paint(picks[0]));
+if (OUT === '--art') writeFileSync('src/assets/pictures/nova-portrait.webp', await paint(picks[0]));
 else {
   mkdirSync(OUT, { recursive: true });
   for (const k of picks.length ? picks : ['today', ...Object.keys(NOVAS)]){

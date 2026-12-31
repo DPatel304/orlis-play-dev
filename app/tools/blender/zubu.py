@@ -1,7 +1,7 @@
 """Zubu, the giant of Last Known Position (games/last-known-position/zubu.js draws her asleep and from behind), seen from new sides: one model in her
 own colours, turned and made flat again, so she stays the same giant (0220). It shares the seagull's helpers (seagull.py).
 
-    python3 app/tools/blender/zubu.py --out /tmp/zubu          (writes zubu-<pose>.png, trimmed; saved as webp they are art/pilot/zubu-*.webp)
+    python3 app/tools/blender/zubu.py --out /tmp/zubu          (writes zubu-<pose>.png, trimmed; saved as webp they are assets/pictures/zubu-*.webp)
 
 Blender's axes: she looks toward -y, +z is up, her feet (her belly) are at 0, and her body is about 2 long.
 """

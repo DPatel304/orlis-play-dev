@@ -1,4 +1,4 @@
-/* The picture src/art/pilot/cube-planet.webp: the cube planet of Cubo's Board Game, from its own 3D model (src/games/cubo-board/planet3d.js), without the board's spaces, on nothing.
+/* The picture src/assets/pictures/cube-planet.webp: the cube planet of Cubo's Board Game, from its own 3D model (src/games/cubo-board/planet3d.js), without the board's spaces, on nothing.
    It is drawn on black and on white, and what differs is see-through.   node tools/cube-planet-picture.mjs   (with the dev server on 6420) */
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
@@ -23,5 +23,5 @@ const url = await p.evaluate(async () => {
   const out = Object.assign(document.createElement('canvas'), { width: 800, height: Math.round(800 * cut.height / cut.width) }), g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cut, 0, 0, out.width, out.height);
   return out.toDataURL('image/webp', 0.9);
 });
-writeFileSync(new URL('../src/art/pilot/cube-planet.webp', import.meta.url), Buffer.from(url.split(',')[1], 'base64'));
+writeFileSync(new URL('../src/assets/pictures/cube-planet.webp', import.meta.url), Buffer.from(url.split(',')[1], 'base64'));
 await b.close();

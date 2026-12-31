@@ -27,7 +27,7 @@ const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: tru
 const flat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 await document.fonts.load('600 26px Fredoka').catch(() => {});
 for (let i = 0; i < 600 && !(window.__modelsReady && window.__modelsReady()); i++) await new Promise(r => setTimeout(r, 50));
-const picOf = (id) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = '../src/art/pilot/' + id + '.webp'; });
+const picOf = (id) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = '../src/assets/pictures/' + id + '.webp'; });
 
 function thing(slot){
   const g = new THREE.Group(), m = (s) => new THREE.Mesh(model(s), flat);

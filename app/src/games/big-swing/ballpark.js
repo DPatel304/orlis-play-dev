@@ -212,11 +212,6 @@ export function ring(c, x, y, r, col, lit = 0.5){
   c.strokeStyle = col; c.lineWidth = r * 0.07; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
   c.restore();
 }
-/* the dotted path behind a lob: pts is a list of [x, y, u] */
-export function lobPath(c, pts, H){
-  c.fillStyle = alpha('earth.snow', 0.75);
-  for (const [x, y, u] of pts){ c.beginPath(); c.arc(x, y, H * (0.0028 + u * 0.0055), 0, TAU); c.fill(); }
-}
 export function trail(c, x0, y0, xm, ym, x1, y1, r, col){
   c.save(); c.lineCap = 'round';
   c.strokeStyle = withAlpha(col, 0.5); c.lineWidth = r * 0.9; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(xm, ym, x1, y1); c.stroke();
@@ -241,24 +236,6 @@ export function boing(c, x, y, s, k = 0){
 }
 
 /* ---------- the visitors ---------- */
-export function puppy(c, x, y, s, t = 0, dir = 1){
-  c.save(); c.translate(x, y); c.scale(dir, 1);
-  const hop = Math.abs(Math.sin(t * 12)) * s * 0.12, leg = Math.sin(t * 12) * 0.5;
-  c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(0, s * 0.42, s * 0.55, s * 0.08, 0, 0, TAU); c.fill();
-  c.translate(0, -hop); c.lineWidth = Math.max(1.2, s * 0.05); c.strokeStyle = INK(); c.lineJoin = 'round'; c.lineCap = 'round';
-  const fur = color('earth.peach'), dark = color('fur.brown');
-  /* legs */
-  c.strokeStyle = fur; c.lineWidth = s * 0.12;
-  for (const [lx, ph] of [[-0.28, leg], [0.25, -leg]]){ c.beginPath(); c.moveTo(lx * s, s * 0.1); c.lineTo(lx * s + ph * s * 0.18, s * 0.36); c.stroke(); }
-  c.strokeStyle = INK(); c.lineWidth = Math.max(1.2, s * 0.05);
-  /* tail, body, head, ear */
-  c.beginPath(); c.moveTo(-s * 0.4, -s * 0.05); c.quadraticCurveTo(-s * 0.62, -s * 0.3 + Math.sin(t * 20) * s * 0.08, -s * 0.55, -s * 0.38); c.stroke();
-  c.fillStyle = fur; c.beginPath(); c.ellipse(0, 0, s * 0.45, s * 0.22, 0, 0, TAU); c.fill(); c.stroke();
-  c.beginPath(); c.arc(s * 0.45, -s * 0.2, s * 0.22, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = dark; c.beginPath(); c.ellipse(s * 0.36, -s * 0.24, s * 0.08, s * 0.16, 0.5, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = INK(); c.beginPath(); c.arc(s * 0.52, -s * 0.25, s * 0.035, 0, TAU); c.fill(); c.beginPath(); c.arc(s * 0.67, -s * 0.18, s * 0.045, 0, TAU); c.fill();
-  c.restore();
-}
 export function gull(c, x, y, s, t = 0, dir = 1){
   c.save(); c.translate(x, y); c.scale(dir, 1);
   const flap = Math.sin(t * 9) * 0.5;

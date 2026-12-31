@@ -27,7 +27,7 @@ const slots = ['summer-beach', 'spring-cloud-a', 'spring-cloud-b', ...SUMMER_THI
 const t0 = performance.now();
 while (modelsOn() && slots.some(s => !model(s)) && performance.now() - t0 < 20000) await new Promise(r => setTimeout(r, 100));
 const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-const pilot = (id) => img(new URL(`../src/art/pilot/${id}.webp`, import.meta.url).href);
+const pilot = (id) => img(new URL(`../src/assets/pictures/${id}.webp`, import.meta.url).href);
 function label(x, y, text, size, weight = 600, fill = 'shade.ink', align = 'center'){ c.fillStyle = color(fill); c.font = `${weight} ${size}px Fredoka, sans-serif`; c.textAlign = align; c.fillText(text, x, y); }
 function fit(im, x, y, w, h){ const k = Math.min(w / im.width, h / im.height); c.drawImage(im, x + (w - im.width * k) / 2, y + (h - im.height * k) / 2, im.width * k, im.height * k); }
 

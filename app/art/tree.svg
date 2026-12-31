@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="800" viewBox="0 0 480 800">
-  <!-- The one tree: src/art/pilot/autumn-tree.webp is this file drawn at its own size (480 x 800, clear behind); Spring's green one is that picture recoloured (ui/art-slots.js springPixel).
+  <!-- The one tree: src/assets/pictures/autumn-tree.webp is this file drawn at its own size (480 x 800, clear behind); Spring's green one is that picture recoloured (ui/art-slots.js springPixel).
        Smooth round leaves and a plain trunk that tucks up into them, lit from the upper left. The leaf colours stay bright and strong (value over 0.65,
        saturation over 0.6), so all of them turn green in Spring; the trunk stays dark, so it doesn't. -->
   <defs>

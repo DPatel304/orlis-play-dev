@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { DERIVED, springPixel, gumdropPixel, slotsNamed } from '../src/toolbox/art-slots.js';
 
-const dir = new URL('../src/art/pilot/', import.meta.url);
+const dir = new URL('../src/assets/pictures/', import.meta.url);
 
 test('the green trees are the autumn trees recoloured, not pictures of their own, and each has its 3D model', () => {
   for (const kind of ['', '-wide']){

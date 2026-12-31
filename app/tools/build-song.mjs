@@ -4,7 +4,7 @@
 
    Reads  ../docs/songs/<id>.plan.json   (the sections and how long each is: the one source of truth for the song's times)
           ../docs/songs/audio/<id>.mp3   (the 192 kbps master, kept in docs)
-   Writes src/audio/songs/<id>.ogg       (Opus 64 kbps stereo at -14 LUFS with a true peak of at most -1 dBTP, decision 0092; what the app ships; Vite bundles it, Tauri carries it, no network;
+   Writes src/assets/songs/<id>.ogg (or the game's own song.ogg)       (Opus 64 kbps stereo at -14 LUFS with a true peak of at most -1 dBTP, decision 0092; what the app ships; Vite bundles it, Tauri carries it, no network;
                                           made only if missing, or again with --encode)
           src/audio/songs/data.js        (every shipped song's length and section start times, made from the plans: don't edit by hand)
    test/songs.test.mjs checks data.js against the plan files and the mp3 against its declared length.
@@ -23,13 +23,14 @@
    the tempo is the autocorrelation peak near the planned bpm (refined with a comb), and the phase is where a comb of beats lines up best with
    the onsets. `bpm` and `firstBeat` (seconds) go into data.js beside `secs` and `sections` (and `lastHit`, the second of the last big onset: the ending's final chord); the confidence is printed (the comb's score at the
    best phase against the same comb shifted by half a beat, and against the runner-up phase). No dependencies. */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { songFile } from './asset-use.mjs';
 import { fileURLToPath } from 'node:url';
 import { normalise, TARGETS } from './loudness.mjs';
 
 const root = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
-const SONGS = root('src/audio/songs/'), DOCS = root('../docs/songs/');
+const DOCS = root('../docs/songs/');
 
 /* Sections from a plan: a short name (what is in brackets after it is a note for the producer) and where each starts and how long it runs. */
 export function sectionsOf(plan){
@@ -262,10 +263,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
   const encode = process.argv.includes('--encode');
   const ids = process.argv.slice(2).filter(a => !a.startsWith('--'));
   if (!ids.length){ console.error('usage: node tools/build-song.mjs [--encode] <game-id>...   (--encode: make the .ogg again from the master even if one is there)'); process.exit(2); }
-  mkdirSync(SONGS, { recursive: true });
   /* data.js keeps every song already in it, plus the ones named now */
   const data = {};
-  const dataFile = SONGS + 'data.js';
+  const dataFile = root('src/audio/songs/data.js');
   if (existsSync(dataFile)) Object.assign(data, JSON.parse(readFileSync(dataFile, 'utf8').match(/SONG_DATA = (\{[\s\S]*\});\n/)[1]));
   for (const id of ids){
     const plan = JSON.parse(readFileSync(`${DOCS}${id}.plan.json`, 'utf8'));
@@ -274,8 +274,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
     /* the .ogg is made when it is missing (or with --encode): making it again from the same master gives a different file for nothing */
     /* 0092: every song lands on -14 LUFS integrated with a true peak of at most -1 dBTP (tools/loudness.mjs: a gain, a limiter that gives its delay back so nothing moves in time,
        the same Opus settings as before - 64 kbps, constrained VBR, stereo - and the result measured and corrected) */
-    if (encode || !existsSync(`${SONGS}${id}.ogg`)){
-      const r = normalise(master, `${SONGS}${id}.ogg`, { log: (m) => console.log(m) });
+    if (encode || !existsSync(songFile(id))){
+      const r = normalise(master, songFile(id), { log: (m) => console.log(m) });
       console.log(`  loudness: ${r.lufs} LUFS, true peak ${r.tp} dBTP (target ${TARGETS.songLufs} LUFS, at most ${TARGETS.truePeakMax} dBTP)`);
     }
     const timesFile = `${DOCS}${id}.times.json`, times = existsSync(timesFile) ? JSON.parse(readFileSync(timesFile, 'utf8')) : null;

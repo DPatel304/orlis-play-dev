@@ -20,7 +20,7 @@ const FROM = +opt('from', 72), SECS = +opt('secs', 18);
 /* stills: `time:name` (the game's seconds, and the file's name) */
 const SHOTS = opt('shots'), AT = String(opt('at', '')).split(',').filter(Boolean).map(a => { const [t, n] = a.split(':'); return { t: +t, name: n || 'still-' + (+t).toFixed(2) }; });
 const [SW, SH] = String(opt('size', '1280x720')).split('x').map(Number);
-const SONG = resolve(HERE, '../src/audio/songs/keep-it-up.ogg');
+const SONG = resolve(HERE, '../src/assets/songs/keep-it-up.ogg');
 mkdirSync(dirname(OUT), { recursive: true });
 
 const VIRTUAL = () => {

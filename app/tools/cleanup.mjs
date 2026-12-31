@@ -8,7 +8,7 @@ import { unitSizes } from './sizes.mjs';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
 const walk = (dir, end) => fs.readdirSync(path.join(APP, dir), { recursive: true }).map(f => `${dir}/${f}`.replaceAll('\\', '/')).filter(f => end.test(f) && !/node_modules|\/dist\/|\.gen\./.test(f));
-const read = (f) => fs.readFileSync(path.join(APP, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, '');
+const read = (f) => fs.readFileSync(path.join(APP, f), 'utf8').replace(/(?<![\w.*~'"`])\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, '');
 const words = (s) => new Set(s.match(/[A-Za-z_$][\w$-]*/g) || []);
 const app = [...walk('src', /\.js$/), ...walk('kit', /\.m?js$/)], rest = [...walk('test', /\.m?js$/), ...walk('tools', /\.(m?js|html)$/), ...walk('client', /\.m?js$/), 'vite.config.js', 'index.html'];
 const code = new Map([...app, ...rest].map(f => [f, read(f)])), said = new Map([...code].map(([f, s]) => [f, words(s)]));

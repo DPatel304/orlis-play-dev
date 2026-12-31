@@ -31,7 +31,7 @@ and this page is brought into line.
 5. **The players stand on the ground.** The Cubo figures and their hand orbs are the shell's. Nothing the game draws covers the bottom
    strip where they stand.
 6. **Painted pieces only.** Every character, creature and thing is a painted piece from the asset library
-   (`app/src/art/pilot/`, `docs/kit-words.md`). **Never draw a character or creature in code** (Hedgehog Hollow's hedgehog was code art).
+   (`app/src/assets/pictures/`, `docs/kit-words.md`). **Never draw a character or creature in code** (Hedgehog Hollow's hedgehog was code art).
    A piece the game needs that isn't painted is a question for the owner, never a code drawing. Another side of a painted piece is made
    from a 3D model of it, turned and made 2D again (0220).
 

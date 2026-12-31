@@ -185,8 +185,8 @@ test('the app notes what each game built into it is, dated as the feed dates the
 });
 
 test('an app whose games are downloaded brings the songs, pictures and models games share, within their size limit (app/budget.json)', async () => {
-  const s = await split(), names = (l) => l.map(f => f.path.split('/').pop()), mb = s.with.reduce((n, f) => n + f.bytes, 0) / 1048576;
+  const s = await split(), has = (l, f) => l.some(a => a.path.endsWith('/' + f)), mb = s.with.reduce((n, f) => n + f.bytes, 0) / 1048576;
   const most = JSON.parse(readFileSync(new URL('../budget.json', import.meta.url), 'utf8')).sharedFilesMB;
-  assert.ok(names(s.with).includes('leaf-pile.ogg'), 'a song many games play'); assert.ok(names(s.away).includes('ninja-course.ogg'), 'a song one game plays');
+  assert.ok(has(s.with, 'leaf-pile.ogg'), 'a song many games play'); assert.ok(has(s.away, 'ninja-course/song.ogg'), 'a song one game plays');
   assert.ok(mb <= most, `The shared songs, pictures and models are ${mb.toFixed(1)} MB, over their limit of ${most} MB (app/budget.json).`);
 });
