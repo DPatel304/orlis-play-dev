@@ -13,8 +13,8 @@
    What is on Home is in 3D, seen from behind: 3d/game.js (the same rules; only the places of a few things differ).
 
    With the MOUSE there are no body points: the pointer is the joined hands and a click is a jump. */
-import { clamp, color, createFx, HOP, Juice, JumpWatch, L, lerp, MAX_PLAYERS, PAGE_S, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
-import { arms, backdrop, BOWL, CAR, car, checklist, cover, cubo, divider, door, FLOOR, furniture, gate, headTop, HIP, HOSE, leaf, mouth, onBody, pump, ROOM, rooms, SHOULDER, shirt, STOOL, thing, TOASTER, visitor, WIDE } from './art.js';
+import { clamp, color, createFx, HOP, Juice, JumpWatch, L, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
+import { arms, backdrop, BOWL, car, checklist, cover, cubo, divider, door, FLOOR, furniture, gate, headTop, HIP, HOSE, leaf, mouth, onBody, pump, ROOM, rooms, SHOULDER, shirt, STOOL, thing, TOASTER, visitor, WIDE } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 

@@ -12,7 +12,7 @@ The sky, sun and clouds stay painted (cards, as in Spring 3D).
 The things (summer-*): sandcastle, crab, seagull, dolphin, beach ball, umbrella, rock, bunting fence, hedge, and a beach stall under the painted awning (in place of the bucket and spade, which had no 2D piece: look sheet, 2026-12-13). Each stands on
 y = 0, faces the camera (+z), and is baked on its own over a sand-coloured ground so its foot is shaded.
 
-    python3 app/tools/blender/summer-beach.py                       (from the repo root; writes app/src/art/models/summer-*.glb)
+    python3 app/tools/blender/summer-beach.py                       (from the repo root; writes app/src/assets/models/summer-*.glb)
     python3 app/tools/blender/summer-beach.py --only summer-crab --out /tmp/models
 
 Axes are the game's (+y up, the camera looks toward -z); 1 unit is about a child's height.

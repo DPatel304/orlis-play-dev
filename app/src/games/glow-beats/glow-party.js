@@ -518,33 +518,6 @@ export function firework(c, x, y, R, k, colName){
 export const PAD_COLS = { pad: 'thing.orange', soft: 'thing.teal', gold: 'ui.gold', giant: 'thing.teal' };
 /* the pad itself (drawPad, its cue, PAD_R) lives in the kit now: toolbox/glow-pad.js (2026-12-14) */
 
-/* A SWEEP RIBBON: a glowing band (an arc) across the screen from a start pad to an end pad, the way a hand glides (a slide). A light runs along it, starting on a beat and arriving at the end pad two beats on, so
-   the speed of the glide is the speed of the light. rb { ax, ay, cx, cy, bx, by } in pixels (a quadratic curve), r the pad radius in pixels, o { a 0..1 how far it has appeared, u 0..1 the light's way along it
-   (the light waits at the start, then runs), fade 0..1 (1 = gone), hit 0..1 (a lit trail behind the light) }. Things are in object colours: the ribbon is thing.teal with a light of ui.gold and snow. */
-export function ribbonPoint(rb, u){ const v = 1 - u; return { x: v * v * rb.ax + 2 * u * v * rb.cx + u * u * rb.bx, y: v * v * rb.ay + 2 * u * v * rb.cy + u * u * rb.by }; }
-
-/* the hit: a burst in the HITTER's colour (a hex, the player's colour): the pad's own outline ghosting outward, little hexes flying off, the real firework's rays. k 0..1 (0 = the touch). spread < 1 keeps it small in a narrow lane */
-export function hexBurst(c, x, y, R, hex, k, spread = 1){
-  if (k >= 1) return;
-  const e = 1 - (1 - k) * (1 - k), fade = 1 - k * 0.75;
-  c.save();
-  glowScaled(c, hex, x, y, R * (1.6 + 1.4 * e * spread) * 1.35 * (0.55 + 0.45 * spread), 0.8 * fade);
-  c.globalAlpha = 0.9 * fade; c.translate(x, y); c.lineJoin = 'round';
-  c.beginPath(); hexPath(c, R, 1.0 + 0.9 * e * Math.min(1, spread)); c.strokeStyle = INK(); c.lineWidth = R * 0.14; c.stroke(); c.strokeStyle = color('earth.snow'); c.lineWidth = R * 0.07; c.stroke();
-  c.beginPath(); hexPath(c, R, 0.95 - 0.2 * k); c.fillStyle = hexA(hex, 0.6); c.fill();
-  c.restore();
-  firework(c, x, y, R * (1.0 + 1.0 * spread), k, hex);
-  const n = 9;
-  c.save(); c.lineJoin = 'round';
-  for (let i = 0; i < n; i++){                                 /* little pieces of the shape (none flying straight down, where the word is) */
-    const a = i / n * TAU + 0.35; if (Math.sin(a) > 0.75) continue;
-    const dd = R * (1.2 + 1.5 * e) * spread * (0.85 + 0.3 * ((i * 7) % 3) / 2), s = R * (0.2 + 0.05 * (i % 3));
-    c.save(); c.translate(x + Math.cos(a) * dd, y + Math.sin(a) * dd); c.globalAlpha = fade;
-    c.beginPath(); hexPath(c, s, 1); c.fillStyle = INK(); c.strokeStyle = INK(); c.lineWidth = s * 0.3; c.fill(); c.stroke();
-    c.fillStyle = i % 3 ? hex : color('earth.snow'); c.beginPath(); hexPath(c, s, 1); c.fill(); c.restore();
-  }
-  c.restore();
-}
 /* a little word that floats up from a hit ("Perfect!"): cream with an ink edge, in the lettering of the shell's pop-ups */
 export function ratingWord(c, x, y, size, text, col, age, life = 0.8){
   const u = clamp(age / life, 0, 1), e = Math.min(1, age / 0.14), over = 1 + 1.7 * Math.pow(e - 1, 3) + 0.7 * Math.pow(e - 1, 2), a = u < 0.55 ? 1 : Math.max(0, (1 - u) / 0.45);

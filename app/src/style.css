@@ -624,7 +624,7 @@ canvas.avface{ display:block; border-radius:22%; }
    (front.js draws it, behind), and one card on the right ---------- */
 .screen.dim.account{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; overflow:hidden; }
 .screen.account .acctcard{ position:absolute; left:68%; top:50%; transform:translate(-50%, -50%); width:min(46vw, 620px); max-width:none; box-sizing:border-box; }
-.acctcard .acctform, .acctcard .setupsteps, .acctcard .setuptype, .acctcard .whotiles{ width:100%; max-width:100%; }
+.acctcard .acctform, .acctcard .setupsteps, .acctcard .whotiles{ width:100%; max-width:100%; }
 /* after the intro: in once the cube's moved over */
 .acctcard.glide{ animation:cardin var(--t-slow) ease-out .55s both; }
 @keyframes cardin{ from{ opacity:0; transform:translate(-46%, -50%) } to{ opacity:1; transform:translate(-50%, -50%) } }

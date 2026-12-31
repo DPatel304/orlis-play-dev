@@ -1,15 +1,15 @@
-/* Home's clips (the owner, 2026-12-30: "Bring the highlighted tile to life"): each game playing itself for a few seconds, silent, in src/art/clips/<id>.webm, shown in its tile once it has
+/* Home's clips (the owner, 2026-12-30: "Bring the highlighted tile to life"): each game playing itself for a few seconds, silent, in src/games/<id>/clip.webm, shown in its tile once it has
    been lit for a moment (ui/menu/tile-clip.js). Run it after changing how a game looks:
      node tools/cover-clips.mjs [id ...]       film these games again (none named: all of them)
    Starts vite on port 6197 itself and stops it afterwards. Needs ffmpeg. */
 import { spawn, execFileSync } from 'node:child_process';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { launch } from './draw-common.mjs';
 
-const app = resolve(dirname(fileURLToPath(import.meta.url)), '..'), OUT = resolve(app, 'src/art/clips'), PORT = 6197, AT_ONCE = 5, FPS = 15, SECS = 4, SIDE = 400;
+const app = resolve(dirname(fileURLToPath(import.meta.url)), '..'), OUT = resolve(app, 'src/games'), PORT = 6197, AT_ONCE = 5, FPS = 15, SECS = 4, SIDE = 400;
 /* where the camera looks (x, y, size: tools/cover-clips.html), how many play and how many seconds later it starts, where it is not two children, the middle of the screen, at the game's good moment */
 const KART = { x: 0.25, y: 0.55, size: 0.88, skip: 7 };
 const FILM = { 'turbo-cubo': KART, 'turbo-cubo-painted': KART, 'robot-rope': { y: 0.7, size: 0.7 }, 'telephone-dance': { x: 0.27, skip: 0.7 },
@@ -30,9 +30,8 @@ async function film(b, id){
 }
 try {
   for (let i = 0; ; i++){ try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).ok) break; } catch { /* (not up yet) */ } if (i > 60) throw new Error('vite did not start'); await new Promise(r => setTimeout(r, 500)); }
-  mkdirSync(OUT, { recursive: true });
   const b = await launch(process.env.CHROME), first = await page(b), ids = process.argv.length > 2 ? process.argv.slice(2) : await first.evaluate(() => window.__ids); await first.close();
   await Promise.all(Array.from({ length: AT_ONCE }, async () => { while (ids.length) await film(b, ids.shift()); }));
   await b.close();
-  for (const [id, clip] of made) writeFileSync(resolve(OUT, id + '.webm'), clip);
+  for (const [id, clip] of made) writeFileSync(resolve(OUT, id, 'clip.webm'), clip);
 } finally { try { process.kill(-vite.pid); } catch { vite.kill(); } }

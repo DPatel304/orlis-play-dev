@@ -1,7 +1,7 @@
-"""The crew's ship in Last Known Position, mended and flying: the painted wreck (art/pilot/crash-wreck.webp) seen from the same side but whole, off the
+"""The crew's ship in Last Known Position, mended and flying: the painted wreck (assets/pictures/crash-wreck.webp) seen from the same side but whole, off the
 grass, with its windows open. One model in the painting's own colours (0220). Shares the seagull's helpers (seagull.py).
 
-    python3 app/tools/blender/crash_ship.py --out /tmp/ship     (writes crash-ship.png, trimmed, nose to the left; saved as webp it's art/pilot/crash-ship.webp)
+    python3 app/tools/blender/crash_ship.py --out /tmp/ship     (writes crash-ship.png, trimmed, nose to the left; saved as webp it's assets/pictures/crash-ship.webp)
 
 Along x: her nose at -3.2, her engine at 3.1; +z up; we look along +y. One unit is 100 px of the painting.
 """

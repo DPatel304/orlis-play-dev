@@ -1,8 +1,8 @@
 /* The asset review page's files (server/src/assets-media.gen.js): every picture, 3D model and sound that is a real file in the app, for the owner to
    look at and listen to on the server's asset review page (/assets) and write feedback under. The drawn-in-code 2D assets have their own
    module (tools/asset-thumbs.mjs -> assets-catalogue.gen.js). Each has its size (the file the app ships) and the games that use it (tools/asset-use.mjs).
-     - the art slots (src/art/pilot/*.webp, toolbox/art-slots.js): one asset per slot, with every version (slot~2.webp...);
-     - the 3D models (src/art/models/*.glb, toolbox/model-slots.js), each shown as a picture;
+     - the art slots (src/assets/pictures/*.webp, toolbox/art-slots.js): one asset per slot, with every version (slot~2.webp...);
+     - the 3D models (src/assets/models/*.glb, toolbox/model-slots.js), each shown as a picture;
      - the songs (audio/songs.js), the recorded cues and spoken lines (audio/cues.js, voice-lines.js) and the recorded hits.
    Sounds are made smaller for the page (mono MP3 at 32 kbps, which every browser plays, and a long song's first 60 s), and pictures bigger than 1024 x 512 are shrunk to fit it: the page is for listening and judging, not for
    shipping. The server cannot import the app and its exe has no loose files, so the bytes are in the module as base64.
@@ -65,7 +65,7 @@ for (const [line, { id, src }] of Object.entries(HOWTO_VOICE)) sound('Voice & cu
 /* (Cubo's Board Game puts "Blue's turn!" together, so its lines are looked for by their end) */
 const speaks = usersOfText('voice.');
 for (const [line, clip] of Object.entries(LINES)) sound('Voice & cues', cue('voice-' + clip.file), `${pretty(clip.who)}: "${line}"`, usersOfText(line.replace(/^\w+(?='s turn!$)/, '')).filter(g => speaks.includes(g)), clipUrl(clip));
-sound('Hits', 'hit.pop-party', 'Balloon pops', usersOfText('pop-party.ogg'), new URL('../src/audio/hits/pop-party.ogg', import.meta.url));
+sound('Hits', 'hit.pop-party', 'Balloon pops', usersOfText('pop-party.ogg'), new URL('../src/assets/hits/pop-party.ogg', import.meta.url));
 
 if (check){
   const { MEDIA } = existsSync(OUT) ? await import(OUT) : { MEDIA: [] }, say = (list) => list.map(r => `${r.keys} ${r.size}`);
@@ -99,7 +99,7 @@ if (check){
   const body = rows.map(r => '  ' + JSON.stringify(r)).join(',\n');
   const pics = Object.keys(files).map(k => `  '${k}': { type: '${files[k].type}', data: '${bytes(files[k]).toString('base64')}' }`).join(',\n');
   writeFileSync(OUT, `/* GENERATED FILE: do not edit by hand. Made by app/tools/asset-media.mjs (cd app && node tools/asset-media.mjs); make it again whenever a
-   picture or model in app/src/art/ or a sound in app/src/audio/ is added, changed or removed (app/test/asset-media.test.mjs checks it).
+   picture or model in app/src/assets/ or a game's folder, or a sound, is added, changed or removed (app/test/asset-media.test.mjs checks it).
    The asset review page's pictures, 3D models and sounds (server/src/assets.js), each with its size and the games
    that use it. Sounds are mono 32 kbps MP3 copies (at most the first 60 s) for listening on the page, and pictures are previews at most 1024 x 512, not the files the games ship. */
 export const GAME_NAMES = ${JSON.stringify(GAME_NAMES)};

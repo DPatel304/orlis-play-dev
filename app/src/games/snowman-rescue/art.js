@@ -4,7 +4,7 @@
    the object colours for the snowman's things (thing.orange carrot, thing.scarlet scarf, thing.teal hat band). Player colours only for the players' own Cubos.
    The pieces on the board are drawn BIG and bold (the owner, on the mock-ups: "the snowman pieces need to be more obvious and visible"): each stands up off its
    space like a real game piece, with a thick ink edge, and the part the snowman needs next glows gold and bobs. */
-import { color, alpha, sprite, drawTheme, themeOn, winterLand, snowPine, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body, head } from '../../../kit/index.js';
+import { color, alpha, sprite, drawTheme, winterLand, snowPine, SEASONS, ringSpots, boardGround, boardRoad, boardSpace, aiOn, drawPic, slot, body, head } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
 export const INK = () => color('shade.ink');

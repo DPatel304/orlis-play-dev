@@ -29,9 +29,9 @@ export const hasArt = (id) => !!file(id) || (id in SOURCES && [...GAMES, ...LABS
 export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), big: file(id, '-big'), wide: file(id, '-wide') } : null);
 /* a game's moving preview (ui/menu/tile-clip.js plays it), in the app or downloaded like the covers */
 let CLIP_FILES = {};
-try { CLIP_FILES = import.meta.glob('../art/clips/*.webm', { eager: true, query: '?url', import: 'default' }); } catch { CLIP_FILES = {}; }
-const clipAt = (id) => `../art/clips/${id}.webm`;
-export const CLIPS = Object.keys(CLIP_FILES).map(f => f.slice(13, -5));
+try { CLIP_FILES = import.meta.glob('../games/*/clip.webm', { eager: true, query: '?url', import: 'default' }); } catch { CLIP_FILES = {}; }
+const clipAt = (id) => `../games/${id}/clip.webm`;
+export const CLIPS = Object.keys(CLIP_FILES).map(f => f.split('/')[2]);
 export const giveClip = (id, url) => { CLIP_FILES[clipAt(id)] = url; };
 export const clipOf = (id) => (coverPics(id) && CLIP_FILES[clipAt(id)]) || null;
 /* a cover drawn here needs its game's code and the painted art: liveArt(id) loads them, liveNow(id) says they have come */

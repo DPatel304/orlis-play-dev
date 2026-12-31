@@ -106,7 +106,7 @@ export function footprint(name, X, o = {}){
   const T = TOYS[name], s = o.s || 1, l = (T.l == null ? T.w / 2 : T.l) * s, r = (T.w - (T.l == null ? T.w / 2 : T.l)) * s;
   return o.flip ? [X - r, X + l] : [X - l, X + r];
 }
-/* PAINTED TOYS (2026-12-13, art rule 0153: painted pictures for 2D): the scenery toys have a painted picture, an art slot each (app/src/art/pilot/playroom-<slot>.webp,
+/* PAINTED TOYS (2026-12-13, art rule 0153: painted pictures for 2D): the scenery toys have a painted picture, an art slot each (app/src/assets/pictures/playroom-<slot>.webp,
    made on the art PC from these very shapes, so it fits the same space). When the picture is there it is drawn in the toy's box (its width and height in RH, the
    base on the floor line), over the same flat contact shadow the code draws; with no picture (?art=code, a slot picked as 'code', not loaded yet, the Node tests)
    the code's own drawing below. The obstacles, the treats and the live things stay the code's (they carry the play: 0146). [slot, the shadow's (x, y, rx, ry)] */

@@ -56,7 +56,7 @@ test('a recorded line plays the recording, not the computer voice; a new one cut
     said.say(text, 'nova');
     assert.equal(played.length, 1);
     assert.equal(played[0].src, clipUrl(LINES[text]));
-    assert.ok(played[0].src.endsWith(`/audio/voice/${LINES[text].file}.mp3`));
+    assert.ok(played[0].src.endsWith(`/assets/voice/${LINES[text].file}.mp3`));
     assert.ok(!spoke.some(s => s === text), 'not said by the computer too');
     assert.ok(said.playing);
 

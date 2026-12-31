@@ -101,7 +101,7 @@ export async function buildFeed({ out, get = published, heldAt = (id) => saysOf(
   }
   const had = new Set(Object.values(prev?.files || {}).map(f => f.sha256));
   for (const f of all.values()) if (!had.has(f.sha256)) copyFileSync(f.path, join(out, f.sha256 + '.bin'));
-  const files = Object.fromEntries([...all].map(([name, { path, ...f }]) => [name, f]));
+  const files = Object.fromEntries([...all].map(([name, { path, shared, ...f }]) => [name, f]));
   const feed = { at: new Date().toISOString(), files, games };
   writeFileSync(join(out, 'games.json'), JSON.stringify(feed, null, 1));
   for (const g of games) log(`${written.includes(g.file) ? 'new ' : 'same'} ${g.id.padEnd(22)} ${g.version}${g.hold ? ` (put back to ${g.hold})` : ''}`);

@@ -333,7 +333,7 @@ test('an art slot\'s versions are picked here, as in the Art picker: code art or
     r = await call('POST', `/api/admin/assets/${id}`, { status: 'keep', note: 'lovely' });
     assert.equal(r.json.version, other, 'Keep and a note leave the pick alone');
     let t = (await call('GET', '/api/admin/assets/feedback.txt')).buf.toString();
-    assert.ok(t.includes(`Pick: ${slot.versions[1]} (app/src/art/pilot/${other}.webp). Make it the slot's file: it becomes app/src/art/pilot/${own}.webp`), t);
+    assert.ok(t.includes(`Pick: ${slot.versions[1]} (app/src/assets/pictures/${other}.webp). Make it the slot's file: it becomes app/src/assets/pictures/${own}.webp`), t);
     r = await call('POST', `/api/admin/assets/${id}`, { version: 'code' });
     t = (await call('GET', '/api/admin/assets/feedback.txt')).buf.toString();
     assert.ok(t.includes("Pick: today's code art. Remove the slot's pictures"), t);

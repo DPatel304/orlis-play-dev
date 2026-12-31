@@ -2,14 +2,15 @@
    every row names its 2D and 3D tiles and says whether they match (with a note when they do not), and each sheet's picture is in docs/kit3d/look-sheets/. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { slotsIn } from '../tools/asset-use.mjs';
 import { SHEETS, LOOK_ROWS, NO_ROW, slotsOf } from '../src/kit3d/look-sheets.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const MODELS = readdirSync(join(here, '../src/art/models')).filter(f => f.endsWith('.glb')).map(f => f.replace(/\.glb$/, ''));
-const PICS = new Set(readdirSync(join(here, '../src/art/pilot')).filter(f => f.endsWith('.webp')).map(f => f.replace(/\.webp$/, '').split('~')[0]));
+const MODELS = slotsIn('glb');
+const PICS = new Set(slotsIn('webp'));
 for (const k of ['', '-wide']) PICS.add('tree-green' + k);   /* (made from the autumn trees: art-slots.js DERIVED) */
 
 test('every 3D model of a creature or thing has a look-sheet row', () => {

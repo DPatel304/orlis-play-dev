@@ -1,5 +1,5 @@
 /* Museum Heist on Skates: what is drawn over the museum (whose turn it is, the ring that fills with jumps), and a flat museum for a machine with no WebGL. */
-import { alpha, assets, body, clamp, color, crew, CUBO_PLAYS, drawPic, lettering, PLAYER_COLORS, portrait } from '../../../kit/index.js';
+import { assets, body, clamp, color, crew, CUBO_PLAYS, drawPic, lettering, PLAYER_COLORS, portrait } from '../../../kit/index.js';
 import { LEN, spots, WARN } from './heist.js';
 
 const TAU = Math.PI * 2, PIC = { puddle: 'puddle', bear: 'bear-sleep', egg: 'egg' };

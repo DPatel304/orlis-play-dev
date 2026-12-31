@@ -1,7 +1,7 @@
 """Pterry Flight's 3D scenery, modelled in Blender from this script (the owner, 2026-12-13: "try it on pterry flight").
 
 Runs headless, with no screen and no Blender window: Blender as a Python module (pip install bpy), or the Blender app.
-    python3 app/tools/blender/pterry-scenery.py            (from the repo root; writes app/src/art/models/*.glb)
+    python3 app/tools/blender/pterry-scenery.py            (from the repo root; writes app/src/assets/models/*.glb)
     python3 app/tools/blender/pterry-scenery.py --only longneck --out /tmp/models
 
 Each model is a few soft shapes melted into ONE smooth surface (Blender's metaballs), so a tree's canopy is a single round puff
@@ -17,7 +17,7 @@ import sys, os, math, argparse
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'art', 'models'))
+OUT_DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'assets', 'models'))
 GROW = 1.62          # a metaball's radius over the radius of the ball it makes on its own (stiffness 2)
 
 # ---------- helpers: everything is given in the game's axes (x right, y up, z toward the camera) ----------

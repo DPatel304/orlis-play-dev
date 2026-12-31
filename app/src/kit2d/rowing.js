@@ -19,11 +19,6 @@ const mod = (v, p) => ((v % p) + p) % p;
    paddle -1..1: which end of the paddle is in the water (-1 the rider's left, the screen's left; +1 the right); it follows the child's own side-to-side sweep.
    tilt: radians (the boat rolls a little with the stroke, bobs in the rapids). t: seconds, for blinks and drips. */
 export const PADDLE = { shaftY: -0.1, half: 0.32, swing: 0.5, blade: 0.075 };
-/* where the two blades are, in the boat's own units (x across, y along it, bow negative), for a paddle at `ang` -1..1: { lx, ly, rx, ry, dipped: the blade in the water } */
-export function bladeAt(ang){
-  const a = clamp(ang, -1, 1) * PADDLE.swing, cs = Math.cos(a), sn = Math.sin(a), L = PADDLE.half + PADDLE.blade * 0.7;
-  return { lx: -L * cs, ly: PADDLE.shaftY + L * sn, rx: L * cs, ry: PADDLE.shaftY - L * sn };
-}
 const hullPath = (c) => {
   c.beginPath(); c.moveTo(0, -0.5); c.bezierCurveTo(0.12, -0.36, 0.19, -0.1, 0.17, 0.14); c.bezierCurveTo(0.15, 0.33, 0.1, 0.44, 0.06, 0.49);
   c.quadraticCurveTo(0, 0.53, -0.06, 0.49); c.bezierCurveTo(-0.1, 0.44, -0.15, 0.33, -0.17, 0.14); c.bezierCurveTo(-0.19, -0.1, -0.12, -0.36, 0, -0.5); c.closePath();
@@ -121,13 +116,6 @@ export function wake(c, x, y, s, k, t = 0, boost = 0){
   /* a trail of foam under the boat */
   c.fillStyle = alpha('earth.snow', 0.28 * clamp(k + boost, 0, 1));
   for (let m = 0; m < 6; m++){ const u = (m + 0.5) / 6; ell(c, x + Math.sin(t * 2 + m * 2) * s * 0.03, y + s * (0.45 + u * (0.5 + 0.8 * k + 0.6 * boost)), s * (0.1 + 0.08 * u), s * 0.035); c.fill(); }
-  c.restore();
-}
-/* the bow wave: two little curls of foam at the bow */
-export function bowWave(c, x, y, s, k, t = 0){
-  if (k < 0.05) return;
-  c.save(); c.strokeStyle = alpha('earth.snow', 0.75 * k); c.lineWidth = Math.max(2, s * 0.02); c.lineCap = 'round';
-  for (const d of [-1, 1]){ c.beginPath(); c.moveTo(x + d * s * 0.03, y - s * 0.5 - s * 0.03 * k); c.quadraticCurveTo(x + d * s * (0.12 + 0.05 * k), y - s * 0.42, x + d * s * (0.2 + 0.05 * k + 0.01 * Math.sin(t * 9)), y - s * 0.2); c.stroke(); }
   c.restore();
 }
 /* a splash where a blade goes in: a ring on the water and droplets thrown up and out. k 0..1 is how far through the splash (1 = gone). side -1/1 throws the drops outward. */
@@ -480,22 +468,3 @@ export function sunset(c, W, H, k, t = 0){
 
 /* ------------------------------------------------------------------------------------------------------------------------------ the progress track
    A slim river line up the right edge: the start at the bottom, the finish flag at the top, a little boat marker for each player at their share of the course. */
-export function riverLine(c, x, y0, y1, w, H, t = 0){
-  c.save();
-  c.fillStyle = alpha('earth.snow', 0.3); c.strokeStyle = alpha('earth.snow', 0.6); c.lineWidth = Math.max(1.5, H * 0.002);
-  c.beginPath(); c.roundRect(x - w / 2, y0, w, y1 - y0, w / 2); c.fill(); c.stroke();
-  /* a thin winding blue stream inside */
-  c.strokeStyle = color('sea.far'); c.lineWidth = Math.max(2, w * 0.28); c.lineCap = 'round'; c.beginPath();
-  for (let m = 0; m <= 24; m++){ const u = m / 24, px = x + Math.sin(u * 14 + t * 0.6) * w * 0.2, py = y1 - (y1 - y0) * u; if (!m) c.moveTo(px, py); else c.lineTo(px, py); }
-  c.stroke();
-  c.restore();
-}
-/* the finish flag on the top of the track (a checkered flag on a pole) and a little start buoy at the bottom */
-export function finishMark(c, x, y, r, t = 0){
-  c.save(); c.translate(x, y);
-  c.strokeStyle = INK(); c.lineWidth = Math.max(2, r * 0.07); c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 0.2, r * 0.5); c.lineTo(-r * 0.2, -r * 0.85); c.stroke();
-  const n = 4, cw = r * 0.2, w = Math.sin(t * 5) * r * 0.03;
-  for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++){ c.fillStyle = (i + j) % 2 ? INK() : color('earth.snow'); c.fillRect(-r * 0.2 + i * cw, -r * 0.85 + j * cw + w * i, cw, cw); }
-  c.strokeStyle = INK(); c.lineWidth = Math.max(1.5, r * 0.04); c.strokeRect(-r * 0.2, -r * 0.85, n * cw, 3 * cw);
-  c.restore();
-}

@@ -202,10 +202,6 @@ export function snowGround(y = H * 0.52){
   c.fillStyle = color('shade.card'); c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * 0.3, y - 30, W * 0.7, y + 30, W, y - 10); c.lineTo(W, H); c.lineTo(0, H); c.fill();
   c.fillStyle = alpha('sky.low', 0.7); const r = rnd(9); for (let i = 0; i < 30; i++){ c.beginPath(); c.ellipse(r() * W, y + 40 + r() * (H - y), 30 + r() * 40, 6, 0, 0, TAU); c.fill(); }
 }
-export function snowHill(x, base, w, h){
-  const g = c.createLinearGradient(x - w * 0.2, base - h, x + w * 0.25, base); g.addColorStop(0, color('earth.snow')); g.addColorStop(1, color('sky.low'));
-  c.fillStyle = g; c.beginPath(); c.moveTo(x - w / 2, base); c.quadraticCurveTo(x, base - h * 2, x + w / 2, base); c.closePath(); c.fill();
-}
 /* a mound of blown snow: flat on the ground, steeper on one side, blue in its shade */
 export function drift(x, base, w, h){
   shadow(x + w * 0.05, base + 2, w * 0.46);

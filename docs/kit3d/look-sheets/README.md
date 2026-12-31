@@ -10,7 +10,7 @@ two read as the same thing (the owner, 2026-12-13: keep the 2D and 3D art in ste
   cd app && npx vite --port 5591 --strictPort &
   DRAW_URL=http://127.0.0.1:5591/ node tools/look-sheets.mjs all        # or cubo, dinos, spring, summer, play, base
   ```
-- **The check**: `app/test/look-sheets.test.mjs` fails when a 3D model in `app/src/art/models/` has no row (places and parts such as
+- **The check**: `app/test/look-sheets.test.mjs` fails when a 3D model in `app/src/assets/models/` has no row (places and parts such as
   `spring-meadow` or a wing are listed in `NO_ROW`), when a mismatch has no note, or when a sheet's picture is missing.
 - **The rule** (new-game guide, rule 15): a look sheet row is needed before a 3D or 2D version of a character ships. Fixing a mismatch
   means changing the art, then setting `ok: true`, rewriting the note and making the sheet again in the same pull request.

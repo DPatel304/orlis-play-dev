@@ -10,7 +10,7 @@ import { Wing } from './wing.js';
 import { Summit } from './summit.js';
 import { drawCrew } from './cast.js';
 import { P, RUN, DOORS, setBend, drawCorridor, drawGloom, drawBlocker, drawBeam, drawGap, drawCrystal, drawFountain,
-         drawDoors, drawCrown, sign, drawHealth, drawRustbot, drawBeast, drawPulse, drawZzz, setPalette, PAL, HORIZON, FOG, PACE, setElev } from './art.js';
+         drawDoors, drawCrown, sign, drawHealth, drawRustbot, drawBeast, drawPulse, drawZzz, setPalette, PAL, FOG, PACE, setElev } from './art.js';
 import { Fight, BUDDY } from './combat.js';
 import { arms, armored, take, KNIFE } from './weapons.js';
 import { Lights, GLADE_MAX } from './trap.js';
@@ -946,8 +946,6 @@ class LastKnownPosition {
       return { lane: a.lane + (b.lane - a.lane) * e + dl, rel: a.rel + (b.rel - a.rel) * e + dr, lift: Math.sin(u * Math.PI), n, step: k };
     });
   }
-
-
 
   /* The herd's mass, now: how far it's shifted (dx lanes: coming in from
      the right, or streaming off right), how much it's scattered (0..1),

@@ -371,7 +371,7 @@ test('the shipped cues: Cubo alone and Cubo with the kids, small Opus .ogg files
   assert.deepEqual(Object.keys(CUES).sort(), ['leaf-pile-countdown', 'leaf-pile-countdown-kids', 'orlis-launch-sting'], 'the two countdowns, and the Orlis launch sting that Home plays (ui/loading/launch.js)');
   assert.deepEqual(cuesFor('leaf-pile'), [COUNTDOWN_CUE]); assert.deepEqual(cuesFor('pop-party'), []);
   for (const f of ['leaf-pile-countdown.ogg', 'leaf-pile-countdown-kids.ogg']){
-    const p = here('../src/audio/cues/' + f); assert.ok(existsSync(p), f + ' exists');
+    const p = here('../src/assets/cues/' + f); assert.ok(existsSync(p), f + ' exists');
     const b = readFileSync(p); assert.equal(b.slice(0, 4).toString(), 'OggS'); assert.ok(b.includes(Buffer.from('OpusHead')), 'Opus');
     assert.ok(b.length < 80000, f + ' is small: ' + b.length);
   }

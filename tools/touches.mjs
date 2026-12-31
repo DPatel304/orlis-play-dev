@@ -5,7 +5,7 @@
 
    games   the games whose own folder (app/src/games/<id>/) or own tests/docs changed
    home    Home and the screens around it (the catalogue, the shell, Home's pages and styles)
-   kit     the kit and shared art: app/kit/, kit2d/, kit3d/, toolbox/, the shared asset files, app/art/, app/src/art/, app/public/
+   kit     the kit and shared art: app/kit/, kit2d/, kit3d/, toolbox/, the shared asset files, app/art/, app/src/assets/, app/public/
    shared  anything else in the app that more than one game can reach (app/src outside a game's folder, the build, packages)
    With --one-thing it checks instead that the change keeps to one game, or to none (0311): a change to a game's folder that also edits another game's, the UI
    or shared code fails, unless the pull request's description (PR_BODY) has a line "Shared on purpose: <why>". New files break nothing, so they never count.
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const HOME = [/^app\/src\/ui\/(home|menu|all-games|front|backdrop|covers|season-games|bento)[^/]*$/, /^app\/src\/clean-home\.css$/, /^app\/src\/games\/index\.js$/,
   /^app\/src\/main\.js$/, /^app\/index\.html$/, /^app\/src\/style\.css$/, /^app\/src\/clean\.css$/];
-const KIT = [/^app\/kit\//, /^app\/src\/kit2d\//, /^app\/src\/kit3d\//, /^app\/src\/kit\.js$/, /^app\/src\/games\/assets\//, /^app\/art\//, /^app\/src\/art\//, /^app\/public\//,
+const KIT = [/^app\/kit\//, /^app\/src\/kit2d\//, /^app\/src\/kit3d\//, /^app\/src\/kit\.js$/, /^app\/src\/games\/assets\//, /^app\/art\//, /^app\/src\/assets\//, /^app\/public\//,
   /^app\/src\/toolbox\//];
 const SHARED = [/^app\/src\//, /^app\/package(-lock)?\.json$/, /^app\/vite[^/]*\.js$/];
 
@@ -41,7 +41,7 @@ export function classify(files){
     else if (KIT.some(x => x.test(f))){
       r.kit = true;
       /* shared art: the games that name the picture in their own folder count as touched (so their before-and-after is always shown) */
-      const art = f.match(/^app\/(?:src\/)?art\/.*?([a-z0-9-]+)(?:~\d+)?\.(?:webp|png|jpe?g|svg|glb|gltf)$/);
+      const art = f.match(/^app\/(?:src\/assets|art)\/.*?([a-z0-9-]+)(?:~\d+)?\.(?:webp|png|jpe?g|svg|glb|gltf)$/);
       if (art) for (const id of gameIds()) if (gameText(id).includes(art[1])) r.games.add(id);
     }
     else if (SHARED.some(x => x.test(f))) r.shared = true;
@@ -49,12 +49,13 @@ export function classify(files){
   return { ...r, games: [...r.games].sort() };
 }
 
-/* What a change mixes: null when it keeps to one game (or touches no game), else the games and the shared files it edits. */
+/* What a change mixes: null when it keeps to one game (or touches no game), else the games and the shared files it edits. An edited or deleted shared picture, model or
+   sound changes every game that uses it (0314), so it is never one thing: a different look is a new file. */
 export function mixed(files){
   const gameOf = (f) => { const id = (f.match(/^app\/src\/games\/([^/]+)\//) || [])[1]; return id && existsSync(`${GAMES_DIR}/${id}/game.js`) ? id : null; };
   const games = [...new Set(files.map(gameOf).filter(Boolean))];
   const shared = files.filter(f => !gameOf(f) && !LISTS.test(f) && [...HOME, ...KIT, ...SHARED].some(x => x.test(f)));
-  return games.length > 1 || (games.length && shared.length) ? { games, shared } : null;
+  return games.length > 1 || (games.length && shared.length) || files.some(f => f.startsWith('app/src/assets/')) ? { games, shared } : null;
 }
 export const onPurpose = (body) => /^\s*\**Shared on purpose:\**\s*\S/im.test(body || '');
 
@@ -68,7 +69,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
     const m = mixed(files);
     if (!m) console.log('One thing at a time: yes.');
     else {
-      console.log(`This change edits ${m.games.length > 1 ? `${m.games.length} games (${m.games.join(', ')})` : m.games[0]}${m.shared.length ? ` and also shared code or the UI:\n  ${m.shared.join('\n  ')}` : ''}`);
+      console.log(!m.games.length ? `This change edits files every game shares (a different look is a new file):\n  ${m.shared.join('\n  ')}` : `This change edits ${m.games.length > 1 ? `${m.games.length} games (${m.games.join(', ')})` : m.games[0]}${m.shared.length ? ` and also shared code or the UI:\n  ${m.shared.join('\n  ')}` : ''}`);
       if (onPurpose(process.env.PR_BODY)) console.log('It says it is on purpose, so it may.');
       else { console.log('::error::Split it (the shared change first, then each game), or add a line "Shared on purpose: <why>" to the pull request\'s description.'); process.exit(1); }
     }

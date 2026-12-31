@@ -1,7 +1,7 @@
 /* Cubo's Board Game, the 2.5D look: the board drawn in 2D at one fixed angle (the owner's mock, docs/party-path/). The land (the high ground, the dip to the river,
    the paths, the water, the spaces and the pond) is painted once into a big picture; each frame the camera pans and zooms over it (the angle never turns, so that is
    exact), and the standing pieces (trees, bushes, the cottage, the animals) and the Cubos are drawn on top, back to front. */
-import { color, alpha, clamp, pic, aiOn, drawPic, body, crew, newCanvas, BOARD_TILT, SEASONS, boardGround, boardRoad, boardSpace, crystalCube } from '../../../kit/index.js';
+import { color, alpha, pic, aiOn, drawPic, body, crew, newCanvas, BOARD_TILT, SEASONS, boardGround, boardRoad, boardSpace, crystalCube } from '../../../kit/index.js';
 import { SIGN, elev, streamX, RW, ZC, RUNL, LADX, U3, sceneryOf, PIECES, flyAt } from './board.js';
 
 export const K = BOARD_TILT, E = 0.8, TILE = 0.62;                  /* the angle: how much Z shrinks, and how much height lifts */

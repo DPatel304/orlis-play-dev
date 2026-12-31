@@ -4,7 +4,7 @@ Basketball Shootout looks straight at it. The board, post and foot are play-piec
     python3 app/tools/blender/hoop.py --out /tmp/hoop
 
 Three pictures in one frame: hoop-front (everything behind the ball: the board, post and foot, the rim's far half), hoop-front-net (the near half, drawn over a ball
-going in) and compare (the painted side, to check it by). Save the first two as webp in app/src/art/pilot/, then run node tools/asset-media.mjs in app/.
+going in) and compare (the painted side, to check it by). Save the first two as webp in app/src/assets/pictures/, then run node tools/asset-media.mjs in app/.
 """
 import sys, os, math, argparse, importlib.util
 import bpy, bmesh

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Which pictures and 3D models each game uses.
+/* Which pictures, 3D models and songs each game uses, and which are its own (0314). Shared ones are in src/assets/; what one game alone uses is in its folder.
    Usage (from app/): node tools/asset-use.mjs [game id]
    A picture or model is used where code says its name, or the start of a name it finishes itself (`zubu-${pose}`, 'layer-far' + '@winter'). So the toolbox naming one makes it
    shared: any game may draw it. */
@@ -15,10 +15,14 @@ const LISTS = /^(kit3d\/look-sheets|audio\/songs\/data|audio\/voice-lines|audio\
 
 export const slotOf = (f) => path.basename(f).replace(/(~\w+)?\.\w+$/, '');
 /* every picture and model: { file, slot, game: the game whose folder it is in, or null } */
-export const artFiles = () => [...list('art/pilot'), ...list('art/models'), ...list('games').filter(f => gameOf(f) && /\/art\/[^/]+\.(webp|glb)$/.test(f))]
+export const artFiles = () => [...list('assets/pictures'), ...list('assets/models'), ...list('games').filter(f => gameOf(f) && /\/art\/[^/]+\.(webp|glb)$/.test(f))]
   .filter(f => /\.(webp|glb)$/.test(f)).map(file => ({ file, slot: slotOf(file), game: gameOf(file) }));
 
 export const slotsIn = (ext) => [...new Set(artFiles().filter(a => a.file.endsWith(ext)).map(a => a.slot))];
+
+/* a song's file: a game's own is in its folder, any other is shared */
+export const songFile = (id) => SRC + (fs.existsSync(`${SRC}games/${id}/song.ogg`) ? `games/${id}/song.ogg` : `assets/songs/${id}.ogg`);
+export const songIds = () => [...list('assets/songs').map(slotOf), ...list('games').filter(f => /^games\/[^/]+\/song\.ogg$/.test(f)).map(f => f.split('/')[1])].sort();
 
 let said = null;
 const code = () => said ||= list('.').filter(f => f.endsWith('.js')).map(f => f.replace(/^\.\//, '')).filter(f => !LISTS.test(f)).map(f => {

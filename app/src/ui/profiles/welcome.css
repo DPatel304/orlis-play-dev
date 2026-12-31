@@ -12,7 +12,7 @@
 .screen.account .acctcard .orlis-word{ margin:0; font-size:calc(var(--u)*8); padding:0; text-align:left; align-self:flex-start; } .screen.account .acctcard .orlis-word::after{ left:0; }
 .screen.account .acctcard .lede{ margin:0 0 calc(var(--u)*1.4); font:400 calc(var(--u)*3.7)/1.25 var(--ui); color:var(--surface); opacity:.85; max-width:none; text-align:left; }
 .screen.account .acctcard .lede.small{ font-size:calc(var(--u)*3); }
-.acctcard .acctform, .acctcard .setupsteps, .acctcard .setuptype{ width:100%; max-width:100%; font-size:calc(var(--u)*4.2); gap:calc(var(--u)*2); }
+.acctcard .acctform, .acctcard .setupsteps{ width:100%; max-width:100%; font-size:calc(var(--u)*4.2); gap:calc(var(--u)*2); }
 .acctform label.field{ display:flex; flex-direction:column; gap:0; margin:0; padding:calc(var(--u)*1.6) calc(var(--u)*3); border-radius:calc(var(--u)*2); background:var(--paper); border:calc(var(--u)*.5) solid transparent; text-align:left; font-weight:400; color:var(--ink); transition:background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast); }
 .acctform label.field > span:first-child{ display:block; font:700 calc(var(--u)*2.6) var(--ui); letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); }
 .acctform label.field .fhelp{ display:block; margin-top:calc(var(--u)*.6); font:400 calc(var(--u)*2.8)/1.25 var(--ui); color:var(--ink-soft); letter-spacing:0; text-transform:none; }
@@ -42,7 +42,6 @@
 .finding{ font:700 calc(var(--u)*4.4) var(--ui); color:var(--surface); margin:calc(var(--u)*1) 0; text-align:center; } .finding .dots i{ background:var(--surface); }
 .acctcard .setupstep{ border-radius:calc(var(--u)*2); box-shadow:none; background:var(--glass-lo); color:var(--surface); } .acctcard .setupstep.now .tick{ border-color:var(--surface); } .acctcard .setupstep.done .tick{ background:var(--p3); border-color:var(--p3); }
 .acctcard .setupstep .btn.go{ background:var(--cream); color:var(--ink); }
-.acctcard .setuptype summary{ color:var(--surface); }
 
 /* Who's playing?: the family's name big, then the kids' faces across the screen, each in their own colour when lit */
 .screen.account .acctcard.whoscreen{ left:0; right:0; top:0; bottom:0; transform:none; width:auto; max-width:none; max-height:none; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; align-items:center; justify-content:flex-start; overflow:visible; gap:0; animation:none; color:var(--surface); }

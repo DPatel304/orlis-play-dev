@@ -11,7 +11,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'art', 'models'), KEEP = 0.2, ERROR = 0.2;
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'models'), KEEP = 0.2, ERROR = 0.2;
 await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions([EXTMeshoptCompression]).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 for (const slot of ['pterry-longneck', 'pterry-trike']){

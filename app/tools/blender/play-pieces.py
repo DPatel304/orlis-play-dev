@@ -6,7 +6,7 @@ Made like the Spring things (spring-things.py, whose helpers this uses): soft ro
 the game; colours are palette NAMES on the materials. Things to catch and hit wear the bright touch colours (kit rule 4); things to dodge stay in
 the calm earth and room colours; goals and rides wear the object colours (thing.*), so a game can recolour a ride to its player's colour.
 
-    python3 app/tools/blender/play-pieces.py                         (from the repo root; writes app/src/art/models/base-*.glb)
+    python3 app/tools/blender/play-pieces.py                         (from the repo root; writes app/src/assets/models/base-*.glb)
     python3 app/tools/blender/play-pieces.py --only base-star --out /tmp/models
 
 Axes are the game's: +y up, standing on y = 0, the front faces +z (the camera). 1 unit is Cubo's height.

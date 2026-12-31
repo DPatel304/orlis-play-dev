@@ -17,7 +17,7 @@ test('Summer Sandbox is a test game off Home with the Summer theme and its ten B
   const h = game.create(1).hud(); assert.ok(h.hideClock && h.hideScore);
   assert.ok(!GAMES.includes(game) && !LABS.includes(game) && byId(game.id) === game, 'a viewer, off Home and All games since 2026-12-16, opened by its address'); assert.deepEqual(game.moods, ['calm']);
   assert.deepEqual(THINGS.map(t => t.slot).sort(), SUMMER_THINGS.map(t => t[0]).sort(), 'the ten Summer things, once each');
-  for (const T of THINGS) assert.ok(existsSync(fileURLToPath(new URL(`../src/art/models/${T.slot}.glb`, import.meta.url))), T.slot);
+  for (const T of THINGS) assert.ok(existsSync(fileURLToPath(new URL(`../src/assets/models/${T.slot}.glb`, import.meta.url))), T.slot);
   for (const T of THINGS) assert.ok(T.code && T.code.colour, T.id + ' has a code stand-in in a palette colour');
 });
 
