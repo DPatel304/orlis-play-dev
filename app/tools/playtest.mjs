@@ -477,6 +477,7 @@ PROBES.crumbs = PROBES['crumb-clash'] = (ctx) => { let sum = 0, n = 0, half = nu
 
 /* Basketball Shootout: shots, the share that went in, each seat's own share, average level and points */
 PROBES['basketball-shootout'] = (ctx) => ({ frame(dt){ for (const k of ctx.inst.kids) k.levels = (k.levels || 0) + k.level / 30; }, finish(){ const g = ctx.inst, sum = (a) => a.reduce((x, y) => x + y, 0); return { tries: sum(g.shots), cleared: sum(g.made), clearShare: r2(sum(g.made) / Math.max(1, sum(g.shots))), share: g.shots.map((n, i) => g.seen[i] ? r2(g.made[i] / Math.max(1, n)) : null), level: g.kids.map((k, i) => g.seen[i] ? r2(k.levels / g.t) : null), perSeat: g.score.map((x, i) => g.seen[i] ? x : null) }; } });
+PROBES['racket-rally'] = (ctx) => ({ frame(){ for (const k of ctx.inst.kids) k.levels = (k.levels || 0) + k.level / 30; }, finish(){ const g = ctx.inst; return { sent: g.sent, past: g.past, missed: g.missed, level: g.kids.map(k => +(k.levels / 90).toFixed(1)) }; } });
 
 /* Bowling Bash: balls, strikes, the average level and points per seat */
 PROBES['bowling-bash'] = (ctx) => ({ frame(dt){ for (const k of ctx.inst.kids) k.levels = (k.levels || 0) + k.level / 30; }, finish(){ const g = ctx.inst; return { tries: g.balls.reduce((a, b) => a + b), strikes: g.strikes, balls: g.balls, level: g.kids.map((k, i) => g.seen[i] ? r2(k.levels / g.t) : null), perSeat: g.score.map((x, i) => g.seen[i] ? x : null) }; } });
