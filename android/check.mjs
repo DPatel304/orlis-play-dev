@@ -56,16 +56,28 @@ try {
   await wait(3000); about.remote = await run('__keys');
   assert.deepEqual(about.remote, ['ArrowLeft', 'ArrowUp', 'Enter', 'Escape']);
 
+  /* the virtual camera has nobody in it, so the tracker the games use is shown a photo of one person (nose: where Chrome on a PC finds it) */
+  if (photo){
+    about.photo = await run(`(async () => {
+      const i = new Image(), s = document.createElement('script'), found = {}; i.src = 'data:image/jpeg;base64,${photo}'; await i.decode();
+      s.src = '/wasm/vision_bundle.js'; document.head.append(s); await new Promise(ok => s.onload = ok);
+      const files = await Vision.FilesetResolver.forVisionTasks('/wasm');
+      for (const delegate of ['GPU', 'CPU']){
+        const t = await Vision.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: '/models/pose_landmarker_lite.task', delegate }, runningMode: 'IMAGE', numPoses: 4 });
+        const at = performance.now(), r = t.detect(i); found[delegate] = { noses: r.landmarks.map(p => [p[0].x, p[0].y]), ms: Math.round(performance.now() - at) }; t.close();
+      }
+      return found; })()`);
+    console.log(JSON.stringify(about.photo));
+    const [nose] = about.photo.GPU.noses;
+    assert.ok(nose && Math.hypot(nose[0] - 0.464, nose[1] - 0.423) < 0.02, 'the person in the photo is found, in the right place');
+  }
+
   for (const [i, id] of ['pop-party', 'tumble-town'].entries()){
     await send('Page.navigate', { url: `${page.url.split('?')[0]}?game=${id}` });
     await until(`${id}: the camera and the tracker`, () => run('window.__pose?.ready && __pose.usingCamera'), 120);
     await until(`${id}: GO`, () => run(`(() => { const st = __start(); if (st && st.t >= (st.waitAt ?? Infinity)) __join()?.start(); return __mode() === 'play' && !!__round() && !st; })()`), 240);
     await wait(5000); picture(`${i + 2}-${id}`);
     about[id] = await run('({ people: __pose.seenCount, looks: __pose.fps, ms: __pose.inferMs, video: __pose.video.videoWidth + "x" + __pose.video.videoHeight })');
-    /* the virtual camera has nobody in it: the same tracker is shown a photo of one person */
-    if (photo) about[id].photo = await run(`(async () => { const i = new Image(); i.src = 'data:image/jpeg;base64,${photo}'; await i.decode();
-      const t = performance.now(), r = __pose.lm.detectForVideo(i, t + 1000); return { people: r.landmarks.length, ms: Math.round(performance.now() - t) }; })()`);
-    assert.equal(about[id].photo?.people ?? 1, 1, 'the person in the photo is found');
   }
   shell('input', 'keyevent', 'KEYCODE_BACK');
   await until('Back pauses', () => run('/Keep playing/.test(document.body.innerText)'), 20);
