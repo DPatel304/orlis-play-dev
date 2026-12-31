@@ -1420,6 +1420,18 @@ export const BRAINS = {
       (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
     }
   },
+  /* ------------------------------------------------------------ Racket Rally: the hand on the ball's side waits outside it, then swings through as it arrives (a child's timing is looser); a grown-up aims away from Cubo */
+  'racket-rally': {
+    act(ctx, p, now){
+      const g = ctx.inst, b = g.ballFor(p.slot >= 0 ? p.slot : p.idx), m = p.mem; p.cmd.hold = false; p.state = 'on';
+      if (b !== m.rrBall || b?.at !== m.rrAt){ m.rrBall = b; m.rrAt = b?.at; m.rrOff = (p.rng() - 0.5) * (p.isChild ? 0.3 : 0.12) + (p.rng() < (p.isChild ? 0.15 : 0.05) ? 1 : 0); m.rrSwung = false; }
+      if (!b) return;
+      const T = p.torso(), [a, up] = b.reach, right = b.side > 0, cx = (p.J.lSh.x + p.J.rSh.x) / 2, go = g.now > b.at - p.delay - 0.27 + m.rrOff;
+      if (go && !m.rrSwung){ m.rrSwung = true; m.rrWay = !p.isChild && g.cubo.x * b.side < -0.5 ? 1.7 : -0.3; }
+      const x = go ? (m.rrWay > 0 ? a * 1.7 : -a * 0.3) : m.rrWay > 0 && p.isChild === false && g.cubo.x * b.side < -0.5 ? a * 0.3 : a * 1.35;
+      (right ? p.R : p.L).goal(cx + x * T / A, p.J.shY - (up * 0.8 - (go ? 0 : 0.25)) * T, now); (right ? p.L : p.R).release(now);
+    }
+  },
   /* each child is one arm (both hands together, where the game says) and one leg (a jump); they do their part a moment after they see it is their turn */
   'two-headed-cubo': {
     act(ctx, p, now){
@@ -1572,6 +1584,15 @@ BRAINS['basketball-shootout'] = {
     if (m.bsUp && g.shots[seat] !== m.bsShots){ m.bsUp = false; m.bsNext = now + (p.isChild ? 0.8 : 0.7) + p.rng() * 0.5; m.bsErr = (p.rng() + p.rng() - 1) * (p.isChild ? 0.8 : 0.3); m.bsHasty = p.rng() < (p.isChild ? 0.5 : 0.1); m.bsSide = (p.rng() + p.rng() - 1) * (p.isChild ? 0.03 : 0.012); }      /* (it has left their hands, or a new round began) */
     if (!m.bsUp && now >= (m.bsNext || 0) && (m.bsHasty || Math.abs(g.hoopX(seat, g.t + p.delay + 1.2 + (m.bsErr || 0))) < 0.1)){ m.bsUp = true; m.bsShots = g.shots[seat]; }
     for (const [hand, sh, way] of [[p.L, p.J.lSh, 1], [p.R, p.J.rSh, -1]]) hand.goal(sh.x + way * 0.01 + (m.bsSide || 0), p.J.shY + p.armLen * p.k * (m.bsUp ? -1.2 : 0.3), now);
+  }
+};
+/* ------------------------------------------------------------ Bowling Bash: one arm swings from hanging to the shoulder, out to the side the pins are on (a child judges it worse, and now and then swings anyhow), and hangs again */
+BRAINS['bowling-bash'] = {
+  act(ctx, p, now){
+    const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, k = g.kids[seat], T = p.armLen * p.k; Object.assign(p.cmd, { hold: false, lean: 0, crouch: 0 }); p.state = 'on';
+    if (m.bbUp && g.balls[seat] !== m.bbBalls){ m.bbUp = false; m.bbNext = now + (p.isChild ? 0.7 : 0.5) + p.rng() * 0.5; }      /* (it has left their hand, or a new round began) */
+    if (!m.bbUp && g._ready(k) && now >= (m.bbNext ??= now + 0.8)){ m.bbUp = true; m.bbBalls = g.balls[seat]; m.bbSide = clamp(g.best(k).x + k.lane.off - k.x + (p.rng() + p.rng() - 1) * (p.isChild ? 0.55 : 0.2), -0.6, 0.6); }
+    p.L.release(now); if (m.bbUp) p.R.goal(p.J.rSh.x + (m.bbSide - 0.22) * T / A, p.J.shY + T * 0.05, now); else p.R.release(now);
   }
 };
 /* ------------------------------------------------------------ Cubo in the Crowd: a hider leans toward the nearest cupcake and copies the crowd's dance a moment late (a child forgets it more often); the
