@@ -1,0 +1,6 @@
+.gbcubo{ position:absolute; right:7vw; top:6vh; width:36vh; height:36vh; pointer-events:none; z-index:1; }
+.screen.padwait{ background:rgba(47,43,69,.22); justify-content:flex-start; padding-top:34vh; }
+.waitpill{ display:flex; align-items:center; gap:2vh; padding:1.4vh 4vh 1.4vh 1.4vh; white-space:nowrap; background:#fffdf8; color:#2f2b45; border:.45vh solid #2f2b45; box-shadow:0 1vh 0 rgba(52,40,96,.18); border-radius:999px;
+  font-family:var(--ui); font-size:5.4vh; font-weight:600; animation:popin var(--t-base) var(--ease-pop) both; }
+.waitpill .wf{ display:inline-flex; }
+.btn.setbtn.waitend{ margin-top:2vh; font-size:3.4vh; padding:1.2vh 3.4vh; }

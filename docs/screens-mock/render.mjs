@@ -1,7 +1,7 @@
 /* Mock-ups of three screens in the new Home look (owner approved): Discover, the Create landing, the pause card (and "Still there?").
      node docs/screens-mock/render.mjs [discover,create,pause,compare]
    Writes d1/d2/c1/c2/p1/p2 and the before-after-*.jpg here. It loads the REAL app (vite on port 6411, a temp Orlis Server with a faked family, as app/tools/screen-tour.mjs does)
-   and restyles it with injected CSS/DOM: Discover reuses Home's own pop-out rules (clean-home.css with `:not(.discover)` turned into `.discover.mock`); Create and the pause card are
+   and restyles it with injected CSS/DOM: Discover reuses Home's own pop-out rules (ui/menu/home.css with `:not(.discover)` turned into `.discover.mock`); Create and the pause card are
    the real screens' own pieces (Cubo, the kits' worlds, the results stage's buttons) on a dark stage. Capture only: no app code is changed, nothing is written outside this folder. */
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +19,8 @@ const shot = (p, n) => p.screenshot({ path: out(n), type: 'jpeg', quality: 90 })
 const PLAYED = { 'pop-party': 1000, 'rocket-race': 900, 'keep-it-up': 800, 'leaf-pile': 700, 'sky-painter': 600, 'ptero-flight': 500 };
 
 /* ------------------------------------------------------------------ Discover ------------------------------------------------------------------ */
-/* Home's own pop-out rules, aimed at Discover: every `.home:not(.discover)` in clean-home.css becomes `.home.discover.mock` (more specific than the old `.home.discover` look) */
-const homeCss = readFileSync(join(app, 'src/clean-home.css'), 'utf8').replace(/\.home:not\(\.discover\)/g, '.home.discover.mock').replace(/\.home\.calm:not\(\.discover\)/g, '.home.calm.discover.mock');
+/* Home's own pop-out rules, aimed at Discover: every `.home:not(.discover)` in ui/menu/home.css becomes `.home.discover.mock` (more specific than the old `.home.discover` look) */
+const homeCss = readFileSync(join(app, 'src/ui/menu/home.css'), 'utf8').replace(/\.home:not\(\.discover\)/g, '.home.discover.mock').replace(/\.home\.calm:not\(\.discover\)/g, '.home.calm.discover.mock');
 const DISCOVER_CSS = homeCss + `
 /* the way back: a small "‹ Home" pill top left; the name and the players sit right after it (Home's top, with one pill added) */
 .home.discover.mock .htop{ height:auto; }

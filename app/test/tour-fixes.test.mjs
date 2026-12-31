@@ -15,13 +15,13 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopPropagation(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } return stopped; };
 
-const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
+const { menu, discoverPage, hooks } = await import('../src/ui/menu/home.js');
 const { account } = await import('../src/services/account.js');
 const { creations } = await import('../src/create/creations.js');
 const { week } = await import('../src/services/week.js');
 const { openProfileSheet } = await import('../src/ui/profiles/settings.js');
 const { seesWaiting } = await import('../src/services/submissions.js');
-const { moodItems } = await import('../src/ui/home-model.js');
+const { moodItems } = await import('../src/ui/menu/home-model.js');
 const { madeGame } = await import('../src/create/made-game.js');
 const { rememberRound, lastRound } = await import('../src/services/smoothness.js');
 const { makeCrew } = await import('../src/toolbox/crew.js');

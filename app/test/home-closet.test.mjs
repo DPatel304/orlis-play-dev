@@ -17,7 +17,7 @@ const pressIn = (key) => { const e = { key, preventDefault(){}, stopImmediatePro
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
 const { setHomeLook } = await import('../src/toolbox/home-theme.js');
-const { menu, hooks } = await import('../src/ui/home.js');
+const { menu, hooks } = await import('../src/ui/menu/home.js');
 const { doors } = await import('../src/services/doors.js'); doors.closet = (await import('../src/ui/closet/closet.js')).openCloset;      /* (as main.js does) */
 const { account } = await import('../src/services/account.js');
 const { remote } = await import('../src/toolbox/remote.js');

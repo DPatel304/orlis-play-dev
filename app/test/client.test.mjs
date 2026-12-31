@@ -122,7 +122,7 @@ test('updates: the Update button and a slow check both show "Updating"; the beta
 
 test('Home is one page with no tabs; the profile sheet keeps Profile, Settings (and Exit in the app); Sign out is in the profile sheet of welcome.js', () => {
   const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8');
   const tabs = readFileSync(new URL('../src/ui/create/tabs.js', import.meta.url), 'utf8');
   for (const w of ["'Profile'", "'Settings'", "'Exit'"]) assert.ok(menu.includes(`item(`) && menu.includes(w), w);
   assert.ok(!menu.includes("'Sign out'") && !menu.includes("'Games on this TV'"), 'the menu has neither (owner 2026-12-05)');
@@ -170,7 +170,7 @@ test('one app, modes by install: Player has Play, Discover and Create; Creator h
   assert.equal(Object.keys(MODES).length, 2);
   assert.equal(appMode.get(), 'player', 'unset is the Player app');
   assert.equal(appMode.canSwitch(), true, 'a testing build (no mode told, no release label) can be switched');
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8');
   assert.ok(home.includes('mayCreate(') && home.includes('appMode.tabs()') && home.includes('appMode.creator()'), 'the rows (Create for a grown-up) follow the mode; Home has no tabs any more (0097)');
   const menu = readFileSync(new URL('../src/ui/profiles/settings.js', import.meta.url), 'utf8');
   assert.ok(menu.includes("row('Mode'") && menu.includes('appMode.canSwitch()'), 'testing builds can switch in Settings; a build told its mode cannot');

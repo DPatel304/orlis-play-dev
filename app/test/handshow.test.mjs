@@ -80,7 +80,7 @@ test('only the drawing changes: picking and pointing never ask which way hands a
   const src = readFileSync(new URL('../src/toolbox/cursor.js', import.meta.url), 'utf8');
   const update = src.slice(src.indexOf('  update(dt, root){'), src.indexOf('  /* The wave:'));
   assert.ok(!/handsMode/.test(update), 'cursor.update (pointing, waves, picks) does not look');
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8');
   assert.ok(!/handsMode|hcur/.test(home), 'home has no hand cursor of its own (decision 0049)');
 });
 

@@ -38,9 +38,9 @@ import { openCloset } from './ui/closet/closet.js';
 import { doors } from './services/doors.js';
 import { openProfileSheet, openSettings, testingHooks } from './ui/profiles/settings.js';
 import { placeTwoScreen } from './ui/loading/place-two.js';
-import { menu, discoverPage, hooks as homeHooks } from './ui/home.js';
-import { gameWall } from './ui/game-wall.js';
-import { familyGroups } from './ui/home.js';
+import { menu, discoverPage, hooks as homeHooks } from './ui/menu/home.js';
+import { gameWall } from './ui/menu/game-wall.js';
+import { familyGroups } from './ui/menu/home.js';
 import { PAPER } from './toolbox/brand.js';
 import { remote, typing } from './toolbox/remote.js';
 import { installGamepad } from './toolbox/gamepad.js';
@@ -269,7 +269,7 @@ function toMenu(arrive = false){
 }
 /* Where the Play and Create tabs, the Discover tile and the pages' Home buttons go. */
 function tabs(){ return { home: () => toMenu(false), store: toStore, all: toAll, create: () => toCreate(), ...(FLAGS.CREATE_PRO ? { pro: toPro } : {}) }; }
-/* A group of games, or all of them A to Z, on the wall (ui/game-wall.js). Back is Home, on the row it was opened from. */
+/* A group of games, or all of them A to Z, on the wall (ui/menu/game-wall.js). Back is Home, on the row it was opened from. */
 let allOnly = null;
 function toAll(only = null){
   if (appMode.creator()) return toStart();

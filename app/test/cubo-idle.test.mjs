@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EXPRESSIONS, IDLE_AFTER, GAP, pick, planNext, tick, startIdleFace } from '../src/ui/cubo-idle.js';
+import { EXPRESSIONS, IDLE_AFTER, GAP, pick, planNext, tick, startIdleFace } from '../src/ui/menu/cubo-idle.js';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 

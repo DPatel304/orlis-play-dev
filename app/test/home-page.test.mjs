@@ -1,9 +1,9 @@
-/* The home page as built (ui/home.js), in the little DOM (the calmer Home, 0097; fixed mood rows, 0098): Play, New for you, Get moving, Play as a team, Head to head, Wind down and Made by us, no logo and no tabs, the focused row big and the others small, the remote's
+/* The home page as built (ui/menu/home.js), in the little DOM (the calmer Home, 0097; fixed mood rows, 0098): Play, New for you, Get moving, Play as a team, Head to head, Wind down and Made by us, no logo and no tabs, the focused row big and the others small, the remote's
    way to Cubo's face, focus and the backdrop that follows it, what each tile opens, the Discover page, and the profile sheet behind the profile face. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LAYOUT } from '../src/ui/home-model.js';
+import { LAYOUT } from '../src/ui/menu/home-model.js';
 import { resetDom } from './harness/browser.mjs';
 resetDom();
 const El = document.createElement('div').constructor;
@@ -15,7 +15,7 @@ globalThis.addEventListener = (type, fn, cap) => { if (type === 'keydown') keyHa
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 const press = (key) => { let stopped = false; const e = { key, preventDefault(){}, stopImmediatePropagation(){ stopped = true; }, target: null }; for (const fn of [...keyHandlers]){ fn(e); if (stopped) break; } };
 
-const { menu, discoverPage, hooks } = await import('../src/ui/home.js');
+const { menu, discoverPage, hooks } = await import('../src/ui/menu/home.js');
 const { doors } = await import('../src/services/doors.js'); const { openProfileSheet, openSettings } = await import('../src/ui/profiles/settings.js'); const { openCloset } = await import('../src/ui/closet/closet.js');
 Object.assign(doors, { profileSheet: openProfileSheet, settings: openSettings, closet: openCloset });      /* (as main.js does) */
 const { account } = await import('../src/services/account.js');
@@ -77,7 +77,7 @@ test('Home (0097, 0098): no logo, no Play / Create tabs, no accent bar; the top 
   assert.deepEqual(qa(s, '.htile.slot').map(t => txt(t.querySelector('.hname'))), ['Make a game', 'Make a game', 'Make a game']);
   page.leave();
   /* Cubo's face is about 15% smaller than before (10.4 units to 8.84) and still the profile button */
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.match(css, /\.btn\.hme\{ width:calc\(var\(--u\)\*8\.84\); height:calc\(var\(--u\)\*8\.84\);/);
   assert.ok(!/\.hacc\{/.test(css), 'the accent bar\'s style is gone');
 });
@@ -294,7 +294,7 @@ test('down from Play shows New for you (the hero still big); a featured game is 
 });
 
 test('Home scrolls and the focused row is the big one: its tiles full size, every other row smaller; rows above scroll off, the next only peeks; the hero stays big', async () => {
-  const { rowY } = await import('../src/ui/home-model.js');
+  const { rowY } = await import('../src/ui/menu/home-model.js');
   const was = week.drafts;
   week.drafts = [{ id: 'd1', name: 'Draft', version: '1', sha256: 'x' }];
   try {
@@ -324,7 +324,7 @@ test('Home scrolls and the focused row is the big one: its tiles full size, ever
     assert.deepEqual(page.pos.row, 0);
     assert.deepEqual(ys(), page.rows.map((_, k) => +rowY(k, 0).toFixed(1)), 'back up: Play is big again');
     /* the sizes and the slide are CSS: the focused row 1, the others 0.7 and a little dimmed, 0.3 s, transform and opacity only */
-    const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
     assert.match(css, /\.home:not\(\.discover\) \.hrow\{[^}]*scale:\.7; opacity:\.72;[^}]*scale \.3s/, 'other rows: about 70% and dimmed, 0.3 s');
     assert.match(css, /\.home:not\(\.discover\) \.hsec\.cur \.hrow\{ scale:1\.3; opacity:1; \}/, 'the focused row: 1.3 times full size (the owner, 2026-12-12)');
     assert.match(css, /\.home:not\(\.discover\) \.hsec\{[^}]*top:calc\(var\(--u\)\*var\(--y,100\)\)[^}]*transition:top \.3s/, 'each row is placed by its --y, sliding');
@@ -333,7 +333,7 @@ test('Home scrolls and the focused row is the big one: its tiles full size, ever
 });
 
 test('the rows\' places work for any number of rows: the focused tiles at 43.5, rows above off the top, the next peeking at 90, the rest further down', async () => {
-  const { rowY, rowShown, FOCUS_Y, PEEK_Y, ROW_STEP } = await import('../src/ui/home-model.js');
+  const { rowY, rowShown, FOCUS_Y, PEEK_Y, ROW_STEP } = await import('../src/ui/menu/home-model.js');
   assert.equal(FOCUS_Y, 43.5); assert.equal(PEEK_Y, 90);   /* (0100: a row's y is where its square tiles begin) */
   for (const f of [0, 3, 7]){
     const rows = Array.from({ length: 8 }, (_, k) => k);
@@ -366,12 +366,12 @@ test('Calmer motion (0095): the page says so (.calm) and the rows only crossfade
     const { s, page } = build(); assert.ok(s.classList.contains('calm')); page.leave();
   } finally { setCalmerMotion(false); }
   const { s, page } = build(); assert.ok(!s.classList.contains('calm')); page.leave();
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.match(css, /\.home\.calm \.hsec\{ transition:opacity/); assert.match(css, /\.home\.calm \.hrow\{ transition:opacity/);
 });
 
 test('a long row (20+ tiles) slides sideways to keep the focused tile in view (slide); tiles past the edge are simply off screen', () => {
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8');
   assert.match(home, /function slide\(t, pointer = false\)\{[\s\S]*translateX\(\$\{-Math\.max\(0, over\)\}px\)/);
   assert.match(home, /paintHero\(t\);[\s\S]{0,400}else layout\(\);\n    slide\(t, pointer\);/, 'every focus move slides the row');
 });
@@ -408,7 +408,7 @@ test('Made by us (0098), the last row: made games first (with the maker\'s face)
   t.el.dispatchEvent(new CustomEvent('pick'));
   assert.deepEqual(calls, ['create'], 'it opens the picture maker (the Create page)');
   page.leave();
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.match(css, /\.btn\.htile\.slot\{[^}]*rgba\(255,255,255,\.10\)[^}]*backdrop-filter/, 'frosted');
   assert.match(css, /\.btn\.htile\.slot::before\{[^}]*dashed/, 'a dashed outline');
 });
@@ -545,10 +545,10 @@ test('Discover (0102): the keys behave as on Home: arrows move in the row and be
 });
 
 test('Discover (0102) is built on Home\'s code: no separate 16:10 tile, no "discovering" layout, the Discover CSS is the Home pill and badge only', () => {
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8');
   assert.ok(!/const square = /.test(home) && !/artOf\(g\)/.test(home) && !/gamePic/.test(home), 'one tile: the square cover');
   assert.ok(!/first = discovering/.test(home) && !/sec\.classList\.toggle\('away', big \? k > 1/.test(home), 'one row layout');
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.match(css, /\.home \.htile\.sq \.getpill\{[^}]*right:calc\(var\(--u\)\*1\.2\); top:calc\(var\(--u\)\*1\.2\)/, 'a small Get badge in the top right corner');
   assert.ok(!/\.home\.discover\b(?!\))/.test(css.replace(/:not\(\.discover\)/g, '')), 'no old .home.discover rules');
 });
@@ -704,7 +704,7 @@ test('the top half is never empty: the highlighted game\'s art in two layers tha
   assert.ok(!b.classList.contains('was'));
   assert.ok([1, -1].includes(+b.style.getPropertyValue('--dir')), 'each drifts one way or the other (--dir)');
   /* the drift is moved by the page's own tick, five times a second, not by a CSS animation (a running CSS animation keeps the browser composing every frame: it doubled Home's cost on a PC with no graphics chip) */
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.ok(!/animation:hpan|@keyframes hpan|animation:hbob|@keyframes hbob|will-change/.test(css), 'no CSS animation for the drift or the bob');
   const first = b.style.transform;
   for (let k = 0; k < 40; k++) page.tick(0.033);         /* about 1.3 s */
@@ -736,7 +736,7 @@ test('the top (0100): the focused game\'s name, small, top left, with the player
   assert.ok(!/(min|sec)\b/.test(txt(info)));
   page.focusAt({ row: 0, col: page.rows[0].items.indexOf(second) });
   assert.equal(txt(q(s, '.hhead')), second.g.name);
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.match(css, /\.home:not\(\.discover\) \.hinfo\{[^}]*left:calc\(var\(--u\)\*4\.63\); top:calc\(var\(--u\)\*3\.7\);[^}]*display:flex; align-items:center;/, 'the name and the players on one line, top left');
   assert.match(css, /\.home:not\(\.discover\) \.hhead\{ font:700 calc\(var\(--u\)\*3\.52\)\/1 var\(--ui\);/, '38 px at 1080 high, Outfit');
   assert.match(css, /\.home:not\(\.discover\) \.hblurb\{ display:none; \}/, 'no blurb');
@@ -748,17 +748,17 @@ test('the top (0100): the focused game\'s name, small, top left, with the player
 
 test('the tiles: a picture without its painted title, the name over it as words (long ones a touch smaller), Play again top left, the lit tile bobs with a ring and an accent glow', () => {
   const { s, page } = build();
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   assert.ok(!/\.htile\.covered \.hname\{ display:none/.test(css), 'the name always shows');
   assert.match(css, /\.htile\.covered::before\{[^}]*linear-gradient\(0deg/, 'over a soft shade');
   assert.match(css, /\.htile\.on\{[^}]*translateY\(calc\(var\(--u\)\*-1\.9\)\) scale\(1\.1\)/);
   assert.match(css, /\.htile\.on\{[^}]*color-mix\(in srgb, var\(--accent,var\(--blue\)\) 58%, transparent\)/, 'the accent glow');
-  assert.match(readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8'), /const still = reduced\(\);[\s\S]*if \(!still && clock - lastMove >= 0\.19\)/, 'reduced motion: no drift and no bob');
+  assert.match(readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8'), /const still = reduced\(\);[\s\S]*if \(!still && clock - lastMove >= 0\.19\)/, 'reduced motion: no drift and no bob');
   assert.match(css, /\.htile\.again \.getpill\{ left:/, 'Play again sits top left');
   /* (the games with long names - Save the Harvest, Cubion's Long Way Home - are hidden now (owner, 2026-12-02): the rule is checked on whatever shows, and in the code) */
   for (const t of qa(s, '.htile')){ const n = t.querySelector('.hname'); if (n) assert.equal(t.classList.contains('hlong'), txt(n).length > 15, 'hlong only for names over 15 letters: ' + txt(n)); }
-  assert.match(readFileSync(new URL('../src/ui/game-tile.js', import.meta.url), 'utf8'), /if \(g\.name\.length > 15\) el\.classList\.add\('hlong'\)/, 'long names get hlong');
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  assert.match(readFileSync(new URL('../src/ui/menu/game-tile.js', import.meta.url), 'utf8'), /if \(g\.name\.length > 15\) el\.classList\.add\('hlong'\)/, 'long names get hlong');
+  const home = readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8');
   assert.ok(/squareOf\(t\.item\.g\)/.test(home), 'tiles use the square cover with its title in the art (0100)');
   assert.match(css, /\.hfade\{/, 'a fade at the right edge');
   assert.match(css, /\.home \.buildstamp\{[^}]*left:auto; right:calc\(var\(--u\)\*5\); bottom:calc\(var\(--u\)\*\.5\)/, 'the dev stamp small, bottom right, below the tiles');
@@ -766,7 +766,7 @@ test('the tiles: a picture without its painted title, the name over it as words 
 });
 
 test('Cubo\'s idle face: started for the profile face when it can redraw (and not with reduced motion)', () => {
-  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/ui/menu/home.js', import.meta.url), 'utf8');
   assert.match(home, /startIdleFace\(\{ redraw: [^\n]*reduced: reduced\(\), enabled: !!faceCv\.redraw \}\)/);
 });
 
@@ -837,7 +837,7 @@ test('the All games tile opens the All games page; coming back, Home opens on th
 });
 
 test('the first tile never covers its row\'s title (0098, measured again for the square tiles of 0100): every titled row\'s title has a band of its own; the lit tile\'s rise, growth and ring end below the words', () => {
-  const css = readFileSync(new URL('../src/clean-home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/menu/home.css', import.meta.url), 'utf8');
   const band = +/\.home:not\(\.discover\) \.hlab\{ height:calc\(var\(--u\)\*([\d.]+)\); \}/.exec(css)[1];
   assert.equal(band, LAYOUT.band, 'the CSS band is the one the layout rule counts on');
   assert.match(css, /\.home:not\(\.discover\) \.hlab\{ position:absolute; left:0; top:calc\(var\(--u\)\*-9\.5\);/, 'the title sits a band above its tiles');

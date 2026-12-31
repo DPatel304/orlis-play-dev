@@ -18,7 +18,7 @@ export function introOpened({ open = () => {} } = {}){
   pending = { at: typeof performance !== 'undefined' ? performance.now() : 0, open };
 }
 
-/* Home is built (ui/home.js): play the arrival on it, once */
+/* Home is built (ui/menu/home.js): play the arrival on it, once */
 /* covered(): are the on-screen tiles' covers all in? Cubo and the tiles rise together once the camera is down and the covers are in (or after RISE_WAIT at most), so nothing fills in afterwards */
 const RISE_WAIT = 1.5;
 /* grounded(): is Home's land painted (so the doors never open onto an empty, dark page)? GROUND_WAIT: the most the doors wait for it */

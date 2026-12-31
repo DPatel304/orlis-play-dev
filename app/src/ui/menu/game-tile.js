@@ -1,13 +1,13 @@
 /* What every game's tile wears, on Home and on the wall (game-wall.js): its colours and name, the heart, who made it, a PlayPad mark, and a download mark on another family's game not here yet. */
-import { h } from '../toolbox/page.js';
-import { icon } from '../toolbox/brand.js';
-import { iconEl } from '../toolbox/icons.js';
-import { iconOf } from '../toolbox/game-icon.js';
+import { h } from '../../toolbox/page.js';
+import { icon } from '../../toolbox/brand.js';
+import { iconEl } from '../../toolbox/icons.js';
+import { iconOf } from '../../toolbox/game-icon.js';
 import { needsTablet } from './home-model.js';
-import { hearted, toggleHeart } from '../toolbox/hearts.js';
-import { makerFace } from '../create/maker.js';
-import { sfx } from '../audio/sound.js';
-import { color } from '../games/assets/palette.js';
+import { hearted, toggleHeart } from '../../toolbox/hearts.js';
+import { makerFace } from '../../create/maker.js';
+import { sfx } from '../../audio/sound.js';
+import { color } from '../../games/assets/palette.js';
 
 /* item: { kind, g, made };  busy(): a game is being picked, so a click on the heart does nothing */
 export function dressTile(el, { kind, g, made }, busy = () => false){

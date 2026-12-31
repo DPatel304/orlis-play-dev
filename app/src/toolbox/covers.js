@@ -27,7 +27,7 @@ export const hasArt = (id) => !!file(id) || (id in SOURCES && [...GAMES, ...LABS
 /* its pictures: { square (the tile's close-up, 0174), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one), wide (the whole scene, 16:9) }, or null when
    there are none to use (in Node, or the Art picker is showing other versions than the pictures were drawn with): the cover is then drawn here (liveArt, drawCover) */
 export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), big: file(id, '-big'), wide: file(id, '-wide') } : null);
-/* a game's moving preview (ui/tile-clip.js plays it), in the app or downloaded like the covers */
+/* a game's moving preview (ui/menu/tile-clip.js plays it), in the app or downloaded like the covers */
 let CLIP_FILES = {};
 try { CLIP_FILES = import.meta.glob('../art/clips/*.webm', { eager: true, query: '?url', import: 'default' }); } catch { CLIP_FILES = {}; }
 const clipAt = (id) => `../art/clips/${id}.webm`;

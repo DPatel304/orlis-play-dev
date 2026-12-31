@@ -1,4 +1,4 @@
-/* Home's square covers (decision 0100): a game's cover art drawn square (ui/squares.js), the minimal top, no title on Play, All games on the same square covers, no pop-outs (0181),
+/* Home's square covers (decision 0100): a game's cover art drawn square (ui/menu/squares.js), the minimal top, no title on Play, All games on the same square covers, no pop-outs (0181),
    and the tile zoom starting from a square tile. (The lit-tile and row geometry tests are in home-page.test.mjs; the top's own test is there too.) */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,10 +13,10 @@ const keyHandlers = [];
 globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandlers.push(fn); };
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 
-const { menu, hooks } = await import('../src/ui/home.js');
+const { menu, hooks } = await import('../src/ui/menu/home.js');
 const { hasArt, liveArt } = await import('../src/toolbox/covers.js');
-const { squareOf, makeSquare, squareSize, forgetSquares, TILE_U } = await import('../src/ui/squares.js');
-const { LAYOUT, FOCUS_Y } = await import('../src/ui/home-model.js');
+const { squareOf, makeSquare, squareSize, forgetSquares, TILE_U } = await import('../src/ui/menu/squares.js');
+const { LAYOUT, FOCUS_Y } = await import('../src/ui/menu/home-model.js');
 const { setCalmerMotion } = await import('../src/toolbox/motion.js');
 const { GAMES, about } = await import('../src/games/index.js');
 await Promise.all(GAMES.map(g => liveArt(g.id)));     /* (in Node there are no cover pictures: a built-in game's cover is drawn by its own code, as with the Art picker's other versions) */
@@ -112,7 +112,7 @@ test('Calmer motion: no pop-out motion and no layer at all, only the focused rin
       for (const id of LIVE){ const t = tileOf(page, id); if (!t) continue; page.focusAt({ row: 0, col: t.col }); assert.ok(t.el.classList.contains('on'), 'the ring is on'); assert.equal(qa(s, '.popl').length, 0, id + ': no layer'); }
     } finally { page.leave(); }
   } finally { setCalmerMotion(false); }
-  const css = read('clean-home.css');
+  const css = read('ui/menu/home.css');
   assert.match(css, /\.home\.calm:not\(\.discover\) \.htile\.on\{ transform:none; \}/, 'the tile only wears the ring');
 });
 
@@ -120,7 +120,7 @@ test('every square game tile shows its name the same way: no painted title in th
   forgetSquares(); warm(); hooks.forget();
   const { s, page } = home();
   try {
-    const css = read('clean-home.css');
+    const css = read('ui/menu/home.css');
     assert.doesNotMatch(css, /\.htile\.covered \.hname\{[^}]*clip-path:inset\(50%\)/, 'the name is drawn on a covered tile, not hidden');
     assert.match(css, /\.home:not\(\.discover\) \.htile\.covered \.hname\{[^}]*bottom:[^}]*text-align:left/, 'one look for every name: bottom left');
     assert.match(css, /\.home:not\(\.discover\) \.htile\.covered::before\{ display:block; height:45%/, 'a soft shade under the name, a little lower than the old one');
@@ -146,10 +146,10 @@ test('the background is the focused game\'s art, dimmed more than before and cro
   forgetSquares(); warm(); hooks.forget();
   const { s, page } = home();
   try {
-    const css = read('clean-home.css');
+    const css = read('ui/menu/home.css');
     assert.match(css, /\.home:not\(\.discover\) \.hbgart\{ height:100%; \}/, 'the art fills the whole screen');
     assert.match(css, /\.home:not\(\.discover\) \.hscrim\{\s*background:[\s\S]*?rgba\(18,12,42,\.2\),rgba\(18,12,42,\.2\)/, 'a soft tint over it: 20%, the mock-up\'s 16% and a little more');
-    assert.match(read('ui/home.js'), /const WORLD = \{ w: 1600, h: 900 \};/);
+    assert.match(read('ui/menu/home.js'), /const WORLD = \{ w: 1600, h: 900 \};/);
     const on = () => qa(s, '.hbg').filter(l => l.classList.contains('on'));
     const a = on()[0]; page.focusAt({ row: 0, col: 2 }); const b = on()[0];
     assert.notEqual(a, b, 'the other layer fades in over the old one');

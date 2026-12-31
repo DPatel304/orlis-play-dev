@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const src = (f) => readFileSync(new URL('../src/ui/' + f, import.meta.url), 'utf8');
 const PLACES = [
-  ['home.js', /faceCv = faceOf\(([^)]*\)?[^;]*)\);/],
+  ['menu/home.js', /faceCv = faceOf\(([^)]*\)?[^;]*)\);/],
   ['create/create-page.js', /\.hface'\)\.appendChild\(faceOf\(([^;]*)\)\);/],
   ['profiles/welcome.js', /el\.appendChild\(faceOf\(\{ look: \{ \.\.\.CUBO([^;]*)\)\);/]
 ];

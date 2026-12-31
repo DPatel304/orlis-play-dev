@@ -1,4 +1,4 @@
-/* The wall of one group of games (ui/game-wall.js), the groups and rows Home makes of a library of any size (home-model.js), and the moods and kind of every game. */
+/* The wall of one group of games (ui/menu/game-wall.js), the groups and rows Home makes of a library of any size (home-model.js), and the moods and kind of every game. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resetDom } from './harness/browser.mjs';
@@ -11,10 +11,10 @@ globalThis.addEventListener = (type, fn) => { if (type === 'keydown') keyHandler
 globalThis.removeEventListener = (type, fn) => { const i = keyHandlers.indexOf(fn); if (i >= 0) keyHandlers.splice(i, 1); };
 const press = (key, repeat = false) => { for (const fn of [...keyHandlers]) fn({ key, repeat, preventDefault(){}, stopImmediatePropagation(){} }); };
 
-const { gameWall, stride, PER_LINE } = await import('../src/ui/game-wall.js');
-const { hooks } = await import('../src/ui/home.js');
+const { gameWall, stride, PER_LINE } = await import('../src/ui/menu/game-wall.js');
+const { hooks } = await import('../src/ui/menu/home.js');
 const { doors } = await import('../src/services/doors.js');
-const { allGroups, groupRows, startFocus, ROW_MAX } = await import('../src/ui/home-model.js');
+const { allGroups, groupRows, startFocus, ROW_MAX } = await import('../src/ui/menu/home-model.js');
 const { MOODS, MOOD_TITLES, KINDS, kindOf, madeMoods, cleanMoods, validMoods, moodsOf } = await import('../src/services/moods.js');
 const { GAMES, LABS, about } = await import('../src/games/index.js');
 

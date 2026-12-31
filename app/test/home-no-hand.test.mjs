@@ -10,12 +10,12 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('home has no hand mode: no hand.js, no hand cursor, no pose use, no ?hand=1', () => {
   assert.ok(!existsSync(new URL('../src/ui/hand.js', import.meta.url)), 'hand.js is gone');
-  const home = read('../src/ui/home.js');
+  const home = read('../src/ui/menu/home.js');
   assert.ok(!/hand\.js|handWanted|hand=1|Driver|EdgeHold|mapHand/.test(home), 'home does not use hand mode');
   assert.ok(!/cursor\.(map|gate|skin|enabled)\s*=/.test(home), 'home never sets up the cursor');
   assert.ok(!/pose\.(lite|pointing|wake|on)\b/.test(home), 'home never touches tracking');
   assert.ok(!/hedge|hcur|hsay|sface/.test(home), 'no hand-mode elements');
-  const css = read('../src/clean-home.css');
+  const css = read('../src/ui/menu/home.css');
   assert.ok(!/\.hedge|\.hcur|\.hsay|\.sface|\.home\.hand/.test(css), 'no hand-mode CSS');
 });
 

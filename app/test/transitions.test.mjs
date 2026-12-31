@@ -42,7 +42,7 @@ test('the two lengths live in one place: transition.js and the CSS custom proper
   assert.ok(/PAGE_MS/.test(main) && /OVERLAY_S/.test(main), 'main.js takes the lengths from transition.js');
   assert.ok(!/ghosts\.forEach\(g => g\.remove\(\)[^;]*\}, (3|4)\d\d\)/.test(main), 'no hard-coded page length in go()');
   /* the profile sheet's old 0.18 s is gone */
-  assert.ok(!/\.18s/.test(read('clean-home.css')), 'no 0.18 s sheet fade any more');
+  assert.ok(!/\.18s/.test(read('ui/menu/home.css')), 'no 0.18 s sheet fade any more');
 });
 
 test('closing an overlay is animated: it stays, fading out, for the overlay length, then goes; a second close does nothing', async () => {

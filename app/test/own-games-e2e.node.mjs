@@ -30,7 +30,7 @@ test('picked, downloaded, played, kept; a new game arrives by itself', { timeout
     await until(page, async () => (await import('/src/games/index.js')).GAMES.length > 30, 'every game on Home');
     await until(page, async () => !!(await import('/src/games/index.js')).byId('brand-new'), 'the new game too');
     const files = () => store.calls.filter(c => /\/file$/.test(c)).map(c => c.split('/')[3]);
-    assert.match(await page.evaluate(async () => { const { squareOf } = await import('/src/ui/squares.js'); return squareOf((await import('/src/games/index.js')).byId('brand-new')).cover; }), /^blob:/, 'a new game has its own cover');
+    assert.match(await page.evaluate(async () => { const { squareOf } = await import('/src/ui/menu/squares.js'); return squareOf((await import('/src/games/index.js')).byId('brand-new')).cover; }), /^blob:/, 'a new game has its own cover');
     await until(page, () => [...document.querySelectorAll('.htile.covered')].some(t => /blob:/.test(t.style.backgroundImage)), 'the cover on its tile');
     assert.deepEqual(files(), [], 'nothing is downloaded before it is picked');
     await plays(page, 'leaf-pile'); await plays(page, 'cubo-board'); await plays(page, 'leaf-pile');

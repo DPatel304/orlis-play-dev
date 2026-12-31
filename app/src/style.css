@@ -66,9 +66,6 @@ body{font-family:var(--ui);color:var(--fg);-webkit-font-smoothing:antialiased;}
 .screen.dim.pause{background:rgba(9,7,20,.6);}
 .screen.dim.lost{background:rgba(9,7,20,.55);}
 .screen.lost .lede{ color:#fff6e2; text-shadow:0 1px 4px rgba(0,0,0,.5); }
-.stepin{ width:clamp(120px,30vh,320px); height:clamp(120px,30vh,320px); color:#fff6e2; }
-.stepin svg{ width:100%; height:100%; filter:drop-shadow(0 .4vh 1.2vh rgba(0,0,0,.4)); }
-.stepin .kid{ animation:stepin 1.8s ease-in-out infinite; }
 @keyframes stepin{ 0%{ transform:translateX(-26px); opacity:.3 } 50%,100%{ transform:translateX(0); opacity:1 } }
 
 /* ---------- the end of a round ----------
@@ -171,12 +168,6 @@ input[type=range]{width:min(50vw,420px);height:2.2vh;}
   border-radius:50%; font-size:clamp(18px,3.2vh,38px); opacity:.55;
 }
 .btn.corner.hot{ opacity:1; }
-.buildstamp{
-  position:absolute; bottom:var(--safe); left:var(--safe);
-  font-size:clamp(11px,1.6vh,18px); font-weight:700; color:#fff; opacity:.75;
-  text-shadow:0 1px 3px rgba(0,0,0,.6);
-  font-variant-numeric:tabular-nums;
-}
 
 /* ---------- game picker ----------
    Picture tiles on the same park as the title. Sized so the whole catalogue
@@ -295,21 +286,6 @@ input[type=range]{width:min(50vw,420px);height:2.2vh;}
   border-radius:50%; font-size:clamp(18px,3.2vh,38px); opacity:.55;
 }
 .btn.corner.hot{ opacity:1; }
-.buildstamp{
-  position:absolute; bottom:var(--safe); left:var(--safe);
-  font-size:clamp(11px,1.6vh,18px); font-weight:700; color:#fff; opacity:.75;
-  text-shadow:0 1px 3px rgba(0,0,0,.6);
-  font-variant-numeric:tabular-nums;
-}
-
-/* ---------- game picker ----------
-   Picture tiles on the same park as the title. Sized so the whole catalogue
-   is on screen at once: a child who has to scroll to find a game picks
-   whichever one is already visible. */
-.screen.picker{
-  justify-content:center; gap:clamp(8px,1.8vh,22px);
-  padding:clamp(60px,11vh,130px) var(--safe) var(--safe);
-}
 
 .logo.small{
   position:absolute; top:var(--safe); left:var(--safe);
@@ -367,7 +343,6 @@ input[type=range]{width:min(50vw,420px);height:2.2vh;}
 .about{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2.2vh; text-align:left; color:#fff6e2; }
 .moves{ display:flex; flex-wrap:wrap; gap:clamp(6px,.9vh,14px); font-size:clamp(13px,2.3vh,28px); font-weight:600; }
 .move{ display:flex; align-items:center; gap:.35em; background:rgba(20,16,44,.55); border-radius:999px; padding:.25em .75em .25em .45em; }
-.move .mi{ font-size:1.35em; line-height:1; }
 .meta{ display:flex; gap:1.2em; align-items:center; font-size:clamp(13px,2.4vh,28px); font-weight:600; }
 .who{ letter-spacing:.1em; opacity:.85; }
 .best{ background:rgba(255,210,74,.18); border-radius:999px; padding:.25em .8em; }
@@ -408,22 +383,14 @@ input[type=range]{width:min(50vw,420px);height:2.2vh;}
    screen without a seam. The title's corner furniture fades in after. */
 .logo.bloom{ animation:bloom var(--t-slow) 1.15s var(--ease-pop) both; }
 @keyframes bloom{ from{ opacity:0; transform:scale(.7); filter:blur(8px) } to{ opacity:1; transform:none; filter:none } }
-.bootwait{ position:absolute; bottom:8vh; left:0; right:0; opacity:0; transition:opacity var(--t-slow); color:#fff6e2; }
-.bootwait.show{ opacity:.8; }
 .screen.title:not(.boot) .btn.corner, .screen.title:not(.boot) .buildstamp{ animation:fadein var(--t-slow) ease both; }
 @keyframes fadein{ from{ opacity:0 } }
-
-/* ---------- Orlis Play: the boot and the home screen ----------
-   Light and clean, like a TV box: soft paper, white cards, one colour at a
-   time. Sized against the screen's height, for reading from the sofa. */
-.screen.boot .bootwait{ color:#5b5f6e; font-family:var(--sys); bottom:12vh; }
 .screen.tvhome{ padding:0; display:block; text-align:left; color:#16161d; font-family:var(--sys); }
 .hero{
   position:absolute; top:11.5vh; left:4vw; right:4vw; height:40vh; border-radius:3vh; overflow:hidden;
   background:#1c1a33; box-shadow:0 2vh 5vh rgba(30,40,90,.22);
 }
 .hname{ font-size:7.2vh; font-weight:700; letter-spacing:-.02em; line-height:1.02; text-shadow:0 .3vh 1.5vh rgba(0,0,0,.3); }
-.hblurb{ font-size:2.8vh; opacity:.9; line-height:1.3; }
 .btn.play{
   margin-top:1vh; background:#fff; color:#15132b; border:none; border-radius:999px;
   padding:1.3vh 3.4vh; font-family:inherit; font-size:3vh; font-weight:700;
@@ -456,12 +423,8 @@ input[type=range]{width:min(50vw,420px);height:2.2vh;}
 .btn.tvtile.nope .pic{ animation:nope var(--t-base) ease; }
 .btn.tvtile.fly{ animation:tilefly var(--t-slow) var(--ease) both; }
 @keyframes tilefly{ from{ transform:translate(var(--fx),var(--fy)) scale(.25) rotate(var(--fr)); opacity:0 } 12%{ opacity:1 } to{ transform:none; opacity:1 } }
-.screen.tvhome.arrive .hero{ animation:heroin var(--t-slow) .2s var(--ease) both; }
-.screen.tvhome.arrive .shelf h3{ animation:fadein var(--t-slow) .5s ease both; }
 @keyframes heroin{ from{ opacity:0; transform:scale(.96) } to{ opacity:1; transform:none } }
 .screen.tvhome .buildstamp{ bottom:1.2vh; left:auto; right:4vw; z-index:3; color:#4b4f5e; text-shadow:none; opacity:.55; font-size:1.4vh; }
-/* the remote's highlight, on every other button */
-body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:.5vh solid #fff; outline-offset:.5vh; transform:scale(1.05); }
 
 /* ---------- Orlis Play: everything else, in the same light style ----------
    Windows (settings, help, family, pause, "step back in", the camera check)
@@ -474,8 +437,6 @@ body{ font-family:var(--sys); }
 .screen.dim.lost{ background:rgba(236,238,244,.55); }
 .screen.dim.family{ background:rgba(236,238,244,.7); }
 .screen.lost .lede{ color:#2b2d3a; text-shadow:none; }
-.stepin{ color:#3a3d50; }
-.stepin svg{ filter:none; }
 h1, h2{ font-family:var(--sys); color:#16161d; font-weight:700; letter-spacing:-.02em; }
 .lede{ color:#5b5f6e; font-weight:400; }
 input[type=range]{ accent-color:#6d5efc; }
@@ -486,7 +447,6 @@ input[type=range]{ accent-color:#6d5efc; }
 }
 .btn .fill{ background:var(--who,#6d5efc); opacity:.18; }
 .btn.hot{ border-color:var(--who,#6d5efc); transform:scale(1.05); }
-body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:none; transform:scale(1.07); border-color:transparent; box-shadow:0 0 0 .5vh #6d5efc, 0 1.2vh 3vh rgba(30,40,90,.22); }
 .screen.dim .row{ gap:clamp(10px,1.6vw,24px); }
 /* the end of a round, and pause: two big pills */
 .screen.end{ background:linear-gradient(180deg, rgba(243,244,247,0) 40%, rgba(243,244,247,.92) 100%); }
@@ -496,7 +456,6 @@ body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:none; trans
 .btn.big .fill{ background:#fff; opacity:.3; }
 .btn.big.hot{ transform:scale(1.06); box-shadow:0 0 0 .5vh var(--who,#6d5efc), 0 1.4vh 3.4vh rgba(30,40,90,.25); }
 .warn{ background:#fff1f2; color:#be123c; border:2px solid #fecdd3; font-family:var(--sys); font-weight:600; }
-.screen.boot .bootwait{ color:#5b5f6e; }
 .screen.dim.family{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
 :root{ --dim:#5b5f6e; --faint:#8a8ea0; --good:#16a34a; --bad:#e11d48; }
 /* the banner and the rows: room between them, on any screen shape, for the
@@ -544,25 +503,11 @@ body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:none; trans
 .acctform label.check input{ width:1.3em; height:1.3em; accent-color:#6d5efc; }
 .acctform .btn.go{ margin-top:.6vh; background:#6d5efc; color:#fff; border:none; font-size:1.1em; }
 .acctform .btn.go.busy{ opacity:.6; }
-.formmsg{ min-height:1.4em; }
-.formmsg.bad{ color:var(--bad); }
 .btn.link{ background:transparent; border:none; box-shadow:none; color:#4a3fe0; font-weight:600; }
 .btn.wide{ min-width:min(70vw, 22em); }
-/* setup's checklist: each step ticks itself off as it's done */
-.setupsteps{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:1.2vh; width:min(86vw, 36em); font-size:clamp(14px, 2.3vh, 26px); text-align:left; }
-.setupstep{ display:grid; grid-template-columns:1.9em 1fr; gap:.8em; align-items:start; background:#fff; border-radius:16px; padding:.9em 1.1em; box-shadow:0 4px 16px rgba(20,24,50,.06); }
-.setupstep .tick{ width:1.6em; height:1.6em; border-radius:50%; border:2px solid #c9c6dc; display:grid; place-items:center; font-weight:700; color:#fff; }
-.setupstep.done .tick{ background:#6fb070; border-color:#6fb070; }
-.setupstep.now .tick{ border-color:#6d5efc; }
-.setupstep.later{ opacity:.55; }
-.setupstep b{ display:block; color:#24242e; }
 .setupstep small{ display:block; color:#5b5f6e; font-size:.82em; margin-top:.2em; line-height:1.45; }
 .setupstep .btn.go{ margin-top:.7em; background:#6d5efc; color:#fff; border:none; font-size:.9em; }
-.setupnote{ min-height:1.2em; color:#4a3fe0 !important; }
 .lede.small{ font-size:clamp(12px, 1.9vh, 20px); }
-.setuptype{ width:min(86vw, 34em); text-align:left; color:#5b5f6e; }
-.setuptype summary{ cursor:pointer; font-weight:600; color:#4a3fe0; margin-bottom:1vh; }
-.whotiles{ display:flex; flex-wrap:wrap; justify-content:center; gap:2.4vw; max-width:90vw; }
 .btn.who{ width:clamp(120px, 16vh, 220px); padding:2vh 1vh; border-radius:3vh; }
 .btn.who .lbl{ display:flex; flex-direction:column; align-items:center; gap:1vh; }
 .btn.who .av{ font-size:clamp(44px, 8vh, 110px); line-height:1; }
@@ -575,18 +520,7 @@ body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:none; trans
 /* ---------- Settings: one clean card ----------
    A row per setting - its name on the left, its control on the right. */
 .screen.dim.setscreen{ background:rgba(236,238,244,.45); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
-.setcard{
-  width:min(92vw, 40em); padding:2.2vh 2.6vh 1.2vh; border-radius:2.8vh; background:#fff; color:#16161d;
-  box-shadow:0 2.4vh 6vh rgba(30,40,90,.18), 0 0 0 1px rgba(20,24,50,.05);
-  font-size:clamp(14px, 2.3vh, 26px); text-align:left; animation:popin var(--t-overlay) ease-out both;
-}
-.sethead{ display:flex; align-items:center; justify-content:space-between; margin-bottom:1vh; }
 .sethead h2{ margin:0; font-size:1.5em; }
-.btn.setclose{ width:2.2em; height:2.2em; padding:0; border:none; box-shadow:none; background:#f1f2f6; font-size:.9em; display:inline-flex; align-items:center; justify-content:center; }
-.setrow{ display:flex; align-items:center; justify-content:space-between; gap:1.2em; padding:1.5vh 0; border-top:1px solid #eef0f4; }
-.setname{ font-weight:600; color:#24242e; }
-.setctl{ display:flex; align-items:center; gap:.6em; flex-wrap:wrap; justify-content:flex-end; }
-.setslider{ width:min(30vw, 12em); accent-color:#6d5efc; }
 .btn.setbtn{ padding:.45em 1em; font-size:.85em; font-weight:600; border:1px solid #e3e5ec; box-shadow:none; background:#fff; }
 .btn.setbtn.hot, .btn.setbtn:hover{ background:#f5f6fa; transform:none; border-color:#d5d8e2; }
 .btn.setbtn.danger{ color:#be123c; }
@@ -603,18 +537,9 @@ body.remote .btn.kfocus:not(.tvtile):not(.play):not(.htile){ outline:none; trans
 }
 /* hidden (Big Picture, full screen) means gone - its display:flex mustn't win */
 .titlebar[hidden]{ display:none !important; }
-.titlebar .tbmark{ width:16px; height:16px; display:inline-flex; }
 .titlebar .tbmark svg{ width:100%; height:100%; }
-.titlebar .tbname{ font-weight:600; }
 .titlebar .tbname i{ font-style:normal; font-weight:400; background:linear-gradient(90deg,#2bb6c9,#5b8cf5,#a66bf5); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.titlebar .tbspace{ flex:1; align-self:stretch; }
-.titlebar .tbbtn{ width:46px; height:34px; border:none; background:transparent; display:inline-flex; align-items:center; justify-content:center; cursor:default; color:inherit; }
 .titlebar .tbbtn svg{ width:10px; height:10px; fill:none; stroke:currentColor; stroke-width:1.1; }
-.titlebar .tbbtn:hover{ background:rgba(20,24,50,.07); }
-.titlebar .tbbtn.close:hover{ background:#e81123; color:#fff; }
-/* in a game it tucks away, and peeks back when the mouse comes to the top */
-.titlebar.tucked{ transform:translateY(-100%); opacity:0; }
-.titlebar.tucked.peek{ transform:none; opacity:1; }
 /* the screens sit below it */
 body.titled #ui > .screen{ top:34px; }
 
@@ -636,10 +561,6 @@ body.titled #ui > .screen{ top:34px; }
 }
 .btn.tvtile.focus .tn{ font-weight:700; }
 
-/* ---------- shared page pieces (Create, Create Pro; Discover is home.js) ---------- */
-.tvhome .sscroll{ position:absolute; inset:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
-.tvhome .sscroll::-webkit-scrollbar{ display:none; }
-
 /* a game's art where it isn't playing itself: its icon's colours, big and soft */
 .sart, .sheroart, .sthumb{ background:
   radial-gradient(60% 70% at 85% 20%, rgba(255,255,255,.28), rgba(255,255,255,0) 70%),
@@ -648,40 +569,11 @@ body.titled #ui > .screen{ top:34px; }
 .sart .g, .sheroart .g, .sthumb .g{ position:absolute; opacity:.5; }
 .sheroart .g{ right:9%; top:50%; height:62%; width:auto; transform:translateY(-50%) rotate(-8deg); }
 .sthumb .g{ left:50%; top:50%; height:56%; width:auto; transform:translate(-50%,-50%); }
-
-/* the banner */
-.shero{ position:relative; height:66vh; overflow:hidden; }
-.sheroart{ position:absolute; inset:0; width:100%; height:100%; }
-.shshade{ position:absolute; inset:0; background:
-  linear-gradient(0deg, #f3f4f7 0, #f3f4f7 4%, rgba(243,244,247,.9) 13%, rgba(243,244,247,0) 36%),
-  linear-gradient(90deg, rgba(10,10,24,.78) 0, rgba(10,10,24,.66) 40%, rgba(10,10,24,.36) 60%, rgba(10,10,24,0) 80%),
-  linear-gradient(180deg, rgba(10,10,24,.35) 0, rgba(10,10,24,0) 18%); }
-.shtext{ position:absolute; left:4vw; bottom:19vh; max-width:48vw; color:#fff; }
-.skicker{ font-size:1.9vh; font-weight:700; letter-spacing:.16em; text-transform:uppercase; opacity:.85; }
-.shtext h1{ color:#fff; font-size:8.4vh; margin:1vh 0 .6vh; line-height:1; letter-spacing:-.02em; text-shadow:0 .3vh 1.5vh rgba(0,0,0,.25); }
-.shtext p{ font-size:2.8vh; margin:0 0 2vh; opacity:1; line-height:1.3; text-shadow:0 .2vh 1.2vh rgba(0,0,0,.5); }   /* white on the dark side of the banner, 4.5:1 or better (U2) */
-
-/* the rows */
-.srow{ position:relative; margin-top:-7vh; padding:0 4vw; }
-.srow + .srow{ margin-top:1vh; }
-.srow h3{ font-size:2.9vh; font-weight:700; margin:0; color:#1b1b25; letter-spacing:-.01em; }
-.srow h3 span{ font-weight:500; color:#8a8ea0; font-size:2.1vh; margin-left:1vh; }
-.sshelf{ display:flex; gap:2vw; overflow-x:auto; scrollbar-width:none; padding:2.6vh 4vw 3vh; margin:0 -4vw; }
-.sshelf::-webkit-scrollbar{ display:none; }
-.btn.slock{ flex:none; width:22vw; padding:0; border:none; background:transparent; box-shadow:none; border-radius:0; overflow:visible; display:flex; flex-direction:column; gap:1.4vh; color:#16161d; text-align:left; font-family:inherit; }
-.btn.slock .fill{ display:none; }
-.sthumb{ position:relative; width:100%; aspect-ratio:16/9; border-radius:2.2vh; overflow:hidden; box-shadow:0 1vh 2.6vh rgba(20,24,50,.16); transition:transform var(--t-fast) ease, box-shadow var(--t-fast) ease; }
-.btn.slock:hover, .btn.slock.hot{ transform:none; }
-.btn.slock:hover .sthumb, .btn.slock.focus .sthumb{ transform:translateY(-.8vh) scale(1.05); box-shadow:0 0 0 .5vh #fff, 0 2.6vh 5vh rgba(20,24,50,.3); }
-.btn.slock:hover .sthumb::after, .btn.slock.focus .sthumb::after{ content:""; position:absolute; inset:0; background:linear-gradient(115deg, rgba(255,255,255,.35) 0, rgba(255,255,255,0) 40%); }
-.smeta{ display:flex; gap:1.3vh; align-items:center; }
+.shtext p{ font-size:2.8vh; margin:0 0 2vh; opacity:1; line-height:1.3; text-shadow:0 .2vh 1.2vh rgba(0,0,0,.5); }
 .sicon{ position:relative; flex:none; width:5.4vh; height:5.4vh; border-radius:23%; overflow:hidden; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, var(--c1), var(--c2)); }
 .sicon::before{ content:""; position:absolute; left:-20%; top:-35%; width:90%; height:80%; border-radius:50%; background:rgba(255,255,255,.18); }
 .sicon svg{ position:relative; width:58%; height:58%; }
 .sicon.big{ width:13vh; height:13vh; box-shadow:0 1.6vh 4vh rgba(0,0,0,.35); }
-.stxt .nm{ font-size:2.2vh; font-weight:700; }
-.stxt .sub{ font-size:1.7vh; color:#8a8ea0; }
-.snote{ margin:2vh 4vw 6vh; max-width:70vw; font-size:1.8vh; line-height:1.5; color:#8a8ea0; }
 
 /* ---------- Family (ui/family.js) ---------- */
 .btn.setbtn.go{ background:#6d5efc; color:#fff; border:none; }
@@ -698,139 +590,39 @@ body.titled #ui > .screen{ top:34px; }
 .finput:focus{ border-color:#6d5efc; box-shadow:0 0 0 .4vh rgba(109,94,252,.15); }
 .fnote{ margin:1.4vh 0 0; color:#8a8ea0; font-size:.9em; line-height:1.45; }
 .ferr{ margin:1.4vh 0 0; color:#be123c; font-size:.9em; }
-
-/* ---------- Create (ui/create/create.js): the Store's banner and rows ---------- */
-.createpage .cbody{ padding-bottom:8vh; }
-.createpage .srow + .srow{ margin-top:4vh; }
-.createpage .srow h3{ margin-bottom:2vh; }
-.cempty{ color:#8a8ea0; font-size:2.2vh; margin:0; }
-
-/* Create: New game and your games */
-.ffield{ display:block; margin:1.8vh 0 .7vh; color:#5b5f6e; font-size:.9em; font-weight:600; }
 textarea.finput{ border-radius:1.4vh; resize:none; font-family:inherit; line-height:1.4; }
-.cfrom{ display:flex; flex-direction:column; gap:.8vh; max-height:24vh; overflow-y:auto; }
 .btn.setbtn.cstart{ text-align:left; border-radius:1.4vh; padding:.8em 1em; }
-.btn.setbtn.cstart .lbl{ display:flex; flex-direction:column; }
-.btn.setbtn.cstart small{ color:#8a8ea0; font-weight:500; font-size:.85em; }
-.btn.setbtn.cstart.chosen{ border-color:#6d5efc; box-shadow:0 0 0 .4vh rgba(109,94,252,.18); }
 .btn.setbtn.busy{ opacity:.6; pointer-events:none; }
-.sicon.cpopicon{ width:9vh; height:9vh; margin:0 auto 1.6vh; }
 .fpop p{ line-height:1.45; }
-.smeta{ min-width:0; } .stxt{ min-width:0; }
-.stxt .sub{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-
-/* Create: a game's own card - Try it, Check and send */
-.cacts{ display:flex; gap:1.2vh; justify-content:center; margin:2.2vh 0 .4vh; }
-.btn.setbtn.cbig{ font-size:1.15em; padding:.7em 1.5em; }
-.btn.setbtn.cbig .lbl{ display:flex; align-items:center; gap:.5em; }
 .btn.setbtn .tri{ width:0; height:0; border-left:.62em solid currentColor; border-top:.36em solid transparent; border-bottom:.36em solid transparent; }
-.cprobs{ text-align:left; margin:1.4vh 0; padding-left:1.2em; line-height:1.45; color:#3b3e4d; }
-.cprobs li{ margin:.6vh 0; }
 /* pop-up cards: one layout - left-aligned, the buttons along the bottom right */
 .fpop{ text-align:left; }
 .fpop h2{ text-align:left; }
-.sicon.cpopicon{ margin:0 0 1.6vh; }
-.cacts{ justify-content:flex-start; }
 
 /* ---------- avatars: faces, and the avatar maker ---------- */
 canvas.avface{ display:block; border-radius:22%; }
 /* (a face's canvas is drawn at size x pixel ratio; with no rule of its own it was shown at that many CSS pixels: twice as big at 200 %. :where has no weight, so every sized place still wins) */
 :where(canvas.avface, canvas.avpic){ width:var(--avsz,auto); height:var(--avsz,auto); }
 .btn.who canvas.avface{ width:clamp(48px, 8.6vh, 118px); height:clamp(48px, 8.6vh, 118px); }
-.favrow{ display:flex; align-items:center; gap:2vh; margin:1.6vh 0; }
 .favrow canvas.avface{ width:12vh; height:12vh; background:#f1f2f7; }
-.avmaker{ display:flex; align-items:center; justify-content:center; }
-.avcard{ display:flex; width:min(94vw, 150vh); height:min(88vh, 70vw); background:#faf6ec; color:#2f2b45; border-radius:3.4vh;
-  box-shadow:0 3vh 8vh rgba(52,40,96,.28); overflow:hidden; animation:popin var(--t-overlay) ease-out both; font-size:clamp(14px, 2.3vh, 26px); }
-.avleft{ flex:0 0 38%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:2vh; background:#f3ecdc; }
-.avstage{ width:100%; flex:1; min-height:0; }
-.avname{ font-size:1.8em; font-weight:700; margin-top:.4vh; }
-.avright{ flex:1; display:flex; flex-direction:column; padding:2.4vh 2.6vh 2vh; min-width:0; background:#fffdf8; }
-.avtabs{ display:flex; flex-wrap:wrap; gap:.8vh; }
-.btn.avtab{ padding:.5em 1.15em; min-height:6vh; font-size:1em; font-weight:600; border:2px solid #e6dcc7; box-shadow:none; background:#faf6ec; color:#2f2b45; }
 .btn.avtab.on{ background:#e85d8a; color:#fff; border-color:#e85d8a; }
-.avopts{ flex:1; overflow-y:auto; padding:1.8vh .2vh; }
-.avlabel{ font-weight:600; color:#6b6680; margin:1vh 0 1vh; }
-.avgrid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(17vh, 150px), 1fr)); gap:1.4vh; margin-bottom:1.6vh; }
-.btn.avtile{ padding:.8vh .6vh 1vh; border-radius:2vh; border:3px solid #e6dcc7; box-shadow:none; background:#faf6ec; color:#2f2b45; }
-.btn.avtile .lbl{ display:block; font-size:.85em; font-weight:600; }
 .btn.avtile canvas{ display:block; width:100%; aspect-ratio:1; }
 .btn.avtile.on{ border-color:#e85d8a; background:#fff; }
-.avswatches{ display:flex; flex-wrap:wrap; gap:1.4vh; }
-.btn.avswatch{ width:9vh; height:9vh; min-width:0; padding:0; border-radius:50%; background:var(--sw); border:3px solid #fffdf8; box-shadow:0 0 0 2px #2f2b45; }
 .btn.avswatch.on{ box-shadow:0 0 0 5px #e85d8a; }
-.avfoot{ display:flex; align-items:center; gap:1.2vh; padding-top:1.4vh; border-top:2px solid #e6dcc7; }
-.avsay{ flex:1; color:#6b6680; }
-.btn.setbtn.go.avbig{ background:#e85d8a; border-color:#e85d8a; color:#fff; }
-.avlabel{ text-align:left; }
 .btn.setbtn.avbig{ font-size:1em; padding:.6em 1.3em; min-height:7vh; }
 
 /* ---------- the line-up: who's who, once a session ---------- */
 .screen.lineup{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:5vh 4vw 4vh; pointer-events:none; color:#33322e; }
 .screen.lineup .btn{ pointer-events:auto; }
-.luhead{ text-align:center; }
-.luhead h1{ margin:0; font-size:5.4vh; letter-spacing:-.02em; }
-.lusay{ margin:.6vh 0 0; font-size:4vh; font-weight:700; color:#6d5efc; min-height:1.3em; }
-.lurow{ display:flex; gap:2vh; flex-wrap:wrap; justify-content:center; }
-.lucard{ position:relative; display:flex; flex-direction:column; align-items:center; gap:.8vh; padding:1.6vh 1.6vh 1.2vh; border-radius:2.6vh; background:rgba(250,247,238,.94);
-  box-shadow:0 .8vh 2.4vh rgba(40,40,60,.1); transition:transform var(--t-fast), box-shadow var(--t-fast), opacity var(--t-fast); }
-.lucard canvas.avface, .lucard .av{ width:11vh; height:11vh; font-size:8vh; line-height:11vh; text-align:center; }
-.lunm{ font-size:2.4vh; font-weight:700; }
 /* the camera check in "get ready" (ui/loading/framing-check.js): the frame and the figures are on the canvas; the words are a card at the top */
 .screen.framing{ justify-content:flex-start; padding:0; pointer-events:none; }
-.frmcard{ position:absolute; top:1.2vh; left:0;   /* (framing-check.js sets left and top so the card stays clear of the figures) */
-  display:flex; align-items:center; gap:1.6vh; padding:.8vh 2.6vh .8vh 1.6vh; border-radius:3vh;
-  background:var(--surface); box-shadow:0 .8vh 2.4vh rgba(40,40,60,.14); color:var(--ink); max-width:92vw; }
-.frmtick{ display:none; width:4.6vh; height:4.6vh; border-radius:50%; background:var(--good); color:#fff; padding:.9vh; box-sizing:border-box; flex:none; }
-.frmtick svg{ width:100%; height:100%; display:block; }
-.screen.framing.good .frmtick{ display:block; animation:fadein var(--t-fast) ease both; }
-.frmwords{ display:flex; flex-direction:column; align-items:flex-start; }
-.frmwho{ font-size:2vh; font-weight:700; color:var(--ink-soft); }
-.frmwho:empty{ display:none; }
-.frmsay{ font-size:3.8vh; font-weight:700; letter-spacing:-.01em; line-height:1.15; }
-.frmtip{ padding:.7vh 2.2vh; font-size:2.8vh; font-weight:700; line-height:1.15; max-width:70vw; }
-.framego{ position:absolute; right:3vw; bottom:3vh; pointer-events:auto; }
-.framego.hide{ display:none; }
-.frmask{ position:absolute; left:0; right:0; bottom:3vh; display:flex; justify-content:center; gap:2vh; pointer-events:auto; }
-.frmask.hide{ display:none; }
-
-.lucard.on{ transform:translateY(-1.6vh) scale(1.12); box-shadow:0 0 0 .6vh #6d5efc, 0 1.6vh 3vh rgba(40,40,60,.18); }
-.lucard.got{ box-shadow:0 0 0 .6vh var(--who, #3fcf7f); }
-.lucard.got::after{ content:'✓'; position:absolute; top:-1vh; right:-1vh; width:3.6vh; height:3.6vh; border-radius:50%; background:var(--who, #3fcf7f); color:#fff; font-weight:800; display:grid; place-items:center; font-size:2.2vh; }
-.lufoot{ display:flex; gap:1.6vh; }
-.btn.setbtn.lubtn{ font-size:2.4vh; padding:.6em 1.4em; }
-
-/* the pause screen's who's who */
-.whorow{ margin-top:3vh; }
-.whorowlbl{ font-size:2vh; opacity:.8; margin-bottom:1vh; }
-.whochips{ display:flex; gap:1.2vh; flex-wrap:wrap; }
-.btn.whochip2{ padding:.5vh 1.6vh .5vh .6vh; border-radius:999px; font-size:2.2vh; font-weight:700; box-shadow:0 0 0 .4vh var(--who); }
-.btn.whochip2 .lbl{ display:flex; align-items:center; gap:1vh; }
-.btn.whochip2 canvas.avface, .btn.whochip2 .av{ width:5.4vh; height:5.4vh; border-radius:50%; display:grid; place-items:center; background:#eee9db; color:#8a8478; }
-
-/* "Ellie's back!" */
-.screen.namepop{ display:flex; justify-content:center; align-items:flex-start; padding-top:12vh; pointer-events:none; z-index:8; }
-.namecard{ display:flex; align-items:center; gap:1.4vh; padding:1vh 2.6vh 1vh 1vh; border-radius:999px; background:rgba(250,247,238,.96); color:#33322e;
-  font-size:3.2vh; font-weight:800; box-shadow:0 1.4vh 3vh rgba(20,20,40,.22); animation:popin var(--t-base) var(--ease) both; }
-.namecard canvas.avface{ width:7.2vh; height:7.2vh; }
-.screen.namepop.out{ transition:opacity var(--t-base); opacity:0; }
 
 .btn.wide.glow{ background:#6d5efc; color:#fff; border-color:#6d5efc; box-shadow:0 0 0 .5vh rgba(109,94,252,.18); }
-.fpop .claudecheck .setupsteps{ width:100%; font-size:1em; }
-.fpop .claudecheck .setupstep{ box-shadow:none; border:1px solid #ecebf3; }
-.fpop .claudecheck .setupnote{ margin:1.2vh 0 0; }
 .keyhint{ display:inline-block; margin-left:1vh; padding:.2em .6em; border:1px solid currentColor; border-radius:.5em; font-size:.75em; font-weight:700; opacity:.55; }
 
 /* ---------- the welcome screens: the intro's cube resting on the left
    (front.js draws it, behind), and one card on the right ---------- */
 .screen.dim.account{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; overflow:hidden; }
-.acctcard{
-  position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:2.2vh;
-  max-width:94vw; padding:4vh clamp(20px, 3.6vh, 48px) 3.4vh;
-  border-radius:3.2vh; background:rgba(250,247,238,.94); color:#16161d;
-  box-shadow:0 2.4vh 7vh rgba(58,51,96,.22);
-}
-.acctcard:empty{ display:none; }
 .screen.account .acctcard{ position:absolute; left:68%; top:50%; transform:translate(-50%, -50%); width:min(46vw, 620px); max-width:none; box-sizing:border-box; }
 .acctcard .acctform, .acctcard .setupsteps, .acctcard .setuptype, .acctcard .whotiles{ width:100%; max-width:100%; }
 /* after the intro: in once the cube's moved over */
@@ -842,28 +634,12 @@ canvas.avface{ display:block; border-radius:22%; }
   .acctcard.glide{ animation-name:cardinup; }
   @keyframes cardinup{ from{ opacity:0; transform:translate(-50%, 2vh) } to{ opacity:1; transform:translate(-50%, 0) } }
 }
-.acctcard .formmsg:empty{ display:none; }
-/* focus: the border turns purple, no halo - so the box you're in is the
-   same size as the rest */
-.acctcard .acctform input:focus{ box-shadow:none; }
 /* the corner icons: back, top-left; help, top-right */
 .acctcard .btn.cardicon{
   position:absolute; top:clamp(10px, 1.8vh, 22px); width:clamp(34px, 5vh, 54px); height:clamp(34px, 5vh, 54px); min-width:0; padding:0;
   border:none; border-radius:50%; background:transparent; box-shadow:none; color:#8a8ea0;
   font-size:clamp(16px, 2.6vh, 28px); font-weight:600; display:grid; place-items:center;
 }
-.acctcard .btn.cardicon.back{ left:clamp(10px, 1.8vh, 22px); }
-.acctcard .btn.cardicon.help{ right:clamp(10px, 1.8vh, 22px); }
-.acctcard .btn.cardicon:hover, .acctcard .btn.cardicon.hot, body.remote .acctcard .btn.cardicon.kfocus{ background:rgba(20,24,50,.06); color:#4a3fe0; transform:none; box-shadow:none; }
-/* a message (most often a problem) floats just under the card, so the card
-   itself never grows or jumps; the box goes red while there's a problem */
-.acctcard .formmsg{
-  position:absolute; top:calc(100% + 2vh); left:50%; transform:translateX(-50%);
-  width:max-content; max-width:min(90vw, 32em); margin:0; padding:.7em 1.2em; border-radius:1.2em;
-  background:rgba(255,255,255,.92); color:#3a3d50; font-size:clamp(13px, 2vh, 22px); line-height:1.4;
-  box-shadow:0 1vh 3vh rgba(58,51,96,.16); animation:msgin var(--t-fast) ease-out;
-}
-.acctcard .formmsg.bad{ background:#fff1f2; color:#be123c; box-shadow:0 0 0 1px #fecdd3, 0 1vh 3vh rgba(190,18,60,.12); }
 @keyframes msgin{ from{ opacity:0; transform:translate(-50%, -.8vh) } to{ opacity:1; transform:translate(-50%, 0) } }
 .acctcard:has(.formmsg.bad) .acctform input:is([type=email], [type=password], [type=text]){ border-color:#f43f5e; }
 
@@ -882,19 +658,7 @@ canvas.avface{ display:block; border-radius:22%; }
 .acctform label.check input:checked{ background:#6d5efc; border-color:#6d5efc; }
 .acctform label.check input:checked::after{ transform:translateY(-.06em) rotate(45deg) scale(1); }
 .acctform label.check input:focus-visible{ outline:none; border-color:#6d5efc; }
-/* show / hide password: an eye at the right of the box */
-.acctform .pwwrap{ position:relative; display:flex; }
-.acctform .pwwrap input{ flex:1; min-width:0; padding-right:2.6em; }
-.acctform .pwwrap .eye{
-  position:absolute; right:.35em; top:50%; transform:translateY(-50%); width:2em; height:2em; padding:.35em;
-  border:none; border-radius:50%; background:transparent; color:#8a8ea0; cursor:pointer; display:grid; place-items:center;
-}
-.acctform .pwwrap .eye:hover{ background:rgba(20,24,50,.06); color:#4a3fe0; }
-.acctform .pwwrap .eye svg{ width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; }
 .acctform input::-ms-reveal{ display:none; }
-/* finding the server: three dots that bounce */
-.finding{ font-size:clamp(16px, 2.8vh, 32px); font-weight:600; color:#24242e; margin:1.2vh 1vw; }
-.finding .dots{ display:inline-flex; gap:.18em; margin-left:.25em; }
 .finding .dots i{ width:.28em; height:.28em; border-radius:50%; background:#6d5efc; animation:dotbob 1s ease-in-out infinite; }
 .finding .dots i:nth-child(2){ animation-delay:.15s; } .finding .dots i:nth-child(3){ animation-delay:.3s; }
 @keyframes dotbob{ 0%,60%,100%{ transform:none; opacity:.4 } 30%{ transform:translateY(-.25em); opacity:1 } }
@@ -907,9 +671,6 @@ canvas.avface{ display:block; border-radius:22%; }
 }
 @keyframes spin{ to{ transform:rotate(360deg) } }
 @media (prefers-reduced-motion: reduce){ .finding .dots i, .btn.go.busy::after{ animation-duration:2.5s; } }
-/* (the eye's wrapper is a span inside the label - not the label's small words) */
-.acctform label.field span.pwwrap{ font-size:1em; color:inherit; font-weight:inherit; }
-.acctform .pwwrap .eye{ font-size:inherit; width:1.9em; height:1.9em; padding:.4em; }
 
 /* ---------- one way of saying things, everywhere ----------
    The pop-up (toast.js): a pill that drops in under the top bar and goes
@@ -938,39 +699,14 @@ body.remote .acctform label.check input.kfocus{ box-shadow:0 0 0 .25em rgba(109,
 
 /* the tick box sized from the form's words, not the browser's small default */
 .acctform label.check input{ font-size:inherit; }
-/* the grown-ups line, under the button */
-.acctcard .grownups{ margin:-.6vh 0 0; color:#8a8ea0; font-size:clamp(12px, 1.8vh, 20px); }
-/* the remote on a game card: the card's own lift and white edge show it (no box round the name) */
-body.remote .btn.slock.kfocus{ outline:none; box-shadow:none; transform:none; border-color:transparent; }
-body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); box-shadow:0 0 0 .5vh #fff, 0 2.6vh 5vh rgba(20,24,50,.3); }
 
 /* ---------- Play: this week ---------- */
 /* a game from Discover, not on this PC yet */
 .btn.slock .getpill{ position:absolute; top:1.2vh; left:1.2vh; z-index:3; background:#fff; color:#16161d; border-radius:999px; padding:.4em .9em; font:700 1.7vh/1 var(--sys); box-shadow:0 .4vh 1vh rgba(0,0,0,.18); }
-.btn.slock{ position:relative; }
-.btn.slock.getting .sthumb{ animation:getpulse 1s ease-in-out infinite; }
 @keyframes getpulse{ 50%{ opacity:.6 } }
-/* a tile with a still of the game itself: the picture, and no icon over it */
-.sthumb.shot{ background-size:cover; background-position:center; }
-.sthumb.shot .g{ display:none; }
-/* waiting for its cover: a paper card with the name, no gradient and no icon, then the cover fades in over it (no placeholder flash) */
-.btn.slock.waiting .sthumb{ background:#e9e6dc; box-shadow:0 1vh 2.6vh rgba(20,24,50,.10); }
-.btn.slock.waiting .sthumb .g{ display:none; }
-.btn.slock.waiting .stxt .nm{ color:#6b6680; }
-/* a cover has the game's name on it: no second one under it */
-.btn.slock.covered .smeta{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-
-/* ---- Create: Make a game, built on the page ---- */
-.createpage .shero{ transition:height var(--t-base) var(--ease); }
-
-/* ---- Create: Your games, as cards with their covers ---- */
-
-/* the family's name on the profile screen, and its way to the family page */
-.acctcard .btn.famlink{ display:block; margin:2.2vh auto 0; font-size:2vh; color:#5b4ce6; }
 
 /* ---- Play: the Featured row is big; it ends with the Discover tile ---- */
 .btn.slock .getpill{ left:auto; right:1.2vh; }
-.newchip{ position:absolute; top:1.3vh; left:1.4vh; z-index:3; padding:.5vh 1.4vh; border-radius:999px; background:rgba(20,18,60,.42); color:#fff; font:700 1.9vh/1.1 var(--sys); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
 
 /* ---- Play: the Discover, See all and Make a game tiles, drawn like the covers ---- */
 
@@ -989,31 +725,13 @@ body.remote .btn.slock.kfocus .sthumb{ transform:translateY(-.8vh) scale(1.05); 
 #ui > .screen.out{ animation:screenout var(--t-overlay) ease-out both; pointer-events:none; }
 #ui > .screen.under{ animation:screenout var(--t-overlay) ease-in both; pointer-events:none; }
 @keyframes screenout{ to{ opacity:0; visibility:hidden; } }
-/* the copy of the screen that shrinks away (launch.snapshot) is a clone: its pages must not play their entrances again (they restarted from nothing and the card was gone in one frame) */
-.uiclone, .uiclone *{ animation:none !important; }
-
-/* the power-on signature's ground (decision 0095: a game's launch is the tile zoom now, .zoomveil in ui/loading/launch.css) */
-.launchveil{ position:fixed; z-index:30; left:0; top:0; width:100vw; height:100vh; background:var(--paper);   /* (owner, 2026-12-03: the signature on white again, as it used to be) */ overflow:hidden; animation:fadein var(--t-base) ease; }
-.launchveil.away{ animation:none; opacity:0; pointer-events:none; transition:opacity var(--t-slow) ease; }
 canvas.cubo{ display:block; }
-.gbcubo{ position:absolute; right:7vw; top:6vh; width:36vh; height:36vh; pointer-events:none; z-index:1; }
 .gbcubo canvas{ width:100%; height:100%; filter:drop-shadow(0 1.2vh 2.4vh rgba(10,10,40,.35)); }
 /* the operating system's reduced-motion setting takes away movement, never the fade: the page and overlay crossfades stay (no scale, no slide) */
 @media (prefers-reduced-motion: reduce){ .screen.home{ animation-name:screenin; } }
 
 /* Settings: the speaker beside the volume bar is the mute */
 .btn.setbtn.spk{ width:4.4vh; height:4.4vh; min-width:0; padding:0; border-radius:50%; border:none; background:transparent; color:#3b3e4d; }
-.btn.setbtn.spk .lbl{ display:grid; place-items:center; }
-.btn.setbtn.spk svg{ width:3vh; height:3vh; }
-.setslider.off{ opacity:.35; }
-
-/* The profile screen looks after the family itself: a pencil on each profile and by the family's name */
-.whocell{ position:relative; }
-.btn.whoedit{ position:absolute; top:-.8vh; right:-.8vh; width:4.4vh; height:4.4vh; min-width:0; padding:0; border-radius:50%; border:0; background:#fff; box-shadow:0 .6vh 1.8vh rgba(20,24,50,.18); font-size:2.2vh; opacity:.85; z-index:2; }
-.btn.whoedit .lbl{ display:grid; place-items:center; }
-.btn.whoedit:hover, .btn.whoedit.hot{ opacity:1; transform:scale(1.08); }
-.btn.whoedit.title{ position:static; display:inline-block; vertical-align:middle; margin-left:1.4vh; width:4.8vh; height:4.8vh; box-shadow:none; background:transparent; opacity:.55; }
-.whotitle{ display:flex; align-items:center; justify-content:center; }
 
 /* ---- Play: cinema. On arriving the banner is a trailer filling most of the screen, only the
    picked game's row along the bottom; moving about shrinks it, and a while of nothing brings it back ---- */
@@ -1031,107 +749,17 @@ canvas.cubo{ display:block; }
 
 .bt{ font-size:2vh; }
 .bt small{ font-size:1.55vh; }
-
-/* the name ideas: titles, lettered like a cover, on the game's colours */
-
-/* a refresh swaps just the three ideas: they flip in one after another, nothing else moves */
-
-/* some questions are asked as a picture and a ?, not a sentence */
-
-.btn.setbtn.cbig.off{ opacity:.55; }
-
-/* Create Pro: a short banner, then three step cards (Connected, Build a game, Test it on the TV) */
-.createpage .shero.prohero{ height:38vh; }
-.createpage .shero.prohero .shtext{ bottom:auto; top:15vh; max-width:80vw; }
-.psteps{ display:flex; gap:2.4vh; padding:0 4vw; margin-top:-6vh; position:relative; z-index:2; }
-.pstep{ position:relative; flex:1; height:36vh; border-radius:3.6vh; color:#fff; overflow:hidden; box-shadow:0 1.6vh 3.6vh rgba(20,24,50,.22); }
-.pstep:before{ content:""; position:absolute; left:-4vh; top:-4vh; width:19vh; height:19vh; border-radius:50%; background:rgba(255,255,255,.16); }
-.pstep .pn{ position:absolute; right:2.4vh; top:2vh; width:5.6vh; height:5.6vh; border-radius:50%; background:rgba(255,255,255,.28); display:grid; place-items:center; font-weight:800; font-size:2.8vh; }
-.pstep .pem{ position:absolute; left:0; right:0; top:5vh; text-align:center; font-size:11vh; filter:drop-shadow(0 .8vh 1.2vh rgba(0,0,0,.25)); }
-.pstep .plb{ position:absolute; left:0; right:0; bottom:10vh; text-align:center; font-weight:800; font-size:4vh; text-shadow:0 .2vh .8vh rgba(0,0,0,.3); }
-.pstep .pact{ position:absolute; left:0; right:0; bottom:2.6vh; text-align:center; }
-.pstep.s1{ background:linear-gradient(145deg,#7be0a0,#2fa8d8); }
-.pstep.s2{ background:linear-gradient(145deg,#a45aff,#ff6bb0); }
-.pstep.s3{ background:linear-gradient(145deg,#ffd86b,#ff8f6b); }
-.pstep.todo{ background:linear-gradient(145deg,#8f8bff,#4fb0e8); }
-.pstep.lock{ filter:saturate(.3) brightness(1.06); opacity:.75; }
-.pchip{ display:inline-flex; align-items:center; height:5vh; padding:0 2.4vh; border-radius:99px; background:rgba(255,255,255,.28); font-weight:800; font-size:2.1vh; }
-.btn.pbtn{ height:5.8vh; padding:0 3.4vh; border-radius:99px; background:#fff; color:#16161d; font-weight:800; font-size:2.3vh; box-shadow:0 .6vh 1.6vh rgba(0,0,0,.2); }
-.createpage .psteps + .srow{ margin-top:5vh; }
-
-/* Create's entry: the page makes room for the top bar while it is showing, and moves up with it as it slides away
-   (no panel behind the star pill and the cube) */
-
-/* Settings: small headings over groups of rows, and controls of one size */
-.setgroup{ margin:1.6vh 0 .2vh; font-size:.72em; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#8a8ea0; }
-.setgroup:first-of-type{ margin-top:.4vh; }
-.setgroup + .setrow{ border-top:0; }
-.setrow{ min-height:5.6vh; }
 .setctl .btn.setbtn{ min-width:7.5em; justify-content:center; }
 .seg .btn.setbtn{ min-width:6em; }
-.setctl .btn.setbtn.spk{ min-width:0; }
 .keyhint{ border:0; padding:0; margin-left:.8vh; font-weight:600; opacity:.5; }
-
-/* One chip, on a tile: the same size and place, a colour for what it means (dark glass: neutral; white: a label;
-   green: yours; purple: updated; amber: waiting) */
-.newchip{ top:1.3vh; left:1.4vh; padding:.5vh 1.4vh; border-radius:999px; font:700 1.9vh/1.1 var(--sys); letter-spacing:0; z-index:3; }
-.getpill{ font:700 1.9vh/1.1 var(--sys); }
-
-/* The keyboard's focus ring on a tile is the tile's own (white ring and a lift), never a box round its name */
-.btn.slock:focus-visible{ outline:none; }
-/* (a tile's ring is its picture's, white; the generic purple box round a whole focused button never shows on a tile) */
-body.remote .btn.slock.kfocus:not(.tvtile):not(.play){ outline:none; box-shadow:none; transform:none; border-color:transparent; }
-.btn.avbig canvas.avicon{ width:1.3em; height:1.3em; vertical-align:-.25em; margin-right:.4em; }
 
 /* ---------- phones: the TV join card, the waiting pill, Trusted phones (plan package P5; mockup docs/pads-mockup.html) ----------
    The UI kit's paper look: warm paper cards, a thin ink edge, one soft shadow, Fredoka. Sizes are shares of the screen's height (a 10-foot interface). */
 .padface{ position:relative; display:inline-block; flex:none; border-radius:50%; overflow:hidden; background:color-mix(in srgb, var(--c) 55%, #fff); border:.4vh solid #2f2b45; }
 .padface.calm{ background:#e9e6dc; }
 .padface canvas{ display:block; width:100%; height:100%; }
-.screen.joinscreen{ background:transparent; justify-content:center; }
-.joincard{ width:min(136vh, 92vw); padding:4vh 5vh 4.4vh; background:#fffdf8; color:#2f2b45; border-radius:4vh; border:.5vh solid #2f2b45; box-shadow:0 1.4vh 0 rgba(52,40,96,.18);
-  font-family:var(--ui); text-align:center; margin-top:-5vh; transition:margin-top var(--t-base) var(--ease); animation:popin var(--t-base) var(--ease) both; }
-.joincard.small{ margin-top:-9vh; }
 .jk{ font-size:6vh; font-weight:600; margin-bottom:2.4vh; display:flex; align-items:center; justify-content:center; gap:.4em; }
 .jk .oicon{ width:1.5em; height:1.5em; display:block; }
-.jrow{ display:flex; align-items:center; justify-content:center; gap:3vh; }
-.jqr{ display:flex; flex-direction:column; align-items:center; gap:.6vh; font-size:3.2vh; font-weight:500; color:#6b6680; }
-.jqr canvas{ width:24vh; height:24vh; border-radius:1.6vh; background:#fff; border:.4vh solid #e6dcc7; }
-.jthen{ font-size:3.6vh; font-weight:500; color:#6b6680; }
-.jpics{ display:flex; gap:2vh; }
-.jpics canvas{ width:24vh; height:24vh; border-radius:3vh; background:#fffdf8; border:.5vh solid #fffdf6; box-shadow:0 1vh 0 rgba(52,40,96,.18), 0 0 0 .3vh rgba(47,43,69,.14); }
-.jfaces{ display:flex; justify-content:center; gap:2vh; margin-top:3vh; }
-.jslot{ position:relative; }
-.jslot.empty{ border-radius:50%; background:#f3ecdc; border:.5vh dashed #c9bfa6; }
-.jslot.away .padface{ opacity:.45; }
-.jtick{ position:absolute; right:-.6vh; bottom:-.6vh; width:4.4vh; height:4.4vh; border-radius:50%; background:#3fcf7f; border:.4vh solid #2f2b45; display:grid; place-items:center; animation:popin var(--t-fast) var(--ease-pop) both; }
-.jtick svg{ width:70%; height:70%; color:#fff; }
-.jwifi{ display:flex; align-items:center; gap:1.6vh; margin-top:3vh; padding:1.4vh 2.4vh; border-radius:2vh; background:#f3ecdc; font-size:3.4vh; font-weight:500; color:#4a4560; text-align:left; }
-.jwifi canvas{ width:6vh; height:6vh; flex:none; }
-.jwifi.hide{ display:none; }
-.btn.big.go.joinstart{ position:absolute; right:5vh; bottom:5vh; min-width:0; padding:2vh 6vh; background:#e85d8a; color:#fff; font-size:5vh; font-weight:600; border:.45vh solid #2f2b45; box-shadow:0 1vh 0 rgba(52,40,96,.18); }
-.btn.big.go.joinstart.wait{ opacity:.55; }
-.btn.big.go.joinstart.nope{ animation:nope var(--t-base) ease; }
-.btn.big.go.joinstart .fill{ background:#fff; }
-.screen.padwait{ background:rgba(47,43,69,.22); justify-content:flex-start; padding-top:34vh; }
-.waitpill{ display:flex; align-items:center; gap:2vh; padding:1.4vh 4vh 1.4vh 1.4vh; white-space:nowrap; background:#fffdf8; color:#2f2b45; border:.45vh solid #2f2b45; box-shadow:0 1vh 0 rgba(52,40,96,.18); border-radius:999px;
-  font-family:var(--ui); font-size:5.4vh; font-weight:600; animation:popin var(--t-base) var(--ease-pop) both; }
-.waitpill .wf{ display:inline-flex; }
-.btn.setbtn.waitend{ margin-top:2vh; font-size:3.4vh; padding:1.2vh 3.4vh; }
-/* Trusted phones: grown-up small print (Inter-style system text), as in the mockup */
-.setcard.trustcard{ width:min(94vw, 62em); background:#faf6ec; color:#2f2b45; font-family:var(--sys); }
-.trustcard .sk{ font-size:.75em; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:#8a8499; }
-.trustcard h2{ font-family:var(--ui); font-weight:600; font-size:2em; margin:.1em 0 0; }
-.trustsay{ margin:.2em 0 1.2em; color:#6b6680; font-size:.9em; }
-.trustlist{ display:flex; flex-direction:column; gap:.7em; }
-.trow{ display:flex; align-items:center; gap:1em; padding:.6em 1em; background:#fffdf8; border:1px solid #e6dcc7; border-radius:1em; }
-.trow .dev{ width:9em; font-weight:600; }
-.trow .nm{ width:7em; }
-.trow .when{ flex:1; color:#8a8499; }
-.btn.setbtn.trustrm{ border-radius:999px; border:2px solid #d9cfb8; color:#6b6680; background:transparent; }
-.trustfoot{ margin:.8em 0 .4em; }
-.btn.setbtn.trustall{ border:none; background:transparent; color:#b03462; padding-left:0; }
-.trustnone{ padding:1em .2em; color:#8a8499; }
 svg.star .s1{ fill:#ffc83d; stroke:#ffc83d; } svg.star .s2{ fill:#ffe27a; }
 /* the operating system's reduced-motion setting: the toast's slide goes, its fade stays */
 @media (prefers-reduced-motion: reduce){
@@ -1144,38 +772,10 @@ svg.star .s1{ fill:#ffc83d; stroke:#ffc83d; } svg.star .s2{ fill:#ffe27a; }
 /* ---------- the song picker (ui/loading/song-picker.js; the owner's look B, 2026-12-17): one big song, its neighbours small at the sides, arrows, dots ---------- */
 .screen.songpick{ justify-content:center; gap:clamp(10px,2.4vh,30px); color:#fff; pointer-events:none; }
 .screen.songpick .btn{ pointer-events:auto; }
-.songpick .sptitle{ color:#fff; font-size:clamp(30px,7.5vh,90px); text-shadow:0 .5vh 0 #2f2b45, 0 0 .2em rgba(0,0,0,.35); margin:0; }
-.songpick .sprow{ display:flex; align-items:center; justify-content:center; gap:clamp(10px,2vw,40px); width:100%; }
-.songpick .spcard{ --song:#ff8a3d; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; cursor:pointer;
-  background:rgba(29,20,48,.88); border:clamp(3px,.45vh,6px) solid var(--song); border-radius:clamp(18px,3.4vh,40px);
-  box-shadow:0 0 0 clamp(2px,.25vh,3px) #2f2b45, 0 1.2vh 3vh rgba(0,0,0,.35); transition:transform .2s ease-out, box-shadow .2s ease-out, opacity .2s; font:inherit; padding:0; }
-.songpick .spcard .fill{ display:none; }
-.songpick .spcard .lbl{ display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,18px); }
-.songpick .spcard.big{ width:clamp(260px,34vw,660px); height:clamp(300px,60vh,650px); border-width:clamp(5px,.9vh,10px);
-  box-shadow:0 0 0 clamp(2px,.3vh,4px) #2f2b45, 0 0 6vh color-mix(in srgb, var(--song) 55%, transparent), 0 1.4vh 3.5vh rgba(0,0,0,.4); }
-.songpick .spcard.side{ width:clamp(130px,18vw,340px); height:clamp(160px,36vh,390px); opacity:.6; }
-.songpick .spcard.side.hot{ opacity:.95; transform:scale(1.05); }
-.songpick .spcard.big.hot{ transform:scale(1.04); }
 .songpick .spcard.big.flip{ animation:spflip .3s ease-out; }
 @keyframes spflip{ from{ transform:scale(.92); opacity:.4 } to{ transform:scale(1); opacity:1 } }
-.songpick .sphex{ position:relative; width:clamp(70px,24vh,270px); aspect-ratio:1; display:grid; place-items:center; }
-.songpick .side .sphex{ width:clamp(50px,13vh,150px); }
-.songpick .sphex .hex{ position:absolute; inset:0; width:100%; height:100%; }
-.songpick .sphex .hex polygon{ fill:var(--song); stroke:#2f2b45; stroke-width:5; stroke-linejoin:round; }
-.songpick .spic{ position:relative; width:52%; height:52%; display:grid; place-items:center; color:#fff; }
-.songpick .spic svg{ width:100%; height:100%; filter:drop-shadow(0 0 0 #2f2b45) drop-shadow(0 .3vh 0 #2f2b45); }
 .songpick .bars{ display:flex; align-items:flex-end; gap:8%; width:100%; height:70%; }
 .songpick .bars i{ flex:1; background:#fff; border-radius:.4vh; height:50%; animation:spbar .5s ease-in-out infinite alternate; }
 .songpick .bars i:nth-child(2){ animation-delay:-.2s; } .songpick .bars i:nth-child(3){ animation-delay:-.35s; } .songpick .bars i:nth-child(4){ animation-delay:-.1s; } .songpick .bars i:nth-child(5){ animation-delay:-.4s; }
 @keyframes spbar{ from{ height:30% } to{ height:100% } }
-.songpick .spname{ font-weight:700; font-size:clamp(22px,6vh,72px); line-height:1; text-shadow:0 .4vh 0 #2f2b45; }
-.songpick .side .spname{ font-size:clamp(16px,3.4vh,40px); }
-.songpick .spgo{ background:#f5c542; color:#2f2b45; font-weight:700; font-size:clamp(16px,3.2vh,38px); padding:.25em .9em; border-radius:999px; border:clamp(2px,.35vh,4px) solid #2f2b45; }
-.songpick .sparrow{ width:clamp(56px,13vh,150px); height:clamp(56px,13vh,150px); border-radius:50%; background:#faf6ec; color:#2f2b45; border:clamp(3px,.5vh,6px) solid #2f2b45; display:grid; place-items:center; padding:0; cursor:pointer; transition:transform .2s ease-out; }
-.songpick .sparrow .fill{ display:none; }
-.songpick .sparrow .arrow{ font-size:clamp(40px,11vh,130px); font-weight:700; line-height:1; margin-top:-.12em; }
-.songpick .sparrow.hot{ transform:scale(1.1); box-shadow:0 0 0 clamp(3px,.5vh,6px) var(--who,#f5c542); }
-.songpick .spdots{ display:flex; gap:clamp(8px,1.4vh,18px); }
-.songpick .spdots i{ width:clamp(8px,1.4vh,16px); aspect-ratio:1; border-radius:50%; background:rgba(255,255,255,.4); }
-.songpick .spdots i.on{ background:var(--song); transform:scale(1.5); box-shadow:0 0 0 2px #2f2b45; }
 @media (prefers-reduced-motion: reduce){ .songpick .bars i, .songpick .spcard.big.flip{ animation:none; } }
