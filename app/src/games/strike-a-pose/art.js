@@ -21,12 +21,10 @@ export const playroomOn = () => PLAYROOM_PICS.every(id => aiOn(id));
 const pats = new WeakMap(); let row = null;
 function playroomHall(c, W, H, K, Xw, Xb, cam){
   const wall = pic('wall-playroom'), floor = pic('floor-playroom'), cx = W / 2, u = H / 1080;
-  /* the far end and everything above the floor: the wallpaper, at the far end's size */
-  c.fillStyle = color('shade.paper'); c.fillRect(0, 0, W, H);
   /* the wallpaper: its stripes run straight up, so one row of the left wall is drawn, in slices from far to near, and stretched up the screen; the right wall is its mirror */
   const Wl = PLAYROOM.wall, pxPerD = wall.width / Wl.every, zf = 30, zn = K.zNear * 0.7, half = Math.ceil(cx);
   if (row?.width !== half) row = newCanvas(half, 1);
-  const r = row.getContext('2d'); r.clearRect(0, 0, half, 1);
+  const r = row.getContext('2d'); r.fillStyle = color('shade.paper'); r.fillRect(0, 0, half, 1);      /* (the far end: plain paper) */
   for (let z = zf; z > zn && Xw / z < cx; z /= 1.07){
     const z2 = z / 1.07, sx = (((z2 + cam) * pxPerD) % wall.width + wall.width) % wall.width, x2 = Xw / z2;
     r.drawImage(wall, sx, wall.height * 0.4, Math.max(1, Math.min((z - z2) * pxPerD, wall.width - sx)), 1, cx - x2, 0, x2 - Xw / z + 1, 1);
@@ -131,7 +129,7 @@ export function backdrop(c, W, H, t, lanes, o = {}){
   }
   /* the far end: a soft glow, the hall going on */
   const hg = c.createRadialGradient(cx, K.yv, 10, cx, K.yv, W * 0.35); hg.addColorStop(0, alpha(HALL.haze, 1)); hg.addColorStop(1, alpha(HALL.haze, 0));
-  c.fillStyle = hg; c.fillRect(0, 0, W, H * 0.6);
+  c.fillStyle = hg; c.fillRect(cx - W * 0.35, 0, W * 0.7, H * 0.6);
   /* the floor joints, fixed to the floor (the playroom's planks have their own) */
   if (!room){
   c.strokeStyle = alpha('shade.mid', 0.25); c.lineWidth = Math.max(1, 2 * u);
