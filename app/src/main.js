@@ -1011,7 +1011,8 @@ function frame(now){
     crewTick(dt);
     /* the start (0091): its clock runs while the game's does not; GO starts the game's own */
     if (join) stepJoin(dt);
-    if (start && !start.done){ if (start.step(dt)) beginPlay(); inst.entering = start.entering; }
+    if (start && !start.done){ if (start.step(dt)) beginPlay(); }
+    if (start) inst.entering = start.entering;
     /* a game with a song picker (0193): the window first; when it has grown into the game's world, before Ready..., the picker comes up over it. After a pick the round starts again with the song, Ready, Set, GO! only */
     if (pickAfterHow && start && start.how && start.t >= start.times.ready - START.winRest / 2){ pickAfterHow = false; toSongs(); }
     if (start && !start.went){
