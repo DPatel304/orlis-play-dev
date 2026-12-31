@@ -11,6 +11,8 @@ The owner, 2026-12-31: "Make this a 3d game. Let's use cubo as the kicker and ju
 which is in the history (pull request 644) if he wants more levels later.
 
 - **Cubo kicks.** An orange Cubo runs to a new spot, swings a leg back and kicks; one kick sends a ball to every child at the same moment.
+- **His kit** (the owner, 2026-12-31: "Let's put cubo in a soccer jersey and shorts"): a teal jersey and white shorts, made in code (`dress` in `view3d.js`). The flat picture has no kit.
+- **After the first look** (the owner, 2026-12-31: "3d looks great! Let's get rid of the weird bushes on the hills. And move cubo back about 5ft"): bare hills, and Cubo stands about one and a quarter of his own heights further off (`FAR`).
 - **His tricks:** plain balls first; the **hop** (bounces on the way) from 0:25, the **curve** and the **float** (hangs in the air, then comes) from 0:50, the **twin** (one for each glove) in the finale.
 - **One team:** five flags hang from the bar and light up as balls are saved. All five (55% of the balls) is "You beat Cubo!"; fewer is "So close! Try again", and nothing is lost.
 - **The ending:** one giant ball for each child, stopped with both gloves (five points, and five saves for the flags).
