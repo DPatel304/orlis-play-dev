@@ -1,81 +1,10 @@
-/* The new art of the tightened Sky Painter (look stills: docs/sky-painter/mock/): tough patches, the gallery of uncovered
-   pictures, the scrubbing marks and flakes, and the glow where both of a player's hands scrub one spot. New flat art in the house style, soft and clean:
+/* Art of Sky Painter: the gallery of uncovered pictures, and the glow where both of a player's hands scrub one spot. Flat art in the house style, soft and clean:
    one base colour per object, shade and light by rule, a thin ink edge only on what a player touches or wins. Palette by name only; scenery is
    lighter than every player colour (0069), and player colours appear only on the hands (0078).
-   Each drawer paints one thing, in pixels, with a size from the screen's height; the covers' own drawing (games/sky-covers.js) is passed in, never
-   copied. Nothing here knows about the game's rules: the mock-up (app/tools/sky-painter-mock.html) and the game (games/sky-painter.js) call these. */
+   Each drawer paints one thing, in pixels, with a size from the screen's height. Nothing here knows about the game's rules. */
 import { color, alpha, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2;
-const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const canvasOf = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.round(w); cv.height = Math.round(h); return cv; };
-
-/* ---------------------------------------------------------------- scrubbing: paths of a hand, and rubbing the cover out */
-
-/* A hand's scrub as a dense list of points (shares of the screen): back and forth across the box (x0, y0)-(x1, y1) in `rows` strokes, a little wobbly.
-   The last points are the hand's latest movement (the orb's trail follows them). */
-export function scribble(x0, y0, x1, y1, rows = 5, seed = 1){
-  const r = rng(seed), way = [];
-  for (let i = 0; i < rows; i++) way.push({ x: i % 2 ? x1 : x0, y: y0 + (y1 - y0) * (rows < 2 ? 0 : i / (rows - 1)) + (r() - 0.5) * (y1 - y0) * 0.1 });
-  const out = [];
-  for (let i = 1; i < way.length; i++){
-    const a = way[i - 1], b = way[i];
-    for (let k = 0; k < 36; k++){ const u = k / 36, e = 0.5 - 0.5 * Math.cos(u * Math.PI); out.push({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * (r() - 0.3) * 0.01 }); }
-  }
-  out.push(way[way.length - 1]);
-  return out;
-}
-/* ...or round and round (circles count too) */
-export function circles(cx, cy, rx, ry, turns = 2.5, phase = 0){
-  const out = [], n = Math.round(turns * 48);
-  for (let k = 0; k <= n; k++){ const a = phase + k / 48 * TAU, w = 1 + 0.12 * Math.sin(a * 0.7); out.push({ x: cx + Math.cos(a) * rx * w, y: cy + Math.sin(a) * ry * w }); }
-  return out;
-}
-
-const spriteCache = new Map();
-/* a soft round that rubs the cover out (the game's own sprite, in a size) */
-function eraser(r){
-  const key = Math.round(r);
-  if (!spriteCache.has(key)){
-    const cv = canvasOf(key * 2, key * 2), g = cv.getContext('2d'), gr = g.createRadialGradient(key, key, 0, key, key, key);
-    gr.addColorStop(0, color('shade.ink')); gr.addColorStop(0.62, color('shade.ink')); gr.addColorStop(1, alpha('shade.ink', 0));
-    g.fillStyle = gr; g.fillRect(0, 0, key * 2, key * 2); spriteCache.set(key, cv);
-  }
-  return spriteCache.get(key);
-}
-/* rub a path out of a layer (destination-out): r in pixels */
-export function rubOut(g, W, H, pts, r){
-  const s = eraser(r), step = Math.max(2, r * 0.3);
-  g.save(); g.globalCompositeOperation = 'destination-out';
-  let lx = -1e9, ly = -1e9;
-  for (const p of pts){ const x = p.x * W, y = p.y * H; if (Math.hypot(x - lx, y - ly) < step) continue; g.drawImage(s, x - r, y - r); lx = x; ly = y; }
-  g.restore();
-}
-/* A cover as it looks part way through: its three baked layers (cover.bake, made with the game's own `dice`), each rubbed out along the holes.
-   holes: [{ pts, r (px), depth: 0 = only the top layer is gone, 1, 2 = all three }]. The deeper layers are worn less (a smaller hole). Returns a canvas. */
-export function wornCover(cover, dice, W, H, seed, holes){
-  const out = canvasOf(W, H), g = out.getContext('2d');
-  for (let j = 2; j >= 0; j--){
-    const lay = canvasOf(W, H), lg = lay.getContext('2d');
-    lg.save(); cover.bake[j](lg, W, H, dice(seed + j * 131)); lg.restore();
-    for (const h of holes) if ((h.depth ?? 2) >= j) rubOut(lg, W, H, h.pts, h.r * [1, 0.9, 0.8][j]);
-    g.drawImage(lay, 0, 0);
-  }
-  return out;
-}
-
-/* Bits flying off the cover under a hand, caught part way through their flight: `make` is the game's makeBit and `step` its stepBit, so they look as in the game.
-   big: more and larger (the spot both hands scrub). Returns bits for the game's drawBit. */
-export function flakes(make, step, cover, layer, x, y, n, seed, { dx = 0, dy = 0, big = 1 } = {}){
-  const r = rng(seed), out = [];
-  for (let i = 0; i < n; i++){
-    const b = make(cover, layer, x + (r() - 0.5) * 0.05, y + (r() - 0.5) * 0.06, dx * (0.5 + r()), dy * (0.5 + r()), r);
-    b.r *= big; b.vx *= 1 + (big - 1) * 1.5; b.vy *= 1 + (big - 1) * 1.5;
-    const t = r() * b.life * 0.65; for (let s = 0; s < t * 30; s++) step(b, 1 / 30);
-    out.push(b);
-  }
-  return out;
-}
 
 /* the glow where BOTH of one player's hands scrub the same spot: it wears about three times faster, so it is brighter and bursts bigger.
    (x, y) in pixels, r in pixels; white and gold, never the player's colour (0078: that is only on the hands). */
@@ -96,88 +25,6 @@ export function doubleGlow(c, x, y, r, t = 0){
 }
 function sparkle4(c, x, y, s){
   c.beginPath(); c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s); c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s); c.fill();
-}
-
-/* ---------------------------------------------------------------- tough patches */
-
-/* the colours of each kind of patch: top, its thick edge (what makes it look thick), a light spot, a crack */
-const KINDS = {
-  sand: () => ({ top: tone(color('earth.sand'), 'shade'), edge: color('earth.clay'), spot: color('earth.peach'), crack: color('earth.bark'), grit: [color('earth.path'), color('earth.peach'), color('earth.snow')] }),
-  ice:  () => ({ top: tone(color('sea.sunlit'), 'light'), edge: color('sea.far'), spot: color('earth.snow'), crack: color('sea.deep'), grit: [color('earth.snow'), color('sea.sunlit')] }),
-  foam: () => ({ top: color('earth.snow'), edge: color('touch.lagoon', 'light'), spot: color('earth.snow'), crack: color('touch.skyBlue'), grit: [color('touch.lagoon', 'light'), color('earth.snow')] })
-};
-/* the outline of a lumpy heap: points round a centre (squashed a little: it is a heap seen from the front) */
-function lump(x, y, r, seed){
-  const rr = rng(seed), n = 13, pts = [];
-  for (let i = 0; i < n; i++){ const a = i / n * TAU, k = 0.86 + rr() * 0.24; pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * 0.74 * k]); }
-  return pts;
-}
-function smoothPath(c, pts){
-  const n = pts.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  c.beginPath(); const m0 = mid(pts[n - 1], pts[0]); c.moveTo(m0[0], m0[1]);
-  for (let i = 0; i < n; i++){ const p = pts[i], m = mid(p, pts[(i + 1) % n]); c.quadraticCurveTo(p[0], p[1], m[0], m[1]); }
-  c.closePath();
-}
-/* one whole heap, drawn clearly thicker than the cover round it: a long shadow, a thick edge below, a lit top, grit, and a crack line */
-function heap(c, x, y, r, K, seed, crackLine){
-  const thick = r * 0.2;
-  c.save(); c.fillStyle = alpha('shade.shadow', 0.3); c.beginPath(); c.ellipse(x + r * 0.06, y + r * 0.74 + thick, r * 1.02, r * 0.26, 0, 0, TAU); c.fill(); c.restore();
-  c.fillStyle = K.edge; smoothPath(c, lump(x, y + thick, r, seed)); c.fill();               /* the thickness: the same lump, lower */
-  c.fillStyle = tone(K.edge, 'shade'); c.save(); smoothPath(c, lump(x, y + thick, r, seed)); c.clip();
-  c.fillRect(x - r * 1.2, y + r * 0.45 + thick, r * 2.4, r); c.restore();
-  const lp = lump(x, y, r, seed);
-  const g = c.createLinearGradient(x - r, y - r * 0.7, x + r * 0.8, y + r * 0.7); g.addColorStop(0, K.spot); g.addColorStop(0.5, K.top); g.addColorStop(1, tone(K.top, 'shade'));
-  c.fillStyle = g; smoothPath(c, lp); c.fill();
-  c.save(); smoothPath(c, lp); c.clip();
-  const rr = rng(seed * 7 + 1);
-  for (let i = 0; i < 70; i++){ c.fillStyle = alpha(i % 2 ? 'earth.snow' : 'earth.clay', 0.45); const a = rr() * TAU, d = Math.sqrt(rr()) * r * 0.9; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, 1.5 + rr() * r * 0.02, 0, TAU); c.fill(); }
-  c.fillStyle = alpha('earth.snow', 0.5); c.beginPath(); c.ellipse(x - r * 0.3, y - r * 0.32, r * 0.42, r * 0.14, -0.4, 0, TAU); c.fill();
-  c.restore();
-  if (crackLine) crack(c, x, y, r, K, seed, 1);
-}
-/* a jagged crack across a heap (w: how open it is, 1 normal) */
-function crack(c, x, y, r, K, seed, w){
-  const rr = rng(seed * 13 + 5), pts = [[x - r * 0.62, y - r * 0.3]];
-  for (let i = 1; i <= 6; i++) pts.push([x - r * 0.62 + i * r * 0.21 + (rr() - 0.5) * r * 0.1, y - r * 0.3 + i * r * 0.1 + (i % 2 ? -1 : 1) * r * 0.1 * (0.5 + rr())]);
-  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
-  for (const [col, lw, dy] of [[alpha('earth.snow', 0.8), 0.07 * w + 0.03, 0.03], [K.crack, 0.06 * w + 0.02, 0]]){
-    c.strokeStyle = col; c.lineWidth = Math.max(2, r * lw); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1] + r * dy) : c.moveTo(p[0], p[1] + r * dy)); c.stroke();
-  }
-  c.restore();
-}
-/* A tough patch at (x, y) (pixels), r its half width, kind 'sand' | 'ice' | 'foam'.
-   broken 0: whole, with a crack line. 0 < broken <= 1: it has cracked into three pieces that are coming apart (more as it goes). */
-export function toughPatch(c, x, y, r, kind = 'sand', { seed = 1, broken = 0 } = {}){
-  const K = (KINDS[kind] || KINDS.sand)();
-  if (!(broken > 0)){ heap(c, x, y, r, K, seed, true); return; }
-  const cuts = [-2.5, -0.5, 1.7], far = r * 3;      /* the three pieces, cut along the cracks */
-  for (let k = 0; k < 3; k++){
-    const a0 = cuts[k], a1 = cuts[(k + 1) % 3] + (k === 2 ? TAU : 0), mid = (a0 + a1) / 2, off = r * 0.2 * broken;
-    c.save();
-    c.translate(Math.cos(mid) * off, Math.sin(mid) * off * 0.8 + r * 0.04 * broken * k); c.translate(x, y); c.rotate((k - 1) * 0.07 * broken); c.translate(-x, -y);
-    c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a0) * far, y + Math.sin(a0) * far); c.lineTo(x + Math.cos(mid) * far * 1.2, y + Math.sin(mid) * far * 1.2); c.lineTo(x + Math.cos(a1) * far, y + Math.sin(a1) * far); c.closePath(); c.clip();
-    heap(c, x, y, r, K, seed, false);
-    c.restore();
-  }
-}
-/* the big chunks that burst away when a patch gives way: [{ x, y, vx, vy, s, rot, col }] in pixels, caught n steps into their flight */
-export function chunkBurst(x, y, r, kind, seed, n = 12){
-  const rr = rng(seed), K = (KINDS[kind] || KINDS.sand)(), out = [];
-  for (let i = 0; i < n; i++){
-    const a = -Math.PI * (0.12 + rr() * 0.76), v = r * (2 + rr() * 2.6), t = 0.14 + rr() * 0.3;
-    out.push({ x: x + Math.cos(a) * v * t, y: y - r * 0.2 + Math.sin(a) * v * t + 0.5 * r * 6 * t * t, s: r * (0.08 + rr() * 0.1), rot: rr() * TAU, col: i % 3 === 0 ? K.edge : i % 3 === 1 ? K.top : tone(K.top, 'shade'), a: 1.2 - t });
-  }
-  return out;
-}
-export function drawChunks(c, chunks, kind = 'sand'){
-  for (const b of chunks){
-    c.save(); c.globalAlpha = Math.min(1, Math.max(0.6, b.a)); c.translate(b.x, b.y); c.rotate(b.rot);
-    c.fillStyle = b.col; c.beginPath();
-    if (kind === 'ice'){ c.moveTo(0, -b.s); c.lineTo(b.s * 0.8, 0); c.lineTo(0, b.s * 1.1); c.lineTo(-b.s * 0.8, b.s * 0.1); c.closePath(); }
-    else c.roundRect(-b.s, -b.s * 0.7, b.s * 2, b.s * 1.4, b.s * 0.45);
-    c.fill(); c.fillStyle = alpha('earth.snow', 0.5); c.beginPath(); c.arc(-b.s * 0.3, -b.s * 0.25, b.s * 0.25, 0, TAU); c.fill();
-    c.restore();
-  }
 }
 
 /* ---------------------------------------------------------------- the gallery */

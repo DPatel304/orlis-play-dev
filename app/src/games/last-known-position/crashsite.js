@@ -52,34 +52,6 @@ export function worldMeadow(c, W, H, rel0, L){
   }
 }
 
-/* The ship on fire: flames licking up off its hull and out of its
-   engines, sparks rising, the ground lit orange round it. Where
-   lkp-places.js worldShip draws it, at lane, rel, size s. */
-export function shipFire(c, W, H, rel, lane, t, s = 1){
-  const p = P(lane, rel, W, H), u = H * 0.0011 * p.k * s;
-  if (p.x < -1400 * u - W * 2 || p.x > W + 1400 * u) return;
-  glow(c, p.x + 100 * u, p.y - 40 * u, 900 * u, '#d88f64', 0.28 + 0.06 * Math.sin(t * 9));
-  /* (the hull's tilted: -0.12 rad, its middle 150 up) */
-  const at = (x, y) => [p.x + x * u * Math.cos(-0.12) - y * u * Math.sin(-0.12), p.y - 150 * u + x * u * Math.sin(-0.12) + y * u * Math.cos(-0.12)];
-  for (const [x, y, size, seed] of [[560, -60, 1.3, 1], [430, -150, 1, 2], [-120, -150, 0.8, 3], [180, -165, 0.65, 4], [600, 60, 0.9, 5]]){
-    const [fx, fy] = at(x, y), h = 230 * u * size * (0.85 + 0.15 * Math.sin(t * 11 + seed) + 0.1 * Math.sin(t * 17 + seed * 2)), w = 95 * u * size;
-    glow(c, fx, fy - h * 0.4, w * 2.4, '#db9a6d', 0.55);
-    for (const [col, k] of [['#c86e5e', 1], ['#d8a164', 0.72], ['#e6d59b', 0.45], ['#f9f4e4', 0.22]]){
-      const sway = Math.sin(t * 6 + seed + k * 3) * w * 0.25 * k;
-      c.fillStyle = col; c.beginPath(); c.moveTo(fx - w * k, fy);
-      c.quadraticCurveTo(fx - w * k * 0.9, fy - h * k * 0.55, fx + sway, fy - h * k);
-      c.quadraticCurveTo(fx + w * k * 0.9, fy - h * k * 0.55, fx + w * k, fy);
-      c.closePath(); c.fill();
-    }
-  }
-  /* sparks, rising and drifting */
-  for (let k = 0; k < 22; k++){
-    const v = (t * (0.35 + hash(k + 1900) * 0.3) + hash(k + 1901)) % 1, [fx, fy] = at(-200 + hash(k + 1902) * 820, -150);
-    c.fillStyle = `rgba(255,${180 + Math.round(60 * (1 - v))},90,${(1 - v) * 0.9})`;
-    circ(c, fx + Math.sin(v * 6 + k) * 40 * u, fy - v * 700 * u, (5 + 4 * (1 - v)) * u + 0.5);
-  }
-}
-
 /* The healing pond: a natural pond - an uneven outline, a damp bank,
    deep in the middle and lit at its far edge by the sky, reeds and lily
    pads, a few rocks - with a soft healing light in it. At lane, rel; r

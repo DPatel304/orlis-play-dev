@@ -1,7 +1,7 @@
 /* What a downloaded game of our own shares with the app while it plays (docs/game-kit.md, "Our own games, downloaded"): the parts that hold what is
    happening now (the players, the sound, who is who, the pictures already open, the one three.js). Everything else of the kit goes inside the
    game's file, so a change to the kit never holds a game back or alters one already out. */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';

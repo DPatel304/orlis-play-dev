@@ -9,7 +9,7 @@
 
    course.js: the greens, how a ball rolls, the plan of the round. view3d.js: the picture (three.js). */
 import { awaySign, clamp, color, createFx, fxState, Juice, leanUnit, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, torsoLean, unseen } from '../../../kit/index.js';
-import { aimFor, CELEBRATE, CRAB, cupAt, endOf, groundAt, HALF, heightAt, holeAt, HOLES, knock, project, roll, ROUND, speedFor, SURPRISES, timeline } from './course.js';
+import { aimFor, CRAB, cupAt, endOf, groundAt, HALF, heightAt, holeAt, HOLES, knock, project, roll, ROUND, speedFor, SURPRISES, timeline } from './course.js';
 import { handsAway, newPutter, powerOf, PUTT, putterStep } from './swing.js';
 import { cover, picture } from './view3d.js';
 
