@@ -46,7 +46,10 @@ export class CuboPutt {
     if (this.order.length !== was){ this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b); if (!this.ball && !this.show) this._pick(); }
   }
   /* the next turn: whoever is not in yet and has had the fewest putts, left to right */
-  _pick(){ const left = this.seats.filter(i => !this.kids[i].in); if (!left.length) return false; this.up = left.reduce((a, i) => this.kids[i].putts < this.kids[a].putts ? i : a); this.swung = 9; return true; }
+  _pick(){ const left = this.seats.filter(i => !this.kids[i].in); if (!left.length) return false; this.up = left.reduce((a, i) => this.kids[i].putts < this.kids[a].putts ? i : a); this.swung = 9; this._cut(); return true; }
+
+  /* to where the next putt is: a glide, or a cut when it is far, so that we never fly through a dinosaur */
+  _cut(){ const home = this._home(), m = this.cam; if (m && Math.hypot(m.x - home.x, m.z - home.z) > 11) this.cam = { ...home, duck: 0 }; }
 
   /* ---------- where things are ---------- */
   _lie(k, x, z){ k.x = x; k.z = z; k.aim = ahead(this.hole, x, z); }
@@ -92,6 +95,7 @@ export class CuboPutt {
       const p = spotOf(this.W, this.H, s.from), y = p.y - this.H * 0.14, one = k.putts === 1; s.v = POINTS[Math.min(k.putts, POINTS.length) - 1]; this.score[s.i] += s.v; this.joy = 1; one ? sfx.fanfare?.() : sfx.tada?.(); sfx.cheer?.(); sfx.gold?.();
       this.j.score(p.x - this.W * 0.13, y, s.v, { color: PLAYER_COLORS[s.i], level: 3 }); this.fx?.confetti(p.x, p.y, 80, 1.7); for (let q = 0; q < 10; q++) this.fx?.sparkle(p.x + Math.cos(q * 0.63) * this.H * 0.16, p.y + Math.sin(q * 0.63) * this.H * 0.12, q % 2 ? 'earth.snow' : 'ui.gold', 4);
     }
+    if (past(TILTS)) this._cut();
     if (past(TILTS + 0.7)) sfx.hooray?.(), this.joy = 1, this.fx?.confetti(this.W * 0.3, this.H * 0.25, 40, 1.4), this.fx?.confetti(this.W * 0.75, this.H * 0.25, 40, 1.4);
     if (s.t > SHOWS){ if (this.seats.some(i => !this.kids[i].in)){ this.show = null; this.rest = 0.01; } else if (this.n < HOLES.length - 1){ this._tee(this.n + 1); this._pick(); sfx.whoosh?.(); sfx.chirp?.(2); } else this.over = true; }      /* (the last one in goes on cheering) */
   }
