@@ -47,7 +47,7 @@ export function rays(g, w){
 
 /* with no WebGL: the green from above our eyes, and the balls on it */
 let still = null, key = '';
-export function flat(c, W, H, hole, { balls, dots, cols }){
+export function flat(c, W, H, hole, { balls, cols }){
   const see = ({ x, y, z }) => { const k = H * 1.07 / Math.max(0.6, 1 - z); return { x: W / 2 + x * k, y: H * HORIZON + (EYE - y) * k, k }; }, end = lengthOf(hole);
   if (key !== [W, H, hole.name].join()){
     key = [W, H, hole.name].join(); still = newCanvas(W, H); const g = still?.getContext('2d'); if (!g) return;
@@ -55,6 +55,5 @@ export function flat(c, W, H, hole, { balls, dots, cols }){
     const side = (s) => Array.from({ length: 60 }, (_, k) => see(at(hole, 1 + (end - 1) * k / 59, 1e-9 + s * at(hole, 1 + (end - 1) * k / 59).w))); for (const p of [...side(-1), ...side(1).reverse()]) g.lineTo(p.x, p.y); g.fill(); g.stroke();
   }
   if (still) c.drawImage(still, 0, 0, W, H);
-  c.fillStyle = color('earth.snow'); for (const d of dots){ const p = see(d); c.beginPath(); c.arc(p.x, p.y, p.k * 0.08, 0, TAU); c.fill(); }
   for (const b of balls){ const p = see(b); c.fillStyle = cols[b.i]; c.beginPath(); c.arc(p.x, p.y, p.k * b.r, 0, TAU); c.fill(); }
 }

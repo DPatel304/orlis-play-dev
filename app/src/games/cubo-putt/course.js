@@ -15,7 +15,7 @@ export const lift = (m, x, z) => { const u = (m.foot - Math.hypot(x - m.x, z - m
 const volcano = VOLCANO;
 export const HOLES = [
   { name: 'volcano', hill: volcano, keys: [[0, 0.6, 5.3], [0, -6, 5.3], [-0.3, -8.6, 3.5], [-1.9, -11.2, 1.8], [-1.7, -13.6, 1.6], [1, -15.6, 1.6], [2.3, -17.2, 1.6], [2.3, volcano.z + volcano.foot - 0.9, 1.55], [2.3, volcano.z + 3.6, 1.15], [2.3, volcano.z + volcano.rim + 0.05, 0.95]],
-    toadstools: [{ x: 0.95, z: -9, r: 0.24, tint: 'coral' }, { x: -0.95, z: -10.9, r: 0.2, tint: 'teal' }], climb: { x: 1, y: 3.7, z: -12.2, at: [2.3, 4, -24] }, look: { x: 0.9, y: 3, z: -11.6, at: [2.3, 7, -25] }, glad: { x: 0.4, y: 2.7, z: -11.8, at: [0.7, 3.9, -25], on: [-1.1, -18.7] } }      /* (where we watch the end of it from: the climb, what comes after, and their Cubo being glad, and where it stands) */
+    toadstools: [{ x: 0.95, z: -9, r: 0.24, tint: 'coral' }, { x: -0.95, z: -10.9, r: 0.2, tint: 'teal' }], climb: { x: 1, y: 3.7, z: -12.2, at: [2.3, 4, -24] }, look: { x: 0.9, y: 3, z: -11.6, at: [2.3, 7, -25] }, glad: [1.1, 2.9, -25] }      /* (where we watch the end of it from: the climb, and what comes after; and where we look past their Cubo, glad at the tee) */
 ];
 
 const spline = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
@@ -55,10 +55,4 @@ export function roll(b, hole, dt, tell = () => {}){
     if (b.s > end){ b.done = 'in'; tell('in', b.v); } else if (Math.hypot(b.v, b.u) < 0.12 && Math.abs(p.slope) < 0.05){ b.done = 'stop'; tell('stop', 0); }
   }
   return b;
-}
-/* the way a putt goes, every `gap` metres, for the dots on the felt: [{ s, q }] */
-export function plan(hole, power, aim, s, q, gap = 0.9){
-  const b = putt(power, aim, s, q), dots = []; let far = 0, was = { s, q }, up = true;
-  for (let k = 0; k < 900 && !b.done && up; k++){ roll(b, hole, 1 / 60); far += Math.hypot(b.s - was.s, b.q - was.q); was = { s: b.s, q: b.q }; up = b.v > 0; if (far > gap){ far = 0; dots.push(was); } }
-  return dots;
 }
