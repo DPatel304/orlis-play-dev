@@ -15,6 +15,7 @@ ask the owner before building. A rule changes only by a new decision record.
   you need (`grep -n "<word>" docs/decisions/CURRENT.md`) and open the record it points to.
 - `docs/not-building.md` (short): read it.
 - `docs/art-bible.md` (short): what a new game looks like. Read it before choosing a theme or drawing a still.
+- `docs/fun-guide.md` (short): what makes people laugh and play again, the score sheet, and how to try an idea rough. Read it before the brief.
 - `docs/owner-taste.md` (short): what the owner has sent back and what he likes, in his words. Read it before the brief.
 - `docs/kit-words.md` (26 KB) in parts: every piece, scene, move card, sound and colour the kit has, by name.
   `grep -n "^#" docs/kit-words.md`, then read "Pictures: the asset library" and the sections you need, or grep for a
@@ -162,7 +163,8 @@ reply from the owner, and they stop most revision rounds before they start.
 
 ## The steps
 1. **Brief.** Write the Game Brief (`game-recipe.md` part 2) at 90 s, with its timeline as
-   a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes.
+   a JSON file; run `node tools/pacing-check.mjs brief.json` until it passes. Put the funny moment in one sentence and
+   the score sheet (`docs/fun-guide.md`) in the brief; for a new kind of game, film a rough trial of that moment first.
 2. **Mockups.** Cover art and 2-3 look stills; publish privately; wait for the owner's yes.
    Put any feedback back into the brief.
 3. **Build** on its own branch. Start with `node tools/new-game.mjs <id> "<Name>"` in `app/`: it makes the game's own folder (rule 13) with a small game that already
