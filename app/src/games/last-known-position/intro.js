@@ -55,7 +55,7 @@ export const START = 0.75;
    tilted (lying on your side). */
 const POV = { cx: 0.152, cy: 0.41, s: 1.75, tilt: -0.12 };
 /* Where to look, sitting there (POV pans: + left; down: lower): the
-   hopshells, close, just in front; the chimeblooms, a little right of
+   chimeblooms, a little right of
    the ship (heard, not looked at). */
 const AT_CHIMES = -0.33;
 /* The jellycrawl, walking off right and away (lanes and rel a second,
@@ -110,7 +110,7 @@ export class Intro {
     if (this.done) return;
     this.t += dt; this.st += dt;
     if (['out', 'move', 'go'].includes(this.stage)) this.cineT = (this.cineT || 0) + dt;
-    /* the hopshell, hopping along (it's out in the world: lkp-crashsite.js) */
+    /* the jellycrawl, walking along (it's out in the world: lkp-crashsite.js) */
     if (this.stage !== 'dark') this.hopT = (this.hopT || 0) + dt * (this.stage === 'wake' ? 0.25 : 1);
     const jc = this.g.things.find(t => t.kind === 'crawler');
     if (jc){ const cr = this._crawl(); jc.lane = cr.lane; jc.d = this.g.z + cr.rel; jc.walk = cr.walk; jc.fly = cr.fly; jc.gone = cr.fly >= 1; if (cr.fly > 0 && !this.flew){ this.flew = true; sfx.whoosh?.(); } }
@@ -229,7 +229,7 @@ export class Intro {
     const u = this.hopT || 0, fly = Math.max(0, Math.min(1, (u - CRAWL.fly) / CRAWL.flyFor));
     return { lane: CRAWL.lane + CRAWL.dl * u, rel: CRAWL.rel + CRAWL.dr * u, fly, walk: 1 - fly };
   }
-  /* Where you're looking, sitting there: following the hopshell (waking,
+  /* Where you're looking, sitting there: following the jellycrawl (waking,
      watching); then on to the ship beyond it, settling there (noticing,
      the call, her words); then turning to the path (out). */
   _looking(){

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { challengeNow, countRound, weekStart, daysLeft, CHALLENGES } from '../src/services/family-challenge.js';
+import { challengeNow, countRound, weekStart, CHALLENGES } from '../src/services/family-challenge.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)) }; };
 const LIST = [{ id: 'apples', game: 'apple-catch', goal: 500, text: 'Catch 500 apples together' }, { id: 'rounds', rounds: true, goal: 3, text: 'Play 3 games together' }];
@@ -11,7 +11,6 @@ test('the week starts on Monday and a new challenge comes each week', () => {
   const a = challengeNow({ now: WED, list: LIST, store: mem() }), b = challengeNow({ now: WED + 7 * 864e5, list: LIST, store: mem() });
   assert.notEqual(a.id, b.id);
   assert.equal(new Date(a.ends).getDay(), 1);
-  assert.match(daysLeft(a, WED), /days left|Last day/);
 });
 
 test('rounds of the challenge game add their total; other games do not; it stops at the goal and starts again next week', () => {

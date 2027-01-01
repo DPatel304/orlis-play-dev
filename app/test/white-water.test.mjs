@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { SIZE, RAFT_Y, timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, nearestRider, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS, WORDS, POPS, SCHEDULE, BOINKABLE, rapidsAt, CROC_GEMS } from '../src/games/white-water/game.js';
+import game, { SIZE, RAFT_Y, timeline, ROUND, STAGES, FINALE, GOAL, GATE_T, COURSE, buildCourse, steerOf, shareTo, MAX_POINTS, LANDED, X_MIN, X_MAX, POINTS, WORDS, POPS, SCHEDULE, BOINKABLE, rapidsAt, CROC_GEMS } from '../src/games/white-water/game.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { LABS, GAMES } from '../src/games/index.js';
 import { seatsFor, oarGeom } from '../src/kit2d/raft.js';
@@ -83,7 +83,6 @@ test('leaning together steers; leaning different ways cancels', () => {
 });
 
 test('treasure goes to the rider nearest; a rock bounces and takes nothing away', () => {
-  assert.equal(nearestRider([{ i: 0, x: 100, y: 0 }, { i: 2, x: 300, y: 0 }], 250, 10), 2);
   const rs = [{ i: 0, x: 100, y: 0 }, { i: 1, x: 100, y: 200 }, { i: 2, x: 400, y: 0 }];
   assert.equal(shareTo(rs, [0, 0, 0, 0], 150, 5, 250), 0); assert.equal(shareTo(rs, [3, 0, 0, 0], 150, 5, 250), 1, 'the one with fewest on that side');
   assert.equal(shareTo(rs, [0, 0, 0, 0], 350, 5, 250), 2);

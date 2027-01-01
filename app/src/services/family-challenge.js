@@ -54,11 +54,5 @@ export function countRound({ gameId, total = 0, now = Date.now(), has, list, sto
   return { ...c, n, done: n >= c.goal };
 }
 
-/* "3 days left", "Last day" */
-export function daysLeft(c, now = Date.now()){
-  const d = Math.max(1, Math.ceil((c.ends - now) / DAY));
-  return d === 1 ? 'Last day' : `${d} days left`;
-}
-
 function storage(){ try { return localStorage; } catch { return null; } }
 function read(store){ try { return JSON.parse(store.getItem(KEY) || 'null'); } catch { return null; } }

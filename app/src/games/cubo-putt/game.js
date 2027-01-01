@@ -6,7 +6,7 @@
    A child who does not putt for WAIT s has it done for them, and one who has gone sooner. With the MOUSE, left and right aim, higher is further, and a click putts.
 
    holes.js: the holes. course.js: how a ball rolls. intro.js: the entrance. view3d.js, things.js: the picture (three.js). art.js: the painted things and a flat picture. */
-import { clamp, color, createFx, Juice, leanUnit, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, torsoLean } from '../../../kit/index.js';
+import { awaySign, clamp, color, createFx, Juice, leanUnit, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, torsoLean, unseen } from '../../../kit/index.js';
 import { ahead, BALL, floorAt, over, putt, roll } from './course.js';
 import { HOLES } from './holes.js';
 import { handsAway, newPutter, powerOf, PUTT, putterStep } from './swing.js';
@@ -143,7 +143,7 @@ export class CuboPutt {
   finish(W, H){ this.W = W; this.H = H; this.fin = true; for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(W * x, H * 0.3, 40, 1.3); }
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }
   resultsView(on){ this.hidePlayers = !!on; }
-  draw(c, W, H){ this.W = W; this.H = H; const shown = this.shown(); if (!picture(c, W, H, this.hole, shown)) flat(c, W, H, this.hole, { ...shown, cols: PLAYER_COLORS }); const k = this.kids[this.up]; this.bar = tend(this.bar || 0, +(k.power > 0 && !this.ball), this.dt || 0, 14); if (this.bar > 0.02) strength(c, W, H, this.ball ? 0 : k.power || this.held || 0, this.bar); if (k.power > 0) this.held = k.power; if (this.entering == null && !this.fin && !this.over) card(c, W, H, { n: this.n + 1, par: this.hole.par, putts: k.putts, col: PLAYER_COLORS[this.up] }); this.fx?.draw(c); this.j.draw(c, H); }
+  draw(c, W, H){ this.W = W; this.H = H; const shown = this.shown(); if (!picture(c, W, H, this.hole, shown)) flat(c, W, H, this.hole, { ...shown, cols: PLAYER_COLORS }); for (const q of shown.kids) if (unseen(q.i)){ const p = spotOf(W, H, { x: q.x, y: (q.floor ?? 0) + q.y + q.tall * 1.15, z: q.z }); awaySign(c, p.x, p.y, H * 0.05, PLAYER_COLORS[q.i]); } const k = this.kids[this.up]; this.bar = tend(this.bar || 0, +(k.power > 0 && !this.ball), this.dt || 0, 14); if (this.bar > 0.02) strength(c, W, H, this.ball ? 0 : k.power || this.held || 0, this.bar); if (k.power > 0) this.held = k.power; if (this.entering == null && !this.fin && !this.over) card(c, W, H, { n: this.n + 1, par: this.hole.par, putts: k.putts, col: PLAYER_COLORS[this.up] }); this.fx?.draw(c); this.j.draw(c, H); }
   /* the cover: a glad Cubo with its putter and its ball, and the long-neck looking down at it */
   posed(){ const y = floorAt(this.hole, 0, 0), at = { x: 1, z: -1.3 }; return { ...this.shown(), t: 0.4, cam: { x: 0.6, y: 3.1, z: 4.9, at: [0.4, 3.7, -10] }, balls: [{ i: 0, ...this._on(at), nx: 1, nz: 0, r: BALL * 1.3, spin: 0.6, tail: [] }], kids: [{ i: 0, x: -0.75, z: -1.2, floor: y, tall: KID, y: 0, turn: Math.PI - 0.25, lift: 1 }] }; }
 
