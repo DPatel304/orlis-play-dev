@@ -47,6 +47,23 @@ Score the trial, not the idea, and say what you saw. Under 10 of 14, change the 
 4. Change one thing and film again. Keep what got funnier. Drop an idea that has not worked after three goes.
 5. Then the owner's order: one polished picture he picks, one great moment on video, the whole game.
 
+## What other makers learned the hard way
+- **Everybody scores early.** In a seven-player party game some people gave up when they had no point in the first rounds; the maker
+  then held the first win back until everyone had one. The first success, even by luck, is when people get keen. ([Aitcheson][pg])
+- **Say that mischief is allowed.** Many players will not shove or steal until they see it done, so the lesson shows a Cubo doing it. ([Aitcheson][pg])
+- **Move the best spot about.** One prize place turns into a wrestling match in the same corner, on the screen and in the room. ([Aitcheson][pg])
+- **Start with one thing that is fun on its own.** Extra moves only hide that it isn't. Add variety last, when rounds start to feel the
+  same: that, not rules, is what gives each round its own story. ([Gurgamoth][gm])
+- **Too fast to follow?** Slow it to half and look again: who am I, what hit me, did I have a choice? ([Gurgamoth][gm])
+- **Look for what is broken, not for suggestions.** Write down where people hesitate, fail or stop laughing, then find the fix. ([Gurgamoth][gm])
+- **Feel cannot be written in one go.** A team that shipped four games with Claude found physics that looked right in code and felt
+  stiff in play. Play it, name the one number that is wrong (push, damping, pause), change only that. ([Ant Games][ag])
+- **Let pretend players try to break it.** Run hundreds of rounds with a good one, a random one and one who repeats the same
+  trick all the time. Neither of the last two should win. ([a maker's 37,800 test runs][bots])
+- **Turn each effect off for a minute.** One nobody misses can go. ([a guide for making games with AI][juice], from the talk "Juice it or lose it")
+
+These are single makers' stories, and some are selling a game: ideas to try, not rules. Reddit is closed to Claude; the owner can paste threads in.
+
 ## Our own games, looked at this way (2027-01-01, from their write-ups and code, not from watching people play)
 - **Strong on "each other":** Two-Headed Cubo, Museum Heist, Cubo in the Crowd, Telephone Dance, Cubo Kart, Crumb Clash.
 - **Strong on "together":** Rapid Riders, Keep It Up, Robot Rope, Crumbs, Apple Catch. Everybody shares one fate, so everybody shouts.
@@ -55,6 +72,11 @@ Score the trial, not the idea, and say what you saw. Under 10 of 14, change the 
 - **Missing:** bumping each other about; passing something nobody wants; a run of very short silly challenges. The last is what Nex's second most played
   game of 2025 is, by minutes played ([Nex's own list][nex]); its first is a silly mirror.
 
+[pg]: https://www.pocketgamer.biz/public-play-5-lessons-learned-from-taking-games-out-and-about/
+[gm]: https://www.gamedeveloper.com/design/gurgamoth-lessons-in-iterative-game-development
+[ag]: https://community.deeplearning.ai/t/lessons-from-shipping-4-production-webgl2-html5-browser-games-with-heavy-claude-ai-assistance/896779
+[bots]: https://tensorust.com/articles/vibe-coded-game-economy/
+[juice]: https://gamesbyai.win/guides/game-feel-with-ai/
 [fg]: https://www.gamesradar.com/king-of-the-castle-the-story-behind-the-server-smashing-success-of-fall-guys/
 [uch]: https://steamcommunity.com/app/386940/reviews/?browsefilter=toprated&p=1&filterLanguage=english
 [ws]: https://iwataasks.nintendo.com/interviews/wii/wii_sports/0/2/
