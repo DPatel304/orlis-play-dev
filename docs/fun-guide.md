@@ -64,6 +64,32 @@ Score the trial, not the idea, and say what you saw. Under 10 of 14, change the 
 
 These are single makers' stories, and some are selling a game: ideas to try, not rules. Reddit is closed to Claude; the owner can paste threads in.
 
+## Measure first, judge after
+From four r/aigamedev posts the owner pasted in (2027-01-01). Their best idea: ask for numbers only, no advice, then decide whether a number is a problem.
+Take these from the filmed round with four pretend players:
+- **Dead air:** each child's longest wait with nothing to do, and the longest stretch when nothing happens to anybody.
+- **Words:** how many are on screen in play (aim for none), and how much of the picture is text.
+- **Standing out:** each player's colour against what is behind it, as a brightness contrast. Under about 1.5 only the dark outline is holding it.
+- **One family:** how many button shapes, text sizes and ways of popping up. More than one of a kind needs a reason.
+
+| Puffy Bump, 3 rounds | |
+|---|---|
+| Longest wait for a child | 1.8 s (9 to 23 waits each, 13 to 34 s of the 90 in all) |
+| Longest stretch with nobody falling in | 5 s |
+| Words in play | none; numbers fill under 1% of the picture |
+| Contrast with sky, snow and ice | pink 1.8-2.6, blue 1.6-2.2, green 1.4-2.0, yellow 1.0-1.4; the outline 8-12 |
+
+## Old tricks that make a game feel fair (same posts)
+- **Nearly in time counts.** A move made just too early is remembered and happens when it can; one just too late still works. The camera adds its own
+  delay, so this matters more here than with buttons. Puffy Bump lost over half the jumps made just after a bump until it kept them for 0.25 s.
+- **Warn, then hit.** Anything that can knock a child shows it first: leans back, shakes, makes a sound. About half a second, more for small children.
+- **Stop for a blink on the big hit:** `createHitStop` (`juice.md`), for the big one only.
+- **Luck that evens out.** Nobody should get the bad one three times running, or never get the present. Deal from a shuffled bag instead of rolling dice.
+- **Say it in the world, not in a label.** The suit swells; there is no meter.
+- **Let them find it, then help.** No explaining ahead. The small Cubo (`needs(seat)`) comes only for a child who is stuck.
+- **Jokes about what this family knows.** His own game, [VibeStudio][vs], is one joke told to people who live it. Ours are about cats, grandparents and sofas.
+- **Park ideas.** Each brief says what the game will not have; other good ideas go to `BACKLOG.md`, not into the round.
+
 ## Our own games, looked at this way (2027-01-01, from their write-ups and code, not from watching people play)
 - **Strong on "each other":** Two-Headed Cubo, Museum Heist, Cubo in the Crowd, Telephone Dance, Cubo Kart, Crumb Clash.
 - **Strong on "together":** Rapid Riders, Keep It Up, Robot Rope, Crumbs, Apple Catch. Everybody shares one fate, so everybody shouts.
@@ -72,6 +98,7 @@ These are single makers' stories, and some are selling a game: ideas to try, not
 - **Missing:** bumping each other about; passing something nobody wants; a run of very short silly challenges. The last is what Nex's second most played
   game of 2025 is, by minutes played ([Nex's own list][nex]); its first is a silly mirror.
 
+[vs]: https://maxdemage.itch.io/vibestudio-idle-vibe-coder
 [pg]: https://www.pocketgamer.biz/public-play-5-lessons-learned-from-taking-games-out-and-about/
 [gm]: https://www.gamedeveloper.com/design/gurgamoth-lessons-in-iterative-game-development
 [ag]: https://community.deeplearning.ai/t/lessons-from-shipping-4-production-webgl2-html5-browser-games-with-heavy-claude-ai-assistance/896779

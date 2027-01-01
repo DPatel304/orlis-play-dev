@@ -12,7 +12,7 @@ Two to five sentences. Say who the players are, where they are, what they do, an
 
 ## 2. The Game Brief (Claude writes it; the owner approves it)
 A one-page brief with these parts, in this order:
-1. **Name and one-line pitch.**
+1. **Name and one-line pitch,** and one line on what the game will **not** have, so nothing creeps in.
 2. **Game type:** one of the ready types.
    - **Run**: a route seen from behind (Tiny Dash).
    - **Catch/Pop**: things to reach and touch (Pop Party).
