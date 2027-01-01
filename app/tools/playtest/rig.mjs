@@ -16,6 +16,7 @@
    distance matters (reach, speed) it is in "H" units (picture heights; 1 W = 16/9 H) and metres are mapped with the person's
    own picture scale (picture height of the person / real height). */
 import { planPutt } from './putt-plan.mjs';
+import { plan as planBump } from '../../src/games/puffy-bump/bump.js';
 import { pace } from '../../src/games/robot-rope/turns.js';
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
@@ -1477,6 +1478,14 @@ export const BRAINS = {
       const off = m.cpWant.aim - k.aim; if (m.cpBack == null && Math.abs(off) > 0.02){ p.cmd.lean = LEAN_SIGN * Math.sign(off) * clamp(Math.abs(off) * 2, 0.15, 0.9); return p.releaseHands(now); }
       p.cmd.lean = 0; m.cpBack ??= now + p.delay; const T = p.torso(), x = (p.J.lSh.x + p.J.rSh.x) / 2, to = (far) => { for (const [h, d] of [[p.L, -0.01], [p.R, 0.01]]) h.goal(x + far * T / A + d, p.J.shY + Math.sqrt(Math.max(0.04, 1 - far * far)) * T * 0.9, now); }, u = now - m.cpBack;
       if (u < 0) p.releaseHands(now); else if (u < 1.3){ if (u > 0.5) m.cpFar = clamp(m.cpFar + (m.cpWant.power - (k.power || 0)) * 0.03, 0.3, 1.1); to(-m.cpFar); } else if (u < 2) to(0.35); else m.cpBack = null;
+    }
+  },
+  /* ------------------------------------------------------------ Puffy Bump: lean after the nearest one and back from the ends, a hop now and then; a child thinks slower */
+  'puffy-bump': {
+    act(ctx, p, now, dt){
+      const g = ctx.inst, m = p.mem, k = g.kid(p.slot >= 0 ? p.slot : p.idx); p.cmd.hold = false; p.state = 'on'; p.releaseHands(now);
+      if (k && !(now < m.pbNext)){ m.pbNext = now + (p.isChild ? 0.4 : 0.25) + p.rng() * 0.2; m.pbGo = planBump(g.ice, k, p.rng); if (ctx.cue === 'lean') m.pbGo.jump = false; if (ctx.cue === 'jump') m.pbGo.jump = p.rng() < 0.3; if (m.pbGo.jump) p.hop(p.kind.jumpM * p.amp.jump); }
+      m.pbLean = (m.pbLean || 0) + ((m.pbGo?.lean || 0) * LEAN_SIGN - (m.pbLean || 0)) * Math.min(1, dt * (p.isChild ? 6 : 9)); p.cmd.lean = m.pbLean * p.amp.lean;
     }
   },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */

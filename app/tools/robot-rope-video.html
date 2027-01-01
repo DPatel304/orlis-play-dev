@@ -14,7 +14,7 @@ import { byId, loadGame } from '../src/games/index.js';
 const game = await loadGame(byId(new URLSearchParams(location.search).get('game') || 'robot-rope'));
 const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
 installPaperCut();
-const g = game.create(4, 3), p = game.id === 'robot-rope' ? cast() : preview(game, g);
+const g = game.create(4, 3), p = game.id === 'robot-rope' ? cast() : preview(game, g, false);
 /* Robot Rope's own cast: they jump every rope, until the one that catches each of them (OUT: the turn, for each child; the blue one gets to the end) */
 function cast(){
   const OUT = [99, 7, 12, 19], all = [0, 1, 2, 3]; g._here = () => true; g.watch.step = () => []; g.order = all;
