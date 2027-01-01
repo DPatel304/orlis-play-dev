@@ -20,7 +20,7 @@ const tall = (x, y, z) => {
 /* an orange and white bumper from point to point, [Vector3]; stripes of about 1.1 m */
 export function bumper(all, pts, r = BUMP){
   const up = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); let far = 0;
-  for (let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i], l = a.distanceTo(b); all.add(shapes.cyl(r, r, l * 1.06, 12), Math.floor(far / 1.1) % 2 ? 'earth.snow' : 'thing.orange'); far += l; all.list.at(-1).applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, up.copy(b).sub(a).normalize()), one)); }
+  for (let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i], l = a.distanceTo(b); all.add(new THREE.CylinderGeometry(r, r, l * 1.06, 10, 1, true), Math.floor(far / 1.1) % 2 ? 'earth.snow' : 'thing.orange'); far += l; all.list.at(-1).applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, up.copy(b).sub(a).normalize()), one)); }
 }
 /* the felt a ball rides on, with a bumper along both sides */
 function track(v, hole, wide){
@@ -55,7 +55,7 @@ export const THINGS = {
   },
   /* asleep with its chin on the green: the jaw goes up and down as it snores, and what it swallows runs down it as a lump */
   mouth(v, hole){
-    const { z } = hole.mouth, ball = (r) => shapes.sphere(r, 32, 24), skin = 'dino.horn', pale = 'dino.goldBelly', part = (fill) => { const p = new Parts(); fill(p); return p.build(); }, y = floorAt(hole, 0, z);
+    const { z } = hole.mouth, ball = (r) => shapes.sphere(r, 24, 16), skin = 'dino.horn', pale = 'dino.goldBelly', part = (fill) => { const p = new Parts(); fill(p); return p.build(); }, y = floorAt(hole, 0, z);
     v.add(part(p => { p.add(shapes.rbox(3.9, 0.42, 3.2, 0.2, 4), pale, { y: y - 0.3, z: z - 1.5 }).add(ball(1), 'toy.pink', { y: y - 0.14, z: z - 1, sx: 1, sy: 0.14, sz: 1.5 }).add(shapes.rbox(2.9, 2, 0.3, 0.1, 2), 'shade.ink', { y: 0.95, z: z - 2.5 }); for (const s of [-1, 1]) p.add(shapes.rbox(0.5, 1.1, 2.6, 0.2, 3), skin, { x: s * 1.75, y: 0.5, z: z - 1.9 }).add(ball(0.9), skin, { x: s * 2.5, y: 0.3, z: z - 4.6, sy: 0.55, sz: 1.2 }); }), v.shiny);
     const head = v.add(part(p => { p.add(new THREE.SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), skin, { z: 1.3, sx: 2.1, sy: 1.75, sz: 2.1 }).add(shapes.cyl(1, 1, 0.12, 36), pale, { z: 1.3, sx: 2.02, sz: 2.02 }); for (const s of [-1, 1]){ p.add(ball(0.13), 'shade.ink', { x: s * 0.45, y: 0.95, z: 3.03, sz: 0.6 }).add(ball(0.5), skin, { x: s * 1.05, y: 1.35, z: 1.9 }).add(shapes.torus(0.3, 0.055, 10, 24, Math.PI), 'shade.ink', { x: s * 1.12, y: 1.5, z: 2.37, rz: Math.PI, rx: -0.2 }); for (const a of [0.25, 0.6, 0.95]) p.add(shapes.capsule(0.13, 0.12, 4, 10), 'earth.snow', { x: s * 1.9 * Math.sin(a), y: -0.06, z: 1.3 + 1.9 * Math.cos(a) }); } }), v.shiny); head.position.set(0, 0.75, z - 3.1);
     const body = [[-4.9, 1.5, 2.3, 2], [-6.5, 1.1, 2, 1.7], [-7.6, 0.7, 1.5, 1.3]].map(([dz, h, wide, deep]) => Object.assign(v.add(part(p => p.add(ball(1), skin, { sx: wide, sy: h + 0.5, sz: deep }).add(shapes.cone(0.42, 0.9, 12), 'dino.goldDeep', { y: h + 0.75, sz: 0.5 })), v.shiny), { at: [0, 0.35, z + dz] }));
