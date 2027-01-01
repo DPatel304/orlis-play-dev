@@ -3,7 +3,7 @@
   "name": "Cubo Putt",
   "by": "Orlis Play",
   "kit": 2,
-  "blurb": "Mini golf on the beach: swing your arms to putt, and sink it past the windmill!",
+  "blurb": "Mini golf with dinosaurs: take turns, swing to putt, and roll it under, into and right over them!",
   "moods": ["move", "versus"],
   "kind": "sport",
   "icon": {"cols": ["touch.mint", "touch.cherry"], "glyph": "ball"}

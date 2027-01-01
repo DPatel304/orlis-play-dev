@@ -1,161 +1,158 @@
-/* Cubo Putt (LABS; its brief: docs/cubo-putt/README.md): mini golf on the beach, in 3D. Everybody putts at the same time, on the same green, each with a ball in their own colour.
+/* Cubo Putt (LABS; its brief: docs/cubo-putt/README.md): mini golf in a valley of dinosaurs, eight holes, seen from behind the ball, the child's own Cubo beside it with its putter. They take turns (the owner, 2027-01-01), a putt each, until every ball is in; no clock.
 
-   THE PUTT: both hands together, drawn to one side and swung back through (swing.js). The further they are drawn, the longer the dotted line on the felt, and the further the ball goes.
-   A LEAN turns the line, and it stays where it was turned. The first putt of a ball looks straight ahead; whoever missed is pointed the right way.
-   THE CUP: in with one putt is three points, with two it is two, after that one; a gold ball counts double. A new ball is there at once, so nobody waits for anybody. Whoever keeps holing in one gets
-   less help from the cup. A miss costs nothing: the Cubo runs to the ball and putts on from there. Balls that meet knock each other on.
-   THE GREENS: straight on, two bends, the windmill (with a crab), the hill with the cup on top, and a big gliding cup with a gold ball for every swing. Everyone moves on together by the clock.
-   With the MOUSE a click putts to where the pointer is.
+   THE PUTT: both hands together, drawn to one side and swung back through (swing.js). The further they are drawn, the further the ball goes; nothing shows where it will go (the owner, 2027-01-01: that is the skill). A LEAN turns the view, and the ball goes where it looks: any way at all, off the bumpers too.
+   A HOLE: the ball has to drop into the cup; too fast and it runs over it. At the top is which hole it is and a ball for each putt of its par, filled as they are used. One big thing on each (holes.js): under it, past it, into it, round it or over it.
+   The camera runs behind the ball all the way. A ball that stops lies there until that child's next turn; one that is lost in the stream comes back to where it was hit. After MOST putts a ball hops in by itself. Whoever needs fewer putts gets more points, and a hole in one the most.
+   A child who does not putt for WAIT s has it done for them, and one who has gone sooner. With the MOUSE, left and right aim, higher is further, and a click putts.
 
-   course.js: the greens, how a ball rolls, the plan of the round. view3d.js: the picture (three.js). */
-import { awaySign, clamp, color, createFx, fxState, Juice, leanUnit, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, torsoLean, unseen } from '../../../kit/index.js';
-import { aimFor, CRAB, cupAt, endOf, groundAt, HALF, heightAt, holeAt, HOLES, knock, project, roll, ROUND, speedFor, SURPRISES, timeline } from './course.js';
+   holes.js: the holes. course.js: how a ball rolls. intro.js: the entrance. view3d.js, things.js: the picture (three.js). art.js: the painted things and a flat picture. */
+import { awaySign, clamp, color, createFx, Juice, leanUnit, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, torsoLean, unseen } from '../../../kit/index.js';
+import { ahead, BALL, floorAt, over, putt, roll } from './course.js';
+import { HOLES } from './holes.js';
 import { handsAway, newPutter, powerOf, PUTT, putterStep } from './swing.js';
-import { cover, picture } from './view3d.js';
+import { arrival, ARRIVES, BACK, BESIDE, CALL, CHEER, entrance, EYES, FLY, KID, lands, MEET, SECS } from './intro.js';
+import { cover, picture, spotOf } from './view3d.js';
+import { card, flat, strength } from './art.js';
 
-export { ROUND, timeline };
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-export const NEAREST = 1.6, FURTHEST = 12.5, TURN = 0.9;      /* how far the softest and the hardest putt roll (m); how fast a full lean turns the line (rad/s) */
-const TEE = 1.6, RUN = 9, WALK = 1.3, LAST = 1.3;             /* from one tee to the next (m), how fast a Cubo runs, how long the way to the next green takes, and how long before it the last putt is (s) */
-const RUSH = 0.45, AGAIN = 0.8, STAND = 0.66;                 /* a new ball in the finale, and after one is in (s); how far from the ball a Cubo stands (m) */
-const ease = (u) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); };
+export const POINTS = [30, 20, 10], BEHIND = 7, MOST = 6, WAIT = 14;      /* for a ball in with one putt, two, or more; how far behind the ball the camera runs (m); the most putts on a hole; and s until a putt is done for them */
+const BACKS = 1.15, THROUGH = 1.25;      /* how far its arms go back at the most, and through (rad) */
+const TURN = 0.9, WIDE = 1.2, HIT = 0.07, BURSTS = 0.38, TILTS = 1.5, SHOWS = 4.6, RESTS = 0.6, HOPS = 0.7;      /* how fast a lean turns the view (rad/s), and how far the mouse does; s from the swing to the hit; from a ball dropping in until the stars fly, until we go back to their Cubo, and how long all that lasts; a ball that lies still; and one that hops in by itself */
+const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, tend = (a, b, dt, k) => lerp(a, b, 1 - Math.exp(-dt * k));
 
 export default {
-  id: 'cubo-putt', name: 'Cubo Putt', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('touch.lagoon'), secs: ROUND, noHands: true,
+  id: 'cubo-putt', name: 'Cubo Putt', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('touch.lagoon'), secs: 300, endless: true, hideClock: true, noHands: true, entrance: SECS,      /* (secs: about how long; there is no clock) */
   theme: 'summer', moves: ['putt', 'lean'],
   create(n){ return new CuboPutt(n); },
-  timeline, cover
+  cover: (c, W, H) => { const g = new CuboPutt(1); return cover(c, W, H, g.hole, g.posed()); }
 };
 
 export class CuboPutt {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.order = [];
-    /* a child: x, y where their Cubo is, ball the one they putt next (or wait for), aim which way (rad, + is right), hand their putter, swung when they last putted, best holes in one in a row, leant how long they have leant, next when a new ball comes */
-    this.kids = each((i) => ({ i, x: 0, y: 0, run: 0, ball: null, aim: 0, lean: 0, hand: newPutter(), swung: -9, joy: -9, best: 0, putts: 0, leant: 0, next: null }));
-    this.balls = []; this.hole = HOLES[0]; this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion(); this.clicks = pose.mouse.clicks || 0;
-    this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this._tees();
+    /* a child: where the ball lies, putts so far, in when it is down; aim (rad, 0 is straight away from the tee, + to the right), hand their putter, back how far it is drawn as we see it */
+    this.kids = each(() => ({ putts: 0, all: 0, in: false, hand: newPutter(), back: 0, side: -1 })); this.up = this.wait = 0; this._tee(0); this.bumped = 9;
+    this.t = this.idle = this.joy = this.cue = this.far = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion(); this.clicks = pose.mouse.clicks || 0; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.cam = this._home();
   }
-  _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
-  /* the children, left to right as they stood when they came in */
+  get now(){ return this.t + this.idle; }
+  get hole(){ return HOLES[this.n]; }
   get seats(){ return this.order.length ? this.order : Array.from({ length: this.players }, (_, i) => i); }
-  tee(i){ const s = this.seats, n = Math.max(0, s.indexOf(i)); return [this.hole.x + (n - (s.length - 1) / 2) * TEE, 0]; }
+  /* everybody to the tee of hole n */
+  _tee(n){ this.n = n; this.ball = this.show = null; this.rest = 0; this.swung = 9; for (const k of this.kids){ k.putts = 0; k.in = false; this._lie(k, ...this.hole.tee); } this.arrive = n ? 0 : ARRIVES; }
+  _here(i){ const p = pose.players[i]; return i < this.players && !!p && p.present; }
   _come(){
-    const fresh = Array.from({ length: this.players }, (_, i) => i).filter(i => !this.seen[i] && this._here(i)); if (!fresh.length) return;
-    for (const i of fresh){ this.seen[i] = true; this.order.push(i); }
-    this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b);
-    if (!this.t) this._tees(); else for (const i of fresh) this._tee(this.kids[i], true);
+    const was = this.order.length; for (let i = 0; i < this.players; i++) if (!this.seen[i] && this._here(i)){ this.seen[i] = true; this.order.push(i); }
+    if (this.order.length !== was){ this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b); if (!this.ball && !this.show) this._pick(); }
   }
-  _tees(){ this.balls = []; for (const i of this.seats) this._tee(this.kids[i], !this.t); }
-  /* a new ball on this child's tee; there: their Cubo is there at once */
-  _tee(k, there = false){
-    const [x, y] = this.tee(k.i), h = this.hole; k.next = null; k.ball = { i: k.i, x, y, vx: 0, vy: 0, putts: 0, gold: !!h.rush || !!k.gold, born: this.t + this.idle, tee: true, done: 'stop' }; this.balls.push(k.ball); k.gold = false;
-    k.aim = h.n || this.lesson ? 0 : Math.atan2(h.cup[0] - x, h.cup[1] - y); if (there) [k.x, k.y] = this.stand(k);
-  }
-  /* where a Cubo stands to putt: beside the ball, on its left */
-  stand({ ball: b, aim }){ return [b.x - Math.cos(aim) * STAND, b.y + Math.sin(aim) * STAND]; }
-  /* may this child putt now? */
-  ready(k){ const b = k.ball; return !!b && b.done === 'stop' && this.t - this.hole.from > (this.hole.n ? WALK : 0) && this.t < endOf(this.hole) - LAST && Math.hypot(this.stand(k)[0] - k.x, this.stand(k)[1] - k.y) < 1.2; }
+  /* the next turn: whoever is not in yet and has had the fewest putts, left to right */
+  _pick(){ const left = this.seats.filter(i => !this.kids[i].in); if (!left.length) return false; this.up = left.reduce((a, i) => this.kids[i].putts < this.kids[a].putts ? i : a); this.swung = 9; this._cut(); return true; }
 
-  step(dt, W, H){
-    dt = Math.min(dt, 0.1); this.W = W; this.H = H; const was = this.t; this.t += dt; this._come();
-    const h = this.lesson == null ? holeAt(this.t) : this.hole; if (h !== this.hole){ this.hole = h; this._tees(); }
-    for (const [at, kind] of SURPRISES) if (was < at && this.t >= at) this._surprise(kind);
-    for (const i of this.seats) this._kid(this.kids[i], dt);
-    this._room(); this._balls(dt); this._scene(dt);
-    if (this.t >= ROUND) this.over = true;
-  }
+  /* to where the next putt is: a glide, or a cut when it is far, so that we never fly through a dinosaur */
+  _cut(){ const home = this._home(), m = this.cam; if (m && Math.hypot(m.x - home.x, m.z - home.z) > 11) this.cam = { ...home, duck: 0 }; }
 
-  /* ---------- the children ---------- */
-  _kid(k, dt){
-    const p = pose.players[k.i], here = this._here(k.i), mouse = pose.mouse, ready = this.ready(k), power = here && !mouse.active ? putterStep(k.hand, handsAway(p), dt) : null;
-    if (k.next != null && this.t >= k.next && this.t < endOf(this.hole) - LAST) this._tee(k);
-    /* the line turns while they lean, and stays put while they swing */
-    const still = k.hand.top > PUTT.on * 0.8, lean = ready && here && !still && !mouse.active && p.lm ? leanUnit(torsoLean(p.lm) || 0) : 0; k.lean = lerp(k.lean, lean, 1 - Math.exp(-dt * 10));
-    if (ready && !still){ k.aim += k.lean * TURN * dt; k.leant += dt * (Math.abs(k.lean) > 0.3); }
-    if (mouse.active && k.i === this.seats[0]){
-      const to = groundAt(this.W, this.H, this.camX, mouse.x * this.W, mouse.y * this.H), click = (mouse.clicks || 0) > this.clicks; this.clicks = mouse.clicks || 0;
-      if (ready){ k.aim = Math.atan2(to.x - k.ball.x, to.y - k.ball.y); k.reach = clamp((Math.hypot(to.x - k.ball.x, to.y - k.ball.y) - NEAREST) / (FURTHEST - NEAREST), 0, 1); if (click) this.putt(k, k.reach); }
-    } else { k.reach = k.hand.away > PUTT.on && k.hand.calm ? powerOf(k.hand.away) : 0; if (ready && power != null) this.putt(k, power); }
-    /* the Cubo runs to where it putts next */
-    const [x, y] = k.ball ? this.stand(k) : [k.x, k.y], far = Math.hypot(x - k.x, y - k.y), go = Math.min(far, dt * RUN); k.run = far > 0.12 && (!k.ball?.vx || far > 1.4) ? Math.sign(x - k.x) || 1 : 0;
-    if (k.run && this.t - k.swung > 0.35){ k.x += (x - k.x) / far * go; k.y += (y - k.y) / far * go; } else if (far < 0.5 && !k.ball?.vx){ k.x = x; k.y = y; }
-  }
-  /* Cubos who putt from the same spot make room for each other */
-  _room(){
-    const all = this.seats.map(i => this.kids[i]);
-    for (const [n, a] of all.entries()) for (const b of all.slice(n + 1)){ const dx = b.x - a.x || 0.01, dy = b.y - a.y, d = Math.hypot(dx, dy), deep = Math.max(0, 0.95 - d) / 2 / d; a.x -= dx * deep; a.y -= dy * deep; b.x += dx * deep; b.y += dy * deep; }
-  }
-  putt(k, power){
-    const b = k.ball, v = speedFor(lerp(NEAREST, FURTHEST, power)); b.vx = Math.sin(k.aim) * v; b.vy = Math.cos(k.aim) * v; b.done = null; b.tee = false; b.putts++; b.left = 0; b.since = this.t;
-    k.swung = this.t; k.putts++; sfx.pick?.(); sfx.whoosh?.(0.3 + power * 0.5); if (this.hole.rush){ k.ball = null; k.next = this.t + RUSH; }
-  }
-  /* they point at the way round again after a miss */
-  _aim(k){ const [x, y] = aimFor(this.hole, k.ball.x, k.ball.y, this.t); k.aim = Math.atan2(x - k.ball.x, y - k.ball.y); }
+  /* ---------- where things are ---------- */
+  _lie(k, x, z){ k.x = x; k.z = z; k.aim = ahead(this.hole, x, z); }
+  /* a ball's place, on the felt */
+  _on({ x, z, y }){ const floor = floorAt(this.hole, x, z); return { x, z, floor: y == null || over(this.hole, x, z) ? floor : null, y: y ?? floor + BALL }; }
+  /* what the child who putts sees: BEHIND their ball, looking where they aim; put(x, y, z) is a place as they see it, z away from them */
+  _stand(){ const k = this.kids[this.up], b = this._on(k), head = k.aim, c = Math.cos(head), n = Math.sin(head); return { b, head, put: (x, y, z) => [b.x + c * x + n * (z - BEHIND), b.floor + y, b.z + n * x - c * (z - BEHIND)] }; }
+  /* (over the sleeping dinosaur we look from higher up) */
+  _high(z){ const [from, to, y] = this.hole.high || []; return z < from && z > to ? y : 0; }
+  _home(){ const { put } = this._stand(), [x, y, z] = put(EYES[0], EYES[1], BEHIND + EYES[2]); return { x, y: Math.max(y, floorAt(this.hole, x, z) + 1.9, this._high(z)), z, at: put(EYES[3], EYES[4], BEHIND + EYES[5]) }; }
 
-  /* ---------- the balls ---------- */
-  get crab(){ const s = this.t - CRAB, h = HOLES[2]; return this.hole === h && s > 0 ? { x: h.x + lerp(-HALF - 1.5, 0, Math.min(1, s / 2)) + Math.sin(Math.max(0, s - 2) * 1.1) * 2.4, y: 2.7, hop: this.crabHop > this.t ? (this.crabHop - this.t) / 0.4 : 0 } : null; }
-  _balls(dt){
-    const crab = this.crab, h = this.hole;
-    for (const b of this.balls) if (!b.done){
-      const k = this.kids[b.i];
-      roll(b, h, dt, this.t, { help: k.best > 1 ? 0.3 : 1, crab, tell: (what, hard) => {
-        if (what === 'rail') sfx.thud?.(clamp(hard / 8, 0.15, 0.7)); if (what === 'sail') sfx.boing?.(0.7); if (what === 'crab'){ sfx.boing?.(1); this.crabHop = this.t + 0.4; }
-        if (what === 'in') this._in(b, k);
-        if (what === 'stop'){ b.end = this.t; if (k.ball === b) this._aim(k); }
-      } });
+  step(dt, W, H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this._come(); this._turn(dt); this._scene(dt); }
+  _turn(dt){
+    const k = this.kids[this.up]; this.swung += dt;
+    if (this.arrive < ARRIVES){ this.arrive += dt; return; }
+    if (this.show) return this._shown(dt);
+    if (this.ball) return this.swung > HIT && this._rolls(dt);
+    if (this.rest > 0){ if ((this.rest -= dt) <= 0 && !this._pick()) this.over = true; return; }
+    const p = pose.players[this.up], here = this._here(this.up), mouse = pose.mouse, power = here && !mouse.active ? putterStep(k.hand, handsAway(p), dt) : null, drawn = k.hand.away > PUTT.on && k.hand.calm;
+    if (mouse.active){ k.aim = ahead(this.hole, k.x, k.z) + (mouse.x - 0.5) * 2 * WIDE; k.power = clamp((0.85 - mouse.y) / 0.4, 0, 1); k.back = tend(k.back, 0.2 + k.power * 0.8, dt, 12); const click = (mouse.clicks || 0) > this.clicks; this.clicks = mouse.clicks || 0; if (click) this.putt(k.power); }
+    else {
+      if (here && !drawn && p.lm) k.aim += leanUnit(torsoLean(p.lm) || 0) * TURN * dt;
+      if (drawn && !k.power) sfx.windup?.(); k.power = drawn ? powerOf(k.hand.away) : 0; k.back = tend(k.back, here ? clamp(k.hand.away / PUTT.full, 0, 1.1) : 0, dt, 18); if (power == null && k.hand.side) k.side = k.hand.side; if (power != null) this.putt(power);
     }
-    for (const [n, a] of this.balls.entries()) for (const b of this.balls.slice(n + 1)) if (!a.tee && !b.tee && a.done !== 'in' && b.done !== 'in' && (!a.done || !b.done) && knock(a, b)){ sfx.pat?.(); for (const o of [a, b]) if (Math.hypot(o.vx, o.vy) > 0.2) o.done = null; }
-    this.balls = this.balls.filter(b => b.done !== 'in' || this.t - b.end < 0.5).filter(b => !h.rush || b.done !== 'stop' || b.tee || this.t - b.end < 0.6);
+    this.wait = drawn || mouse.active ? 0 : this.wait + dt; if (this.wait > (here ? WAIT : 2.5)) this.putt(0.6);
   }
-  _in(b, k){
-    const v = (this.hole.rush ? 1 : Math.max(1, 4 - b.putts)) * (b.gold ? 2 : 1), one = b.putts === 1; b.end = k.joy = this.t; this.score[k.i] += v; k.best = one ? k.best + 1 : 0;
-    const [x, y] = cupAt(this.hole, this.t), p = project(this.W, this.H, this.camX, x, y, heightAt(this.hole, x, y) + 0.4); sfx.gather?.(Math.min(5, v)); if (b.gold) sfx.gold?.(); else if (one) sfx.fanfare?.();
-    this.j.score(p.x, p.y - this.H * (0.04 + 0.03 * k.i), v, { color: PLAYER_COLORS[k.i], level: Math.min(3, v) }); this.fx?.sparkle(p.x, p.y, b.gold ? 'ui.gold' : 'touch.sunflower', 8 + v * 4); if (one) this.fx?.confetti(p.x, p.y - this.H * 0.05, 18, 0.8);
-    if (k.ball === b){ k.ball = null; k.next = this.t + AGAIN; }
+  putt(power){ const k = this.kids[this.up]; k.putts++; k.all++; k.power = this.wait = 0; this.swung = 0; this.far = 0; this.ball = { i: this.up, ...putt(power, k.aim, k.x, k.z), head: k.aim, tail: [], hit: false }; sfx.whoosh?.(); }
+  _rolls(dt){
+    const b = this.ball, k = this.kids[b.i], ends = (t, from) => { this.show = { i: b.i, t, from, spin: b.spin }; k.in = true; this.ball = null; }, [x, z] = this.hole.cup; if (!b.hit){ b.hit = true; sfx.thump?.(0.8); sfx.pick?.(); sfx.pop?.(0.6); }
+    const heard = {
+      rail: (hard) => { if (this.now - (this.railed || 0) > 0.16){ this.railed = this.now; sfx.thump?.(clamp(hard / 7, 0.3, 1)); } }, post: () => { if (this.bumped > 0.12) sfx.boing?.(3); this.bumped = 0; }, tickle: () => { sfx.giantCall?.(0.5); sfx.boing?.(5); this.bumped = 0; },
+      ride: () => sfx.rise?.(0.8), gulp: () => { sfx.boing?.(0); sfx.thud?.(); }, burp: () => { sfx.boing?.(1); sfx.pop?.(1); this.bumped = 0; }, fly: () => sfx.whoosh?.(), land: () => sfx.thump?.(0.7),
+      lost: () => { const p = spotOf(this.W, this.H, b); sfx.splash?.(); for (let q = 0; q < 8; q++) this.fx?.sparkle(p.x + (q - 3.5) * this.H * 0.02, p.y - this.H * 0.02 * (q % 3), 'earth.snow', 3); }, in: () => { ends(0, { ...this._on(b), vx: b.vx, vz: b.vz }); sfx.clank?.(); sfx.pop?.(0.8); }
+    };
+    roll(b, this.hole, dt, (what, hard) => heard[what]?.(hard), this.now); if (b.done !== 'stop' && b.done !== 'lost') return;
+    if (b.done === 'stop') this._lie(k, b.x, b.z); if (k.putts >= MOST){ const at = this._on({ x, z }); ends(-HOPS, { ...at, vx: 0, vz: -1, hop: this._on(k) }); sfx.boing?.(4); } else { this.ball = null; this.rest = b.done === 'lost' ? 1.2 : RESTS; }
+  }
+  /* it is in: it rattles down into the cup, the flag jumps, and stars and confetti fly out after it */
+  _shown(dt){
+    const s = this.show, was = s.t, past = (at) => was < at && s.t >= at, k = this.kids[s.i]; s.t += dt;
+    if (s.from.hop && past(0)) sfx.clank?.(); if (past(0.12)) sfx.thud?.(); if (past(0.22)) sfx.clank?.();
+    if (past(BURSTS)){
+      const p = spotOf(this.W, this.H, s.from), y = p.y - this.H * 0.14, one = k.putts === 1; s.v = POINTS[Math.min(k.putts, POINTS.length) - 1]; this.score[s.i] += s.v; this.joy = 1; one ? sfx.fanfare?.() : sfx.tada?.(); sfx.cheer?.(); sfx.gold?.();
+      this.j.score(p.x - this.W * 0.13, y, s.v, { color: PLAYER_COLORS[s.i], level: 3 }); this.fx?.confetti(p.x, p.y, 80, 1.7); for (let q = 0; q < 10; q++) this.fx?.sparkle(p.x + Math.cos(q * 0.63) * this.H * 0.16, p.y + Math.sin(q * 0.63) * this.H * 0.12, q % 2 ? 'earth.snow' : 'ui.gold', 4);
+    }
+    if (past(TILTS)) this._cut();
+    if (past(TILTS + 0.7)) sfx.hooray?.(), this.joy = 1, this.fx?.confetti(this.W * 0.3, this.H * 0.25, 40, 1.4), this.fx?.confetti(this.W * 0.75, this.H * 0.25, 40, 1.4);
+    if (s.t > SHOWS){ if (this.seats.some(i => !this.kids[i].in)){ this.show = null; this.rest = 0.01; } else if (this.n < HOLES.length - 1){ this._tee(this.n + 1); this._pick(); sfx.whoosh?.(); sfx.chirp?.(2); } else this.over = true; }      /* (the last one in goes on cheering) */
   }
 
-  /* ---------- the surprises, and what only moves the picture ---------- */
-  _surprise(kind){
-    if (kind === 'hole') sfx.speedup?.();
-    if (kind === 'crab') sfx.chitter?.();
-    if (kind === 'gold'){ sfx.goldenAppears?.(); for (const i of this.seats){ const k = this.kids[i]; if (k.ball) k.ball.gold = true; else k.gold = true; } }
-    if (kind === 'finale'){ sfx.fanfare?.(); this._confetti(30); }
-    if (kind === 'celebrate'){ sfx.hooray?.(); this._confetti(40); }
+  /* ---------- what moves the picture ---------- */
+  _scene(dt){
+    this.fx ||= createFx({ scale: this.H / 1080, seed: 17, reduced: this.reduced }); this.fx.step(dt); this.j.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4); this.bumped += dt; this.dt = dt;
+    const b = this.ball, s = this.show, m = this.cam, home = this._home(); let to = home, quick = 3;
+    if (b){ const v = Math.hypot(b.vx, b.vz); if (b.hit) b.tail.unshift({ ...this._on(b), nx: -b.vz / (v || 1), nz: b.vx / (v || 1) }); b.tail.length = Math.min(b.tail.length, clamp(Math.round(v * 1.3), 0, 26)); }
+    /* the camera: beside the Cubo, then with the ball, slowly turning to where it goes, and low over the cup when it is in */
+    if (b && this.swung > HIT){
+      const off = Math.atan2(b.vx, -b.vz) - b.head, turn = Math.atan2(Math.sin(off), Math.cos(off)); if (b.on) b.rode = this.now; if (Math.hypot(b.vx, b.vz) > 1 && !b.on && Math.abs(turn) < 1.9) b.head += turn * (1 - Math.exp(-dt * 1.8)); const n = Math.sin(b.head), c = Math.cos(b.head), y = floorAt(this.hole, b.x, b.z), side = 1.7 * Math.exp(-Math.max(0, this.swung - 0.4) * 0.9);
+      /* under the long-neck it ducks, close behind the ball; a ride is seen from the side; and while a ball is swallowed we go on to where it comes out */
+      const [d0, d1] = this.hole.duck || []; m.duck = tend(m.duck || 0, +(b.z < d0 && b.z > d1), dt, 6); const far = lerp(6, 3.6, m.duck), sx = side * (1 - m.duck), x = b.x - n * far + c * sx, z = b.z + c * far + n * sx;
+      to = b.hid != null ? { x: 1.5, y: 5.6, z: this.hole.mouth.out[1] + 6.5, at: [0, 0.5, this.hole.mouth.out[1] - 2] } : b.on || this.now - b.rode < 0.7 ? { x: b.x + 5.5, y: (b.y ?? y) + 2.4, z: b.z + 6, at: [b.x, b.y ?? y, b.z - 1] } : { x, y: Math.max((b.air ? b.y : y) + lerp(3.1, 1.05, m.duck), floorAt(this.hole, x, z) + lerp(1.9, 0.9, m.duck), this._high(z)), z, at: [b.x + n * 3, (b.air ? b.y : y) + 0.7, b.z - c * 3] }; quick = 5 + 3 * m.duck - 2 * !!b.on;
+    } else if (s) to = s.t > TILTS ? home : { ...m, at: [s.from.x, s.from.y + 1, s.from.z] }; else if (this.rest > 0) to = m;
+    if (this.arrive < ARRIVES){ Object.assign(m, arrival(this.arrive, this.hole, home)); return; }
+    for (const n of ['x', 'y', 'z']) m[n] = tend(m[n], to[n], dt, quick); m.at = m.at.map((p, n) => tend(p, to.at[n], dt, quick * 1.2));
   }
-  _confetti(n){ for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(this.W * x, this.H * 0.3, n, 1.3); }
-  /* the camera goes from green to green with them */
-  get camX(){ const { n, x, from } = this.hole; return n ? lerp(HOLES[n - 1].x, x, ease((this.t - from) / WALK)) : x; }
-  _scene(dt){ this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 17, reduced: this.reduced }); this.fx.step(dt); }
-  startStep(dt, W = this.W, H = this.H){ this.W = W; this.H = H; this.idle += Math.min(dt, 0.1); this._come(); this._scene(Math.min(dt, 0.1)); }
-  finish(W, H){ this.W = W; this.H = H; this.fin = true; this._confetti(40); }
+  /* the Cubo whose turn it is, side-on to its ball: its arms swing as the child's do, and through; it looks down at the ball, and up after it. When it is in: jumping for joy on the same spot, and round to us */
+  _cubo(){
+    const k = this.kids[this.up], s = this.show, { put, head, b } = this._stand(), hit = this.ball || s || this.rest > 0, u = this.swung < 9 ? lerp(k.back * BACKS, -THROUGH, ease(this.swung / 0.2)) * (1 - ease((this.swung - 1.6) / 0.6)) : k.back * BACKS, [x,, z] = put(-BESIDE, 0, BEHIND - 0.45), me = { i: this.up, x, z, floor: b.floor, tall: KID, y: 0, turn: -head - Math.PI / 2, swing: u, gaze: hit ? ease((this.swung - 0.15) / 0.3) : k.back > 0.15 ? 0 : 0.45 + 0.45 * Math.sin(this.now * 1.3) };
+    if (!s || s.t < BURSTS) return me; return { ...me, swing: null, lift: 1, y: Math.abs(Math.sin(s.t * 7)) * 0.7, turn: -head + lerp(-0.5, 0.3 - Math.PI, ease((s.t - TILTS - 1) / 0.4)) };
+  }
+  /* the others wait beside the tee, and watch */
+  _others(){ const [x, z] = this.hole.tee; return this.seats.filter(i => i !== this.up).map((i, k) => ({ i, x: x - 3.8, z: z - 1.5 - k * 1.5, floor: 0, tall: KID, y: this.joy > 0.3 ? Math.abs(Math.sin(this.now * 8 + k)) * 0.5 : 0, turn: -1.1, lift: ease(this.joy * 3) })); }
+  shown(){
+    const k = this.kids[this.up], s = this.show, b = this.ball, balls = [], axis = (q) => { const v = Math.hypot(q.vx, q.vz) || 1; return { nx: -q.vz / v, nz: q.vx / v }; };
+    if (b && b.hid == null) balls.push({ i: b.i, ...this._on(b), ...axis(b), r: BALL, spin: b.spin, tail: b.tail });
+    else if (s?.t < 0){ const u = 1 + s.t / HOPS, f = s.from.hop, q = s.from; balls.push({ i: s.i, x: lerp(f.x, q.x, u), y: lerp(f.y, q.y, u) + 5 * u * (1 - u), z: lerp(f.z, q.z, u), nx: 1, nz: 0, r: BALL, spin: u * 9, floor: null, tail: [] }); }
+    else if (s && s.t < 0.3){ const u = s.t / 0.16, [x, z] = this.hole.cup, f = s.from; balls.push({ i: s.i, x: lerp(f.x, x, Math.min(1, u)), y: f.y - 0.5 * u * u, z: lerp(f.z, z, Math.min(1, u)), ...axis(f), r: BALL * clamp(2.2 - u, 0, 1), spin: s.spin + s.t * 9, floor: null, tail: [] }); }
+    else if (!b && !s && !this.fin && !k.in && this.rest <= 0) balls.push({ i: this.up, ...this._on(k), nx: 1, nz: 0, r: BALL, spin: 0.6, tail: [] });
+    const since = s ? s.t - BURSTS : -1, up = since > 0 && since < 1.2 ? { x: s.from.x, y: s.from.y + 1.5 * ease(since / 0.5) + 0.3 - 2.4 * clamp(since - 0.95, 0, 1), z: s.from.z } : null; if (up) balls.push({ i: s.i, ...up, nx: 1, nz: 0, r: BALL * 1.5 * clamp((1.2 - since) * 6, 0, 1), spin: s.t * 7, floor: null, tail: [] });      /* (it hops out again for a moment, glad) */
+    const shown = { t: this.now, dt: this.dt || 0, cam: this.cam, balls, kids: this.hidePlayers ? [] : [this._cubo(), ...this._others()], gulp: b?.hid != null ? b.hid / 1.3 : null, pull: since > 0 ? Math.max(0, 1.6 * Math.sin(Math.min(1, since / 0.9) * Math.PI)) : 0, star: up && { ...up, size: 0.95 * ease(since / 0.25) * clamp((1.1 - since) * 4, 0, 1), turn: s.t * 0.4 }, joy: this.joy, bumped: this.bumped };
+    if (this.entering != null){ const e = entrance(this.entering, this.seats.length); Object.assign(shown, e, { balls: this.entering < MEET - 0.5 ? [] : balls, kids: e.kids.map((q, n) => ({ ...q, i: this.seats[n] })) }); }
+    return shown;
+  }
+  /* the entrance's sounds, each once */
+  _comesOn(u){
+    const n = this.seats.length, burst = (x) => this.fx?.confetti(this.W * x, this.H * 0.3, 30, 1.4), cues = [[0.05, () => { sfx.farStep?.(1); sfx.drum?.(true); }], [0.4, () => { sfx.farStep?.(1); sfx.drum?.(); }], [0.7, () => sfx.drum?.(true)], [CALL, () => { sfx.giantCall?.(1); sfx.boom?.(); }], [BACK, () => sfx.whoosh?.()], [2.9, () => sfx.chirp?.(2)],
+      ...Array.from({ length: n }, (_, k) => [lands(k, n), () => { sfx.thump?.(0.8); sfx.boing?.(2 + k * 2); }]), [CHEER, () => { sfx.tada?.(); sfx.cheer?.(); burst(0.25); burst(0.75); }], [FLY, () => { sfx.whoosh?.(); sfx.rise?.(0.6); }]];
+    while (this.cue < cues.length && u >= cues[this.cue][0]) cues[this.cue++][1]();
+  }
+  startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; if (this.show) this.show.t += dt; this._come(); this._scene(dt); if (this.entering) this._comesOn(this.entering); }
+  finish(W, H){ this.W = W; this.H = H; this.fin = true; for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(W * x, H * 0.3, 40, 1.3); }
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }
   resultsView(on){ this.hidePlayers = !!on; }
+  draw(c, W, H){ this.W = W; this.H = H; const shown = this.shown(); if (!picture(c, W, H, this.hole, shown)) flat(c, W, H, this.hole, { ...shown, cols: PLAYER_COLORS }); for (const q of shown.kids) if (unseen(q.i)){ const p = spotOf(W, H, { x: q.x, y: (q.floor ?? 0) + q.y + q.tall * 1.15, z: q.z }); awaySign(c, p.x, p.y, H * 0.05, PLAYER_COLORS[q.i]); } const k = this.kids[this.up]; this.bar = tend(this.bar || 0, +(k.power > 0 && !this.ball), this.dt || 0, 14); if (this.bar > 0.02) strength(c, W, H, this.ball ? 0 : k.power || this.held || 0, this.bar); if (k.power > 0) this.held = k.power; if (this.entering == null && !this.fin && !this.over) card(c, W, H, { n: this.n + 1, par: this.hole.par, putts: k.putts, col: PLAYER_COLORS[this.up] }); this.fx?.draw(c); this.j.draw(c, H); }
+  /* the cover: a glad Cubo with its putter and its ball, and the long-neck looking down at it */
+  posed(){ const y = floorAt(this.hole, 0, 0), at = { x: 1, z: -1.3 }; return { ...this.shown(), t: 0.4, cam: { x: 0.6, y: 3.1, z: 4.9, at: [0.4, 3.7, -10] }, balls: [{ i: 0, ...this._on(at), nx: 1, nz: 0, r: BALL * 1.3, spin: 0.6, tail: [] }], kids: [{ i: 0, x: -0.75, z: -1.2, floor: y, tall: KID, y: 0, turn: Math.PI - 0.25, lift: 1 }] }; }
 
-  draw(c, W, H){
-    this.W = W; this.H = H; const off = this.hidePlayers || fxState.hidePlayers; picture(c, W, H, this, off);
-    if (!off) for (const i of this.seats) if (unseen(i)){ const k = this.kids[i], p = project(W, H, this.camX, k.x, k.y, 2); awaySign(c, p.x, p.y, H * 0.06, PLAYER_COLORS[i]); }
-    this.fx?.draw(c); this.j.draw(c, H);
-  }
-
-  /* ---------- the shell's side ---------- (no words or move cards in play: the dotted line shows what the hands do) */
-  howTo(){ const steps = [['putt', 'Swing to putt!'], ['lean', 'Lean to aim!']].map(([move, text]) => ({ move, text, secs: 5 })); return { ...steps[0], steps }; }
-  /* the loading screen: the swing alone, then a cup off to one side to lean for */
-  teach(n){ this.lesson = n; this.hole = { ...HOLES[0], cup: [HOLES[0].x + (n ? 2 : 0), 5.4] }; this.t = 0; this._tees(); return n > 0; }
-  needs(i){ const k = this.kids[i]; return this.fin || this.over ? null : !k.putts && this.t > 4 ? 'putt' : this.t > 24 && k.leant < 0.4 ? 'lean' : null; }
-  hud(){ return { score: this.score, showLives: false }; }
+  /* ---------- the shell's side ---------- (no words or move cards in play: the putter goes where their hands go) */
+  howTo(){ return { move: 'putt', text: 'Swing to putt!', quiet: true }; }
+  needs(i){ return this.fin || this.over || i !== this.up || this.ball || this.show || this.kids[i].all ? null : 'putt'; }
+  hud(){ return { score: this.score, showLives: false, hideClock: true }; }
+  pausable(){ return false; }
   tally(){ return this.score.map((value, i) => ({ label: `Player ${i + 1}`, value, color: PLAYER_COLORS[i] })).filter((r, i) => i < this.players && (r.value || this.seen[i])); }
-  winner(){
-    if (this.order.length < 2) return null;
-    const top = Math.max(...this.order.map(i => this.score[i])), won = this.order.filter(i => this.score[i] === top); return won.length === 1 ? won[0] : -1;
-  }
+  winner(){ const top = Math.max(...this.score), won = this.seats.filter(i => this.score[i] === top); return this.order.length < 2 ? null : won.length === 1 ? won[0] : -1; }
   value(){ return Math.max(...this.score); }
-
-  /* for the playtest rig: what child i should do now ({ turn: how far the line still has to turn (rad), power }), or null while there is nothing to putt */
-  wantFor(i){
-    const k = this.kids[i], b = k.ball, h = this.hole; if (!this.ready(k)) return null;
-    const cup = cupAt(h, this.t + (h.rush ? 2.2 : 0)), to = h.rush ? cup : aimFor(h, b.x, b.y, this.t), far = Math.hypot(to[0] - b.x, to[1] - b.y), on = to[0] === cup[0] && to[1] === cup[1];
-    let turn = Math.atan2(to[0] - b.x, to[1] - b.y) - k.aim; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    return { turn, power: clamp((far + (on ? h.mound ? 1.5 : 0.5 : 0.9) - NEAREST) / (FURTHEST - NEAREST), 0, 1) };
-  }
 }

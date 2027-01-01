@@ -1,88 +1,66 @@
-/* Cubo Putt's course, in metres, and how a ball rolls on it: plain numbers, no pictures, so the picture (view3d.js), the game and the tests all read the same place.
-   Five greens lie side by side on the beach. x runs to the right along all of them, y away from the children, h up. */
-import { clamp } from '../../../kit/index.js';
+/* How a ball rolls in Cubo Putt. Pure, for the tests and for the picture; the eight holes are in holes.js.
+   x is to the right, y up and z goes away from us, below 0, in metres.
+   A ball { x, z, vx, vz } rolls straight on, slows on the felt, is turned by a slope and comes off a bumper at the angle it went in, as on a real green; it drops into the cup unless it is too fast.
+   Off an open end it flies (AIR), round a loop or over a dinosaur it rides (ON), and in a dinosaur it is out of sight (HID); then b.y is how high its middle is. */
+import { clamp, lerp } from '../../../kit/index.js';
 
-export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5;
-export const BALL = 0.17, HALF = 3.5, NEAR = -0.9, RAIL = 0.13, GAP = 9.5;      /* a ball's radius; half a green's width, where it begins (y), half a rail's width; from one green's middle to the next */
-const DRAG = 3, SLOPE = 6, BACK = 0.72, STEP = 1 / 120;                         /* how fast felt slows a ball, how hard a slope pulls it (m/s2), how much speed a rail gives back, the physics' own step (s) */
-export const SAILS = { y: 5, high: 2.35, long: 1.95, speed: 1.05, gate: 0.75, shut: 0.27 };   /* the windmill: where it stands, its hub, a sail, turns (rad/s), half its gate, and how near to straight down a sail bars it (rad) */
+export const BALL = 0.24, BUMP = 0.27, EYE = 2.9, CUP = 0.42, FLOOR = 0.14;      /* a ball, a bumper (radius, m), our eyes, the cup, and how high the felt is */
+const G = 6, DRAG = 2, STEP = 1 / 240, SOFTEST = 1.6, HARDEST = 12.6, GIVES = 0.72, CATCHES = 4.6, SWALLOW = 1.3;      /* gravity and how much the felt slows a ball (m/s²); how fast the softest and the hardest putt leave (m/s); what a bumper gives back; the fastest a ball can go and still drop into the cup; s inside the dinosaur */
+export const speedOf = (power) => lerp(SOFTEST, HARDEST, power);
 
-/* the greens: from when, how long (y), rails inside it [x, y, x, y], the cup, and the way round for whoever has lost theirs. mound: the cup is on top of one. mill: the windmill. rush: a big cup that glides, and a new ball at once */
-export const HOLES = [
-  { from: 0, end: 8.2, cup: [0, 6.6] },
-  { from: 18, end: 9.4, rails: [[-HALF, 3.4, -0.4, 3.4], [HALF, 6.1, 0.6, 6.1]], cup: [-1.5, 8], way: [[0.9, 3.8]] },
-  { from: 37, end: 9.4, mill: true, rails: [[-HALF, SAILS.y, -SAILS.gate, SAILS.y], [SAILS.gate, SAILS.y, HALF, SAILS.y]], cup: [2.6, 7.8], way: [[0, SAILS.y + 0.4]] },
-  { from: 56, end: 9.4, mound: { high: 0.7, wide: 2.3 }, cup: [0, 6] },
-  { from: FINALE, end: 9.4, rush: true, r: 1.25, cup: [0, 6.4] }
-].map((o, n) => {
-  const X = (n - 2) * GAP, move = ([x, y, x2, y2]) => x2 == null ? [x + X, y] : [x + X, y, x2 + X, y2], w = HALF;
-  return { r: 0.36, ...o, n, x: X, cup: move(o.cup), way: (o.way || []).map(move), rails: [[-w, NEAR, w, NEAR], [w, NEAR, w, o.end], [w, o.end, -w, o.end], [-w, o.end, -w, NEAR], ...(o.rails || [])].map(move) };
-});
-export const holeAt = (t) => HOLES.findLast(h => t >= h.from);
-export const endOf = (h) => HOLES[h.n + 1]?.from ?? CELEBRATE;
-/* where the cup is (only the last one moves) */
-export const cupAt = (h, t) => [h.cup[0] + (h.rush ? Math.sin((t - h.from) * 0.55) * 1.8 : 0), h.cup[1]];
-/* the felt's height: flat, but for a mound with a flat top */
-export function heightAt(h, x, y){ return h.mound ? h.mound.high * Math.exp(-((Math.hypot(x - h.cup[0], y - h.cup[1]) / h.mound.wide) ** 4)) : 0; }
-/* how far (rad) the nearest sail is from straight down */
-export const sailOff = (t) => { const a = (t * SAILS.speed) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a); };
-
-export const speedFor = (metres) => Math.sqrt(2 * DRAG * metres);
-/* push a ball out of what it is in: nx, ny the way out, deep how far in; how hard it hit */
-function bounce(b, nx, ny, deep){
-  b.x += nx * deep; b.y += ny * deep; const v = b.vx * nx + b.vy * ny; if (v >= 0) return 0;
-  b.vx -= (1 + BACK) * v * nx; b.vy -= (1 + BACK) * v * ny; return -v;
+const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+export function floorAt(hole, x, z){
+  let y = FLOOR; for (const [from, to, up, across] of hole.climbs || []) y += up * smooth(((across ? x : z) - from) / (to - from));
+  const b = hole.bowl; if (b) y += b.up * smooth((Math.hypot(x - b.x, z - b.z) - b.from) / (b.to - b.from)); return y;
 }
-/* roll a ball on for dt. at: when (for what moves), help: how strongly the cup draws a slow ball in, crab: { x, y } or null, tell(what, how hard) hears 'rail', 'sail', 'crab', and at the end 'in' or 'stop'. Always the same for the same putt */
-export function roll(b, h, dt, at, { help = 1, crab = null, tell = () => {} } = {}){
-  b.left = (b.left || 0) + dt;
-  while (b.left >= STEP && !b.done){
-    b.left -= STEP; const t = at - b.left, [cx, cy] = cupAt(h, t), dx = cx - b.x, dy = cy - b.y, far = Math.hypot(dx, dy) || 1e-6, was = Math.hypot(b.vx, b.vy), e = 0.02;
-    const sx = (heightAt(h, b.x + e, b.y) - heightAt(h, b.x - e, b.y)) / e / 2, sy = (heightAt(h, b.x, b.y + e) - heightAt(h, b.x, b.y - e)) / e / 2, pull = far < h.r * 2.6 && was < 3 ? 5 * help : 0;
-    if (far < h.r && was < (h.rush ? 10 : 5.2) * (1.15 - 0.5 * far / h.r)){ b.done = 'in'; tell('in', was); return; }
-    b.vx += (dx / far * pull - sx * SLOPE) * STEP; b.vy += (dy / far * pull - sy * SLOPE) * STEP;
-    const v = Math.hypot(b.vx, b.vy), slow = Math.max(0, v - DRAG * STEP) / (v || 1); b.vx *= slow; b.vy *= slow; b.x += b.vx * STEP; b.y += b.vy * STEP;
-    if (v < DRAG * STEP * 1.5 && Math.hypot(sx, sy) * SLOPE < DRAG && pull < DRAG){ b.vx = b.vy = 0; b.done = 'stop'; tell('stop', 0); return; }
-    for (const [x0, y0, x1, y1] of h.rails){
-      const ux = x1 - x0, uy = y1 - y0, u = clamp(((b.x - x0) * ux + (b.y - y0) * uy) / (ux * ux + uy * uy), 0, 1), px = b.x - x0 - ux * u, py = b.y - y0 - uy * u, d = Math.hypot(px, py) || 1e-6;
-      if (d < BALL + RAIL){ const hard = bounce(b, px / d, py / d, BALL + RAIL - d); if (hard > 0.5) tell('rail', hard); }
+/* how steep it is there, to the right and towards us */
+export const slopeAt = (hole, x, z) => [(floorAt(hole, x + 0.05, z) - floorAt(hole, x - 0.05, z)) * 10, (floorAt(hole, x, z + 0.05) - floorAt(hole, x, z - 0.05)) * 10];
+/* the sides with a bumper, [ax, az, bx, bz]; and is a place over a green at all */
+export const railsOf = (hole) => hole.rails ||= hole.greens.flatMap(({ edge, open = [] }) => edge.map((a, k) => [...a, ...edge[(k + 1) % edge.length]]).filter((_, k) => !open.includes(k)));
+export const over = (hole, x, z) => hole.greens.some(({ edge }) => { let odd = false; for (let k = 0, j = edge.length - 1; k < edge.length; j = k++){ const [ax, az] = edge[k], [bx, bz] = edge[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) odd = !odd; } return odd; });
+/* what stands or moves on the green at t s: [x, z, r] each */
+export const postsAt = (hole, t) => hole.posts ? typeof hole.posts === 'function' ? hole.posts(t) : hole.posts : [];
+/* a RIDE: the line a ball runs along, [x, y, z] one after the other, made into points evenly apart; and the place s m along it, u to the side and `off` m above it */
+const MANY = 160;
+export function rideOf(hole){
+  const r = hole.ride; if (!r || r.line) return r;
+  const pts = r.pts, sums = pts.reduce((all, p, k) => [...all, k ? all[k - 1] + Math.hypot(...p.map((v, c) => v - pts[k - 1][c])) : 0], []); r.long = sums.at(-1);
+  r.line = Array.from({ length: MANY + 1 }, (_, m) => { const s = m / MANY * r.long, k = clamp(sums.findIndex(v => v >= s), 1, pts.length - 1), u = (s - sums[k - 1]) / (sums[k] - sums[k - 1]); return pts[k].map((v, c) => lerp(pts[k - 1][c], v, u)); });
+  r.up = r.line.map((_, m) => { const a = r.line[Math.max(0, m - 2)], b = r.line[Math.min(MANY, m + 2)], l = Math.hypot(b[1] - a[1], b[2] - a[2]); return [(b[1] - a[1]) / l, (b[2] - a[2]) / l]; }); return r;
+}
+export function onRide(r, s, u = 0, off = BALL){ const at = clamp(s / r.long, 0, 1) * MANY, k = Math.min(MANY - 1, Math.floor(at)), w = at - k, [x, y, z] = r.line[k].map((v, c) => lerp(v, r.line[k + 1][c], w)), ty = lerp(r.up[k][0], r.up[k + 1][0], w), tz = lerp(r.up[k][1], r.up[k + 1][1], w); return { x: x + u, y: y - tz * off, z: z + ty * off, ty, tz }; }
+
+/* head: the way it goes (rad, 0 is away from us, + is to the right) */
+export const putt = (power, head, x, z) => ({ x, z, vx: Math.sin(head) * speedOf(power), vz: -Math.cos(head) * speedOf(power), spin: 0 });
+/* one ball, dt s on, t the time: tells 'rail' and 'post' (how hard), 'tickle' when it may not stay there and is sent on, 'ride', 'gulp' and 'burp', 'fly' and 'land', 'lost' in the water, 'in' when it drops, 'stop' when it lies still */
+export function roll(b, hole, dt, tell = () => {}, t = 0){
+  const bounce = (nx, nz, deep, gives, what, px = 0, pz = 0) => { b.x += nx * deep; b.z += nz * deep; const into = -((b.vx - px) * nx + (b.vz - pz) * nz); if (into > 0){ b.vx += nx * into * (1 + gives); b.vz += nz * into * (1 + gives); if (into > 0.3) tell(what, into); } };
+  const wall = ([ax, az, cx, cz]) => { const dx = cx - ax, dz = cz - az, u = clamp(((b.x - ax) * dx + (b.z - az) * dz) / (dx * dx + dz * dz), 0, 1), nx = b.x - ax - dx * u, nz = b.z - az - dz * u, d = Math.hypot(nx, nz); if (d < BALL && d > 0) bounce(nx / d, nz / d, BALL - d, GIVES, 'rail'); };
+  const { mouth, cup, keep } = hole, ride = rideOf(hole), open = hole.greens.some(g => g.open);
+  for (let left = dt; left > 1e-6 && !b.done; left -= STEP){
+    const h = Math.min(STEP, left); t += h;
+    if (b.on){      /* up it slows, and too slow it comes back out */
+      const o = b.on, { ty } = onRide(ride, o.s); o.v -= (G * ty + Math.sign(o.v) * 0.4) * h; o.s += o.v * h; b.spin += Math.abs(o.v) * h / BALL; const p = onRide(ride, o.s, o.u); b.x = p.x; b.y = p.y; b.z = p.z;
+      if (o.s < 0){ b.on = b.y = null; b.z = ride.line[0][2] + 0.02; b.vx = 0; b.vz = -o.v; } else if (o.s > ride.long){ b.on = null; b.vx = 0; b.vz = o.v * p.tz; if (ride.flies){ b.air = true; b.vy = o.v * p.ty; tell('fly', o.v); } else b.y = null; } continue;
     }
-    /* a sail in the gate sends it back the way it came */
-    if (h.mill && sailOff(t) < SAILS.shut && Math.abs(b.x - h.x) < SAILS.gate && Math.abs(b.y - SAILS.y + 0.35) < BALL + 0.08){ const n = b.y < SAILS.y - 0.35 ? -1 : 1, hard = bounce(b, 0, n, BALL + 0.08 - Math.abs(b.y - SAILS.y + 0.35)); if (hard > 0.5) tell('sail', hard); }
-    if (crab){ const px = b.x - crab.x, py = b.y - crab.y, d = Math.hypot(px, py) || 1e-6; if (d < BALL + 0.45){ const hard = bounce(b, px / d, py / d, BALL + 0.45 - d); if (hard > 0.3) tell('crab', hard); } }
+    if (b.hid != null){ b.hid += h; if (b.hid > SWALLOW){ b.hid = null; [b.x, b.z] = mouth.out; b.vx = 0; b.vz = -mouth.fast; tell('burp', 5); } continue; }
+    if (b.air){
+      b.vy -= G * h; b.y += b.vy * h; b.x += b.vx * h; b.z += b.vz * h; b.spin += Math.abs(b.vz) * h / BALL; if (b.y < 0){ b.done = 'lost'; tell('lost', 5); }
+      else if (over(hole, b.x, b.z) && b.y - BALL <= floorAt(hole, b.x, b.z)){ b.air = b.y = null; tell('land', -b.vy); } continue;
+    }
+    const fast = Math.hypot(b.vx, b.vz), slow = Math.max(0, fast - DRAG * h) / (fast || 1), [sx, sz] = slopeAt(hole, b.x, b.z), g = G / (1 + sx * sx + sz * sz), steep = Math.hypot(sx, sz); b.vx = b.vx * slow - sx * g * h; b.vz = b.vz * slow - sz * g * h; b.x += b.vx * h; b.z += b.vz * h; b.spin += fast * h / BALL;
+    if (ride){ const [x, , z] = ride.line[0], [ex, , ez] = ride.line[MANY]; if (Math.abs(b.x - x) < ride.wide && b.z < z && b.z > z - 0.5 && b.vz < 0){ b.on = { s: 0, u: b.x - x, v: -b.vz }; tell('ride', -b.vz); continue; } if (!ride.flies && Math.abs(b.x - ex) < ride.wide && b.z > ez && b.z < ez + 0.5 && b.vz > 0){ b.on = { s: ride.long, u: b.x - ex, v: -b.vz }; continue; } }
+    if (mouth){ if (b.z < mouth.z && b.z > mouth.z - 0.6 && Math.abs(b.x) < mouth.wide){ b.hid = 0; tell('gulp', 5); continue; } if (!mouth.open(t)) wall([-mouth.wide, mouth.z, mouth.wide, mouth.z]); }
+    for (const r of railsOf(hole)) wall(r);
+    const posts = postsAt(hole, t), were = posts.length && typeof hole.posts === 'function' ? postsAt(hole, t - h) : posts; posts.forEach(([x, z, r], k) => { const nx = b.x - x, nz = b.z - z, d = Math.hypot(nx, nz); if (d < r + BALL && d > 0) bounce(nx / d, nz / d, r + BALL - d, hole.gives || 0.6, 'post', (x - were[k][0]) / h, (z - were[k][1]) / h); });
+    if (open && !over(hole, b.x, b.z)){ b.air = true; b.y = floorAt(hole, b.x, b.z) + BALL; b.vy = sx * b.vx + sz * b.vz; tell('fly', fast); continue; }
+    const nx = cup[0] - b.x, nz = cup[1] - b.z, d = Math.hypot(nx, nz), now = Math.hypot(b.vx, b.vz);
+    if (d < CUP && (now < CATCHES || d < 0.08 && now < CATCHES * 1.4)){ b.done = 'in'; tell('in', now); } else if (d < CUP * 1.25 && now < CATCHES){ b.vx += nx / d * 5 * h; b.vz += nz / d * 5 * h; }
+    else if (now < 0.1 && steep * g < DRAG){ if (keep && b.z < keep[0] && b.z > keep[1]){ b.vx = -b.x; b.vz = -(b.pushed = (b.pushed || 4) + 1); tell('tickle', 5); } else { b.done = 'stop'; tell('stop', 0); } }
   }
+  return b;
 }
-/* two balls that touch swap what they had towards each other; true if they knocked */
-export function knock(a, b){
-  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6; if (d >= BALL * 2) return false;
-  const nx = dx / d, ny = dy / d, deep = (BALL * 2 - d) / 2, v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; a.x -= nx * deep; a.y -= ny * deep; b.x += nx * deep; b.y += ny * deep;
-  if (v > 0){ a.vx -= v * nx; a.vy -= v * ny; b.vx += v * nx; b.vy += v * ny; } return v > 0.3;
-}
-/* the next place to putt for from (x, y): the first bend still ahead, else the cup */
-export const aimFor = (h, x, y, t) => h.way.find(w => y < w[1] - 0.5) || cupAt(h, t);
-
-/* ---------- the camera ---------- behind and over the children, the same for every green: at x it looks straight away from them */
-export const EYE = { y: -7.3, h: 7.1, tilt: 0.57, half: 0.35 };                  /* where it is, how far it looks down (rad), half the picture's height a metre ahead */
-export function project(W, H, camX, x, y, h = 0){
-  const Y = y - EYE.y, D = h - EYE.h, c = Math.cos(EYE.tilt), s = Math.sin(EYE.tilt), deep = Math.max(0.1, Y * c - D * s), k = H / 2 / EYE.half / deep;
-  return { x: W / 2 + (x - camX) * k, y: H / 2 - (D * c + Y * s) * k, k };
-}
-/* the spot on the felt under a place in the picture (for the mouse) */
-export function groundAt(W, H, camX, px, py){
-  const c = Math.cos(EYE.tilt), s = Math.sin(EYE.tilt), u = (px - W / 2) / (H / 2) * EYE.half, v = Math.min((H / 2 - py) / (H / 2) * EYE.half, s / c - 0.2), k = EYE.h / (s - v * c);
-  return { x: camX + u * k, y: EYE.y + (c + v * s) * k };
-}
-
-/* ---------- the plan of the round ---------- */
-export const CRAB = 47, GOLD = [10, 28, 66];
-export const SURPRISES = [...HOLES.slice(1, 4).map(h => [h.from, 'hole']), ...GOLD.map(t => [t, 'gold']), [CRAB, 'crab'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']].sort((a, b) => a[0] - b[0]);
-/* the pacing checker's timeline: they putt all along; from the second green on there is something to aim round */
-export function timeline(){
-  const acts = Array.from({ length: Math.floor(CELEBRATE / 4) }, (_, k) => 4 + k * 4).map(t => ({ t, move: t < 20 || t % 8 ? 'putt' : 'lean', kind: 'action' }));
-  return {
-    secs: ROUND, short: true,
-    zones: [['straight on', 0, 25, 'warm'], ['bends and windmill', 25, 50, 'build'], ['crab and hill', 50, FINALE, 'peak'], ['the big cup', FINALE, ROUND, 'finale']].map(([id, t0, t1, energy]) => ({ id, t0, t1, kind: energy === 'finale' ? 'finale' : 'zone', energy })),
-    moments: [...acts, ...SURPRISES.map(([t, move]) => ({ t, move, kind: 'surprise' }))].sort((a, b) => a.t - b.t),
-    moves: { main: 'putt', extra: ['lean'] }, cues: acts.map(({ t, move }) => ({ t: t - 2, move }))
-  };
-}
+/* which way to look from a place, to play on: the last of the places to look at that no bumper hides */
+export const ahead = (hole, x, z) => {
+  const side = (px, pz, qx, qz, rx, rz) => Math.sign((qx - px) * (rz - pz) - (qz - pz) * (rx - px)), clear = ([tx, tz]) => railsOf(hole).every(([ax, az, cx, cz]) => side(x, z, tx, tz, ax, az) === side(x, z, tx, tz, cx, cz) || side(ax, az, cx, cz, x, z) === side(ax, az, cx, cz, tx, tz)), to = [hole.cup, ...hole.way || []].find(clear) || hole.way?.at(-1) || hole.cup; return Math.atan2(to[0] - x, z - to[1]);
+};
