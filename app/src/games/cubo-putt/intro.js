@@ -5,7 +5,7 @@ import { HOLES } from './course.js';
 
 const CUT = 4.35;
 export const SECS = 8.1, BLOW = 1.15, BACK = 2.5, MEET = 4.9, CHEER = 6.05, FLY = 6.9, IN = 7.9;
-export const KID = 2.5, BESIDE = 1.2, EYES = [3, 2.9, -4.7, -1.1, 1.9, 6];      /* how tall the Cubos are; how far from its ball one stands to putt; where we play from, behind the ball (to the right, up, ahead of it), and the point looked at */
+export const KID = 2.5, BESIDE = 1.2, EYES = [0.25, 3.1, -5.8, 0.25, 1.6, 10];      /* how tall the Cubos are; how far from its ball one stands to putt; where we play from, behind the ball (to the right, up, ahead of it), and the point looked at */
 const HOP = 0.45, BALL_Z = HOLES[0].tee[1], LINE = BALL_Z + 0.45, smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 /* where the Cubos come in: child m of n, in a row at the tee (one alone: where it putts from) */
 const placeOf = (m, n) => n > 1 ? (m - (n - 1) / 2) * 2.3 : -BESIDE;

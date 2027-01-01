@@ -95,7 +95,7 @@ export class CuboPutt {
     if (b){ const v = Math.hypot(b.vx, b.vz); if (b.hit) b.tail.unshift({ ...this._on(b), nx: -b.vz / (v || 1), nz: b.vx / (v || 1) }); b.tail.length = Math.min(b.tail.length, clamp(Math.round(v * 1.3), 0, 26)); }
     /* the camera: beside the Cubo, then with the ball, slowly turning to where it goes, and low over the cup when it is in */
     if (b && this.swung > HIT){
-      const turn = Math.atan2(b.vx, -b.vz) - b.head; if (Math.hypot(b.vx, b.vz) > 1) b.head += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 1.8)); const n = Math.sin(b.head), c = Math.cos(b.head), y = floorAt(this.hole, b.x, b.z), side = 2.9 * Math.exp(-Math.max(0, this.swung - 0.4) * 0.9);
+      const turn = Math.atan2(b.vx, -b.vz) - b.head; if (Math.hypot(b.vx, b.vz) > 1) b.head += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 1.8)); const n = Math.sin(b.head), c = Math.cos(b.head), y = floorAt(this.hole, b.x, b.z), side = 1.7 * Math.exp(-Math.max(0, this.swung - 0.4) * 0.9);
       to = { x: b.x - n * 6 + c * side, y: y + 3.1, z: b.z + c * 6 + n * side, at: [b.x + n * 3, y + 0.7, b.z - c * 3] }; quick = 5;
     } else if (s) to = s.t > TILTS ? home : { ...m, at: [s.from.x, s.from.y + 1, s.from.z] }; else if (this.rest > 0) to = m;
     for (const n of ['x', 'y', 'z']) m[n] = tend(m[n], to[n], dt, quick); m.at = m.at.map((p, n) => tend(p, to.at[n], dt, quick * 1.2));
