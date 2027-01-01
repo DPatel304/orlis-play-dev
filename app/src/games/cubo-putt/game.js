@@ -31,7 +31,7 @@ export class CuboPutt {
     this.players = clamp(players || 1, 1, MAX_PLAYERS); const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.order = [];
     /* a child: where the ball lies, putts so far, in when it is down; aim (rad, 0 is straight away from the tee, + to the right), hand their putter, back how far it is drawn as we see it */
-    this.kids = each(() => ({ putts: 0, in: false, hand: newPutter(), back: 0, side: -1, best: 0 })); this.n = 0; this.up = 0; for (const k of this.kids) this._lie(k, ...this.hole.tee); this.ball = null; this.show = null; this.rest = 0; this.swung = 9; this.bumped = [9, 9];
+    this.kids = each(() => ({ putts: 0, in: false, hand: newPutter(), back: 0, side: -1, best: 0 })); this.n = 0; this.up = 0; for (const k of this.kids) this._lie(k, ...this.hole.tee); this.ball = null; this.show = null; this.rest = 0; this.swung = 9; this.bumped = 9;
     this.t = this.idle = this.joy = this.cue = this.far = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion(); this.clicks = pose.mouse.clicks || 0; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.cam = this._home();
   }
   get now(){ return this.t + this.idle; }
@@ -50,8 +50,8 @@ export class CuboPutt {
   /* a ball's place, on the felt */
   _on({ x, z }){ const floor = floorAt(this.hole, x, z); return { x, z, floor, y: floor + BALL }; }
   /* what the child who putts sees: BEHIND their ball, looking where they aim; put(x, y, z) is a place as they see it, z away from them */
-  _stand(){ const k = this.kids[this.up], b = this._on(k), head = k.aim, c = Math.cos(head), n = Math.sin(head); return { b, head, put: (x, y, z) => [b.x + c * x + n * (z - BEHIND), y, b.z + n * x - c * (z - BEHIND)] }; }
-  _home(){ const { put } = this._stand(), [x, y, z] = put(EYES[0], EYES[1], BEHIND + EYES[2]); return { x, y, z, at: put(EYES[3], EYES[4], BEHIND + EYES[5]) }; }
+  _stand(){ const k = this.kids[this.up], b = this._on(k), head = k.aim, c = Math.cos(head), n = Math.sin(head); return { b, head, put: (x, y, z) => [b.x + c * x + n * (z - BEHIND), b.floor + y, b.z + n * x - c * (z - BEHIND)] }; }
+  _home(){ const { put } = this._stand(), [x, y, z] = put(EYES[0], EYES[1], BEHIND + EYES[2]); return { x, y: Math.max(y, floorAt(this.hole, x, z) + 1.9), z, at: put(EYES[3], EYES[4], BEHIND + EYES[5]) }; }
 
   step(dt, W, H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this._come(); this._turn(dt); this._scene(dt); }
   _turn(dt){
@@ -69,9 +69,10 @@ export class CuboPutt {
   putt(power){ const k = this.kids[this.up]; k.putts++; k.power = 0; this.swung = 0; this.far = 0; this.ball = { i: this.up, ...putt(power, k.aim, k.x, k.z), head: k.aim, tail: [], hit: false }; sfx.whoosh?.(); }
   _rolls(dt){
     const b = this.ball, k = this.kids[b.i]; if (!b.hit){ b.hit = true; sfx.thump?.(0.8); sfx.pick?.(); sfx.pop?.(0.6); }
-    roll(b, this.hole, dt, (what, hard, o) => {
+    roll(b, this.hole, dt, (what, hard) => {
       if (what === 'rail' && this.now - (this.railed || 0) > 0.16){ this.railed = this.now; sfx.thump?.(clamp(hard / 7, 0.3, 1)); }
-      if (what === 'toadstool'){ sfx.boing?.(3); this.bumped[this.hole.toadstools.indexOf(o)] = 0; }
+      if (what === 'foot'){ sfx.boing?.(3); this.bumped = 0; }
+      if (what === 'tickle'){ sfx.giantCall?.(0.5); sfx.boing?.(5); this.bumped = 0; }
       if (what === 'in'){ this.show = { i: b.i, t: 0, from: { ...this._on(b), vx: b.vx, vz: b.vz }, spin: b.spin }; k.in = true; this.ball = null; sfx.clank?.(); sfx.pop?.(0.8); }
       if (what === 'stop'){ this._lie(k, b.x, b.z); this.ball = null; this.rest = RESTS; }
     });
@@ -90,13 +91,15 @@ export class CuboPutt {
 
   /* ---------- what moves the picture ---------- */
   _scene(dt){
-    this.fx ||= createFx({ scale: this.H / 1080, seed: 17, reduced: this.reduced }); this.fx.step(dt); this.j.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4); this.bumped = this.bumped.map(t => t + dt); this.dt = dt;
+    this.fx ||= createFx({ scale: this.H / 1080, seed: 17, reduced: this.reduced }); this.fx.step(dt); this.j.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4); this.bumped += dt; this.dt = dt;
     const b = this.ball, s = this.show, m = this.cam, home = this._home(); let to = home, quick = 3;
     if (b){ const v = Math.hypot(b.vx, b.vz); if (b.hit) b.tail.unshift({ ...this._on(b), nx: -b.vz / (v || 1), nz: b.vx / (v || 1) }); b.tail.length = Math.min(b.tail.length, clamp(Math.round(v * 1.3), 0, 26)); }
     /* the camera: beside the Cubo, then with the ball, slowly turning to where it goes, and low over the cup when it is in */
     if (b && this.swung > HIT){
       const turn = Math.atan2(b.vx, -b.vz) - b.head; if (Math.hypot(b.vx, b.vz) > 1) b.head += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 1.8)); const n = Math.sin(b.head), c = Math.cos(b.head), y = floorAt(this.hole, b.x, b.z), side = 1.7 * Math.exp(-Math.max(0, this.swung - 0.4) * 0.9);
-      to = { x: b.x - n * 6 + c * side, y: y + 3.1, z: b.z + c * 6 + n * side, at: [b.x + n * 3, y + 0.7, b.z - c * 3] }; quick = 5;
+      /* (under the long-neck it ducks, close behind the ball) */
+      const arch = this.hole.arch; m.duck = tend(m.duck || 0, +(!!arch && b.z < arch.z + 5 && b.z > arch.z - 5.5), dt, 6); const far = lerp(6, 3.6, m.duck), sx = side * (1 - m.duck), x = b.x - n * far + c * sx, z = b.z + c * far + n * sx;
+      to = { x, y: Math.max(y + lerp(3.1, 1.05, m.duck), floorAt(this.hole, x, z) + lerp(1.9, 0.9, m.duck)), z, at: [b.x + n * 3, y + 0.7, b.z - c * 3] }; quick = 5 + 3 * m.duck;
     } else if (s) to = s.t > TILTS ? home : { ...m, at: [s.from.x, s.from.y + 1, s.from.z] }; else if (this.rest > 0) to = m;
     for (const n of ['x', 'y', 'z']) m[n] = tend(m[n], to[n], dt, quick); m.at = m.at.map((p, n) => tend(p, to.at[n], dt, quick * 1.2));
   }
@@ -127,7 +130,7 @@ export class CuboPutt {
   resultsView(on){ this.hidePlayers = !!on; }
   draw(c, W, H){ this.W = W; this.H = H; const shown = this.shown(); if (!picture(c, W, H, this.hole, shown)) flat(c, W, H, this.hole, { ...shown, cols: PLAYER_COLORS }); const k = this.kids[this.up]; this.bar = tend(this.bar || 0, +(k.power > 0 && !this.ball), this.dt || 0, 14); if (this.bar > 0.02) strength(c, W, H, this.ball ? 0 : k.power || this.held || 0, this.bar); if (k.power > 0) this.held = k.power; if (this.entering == null && !this.fin) card(c, W, H, { n: this.n + 1, par: this.hole.par, putts: k.putts, col: PLAYER_COLORS[this.up] }); this.fx?.draw(c); this.j.draw(c, H); }
   /* the cover: a hole in one, as the volcano blows */
-  pose(){ this._pick(); this.kids[0].aim = -0.11; this.putt(0.9); for (let k = 0; k < 1200 && !(this.show?.t > BURSTS + 0.35); k++){ this.idle += 1 / 60; this._turn(1 / 60); this._scene(1 / 60); } }
+  pose(){ this._pick(); this.kids[0].aim = 0; this.putt(0.8); for (let k = 0; k < 1200 && !(this.show?.t > BURSTS + 0.35); k++){ this.idle += 1 / 60; this._turn(1 / 60); this._scene(1 / 60); } }
 
   /* ---------- the shell's side ---------- (no words or move cards in play: the putter goes where their hands go) */
   howTo(){ return { move: 'putt', text: 'Swing to putt!', quiet: true }; }

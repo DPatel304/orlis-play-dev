@@ -11,7 +11,7 @@ const HOP = 0.45, BALL_Z = HOLES[0].tee[1], LINE = BALL_Z + 0.45, smooth = (x) =
 const placeOf = (m, n) => n > 1 ? (m - (n - 1) / 2) * 2.3 : -BESIDE;
 export const lands = (k, n) => MEET + k * Math.min(0.4, 0.9 / n);
 /* where we look from, one after the other (two at the same time: a cut): [when, x, y, z, and the point looked at] */
-const SHOTS = [[0, -3.6, 0.9, -15, 2.3, 5.2, -25.5], [BACK - 0.4, -2.2, 1.5, -14.2, 2.3, 6, -25.5], [3.3, 5, 6.4, -8.5, 4, 1, -18], [CUT, 2, 6.2, 3.5, 2.4, 0.6, -12], [CUT, -3.9, 1.6, -7.8, -0.8, 1.7, LINE], [MEET + 0.3, -3.1, 1.4, -6.9, -0.8, 1.6, LINE], [FLY, -2.8, 1.3, -6.6, -0.8, 1.7, LINE], [FLY + 0.5, 5.2, 2.6, -3.1, -0.6, 1.5, LINE - 1], [IN, EYES[0], EYES[1], BALL_Z - EYES[2], EYES[3], EYES[4], BALL_Z - EYES[5]]];
+const [PX, PZ] = HOLES[0].peak, SHOTS = [[0, PX - 5.9, 0.9, PZ + 10.5, PX, 5.2, PZ], [BACK - 0.4, PX - 4.5, 1.5, PZ + 11.3, PX, 6, PZ], [3.3, -5.5, 7.5, -19, 0.5, 3, -14], [CUT, -1.5, 6.5, 2.5, 0, 2, -13], [CUT, -1.7, 2.9, -8.2, -0.8, 1.7, LINE], [MEET + 0.3, -1.6, 2.4, -7.3, -0.8, 1.6, LINE], [FLY, -1.5, 2.3, -7, -0.8, 1.7, LINE], [FLY + 0.5, 5.2, 2.6, -3.1, -0.6, 1.5, LINE - 1], [IN, EYES[0], EYES[1], BALL_Z - EYES[2], EYES[3], EYES[4], BALL_Z - EYES[5]]];
 
 export function entrance(u, n){
   const k = clamp(SHOTS.findLastIndex(s => u >= s[0]), 0, SHOTS.length - 2), a = SHOTS[k], b = SHOTS[k + 1], e = smooth((u - a[0]) / (b[0] - a[0])), [x, y, z, ...look] = a.slice(1).map((p, m) => lerp(p, b[m + 1], e));
