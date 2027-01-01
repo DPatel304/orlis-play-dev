@@ -2,7 +2,7 @@
    This file is the rules, in metres (court.js); view3d.js draws them in 3D, art.js flat where there is no WebGL.
 
    A RALLY: Cubo serves each child a ball of their own. It bounces in front of them and a ring closes where it will be; swing at it and it goes back over the net, the way the racket was going.
-   Cubo runs for every ball. If he can get there he sends it back; if he can't, it's past him. There is only one of him, so a wide shot, or a friend's ball on the other side, leaves him stranded.
+   A high ball is there to be smashed, and a smash always beats him. Cubo runs for every other ball. If he can get there he sends it back; if he can't, it's past him. There is only one of him, so a wide shot, or a friend's ball on the other side, leaves him stranded.
    A ball sent back is a point (BACK), a ball past Cubo three more (PAST), all double for a gold or a beach ball. A miss costs nothing, and the next ball is on its way.
    A LEVEL of their own: two past Cubo in a row (STEP) and he runs faster for that child's balls and hits them harder; two misses in a row bring it down one. So a small child soon beats him,
    and a grown-up has to pull him to one side and then hit to the other.
@@ -17,12 +17,12 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 
 /* ---------- the rules ---------- */
 export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5;
-export const STAGES = [{ from: 0, fly: 1.7 }, { from: 25, fly: 1.5 }, { from: 50, fly: 1.35 }, { from: FINALE, fly: 1.35 }];      /* how long Cubo's balls take to come (s) */
+export const STAGES = [{ from: 0, fly: 1.05 }, { from: 25, fly: 0.95 }, { from: 50, fly: 0.85 }, { from: FINALE, fly: 0.9 }];      /* how long Cubo's balls take to come (s) */
 export const SURPRISES = [[12, 'lob'], [24, 'gold'], [37, 'beach'], [50, 'lob'], [63, 'gold'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
 export const BACK = 1, PAST = 3, TOP = 4, STEP = 2;                 /* points; the highest level, and how many past Cubo in a row to go up one */
-export const RUNS = [3, 4, 5, 6, 7], REACH = 0.9;           /* how fast Cubo runs for a child's ball on each level (m/s), and how far he reaches */
+export const RUNS = [5, 6.5, 8, 9.5, 11], REACH = 0.9;           /* how fast Cubo runs for a child's ball on each level (m/s), and how far he reaches */
 export const SWING = 2.5, EARLY = 0.16, LATE = 0.22;                  /* a swing: torso lengths a second; from so long before the ball is there to so long after (the tracker is a moment late) */
-const PAUSE = 0.8, SWEPT = 0.2, RECENT = 0.12;                      /* from a ball's end to the next serve; how much of the racket's way counts as the swing, and over how long its speed is taken (s) */
+const PAUSE = 0.6, SWEPT = 0.2, RECENT = 0.12;                      /* from a ball's end to the next serve; how much of the racket's way counts as the swing, and over how long its speed is taken (s) */
 const SHOULDERS = 2.6, REST = [0.75, -0.35], SIZE = 0.66;            /* the shoulders' height on the court (m); where a racket waits [across, up]; half the height of a racket's head (m, one child playing) */
 const HAND = 1.9, HIGH = 2.4, DIVE = 1.5, FLOP = 1.9;               /* Cubo's racket: how far beside him, and how high, it meets the ball (m); how long a dive takes (s), and how far it carries him */
 const stance = (x) => x - (x < 0 ? -HAND : HAND);                   /* where he stands to hit a ball at x */
@@ -140,7 +140,7 @@ class RacketRally {
     for (let i = 0; i < this.players; i++){
       const k = this.kids[i]; if (!this._here(i) || this.now < k.next || this.t > ROUND - 1.5) continue;
       if (this.balls.filter(b => b.i === i && b.leg !== 'done').length >= (this.t >= FINALE ? 2 : 1)) continue;
-      if (this.cubo.dive) return; const x = clamp(this.cubo.x + (this.cubo.x < 0 ? -HAND : HAND) + (this.rand() - 0.5) * 2, -4, 4), t = this.now + 0.45; if (!this._can(x, t, 5)) continue;
+      if (this.cubo.dive) return; const x = clamp(this.cubo.x + (this.cubo.x < 0 ? -HAND : HAND) + (this.rand() - 0.5) * 2, -4, 4), t = this.now + 0.45; if (!this._can(x, t, 8)) continue;
       this._goes(x, t); this.balls.push({ i, kind: 'ball', leg: 'serve', t0: this.now, at: t, from: { x, y: 1.9, z: HIM - 0.3 }, bounce: 0, arc: 0.9, to: { x, y: HIGH, z: HIM - 0.3 } }); k.next = this.now + 1.2;
     }
   }
@@ -150,7 +150,7 @@ class RacketRally {
     b.kind = k.due || (this.t >= FINALE && pick < 0.3 ? 'gold' : 'ball'); k.due = null;
     const spot = b.kind === 'lob' ? 'lob' : hard && pick < 0.35 ? 'wide' : hard && pick < 0.6 ? 'low' : pick < 0.75 ? 'near' : 'high', side = two ? -two.side : this.rand() < 0.7 ? -k.last : k.last, [a, u] = SPOTS[spot];
     let fly = stageAt(this.t).fly * (1 - hard * 0.06) * (b.kind === 'lob' ? 1.35 : b.kind === 'beach' ? 1.15 : 1); if (two && Math.abs(this.now + fly - two.at) < 0.5) fly = two.at + 0.5 - this.now;
-    Object.assign(b, { leg: 'in', side, reach: [side * a, u], from: b.to, to: this._spot(b.i, side * a, u), bounce: 0, arc: spot === 'lob' ? 2.2 : 0.8, t0: this.now, at: this.now + fly });
+    Object.assign(b, { leg: 'in', side, reach: [side * a, u], from: b.to, to: this._spot(b.i, side * a, u), bounce: 0, arc: spot === 'lob' ? 2.2 : 0.45, t0: this.now, at: this.now + fly });
     k.last = side; this.cubo.swing = this.now; sfx.thump?.(0.35); if (b.kind !== 'ball') b.kind === 'lob' ? sfx.whoosh?.() : sfx.goldenAppears?.();
   }
 
@@ -162,7 +162,7 @@ class RacketRally {
         if (late > -EARLY && late < LATE && this._here(b.i) && this._hits(b)) this._return(b, late);
         else if (late >= LATE) this._end(b, () => { if (!this._here(b.i)) return; const k = this.kids[b.i]; this.missed[b.i]++; if (!k.run) k.level = Math.max(0, k.level - 1); k.run = 0; sfx.rustle?.(); });
       }
-      else if (b.leg === 'out' && !b.got && late > -0.3 && !b.dove){ b.dove = true; const c = this.cubo; if (!c.dive && c.plan.every(p => p.miss || p.t > this.now + DIVE)){ c.dive = { at: this.now, side: Math.sign(b.to.x - c.x) || 1 }; sfx.uhoh?.(); } }
+      else if (b.leg === 'out' && !b.got && late > -0.25 && !b.dove){ b.dove = true; const c = this.cubo; if (!c.dive && c.plan.every(p => p.miss || p.t > this.now + DIVE)){ c.dive = { at: this.now, side: Math.sign(b.to.x - c.x) || 1 }; sfx.uhoh?.(); } }
       else if (b.leg === 'out' && late >= 0) b.got && this._here(b.i) ? this._toChild(b) : this._end(b, () => { if (!b.got) this._past(b); }, b.got ? PAUSE : PAUSE + 0.7);
       else if (b.leg === 'serve' && late >= 0) this._toChild(b);
     }
@@ -180,8 +180,8 @@ class RacketRally {
     const { i } = b, k = this.kids[i], h = k.hands[k.side], a = h.find(p => p.t > this.now - SWEPT), z = h.at(-1), long = Math.hypot(z.a - a.a, z.u - a.u);
     const way = long > 0.05 ? clamp((z.a - a.a) / long * 1.25, -1, 1) : 0, hard = k.usual ? clamp(0.5 + Math.log(k.speed / k.usual) * 0.8, 0, 1) : 0.5, sweet = Math.abs(late) < 0.09, smash = b.kind === 'lob';
     k.usual = lerp(k.usual || k.speed, k.speed, 0.25); k.pop = 1; this.sent[i]++;
-    const from = along(b, (this.now - b.t0) / (b.at - b.t0)), x = lerp(clamp(this._place(i), -2.5, 2.5), Math.sign(way) * WIDE, Math.abs(way)), secs = smash ? 0.65 : lerp(1.3, 0.85, hard * 0.5 + (sweet ? 0.5 : 0)), t = this.now + secs, v = RUNS[k.level];
-    const got = this._can(x, t, v); Object.assign(b, { leg: 'out', got, from, to: { x, y: got ? HIGH : 1.1, z: HIM - 0.3 }, bounce: 0.68, arc: smash ? 0.1 : lerp(1.3, 0.5, hard), t0: this.now, at: t, hot: sweet || smash });
+    const from = along(b, (this.now - b.t0) / (b.at - b.t0)), x = lerp(clamp(this._place(i), -2.5, 2.5), Math.sign(way) * WIDE, Math.abs(way)), secs = smash ? 0.42 : lerp(0.8, 0.52, hard * 0.5 + (sweet ? 0.5 : 0)), t = this.now + secs, v = RUNS[k.level];
+    const got = !smash && this._can(x, t, v); Object.assign(b, { leg: 'out', got, from, to: { x, y: got ? HIGH : 1.1, z: HIM - 0.3 }, bounce: 0.68, arc: smash ? 0.1 : lerp(0.9, 0.3, hard), t0: this.now, at: t, hot: sweet || smash });
     if (got) this._goes(x, t); else if (!this.cubo.plan.length) this._goes(x, t, true, this.cubo.x + clamp(stance(x) - this.cubo.x, -v * secs, v * secs));
     const p = this._see(from), big = smash ? 1.1 : b.hot ? 0.8 : 0.5; this.smack = { ...from, z: from.z + 0.5, t: 0, size: big * this.big, turn: this.rand() * 0.5, smash, col: seatColour(i) }; this.push.v += smash ? 9 : b.hot ? 3.5 : 1.5; this.stop.trigger(smash ? 60 : 50);
     this._score(i, BACK * KINDS[b.kind], from, smash ? 3 : 1); sfx.thud?.(); sfx.slash?.(); if (b.hot) sfx.boing?.(2 + this.sent[i] % 5); if (smash){ sfx.boom?.(); sfx.thump?.(1.4); sfx.cheer?.(); }
@@ -218,7 +218,7 @@ class RacketRally {
     const shown = { t: now, dt, eye: this.eye, push: this.push.x, balls, kids, smack: smack && { ...smack, u }, flash: smack && smack.smash ? { ...smack, a: 1 - u } : null,
       cubo: { x, run, hand, ready: next && !next.miss ? clamp(1 - (next.t - now) / 0.35, 0, 1) : 0, swing: clamp(1 - (now - swing) / 0.35, 0, 1), dive: dive && { u: clamp((now - dive.at) / DIVE, 0, 1), side: dive.side }, joy: this.t >= CELEBRATE } };
     if (!picture(c, W, H, shown)) flat(c, W, H, shown);
-    for (const b of this.balls) if (b.leg === 'in'){ const n = clamp(1 - (b.at - now) / 0.9, 0, 1), p = this._see(b.to); if (n > 0) ring(c, p.x, p.y, BALL * big * p.k, n, seatColour(b.i)); }
+    for (const b of this.balls) if (b.leg === 'in'){ const n = clamp(1 - (b.at - now) / 0.75, 0, 1), p = this._see(b.to); if (n > 0) ring(c, p.x, p.y, BALL * big * p.k, n, seatColour(b.i)); }
     if (smack){ const p = this._see(smack), r = H * 0.12 * smack.size; c.save(); c.globalAlpha *= 1 - u; for (const [k, w, tint] of [[1, 0.012, color('earth.snow')], [1.25, 0.006, smack.col]]){ c.lineWidth = H * w; c.strokeStyle = tint; c.beginPath(); c.arc(p.x, p.y, r * (k + u), 0, 7); c.stroke(); } c.restore(); }
     if (!this.hidePlayers) this.kids.forEach((k, i) => {
       if (!this._plays(i)) return;
