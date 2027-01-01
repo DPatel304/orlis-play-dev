@@ -1,0 +1,15 @@
+<!doctype html><canvas id="c" width="1920" height="1080"></canvas><script type="module">
+import { installPaperCut, createFx } from '../../kit/index.js'; import { back, board, front, puffy, splashUp, LOOKS } from './puffy-art.js';
+const c = document.getElementById('c').getContext('2d'), W = 1920, H = 1080; installPaperCut();
+window.__look = (look) => {
+  const TIP = 0.2, HALF = 0.62, top = LOOKS[look].top, at = (s, h) => [W / 2 + (Math.cos(TIP) * s + Math.sin(TIP) * h) * H, (top + Math.sin(TIP) * s - Math.cos(TIP) * h) * H], hr = 0.058 * H, wide = { eyes: 'wide', mouth: 'gasp' };
+  back(c, W, H, look, 1); board(c, W, H, look, TIP, HALF, 1);
+  const on = (i, s, h, r, o) => puffy(c, i, ...at(s, h + r * (1 - (o.sq || 0))), r * H, hr, { t: 1.2, ...o, turn: TIP + (o.turn || 0) });
+  on(1, 0.56, 0, 0.185, { turn: 0.16, wild: 1, face: { eyes: 'wide', mouth: 'o' } });
+  on(2, 0.2, 0, 0.12, { sq: 0.2, wild: 0.5, face: wide }); on(0, 0.14, 0.39, 0.095, { sq: -0.08, turn: -0.3, wild: 1, face: { eyes: 'happy', mouth: 'open' } });
+  puffy(c, 3, W * 0.15, H * (look === 'planet' ? 0.4 : 0.66), 0.13 * H, hr, { turn: -2.3, wild: 1, t: 2, face: wide });
+  front(c, W, H, look, 1); if (look !== 'planet') splashUp(c, W * 0.14, H * 0.9, H * 0.42, 0.55);
+  return c.canvas.toDataURL('image/jpeg', 0.92);
+};
+window.__look('sea'); window.__look('ice'); window.__look('planet'); setTimeout(() => { window.__ready = true; }, 3000);
+</script>
