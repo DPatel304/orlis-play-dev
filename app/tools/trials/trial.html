@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>A rough trial</title>
+<style>body{ margin:0; background:#222; } canvas{ width:100vw; display:block; }</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script type="module">
+/* A rough trial (docs/fun-guide.md): trial.html?t=bump&n=4. Pretend players; with &you the blue one is you (arrow keys: lean, jump, arms up, duck). film.mjs steps it with __to(t). */
+import { installPaperCut } from '../../kit/index.js';
+const q = new URLSearchParams(location.search), { Trial } = await import(`./${q.get('t')}.js`);
+const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height, n = +(q.get('n') || 4);
+installPaperCut();
+const keys = new Set(); addEventListener('keydown', e => keys.add(e.key)); addEventListener('keyup', e => keys.delete(e.key));
+const g = new Trial(n, +(q.get('seed') || 1)), on = (k) => +keys.has(k);
+if (q.has('you')) g.you = () => ({ lean: on('ArrowRight') - on('ArrowLeft'), jump: !!on('ArrowUp'), up: !!on('ArrowUp'), down: !!on('ArrowDown'), push: !!on(' ') });
+g.draw(c, W, H); await new Promise(r => setTimeout(r, 2500));
+window.__to = (t) => { while (g.t < t - 1e-6) { g.step(1 / 30, W, H); if (g.take) g.draw(c, W, H); } g.draw(c, W, H); return cv.toDataURL('image/jpeg', 0.9); };
+window.__log = () => g.log; window.__ready = true;
+if (q.has('you')){ let was = performance.now(); const go = (now) => { g.step(Math.min(0.05, (now - was) / 1000), W, H); was = now; g.draw(c, W, H); requestAnimationFrame(go); }; requestAnimationFrame(go); }
+</script></body></html>
