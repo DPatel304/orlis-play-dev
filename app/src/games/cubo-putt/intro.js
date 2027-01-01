@@ -1,17 +1,17 @@
 /* Cubo Putt's entrance, before the first Ready, Set, GO!: the volcano from its foot, rumbling, and it blows; back down the whole hole, past the dinosaurs, to the tee; the children's own Cubos hop in with their putters; and we land in our own shoes.
    Pure: at u seconds in, with n playing, where the camera is and who stands where. view3d.js draws it. */
 import { clamp, lerp } from '../../../kit/index.js';
-import { TEE } from './course.js';
+import { HOLES } from './course.js';
 
 const CUT = 4.35;
 export const SECS = 8.1, BLOW = 1.15, BACK = 2.5, MEET = 4.9, CHEER = 6.05, FLY = 6.9, IN = 7.9;
 export const KID = 2.5, BESIDE = 1.2, EYES = [3, 2.9, -4.7, -1.1, 1.9, 6];      /* how tall the Cubos are; how far from its ball one stands to putt; where we play from, behind the ball (to the right, up, ahead of it), and the point looked at */
-const HOP = 0.45, BALL_Z = 0.6 - TEE, LINE = BALL_Z + 0.45, smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const HOP = 0.45, BALL_Z = HOLES[0].tee[1], LINE = BALL_Z + 0.45, smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 /* where the Cubos come in: child m of n, in a row at the tee (one alone: where it putts from) */
 const placeOf = (m, n) => n > 1 ? (m - (n - 1) / 2) * 2.3 : -BESIDE;
 export const lands = (k, n) => MEET + k * Math.min(0.4, 0.9 / n);
 /* where we look from, one after the other (two at the same time: a cut): [when, x, y, z, and the point looked at] */
-const SHOTS = [[0, -3.6, 0.9, -15, 2.3, 5.2, -25.5], [BACK - 0.4, -2.2, 1.5, -14.2, 2.3, 6, -25.5], [3.4, 1.3, 5.8, -9, 1, 2, -22], [CUT, 1.2, 4.2, -1.5, 0.4, 2.1, -16], [CUT, -3.9, 1.6, -12.2, -0.8, 1.7, LINE], [MEET + 0.3, -3.1, 1.4, -11.3, -0.8, 1.6, LINE], [FLY, -2.8, 1.3, -11, -0.8, 1.7, LINE], [FLY + 0.5, 5.2, 2.6, -7.5, -0.6, 1.5, LINE - 1], [IN, EYES[0], EYES[1], BALL_Z - EYES[2], EYES[3], EYES[4], BALL_Z - EYES[5]]];
+const SHOTS = [[0, -3.6, 0.9, -15, 2.3, 5.2, -25.5], [BACK - 0.4, -2.2, 1.5, -14.2, 2.3, 6, -25.5], [3.3, 5, 6.4, -8.5, 4, 1, -18], [CUT, 2, 6.2, 3.5, 2.4, 0.6, -12], [CUT, -3.9, 1.6, -7.8, -0.8, 1.7, LINE], [MEET + 0.3, -3.1, 1.4, -6.9, -0.8, 1.6, LINE], [FLY, -2.8, 1.3, -6.6, -0.8, 1.7, LINE], [FLY + 0.5, 5.2, 2.6, -3.1, -0.6, 1.5, LINE - 1], [IN, EYES[0], EYES[1], BALL_Z - EYES[2], EYES[3], EYES[4], BALL_Z - EYES[5]]];
 
 export function entrance(u, n){
   const k = clamp(SHOTS.findLastIndex(s => u >= s[0]), 0, SHOTS.length - 2), a = SHOTS[k], b = SHOTS[k + 1], e = smooth((u - a[0]) / (b[0] - a[0])), [x, y, z, ...look] = a.slice(1).map((p, m) => lerp(p, b[m + 1], e));
