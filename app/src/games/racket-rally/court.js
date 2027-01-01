@@ -2,13 +2,16 @@
    x across (0 in the middle), y up from the ground, z how far ahead of our eyes. We look level; the picture is shifted down so the court fills it. */
 import { lerp } from '../../../kit/index.js';
 
-export const EYE = 2.5, HORIZON = 0.4, LENS = 0.95;                  /* the eyes' height; the horizon and the camera's length (shares of H) */
-export const ME = 4, NET = 7.5, HIM = 11.5, NET_H = 1.05;            /* how far ahead we hit the ball, the net is, and Cubo runs; the net's height */
-export const WIDE = 4.3, SIDE = 5, BACK = 12.6;                      /* the furthest to the side a shot lands; the court's side line and back line */
+export const EYE = 3.9, HORIZON = 0.34, LENS = 0.5 / Math.tan(20 * Math.PI / 180);      /* the eyes' height; the horizon and the camera's length (shares of H) */
+export const ME = 5.5, NET = 8.2, HIM = 16.2, NET_H = 1.12;          /* how far ahead we hit the ball, the net is, and Cubo runs; the net's height */
+export const WIDE = 5, SIDE = 7.4, BACK = 19, EDGE = 25;             /* the furthest to the side a shot lands; the court's side line and back line; where the lawn ends, above the sea */
+/* the white lines: [left, right, near, far] */
+const q = 0.1, IN = SIDE - 1.8, BOX = 14.5;
+export const LINES = [[-SIDE, SIDE, BACK - 0.3, BACK], ...[-SIDE, -IN, IN, SIDE].map(x => [x - q, x + q, 1, BACK]), [-IN, IN, BOX - 0.25, BOX], [-q, q, 1, BOX]];
 
-/* a place in a W x H picture: { x, y, k: pixels to a metre there } */
-export function project(W, H, { x, y, z }){
-  const k = LENS * H / Math.max(0.4, z); return { x: W / 2 + x * k, y: H * HORIZON + (EYE - y) * k, k };
+/* a place in a W x H picture, for eyes at `eye` across: { x, y, k: pixels to a metre there } */
+export function project(W, H, { x, y, z }, eye = 0){
+  const k = LENS * H / Math.max(0.4, z); return { x: W / 2 + (x - eye) * k, y: H * HORIZON + (EYE - y) * k, k };
 }
 /* where a ball is, u (0..1, then on past) of the way from `from` to `to`: up over the net (arc: how high), down to the ground at `bounce` of the way, and up again; bounce 0: it never touches the ground */
 export function along({ from, to, bounce, arc }, u){
