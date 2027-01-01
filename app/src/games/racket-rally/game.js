@@ -20,8 +20,8 @@ export const ROUND = 90, FINALE = 75, CELEBRATE = 87.5;
 export const STAGES = [{ from: 0, fly: 1.05 }, { from: 25, fly: 0.95 }, { from: 50, fly: 0.85 }, { from: FINALE, fly: 0.9 }];      /* how long Cubo's balls take to come (s) */
 export const SURPRISES = [[12, 'lob'], [24, 'gold'], [37, 'beach'], [50, 'lob'], [63, 'gold'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
 export const BACK = 1, PAST = 3, TOP = 4, STEP = 2;                 /* points; the highest level, and how many past Cubo in a row to go up one */
-export const RUNS = [5, 6.5, 8, 9.5, 11], REACH = 0.9;           /* how fast Cubo runs for a child's ball on each level (m/s), and how far he reaches */
-export const SWING = 2.5, EARLY = 0.16, LATE = 0.22;                  /* a swing: torso lengths a second; from so long before the ball is there to so long after (the tracker is a moment late) */
+export const RUNS = [3.5, 5, 6.5, 8, 9.5], REACH = 0.9;           /* how fast Cubo runs for a child's ball on each level (m/s), and how far he reaches */
+export const SWING = 2.5, EARLY = 0.28, LATE = 0.25;                  /* a swing: torso lengths a second; from so long before the ball is there to so long after (the tracker is a moment late) */
 const PAUSE = 0.6, SWEPT = 0.2, RECENT = 0.12;                      /* from a ball's end to the next serve; how much of the racket's way counts as the swing, and over how long its speed is taken (s) */
 const SHOULDERS = 2.6, REST = [0.75, -0.35], SIZE = 0.66;            /* the shoulders' height on the court (m); where a racket waits [across, up]; half the height of a racket's head (m, one child playing) */
 const HAND = 1.9, HIGH = 2.4, DIVE = 1.5, FLOP = 1.9;               /* Cubo's racket: how far beside him, and how high, it meets the ball (m); how long a dive takes (s), and how far it carries him */

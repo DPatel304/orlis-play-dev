@@ -18,8 +18,8 @@ export function picture(c, W, H, shown){
 }
 /* the cover: a ball leaves the racket, and Cubo leaps for it */
 export function cover(c, W, H){
-  const near = W < H * 1.4 ? 0.62 : 1, at = { x: -0.35 * near, y: 3.75, z: 6.6 }, shown = { t: 0.4, dt: 0, eye: 0, push: 0, balls: [{ ...at, r: 0.36, kind: 'ball', col: color('meadow.sunlit'), a: 1, turn: 0.9 }], cubo: { x: 2.1 * near, run: 0, ready: 0, swing: 0, dive: null, hop: 0.5, joy: false },
-    smack: { ...at, z: 6.9, u: 0.3, size: 0.8, turn: 0.1 }, flash: { ...at, a: 0.8, turn: 0.1 }, kids: [{ col: PLAYER_COLORS[0], size: 0.74, pop: 0.6, lean: 0.35, x: -1.35 * near, y: 3.05, z: 5.2 }] };
+  const near = W < H * 1.4 ? 0.62 : 1, at = { x: -0.35 * near, y: 3.75, z: 6.6 }, shown = { t: 0.4, dt: 0, eye: 0, push: 0, balls: [{ ...at, r: 0.36, kind: 'ball', col: color('meadow.sunlit'), a: 1, turn: 0.9 }], cubo: { x: 3.1, run: 0, ready: 0, swing: 0, dive: null, hop: 0.5, joy: false },
+    smack: { ...at, z: 6.9, u: 0.3, size: 0.64, turn: 0.1 }, flash: { ...at, a: 0.8, turn: 0.1 }, kids: [{ col: PLAYER_COLORS[0], size: 0.74, pop: 0.6, lean: 0.35, x: -1.35 * near, y: 3.05, z: 5.2 }] };
   if (!picture(c, W, H, shown)) flat(c, W, H, shown);
 }
 

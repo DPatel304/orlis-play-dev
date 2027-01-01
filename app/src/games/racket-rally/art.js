@@ -16,7 +16,7 @@ export function sea(c, W, H){
 export function lawn(c, fill, wide, near = 1){
   const out = SIDE + 1.6; c.fillStyle = color('meadow.sunny'); fill(-wide, wide, near, EDGE); c.fillStyle = alpha('meadow.sunlit', 0.28);
   for (let k = -Math.ceil(wide / STRIPE / 2); k <= wide / STRIPE / 2; k++) fill((k * 2 - 0.5) * STRIPE, (k * 2 + 0.5) * STRIPE, near, EDGE);
-  c.fillStyle = alpha('fav.green', 0.4); fill(-wide, -out, near, EDGE); fill(out, wide, near, EDGE); fill(-out, out, BACK + 1.5, EDGE);
+  c.fillStyle = alpha('toy.green', 0.45); fill(-wide, -out, near, EDGE); fill(out, wide, near, EDGE); fill(-out, out, BACK + 1.5, EDGE);
   c.fillStyle = color('earth.snow'); for (const [a, b, y, z] of LINES) fill(a, b, Math.max(y, near), z);
 }
 

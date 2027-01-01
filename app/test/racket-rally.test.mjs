@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose, PLAYER_COLORS } from '../src/tracking/pose.js';
 import game, { timeline, ROUND, FINALE, BACK, PAST, TOP, STEP, SURPRISES } from '../src/games/racket-rally/game.js';
-import { along, HIM, ME, NET, NET_H, WIDE } from '../src/games/racket-rally/court.js';
+import { along, HIM, ME, NET, NET_H, project, WIDE } from '../src/games/racket-rally/court.js';
 import { checkTimeline } from '../src/games/pacing.js';
 import { GAMES, LABS } from '../src/games/index.js';
 
@@ -60,7 +60,7 @@ test('the ball goes the way the racket went, over the net and into the court', (
 
 test('Cubo returns what he can run to and is beaten by the rest; a ball back is a point and one past him three more', () => {
   players(1); const g = game.create(1), b = { i: 0, kind: 'ball', leg: 'in', side: 1, reach: [1, 0], from: { x: 0, y: 1.5, z: HIM }, to: { x: 1, y: 1.5, z: ME }, bounce: 0.6, arc: 1, t0: -1, at: 0 };
-  assert.equal(g._can(1, 1, 3), true); assert.equal(g._can(4, 0.5, 3), false);
+  assert.equal(g._can(1, 1, 3), true); assert.equal(g._can(WIDE, 0.5, 3), false);
   g.cubo.plan.push({ x: -4, t: 1 }); assert.equal(g._can(3, 1.2, 3), false, 'he is needed on the other side'); g.cubo.plan = [];
   g._past(b); assert.equal(g.score[0], PAST); assert.equal(BACK, 1);
 });
@@ -86,7 +86,7 @@ test('nobody is served while they are away, and they are when they are back', ()
 test('the most points wins; a child alone has no winner; the mouse can play', () => {
   players(2); const g = run(game.create(2), ROUND + DT, hitter(0, 2, 0.15)); assert.equal(g.over, true); assert.equal(g.winner(), 0); assert.deepEqual(g.tally().map(r => r.color), [PLAYER_COLORS[0], PLAYER_COLORS[1]]);
   players(1); Object.assign(pose.mouse, { active: true, clicks: 0 });
-  const m = run(game.create(1), 20, (h) => { const b = h.ballFor(0); if (!b) return; const k = 0.95 / ME; pose.mouse.x = 0.5 + b.to.x * k * H / W; pose.mouse.y = 0.4 + (2.5 - b.to.y) * k; if (Math.abs(b.at - h.now) < DT / 2 + 1e-6) pose.mouse.clicks++; });
+  const m = run(game.create(1), 20, (h) => { const b = h.ballFor(0); if (!b) return; const p = project(W, H, b.to); pose.mouse.x = p.x / W; pose.mouse.y = p.y / H; if (Math.abs(b.at - h.now) < DT / 2 + 1e-6) pose.mouse.clicks++; });
   pose.mouse.active = false; assert.ok(m.sent[0] >= 4, `${m.sent[0]}`); assert.equal(m.winner(), null);
 });
 
