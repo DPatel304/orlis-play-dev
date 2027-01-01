@@ -7,7 +7,7 @@ Mini golf in a valley of dinosaurs, in turns. Each child has a Cubo with a putte
 ## The Game Brief
 - **Asked for** by the owner on 2026-12-31 ("Make bowling, putt putt, boxing, and tennis") and reworked with him on 2027-01-01: turns, eight holes that get harder, an intro like the boxing game's, no clock, a putter held as people hold one, no line that shows where the ball goes, and play like Golf With Your Friends, a game he likes.
 - **What is ours:** the children really swing, they take turns, their own Cubo putts, and every hole is a dinosaur's: none of that game's courses, look or pieces are used. "Putt-Putt" is a company's name, so the game is called Cubo Putt.
-- **Type:** a fixed stage in 3D. **Moods:** get moving, versus. **Players:** 1 to 4, a putt each, whoever has had the fewest first. No clock, as in Bowling Bash (0317). About 4 minutes alone; longer with more.
+- **Type:** a fixed stage in 3D. **Moods:** get moving, versus. **Players:** 1 to 4, a putt each, whoever has had the fewest first. No clock, as in Bowling Bash (0317). About 4 minutes alone, 8 with two and 14 with four (the rig).
 - **Moves:** putt and lean. Nothing is touched (`noHands`).
 - **Score:** in with one putt is 30, with two 20, with more 10. After six putts the ball hops in by itself. A ball in the stream comes back to where it was hit. Nothing is ever lost.
 

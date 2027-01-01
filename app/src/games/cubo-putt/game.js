@@ -24,7 +24,7 @@ export default {
   id: 'cubo-putt', name: 'Cubo Putt', moods: ['move', 'versus'], unit: 'points', stars: 1, accent: color('touch.lagoon'), secs: 300, endless: true, hideClock: true, noHands: true, entrance: SECS,      /* (secs: about how long; there is no clock) */
   theme: 'summer', moves: ['putt', 'lean'],
   create(n){ return new CuboPutt(n); },
-  cover: (c, W, H) => { const g = new CuboPutt(1); g.pose(); return cover(c, W, H, g.hole, g.shown()); }
+  cover: (c, W, H) => { const g = new CuboPutt(1); return cover(c, W, H, g.hole, g.posed()); }
 };
 
 export class CuboPutt {
@@ -140,8 +140,8 @@ export class CuboPutt {
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }
   resultsView(on){ this.hidePlayers = !!on; }
   draw(c, W, H){ this.W = W; this.H = H; const shown = this.shown(); if (!picture(c, W, H, this.hole, shown)) flat(c, W, H, this.hole, { ...shown, cols: PLAYER_COLORS }); const k = this.kids[this.up]; this.bar = tend(this.bar || 0, +(k.power > 0 && !this.ball), this.dt || 0, 14); if (this.bar > 0.02) strength(c, W, H, this.ball ? 0 : k.power || this.held || 0, this.bar); if (k.power > 0) this.held = k.power; if (this.entering == null && !this.fin && !this.over) card(c, W, H, { n: this.n + 1, par: this.hole.par, putts: k.putts, col: PLAYER_COLORS[this.up] }); this.fx?.draw(c); this.j.draw(c, H); }
-  /* the cover: the ball is on its way, straight for the long-neck's feet */
-  pose(){ this._pick(); this.kids[0].aim = 0; this.putt(0.8); for (let k = 0; k < 24; k++){ this.idle += 1 / 60; this._turn(1 / 60); this._scene(1 / 60); } }
+  /* the cover: a glad Cubo with its putter and its ball, and the long-neck looking down at it */
+  posed(){ const y = floorAt(this.hole, 0, 0), at = { x: 1, z: -1.3 }; return { ...this.shown(), t: 0.4, cam: { x: 0.6, y: 3.1, z: 4.9, at: [0.4, 3.7, -10] }, balls: [{ i: 0, ...this._on(at), nx: 1, nz: 0, r: BALL * 1.3, spin: 0.6, tail: [] }], kids: [{ i: 0, x: -0.75, z: -1.2, floor: y, tall: KID, y: 0, turn: Math.PI - 0.25, lift: 1 }] }; }
 
   /* ---------- the shell's side ---------- (no words or move cards in play: the putter goes where their hands go) */
   howTo(){ return { move: 'putt', text: 'Swing to putt!', quiet: true }; }

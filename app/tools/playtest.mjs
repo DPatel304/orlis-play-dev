@@ -540,7 +540,7 @@ function runOne(gid, lineup, seed, o = {}){
   const probe = (PROBES[gid] || (() => ({ frame(){}, finish(){ return {}; } })))(ctx);
   const n = world.persons.length;
   const stat = world.persons.map(p => ({ score: 0, firstPoint: null, lastPoint: 0, longestNoPoints: 0, present: 0, lost: 0, wasPresent: p.present, scoreWhileAway: 0, offTarget: 0, longestOff: 0, curOff: 0 }));
-  const limit = game.endless ? (gid === 'save-the-harvest' ? 340 : gid === 'tumble-town' || gid === 'sandcastle-guard' ? 900 : 420) : game.secs + 5;
+  const limit = game.endless ? (gid === 'save-the-harvest' ? 340 : gid === 'tumble-town' || gid === 'sandcastle-guard' || gid === 'cubo-putt' ? 900 : 420) : game.secs + 5;
   /* a second hop detector looking on (the games' own is HOP): a detection with no real hop in the second before is a false jump */
   const { JumpWatch: JW, HOP: HOPP } = jumpMod, obs = new JW(JP || HOPP), jstat = world.persons.map(() => ({ jumps: 0, false: 0, lastLift: -9 }));
   let prev = inst.score ? inst.score.slice() : [], step = 0, t = 0, issues = [], scoreDown = 0, scoreAbsent = 0, absentWhy = [], stuckFor = 0, longestStuck = 0, lastSum = 0, nonFin = null;
