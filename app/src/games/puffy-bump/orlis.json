@@ -1,0 +1,19 @@
+{
+  "id": "puffy-bump",
+  "name": "Puffy Bump",
+  "by": "Orlis Play",
+  "kit": 2,
+  "blurb": "Bump everybody off the tipping ice, but the longer you stay, the bigger you swell!",
+  "moods": [
+    "move",
+    "versus"
+  ],
+  "kind": "sport",
+  "icon": {
+    "cols": [
+      "sky.bright",
+      "touch.bubblegum"
+    ],
+    "glyph": "snow"
+  }
+}
