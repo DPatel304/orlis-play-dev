@@ -7,7 +7,7 @@
      choices                 the menus the screens show (jobs, what, where, rules)
      defaultPicks()          a first pick, so a game runs from the first second
      clean(picks)            any picks (even half empty, or from before 0059: one thing with a `how`) -> whole, valid picks
-     addThing / removeThing / setJob / toggleThing   changing the things (each gives new picks)
+     addThing / removeThing / setJob   changing the things (each gives new picks)
      build(picks)            -> a game description for Orlis.play (always passes games/play/validate.js)
      suggestNames(picks)     -> 3 titles of 3 to 5 words, from the things, their jobs, the place and the word bank (words.js)
      sentence(picks)         -> the one line under the preview
@@ -137,7 +137,6 @@ export function removeThing(picks, id){
   const p = clean(picks);
   return p.things.length > 1 ? clean({ ...p, things: p.things.filter(t => t.id !== id) }) : p;
 }
-export const toggleThing = (picks, id) => hasThing(picks, id) ? removeThing(picks, id) : addThing(picks, id);
 /* the job of the game (the first thing's), and one job for every thing: what the builder asks for */
 export const gameJob = (picks) => clean(picks).things[0].job;
 export const setAllJobs = (picks, jobId) => { const p = clean(picks); return job(jobId) ? clean({ ...p, things: p.things.map(t => ({ ...t, job: jobId })) }) : p; };

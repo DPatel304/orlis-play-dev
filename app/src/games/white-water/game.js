@@ -173,12 +173,6 @@ export const MAX_POINTS = COURSE.reduce((a, o) => a + (POINTS[o.kind] || 0), 0) 
 export { newPaddler, paddleStep, swingOf, leanOf };
 /* the team's steer, -1..1: the average lean of the children here (a child out of view does not count), made a little stronger so that all of them leaning is the full turn */
 export const steerOf = (leans) => leans.length ? clamp(leans.reduce((a, b) => a + b, 0) / leans.length * STEER.gain, -1, 1) : 0;
-/* who a gem goes to: the rider nearest to it. `riders` [{ i, x, y }] pixels */
-export function nearestRider(riders, x, y){
-  let best = null, bd = Infinity;
-  for (const r of riders){ const d = Math.hypot(r.x - x, r.y - y); if (d < bd){ bd = d; best = r.i; } }
-  return best;
-}
 
 /* who a treasure goes to, fairly: the riders on its side of the raft, the one with the fewest so far (the one nearest if they are level), so the back seats are not left out;
    `riders` [{ i, x, y }] pixels, `scores` by player, `rx` the raft's middle x */

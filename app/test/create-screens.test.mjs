@@ -9,7 +9,7 @@ const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 
-const { MAX_SLOTS, FULL_LINE, slotsOf, usedOf, isFull, canMake, makeCard, slotsLine } = await import('../src/create/slots.js');
+const { MAX_SLOTS, FULL_LINE, slotsOf, usedOf, isFull, canMake, makeCard } = await import('../src/create/slots.js');
 const { defaultPicks, build, sentence, choices, clean, addThing, setJob } = await import('../src/create/recipe.js');
 const { validate } = await import('../src/games/play/validate.js');
 const { playEnv } = await import('../src/games/play/env.js');
@@ -39,7 +39,7 @@ test('slots: three per family, the full message, and removing frees one', () => 
   assert.deepEqual(slotsOf([]).map(s => s.kind), ['empty', 'empty', 'empty']);
   const two = [game('a'), game('b')];
   assert.deepEqual(slotsOf(two).map(s => s.kind), ['full', 'full', 'empty']);
-  assert.equal(usedOf(two), 2); assert.equal(slotsLine(two), '2 of 3 slots used');
+  assert.equal(usedOf(two), 2);
   assert.ok(canMake(two) && !isFull(two));
   assert.equal(makeCard(two).starts, true);
   const three = [...two, game('c')];

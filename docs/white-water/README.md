@@ -78,7 +78,7 @@ boinking is a goal. Rocks and logs only knock the raft aside (nothing lost). Tea
 - The owner renamed the game Rapid Riders (the id stays `white-water`, so saves and bests carry over).
 - The crocodile no longer yawns gems out of its mouth (the owner found it weird); it is still boinkable for 5.
 - A hippo with a little bird on its head (the owner's pick, Hippo C from `src/games/white-water/river-friends.js`) bobs up beside the chute at 0:30: boink it for 5, it laughs and stays put.
-- New crocodile looks to choose from: `src/games/white-water/croc-ideas.js` (E to I) and `river-friends.js` (A to D), sheets made by `tools/croc-ideas-sheet.mjs` and `tools/river-friends-sheet.mjs`.
+- New crocodile looks to choose from: `src/games/white-water/croc-ideas.js` (E to I; only E, the pick, is kept) and `river-friends.js` (A to D), its sheet made by `tools/river-friends-sheet.mjs`.
 
 ## Croc E is the crocodile (2026-12-08)
 

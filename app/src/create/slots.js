@@ -8,8 +8,6 @@ export const slotsOf = (list = []) => Array.from({ length: MAX_SLOTS }, (_, i) =
 export const usedOf = (list = []) => Math.min(list.length, MAX_SLOTS);
 export const isFull = (list = []) => list.length >= MAX_SLOTS;
 export const canMake = (list = []) => !isFull(list);
-/* "1 of 3 slots used" */
-export const slotsLine = (list = []) => `${usedOf(list)} of ${MAX_SLOTS} slots used`;
 /* what "Make a game" says: its words, and whether it starts the builder */
 export const makeCard = (list = []) => isFull(list)
   ? { title: "Cubo's Create", line: FULL_LINE, full: true, starts: false }

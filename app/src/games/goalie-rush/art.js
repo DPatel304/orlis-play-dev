@@ -1,6 +1,6 @@
 /* Goalie Rush's flat picture, for a machine with no WebGL and while the 3D one (view3d.js) loads, and its numbers, which both share: first person, we stand in the goal, Cubo kicks from far off and the
    balls grow as they come. The rings that say where a ball will arrive are drawn here over either. */
-import { alpha, assets, clamp, color, CUBO_PLAYS, cuboFigure, drawPic, lerp, sprite, startTheme, tone, PLAYER_COLORS } from '../../../kit/index.js';
+import { alpha, assets, color, CUBO_PLAYS, cuboFigure, drawPic, lerp, sprite, startTheme, tone } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2, POST = 0.035;
 export const FOOT = 0.93, HORIZON = 0.615, BAR = 0.155, POST_X = 0.04;      /* the goal line, the horizon and the bar (shares of H), a post from the edge (share of W) */

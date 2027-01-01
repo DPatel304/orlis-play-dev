@@ -2,7 +2,7 @@
    goofy names of 3 to 5 words, the one-line sentence, picks from before 0059, and the voice phrases. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { choices, hintOf, kindsOf, defaultPicks, clean, build, suggestNames, sentence, voice, VOICE_PHRASES, addThing, removeThing, toggleThing, setJob, setAllJobs, gameJob, moveOf, hasThing, goldenOn, bombOn, isGoodName, MAX_THINGS, NAME_MAX, SPEED_X, ON_SCREEN } from '../src/create/recipe.js';
+import { choices, hintOf, kindsOf, defaultPicks, clean, build, suggestNames, sentence, voice, VOICE_PHRASES, addThing, removeThing, setJob, setAllJobs, gameJob, moveOf, hasThing, goldenOn, bombOn, isGoodName, MAX_THINGS, NAME_MAX, SPEED_X, ON_SCREEN } from '../src/create/recipe.js';
 import { MOODS, TASTY, PLACES, DOING, EVENTS, OPENERS } from '../src/create/words.js';
 import { validate } from '../src/games/play/validate.js';
 import { headless as playItself } from '../src/create/preview.js';
@@ -265,8 +265,6 @@ test('things: add up to five, each once; take one off (one always stays); give e
   assert.equal(setJob(p, 'zzz', 'dodge').things.length, 5);
   p = removeThing(p, 'star'); assert.deepEqual(p.things.map(t => t.id), ['apple', 'bee', 'fish', 'banana']);
   assert.ok(hasThing(p, 'bee') && !hasThing(p, 'star'));
-  assert.deepEqual(toggleThing(p, 'bee').things.map(t => t.id), ['apple', 'fish', 'banana'], 'picking it again takes it off');
-  assert.equal(toggleThing(p, 'star').things.length, 5, 'picking a new one adds it');
   let one = defaultPicks(); one = removeThing(one, 'apple'); assert.deepEqual(one.things.map(t => t.id), ['apple'], 'the last one stays');
   assert.deepEqual(addThing(defaultPicks(), 'not-a-piece').things.map(t => t.id), ['apple']);
   /* the order is the order picked: the first is the main thing */

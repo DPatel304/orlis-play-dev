@@ -4,8 +4,6 @@
      skyJellies  looking up (lkp-game.js _vista): floating sky jellies
                  drifting over on the wind - soft glowing bells, ribbons
                  trailing, pulsing slowly; big ones near, small ones far
-     driftJellies  the same, out in the world: drifting across the land
-                 on their own way, over the path, and off into the haze
      herdMass    the herd as a whole: too thick to tell one from another
      trumbler    a great slow alien beast that scatters the herd
      glimmerback the herd animal: soft, glowing, six-legged, in a mass
@@ -111,81 +109,6 @@ export function glowfins(c, W, H, t, a = 1, fled = 0){
   }
 }
 
-/* A puffhen: Verdant's little herd animal - half sheep, half chicken: a
-   round woolly body, a chicken's head on top (a red comb, an orange beak),
-   stubby wings flapping, quick orange legs. Seen from behind, running up
-   the path (as the crew do), its feet at (x, y), s tall; t the time; side
-   -1..1, turning (veering off, side on). */
-export function puffhen(c, x, y, s, t, side = 0){
-  const run = t * 16, bob = Math.abs(Math.sin(run)) * s * 0.06, by = y - s * 0.45 - bob;
-  c.save();
-  c.fillStyle = 'rgba(20,15,45,.3)'; c.beginPath(); c.ellipse(x, y, s * 0.4, s * 0.08, 0, 0, TAU); c.fill();
-  /* legs, quick */
-  c.strokeStyle = '#d1a56e'; c.lineWidth = Math.max(1, s * 0.06); c.lineCap = 'round';
-  for (const d of [-1, 1]){ const k = Math.sin(run + (d < 0 ? 0 : Math.PI)); c.beginPath(); c.moveTo(x + d * s * 0.12, by + s * 0.25); c.lineTo(x + d * s * 0.14 + k * s * 0.04 * side, y - s * 0.02 - Math.max(0, k) * s * 0.1); c.stroke(); }
-  /* the wool: a cloud of puffs, shaded */
-  for (let k = 0; k < 9; k++){
-    const a = k / 9 * TAU, px = x + Math.cos(a) * s * 0.28, py = by + Math.sin(a) * s * 0.22;
-    c.fillStyle = Math.sin(a) > 0.3 ? '#dcd8e0' : Math.cos(a) < -0.3 ? '#fefdfb' : '#f3eff2'; c.beginPath(); c.arc(px, py, s * 0.17, 0, TAU); c.fill();
-  }
-  const g = c.createRadialGradient(x - s * 0.1, by - s * 0.1, s * 0.05, x, by, s * 0.35); g.addColorStop(0, '#fefdfb'); g.addColorStop(1, '#e7e2ea');
-  c.fillStyle = g; c.beginPath(); c.ellipse(x, by, s * 0.3, s * 0.25, 0, 0, TAU); c.fill();
-  /* little wings, flapping */
-  const flap = Math.sin(t * 22) * 0.5;
-  c.fillStyle = '#ede9ee';
-  for (const d of [-1, 1]){ c.save(); c.translate(x + d * s * 0.3, by - s * 0.02); c.rotate(d * (0.4 + flap)); c.beginPath(); c.ellipse(d * s * 0.08, 0, s * 0.13, s * 0.06, 0, 0, TAU); c.fill(); c.restore(); }
-  /* a tuft of tail feathers */
-  c.fillStyle = '#e6cd9b'; for (const d of [-1, 0, 1]){ c.beginPath(); c.ellipse(x + d * s * 0.05, by + s * 0.05, s * 0.03, s * 0.08, d * 0.4, 0, TAU); c.fill(); }
-  /* the head on top, a little to the side it's turning */
-  const hx = x + side * s * 0.18, hy = by - s * 0.3;
-  c.fillStyle = '#fbf6f0'; c.beginPath(); c.arc(hx, hy, s * 0.13, 0, TAU); c.fill();
-  c.fillStyle = '#cc7175'; for (let k = 0; k < 3; k++){ c.beginPath(); c.arc(hx + (k - 1) * s * 0.05, hy - s * 0.13 - (k === 1 ? s * 0.02 : 0), s * 0.045, 0, TAU); c.fill(); }
-  if (Math.abs(side) > 0.2){
-    const d = Math.sign(side);
-    c.fillStyle = '#cfa35a'; c.beginPath(); c.moveTo(hx + d * s * 0.11, hy - s * 0.02); c.lineTo(hx + d * s * 0.2, hy + s * 0.01); c.lineTo(hx + d * s * 0.11, hy + s * 0.04); c.fill();
-    c.fillStyle = '#423d4a'; c.beginPath(); c.arc(hx + d * s * 0.05, hy - s * 0.03, s * 0.025, 0, TAU); c.fill();
-  }
-  c.restore();
-}
-
-/* A hopshell: half bunny, half turtle - a domed green shell on its back,
-   long soft ears, a bobtail, hopping about in the grass. Feet at (x, y),
-   s tall, hop 0..1 (how high in its hop), dir which way it's facing. */
-function hopshell(c, x, y, s, hop, dir, t){
-  const up = Math.sin(Math.min(1, Math.max(0, hop)) * Math.PI) * s * 0.45, by = y - s * 0.32 - up;
-  c.save();
-  c.fillStyle = 'rgba(20,15,45,.25)'; c.beginPath(); c.ellipse(x, y, s * 0.42 * (1 - up / s * 0.6), s * 0.07, 0, 0, TAU); c.fill();
-  c.translate(x, by); c.scale(dir, 1);
-  /* feet, tucked in mid-hop */
-  c.fillStyle = '#e5ddd1'; for (const d of [-0.18, 0.16]){ c.beginPath(); c.ellipse(d * s, s * 0.26 - up * 0.2, s * 0.1, s * 0.05, 0, 0, TAU); c.fill(); }
-  /* the bobtail */
-  c.fillStyle = '#fefdfb'; c.beginPath(); c.arc(-s * 0.34, s * 0.02, s * 0.08, 0, TAU); c.fill();
-  /* its shell: a dome, plates on it, a rim */
-  c.fillStyle = '#6d957a'; c.beginPath(); c.ellipse(0, 0, s * 0.33, s * 0.26, 0, Math.PI, 0); c.lineTo(s * 0.33, s * 0.08); c.quadraticCurveTo(0, s * 0.14, -s * 0.33, s * 0.08); c.fill();
-  c.fillStyle = '#95bc9c'; for (const [px, py] of [[-0.14, -0.1], [0.06, -0.14], [0.2, -0.04], [-0.02, -0.02]]){ c.beginPath(); c.ellipse(px * s, py * s, s * 0.07, s * 0.05, 0, 0, TAU); c.fill(); }
-  c.strokeStyle = '#d1c6ab'; c.lineWidth = Math.max(1, s * 0.035); c.beginPath(); c.moveTo(-s * 0.34, s * 0.07); c.quadraticCurveTo(0, s * 0.15, s * 0.34, s * 0.07); c.stroke();
-  /* its head, a bunny's: round, two long ears */
-  const hx = s * 0.36, hy = -s * 0.04;
-  c.fillStyle = '#ede6db';
-  for (const [ex, a] of [[-0.02, -0.25], [0.06, 0.05]]){ c.save(); c.translate(hx + ex * s, hy - s * 0.1); c.rotate(a + Math.sin(t * 3) * 0.06); c.beginPath(); c.ellipse(0, -s * 0.16, s * 0.05, s * 0.17, 0, 0, TAU); c.fill(); c.fillStyle = '#f0c6ce'; c.beginPath(); c.ellipse(0, -s * 0.16, s * 0.022, s * 0.12, 0, 0, TAU); c.fill(); c.fillStyle = '#ede6db'; c.restore(); }
-  c.beginPath(); c.arc(hx, hy, s * 0.13, 0, TAU); c.fill();
-  c.fillStyle = '#423d4a'; c.beginPath(); c.arc(hx + s * 0.05, hy - s * 0.02, s * 0.025, 0, TAU); c.fill();
-  c.fillStyle = '#edb8c1'; c.beginPath(); c.arc(hx + s * 0.12, hy + s * 0.02, s * 0.02, 0, TAU); c.fill();
-  c.restore();
-}
-/* A few hopshells out on the meadow (round lane, rel): hopping about,
-   each its own little way, drifting back and forth. */
-export function hopshells(c, W, H, lane, rel, t, one = false){
-  /* (one: just the one, at (lane, rel), facing right, hopping slowly along - the opening moves it) */
-  if (one){ const ph = t * 0.8, f = ph - Math.floor(ph), p = P(lane, rel, W, H); hopshell(c, p.x, p.y, H * 0.2 * p.k, f < 0.5 ? f / 0.5 : 0, 1, t); return; }
-  for (let i = 0; i < 6; i++){
-    const ph = t * (0.9 + 0.25 * hash(i + 80)) + hash(i + 81) * 5, n = Math.floor(ph), f = ph - n;
-    const wander = Math.sin(t * 0.12 + i * 2) * 0.6, dir = Math.cos(t * 0.12 + i * 2) > 0 ? 1 : -1;
-    const p = P(lane + (hash(i + 82) - 0.5) * 3 + wander, rel + (hash(i + 83) - 0.5) * 0.08, W, H);
-    hopshell(c, p.x, p.y, H * 0.2 * p.k, f < 0.45 ? f / 0.45 : 0, dir, t + i);
-  }
-}
-
 /* Chimeblooms at (lane, rel): a clump of tall alien flowers, each stem
    arching over with a glowing bell at its tip, swaying in the breeze -
    and as they sway they ring, soft notes (lkp-intro.js: sfx.chime), a
@@ -259,30 +182,8 @@ export function jellycrawl(c, x, y, s, t, walk = 1, fly = 0){
   c.restore();
 }
 
-/* Sky jellies, out in the world (lkp-game.js _vista): a drift of them
-   floating slowly across the land on their own way, diagonally - far off
-   ahead and to the right at first, coming over the path above the crew
-   as they run on towards them, then away on the wind, off to the left
-   and up into the haze. Never stopping. vt: seconds since they were
-   first seen; a: how clear. */
-export const DRIFT = { n: 11, for: 15 };
-export function driftJellies(c, W, H, t, vt, a = 1){
-  const out = [];
-  for (let i = 0; i < DRIFT.n; i++){
-    /* each its own way: nearest at tmin, rmin away; drifting left all the while */
-    const tmin = 5 + 3 * hash(i + 200), rmin = 0.005 + 0.1 * hash(i + 201), q = (1.2 - rmin) / (tmin * tmin);
-    const rel = rmin + q * (vt - tmin) * (vt - tmin);
-    if (rel > 1.3) continue;
-    const lane = 1.6 + 2.4 * hash(i + 202) - (0.42 + 0.12 * hash(i + 203)) * vt + 0.15 * Math.sin(t * 0.4 + i);
-    out.push({ i, rel, lane });
-  }
-  out.sort((x, y) => y.rel - x.rel);
-  for (const { i, rel, lane } of out){
-    const p = P(lane, rel, W, H), high = 0.62 + 0.3 * hash(i + 204) + 0.05 * Math.sin(t * 0.5 + i * 1.3);
-    const haze = Math.max(0, Math.min(1, (1.3 - rel) / 0.5));
-    jelly(c, p.x, p.y - H * high * p.k, H * 0.14 * p.k * (0.75 + 0.5 * hash(i + 205)), t + i * 0.7, COLS[i % COLS.length], a * haze);
-  }
-}
+/* How long the sky jellies drift over the land (lkp-game.js _vista), in seconds. */
+export const DRIFT = { for: 15 };
 
 /* A glimmerback: the herd animal of Verdant - nothing like home: a soft
    rounded body, indigo going teal, glowing spots down it and a ridge of
