@@ -21,9 +21,9 @@ export function ground(g, w){
   for (let k = 0; k < 26; k++){ const x = w * r(), y = w * r(), a = w * (0.05 + 0.09 * r()); g.fillStyle = k % 2 ? alpha('meadow.sunlit', 0.16) : alpha('meadow.deep', 0.13); for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]){ g.beginPath(); g.ellipse(x + dx, y + dy, a, a * 0.5, 0, 0, TAU); g.fill(); } }
   specks(g, w, w, 1500, 9, 3, [alpha('meadow.sunlit', 0.4), alpha('meadow.deep', 0.3)]);
 }
-/* the felt: a pale and a deep stripe, darker along its edges */
+/* the felt: pale and deep squares, darker along its edges */
 export function felt(g, w, h){
-  g.fillStyle = mix('meadow.sunny', 'meadow.sunlit', 0.22); g.fillRect(0, 0, w, h); g.fillStyle = mix('meadow.sunny', 'meadow.sunlit', 0.45); g.fillRect(0, 0, w, h / 2); specks(g, w, h, 2500, 4, 5, [alpha('earth.snow', 0.14), alpha('meadow.deep', 0.16)]);
+  const n = 6; for (let k = 0; k < n * 2; k++){ g.fillStyle = mix('meadow.sunny', 'meadow.sunlit', (k + (k / n | 0)) % 2 ? 0.1 : 0.42); g.fillRect(k % n * w / n, (k / n | 0) * h / 2, w / n + 1, h / 2); } specks(g, w, h, 2500, 4, 5, [alpha('earth.snow', 0.14), alpha('meadow.deep', 0.16)]);
   const q = g.createLinearGradient(0, 0, w, 0); for (const [k, a] of [[0, 0.55], [0.1, 0], [0.9, 0], [1, 0.55]]) q.addColorStop(k, alpha('meadow.deep', a)); g.fillStyle = q; g.fillRect(0, 0, w, h);
 }
 /* the volcano's side, its rim at the top: folds of rock, and lava that has run down it */

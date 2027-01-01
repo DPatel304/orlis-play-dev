@@ -1,7 +1,7 @@
-/* Cubo Putt (LABS; its brief: docs/cubo-putt/README.md): mini golf in a valley of dinosaurs, seen through the child's own eyes. They take turns (the owner, 2027-01-01), a putt each, until every ball is in; no clock.
+/* Cubo Putt (LABS; its brief: docs/cubo-putt/README.md): mini golf in a valley of dinosaurs, seen from behind the ball, the child's own Cubo beside it with its putter. They take turns (the owner, 2027-01-01), a putt each, until every ball is in; no clock.
 
    THE PUTT: both hands together, drawn to one side and swung back through (swing.js). The further they are drawn, the further the ball goes; nothing shows where it will go (the owner, 2027-01-01: that is the skill). A LEAN turns the line.
-   The camera runs behind the ball all the way. A ball that stops lies there until that child's next turn; whoever needs fewer putts gets more points, and a hole in one the most.
+   Then the camera runs behind the ball all the way. A ball that stops lies there until that child's next turn; whoever needs fewer putts gets more points, and a hole in one the most.
    THE VOLCANO: the ball climbs to the rim and drops in; the volcano rumbles, and blows it into the sky. One that is too slow rolls back down.
    With the MOUSE, left and right aim, higher is further, and a click putts.
 
@@ -9,12 +9,13 @@
 import { clamp, color, createFx, Juice, leanUnit, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx, torsoLean } from '../../../kit/index.js';
 import { at, BALL, EYE, HOLES, lengthOf, putt, roll, TEE } from './course.js';
 import { handsAway, newPutter, powerOf, PUTT, putterStep } from './swing.js';
-import { BLOW as OPENS, CHEER, entrance, FLY, KID, lands, placeOf, SECS, SPOT } from './intro.js';
+import { BESIDE, BLOW as OPENS, CHEER, entrance, EYES, FLY, KID, lands, MEET, SECS } from './intro.js';
 import { cover, picture, spotOf } from './view3d.js';
 import { flat } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-export const POINTS = [30, 20, 10], BEHIND = 7;      /* for a ball in with one putt, two, or more; how far behind the ball we stand, and the camera runs (m) */
+export const POINTS = [30, 20, 10], BEHIND = 7;      /* for a ball in with one putt, two, or more; how far behind the ball the camera runs (m) */
+const BACKS = 1.15, THROUGH = 1.25;      /* how far its arms go back at the most, and through (rad) */
 const TURN = 0.5, WIDE = 0.35, HIT = 0.07, DROP = 0.4, BLOWS = 1.15, UPS = 0.55, TILTS = 1.7, SHOWS = 4.2, RESTS = 0.7;      /* how fast a lean turns the line (rad/s) and how far it goes; s from the swing to the hit; from the rim into the crater, until it blows, on its way up, until we go back to their Cubo, how long all that lasts, and a ball that lies still */
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, tend = (a, b, dt, k) => lerp(a, b, 1 - Math.exp(-dt * k));
 
@@ -49,7 +50,7 @@ export class CuboPutt {
   _on(s, q = 0, up = BALL){ const p = at(this.hole, s, q); return { ...p, floor: p.y, y: p.y + up }; }
   /* what the child who putts sees: BEHIND their ball, looking along the green; put(x, y, z) is a place as they see it, z away from them */
   _stand(){ const k = this.kids[this.up], b = this._on(k.s, k.q), head = b.head + k.aim * 0.5, c = Math.cos(head), n = Math.sin(head); return { b, head, put: (x, y, z) => [b.x + c * x + n * (z - BEHIND), y, b.z + n * x - c * (z - BEHIND)] }; }
-  _home(){ const { put } = this._stand(), [x, y, z] = put(0, EYE, 0); return { x, y, z, at: put(0, EYE - 0.1, 10) }; }
+  _home(){ const { put } = this._stand(), [x, y, z] = put(EYES[0], EYES[1], BEHIND + EYES[2]); return { x, y, z, at: put(EYES[3], EYES[4], BEHIND + EYES[5]) }; }
 
   step(dt, W, H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this._come(); this._turn(dt); this._scene(dt); }
   _turn(dt){
@@ -94,30 +95,24 @@ export class CuboPutt {
   /* ---------- what moves the picture ---------- */
   _scene(dt){
     this.fx ||= createFx({ scale: this.H / 1080, seed: 17, reduced: this.reduced }); this.fx.step(dt); this.j.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4); this.bumped = this.bumped.map(t => t + dt); this.dt = dt;
-    const b = this.ball;
+    const b = this.ball, k = this.kids[this.up];
     if (b){ const p = this._on(b.s, b.q); if (b.hit) b.tail.unshift({ x: p.x, y: p.y, z: p.z, nx: p.nx, nz: p.nz }); b.tail.length = Math.min(b.tail.length, clamp(Math.round(Math.hypot(b.v, b.u) * 1.2), 0, 26)); } else if (this.show) this.show.tail.pop();
-    /* the camera: our own eyes, then behind the ball, then where the end of the hole is best seen from */
-    const { climb, look, glad } = this.hole, home = this._home(); let to = home, quick = 3.2;
-    if (b && this.swung > HIT){ b.track = Math.max(b.track, ease((b.s - 12.5) / 8)); const a = this._on(Math.max(0, b.s - BEHIND)), q = this._on(Math.min(lengthOf(this.hole), b.s + 2.5), b.q * 0.5), e = b.track, run = { x: a.x, y: a.floor + EYE - 0.3, z: a.z, at: [q.x, q.y + 1.2, q.z] }; to = { x: lerp(run.x, climb.x, e), y: lerp(run.y, climb.y, e), z: lerp(run.z, climb.z, e), at: run.at.map((p, n) => lerp(p, climb.at[n], e)) }; quick = 5; }
-    else if (this.show || (this.rest > 0 && this.cam.z < home.z - 1 && this.rest > 0.2)) to = !this.show ? this.cam : this.show.t > BLOWS + TILTS ? { ...this._beside(), at: glad, wide: true } : look;
-    const m = this.cam; for (const n of ['x', 'y', 'z']) m[n] = tend(m[n], to[n], dt, to.wide && n === 'x' ? 9 : quick); m.at = m.at.map((p, n) => tend(p, to.at[n], dt, quick * 1.2));
+    /* the camera: behind the ball and the Cubo, then with the ball, then where the end of the hole is best seen from */
+    const { climb, look } = this.hole, home = this._home(); let to = home, quick = 3.2;
+    if (b && this.swung > HIT){ b.track = Math.max(b.track, ease((b.s - 12.5) / 8)); const a = this._on(Math.max(0, b.s - BEHIND), 2.2 * (1 - ease((b.s - k.s - 4) / 5))), q = this._on(Math.min(lengthOf(this.hole), b.s + 2.5), b.q * 0.5), e = b.track, run = { x: a.x, y: a.floor + EYE - 0.3, z: a.z, at: [q.x, q.y + 1.2, q.z] }; to = { x: lerp(run.x, climb.x, e), y: lerp(run.y, climb.y, e), z: lerp(run.z, climb.z, e), at: run.at.map((p, n) => lerp(p, climb.at[n], e)) }; quick = 5; }
+    else if (this.show || (this.rest > 0 && this.cam.z < home.z - 1 && this.rest > 0.2)) to = !this.show ? this.cam : this.show.t > BLOWS + TILTS ? home : look;
+    const m = this.cam; for (const n of ['x', 'y', 'z']) m[n] = tend(m[n], to[n], dt, quick); m.at = m.at.map((p, n) => tend(p, to.at[n], dt, quick * 1.2));
   }
-  /* beside the child's own Cubo, a little behind it */
-  _beside(){ const [x, y, z] = this._stand().put(placeOf(this.seats.indexOf(this.up), this.seats.length) + 1.9, 2, -1.3); return { x, y, z }; }
-  /* the putter: at rest behind the ball, drawn back to one side, and swung through it up high */
-  _putter(){
-    const k = this.kids[this.up], hit = this.swung < 1.2; if (this.show || (this.ball && this.swung > 0.75) || this.rest > 0 || this.fin || this.hidePlayers || (!this.ball && hit)) return null;
-    const { put, head, b } = this._stand(), u = this.ball ? lerp(k.back, -1, clamp(this.swung / 0.17, 0, 1)) : k.back, back = Math.max(0, u), on = Math.max(0, -u), gone = ease((this.swung - 0.4) / 0.35) * +!!this.ball;
-    const [x, y, z] = put(k.side * back * 2.3 - k.side * on * 0.5, b.floor + 0.28 + back ** 1.6 * 1.25 + on ** 2 * 1.5 - gone * 3, BEHIND - BALL - 0.42 - back * 2.1 + on * 1.1), hand = put(0.32 + k.side * back * 0.75 - k.side * on * 0.3, b.floor + 1.16 + back * 0.15 - gone * 3, 2.35);
-    return { i: this.up, x, y, z, hand, turn: -head - k.side * back * 0.5 + k.side * on * 0.35, roll: -k.side * back * 0.3 + k.side * on * 0.3 };
+  /* the Cubo whose turn it is, side-on to its ball: its arms swing as the child's do, and through; it looks down at the ball, and up after it. When it is in: jumping for joy on the same spot, and round to us */
+  _cubo(){
+    const k = this.kids[this.up], s = this.show, { put, head, b } = this._stand(), hit = this.ball || s || this.rest > 0, u = this.swung < 9 ? lerp(k.back * BACKS, -THROUGH, ease(this.swung / 0.2)) * (1 - ease((this.swung - 1.6) / 0.6)) : k.back * BACKS, [x,, z] = put(-BESIDE, 0, BEHIND - 0.45), me = { i: this.up, x, z, floor: b.floor, tall: KID, y: 0, turn: -head - Math.PI / 2, swing: u, gaze: hit ? ease((this.swung - 0.15) / 0.3) : k.back > 0.15 ? 0 : 0.45 + 0.45 * Math.sin(this.now * 1.3) };
+    if (!s || s.t < BLOWS) return me; const late = s.t - BLOWS - TILTS; return { ...me, swing: null, lift: 1, y: Math.abs(Math.sin(s.t * 7)) * 0.7, turn: -head + lerp(-0.5, 0.3 - Math.PI, ease((late - 0.9) / 0.4)) };
   }
-  /* their Cubo, where they putted from all along: jumping for joy, first at the volcano and then round to us */
-  _glad({ i, t }){ const late = t - BLOWS - TILTS, { put, head, b } = this._stand(), [x,, z] = put(placeOf(this.seats.indexOf(i), this.seats.length), 0, SPOT); return { i, x, z, floor: b.floor, tall: KID, turn: -head + (Math.PI - 0.35) * ease((late - 1.1) / 0.4), y: Math.abs(Math.sin(t * 7)) * 0.5, lift: 1 }; }
   shown(){
     const k = this.kids[this.up], s = this.show, fly = s && this._flying(s), b = this.ball, lies = !b && !s && this.rest <= 0 && !this.fin && !k.in ? this._on(k.s, k.q) : null, balls = [];
     if (b) balls.push({ i: b.i, ...this._on(b.s, b.q), r: BALL, spin: b.spin, tail: b.tail }); else if (fly) balls.push({ i: s.i, ...fly, tail: s.t < DROP ? s.tail : [] }); else if (lies) balls.push({ i: this.up, ...lies, r: BALL, spin: 0.6, tail: [] });
-    const shown = { t: this.now, dt: this.dt || 0, cam: this.cam, balls, putter: this._putter(), kids: s && s.t > BLOWS ? [this._glad(s)] : [], rumble: s ? ease((s.t - DROP) / 0.3) * +(s.t < BLOWS) + Math.max(0, 1 - Math.abs(s.t - BLOWS) * 1.4) * +(s.t >= BLOWS) : 0, blown: s && s.t >= BLOWS ? s.t - BLOWS : null, star: fly && s.t > BLOWS ? { ...fly, size: 2 * ease((s.t - BLOWS) / 0.4) * clamp((BLOWS + TILTS + 0.3 - s.t) * 4, 0, 1), turn: s.t * 0.4 } : null, joy: this.joy, bumped: this.bumped };
-    if (this.entering != null){ const e = entrance(this.entering, this.seats.length); Object.assign(shown, e, { putter: this.entering < SECS - 0.5 ? null : shown.putter, balls: this.entering < FLY ? [] : balls, kids: e.kids.map((q, n) => ({ ...q, i: this.seats[n] })) }); }
+    const shown = { t: this.now, dt: this.dt || 0, cam: this.cam, balls, kids: this.hidePlayers ? [] : [this._cubo()], rumble: s ? ease((s.t - DROP) / 0.3) * +(s.t < BLOWS) + Math.max(0, 1 - Math.abs(s.t - BLOWS) * 1.4) * +(s.t >= BLOWS) : 0, blown: s && s.t >= BLOWS ? s.t - BLOWS : null, star: fly && s.t > BLOWS ? { ...fly, size: 2 * ease((s.t - BLOWS) / 0.4) * clamp((BLOWS + TILTS + 0.3 - s.t) * 4, 0, 1), turn: s.t * 0.4 } : null, joy: this.joy, bumped: this.bumped };
+    if (this.entering != null){ const e = entrance(this.entering, this.seats.length); Object.assign(shown, e, { balls: this.entering < MEET - 0.5 ? [] : balls, kids: e.kids.map((q, n) => ({ ...q, i: this.seats[n] })) }); }
     return shown;
   }
   /* the entrance's sounds, each once */

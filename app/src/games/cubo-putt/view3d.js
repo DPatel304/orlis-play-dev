@@ -1,4 +1,4 @@
-/* Cubo Putt in 3D: a valley of dinosaurs, the green with its bumpers, the volcano it climbs, the balls, the child's putter and everyone's Cubos. The dinosaurs, trees, toadstools and eggs are the library's; the rest is made in code.
+/* Cubo Putt in 3D: a valley of dinosaurs, the green with its bumpers, the volcano it climbs, the balls and everyone's Cubos with their putters. The dinosaurs, trees, toadstools and eggs are the library's; the rest is made in code.
    One sun and no cast shadows: a soft dark spot lies under each thing. What never moves is one shape.
    picture(c, W, H, hole, shown) draws what the game hands it and says whether it could; without WebGL the game draws the flat picture (art.js). */
 import * as THREE from 'three';
@@ -7,15 +7,16 @@ import { blobTexture, buildCharacter, disposeCharacter, dprOf, Governor, litMate
 import { at, BUMP, EYE, lengthOf, round, wayOf } from './course.js';
 import { dimples, felt, flat, ground, HORIZON, mix, rays, ready, rock, valley } from './art.js';
 
-const FAR = 80, TILES = 5, HIGH = 62, FOOT = 7, TAIL = 26, LAVA = 16, PUFFS = 14, SPOTS = 90, UP = new THREE.Vector3(0, 1, 0);      /* how far the hills stand, how often they repeat, how high the sky is, how far below us it starts; the most of each thing at once */
+const FAR = 80, TILES = 5, HIGH = 62, FOOT = 7, TAIL = 26, LAVA = 16, PUFFS = 14, SPOTS = 90, UP = new THREE.Vector3(0, 1, 0), AHEAD = new THREE.Vector3(0, 0, 1);      /* how far the hills stand, how often they repeat, how high the sky is, how far below us it starts; the most of each thing at once */
 /* who lives here: [model, x, z, size, turn], and the trees and bushes */
 const HERDS = [['pterry-longneck', -6.3, -14.6, 0.4, -0.2, 8, 2.8], ['pterry-trike', 8.3, -13.5, 0.33, Math.PI + 0.55, 4.6, 2.3]];
 const PLANTS = [['mushroom-coral', -10.5, -18, 0.42], ['mushroom-teal', -13.2, -21, 0.5], ['mushroom-coral', 13.3, -20, 0.5], ['mushroom-teal', 10.6, -23, 0.5], ['tree-round', -17, -28, 0.55], ['tree-tall', -8.5, -30, 0.5], ['tree-round', 17.5, -28, 0.55], ['tree-tall', 12.5, -32, 0.5], ['tree-tall', -21, -30, 0.55], ['tree-round', -14, 4, 0.55], ['tree-tall', -19, -8, 0.5], ['tree-round', 19, -6, 0.5], ['tree-tall', 14, 6, 0.5], ['tree-tall', 0, 17, 0.5], ['tree-round', -8, 15, 0.5], ['tree-round', 9, 16, 0.55],
   ['bush', -7.3, -8.2, 0.55], ['bush', -8.4, -9, 0.8], ['bush', 7.8, -7.2, 0.5], ['bush', -3.2, -19.5, 0.6], ['bush', 9.6, -19, 0.8], ['bush', -6, -18.8, 0.8], ['bush', -4.6, -23.3, 0.7], ['bush', 8.3, -21.8, 0.6], ['bush', -9, 2, 0.8], ['bush', 9.5, 1, 0.9]];
 const EGGS = [[9.4, -10.4, 0.1], [10.3, -10.2, -0.2], [9.9, -9.7, 0.25]];
 const MODELS = [...HERDS.map(h => h[0]), ...new Set(PLANTS.map(p => 'pterry-' + p[0])), 'base-egg'];
-/* how a Cubo holds its putter, in shares of its height (it faces -z): where the putter's middle is, which way its grip points, and where along it the hands are (right, left) */
-const HOLD = [{ at: [0, 0.27, -0.35], to: [0, 0.84, 0.5], hands: [0.13, 0.22] }, { at: [0.02, 1.2, -0.12], to: [1, 0.12, 0], hands: [0.33, -0.26] }].map(h => ({ at: new THREE.Vector3(...h.at), way: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...h.to).normalize()), hands: h.hands })), ARM = 0.25;
+/* how a Cubo holds its putter, in shares of its height (it faces -z). To putt: both hands together below its chest, the putter down and out to the ball, all of it turning about its shoulders. At rest: the right hand on the grip
+   and the head on the ground beside it. For joy: that arm up, and the putter with it. ARM: how long an arm is */
+const GRIP = new THREE.Vector3(0, 0.285, -0.23), DOWN = new THREE.Vector3(0, -0.245, -0.25), CLUB = DOWN.length(), SHOULDERS = 0.48, LIE = Math.atan2(-DOWN.z, -DOWN.y), REST = 0.62, RAISED = 2.95, ARM = 0.25;
 let art = null;
 
 export function picture(c, W, H, hole, shown){
@@ -36,8 +37,10 @@ const paper = (w, h, draw, o) => { const cv = newCanvas(w, h); draw(cv.getContex
 const parts = (fill) => { const p = new Parts(); fill(p); return p.build(); };
 /* a ribbon of n pieces whose two edges are written each frame */
 const ribbon = (n) => { const g = new THREE.BufferGeometry(), ix = []; for (let k = 1; k < n; k++) ix.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k, 2 * k - 1, 2 * k + 1); g.setIndex(ix); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); return g; };
-/* a putter's head, its face away from us, and its stick, 1 long and straight up */
-const head = (p, tint, o = {}) => { const s = o.s || 1, put = (g, t, x, y) => p.add(g, t, { x: (o.x || 0) + x * s, y: (o.y || 0) + y * s, z: o.z || 0, sx: s, sy: s, sz: s }); put(shapes.rbox(1.25, 0.46, 0.5, 0.2, 5), tint, 0, 0); put(shapes.rbox(1.27, 0.15, 0.52, 0.07, 3), 'earth.snow', 0, 0.02); put(shapes.sphere(0.17, 16, 12), 'earth.snow', 0.38, 0.24); };
+/* a putter: the grip at 0, a slim shaft down from it, and a small flat head on the ground, its toe to -x and its face to +z */
+const putter = (tint) => parts(p => { const c = Math.cos(LIE), s = Math.sin(LIE), at = (x, y) => ({ x: x * c - y * s, y: -CLUB + x * s + y * c, rz: LIE });
+  p.add(shapes.cyl(0.011, 0.011, CLUB, 10), 'summer.skyLow', { y: -CLUB / 2 }).add(shapes.capsule(0.024, 0.14, 4, 12), 'shade.ink', { y: 0.01 }).add(shapes.cyl(0.026, 0.026, 0.018, 12), tint, { y: -0.075 });
+  p.add(shapes.rbox(0.19, 0.06, 0.055, 0.022, 3), tint, at(-0.06, 0.02)).add(shapes.rbox(0.194, 0.02, 0.059, 0.009, 2), 'earth.snow', at(-0.06, 0.03)); });
 
 class Valley {
   constructor(hole){
@@ -55,8 +58,6 @@ class Valley {
     /* the balls with their tails, and the star behind one */
     const ball = shapes.sphere(1, 32, 24); this.balls = PLAYER_COLORS.map(col => mesh(ball, shiny({ map: paper(512, 256, dimples(col)) }))); this.tails = PLAYER_COLORS.map(col => [[1, tone(col).lerp(tone('earth.snow'), 0.2), 0.55], [0.4, tone('earth.snow'), 0.8]].map(([w, tint, a]) => { const g = ribbon(TAIL), c = new Float32Array(TAIL * 8); for (let k = 0; k < TAIL * 2; k++) c.set([tint.r, tint.g, tint.b, a * (1 - (k >> 1) / (TAIL - 1)) ** 1.3], k * 4); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return Object.assign(mesh(g, glass({ vertexColors: true, side: THREE.DoubleSide }), { renderOrder: 3 }), { wide: w }); }));
     this.star = mesh(parts(p => [[1.5, 0.98, 0.02, 'earth.snow'], [1.28, 0.82, 0.04, 'toy.yellow'], [1.02, 0.66, 0.06, 'sky.sun']].forEach(([a, b, z, tint]) => { const s = new THREE.Shape(); for (let k = 0; k < 24; k++){ const r = k % 2 ? b : a * (k % 4 ? 0.85 : 1), q = k * Math.PI / 12 + 0.1; s[k ? 'lineTo' : 'moveTo'](Math.cos(q) * r, Math.sin(q) * r); } p.add(new THREE.ShapeGeometry(s), tint, { z }); })), plain({ vertexColors: true }), { visible: false });
-    /* the putter of whoever's turn it is: its head, and its stick from there to our hands */
-    const own = shiny({ vertexColors: true }); this.putters = PLAYER_COLORS.map(col => [mesh(parts(p => head(p, tone(col))), own), mesh(parts(p => { p.add(shapes.cyl(0.066, 0.066, 0.62, 14), 'summer.skyLow', { y: 0.31 }); p.add(shapes.cyl(0.12, 0.12, 0.5, 18), tone(col), { y: 0.8 }); for (const y of [0.58, 0.66, 0.74, 0.82, 0.9]) p.add(shapes.cyl(0.135, 0.135, 0.022, 18), 'earth.snow', { y }); }), own)]);
     this.kids = PLAYER_COLORS.map(() => null);
   }
   /* the green: the felt along the hole's line, and the fat bumpers along both its sides, orange and white */
@@ -87,7 +88,7 @@ class Valley {
   }
   put(m, n, x, y, z, sx, sy = sx, sz = sx, rot = 0){ const o = this.o; o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rot, 0, 0); o.updateMatrix(); m.setMatrixAt(n, o.matrix); }
 
-  draw(W, H, dpr, { t, dt, cam: eye, balls, putter, kids, rumble, blown, star, joy, bumped }){
+  draw(W, H, dpr, { t, dt, cam: eye, balls, kids, rumble, blown, star, joy, bumped }){
     const now = performance.now(), R = this.renderer, cam = this.camera, v = this.hole.hill; this.gov.frame(now - this.last); this.last = now;
     const s = Math.min(dpr, 1920 / W) * this.gov.cfg.pr, w = Math.round(W * s), h = Math.round(H * s), key = [w, h, W, H].join(); if (key !== this.key){ this.key = key; R.setSize(w, h, false); cam.aspect = W / H; cam.setViewOffset(W, H, 0, (0.5 - HORIZON) * H, W, H); }
     const shake = rumble * 0.05; cam.position.set(eye.x + Math.sin(t * 47) * shake, eye.y + Math.sin(t * 61) * shake, eye.z); cam.lookAt(eye.at[0], eye.at[1], eye.at[2]); cam.updateMatrixWorld(); this.sky.position.set(eye.x, HIGH / 2 - FOOT, eye.z);
@@ -112,22 +113,22 @@ class Valley {
       const b = balls.find(q => q.i === i); m.visible = !!b; for (const tail of this.tails[i]) tail.visible = !!b && b.tail.length > 2; if (!b) return; m.position.set(b.x, b.y, b.z); m.scale.setScalar(b.r); m.quaternion.setFromAxisAngle(this.v.set(b.nx, 0, b.nz), -b.spin); if (b.floor != null) dark(b.x, b.floor + 0.03, b.z, b.r * 3.2, b.r * 2.4, Math.atan(b.slope || 0));
       if (b.tail.length > 2) for (const tail of this.tails[i]){ const g = tail.geometry, p = g.attributes.position; for (let k = 0; k < TAIL; k++){ const q = b.tail[Math.min(k, b.tail.length - 1)], r = b.r * 0.95 * tail.wide * (1 - k / TAIL * 0.6); for (const e of [0, 1]) p.setXYZ(k * 2 + e, q.x + q.nx * r * (e * 2 - 1), q.y, q.z + q.nz * r * (e * 2 - 1)); } p.needsUpdate = true; }
     });
-    this.putters.forEach(([top, stick], i) => {
-      const on = putter?.i === i; top.visible = stick.visible = on; if (!on) return; const { x, y, z, hand, turn, roll } = putter; top.position.set(x, y, z); top.rotation.set(0, turn, roll); top.updateMatrixWorld(); const from = top.localToWorld(this.v.set(0.38, 0.3, 0)), long = this.w.set(...hand).sub(from), l = long.length();
-      stick.position.copy(from); stick.scale.set(1, l, 1); stick.quaternion.setFromUnitVectors(UP, long.divideScalar(l)); dark(x, 0.17, z + 0.05, 1.9 * clamp(1.2 - y * 0.55, 0, 1), 0.8 * clamp(1.2 - y * 0.55, 0, 1));
-    });
     this.kids.forEach((k, i) => { const on = kids.find(q => q.i === i); if (k) k.root.visible = !!on; if (on){ this.kid(i, on, t, dt); dark(on.x, (on.floor ?? 0.14) + 0.03, on.z, on.tall * clamp(1 - on.y * 0.3, 0.3, 1), on.tall * 0.5); } });
     this.spots.count = n; this.spots.instanceMatrix.needsUpdate = true; R.render(this.scene, cam);
   }
-  /* a child's Cubo, both hands on its putter: in front of it with the head on the ground, and up over its head for joy (lift 1) */
-  kid(i, { x, y, z, floor = 0.14, tall, turn, landed = 9, lift = 0 }, t, dt){
-    const look = crew.lookOf(i), key = lookKey(look), tint = tone(PLAYER_COLORS[i]); let k = this.kids[i];
-    if (!k || k.key !== key){
-      if (k){ this.scene.remove(k.root); disposeCharacter(k); } k = this.kids[i] = buildCharacter(LOOK, look); this.scene.add(k.root);
-      k.club = new THREE.Mesh(parts(p => { p.add(shapes.cyl(0.018, 0.018, 0.5, 10), 'summer.skyLow', { y: -0.05 }).add(shapes.cyl(0.034, 0.034, 0.24, 12), 'earth.snow', { y: 0.21 }); for (const q of [0.12, 0.18, 0.24, 0.3]) p.add(shapes.cyl(0.037, 0.037, 0.03, 12), tint, { y: q }); head(p, tint, { x: -0.07, y: -0.3, s: 0.2 }); }), shiny({ vertexColors: true })); k.m.armR.parent.add(k.club);
-    }
+  /* a child's Cubo with its putter. swing: null at rest, else how far its arms have swung (rad, + is back); gaze: how far it looks up from the ball to the hole; lift: for joy */
+  kid(i, { x, y, z, floor = 0.14, tall, turn, landed = 9, lift = 0, swing = null, gaze = 0 }, t, dt){
+    const look = crew.lookOf(i), key = lookKey(look); let k = this.kids[i];
+    if (!k || k.key !== key){ if (k){ this.scene.remove(k.root); disposeCharacter(k); } k = this.kids[i] = buildCharacter(LOOK, look); this.scene.add(k.root); k.club = new THREE.Mesh(putter(tone(PLAYER_COLORS[i])), shiny({ vertexColors: true })); k.m.armR.parent.add(k.club); }
     poseCharacter(k, LOOK, { X: x, Z: -z, t: t + i, pose: 'stand', air: y + floor, scale: tall, turn }, dt); if (landed > 0) k.root.scale.y *= 1 - Math.exp(-landed * 8) * Math.cos(landed * 18) * 0.25;
-    const { club, m } = k; club.position.lerpVectors(HOLD[0].at, HOLD[1].at, lift); club.quaternion.slerpQuaternions(HOLD[0].way, HOLD[1].way, lift);
-    for (const [arm, n] of [[m.armR, 0], [m.armL, 1]]){ const to = this.v.set(0, lerp(HOLD[0].hands[n], HOLD[1].hands[n], lift), 0).applyQuaternion(club.quaternion).add(club.position).sub(arm.position); arm.scale.set(1, to.length() / ARM, 1); arm.quaternion.setFromUnitVectors(UP, to.normalize().negate()); }
+    const { club, m } = k, a = swing || 0, hand = (n) => this.v.set(0, n, 0).applyQuaternion(club.quaternion).add(club.position), reach = (arm, to) => { to.sub(arm.position); arm.scale.set(1, to.length() / ARM, 1); arm.quaternion.setFromUnitVectors(UP, to.normalize().negate()); };
+    if (swing != null){
+      const up = this.w.copy(DOWN).negate().normalize(), face = new THREE.Vector3(-1, 0, 0); club.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, face), up, face)); club.position.copy(GRIP);
+      const turned = new THREE.Quaternion().setFromAxisAngle(AHEAD, a); club.quaternion.premultiply(turned); club.position.y -= SHOULDERS; club.position.applyQuaternion(turned).y += SHOULDERS;
+      reach(m.armR, hand(-0.035)); reach(m.armL, hand(0.045)); m.head.rotation.set(-0.3 * (1 - gaze), gaze * 1.05, a * 0.12); m.body.rotation.y = -a * 0.25;
+    } else {
+      const out = lerp(REST, RAISED, lift); club.position.set(lerp(0.44, 0.4, lift), lerp(0.33, 0.8, lift), -0.06); club.rotation.set(0, Math.PI, 0); club.rotation.z = -out; m.body.rotation.y = 0;
+      reach(m.armR, hand(0)); reach(m.armL, this.v.set(-0.4, lerp(0.2, 0.84, lift), -0.03)); m.head.rotation.x = 0; m.head.rotation.y = 0;
+    }
   }
 }

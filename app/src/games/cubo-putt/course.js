@@ -3,7 +3,7 @@
    A ball is { s how far along the line, q how far to its right, v how fast along, u how fast across }: it goes straight on, so in a bend it runs up against the bumper and is turned by it. */
 import { clamp, lerp } from '../../../kit/index.js';
 
-export const BALL = 0.38, BUMP = 0.27, EYE = 2.9, TEE = 7;      /* a ball, a bumper (radius, m), our eyes, and where on the line the ball is putted from */
+export const BALL = 0.3, BUMP = 0.27, EYE = 2.9, TEE = 7;      /* a ball, a bumper (radius, m), our eyes, and where on the line the ball is putted from */
 const G = 5, DRAG = 0.7, STEP = 1 / 120, MANY = 320, NEAREST = 5, FASTEST = 15;      /* gravity and how much the felt slows a ball (m/s²); how fast the softest and the hardest putt leave (m/s) */
 export const speedOf = (power) => lerp(NEAREST, FASTEST, power);
 
@@ -15,7 +15,7 @@ export const lift = (m, x, z) => { const u = (m.foot - Math.hypot(x - m.x, z - m
 const volcano = VOLCANO;
 export const HOLES = [
   { name: 'volcano', hill: volcano, keys: [[0, 0.6, 5.3], [0, -6, 5.3], [-0.3, -8.6, 3.5], [-1.9, -11.2, 1.8], [-1.7, -13.6, 1.6], [1, -15.6, 1.6], [2.3, -17.2, 1.6], [2.3, volcano.z + volcano.foot - 0.9, 1.55], [2.3, volcano.z + 3.6, 1.15], [2.3, volcano.z + volcano.rim + 0.05, 0.95]],
-    toadstools: [{ x: 0.95, z: -9, r: 0.24, tint: 'coral' }, { x: -0.95, z: -10.9, r: 0.2, tint: 'teal' }], climb: { x: 1, y: 3.7, z: -12.2, at: [2.3, 4, -24] }, look: { x: 0.9, y: 3, z: -11.6, at: [2.3, 7, -25] }, glad: [1.1, 2.9, -25] }      /* (where we watch the end of it from: the climb, and what comes after; and where we look past their Cubo, glad at the tee) */
+    toadstools: [{ x: 0.95, z: -9, r: 0.24, tint: 'coral' }, { x: -0.95, z: -10.9, r: 0.2, tint: 'teal' }], climb: { x: 1, y: 3.7, z: -12.2, at: [2.3, 4, -24] }, look: { x: 0.9, y: 3, z: -11.6, at: [2.3, 7, -25] } }      /* (where we watch the end of it from: the climb, and what comes after) */
 ];
 
 const spline = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
