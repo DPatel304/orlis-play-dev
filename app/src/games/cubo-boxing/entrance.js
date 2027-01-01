@@ -16,8 +16,8 @@ export function entrance(u, n, eye = 2.7){
   const dx = tx - x, dz = tz - z, squash = since > 0 ? Math.exp(-since * 6) * Math.cos(since * 16) * 0.2 : 0;
   const kids = his || ours ? [] : Array.from({ length: n }, (_, k) => {
     const at = lands(k, n), v = (u - at + HOP) / HOP, off = k - (n - 1) / 2, clap = bump(u, CLAP), up = cheer * (1 - go), x0 = off * WIDE;
-    /* each hand: across, up and toward us, in shares of their height: on guard, together, and held up high */
-    const hands = [-1, 1].map(s => ({ side: s, x: s * lerp(lerp(0.27, 0.11, clap), 0.31, up), y: lerp(lerp(0.36, 0.4, clap), 1, up), z: lerp(lerp(0.26, 0.38, clap), 0.1, up) }));
+    /* each hand: across, up and toward us, in shares of their height: on guard, together, and held up high; aim: where the knuckles point, along the arm from the shoulder, tipped up a little on guard */
+    const hands = [-1, 1].map(s => ({ side: s, x: s * lerp(lerp(0.27, 0.11, clap), 0.31, up), y: lerp(lerp(0.44, 0.46, clap), 1, up), z: lerp(lerp(0.3, 0.38, clap), 0.1, up) })).map(h => ({ ...h, aim: [h.x - h.side * 0.3, h.y - 0.14 - 0.35 * clap, h.z] }));
     return { x: lerp(x0, x + off * 0.8, go), y: v < 0 ? 9 : v < 1 ? 5 * (1 - v * v) : Math.abs(Math.sin((u - CHEER) * 9)) * 0.22 * up + smooth(go) * 1.5, z: lerp(AT, z + 0.9, go * go), tall: KID, hands, landed: u - at };
   });
   return { cam: { x, y, z, yaw: Math.atan2(-dx, dz), pitch: Math.atan2(ty - (ours ? eye : y), Math.hypot(dx, dz)) }, kids, corner: !his && !ours, clap: Math.max(...CLAPS.map(t => bump(u, t))), roar: his ? smooth((u - ROAR) / 0.2) : 0, cheer: his || ours ? 0 : cheer * (1 - go),
