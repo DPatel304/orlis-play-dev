@@ -217,7 +217,7 @@ class CuboBoxing {
     for (const p of shown.pads){ p.x = lerp(p.x, cubo.x + p.side * 0.95, e.clap) + p.side * 0.6 * e.roar; p.y = lerp(p.y, 1.7, e.clap) + 1.3 * e.roar + (e.cubo.y || 0); p.z -= 0.5 * e.clap; p.lit = true; }
     shown.crew = e.kids.map((k, n) => ({ ...k, i: seats[n] })); if (lit > 0.02) shown.flash = { x: e.corner ? 0 : cubo.x, y: e.corner ? 1.6 : 3, z: e.corner ? 12 : cubo.z, turn: this.now * 0.8, tint: 'toy.yellow', a: lit * 0.8 };
     if (!e.corner && !e.drop && e.cubo.y != null) shown.gloves = [];
-    for (const g of shown.gloves){ const k = shown.crew[seats.indexOf(g.i)], h = k?.hands[+(g.side > 0)]; if (h) Object.assign(g, { x: k.x + h.x * k.tall, y: k.y + h.y * k.tall, z: k.z - h.z * k.tall, r: 0.125 * k.tall }); else g.y -= e.drop * 1.5; }
+    for (const g of shown.gloves){ const k = shown.crew[seats.indexOf(g.i)], h = k?.hands[+(g.side > 0)]; if (h) Object.assign(g, { x: k.x + h.x * k.tall, y: k.y + h.y * k.tall, z: k.z - h.z * k.tall, r: 0.125 * k.tall, aim: h.aim }); else g.y -= e.drop * 1.5; }
   }
   resultsView(on){ this.hidePlayers = !!on; }
 

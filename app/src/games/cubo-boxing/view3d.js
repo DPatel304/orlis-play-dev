@@ -125,6 +125,7 @@ class Ring {
     this.kids.forEach((pair, i) => pair.forEach((k, n) => {
       const g = gloves.find(q => q.i === i && q.side === (n ? 1 : -1)), fast = g?.from && g.out > 0.25; k.g.visible = !!g; k.wind.visible = !!fast; if (!g) return;
       k.g.position.set(g.x, g.y, -g.z); k.g.up.set(0, 0, 1); k.g.lookAt(g.x - g.side * 0.35 * (1 - g.out) + (g.x - (g.from?.x ?? g.x)) * g.out, g.y + 2, -g.z - lerp(0.9, 2.6, g.out)); k.g.scale.set(g.side * g.r, g.r, g.r * (1 - 0.25 * (g.flat || 0)));
+      if (g.aim){ k.g.up.set(0, 0.5, -1); k.g.lookAt(g.x + g.aim[0], g.y + g.aim[1], g.aim[2] - g.z); k.g.scale.x *= -1; }      /* (a Cubo facing us: his knuckles point along his arm, his cuff at his wrist, his thumbs still inside) */
       if (fast){ const to = this.v.copy(k.g.position), d = this.w.set(g.from.x, g.from.y, -g.from.z).sub(to), L = d.length(); d.normalize(); k.wind.position.copy(to).addScaledVector(d, g.r * 1.5); k.wind.quaternion.setFromUnitVectors(this.up, d.negate()); k.wind.scale.set(g.r * 0.62, Math.max(0.01, L - g.r * 1.5), g.r * 0.62); k.wind.material.opacity = g.out; }
     }));
     this.renderer.render(this.scene, cam);

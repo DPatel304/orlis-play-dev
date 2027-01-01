@@ -119,6 +119,7 @@ test('the entrance: Cubo lands, then in the opposite corner every child\'s Cubo 
   assert.equal(game.entrance, SECS); assert.ok(SECS < 7);
   for (const n of [1, 2, 3, 4]){
     const at = (u) => entrance(u, n); assert.deepEqual([at(2).kids.length, at(OVER).kids.length, at(IN).kids.length], [0, n, 0]); assert.deepEqual([at(2).corner, at(OVER).corner, at(IN).corner], [false, true, false]); assert.ok(at(0).cubo.y > 5 && at(LAND).cubo.y === 0); assert.ok(lands(0, n) > LAND && lands(n - 1, n) < CLAP && CLAP < FLY); assert.ok(at(CLAP).kids.every(k => k.y === 0), 'all standing when they clap');
+    for (let u = OVER; u < IN; u += 0.05) assert.ok(at(u).kids.every(k => k.hands.every(h => h.aim[2] > 0 && h.aim[1] > -0.1)), 'their knuckles face us or the sky, never their own chest');
     assert.ok(Math.abs(at(1).cam.yaw) > 0.3, 'from the side'); assert.ok(at(1).cam.yaw * at(4).cam.yaw < 0, 'and from the other side'); const { cam, drop } = at(SECS); for (const k of ['x', 'z', 'yaw', 'pitch']) assert.ok(Math.abs(cam[k]) < 1e-6, k); assert.ok(Math.abs(cam.y - 2.7) < 1e-6 && drop < 1e-6);
   }
 });
