@@ -4,7 +4,7 @@ import { clamp } from '../../../kit/index.js';
 export const TOP = 0.7, SEA = 0.9, SMALL = 0.088, BIG = 0.185, GROW = 15, FULL = 2.5, BACK = 1.5, TEETER = 0.9, CREDIT = 4;
 const GRAV = 2.6, TIP = 0.28, PUSH = 1.5, HOP = 1.0;
 
-export const newKid = (i, s) => ({ i, s, h: 0, vs: 0, vh: 0, big: 0, sq: 0, sqV: 0, rot: 0, rotV: 0, lean: 0, x: 0, y: 0, off: 0, wet: 0, teeter: 0, full: 0, burst: false, hit: 0, by: null, byT: -9, out: false });
+export const newKid = (i, s) => ({ i, s, h: 0, vs: 0, vh: 0, big: 0, sq: 0, sqV: 0, rot: 0, rotV: 0, lean: 0, x: 0, y: 0, off: 0, wet: 0, want: 0, teeter: 0, full: 0, burst: false, hit: 0, by: null, byT: -9, out: false });
 export const radius = (k) => SMALL + (BIG - SMALL) * k.big;
 const mass = (k) => (radius(k) / SMALL) ** 2;
 
@@ -12,7 +12,7 @@ export class Ice {
   constructor(rand, tell = () => {}){ this.rand = rand; this.tell = tell; this.half = this.want = 0.64; this.tip = this.tipV = 0; this.kids = []; this.t = 0; }
   /* a place on the ice, in screen heights from the middle of the screen across and from its top down */
   at(s, h){ const c = Math.cos(this.tip), q = Math.sin(this.tip); return [c * s + q * h, TOP + q * s - c * h]; }
-  drop(k, s = (this.rand() - 0.5) * this.half){ Object.assign(k, { s, h: 1.05, vs: 0, vh: 0, big: 0, rot: 0, rotV: 0, off: 0, wet: 0, teeter: 0, full: 0, burst: false, by: null }); }
+  drop(k, s = (this.rand() - 0.5) * this.half){ Object.assign(k, { s, h: 1.05, vs: 0, vh: 0, big: 0, rot: 0, rotV: 0, off: 0, wet: 0, want: 0, teeter: 0, full: 0, burst: false, by: null }); }
 
   /* moves: { lean (-1..1), jump, grip (1, more for whoever is behind) } for each of kids */
   step(dt, moves){
@@ -30,9 +30,10 @@ export class Ice {
     k.big = Math.min(1, k.big + dt / GROW);
     /* as big as a suit can get, it trembles, and then its stopper pops out and it whizzes off: nobody can sit still in the middle for long */
     if (k.big === 1 && (k.full += dt) > FULL) return this._burst(k);
+    k.want = jump ? 0.25 : Math.max(0, k.want - dt);      /* a jump a hair off the ice still counts, on landing */
     if (k.h < 0.005){
       k.vs += (lean * PUSH * grip / mass(k) ** 0.25 + Math.sin(this.tip) * 1.9) * dt; k.vs *= Math.exp(-dt * 1.8);
-      if (jump){ k.vh = HOP; k.sqV = -5; this.tell('hop', k); }
+      if (k.want > 0){ k.want = 0; k.vh = HOP; k.sqV = -5; this.tell('hop', k); }
     } else k.vs += lean * 0.9 * dt;
     k.vh -= GRAV * dt; k.h += k.vh * dt; k.s += k.vs * dt;
     if (k.h < 0){

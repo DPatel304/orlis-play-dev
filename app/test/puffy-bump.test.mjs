@@ -68,6 +68,10 @@ test('a child alone has two rivals and no winner; two children have none', () =>
   players(2); const two = run(game.create(2), 1); assert.equal(two.ice.kids.length, 2); two.score[0] = two.score[1] = 3; assert.equal(two.winner(), -1); two.score[1]++; assert.equal(two.winner(), 1);
 });
 
+test('a jump made a hair off the ice, after a little bump, happens on landing', () => {
+  const ice = iceOf(1), k = ice.kids[0]; k.h = 0.02; ice.step(DT, [{ jump: true }]); assert.ok(k.h < 0.05); go(ice, 0.2, []); assert.ok(k.h > 0.1);
+});
+
 test('the lesson shows the lean, then the jump; help stops once they have moved; the mouse can play', () => {
   players(1); const g = game.create(1); g.startStep(DT, W, H);
   assert.deepEqual(g.howTo().steps.map(s => s.move), ['lean', 'jump']); assert.equal(g.teach(1), true); assert.equal(g.needs(0), 'lean');
