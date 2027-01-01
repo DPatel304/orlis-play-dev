@@ -1,44 +1,39 @@
 # Cubo Putt
 
-Mini golf on the beach. Each child has a Cubo with a putter: lean to turn the line, draw both hands back to make it longer, swing them through to putt.
+Mini golf in a valley of dinosaurs, in turns. Each child has a Cubo with a putter: lean to turn the view, draw both hands back, swing them through to putt.
 
 **In LABS** (Settings > Testing > Test games) until the owner has played it.
 
 ## The Game Brief
-- **Asked for** by the owner on 2026-12-31 ("Make bowling, putt putt, boxing, and tennis"). Mini golf is an old, open game; the greens, the sandcastle windmill and the rules here are our own. "Putt-Putt" is a company's name, so the game is called Cubo Putt.
-- **Type:** a fixed stage in 3D (the kit's Summer beach and its song). **Moods:** get moving, versus. **Players:** 1 to 4, all at once on the same green, nobody waits for a turn. The base was Goalie Rush in 3D.
-- **Moves:** putt and lean. The loading screen shows both. Nothing is touched (`noHands`).
-- **Score:** a ball sunk in one putt is 3, in two 2, in more 1. A gold ball is double; in the finale every ball is 2. A new ball comes at once. A miss costs nothing: the ball stops and the Cubo walks to it.
-- **Fair for small children:** the putt starts from the child's own arm length, the cup draws in a slow ball, and that help gets smaller for a child who sinks two in a row in one putt.
+- **Asked for** by the owner on 2026-12-31 ("Make bowling, putt putt, boxing, and tennis") and reworked with him on 2027-01-01: turns, eight holes that get harder, an intro like the boxing game's, no clock, a putter held as people hold one, no line that shows where the ball goes, and play like Golf With Your Friends, a game he likes.
+- **What is ours:** the children really swing, they take turns, their own Cubo putts, and every hole is a dinosaur's: none of that game's courses, look or pieces are used. "Putt-Putt" is a company's name, so the game is called Cubo Putt.
+- **Type:** a fixed stage in 3D. **Moods:** get moving, versus. **Players:** 1 to 4, a putt each, whoever has had the fewest first. No clock, as in Bowling Bash (0317). About 4 minutes alone; longer with more.
+- **Moves:** putt and lean. Nothing is touched (`noHands`).
+- **Score:** in with one putt is 30, with two 20, with more 10. After six putts the ball hops in by itself. A ball in the stream comes back to where it was hit. Nothing is ever lost.
 
-| Time | Green | What happens |
+| Hole | Par | Its one big thing |
 |---|---|---|
-| 0:00 | The straight one | a cup straight ahead, a gold ball at 0:10 |
-| 0:18 | Two rails | a slow way round, or a narrow lane straight through; a gold ball at 0:28 |
-| 0:37 | The windmill | a sandcastle gate the sails open and shut; a crab walks across from 0:47 |
-| 0:56 | The hill | the cup is on top, a soft putt rolls back; a gold ball at 1:06 |
-| 1:15 | The big cup (finale) | one wide cup that glides, a gold ball for every swing |
-| 1:28 | The end | confetti, all Cubos cheer |
+| 1 | 2 | a long-neck stands over the green: up a slope and between its feet |
+| 2 | 2 | bouncy toadstools on the way to a corner, and down to the cup |
+| 3 | 2 | a giant egg rolls from side to side |
+| 4 | 2 | a jump over a stream |
+| 5 | 3 | a long-neck's tail sweeps over the green |
+| 6 | 3 | a sleeping dinosaur's mouth opens and shuts; it swallows the ball, and out it comes behind |
+| 7 | 3 | a loop |
+| 8 | 3 | up a long-neck's tail, over its back and off its head |
 
 ## How the motion is read
-- **Hands** (`swing.js`): the middle of both hands, measured from where it hangs, in the child's own torso lengths. Drawn away by 0.26 (either side) the line starts to grow, at 0.85 it is full. Back through half of that quickly is the putt, with the longest line of that swing.
-- **Lean** turns the line, and it stays where it was left. The line on the grass is as long as the putt will be, up to the edge of the green.
-- **Mouse:** the line follows the pointer, a click putts.
+- **Hands** (`swing.js`): the middle of both hands, measured from where it hangs, in the child's own torso lengths. Drawn away by 0.26 (either side) the bar starts to fill, at 0.85 it is full. Back through half of that quickly is the putt, as strong as the furthest of that swing.
+- **Lean** turns the view, and the ball goes where it looks. The view starts towards the cup, or the corner before it.
+- A child who does not putt for 14 s has it done for them; one who has gone, after 2.5 s.
+- **Mouse:** left and right aim, higher is further, a click putts.
 
 ## Where it is
-- `app/src/games/cubo-putt/`: `course.js` (greens, ball, camera, timeline), `swing.js` (the hands), `game.js` (the round), `view3d.js` (picture and cover). Tests: `app/test/cubo-putt.test.mjs`. The rig's brain is `cubo-putt` in `app/tools/playtest/rig.mjs`.
-- No new pictures, sounds or models: the greens, putters, flags and windmill are shapes in code, and the rest is the Summer set.
-- The putt in How to play is the kit's `putt` in `toolbox/teach-cubo.js`.
-
-## Playtest rig (seed 1)
-| Line-up | Points |
-|---|---|
-| 1c | 34 |
-| 1a | 32 |
-| 2m (grown-up, child) | 24, 23 |
-| 4m (grown-up, child, child, grown-up) | 14, 19, 24, 17 |
-| 4c | 24, 26, 31, 25 |
+- `app/src/games/cubo-putt/`: `holes.js` (the eight holes, all numbers), `course.js` (how a ball rolls, flies and rides), `swing.js` (the hands), `game.js` (turns, camera, score), `intro.js` (the entrance and each hole's first look), `view3d.js` (the valley, greens, balls and Cubos), `things.js` (the big thing on each hole), `art.js` (painted things, the card, the bar, a flat picture without WebGL).
+- Tests: `app/test/cubo-putt.test.mjs`. The rig's brain is `cubo-putt` in `app/tools/playtest/rig.mjs`; `putt-plan.mjs` beside it works out a good putt.
+- **To add or change a hole:** a row in `HOLES`. The greens, bumpers, slopes, plants and camera follow from it; only a new kind of big thing needs code, in `things.js`.
+- No new pictures, sounds or models: the dinosaurs, toadstools, trees and eggs are the library's. The sleeping dinosaur on hole 6 is a mini golf prop made of round shapes in code.
 
 ## Not checked yet
-- With real children or on the TV: how long the arms are drawn back, and how fast the lean turns the line, are the two numbers to watch (`PUTT` in `swing.js`, the 0.9 in `game.js`).
+- With real children or on the TV: how long the arms are drawn back (`PUTT` in `swing.js`), how fast a lean turns the view (`TURN` in `game.js`), and whether four children find the wait between turns too long.
 - The two spoken lines ("Swing to putt!" and "Lean to aim!") are written but not recorded.

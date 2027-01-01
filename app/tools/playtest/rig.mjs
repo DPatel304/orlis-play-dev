@@ -15,6 +15,7 @@
    UNITS. Picture positions are fractions of the picture (x of the width, y of the height), as the games use them. Where a
    distance matters (reach, speed) it is in "H" units (picture heights; 1 W = 16/9 H) and metres are mapped with the person's
    own picture scale (picture height of the person / real height). */
+import { planPutt } from './putt-plan.mjs';
 import { pace } from '../../src/games/robot-rope/turns.js';
 import { L } from '../../src/tracking/pose-shared.js';
 import { switchOn } from '../../src/tracking/switches.js';
@@ -1468,14 +1469,14 @@ export const BRAINS = {
     }
   },
   /* ------------------------------------------------------------ Cubo Putt: lean until the line points the right way, then both hands back (further for a longer putt) and through */
-  'cubo-putt': {
+  'cubo-putt': {      /* (they know the holes: lean till the view is right, draw back to the strength, and through; the small ones less exactly) */
     act(ctx, p, now){
-      const m = p.mem, want = ctx.inst.wantFor(p.slot >= 0 ? p.slot : p.idx), off = p.isChild ? 0.09 : 0.05; p.cmd.hold = false; p.state = 'on';
-      if (now < m.cpThrough) return;
-      if (!want || (Math.abs(want.turn) > off && m.cpBack == null)){ m.cpBack = null; p.cmd.lean = want ? LEAN_SIGN * Math.sign(want.turn) * clamp(Math.abs(want.turn) * 2, 0.4, 0.9) : 0; return p.releaseHands(now); }
-      p.cmd.lean = 0; if (m.cpBack == null){ m.cpBack = now + p.delay; m.cpWant = want.power * (1 + (p.rng() - 0.5) * (p.isChild ? 0.35 : 0.15)); m.cpFar = 0.36 + 0.6 * want.power; m.cpEnd = m.cpBack + 0.9 + p.rng() * 0.3; }
-      const T = p.torso(), x = (p.J.lSh.x + p.J.rSh.x) / 2, to = (far) => { for (const [h, d] of [[p.L, -0.01], [p.R, 0.01]]) h.goal(x + far * T / A + d, p.J.shY + Math.sqrt(Math.max(0.04, 1 - far * far)) * T * 0.9, now); };
-      if (now < m.cpBack) p.releaseHands(now); else if (now < m.cpEnd){ if (now > m.cpBack + 0.4) m.cpFar = clamp(m.cpFar + (m.cpWant - ctx.inst.kids[p.slot >= 0 ? p.slot : p.idx].reach) * 0.03, 0.34, 1.1); to(-m.cpFar); }      /* (they watch the line grow) */ else { to(0.35); m.cpBack = null; m.cpThrough = now + 0.6; }
+      const m = p.mem, g = ctx.inst, me = p.slot >= 0 ? p.slot : p.idx, k = g.kids[me], mine = g.up === me && !g.ball && !g.show && g.rest <= 0 && g.arrive >= 2.8 && !g.over; p.cmd.hold = false; p.state = 'on';
+      if (!mine){ m.cpWant = m.cpBack = null; p.cmd.lean = 0; return p.releaseHands(now); }
+      if (!m.cpWant){ const sloppy = (much) => (p.rng() - 0.5) * much * (p.isChild ? 2 : 1); m.cpWant = planPutt(g.hole, k, g.now + 1.5); m.cpWant.aim += sloppy(0.05); m.cpWant.power = clamp(m.cpWant.power + sloppy(0.08), 0, 1); m.cpFar = 0.3 + 0.6 * m.cpWant.power; }
+      const off = m.cpWant.aim - k.aim; if (m.cpBack == null && Math.abs(off) > 0.02){ p.cmd.lean = LEAN_SIGN * Math.sign(off) * clamp(Math.abs(off) * 2, 0.15, 0.9); return p.releaseHands(now); }
+      p.cmd.lean = 0; m.cpBack ??= now + p.delay; const T = p.torso(), x = (p.J.lSh.x + p.J.rSh.x) / 2, to = (far) => { for (const [h, d] of [[p.L, -0.01], [p.R, 0.01]]) h.goal(x + far * T / A + d, p.J.shY + Math.sqrt(Math.max(0.04, 1 - far * far)) * T * 0.9, now); }, u = now - m.cpBack;
+      if (u < 0) p.releaseHands(now); else if (u < 1.3){ if (u > 0.5) m.cpFar = clamp(m.cpFar + (m.cpWant.power - (k.power || 0)) * 0.03, 0.3, 1.1); to(-m.cpFar); } else if (u < 2) to(0.35); else m.cpBack = null;
     }
   },
   /* ------------------------------------------------------------ Crumbs: both arms swing the broom from side to side */
