@@ -9,7 +9,7 @@ import { END, HALF, HORIZON, LENS, LINE, PIN, STOP, tremble } from './lane.js';
 import { flat, hills } from './art.js';
 
 const TALL = 1.12, MANY = 24, FAR = 160, GIVES = 0.13;      /* a Cubo's height, the most pins at once, how far the hills hang, how much of a thing the boards give back */
-const WATCH = [['base-bear', -6.6, 12.4, 1.45, 0.4, -0.1], ['base-squirrel', 6.4, 12.4, 1.2, Math.PI - 0.3, -0.12]];      /* [model, x, z, size, turn, y] */
+const WATCH = [['base-bear', -6.6, 12.4, 1.45, 0.4, -0.1], ['base-squirrel', 8.4, 12.4, 1.2, Math.PI - 0.3, -0.12]];      /* [model, x, z, size, turn, y] */
 /* what stands along the lane: [picture, how high (m), how far from the middle, the first one, the next one after, its colour] */
 const ALONG = [['autumn-tree', 5.6, 7.4, 12, 17], ['autumn-tree-wide', 4.6, 12.5, 15, 15], ['autumn-tree', 6.4, 20, 20, 19], ['leaf-pile', 0.95, 8.8, 8.5, 16, 'touch.tangerine'], ['leaf-pile', 0.7, 11, 17, 21, 'touch.cherry'], ['stump', 0.8, 6.3, 20, 29]], LAST = 100;
 let art = null;
