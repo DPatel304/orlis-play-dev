@@ -1,15 +1,16 @@
 /* Puffy Bump's ice: the Cubo in its bubble, the penguins, how they bounce, and who slides off. No drawing. Lengths in screen heights, times in seconds; s is along the ice from its middle, h above it. */
 import { clamp } from '../../../kit/index.js';
 
-export const TOP = 0.7, SEA = 0.9, HALF = 0.74, CUBO = 0.115, SMALL = 0.077, BIG = 0.124, GROW = 15, FULL = 2.5, LEAK = 0.5, TEETER = 0.9, CLIMB = 1.7, WIGGLE = 0.9, BIRD = 0.046, PAPA = 0.095;
+export const TOP = 0.7, SEA = 0.9, HALF = 0.74, CUBO = 0.14, SMALL = 0.094, BIG = 0.151, GROW = 15, FULL = 2.5, LEAK = 0.5, TEETER = 0.9, CLIMB = 1.7, WIGGLE = 0.9, BIRD = 0.056, PAPA = 0.116;
+/* (HIGH: the fastest a bump throws a Cubo up, so he stays on the screen) */
 /* (CUBO: how tall Cubo is, always the same: only the bubble round him swells, the owner, 2027-01-02. UNIT: the radius that weighs 1) */
-export const PLAY = { x: 0, y: -0.04, z: 0.1, far: 2.4, down: 0.87 };      /* where play is seen from: what we look at, from how far, and how steeply down (radians) */
-const UNIT = 0.059, GRAV = 2.6, TIP = 0.28, PUSH = 1.2, HOP = 1.0, RIM = 0.2, GRIP = 14, SPRING = 0.3, KICK = 2.2, DRAG = 2, SLIDE = 1.1, DASH = 0.8;
+export const PLAY = { x: 0, y: -0.02, z: 0.12, far: 2.2, down: 0.87 };      /* where play is seen from: what we look at, from how far, and how steeply down (radians) */
+const UNIT = 0.072, GRAV = 2.6, TIP = 0.28, PUSH = 1.2, HOP = 1.0, RIM = 0.2, GRIP = 14, LEAP = 0.85, HIGH = 1.15, SPRING = 0.3, KICK = 2.2, DRAG = 2, SLIDE = 1.1, DASH = 0.8;
 
 const body = (i, s) => ({ i, s, h: 0, vs: 0, vh: 0, big: 0, sq: 0, sqV: 0, rot: 0, rotV: 0, lean: 0, x: 0, y: 0, off: 0, wet: 0, want: 0, teeter: 0, full: 0, leaks: false, hit: 0, byT: -9 });
 export const newKid = body;
 /* a penguin: it jumps out of the sea onto the end `side` (-1, 1) of the ice. kind: 'walk' waddles after the child, 'dive' wiggles and then shoots across on its belly, 'papa' is a big heavy walker. ram: how many times its weight a slider hits with */
-export const newBird = (i, side, half, kind, ram = 1) => ({ ...body(i, side * (half - 0.09)), bird: kind, ram, r: kind === 'papa' ? PAPA : kind === 'dive' ? 0.036 : BIRD, way: -side, climb: CLIMB, wiggle: kind === 'dive' ? WIGGLE : 0 });
+export const newBird = (i, side, half, kind, ram = 1) => ({ ...body(i, side * (half - 0.09)), bird: kind, ram, r: kind === 'papa' ? PAPA : kind === 'dive' ? 0.044 : BIRD, way: -side, climb: CLIMB, wiggle: kind === 'dive' ? WIGGLE : 0 });
 export const radius = (k) => k.r || SMALL + (BIG - SMALL) * k.big;
 const dashing = (k) => k.bird === 'dive' && k.wiggle <= 0;
 const mass = (k) => (radius(k) / UNIT) ** 2 * (dashing(k) ? k.ram : 1);      /* (one that slides hits hard: jump!) */
@@ -36,6 +37,8 @@ export class Ice {
     const load = on.reduce((a, k) => a + (k.h < 0.01 ? k.s * mass(k) : 0), 0);
     this.tipV += (clamp(load * 0.5, -TIP * 1.2, TIP * 1.2) - this.tip) * 16 * dt - this.tipV * 3.4 * dt; this.tip = clamp(this.tip + this.tipV * dt, -TIP, TIP);
     this.kids.forEach((k, n) => this._one(k, moves[n], dt));
+    /* one that slides goes by under a Cubo in the air */
+    const me = this.kids[0]; for (const b of on) if (dashing(b) && !me.off){ const side = Math.sign(b.s - me.s); if (b.side && side !== b.side && me.h > 0.03 && !me.hit) this.tell('over', me, b); b.side = side; }
     on.forEach((a, n) => { for (const b of on.slice(n + 1)) if (!a.off && !b.off) this._bounce(a, b); });
   }
   _one(k, { lean = 0, jump = false } = {}, dt){
@@ -73,6 +76,11 @@ export class Ice {
     this.tipV -= way * mass(k) * 0.5;
     this.tell('off', k);
   }
+  /* a penguin jumps back into the sea by itself, in one easy curve over its end of the ice, LEAP s long */
+  leave(k){
+    const way = Math.sign(k.s) || 1, [x, y] = this.at(k.s, k.h + radius(k));
+    Object.assign(k, { off: 0.001, teeter: 0, x, y, vs: (way * (this.half + 0.14) - x) / LEAP, vh: (SEA - y) / LEAP - GRAV * LEAP / 2, rotV: way * 2.5 }); this.tell('leaves', k);
+  }
   _puff(k){
     k.leaks = true; k.full = 0; k.sqV = 8; for (const o of this.on) if (o.bird){ o.vs = (Math.sign(o.s - k.s) || 1) * 0.75; o.vh = 0.75; o.hit = 0.6; o.rotV += o.vs * 9; }
     this.tell('puff', k);
@@ -89,7 +97,7 @@ export class Ice {
     if (v > 0) return;
     const j = SPRING - v * KICK;
     for (const [k, way, part] of [[a, -1, A], [b, 1, B]]){
-      k.vs += way * nx * j * part; k.vh = Math.max(k.vh + way * ny * j * part, -v * 0.35); k.sqV += 4 - v * 7; k.rotV -= way * nx * v * 7 * part; k.hit = 0.5; k.byT = this.t;
+      k.vs += way * nx * j * part; k.vh = Math.min(k.bird ? 9 : HIGH, Math.max(k.vh + way * ny * j * part, -v * (k.bird ? 0.6 : 0.35))); k.sqV += 4 - v * 7; k.rotV -= way * nx * v * 7 * part; k.hit = 0.5; k.byT = this.t;
     }
     this.tell('bump', a, b, -v);
   }

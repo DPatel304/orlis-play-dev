@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /* Play Home, the other screens and every game for a moment, on the real page in headless Chromium, and keep a picture of each (the safeguards, 2026-12-13).
 
-   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms] [--laptop] [--packed]
+   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms] [--laptop] [--packed] [--shard 1/4]
 
    For Home, the All games page, each of the other screens (SCREENS: a change to one part must not change another, 0311) and each game in GAMES and LABS: a fresh page, on a stopped clock with a seeded Math.random (so the same build
    draws the same picture every time), a scripted person standing in the middle; the game is started the way Home starts it, played through
    How to play and GO, then for 3 seconds. Writes <folder>/<id>.png and <folder>/report.json:
      { at, targets: [{ id, name, kind, ok, reached, errors, ms, flat }] }
+   --shard 1/4 plays every fourth one, from the first, and writes report-1.json (with shard: 1 on each): the check shares them over four machines.
    ok: it reached its moment with no page error or console error, and the picture is not one flat colour.
    ms: real milliseconds from start to the picture (the work a game's frames take; compared with main's by tools/games-check.mjs).
    Never fails by itself: tools/games-check.mjs judges. Needs Playwright with Chromium (as the tests do). */
@@ -20,6 +21,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const OUT = path.resolve(arg('out', 'every-game'));
 const ONLY = arg('only', '') ? arg('only').split(',') : null;
 const JOBS = Number(arg('jobs', 3));
+const [SHARD, SHARDS] = arg('shard', '1/1').split('/').map(Number);
 const PLAY_MS = Number(arg('play', 3000));        /* (page time played after GO: 3 s on a PR, longer at night) */
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -113,12 +115,12 @@ try {
      the other games share the remaining lanes: a 3D game's time then never depends on which other heavy games happen to be running beside it,
      so a game added to or removed from the catalogue cannot make another 3D game look slower (2026-12-15: Pop Party 3D's removal did, to Summer Sandbox)) */
   for (const t of targets) t.in3d = in3d(t.id);
-  const heavy = targets.filter(t => t.in3d), light = targets.filter(t => !t.in3d);
-  const lane = async (q) => { while (q.length){ const t = q.shift(); report.targets.push(await one(t)); } };
+  const mine = (_, i) => i % SHARDS === SHARD - 1, heavy = targets.filter(t => t.in3d).filter(mine), light = targets.filter(t => !t.in3d).filter(mine);
+  const lane = async (q) => { while (q.length){ const t = q.shift(); report.targets.push({ ...await one(t), n: targets.indexOf(t), shard: SHARD }); } };
   await Promise.all([lane(heavy), ...Array.from({ length: Math.max(1, JOBS - 1) }, () => lane(light))]);
-  report.targets.sort((a, b) => targets.indexOf(targets.find(t => t.id === a.id)) - targets.indexOf(targets.find(t => t.id === b.id)));
+  report.targets.sort((a, b) => a.n - b.n);
 } finally {
-  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+  fs.writeFileSync(path.join(OUT, SHARDS > 1 ? `report-${SHARD}.json` : 'report.json'), JSON.stringify(report, null, 1));
   await rig.close();
 }
 const bad = report.targets.filter(t => !t.ok);

@@ -16,14 +16,17 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 - **Penguins take 1.7 s to come aboard** (`CLIMB`): a head comes up beside the ice, then one easy hop over the edge, and half a second before they start pushing.
 - **A child who is not seen** holds nobody up: their go starts after 5 s.
 
-- **Seen from above** (`view3d.js`, the owner, 2027-01-02: "more water on the left and right side", "a bit more top down like tower defense game"): about 50 degrees down, real 3D, the ice about 60% of the screen wide with open sea all round it.
+- **Seen from above** (`view3d.js`, the owner, 2027-01-02: "more water on the left and right side", "a bit more top down like tower defense game"): about 50 degrees down, real 3D, the ice about 70% of the screen wide with open sea all round it.
   The rules stay on one line along the ice. A device without 3D gets the flat side view.
+- **Jumping over a slider is cheered:** Cubo throws his arms up, stars fly and the others jump for joy. Whoever fell in swims round the front of the ice and climbs out onto their floe (`_swim`, `home`).
+- **A bump gets a big answer:** a star where they meet, stars and snow flying, the penguin thrown up, and the picture shaking a little with a hard one (`pow`, `_cam`). Between two goes the penguins jump back into the sea by themselves (`leave`).
+- **Everybody is about a third bigger on the screen than at first** (2027-01-02, after a fresh look by `docs/before-the-owner-sees-it.md`): a fifth bigger on the ice, and seen from a little closer.
 - **The entrance** (`intro.js`, 10.7 s, the owner, 2027-01-02: "a tiny and short round being played so it shows how the game is played"): the first child's Cubo leans at a penguin and bumps it into the sea, hops over a slider, is knocked off the side by
   the next one, and the next child's Cubo hops on. It runs on the real rules (`bump.js`), and a round sign shows the move a child makes. It plays after How to play; Play again skips it.
 
 | Into a go | What comes |
 |---|---|
-| 0 s | one penguin that waddles after you; one more every 3.5 s, up to six, and they push harder |
+| 0 s | two penguins climb on, one at each end, while the Cubo hops over; one more every 4.5 s, up to six, and they push harder |
 | 5 s | sliders: one wiggles at the far end for 0.9 s, then shoots across on its belly. Jump! The first ones only shove you, later ones hit hard |
 | every 8 s | a piece breaks off each end of the ice, until little is left |
 | 18 s | the bubble lets its air out, and again every 18 s |
@@ -35,7 +38,7 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 - The playtest rig's brain and probe are `puffy-bump` in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
 
 ## Does trying pay? (pretend players straight on the rules)
-Playing well lasts about twice as long as standing still, which beats waving about; the test holds that order. Through the real lean and jump reading (rig, 12 games, 28 goes): 9 to 33 seconds, the middle one 18.
+Playing well lasts about twice as long as standing still, which beats waving about; the test holds that order. Through the real lean and jump reading (rig, 6 games, 14 goes): 8 to 33 seconds, the middle one 21.
 A game took about 25 s for one child, 50 s for two and 90 s for four. A real hop takes about 0.7 s to be seen, which is why sliders start at the far end and warn first.
 
 ## Real children must not bump into each other (the owner asked, 2027-01-02)

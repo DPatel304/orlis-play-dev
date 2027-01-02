@@ -37,6 +37,16 @@ function leanShadows(maps){
     draw.call(maps, lights, ...rest);
   };
 }
+/* near things are painted first, and what we stand inside (the ground, the walls, the sky) last, so what is hidden behind a thing is never painted */
+function nearFirst(r){
+  const eye = new THREE.Vector3(), at = new THREE.Sphere(), far = new Map(), draw = r.render;
+  const farOf = (o) => {
+    if (!far.has(o)){ const d = at.copy(o.boundingSphere || o.geometry.boundingSphere).applyMatrix4(o.matrixWorld).center.distanceTo(eye); far.set(o, d < at.radius ? 1e6 + at.radius : d); }
+    return far.get(o);
+  };
+  r.render = (scene, cam) => { far.clear(); eye.setFromMatrixPosition((cam.cameras?.[0] || cam).matrixWorld); draw.call(r, scene, cam); };
+  r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || farOf(a.object) - farOf(b.object) || a.id - b.id);
+}
 /* the renderer, or null when there is no WebGL (the art then fails soft: see run-art.js) */
 export function makeRenderer(canvas, look, antialias = true){
   if (!canvas) return null;
@@ -45,7 +55,7 @@ export function makeRenderer(canvas, look, antialias = true){
     if (!r.getContext()) return null;
     r.setPixelRatio(1);
     r.shadowMap.enabled = true;
-    leanShadows(r.shadowMap);
+    leanShadows(r.shadowMap); nearFirst(r);
     r.setClearColor(col(look.sky.clear), 1);
     r.info.autoReset = true;
     return r;
