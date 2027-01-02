@@ -48,13 +48,15 @@ export function in3d(id){
   return !!at && uses(path.join(games, at[1]));
 }
 export const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-/* wait for fn() to be truthy; the deadline scales with how busy the machine is (harness/slowness.mjs) */
+/* wait for fn() to be truthy; the deadline scales with how busy the machine is (harness/slowness.mjs), and is PAGE times longer: with no graphics card a
+   page's own clock runs several times slower than the wall's even on a quiet machine, which slowness() cannot see */
+const PAGE = 4;
 export async function until(fn, ms = 6000, label = ''){
   const t0 = Date.now(); let said = false;
   for (;;){
     const v = await fn(); if (v) return v;
     if (!said && Date.now() - t0 > 15000 && process.env.CUBO_DEBUG){ said = true; process.stderr.write('  ... still waiting for ' + (label || String(fn)) + '\n'); }
-    if (Date.now() - t0 > ms && Date.now() - t0 > T(ms)) throw new Error('timed out waiting for ' + (label || String(fn)));
+    if (Date.now() - t0 > ms && Date.now() - t0 > PAGE * T(ms)) throw new Error('timed out waiting for ' + (label || String(fn)));
     await sleep(40);
   }
 }
