@@ -741,6 +741,7 @@ export function bodyFrame(lm, W, H){
   const [up, low] = [L_AN, R_AN].map(i => [lm[i] ? P(i)[1] : 0, sureOf(lm[i])]).sort((a, b) => a[0] - b[0]);
   return { ls, rs, ms, lh, rh, mh, D, floor: mix(mix(mh[1] + D * 1.1, up[0], up[1]), low[0], low[1]) };
 }
+const RAISED_IN = 0.035;
 export function figurePose(lm, W, H, lift = 0){
   const f = bodyFrame(lm, W, H);
   if (!f) return null;
@@ -769,10 +770,11 @@ export function figurePose(lm, W, H, lift = 0){
   });
   const ox = mh[0], oy = f.floor - lift - Math.max(legs[0].foot, legs[1].foot);
   /* the arms: an upper arm and a forearm along their angles, always the blocks' own length (the shoulder is at the top corner of the torso) */
-  const sj = (side) => rot(side * (bw / 2 + S * (BODY.armGap + BODY.armW / 2)), -bh + S * BODY.armW / 2);
+  const sj = (side, x) => rot(side * (bw / 2 + S * x), -bh + S * BODY.armW / 2), beside = BODY.armGap + BODY.armW / 2;
   const arms = [[L_SH, L_EL, L_WR, ls, true], [R_SH, R_EL, R_WR, rs, false]].map(([si, ei, wi, s0, left]) => {
-    const side = left ? sl : -sl, j = sj(side);
-    const u = dir(s0, ei, dir(s0, wi, DOWN)), v = second(ei, wi, u);
+    const side = left ? sl : -sl, u = dir(s0, ei, dir(s0, wi, DOWN)), v = second(ei, wi, u);
+    /* (a raised arm closes the gap to the body, or it floats beside the head: u[1] is 1 hanging, -1 straight up) */
+    const j = sj(side, beside - RAISED_IN * (1 - u[1]) / 2);
     return { j, a1: ang(u), a2: ang(v), left };
   });
   const eyes = Math.min(sureOf(lm[L_EYE]), sureOf(lm[R_EYE])), tilt = eyes ? Math.atan2(P(R_EYE)[1] - P(L_EYE)[1], P(R_EYE)[0] - P(L_EYE)[0]) : 0;
