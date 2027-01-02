@@ -121,7 +121,8 @@ class Crumbs {
   _y(m){ return lerp(...REST, m.z) - (m.heap || 0); }
   /* a thing on its way from (x, y) to somewhere on side s */
   _drop(m, s, x = m.x, y = this._y(m), at = null){
-    const [a, b] = this._area(s); return Object.assign(m, { state: 'fall', t: 0, x0: x, y0: y, x1: at ?? lerp(a + 0.015, b - 0.015, this.rand()), secs: 0.65 + 0.4 * this.rand(), hits: m.hits > 0 ? m.hits : this._hits(m.kind), z: this.rand(), by: null });
+    /* (a whole one lies behind the Cubos, never over them) */
+    const [a, b] = this._area(s); return Object.assign(m, { state: 'fall', t: 0, x0: x, y0: y, x1: at ?? lerp(a + 0.015, b - 0.015, this.rand()), secs: 0.65 + 0.4 * this.rand(), hits: m.hits > 0 ? m.hits : this._hits(m.kind), z: m.kind === 'whole' ? 0.12 * this.rand() : this.rand(), by: null });
   }
   _hits(kind){ const K = KINDS[kind]; return K.each ? K.hits * Math.max(1, this._all().length) : K.hits; }
   /* n of a kind off giant i's plate, falling from y */
@@ -148,7 +149,7 @@ class Crumbs {
     const kids = (s) => Math.max(1.35, this._team(s).length);      /* (a child alone gets some more room) */
     this.mess = sum.map((v, s) => v / (ROOM * kids(s))); if (this.buried != null) return;
     this.full = this.mess.map((m, s) => m >= 1 ? this.full[s] + dt : 0);
-    if (Math.max(...this.full) > BURY){ this.buried = this.t; this.lost = this.full[0] >= this.full[1] ? 0 : 1; sfx.leafBurst?.(); sfx.uhoh?.(); }
+    if (Math.max(...this.full) > BURY){ this.buried = this.t; this.lost = this.full[0] >= this.full[1] ? 0 : 1; sfx.leafBurst?.(); sfx.uhoh?.(); if (this.sides) for (const x of [0.12, 0.25, 0.38]) this.fx?.confetti((this.lost ? x : x + 0.5) * this.W, this.H * 0.5, 30, 1.2); }
   }
 
   /* ---------- the giants ---------- */
@@ -196,9 +197,9 @@ class Crumbs {
   }
   /* child i's Cubo, with its broom: { x, y, up (px: how high a plate has thrown it), gasp, pose } */
   _cubo(i, h){
-    const k = this.kids[i], { W, H } = this, x = this._stands(i) * W, sunk = this.buried != null && this.side(i) === this.lost, up = k.hop ? Math.sin(k.hop / HOP * Math.PI) * H * 0.2 : 0;
-    const y = FOOT * H - up + (sunk ? h * 0.3 * clamp((this.t + this.idle - this.buried) / 0.5, 0, 1) : up ? 0 : -Math.abs(Math.sin(k.at * 9)) * h * 0.03);
-    return { x, y, up, gasp: sunk || up > 0, pose: holding((this.broomAt(i) * W - x) / h * 1.4) };
+    const k = this.kids[i], { W, H } = this, x = this._stands(i) * W, sunk = this.buried != null && this.side(i) === this.lost, won = this.buried != null && !sunk, up = won ? Math.abs(Math.sin((this.t + this.idle) * 5 + i)) * h * 0.3 : k.hop ? Math.sin(k.hop / HOP * Math.PI) * H * 0.11 : 0;      /* (the clean side jumps for joy) */
+    const y = FOOT * H - up + (sunk ? h * (0.3 * clamp((this.t + this.idle - this.buried) / 0.5, 0, 1) - 0.06 * Math.abs(Math.sin((this.t + this.idle) * 3 + i))) : up ? 0 : -Math.abs(Math.sin(k.at * 9)) * h * 0.03);
+    return { x, y, up, gasp: sunk || !won && up > 0, pose: holding((this.broomAt(i) * W - x) / h * 1.4) };
   }
 
   draw(c, W, H){
@@ -215,7 +216,7 @@ class Crumbs {
       arms(g);
     }
     /* (what lies behind the Cubos' feet, then the Cubos, then the rest) */
-    const lying = this.things.filter(m => m.state === 'rest').sort((a, b) => a.z - b.z), lie = (front) => { for (const m of lying) if (this._y(m) > FOOT === front) food(c, H, m, m.x * W, this._y(m) * H, m.look, m.bump); };
+    const lying = this.things.filter(m => m.state === 'rest').sort((a, b) => a.z - b.z), lie = (front) => { for (const m of lying) if (this._y(m) > FOOT === front){ if (m.kind === 'whole') shadow(c, m.x * W, (this._y(m) + 0.02) * H, H * 0.075); food(c, H, m, m.x * W, this._y(m) * H, m.look, m.bump); } };
     lie(false);
     const cubos = this.hidePlayers ? [] : this._row().map(i => [i, this._cubo(i, h)]);
     for (const [i, k] of cubos){
