@@ -205,7 +205,7 @@ export function pennant(c, flutter = 0){
    beat: { on, n, pulse, accent } (audio/beat.js, as Pop Party's scene takes it): with it on the scenery moves a little on the beat (see beachDance);
    without it (or with the system's reduced-motion setting on, when the game gives none) it is the one baked picture it always was. */
 export const HORIZON = 0.54, SHORE = 0.7;
-const SUN = { x: 0.77, y: 0.19, r: 0.075 };
+const SUN = { x: 0.705, y: 0.19, r: 0.075 };
 const CLOUDS = [[0.12, 0.22, 0.2], [0.64, 0.32, 0.14], [0.92, 0.46, 0.09]];
 const CASTLE = { x: 0.915, y: 0.79, s: 0.1 }, UMB = { x: 0.085, y: 0.8, s: 0.24, tilt: -0.1 };
 export function beachScene(c, W, H, { warm = 0, props = true, beat = null } = {}){

@@ -286,15 +286,16 @@ class KeepItUp {
       b.cool = Math.max(0, b.cool - dt);
       if (b.hitT != null){ b.hitT += dt; if (b.hitT > HIT_FEEL.life) b.hitT = null; }
       b.show = Math.min(1, b.show + dt * 2.5);
-      if (b.fade > 0){ b.fade += dt / 1.2; b.vy = -0.12; b.vx *= Math.pow(0.5, dt); b.y += b.vy * dt; b.x += b.vx * dt; if (b.fade >= 1) b.gone = true; continue; }
+      /* (done with: it floats away up out of the picture) */
+      if (b.fade > 0){ b.vy = Math.max(-1.1, Math.min(b.vy, 0) - 1.1 * dt); b.vx *= Math.pow(0.5, dt); b.y += b.vy * dt; b.x += b.vx * dt; if (b.y < -b.r * 1.3) b.gone = true; continue; }
 
       let ax = 0;
       if (this.wind) ax += this.wind * (this.wind > 0 ? clamp((hi - b.x) / 0.12, 0, 1) : clamp((b.x - lo) / 0.12, 0, 1));
       if (quiet >= 0 && pull > 0){ const dx = this.reach[quiet].x - b.x; ax += pull * Math.sign(dx) * Math.min(1, Math.abs(dx) * 3); }
-      /* in the ball rain the balls keep a little room from each other (a gentle sideways nudge apart), so a dozen of them never pile into one lump */
-      if (this.stage === 3) for (const o of this.balls){
+      /* the balls keep a little room from each other (a gentle sideways nudge apart; more in the ball rain), so they never pile into one lump */
+      for (const o of this.balls){
         if (o === b || o.fade || o.gone || o.show < 0.6) continue;
-        const dx = (b.x - o.x) * aspect, dy = b.y - o.y, d = Math.hypot(dx, dy), want = (b.r + o.r) * 1.7;
+        const dx = (b.x - o.x) * aspect, dy = b.y - o.y, d = Math.hypot(dx, dy), want = (b.r + o.r) * (this.stage === 3 ? 1.7 : 1.25);
         if (d < want) ax += (dx >= 0 ? 1 : -1) * 1.6 * (1 - d / want);
       }
       b.vx += ax * dt; b.vx *= Math.pow(0.6, dt);
@@ -524,6 +525,9 @@ class KeepItUp {
   _drop(b, W, H){
     if (this.streak <= 0) return;
     this.streak = 0;
+    this.fx?.dust(b.x * W, GROUND * H, Math.sign(b.vx) || 1, 'earth.sand', 8);
+    if (/in a row/.test(this.say.text)) this.say.t = Math.max(this.say.t, HINT_SECS);      /* (the praise goes when its count does) */
+    this.pendingSay = null;
     /* (no banner when the count starts again: owner, 2026-12-02) */
     sfx.whoosh?.();
   }
@@ -619,20 +623,20 @@ class KeepItUp {
       if (s < 0 || u > 1) return;
       if (v.kind === 'seagull') seagull(c, W * (0.5 + d * (1.2 * u - 0.6)), H * (0.28 + 0.025 * Math.sin(u * 9)), H * 0.2, 0.2 + 0.25 * Math.sin(this.t * 3), d);
       else if (v.kind === 'crab'){
-        /* it fades in standing on the sand, scuttles sideways a little (a hop on each step), waves and fades out */
+        /* it digs itself up out of the sand, scuttles sideways a little (a hop on each step), waves and digs itself in again */
         const k = ease(s / 0.6) * (1 - ease((s - VISIT_SECS.crab + 0.7) / 0.7)), x = W * ((this.crabX[n] ?? 0.8) + d * 0.12 * (u - 0.5));
-        if (k > 0.01){ c.save(); c.globalAlpha = k; crab(c, x, H * (0.9 - 0.004 * Math.abs(Math.sin(s * 9))), H * 0.26, s * 7); c.restore(); }
+        if (k > 0.01){ c.save(); c.beginPath(); c.rect(x - H * 0.3, H * 0.5, H * 0.6, H * 0.425); c.clip(); crab(c, x, H * (0.9 + 0.2 * (1 - k) - 0.004 * Math.abs(Math.sin(s * 9))), H * 0.26, s * 7); c.restore(); }
       } else {
         /* (drawn going right, and mirrored about the middle for the other way) */
-        const surf = H * 0.665, y = H * (0.7 - 0.23 * Math.sin(u * Math.PI)), lean = Math.atan2(-0.23 * Math.PI * Math.cos(u * Math.PI) * H, 0.32 * W);
+        const surf = H * 0.665, y = H * (0.8 - 0.33 * Math.sin(u * Math.PI)), lean = Math.atan2(-0.33 * Math.PI * Math.cos(u * Math.PI) * H, 0.32 * W);
         c.save(); if (d < 0){ c.translate(W, 0); c.scale(-1, 1); }
         c.save(); c.beginPath(); c.rect(0, 0, W, surf); c.clip();
-        if (u > 0.05 && u < 0.95) dolphin(c, W * (0.2 + 0.32 * u), y, H * 0.24, lean);
+        dolphin(c, W * (0.2 + 0.32 * u), y, H * 0.24, lean);
         c.restore();
         /* a splash of foam where it goes in and where it comes out */
         for (const [e, ux] of [[u < 0.3 ? u / 0.3 : -1, 0.2], [u > 0.7 ? (1 - u) / 0.3 : -1, 0.52]]) if (e >= 0){
           c.fillStyle = alpha('earth.snow', 0.8 * (1 - e));
-          for (let k = 0; k < 4; k++){ c.beginPath(); c.ellipse(W * ux + (k - 1.5) * H * 0.04, surf - e * H * 0.05 * (1 + (k % 2)), H * 0.018, H * 0.012 + e * H * 0.02, 0, 0, TAU); c.fill(); }
+          for (let k = 0; k < 4; k++){ c.beginPath(); c.ellipse(W * ux + (k - 1.5) * H * 0.04, surf - e * H * 0.03 * (1 + (k * 7 % 4)), H * (0.01 + 0.006 * (k * 3 % 4)), H * 0.012 + e * H * 0.02, 0, 0, TAU); c.fill(); }
         }
         c.restore();
       }
