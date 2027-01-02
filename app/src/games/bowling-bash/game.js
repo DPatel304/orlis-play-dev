@@ -97,7 +97,7 @@ class BowlingBash {
         });
       } else if (!unseen(i)) show.splice(0, 2, ...k.up);      /* (out of sight: the hands stay where they were, then come to rest) */
       if (k.mouse > 0) show[1] = 0.6;
-      if (mine) k.x = lerp(k.x, clamp(START + k.step, 0.6 - HALF, HALF - 0.6), ease(14)); k.lean = lerp(k.lean || 0, clamp(k.step * 0.12, -0.25, 0.25), ease(8)); k.up = k.up.map((v, a) => lerp(v, show[a], ease(26)));
+      if (mine) k.x = lerp(k.x, this.done ? 0 : clamp(START + k.step, 0.6 - HALF, HALF - 0.6), ease(14)); k.lean = lerp(k.lean || 0, clamp(k.step * 0.12, -0.25, 0.25), ease(8)); k.up = k.up.map((v, a) => lerp(v, show[a], ease(26)));
     }
     this._places(); this.wait = playing && this.trip === 'home' ? this.wait + dt : 0; if (this.wait > (this._here(this.up) ? WAIT : 2.5)) this._roll(this.up, 0, 0);
   }
@@ -107,14 +107,14 @@ class BowlingBash {
   _roll(i, across, peak){
     const giant = this.kind === 'giant', k = this.kids[i], hard = k.usual && peak ? clamp(1 + Math.log(peak / k.usual) * 0.6, 0.8, 1.35) : 1, from = this.hand(k);
     if (peak) k.usual = k.usual ? lerp(k.usual, peak, 0.25) : peak;
-    const to = lerp(this.best(k.x) + (this.kind === 'slide' ? slideAt(this.now + 2.1) - this.off : 0), clamp(k.step + across, -HALF, HALF), OWN), roll = { i, pins: 0, t: null };
+    const to = lerp(this.best(k.x) + (this.kind === 'slide' ? slideAt(this.now + 1.8) - this.off : 0), clamp(k.step + across, -HALF, HALF), OWN), roll = { i, pins: 0, t: null };
     this.lane.balls.push({ i, x: from.x, y: from.y, z: from.z, way: (to - from.x) / (RACK - from.z), vy: 1.2, vz: SPEED * hard, top: TOP * hard, r: HELD, grow: giant ? GIANT : BALL * lerp(1, hard, 0.5), power: giant ? 1.6 : hard * 1.15, bend: 0, step: k.step, spin: 0, hits: 0, roll });
     this.rolls.push(roll); k.next = RELOAD; k.joy = 0; if (!peak) k.mouse = 0.35; this.trip = 'chase'; this.trek = 0; sfx.crashRumble?.(2.4); this.balls[i]++; sfx.handWhoosh?.(0.9); sfx.thump?.(0.6);
     const at = this.spot(from.x, 0, LINE + 0.4); this.fx?.dust(at.x, at.y, 0, 'earth.sand', 6);
   }
   /* the middle of the ball in child k's hand: Cubo's arm turns at the shoulder as theirs does */
   swingOf(up){ return clamp((up + 0.95) * 1.75, -0.5, 2.7); }
-  hand(k){ const a = this.swingOf(k.up[k.main]), s = k.main ? 1 : -1; return { x: k.x + s * 0.42, y: Math.max(HELD, 0.68 - Math.cos(a) * 0.4), z: LINE + Math.sin(a) * 0.4 - 0.12 }; }
+  hand(k){ const a = this.swingOf(k.up[k.main]), s = k.main ? 1 : -1; return { x: k.x + s * 0.62, y: Math.max(HELD, 0.68 - Math.cos(a) * 0.4), z: LINE + Math.sin(a) * 0.4 - 0.12 }; }
 
   /* ---------- the lane ---------- */
   _hear(what, p, b){
@@ -144,8 +144,8 @@ class BowlingBash {
   }
   /* the next child, with ten new pins: called as the camera turns back, so they are at the line when it gets there */
   _next(){
-    this._pick(); if (this.round >= this.goes){ this.done = this.now + BACK; return; }
-    const L = this.lane; for (const p of L.pins) if (p.up){ p.up = false; p.sent = true; p.age = SWEEP; } this.off = 0; L.pins = [...L.pins, ...rack(true, this.kind === 'gold')]; this._stand(); sfx.whoosh?.();
+    this._pick(); const end = this.round >= this.goes, L = this.lane; for (const p of L.pins) if (p.up){ p.up = false; p.sent = true; p.age = SWEEP; } this.off = 0; L.pins = [...L.pins, ...rack(true, end || this.kind === 'gold')]; sfx.whoosh?.();
+    if (end){ this.done = this.now + BACK; this.up = this.seats().reduce((a, i) => this.score[i] > this.score[a] ? i : a); } this._stand(); if (end) this.kids[this.up].x = 0;      /* (at the end the best bowler stands in the middle, before ten golden pins) */
   }
   /* the points of a ball, once its pins are on their way */
   _tell(r){
@@ -161,10 +161,11 @@ class BowlingBash {
     const m = this.cam, was = m.z, ball = this.lane.balls.reduce((a, b) => b.z > (a?.z ?? 0) ? b : a, null), ease = (n) => 1 - Math.exp(-dt * n); this.trek += dt;
     if (this.trip === 'chase'){
       if (ball || m.z < STOP && this.rolls.length) this.trek = 0;
-      const to = clamp((ball?.z ?? STOP) - BEHIND, 0, STOP); m.z = lerp(m.z, to, ease(9)); m.x = lerp(m.x, (ball?.x ?? 0) * 0.5 * (to < STOP ? 1 : 0), ease(4)); m.y = lerp(m.y, to > 0 && to < STOP ? LOW_EYE : EYE, ease(3));
+      const giant = ball?.grow === GIANT, to = clamp((ball?.z ?? STOP) - BEHIND - giant * 2, 0, STOP);      /* (higher and further back behind a giant ball, so the pins show over it) */
+      m.z = lerp(m.z, to, ease(9)); m.x = lerp(m.x, (ball?.x ?? 0) * 0.5 * (to < STOP ? 1 : 0), ease(4)); m.y = lerp(m.y, to > 0 && to < STOP ? LOW_EYE + giant * 1.3 : EYE, ease(3));
       if (this.trek > STAY && !this.rolls.length){ this.trip = 'back'; this.trek = 0; this.from = { ...m }; this._next(); }
     } else if (this.trip === 'back'){
-      const u = Math.min(1, this.trek / BACK), e = u * u * u * (u * (u * 6 - 15) + 10); for (const a of ['x', 'y', 'z']) m[a] = lerp(this.from[a], HOME[a], e); m.y += Math.sin(e * Math.PI) * 1.6; if (u >= 1){ this.trip = 'home'; if (this.done) for (const k of this.kids) k.joy = 9; }
+      const u = Math.min(1, this.trek / BACK), e = u * u * u * (u * (u * 6 - 15) + 10); for (const a of ['x', 'y', 'z']) m[a] = lerp(this.from[a], HOME[a], e); m.y += Math.sin(e * Math.PI) * 1.6; if (u >= 1){ this.trip = 'home'; if (this.done) this.kids.forEach((k, i) => { k.joy = this.score[i] === this.score[this.up] ? 9 : JOY / 2; }); }
       if (e > 0.6) for (const k of this.kids) if (k.cheer){ k.cheer = false; for (const q of this.kids){ q.joy = q === k ? JOY : JOY / 2; q.t = q === k ? 0 : 0.1; } sfx.cheer?.(); }      /* (a strike: their Cubo is cheering as the camera gets back, and the others with them) */
     }
     m.v = dt ? (m.z - was) / dt : 0;
@@ -190,7 +191,7 @@ class BowlingBash {
   /* what the picture is made from */
   shown(){
     const held = [], kids = this.hidePlayers ? [] : this.seats().map(i => {
-      const k = this.kids[i], grown = i === this.up && !this.fin && !this.done ? 1 - clamp(k.next / 0.25, 0, 1) : 0; if (grown > 0) held.push({ i, ...this.hand(k), r: HELD * grown * (this.kind === 'giant' ? 1.4 : 1), spin: -0.4 - this.swingOf(k.up[k.main]) });
+      const k = this.kids[i], grown = i === this.up && !this.fin && !this.done ? 1 - clamp(k.next / 0.25, 0, 1) : 0; if (grown > 0) held.push({ i, ...this.hand(k), r: HELD * lerp(0.5, 1, grown) * (this.kind === 'giant' ? 1.4 : 1), spin: -0.4 - this.swingOf(k.up[k.main]) });
       return { i, x: k.x, z: k.z, waits: k.waits, col: seatColour(i), arms: k.up.map(u => this.swingOf(u)), joy: grown > 0 ? 0 : k.joy, t: k.joy > 0 ? k.t : this.now + i, lean: k.lean || 0 };
     });
     return { t: this.now, cam: this.cam, turn: this.trip === 'home' && !this.fin && !this.done ? { x: this.kids[this.up].x, i: this.up } : null, pins: this.lane.pins, balls: [...this.lane.balls, ...held].map(b => ({ ...b, col: PLAYER_COLORS[b.i] })), kids, flash: this.flash, push: this.push, joy: this.joy };
