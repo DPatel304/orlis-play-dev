@@ -221,3 +221,5 @@ the line here points there. Keep this page short: one line each, no stories.
 - On Puffy Bump, first time seen whole: "Puffy bump looks great! I don't like the look of puffy cubo though, what if we put regular cubo inside of a bubble", "there needs to be a 5 second pause before they rejoin", and "make the ice 3x bigger so it's chaotic but there is more room to move around" (2027-01-02): keep Cubo himself whole and put things round him; a fall should cost something; room to run.
 - On Puffy Bump with the bubbles and the big ice (2027-01-02): "Looks great! I'm thinking this needs to be a game where you take turns and try and stay on the longest vs a bunch of penguins": one child in the middle of it while
   the family watches and cheers, against a funny crowd, beats everybody shoving each other at once.
+- On the penguins (2027-01-02): "Looks good! The progress bar doesn't make sense to me. Also, the only reason I should get eliminated is if I fall off the side. Each player gets one chance and once they are eliminated the next person jumps in":
+  a plain number beats a clever bar, and there is one way to lose, which everybody can see.

@@ -1,5 +1,5 @@
 /* Puffy Bump's pictures: the bubbles (drawn once a colour, then only stretched) and the ice in the sea, all else from painted pieces. */
-import { alpha, body, color, drawPic, drawTheme, genericLook, head, penguin, pic, PLAYER_COLORS, sprite, swimRing } from '../../../kit/index.js';
+import { alpha, body, color, drawPic, drawTheme, genericLook, penguin, pic, PLAYER_COLORS, POP_FONT, sprite, swimRing } from '../../../kit/index.js';
 
 const TAU = Math.PI * 2, INK = () => color('shade.ink');
 /* a colour part of the way (k) to another by its palette name, over and over the same few: each worked out once */
@@ -43,14 +43,12 @@ export function bird(c, x, y, h, { pose = 'stand', face = 'smile', dir = 1, turn
 }
 /* a little floe to wait on, its top at (x, y) */
 export const floe = (c, x, y, H, t) => drawPic(c, 'ice-floe-small', x, y + Math.sin(t * 1.7) * H * 0.003, H * 0.07, { w: H * 0.22 });
-/* who has lasted longest: a road of ice along the top, each child's head where they got to (best, 0..1) and, in a bubble, the one who is on now (now, 0..1) */
-export function track(c, W, H, t, kids){
-  const x0 = W * 0.36, x1 = W * 0.95, y = H * 0.085, r = H * 0.03, X = (u) => x0 + (x1 - x0) * Math.min(1, u);
-  const road = (w, style) => { c.strokeStyle = style; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); };
-  c.save(); c.lineCap = 'round'; road(H * 0.03, INK()); road(H * 0.02, color('earth.snow')); drawPic(c, 'star', x1, y, H * 0.06);
-  const on = kids.find(k => k.now != null); if (on && on.now > 0){ c.strokeStyle = on.col; c.lineWidth = H * 0.02; c.beginPath(); c.moveTo(x0, y); c.lineTo(X(on.now), y); c.stroke(); }
-  for (const k of kids) if (k.best) head(c, X(k.best), y, r, k.look, 0);
-  if (on){ const x = X(on.now), R = r * 1.55; c.drawImage(ballPic(on.col, false), x - R * 1.1, y - R * 1.1, R * 2.2, R * 2.2); head(c, x, y, r, on.look, t); c.drawImage(ballPic(on.col, true), x - R * 1.1, y - R * 1.1, R * 2.2, R * 2.2); }
+/* how long somebody lasted, in whole seconds, its middle at (x, y) and size tall; star: nobody has lasted longer */
+export function seconds(c, x, y, size, secs, col, star){
+  const n = Math.floor(secs), line = (w, style) => { c.lineWidth = size * w; c.strokeStyle = style; c.strokeText(n, x, y); };
+  c.save(); c.font = `900 ${Math.round(size)}px ${POP_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  line(0.26, color('earth.snow')); line(0.13, INK()); c.fillStyle = col; c.fillText(n, x, y);
+  if (star) drawPic(c, 'star', x - c.measureText(n).width / 2 - size * 0.6, y - size * 0.05, size * 0.95);
   c.restore();
 }
 /* stand further apart: the two who are too close (looks, the left one first), each taking a big step outwards, over a picture gone pale */
