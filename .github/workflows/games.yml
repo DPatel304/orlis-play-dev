@@ -20,7 +20,7 @@ on:
 
 concurrency:
   group: games-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}      # (main's run finishes, or a busy day would never see one; only the newest merge waits behind it)
 
 permissions:
   contents: write          # (only for the pictures/pr-<n> branches that hold before-and-after pictures; main is protected)
