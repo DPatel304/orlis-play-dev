@@ -7,13 +7,13 @@ import { aiOn, alpha, assets, clamp, color, CubeKid, drawPic, head, popBehind, s
 export const CROWD_COLOUR = 'thing.teal';
 const TAU = Math.PI * 2, { drawKid, kidBody } = CubeKid;
 /* where it all happens: the far and near edge of the snow they walk on (feet, shares of H), and how tall a Cubo is at each */
-const BACK = 0.36, FRONT = 0.95, SMALL = 0.145, TALL = 0.175;
+const BACK = 0.4, FRONT = 0.95, SMALL = 0.145, TALL = 0.175;
 export const spotOf = (W, H, x, d) => ({ x: x * W, y: H * (BACK + (FRONT - BACK) * d), s: H * (SMALL + (TALL - SMALL) * d) });
 
 const ellipse = (c, x, y, rx, ry = rx * 0.2) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); };
 /* the edge of the wood along the top, uneven on purpose: [piece, x, foot, height], the far ones first */
 const EDGE = [['pine-snow', 0.03, 0.13, 0.17], ['pine-snow~2', 0.21, 0.12, 0.16], ['pine-snow', 0.4, 0.11, 0.15], ['pine-snow~2', 0.64, 0.13, 0.17], ['pine-snow', 0.78, 0.11, 0.15], ['pine-snow~2', 0.97, 0.14, 0.18],
-  ['snow-cottage-a', 0.3, 0.17, 0.16], ['snow-cottage-b', 0.71, 0.17, 0.15], ['pine-snow', 0.11, 0.19, 0.2], ['pine-snow~2', 0.88, 0.2, 0.21], ['pine-snow', 0.55, 0.15, 0.17]];
+  ['snow-cottage-a', 0.385, 0.17, 0.16], ['snow-cottage-b', 0.71, 0.17, 0.15], ['pine-snow', 0.11, 0.19, 0.2], ['pine-snow~2', 0.88, 0.2, 0.21], ['pine-snow', 0.55, 0.15, 0.17]];
 const DIPS = [[0.2, 0.34, 0.16], [0.72, 0.42, 0.2], [0.4, 0.62, 0.22], [0.88, 0.76, 0.16], [0.1, 0.84, 0.18], [0.6, 0.9, 0.2]];
 /* baked once (again when the painted pieces are in) */
 export function scene(c, W, H){
@@ -41,7 +41,7 @@ export function cubo(c, { x, y, s }, col, { arms = 0, walk = 0, duck = 0, hop = 
 
 /* something to sneak to; k: 0..1 as it pops in */
 export function treat(c, { x, y, s }, kind, k, gold, t){
-  const h = s * (gold ? 0.62 : 0.5) * k, up = y - h * 0.42; if (k <= 0) return;
+  const h = s * (gold ? 0.76 : 0.62) * k, up = y - h * 0.42; if (k <= 0) return;
   popBehind(c, x, up, h, h);
   if (gold){ c.fillStyle = alpha('ui.gold', 0.5 + 0.15 * Math.sin(t * 5)); ellipse(c, x, up, h * 0.62, h * 0.62); c.fill(); }
   assets.draw(c, kind, x, up, h);

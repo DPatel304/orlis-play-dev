@@ -76,9 +76,11 @@ class CrowdCubo {
     const from = this.t, to = from + (ROUND - from) / (turnsFor(this.seats.length) - k), old = (this.hiders || []).map(h => h.me);
     this.k = k; this.turn = { from, show: to - SHOW, to };
     const hiding = this._mix(this.crowd.filter(w => !old.includes(w))).slice(0, HIDERS), seats = this.seats.filter(i => i !== this.spotter);
+    for (const h of this.hiders || []) this._pop(h, 10);                   /* (a puff, and the ones who were shown are one of the crowd again) */
+    this.gone = (this.treats || []).map(o => ({ ...o, left: from }));      /* (the last turn's cupcakes shrink away) */
     this.hiders = hiding.map((me, n) => ({ me, seat: seats[n] ?? null, beside: 0, found: false })); this.asked.fill(0);
     this.treats = []; for (let n = 0; n < TREATS; n++) this._treat(from + 0.3);
-    this.glass = { x: 0.5, y: 0.55, up: false, hand: null, on: null, since: 0, tagged: -9, armed: false }; this.tries = TRIES; this.golden = false;
+    this.glass = { x: 0.5, y: 0.55, sx: 0.5, sy: 0.55, up: false, hand: null, on: null, since: 0, tagged: -9, armed: false }; this.tries = TRIES; this.golden = false;
   }
   _mix(list){ return list.map(v => [this.rand(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v); }
   /* a cupcake, as far from the others and from the hiders as a few tries find */
@@ -210,10 +212,13 @@ class CrowdCubo {
     if (!this.tries || this.hiders.every(o => o.found)){ const { turn } = this; turn.show = Math.min(turn.show, this.t + LAST); turn.to = turn.show + SHOW; }
   }
   _scene(dt){
+    /* the glass is drawn round the head of whoever is in the ring, so their face shows through it */
+    const g = this.glass, at = g.on && this._at(g.on), e = 1 - Math.exp(-dt * 16);
+    g.sx = lerp(g.sx, at ? at.x / this.W : g.x, e); g.sy = lerp(g.sy, at ? (at.y - at.s * 0.75) / this.H : g.y, e);
     this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 5 }); this.fx.step(dt);
   }
   finish(W, H){ this.W = W; this.H = H; this.fin = true; for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(W * x, H * 0.3, 40, 1.3); }
-  holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }
+  holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.t += Math.min(dt, 0.1); this._walk(Math.min(dt, 0.1)); this.startStep(0, W, H); this._scene(Math.min(dt, 0.1)); }      /* (the crowd walks on) */
   startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; this._read(dt); this._scene(dt); }
   resultsView(on){ this.hidePlayers = !!on; }
 
@@ -222,20 +227,21 @@ class CrowdCubo {
     this.W = W; this.H = H; const t = this.t + this.idle, { phase } = this, beat = Math.abs(Math.sin(t * Math.PI * 2)), g = this.glass, col = PLAYER_COLORS[this.spotter];
     const mine = new Map(this.hiders.map(h => [h.me, h])), out = (h) => h && (phase === 'show' || h.found);
     scene(c, W, H);
-    /* in front of everybody: a hider shown in their colour, then whoever is in the ring, so it is always clear who would be tagged */
-    const front = (who) => !who ? 0 : who === g.on && phase === 'hunt' ? 2 : out(mine.get(who)) ? 1 : 0;
-    const things = [...this.crowd.map(who => ({ d: who.d, who })), ...this.treats.map(o => ({ d: o.d - 0.01, o }))]
+    /* whoever is in the ring is in front of everybody, so it is always clear who would be tagged */
+    const front = (who) => who && who === g.on && phase === 'hunt' ? 1 : 0;
+    const things = [...this.crowd.map(who => ({ d: who.d, who })), ...[...this.treats, ...this.gone].map(o => ({ d: o.d - 0.01, o }))]
       .sort((a, b) => front(a.who) - front(b.who) || a.d - b.d);
     for (const { who, o } of things){
-      if (o){ treat(c, this._at(o), 'cupcake', settle((this.t - o.at) / 0.3), o.gold, t); continue; }
+      if (o){ treat(c, this._at(o), 'cupcake', settle(o.left != null ? 1 - (this.t - o.left) / 0.3 : (this.t - o.at) / 0.3), o.gold, t); continue; }
       if (who === g.on && phase === 'hunt') ring(c, this._at(who), col, t);
-      const h = mine.get(who), show = (out(h) || who === this.mine) && !(this.hidePlayers && phase === 'show'), p = this._at(who), k = (this.t - who.at) / MOVE, act = k < 1 ? Math.sin(k * Math.PI) * who.act : 0, party = show && phase === 'show';
+      const h = mine.get(who), show = (out(h) || who === this.mine) && !(this.hidePlayers && phase === 'show'), p = this._at(who), oops = 1 - (this.t - (who.oops ?? -9)), k = (this.t - who.at) / MOVE, act = k < 1 ? Math.sin(k * Math.PI) * who.act : 0, party = show && phase === 'show';
+      if (oops > 0) p.x += Math.sin(t * 40) * p.s * 0.08 * oops;      /* (no, no: a shake of the whole Cubo) */
       cubo(c, p, show ? this._colour(h) : color(CROWD_COLOUR), { walk: who.dir, duck: Math.max(0, -act), arms: party ? 2 : 0, hop: p.s * (party ? beat * 0.25 : Math.max(0, act) * 0.35), t, H });
       if (who === g.on && phase === 'hunt') arrow(c, p, col, t);
-      if (this.t - (who.oops ?? -9) < 1) CubeKid.dizzy(c, p.x, p.y - p.s * 0.95, p.s * 0.3, t, 1);
+      if (oops > 0) CubeKid.dizzy(c, p.x, p.y - p.s * 0.98, p.s * 0.45, t, oops * 2);
     }
     if (!this.hidePlayers) spotterSign(c, W, H, crew.lookOf(this.spotter), col, this.tries, TRIES, settle((this.t - this.turn.from) / 0.4), t);
-    if (phase === 'hunt' && g.up && !this.hidePlayers) glass(c, g.x * W, g.y * H, H * 0.05, col);
+    if (phase === 'hunt' && g.up && !this.hidePlayers) glass(c, g.sx * W, g.sy * H, H * 0.06, col);
     this.fx?.draw(c); this.j.draw(c, H);
   }
 
