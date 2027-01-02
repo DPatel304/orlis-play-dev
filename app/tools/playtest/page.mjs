@@ -26,7 +26,7 @@ function attach(inst){
 
 /* Make the people, take over the tracker, and (re)start the round with room for four. Returns when the game is being played. */
 export async function start({ lineup, seed = 1, id, camera = false, fresh = false }){   /* fresh: this page has been playing other games, so a story (passive) must be started too, not looked for */
-  gameId = id; brain = BRAINS[id];
+  gameId = id; brain = BRAINS[id] || (await import(`./players/${id}.mjs`)).brain;
   /* (no camera: the bodies below are the camera. camera: true leaves the real tracker looking at the real camera, as the Speed check's second pass does,
      for its cost only: the bodies still decide who is a player, because they are fed in after it each step) */
   if (!camera) pose.update = () => {};

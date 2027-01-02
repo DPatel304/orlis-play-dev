@@ -14,7 +14,7 @@ import { bigButton, card } from '../../toolbox/game-card.js';
 /* the heart on the results (toolbox/hearts.js; the owner, 2026-12-16): "Love it", pressed, turns red and says "Loved"; pressed again, it lets go. */
 const heartButton = (id) => {
   const b = bigButton('heart', 'Love it', 'ghost heartbtn', () => { const on = toggleHeart(id); paint(on); if (on) sfx.gold?.(); });
-  const paint = (on) => { b.classList.toggle('loved', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const l = b.querySelector('.lbl > span'); if (l) l.textContent = on ? 'Loved' : 'Love it'; };
+  const paint = (on) => { b.classList.toggle('loved', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'Loved' : 'Love it'); const l = b.querySelector('.lbl > span'); if (l) l.textContent = on ? 'Loved' : 'Love it'; };
   paint(hearted(id));
   return b;
 };
@@ -92,20 +92,21 @@ export function results(game, onAgain, onMenu, back = 'Home', summary = null, ex
    The canvas is drawn by the scene's draw(); the page itself holds only the bar of buttons along the bottom, which fades in after the reveal and cannot be chosen
    before then. A grown-up can skip straight to the end (skip(), which main.js gives to the remote's Back and OK, and a click on the picture).
      plan:   planFrom() (games/results-stage.js)
-     o:      { onAgain, onMenu, back, change, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
+     o:      { onAgain, onMenu, back, heart (may it be hearted), change, poseOf(seat) -> landmarks | null, backdrop: { draw(c, W, H), step(dt), sway }, sound }
    Returns the scene main.js runs: { stage, tick(dt), draw(c, W, H), skip(), news(moves), leave() }. */
 export const HANDS_UP = 1.2;
 export function resultsStage(game, plan, o = {}){
   const s = screen('rstage');
   s.style.setProperty('--accent', game.accent);
   const stage = new ResultsStage(plan, { sound: o.sound || sfx });
-  /* (0202, the owner: "too busy") one big Play again at the bottom middle (hands up does it too); Home, and Change it for a game the family made, small at the top left */
+  /* (0202, the owner: "too busy") one big Play again at the bottom middle (hands up does it too); Home, Change it for a game the family made, and the heart, small at the top left */
   const foot = h('div', 'rfoot'), corner = h('div', 'rcorner'), mid = h('div', 'ragain');
   const again = bigButton('again', 'Play again', 'go', () => { if (stage.buttonsOn) o.onAgain && o.onAgain(); });
   const home = bigButton('house', o.back || 'Home', 'ghost', () => { if (stage.buttonsOn) o.onMenu && o.onMenu(); });
   const buttons = [again, home];
   corner.append(home);
   if (typeof o.change === 'function'){ const ch = bigButton('pencil', 'Change it', 'ghost', () => { if (stage.buttonsOn) o.change(); }); corner.appendChild(ch); buttons.push(ch); }
+  if (o.heart){ const love = heartButton(game.id); corner.appendChild(love); buttons.push(love); }      /* (only the heart, no words: toolbox/cards.css) */
   mid.append(again);
   foot.append(corner, mid);
   s.appendChild(foot);

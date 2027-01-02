@@ -23,7 +23,7 @@ export function unitSizes(){
 export const overLimit = () => unitSizes().filter(u => u.share > 1).map(u => ({ ...u,
   words: `${u.id} is over its own size limit: code ${u.code} KB of ${u.limit.code}, the rest ${u.other} KB of ${u.limit.other}. Make it smaller, or give it a bigger limit in app/budget.json (units, own) and say why.` }));
 
-/* [{ id, download, song (KB), limit }] for each game on Home: what a TV downloads when it is picked, the biggest first */
+/* [{ id, download, song (KB), limit }] for each game on Home or in LABS: what a TV downloads when it is picked, the biggest first */
 export async function downloadSizes(){
   const { downloads } = await import('../kit/download-build.mjs');
   return Object.entries(await downloads()).map(([id, d]) => ({ id, download: KB(d.game), song: KB(d.song), limit: { ...units.game, ...units.own[id] } })).sort((a, b) => b.download - a.download);
