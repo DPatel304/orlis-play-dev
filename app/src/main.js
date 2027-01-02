@@ -1,6 +1,7 @@
 import './old-names.js';   /* (first: the old Astra Park settings, moved to their Orlis names) */
 import './toolbox/paper-cut.js';   /* (the character's paper-cut edge; see avatar-art.js) */
 import { week } from './services/week.js';
+import { count } from './services/game-counts.js';
 import { countRound } from './services/family-challenge.js';
 import { level } from './services/family-level.js';
 import { launch } from './ui/loading/launch.js';
@@ -126,7 +127,7 @@ let paused = null, lost = null, handsUp = 0, empty = 0, joined = new Set();
    from covering the opening of play when How to play showed them; joinLocked is true from GO on (a child who walks in later waits for the next round); playAgain: this round
    is a Play again (no How to play); againNext is set by the buttons that mean it, and read by toGame. */
 let show = null, previewOf = null, previewed = false;                      /* (0230) the window on the game a fresh round starts in, and what plays the game in it (ui/loading/preview.js, loaded with the game); previewed: it did, for this game (kept for Play again) */
-let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false;
+let start = null, opening = null, joinLocked = false, playAgain = false, againNext = false, boardBack = false;
 /* The weekly gifts (0106, 0107): this round's present (at most one, services/gift-rules.js presentFor says which; the shell floats it in over any game: games/gift-present.js), what was popped (kept for the unwrap
    after the results), and the unwrap while it is up (ui/results/unwrap.js). */
 let giftRun = null, giftPop = null, pendingUnwrap = null, unwrapUp = null, resultsT = 0;
@@ -361,7 +362,8 @@ testingHooks.placeTwo = toPlaceTwo;
 function toGame(g){
   /* (the Creator app can't play games) */
   if (appMode.creator()) return;
-  keepSeats = !!g.fromBoard || !!game && game.fromBoard === g || againNext && stayed;
+  boardBack = !!game && game.fromBoard === g;          /* (a board game going on after one of its games: not a new round) */
+  keepSeats = !!g.fromBoard || boardBack || againNext && stayed;
   game = g; FRAME.game = g.id; soft.recall();
   playAgain = againNext; againNext = false;            /* (Play again skips How to play, 0091) */
   if (!playAgain) songPicked = false;                  /* (and keeps the song picked: the picker is for a fresh start) */
@@ -565,6 +567,7 @@ function startRound(){
 }
 /* GO (0091): the game's clock starts (the shell steps it from now), its music and its song begin, and the doors close: a child who comes in later waits for the next round. */
 function beginPlay(){
+  if (fromHome(game) && !boardBack) count('started', game.id);
   if (pose.admit) joined = new Set(pose.admit); else pose.players.forEach((p, i) => { if (p.present) joined.add(i); });
   inRound = joined.size ? new Set(joined) : null;
   crew.freezeColours();                                /* (each child keeps one colour for the round, everywhere: the pill, the avatar, the orbs, the pop-ups, the stand: 0092) */
@@ -637,6 +640,7 @@ function openFromBoard(board, id){
 function showResults(){
   if (game && game.opensGames && inst && inst.next && inst.next.id){ const id = inst.next.id; inst.next = null; roundDone(); if (openFromBoard(game, id)) return; }
   roundDone();
+  if (fromHome(game)) count('finished', game.id);
   stayed = !!inRound;
   if (giftRun){ giftRun.cancel(); giftRun = null; }      /* (a present still floating is not opened: it may come in another round) */
   if (giftPop){ pendingUnwrap = giftPop; giftPop = null; resultsT = 0; }
@@ -688,14 +692,14 @@ function showResults(){
     if (!plan.format) plan.unitOf = (v) => countText(v, inst.unit || game.unit).replace(/^\d+ ?/, '');     /* (the game's own unit, which is what its numbers count; a round can count something else, as Crumb Clash does for a child alone) */
     go('results', () => {
       hidePlayers();
-      return resultsStage(game, plan, { onAgain: () => { againNext = true; toGame(game); }, onMenu: back, back: backLabel, change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
+      return resultsStage(game, plan, { onAgain: again, onMenu: back, heart: fromHome(game), back: backLabel, change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null,
         poseOf: (seat) => { const p = pose.players[seat]; return p && p.present ? (p.clm || p.lm || null) : null; },
         backdrop: { draw: (cc, W2, H2) => inst.draw(cc, W2, H2), step: (dt) => { if (inst.holdStep) inst.holdStep(dt, W, H); }, sway: inst.holdStep ? 0.3 : 1 } });
     });
   } else {
-    go('results', () => results(game, () => { againNext = true; toGame(game); }, back, backLabel, summary, { total, kids: game.passive ? [] : kids,
+    go('results', () => results(game, again, back, backLabel, summary, { total, kids: game.passive ? [] : kids,
       /* a game the family made: its results have a third button, Change it (the builder again, on this game's picks, saving into the same slot) */
-      change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: lovable(game) }));
+      change: game.made && !game.made.shared && account.canMake ? () => toCreate({ edit: game.made.id }) : null, heart: fromHome(game) }));
     /* a timed round's results fade in over the end of the round, not cut (0087; the game is still drawn under the results page) */
     if (fadeResults && !NOFX){
       fadeResults = false;
@@ -705,8 +709,10 @@ function showResults(){
   }
 }
 
-/* may this game be hearted on its results (toolbox/hearts.js)? A game on Home: not a try of a sent game, a creator's test, or one played from Create or the board */
-const lovable = (game) => !!game && !!game.id && !game.trial && !game.back && !game.fromBoard;
+/* Play again, on either results page */
+function again(){ if (fromHome(game)) count('again', game.id); againNext = true; toGame(game); }
+/* may this game be hearted on its results (toolbox/hearts.js), and is it counted (services/game-counts.js)? A game on Home: not a try of a sent game, a creator's test, or one played from Create or the board */
+const fromHome = (game) => !!game && !!game.id && !game.trial && !game.back && !game.fromBoard;
 
 /* ---------- pause by gesture ----------
    Both wrists above the head. It has to be a pose nobody strikes by accident
