@@ -194,7 +194,7 @@ jobs:
         run: cp -r head/app/dist "$RUNNER_TEMP/pics/head/dist" && mv "$RUNNER_TEMP/pics/head" "$RUNNER_TEMP/pics/base"
       - name: Save main's pictures (cache)
         if: github.event_name == 'push' && steps.judge.outputs.code == '0'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/pics/base
           key: games-pics-v2-${{ github.sha }}-${{ hashFiles('head/app/tools/every-game.mjs', 'head/app/tools/frame-work.mjs', 'head/app/test/harness/cubo-rig.mjs', 'head/app/test/harness/picture-diff.mjs') }}
