@@ -72,7 +72,7 @@ export class TeamJump {
     /* slow motion: the edges darkened, a hint of blue */
     const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65);
     vg.addColorStop(0, 'rgba(58,51,96,0)'); vg.addColorStop(1, 'rgba(58,51,96,.4)');
-    c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    c.fillStyle = vg; c.fillRect(-W * 0.1, -H * 0.1, W * 1.2, H * 1.2);      /* (past the edges: the camera may be shaking) */
     banner(c, W, H, 'JUMP!', '#ffd24a', 1.15 + 0.08 * Math.sin(this.t * 10), H * 0.2);
     if (n >= 1){
       const f = this.left - Math.floor(this.left);

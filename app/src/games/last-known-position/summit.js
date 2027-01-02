@@ -33,6 +33,15 @@ export const PULL = 0.2, CREEP = 0.05, HELP = 0.35;
 const TITLE = 'LAST KNOWN POSITION', TITLE_AT = 0.2, TITLE_END = 4.6, SAY_AT = 4.4;
 
 /* ---- the place ---- */
+/* a smooth way through the points, a little wider and narrower as it goes, from a point at its start: [x, z, width] */
+function winding(p, n = 8){
+  const at = (i) => p[Math.max(0, Math.min(p.length - 1, i))], out = [];
+  for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < n; k++){
+    const u = k / n, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], on = (q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u ** 3), m = i * n + k;
+    out.push([on(0), on(1), Math.min(1, 0.15 + m / 10) * (1 + 0.22 * Math.sin(m * 0.9))]);
+  }
+  return out;
+}
 export const PLACE = {
   wake: [0, 0],
   ship: { at: [16, 13], len: 15 },                         /* (its middle; nose to tail, metres) */
@@ -42,7 +51,7 @@ export const PLACE = {
   trees: [[9.5, 27.5, 'pine', 1.1], [11, 31.5, 'round', 1], [19.5, 28, 'pine', 1.2], [20.5, 31, 'round', 0.9], [8.5, 24, 'round', 0.8], [21.5, 25, 'pine', 1],
           [-4, 14, 'round', 1], [-7, 22, 'pine', 1.2], [1, 24, 'round', 0.9], [26, 18, 'pine', 1.3], [28, 24, 'round', 1.1], [30, 14, 'pine', 1], [-10, 6, 'pine', 1.1], [24, 9, 'round', 1]],
   meadows: [[-3, 5, 4, 2.2, ['#f3d1e2', '#f3eccf']], [11, 22, 3, 1.6, ['#d7eff1', '#f3eccf']], [22, 12, 3.4, 1.8, ['#f3d1e2', '#ecdcb2']]],
-  stream: [[12, 28], [10, 23], [6, 19], [2, 14], [-1, 8], [-5, 2], [-9, -6]],
+  stream: winding([[12, 27], [11, 24], [8, 20.5], [5, 18], [2, 14], [-1, 8], [-5, 2], [-9, -6], [-12, -14]]),      /* (from a spring at the foot of the rocks) */
   pond: [-6, 8, 2.6, 1.6]
 };
 const CREW_M = 1.8;                                        /* (how tall they stand, metres) */
@@ -119,12 +128,12 @@ export class Summit {
     const half = n - (n >> 1), mine = right ? n >> 1 : half, foot = [rock.at[0] + (mine > 1 ? (k % half ? 0.75 : -0.75) : 0), rock.at[1] - rock.w * 0.42];
     if (ph === 'walk'){ const u = smooth(this.pt / WALK); const p = lerp2(nearShip, foot, u); return { x: p[0], z: p[1], y: 0, walk: u < 0.99 }; }
     /* the climb: up its face, to stand on top */
-    const u = ph === 'climb' ? this.climb[this.g.here[k]] : 1;
+    const u = ph === 'climb' ? this.climb[this.g.cast[k]] : 1;
     return { x: foot[0], z: lerp(foot[1], rock.at[1] - rock.w * 0.12, u), y: rock.h * 0.96 * u, climbing: u < 1 };
   }
   /* the camera: [x, z] it's at, how high, where it's looking ([x, z]) - each shot, and the moves between */
   _cam(){
-    const ph = this.phase, n = this.g.here.length, mid = (f) => { let x = 0, z = 0; for (let k = 0; k < n; k++){ const p = this._crew(k, n); x += p.x; z += p.z; } return [x / n, z / n]; };
+    const ph = this.phase, n = this.g.cast.length, mid = (f) => { let x = 0, z = 0; for (let k = 0; k < n; k++){ const p = this._crew(k, n); x += p.x; z += p.z; } return [x / n, z / n]; };
     const SHOTS = {
       /* a wide shot, from behind them and off to the left, low: them, the ship, the hill beyond */
       ship: (u) => ({ at: lerp2([-8, -9], [-5, -4], u), h: lerp(2.4, 2.8, u), to: [12, 16] }),
@@ -150,7 +159,7 @@ export class Summit {
   /* ---------- drawing ---------- */
 
   draw(c, W, H, drawCrew){
-    const L = PAL.world, t = this.t, here = this.g.here, n = here.length;
+    const L = PAL.world, t = this.t, here = this.g.cast, n = here.length;
     const cam = this._cam(), yaw = Math.atan2(cam.to[0] - cam.at[0], cam.to[1] - cam.at[1]), cs = Math.cos(yaw), sn = Math.sin(yaw);
     const F = W * 0.75, HZ = H * 0.4;
     /* world (x, y up, z) to the screen: [x, y, px a metre], or null behind the camera */
@@ -170,6 +179,7 @@ export class Summit {
     const reveal = this.phase === 'crest' ? smooth(this.pt / CREST) : this.phase === 'look' || this.phase === 'slide' ? 1 : 0;
     const edge = []; for (let x = -80; x <= 100; x += 4){ const p = S(x, 0, PLACE.edge); if (p){ p[1] = lerp(HZ, p[1], reveal); edge.push(p); } }
     if (edge.length > 1){
+      edge.unshift([-10, edge[0][1]]); edge.push([W + 10, edge.at(-1)[1]]);      /* (right across the picture, whichever way the camera looks) */
       const top = Math.min(...edge.map(p => p[1])), hillStops = [[0, '#a3c6a6'], [0.25, L.grass[0]], [1, L.ground[2]]];
       c.beginPath(); c.moveTo(-10, H + 10); edge.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W + 10, H + 10); c.closePath();
       /* (a gradient over a big shape: the baked gradient laid down inside its edge, see toolbox/draw-cache.js) */
@@ -182,7 +192,7 @@ export class Summit {
     /* on the ground: the meadows, the stream, the pond */
     const poly = (pts, fill) => { const q = pts.map(([x, z]) => S(x, 0, z)).filter(Boolean); if (q.length < 3) return; c.fillStyle = fill; c.beginPath(); q.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
     const ellipse = (x, z, rx, rz, fill, m = 24) => poly(Array.from({ length: m }, (_, k) => [x + Math.cos(k / m * 6.2832) * rx, z + Math.sin(k / m * 6.2832) * rz]), fill);
-    const ribbon = (line, w, fill) => { const Lf = [], Rt = []; line.forEach(([x, z], k) => { const [a, b] = line[Math.min(line.length - 1, k + 1)], [p0, q0] = line[Math.max(0, k - 1)]; const dx = a - p0, dz = b - q0, d = Math.hypot(dx, dz) || 1; Lf.push([x - dz / d * w, z + dx / d * w]); Rt.push([x + dz / d * w, z - dx / d * w]); }); poly([...Lf, ...Rt.reverse()], fill); };
+    const ribbon = (line, w, fill) => { const Lf = [], Rt = []; line.forEach(([x, z, wide = 1], k) => { const [a, b] = line[Math.min(line.length - 1, k + 1)], [p0, q0] = line[Math.max(0, k - 1)]; const dx = a - p0, dz = b - q0, d = (Math.hypot(dx, dz) || 1) / w / wide; Lf.push([x - dz / d, z + dx / d]); Rt.push([x + dz / d, z - dx / d]); }); poly([...Lf, ...Rt.reverse()], fill); };
 
     for (const [x, z, rx, rz, cols] of PLACE.meadows){
       ellipse(x, z, rx, rz, '#a2c59e');
@@ -201,6 +211,7 @@ export class Summit {
     here.forEach((i, k) => {
       const m = this._crew(k, n), p = S(m.x, m.y, m.z); if (!p) return;
       const st = { look: m.look || 0 };
+      if (m.climbing) st.flying = true;                        /* (no shadow: it would lie upright on the rock) */
       if (m.climbing) st.pose = Math.floor((this.t - this.pulled[i]) * 3) % 2 ? 'reach' : 'hang';
       else if (this.phase === 'look' && this.pt > SAY_AT + 1) st.pose = 'hang';
       this.g.crew[i].run = m.walk ? 0.35 : 0;
@@ -278,7 +289,7 @@ export class Summit {
   _title(c, W, H, a){
     if (a <= 0.01) return;
     const y = H * 0.3, size = H * 0.075, gap = H * 0.02;
-    c.save(); c.font = `600 ${size}px "Cinzel", "Fredoka", serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
+    c.save(); c.font = `700 ${size}px Fredoka, Outfit, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left';
     const ws = [...TITLE].map(ch => c.measureText(ch).width + gap), tw = ws.reduce((p, q) => p + q, 0) - gap;
     let x = W / 2 - tw / 2;
     c.shadowColor = 'rgba(30,20,70,.55)'; c.shadowBlur = H * 0.02; c.fillStyle = `rgba(255,255,255,${a})`;
