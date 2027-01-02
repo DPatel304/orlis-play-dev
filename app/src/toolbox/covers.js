@@ -22,9 +22,14 @@ const file = (id, which = '') => FILES[`../games/${id}/cover${which}.webp`] || n
 /* cover pictures of a game newer than this app, downloaded with the list (services/game-files.js): name is 'leaf-pile', 'leaf-pile-wide' or 'leaf-pile-big' */
 export const COVERS = Object.keys(FILES).map(f => f.replace(/^.*games\/(.*)\/cover(.*)\.webp$/, '$1$2'));
 export const giveCover = (name, url) => { const [, id, which = ''] = name.match(/^(.*?)(-wide|-big)?$/); FILES[`../games/${id}/cover${which}.webp`] = url; };
+/* an app whose games are downloaded (kit/download-build.mjs) carries only the covers Home's tiles show: a game's wide scene and moving preview come the first time they are wanted, and stay.
+   wanted('cover/leaf-pile-wide'): a promise, is it here now? services/own-games.js puts in the way to get one */
+let get = async () => false;
+export const coversFrom = (way) => { get = way; };
+export const wanted = (name) => get(name);
 /* does the game have cover art of its own (every game of ours on Home and in LABS; never a Store game, nor one made in Create)? */
 export const hasArt = (id) => !!file(id) || (id in SOURCES && [...GAMES, ...LABS].some(g => g.id === id));
-/* its pictures: { square (the tile's close-up, 0174), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one), wide (the whole scene, 16:9) }, or null when
+/* its pictures: { square (the tile's close-up, 0174), big (the same close-up at the box's big spot's shape, 916 x 1104, or null: only BIG_GAMES have one), wide (the whole scene, 16:9, or null: not here yet) }, or null when
    there are none to use (in Node, or the Art picker is showing other versions than the pictures were drawn with): the cover is then drawn here (liveArt, drawCover) */
 export const coverPics = (id) => (hasArt(id) && file(id) && artIsDefault() ? { square: file(id), big: file(id, '-big'), wide: file(id, '-wide') } : null);
 /* a game's moving preview (ui/menu/tile-clip.js plays it), in the app or downloaded like the covers */
@@ -46,8 +51,9 @@ export function drawCover(g, { close = false, ...o } = {}){
 }
 /* a built-in game's whole art (no title), w x h, as something to draw: its wide picture once loaded, else drawn here */
 export async function artImage(id, w = 960, h = 540){
-  const p = coverPics(id);
-  if (p) return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = p.wide; });
+  let p = coverPics(id);
+  if (p && !p.wide && await wanted(`cover/${id}-wide`)) p = coverPics(id);
+  if (p) return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = p.wide || p.square; });
   await liveArt(id); const made = drawCover({ id, name: '' }, { w, h });
   return made && made.art;
 }
