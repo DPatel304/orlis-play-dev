@@ -45,7 +45,8 @@ Score the trial, not the idea, and say what you saw. Under 10 of 14, change the 
 3. Film 15 seconds, watch it without sound, and fill in the sheet. Pretend players show whether it reads and moves well. Only people
    show whether it is funny, so say which one you know.
 4. Change one thing and film again. Keep what got funnier. Drop an idea that has not worked after three goes.
-5. Then the owner's order: one polished picture he picks, one great moment on video, the whole game.
+5. Before the owner sees any of it, a fresh helper judges the film by `docs/before-the-owner-sees-it.md`.
+6. Then the owner's order: one polished picture he picks, one great moment on video, the whole game.
 
 ## What other makers learned the hard way
 - **Everybody scores early.** In a seven-player party game some people gave up when they had no point in the first rounds; the maker
