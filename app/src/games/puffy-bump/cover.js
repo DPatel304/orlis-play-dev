@@ -44,6 +44,11 @@ export function bird(c, x, y, h, { pose = 'stand', face = 'smile', dir = 1, turn
 }
 /* a little floe to wait on, its top at (x, y) */
 export const floe = (c, x, y, H, t) => drawPic(c, 'ice-floe-small', x, y + Math.sin(t * 1.7) * H * 0.003, H * 0.07, { w: H * 0.22 });
+/* the star where two bump, size tall, u 0..1 through it: there at once, then gone */
+export function pow(c, x, y, size, u){
+  const im = sprite('bump-pow', 300, 300, (g) => { g.translate(150, 150); for (const [r, name] of [[146, 'ui.gold'], [108, 'earth.snow']]){ g.fillStyle = color(name); g.beginPath(); for (let n = 0; n < 20; n++){ const a = n * TAU / 20, q = n % 2 ? r * 0.58 : r * (n % 4 ? 0.84 : 1); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fill(); } }); if (!im) return;
+  const k = size * (0.6 + 0.6 * Math.min(1, u * 4)); c.save(); c.globalAlpha *= Math.min(1, (1 - u) * 2); c.translate(x, y); c.rotate(u * 0.3); c.drawImage(im, -k / 2, -k / 2, k, k); c.restore();
+}
 /* how long somebody lasted, in whole seconds, its middle at (x, y) and size tall; star: nobody has lasted longer */
 export function seconds(c, x, y, size, secs, col, star){
   const n = Math.floor(secs), line = (w, style) => { c.lineWidth = size * w; c.strokeStyle = style; c.strokeText(n, x, y); };
@@ -84,7 +89,7 @@ export function splash(c, x, y, s, u){
       const a = (i + 0.5) / n * 2 - 1, h = s * size * k * (0.62 - 0.34 * a * a), w = s * size * 0.5 / n;
       c.quadraticCurveTo(x + a * s * size * 0.5 - w * 0.5, y - h * 0.5, x + a * s * size * 0.62, y - h); c.quadraticCurveTo(x + a * s * size * 0.55 + w, y - h * 0.55, x + (a + 1 / n) * s * size * 0.5, y - h * 0.3);
     }
-    c.lineTo(x + s * 0.5 * size, y); c.fill();
+    c.lineTo(x + s * 0.5 * size, y); c.quadraticCurveTo(x, y + s * 0.26 * size, x - s * 0.5 * size, y); c.fill();
     for (let i = 0; i < n; i++){ const a = (i + 0.5) / n * 2 - 1; c.beginPath(); c.arc(x + a * s * 0.85 * size, y - s * size * k * (0.78 - 0.4 * a * a), s * (0.018 + 0.012 * (i % 3)), 0, TAU); c.fill(); }
   }
 }
