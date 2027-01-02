@@ -1,10 +1,9 @@
-/* Puffy Bump: the plan meets the pacing rules; bumps, falls, points and the way back; sitting in the middle does not pay; a child alone has rivals; the round ends with everybody in the air. */
+/* Puffy Bump: bumps, falls and bursts on the ice; the penguins; whose go it is; the longest go wins; playing well pays. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import game, { timeline, ROUND, FINALE, PLAN, CELEBRATE_AT } from '../src/games/puffy-bump/game.js';
-import { Ice, newKid, plan, radius, BACK, FULL, GROW } from '../src/games/puffy-bump/bump.js';
-import { checkTimeline } from '../src/games/pacing.js';
+import game, { crowd, GOES, LONGEST } from '../src/games/puffy-bump/game.js';
+import { Ice, newBird, newKid, plan, radius, BACK, CLIMB, FULL, GROW } from '../src/games/puffy-bump/bump.js';
 
 const DT = 1 / 30, W = 1920, H = 1080;
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -16,32 +15,29 @@ function players(n){
 const run = (g, secs) => { for (const end = g.t + secs - 1e-9; g.t < end;) g.step(DT, W, H); return g; };
 const iceOf = (n, seed = 5, tell) => { const ice = new Ice(seeded(seed), tell); ice.kids = Array.from({ length: n }, (_, i) => newKid(i, (i - (n - 1) / 2) * 0.3)); return ice; };
 const go = (ice, secs, moves) => { for (let t = 0; t < secs; t += DT) ice.step(DT, ice.kids.map((k, i) => moves[i]?.(ice, k) || {})); return ice; };
-/* who knocks whom off over some rounds: minds think three times a second */
-function rounds(minds, N = 30){
-  const points = minds.map(() => 0);
-  for (let n = 0; n < N; n++){
-    const rand = seeded(n * 77 + 5), ice = iceOf(minds.length, n + 3, (what, a, b) => { if (what === 'off' && b) points[b.i]++; }), now = minds.map(() => ({}));
-    for (let f = 0; f < 88 * 30; f++){ if (f % 10 === 0) ice.kids.forEach((k, i) => { now[i] = minds[i](ice, k, rand); }); ice.step(DT, now.map(m => f % 10 ? { ...m, jump: false } : m)); }
-  }
-  return points.map(p => p / N);
+/* how long goes last when a mind that looks three times a second plays them, shortest first */
+function goes(mind, N = 5){
+  const secs = [], real = Math.random; Math.random = seeded(77);
+  try { for (let n = 0; n < N; n++){
+    players(1); const g = game.create(1); let f = 0, now = {}, was; g._move = () => now = f++ % 10 ? { ...now, jump: false } : mind(g.ice, g.me, Math.random);
+    while (!g.over){ g.step(DT, W, H); if (was === 'on' && g.phase === 'out') secs.push(g.lasted); was = g.phase; }
+  } } finally { Math.random = real; }
+  return secs.sort((a, b) => a - b);
 }
+const middle = (list) => list[list.length >> 1];
+/* straight to child's go on the ice, past the hop */
+const onIce = (g) => { while (g.phase !== 'on') g.step(DT, W, H); return g; };
 
-test('the plan meets every pacing rule', () => {
-  const r = checkTimeline(timeline());
-  assert.ok(r.ok, JSON.stringify(r.rules.filter(x => x.status === 'fail')));
-});
-
-test('leaning on and on takes you over the end; you teeter, splash, wait 5 s and drop back in small', () => {
-  let out = 0; const told = [], ice = iceOf(1, 5, (what) => told.push(what)), k = ice.kids[0];
+test('leaning on and on takes you over the end; you teeter and splash', () => {
+  const told = [], ice = iceOf(1, 5, (what) => told.push(what)), k = ice.kids[0];
   while (!told.includes('splash') && ice.t < 9) go(ice, DT, [() => ({ lean: 1 })]);
   assert.deepEqual(told.filter(w => ['teeter', 'off', 'splash'].includes(w)), ['teeter', 'off', 'splash']);
-  while (k.off && ice.t < 20){ out = k.off; go(ice, DT, []); } assert.ok(Math.abs(out - 5) < 0.1, `out for ${out}`); assert.ok(!k.off && k.big < 0.05);
+  assert.ok(k.off);
 });
 
-test('a bump throws the lighter one further, and who bumped last gets the fall', () => {
-  const falls = [], ice = iceOf(2, 5, (what, a, b) => { if (what === 'off') falls.push([a.i, b && b.i]); });
-  ice.kids[0].big = 0.8; go(ice, 2.5, [() => ({ lean: 1 }), () => ({})]);
-  assert.deepEqual(falls[0], [1, 0]);
+test('a bump throws the lighter one further', () => {
+  const ice = iceOf(2), [a, b] = ice.kids; a.big = 0.8; go(ice, 0.4, [() => ({ lean: 1 }), () => ({})]); while (!b.hit && ice.t < 4) go(ice, DT, [() => ({ lean: 1 })]);
+  assert.ok(Math.abs(b.vs) > Math.abs(a.vs), `${a.vs} ${b.vs}`);
 });
 
 test('a bubble swells, trembles and bursts, so nobody sits in the middle for ever', () => {
@@ -50,33 +46,44 @@ test('a bubble swells, trembles and bursts, so nobody sits in the middle for eve
   go(ice, FULL + 0.3, []); assert.equal(burst, 1); assert.ok(ice.kids[0].off); go(ice, BACK, []); assert.ok(!ice.kids[0].off, 'a burst bubble is not a fall: straight back');
 });
 
-test('going after the others beats standing still and beats hiding in the middle', () => {
-  const still = rounds([plan, () => ({})]), middle = rounds([plan, (ice, k) => ({ lean: Math.abs(k.s) > 0.1 ? -Math.sign(k.s) : 0 })]);
-  assert.ok(still[0] > still[1] * 2, still.join()); assert.ok(middle[0] > middle[1], middle.join());
+test('a penguin climbs on; a slider warns, then shoots across and off; a jump clears it', () => {
+  for (const jumps of [false, true]){
+    const ice = iceOf(1), k = ice.kids[0], b = newBird(100, -1, ice.half, 'dive', 4); ice.kids.push(b);
+    go(ice, CLIMB - 0.1, []); assert.ok(b.climb > 0 && ice.on.length === 1); go(ice, 0.5, []); assert.ok(Math.abs(b.vs) < 0.05, 'it wiggles first');
+    let hit = false; while (!b.off && ice.t < 6){ go(ice, DT, [() => ({ jump: jumps && b.vs > 0 && k.s - b.s < 0.3 && b.s < k.s })]); hit ||= k.hit > 0; }
+    assert.equal(hit, !jumps); if (jumps) assert.ok(b.off && !k.off);
+  }
 });
 
-test('the plan: presents, the ice getting smaller, falls worth two at the end, and everybody whizzing round the sky', () => {
-  players(2); const g = run(game.create(2), PLAN[0][0] + 0.1); assert.ok(g.gift);
-  const wide = g.ice.want; run(g, 15); assert.ok(g.ice.want < wide);
-  run(g, FINALE + 0.1 - g.t); const was = g.score[0]; g._tell('off', g.kid(1), g.kid(0)); assert.equal(g.score[0], was + 2);
-  run(g, CELEBRATE_AT + 0.5 - g.t); assert.ok(g.ice.kids.every(k => k.out)); run(g, 2); assert.equal(g.over, true);
-  const score = [...g.score]; g.holdStep(DT, W, H); assert.deepEqual(g.score, score); assert.equal(g.tally().length, 2); assert.ok(ROUND === 90);
+test('playing well lasts longer than standing still, which beats waving about; the crowd grows', () => {
+  const [good, still, wild] = [plan, () => ({}), (ice, k, rand) => ({ lean: Math.sign(rand() - 0.5), jump: rand() < 0.1 })].map(m => middle(goes(m)));
+  assert.ok(good > still * 1.4 && still > wild, [good, still, wild].join()); assert.ok(good > 15 && good < 35);
+  assert.ok(crowd(30).walk > crowd(1).walk && !crowd(1).dive && crowd(30).papa && !crowd(1).papa);
 });
 
-test('a child alone has two rivals and no winner; two children have none', () => {
-  players(1); const one = run(game.create(1), 1); assert.equal(one.ice.kids.length, 3); assert.equal(one.winner(), null);
-  players(2); const two = run(game.create(2), 1); assert.equal(two.ice.kids.length, 2); two.score[0] = two.score[1] = 3; assert.equal(two.winner(), -1); two.score[1]++; assert.equal(two.winner(), 1);
+test('everybody gets the same number of goes, in the order they stand; the longest go is the score', () => {
+  players(3); pose.players[0].centre.x = 0.9; const g = game.create(3), ups = []; g.step(DT, W, H); assert.deepEqual(g.seats, [1, 2, 0]);
+  for (let n = 0; n < 3 * GOES; n++){ onIce(g); ups.push(g.up); g.lasted = [5, 9, 7, 8, 4, 7][n]; g._tell('off', g.me); while (g.phase === 'out' && !g.over) g.step(DT, W, H); }
+  assert.deepEqual(ups, [1, 2, 0, 1, 2, 0]); assert.equal(g.over, true); assert.deepEqual(g.score.slice(0, 3), [7, 8, 9]); assert.equal(g.winner(), 2); assert.equal(g.value(), 9); assert.equal(g.tally().length, 3);
+  g.best[1] = 9.4; assert.equal(g.winner(), -1); const score = [...g.score]; g.holdStep(DT, W, H); assert.deepEqual(g.score, score);
+});
+
+test('a child who walked away does not hold up the others; nobody stays on for ever; alone there is no winner', () => {
+  players(2); const g = game.create(2); g.step(DT, W, H); pose.players[0].present = false; run(g, 7); assert.equal(g.phase, 'on');
+  g.lasted = LONGEST; g.step(DT, W, H); assert.equal(g.phase, 'out'); assert.equal(g.score[0], LONGEST);
+  players(1); const one = game.create(1); one.step(DT, W, H); assert.equal(one.winner(), null);
 });
 
 test('a jump made a hair off the ice, after a little bump, happens on landing', () => {
   const ice = iceOf(1), k = ice.kids[0]; k.h = 0.02; ice.step(DT, [{ jump: true }]); assert.ok(k.h < 0.05); go(ice, 0.2, []); assert.ok(k.h > 0.1);
 });
 
-test('two real people too close together freeze the ice until they step apart; a small lean is full power', () => {
-  players(2); const g = run(game.create(2), 1), [a, b] = pose.players; assert.equal(g.close, null);
-  a.centre.x = 0.47; b.centre.x = 0.53; run(g, 0.5); assert.deepEqual(g.close, [0, 1]);
-  const t = g.ice.t; run(g, 1); assert.equal(g.ice.t, t); a.centre.x = 0.3; b.centre.x = 0.7; run(g, 0.5); assert.equal(g.close, null); assert.ok(g.ice.t > t);
-  players(1); const one = run(game.create(1), 0.1); one.lean.step = () => [{ lean: 0.46 }]; run(one, 0.1); assert.equal(one.kid(0).lean, 1);
+test('somebody too close to the one whose go it is freezes the ice until they step apart; the others may sit together; a small lean is full power', () => {
+  players(3); const g = onIce(game.create(3)), [a, b, c] = pose.players; assert.equal(g.close, null);
+  a.centre.x = 0.2; b.centre.x = 0.7; c.centre.x = 0.74; run(g, 0.5); assert.equal(g.close, null);
+  a.centre.x = 0.66; run(g, 0.5); assert.deepEqual(g.close, [0, 1]);
+  const t = g.ice.t; run(g, 1); assert.equal(g.ice.t, t); a.centre.x = 0.2; run(g, 0.5); assert.equal(g.close, null); assert.ok(g.ice.t > t);
+  players(1); const one = onIce(game.create(1)); one.leans.step = () => [{ lean: 0.46 }]; run(one, 0.1); assert.equal(one.kid(0).lean, 1);
 });
 
 test('the lesson shows the lean, then the jump; help stops once they have moved; the mouse can play', () => {
