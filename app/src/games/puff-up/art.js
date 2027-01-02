@@ -14,7 +14,7 @@ export function scene(c, W, H, t){ if (!bg.draw(c, W, H, { t })){ c.fillStyle = 
 /* who comes by, and the wind (each by the seconds since it began) */
 export function visitors(c, W, H, { bird, squirrel, gust }){
   if (bird > 0 && bird < 6) bg.place(c, Math.sin(bird * 12) > 0 ? 'bird' : 'bird-down', W * (bird / 6 * 1.3 - 0.15), H * (0.3 + 0.03 * Math.sin(bird * 2)), H * 0.09);
-  if (squirrel > 0 && squirrel < 5) bg.place(c, 'squirrel', W * (1.15 - squirrel / 5 * 1.3), H * 0.8 - Math.abs(Math.sin(squirrel * 9)) * H * 0.02, H * 0.1, { flip: true });
+  if (squirrel > 0 && squirrel < 5) bg.place(c, 'squirrel', W * (1.15 - squirrel / 5 * 1.3), H * 0.71 - Math.abs(Math.sin(squirrel * 9)) * H * 0.03, H * 0.13, { flip: true });
   if (gust > 0 && gust < 4) for (let n = 0; n < 14; n++){
     const go = gust * 0.5 - (n * 0.37) % 0.6; if (go < 0 || go > 1.1) continue;
     drawTinted(c, 'leaf', color(LEAVES[n % 3]), W * (go * 1.1 - 0.05), H * (0.28 + (n * 0.61) % 0.5 + 0.03 * Math.sin(gust * 5 + n)), H * 0.035, { rot: gust * 4 + n });
@@ -35,10 +35,10 @@ export function hose(c, L, x, b){
   c.beginPath(); c.moveTo(px + L.pump * 0.1, y); c.bezierCurveTo(px + L.pump * 0.5, y, px + L.pump * 0.25, b.knotY + L.pump * 0.3, b.knotX, b.knotY); c.stroke();
 }
 /* the balloon, swaying on its knot; string: how long a string hangs from it (px) */
-export function balloon(c, b, look, { rainbow = false, t = 0, string = 0, giant = false } = {}){
+export function balloon(c, b, look, { rainbow = false, t = 0, string = 0 } = {}){
   if (string){ c.strokeStyle = alpha('earth.snow', 0.9); c.lineWidth = string * 0.05; c.beginPath(); c.moveTo(b.knotX, b.knotY); c.lineTo(b.knotX, b.knotY + string); c.stroke(); }
   c.save(); c.translate(b.x, b.y); c.rotate(b.sway);
-  if (giant || rainbow) popBehind(c, 0, 0, b.r * 2.2);
+  if (rainbow) popBehind(c, 0, 0, b.r * 2.2);
   if (rainbow) paintRainbow(c, b.r, t);
   else drawLook(c, b.r, look, 0);                                    /* (0: never the fussy-free pattern of a small balloon) */
   c.restore();

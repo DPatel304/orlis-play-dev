@@ -48,7 +48,7 @@ class PuffUp {
     this.score = each(() => 0); this.seen = each(() => false); this.puffs = each(() => 0);
     /* a child's balloon: n how many they have flown, air the puffs in it, full how filled it looks (it eases to the air), fly the seconds since it left the ground
        (-1: on the pump); their squat: down, low (0..1, eased); x their place (px, eased) */
-    this.kids = each((i) => ({ n: 0, look: LOOKS[(i * 2) % LOOKS.length], giant: false, air: 0, full: 0, puff: 0, fly: -1, popped: false, landed: 9, size: sizeOf(0), down: false, low: 0, click: 0, x: null }));
+    this.kids = each((i) => ({ n: 0, look: LOOKS[(i * 2) % LOOKS.length], giant: false, air: 0, full: 0, puff: 0, fly: -1, share: 1, popped: false, landed: 9, size: sizeOf(0), down: false, low: 0, click: 0, x: null }));
     this.duckW = new DuckWatch(); this.clicks = pose.mouse.clicks || 0; this.order = [];
     this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.next = 0; this.gustAt = -99; this.rainbowTill = 0;
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.reduced = reducedMotion();
@@ -123,13 +123,13 @@ class PuffUp {
       k.full += ((k.fly >= 0 ? 1 : k.air / needOf(k.n, k.giant)) - k.full) * Math.min(1, dt * 10);
       k.size += (sizeOf(k.n, k.giant) - k.size) * Math.min(1, dt * 6);
       k.puff = Math.max(0, k.puff - dt * 3); k.landed += dt;
-      if (k.fly < 0){ if (this.ended && this.seen[i]) this._liftOff(i); continue; }
+      if (k.fly < 0){ if (this.ended && this.seen[i]){ k.share = this.score[i] / Math.max(1, ...this.score); this._liftOff(i); } continue; }
       k.fly += dt;
       if (!k.popped && k.fly >= FLY.pop && !this.ended){
         const b = this._balloon(k); k.popped = true; sfx.pop?.(0.9);
-        this.fx.confetti(k.x, b.y, 26, 1.1);
+        this.fx.confetti(k.x, b.y, 40, 1.3); this.fx.sparkle(k.x, b.y, 'earth.snow', 16);
       }
-      if (k.popped && k.fly >= FLY.land){ this._fresh(k); sfx.boing?.(1); this.fx.dust(k.x, this.L.foot, 0, 'autumn.straw', 6); }
+      if (k.popped && k.fly >= FLY.land){ this._fresh(k); sfx.boing?.(1); for (const s of [-1, 1]) this.fx.dust(k.x + s * this.L.cubo * 0.4, this.L.foot, 0, 'autumn.straw', 3); }
     }
   }
   _confetti(){ for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(this.W * x, this.H * 0.35, 40, 1.4); }
@@ -138,15 +138,16 @@ class PuffUp {
     if (k.fly < 0) return 0;
     const up = (s) => 1 - (1 - clamp(s / 1.5, 0, 1)) ** 2;
     const down = k.popped ? 1 - clamp((k.fly - FLY.pop) / (FLY.land - FLY.pop), 0, 1) ** 2 : 1;
-    return this.L.rise * up(k.fly) * down;
+    /* (a bigger balloon starts higher already; at the very end, the more balloons somebody flew the higher they hang) */
+    return this.L.rise * (this.ended ? 0.1 + 0.6 * k.share ** 3 : 1.57 - 0.92 * k.size) * up(k.fly) * down;
   }
   _balloon(k){
-    const L = this.L, t = this.t + this.idle, wind = clamp(1 - Math.abs(this.t - this.gustAt - 1.5) / 1.5, 0, 1), r = L.r * k.size * (0.22 + 0.78 * k.full) * (1 + 0.06 * Math.sin(k.puff * Math.PI));
+    const L = this.L, t = this.t + this.idle, wind = clamp(1 - Math.abs(this.t - this.gustAt - 1.5) / 1.5, 0, 1), r = L.r * k.size * (0.36 + 0.64 * k.full) * (1 + 0.06 * Math.sin(k.puff * Math.PI) + (this.ended ? 0 : 0.16 * clamp((k.fly - FLY.pop) / 0.35 + 1, 0, 1)));      /* (it swells just before it pops) */
     const lift = this._lift(k), sway = Math.sin(t * 1.7 + (k.x || 0)) * (0.03 + 0.12 * wind) + 0.1 * wind;
     return { r, sway, knotX: k.x, knotY: L.knot - lift, x: k.x + Math.sin(sway) * r * 1.18, y: L.knot - lift - Math.cos(sway) * r * 1.18 };
   }
 
-  finish(W, H){ this.W = W; this.H = H; this.fin = true; this._confetti(); }
+  finish(W, H){ this.W = W; this.H = H; this.fin = true; this._confetti(); for (const k of this.kids) if (k.fly >= 0 && k.share === 1) this.fx?.sparkle(k.x, this._balloon(k).y, 'ui.gold', 30); }
   /* (the Cubos keep copying the children all through "Finished!", up in the air on their balloons) */
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this._drift(dt); }
   startStep(dt, W = this.W, H = this.H){ this.W = W; this.H = H; this._drift(dt); }
@@ -165,7 +166,7 @@ class PuffUp {
     }
     for (const i of seats){
       const k = this.kids[i], b = this._balloon(k), lift = this._lift(k);
-      if (!k.popped || k.fly < 0) balloon(c, b, k.look, { rainbow: this.rainbow && k.fly < 0, t, string: k.fly >= 0 ? L.cubo * 0.3 : 0, giant: k.giant });
+      if (!k.popped || k.fly < 0) balloon(c, b, k.look, { rainbow: this.rainbow && k.fly < 0, t, string: k.fly >= 0 ? L.cubo * 0.3 : 0 });
       if (!this.hidePlayers && (shown(i) || !this.order.length)) cubo(c, L, i, k, lift, t);
     }
     this.fx?.draw(c); this.j.draw(c, H);
