@@ -8,8 +8,8 @@ export const CUT = 4.3, THUMP = 3.3, GLAD = 3.45, MEET = 4.9, CHEER = 5.9, LEAVE
 /* the penguins: when each pops up, at which end, where it walks to, its size */
 export const GANG = [[0.1, 1, 0.12, BIRD], [1.3, -1, -0.16, BIRD], [1.45, 1, 0.32, BIRD], [1.6, -1, -0.34, BIRD], [1.8, -1, -0.54, BIRD], [THUMP - CLIMB, 1, 0.57, PAPA]].map(([at, side, to, r], n) => ({ at, side, to, r, goes: LEAVE + n * 0.07 }));
 export const lands = (k, n) => MEET + k * Math.min(0.25, 0.8 / n);
-/* where we look from (two at the same time: a cut): [when, x, y, how close]. Close by the first penguin, back for the gang, along the floes, and back to where we play from */
-const shots = (xs) => [[0, 0.62, 0.74, 2.5], [1.5, 0.5, 0.7, 2.3], [2.9, 0, 0.5, 1], [CUT, 0, 0.5, 1], [CUT, xs[0], 0.82, 2], [MEET, xs[0], 0.82, 2], [CHEER - 0.1, xs.at(-1), 0.82, xs.length > 1 ? 1.7 : 2], [LEAVE, 0, 0.5, 1], [SECS, 0, 0.5, 1]];
+/* where we look from (two at the same time: a cut): [when, x, y, how close]. Close by the first penguin, back for the gang, along the floes (always as close: a Cubo is kept as a picture a size), and back to where we play from */
+const shots = (xs) => [[0, 0.62, 0.74, 2.5], [1.5, 0.5, 0.7, 2.3], [2.9, 0, 0.5, 1], [CUT, 0, 0.5, 1], [CUT, xs[0], 0.82, 1.8], [MEET, xs[0], 0.82, 1.8], [CHEER - 0.1, xs.at(-1), 0.82, 1.8], [LEAVE, 0, 0.5, 1], [SECS, 0, 0.5, 1]];
 
 /* u seconds in, with the children's floes at xs: the camera, how the ice tips, the penguins, and how high above its floe each Cubo is (null: not here yet) */
 export function entrance(u, xs){

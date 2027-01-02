@@ -130,8 +130,10 @@ class PuffyBump {
   /* the entrance: the same pieces, seen from closer by */
   _enter(c, W, H, t){
     const xs = this.seats.map(i => this._floe(i)), { cam, tip, birds, kids } = entrance(this.entering, xs), X = (x) => W / 2 + x * H, side = W / H / 2 * (1 - 1 / cam.zoom), high = 0.5 * (1 - 1 / cam.zoom), x = clamp(cam.x, -side, side), y = clamp(cam.y, 0.5 - high, 0.5 + high);
+    /* (the land is kept as one picture a size, so it is painted at its own size and then that picture is enlarged: painted again at every step of the zoom it cost ten times as much) */
+    back(c, W, H, t); const m = cam.zoom > 1 && c.getTransform?.(), z = cam.zoom; if (m) c.drawImage(c.canvas, m.a * (X(x) - W / 2 / z) + m.e, m.d * (y * H - H / 2 / z) + m.f, m.a * W / z, m.d * H / z, 0, 0, W, H);
     c.save(); c.translate(W / 2, H / 2); c.scale(cam.zoom, cam.zoom); c.translate(-X(x), -y * H);
-    back(c, W, H, t); ice(c, X(0), this.ice.at(0, 0)[1] * H, this.ice.half * H, tip, H); for (const b of birds) bird(c, X(b.x), b.y * H, b.tall * H, b); front(c, W, H, t);
+    ice(c, X(0), this.ice.at(0, 0)[1] * H, this.ice.half * H, tip, H); for (const b of birds) bird(c, X(b.x), b.y * H, b.tall * H, b); front(c, W, H, t);
     this.seats.forEach((i, n) => {
       floe(c, X(xs[n]), H * 0.965, H, t + i); if (kids[n] == null) return; const up = this.entering > CHEER || kids[n] > 0.02;
       bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(xs[n]), (0.875 - kids[n]) * H, SMALL * H, { t, tall: CUBO * H, bare: true, arms: up ? [0.9, 0.9] : [0.25, 0.25], face: up ? { eyes: 'happy', mouth: 'open' } : undefined });
