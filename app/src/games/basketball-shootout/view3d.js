@@ -26,8 +26,8 @@ class Court {
     P.look([0, EYE, AT], [0, EYE, AT - 1]);
     const baked = (slot) => P.baked(model(slot));
     this.ballGeo = smoothed(model('hoops-ball')); const handGeo = smoothed(model('hoops-hand'));      /* (lit, so they need their normals: the files carry none) */
-    this.ballMat = [false, true].map(gold => { const m = litMaterial(LOOK); if (gold){ m.color.set(color('sky.sunGlow')).multiplyScalar(1.7); m.emissive.set(color('ui.gold')); m.emissiveIntensity = 0.45; } return m; });
-    this.glow = new THREE.SpriteMaterial({ map: blobTexture(true), color: color('sky.sunGlow'), transparent: true, opacity: 0.6, depthWrite: false });
+    this.ballMat = [false, true].map(gold => { const m = litMaterial(LOOK); if (gold){ m.color.set(color('sky.sun')).multiplyScalar(2); m.emissive.set(color('ui.gold')); m.emissiveIntensity = 0.12; } return m; });
+    this.glow = new THREE.SpriteMaterial({ map: blobTexture(true), color: color('sky.sunGlow'), transparent: true, opacity: 0.4, depthWrite: false });
     /* a child's space: its own group, turned the way their hoop is; z ahead of the eyes is -z here */
     this.lanes = PLAYER_COLORS.map(() => {
       const lane = P.add(new THREE.Group()), hoop = new THREE.Group(), net = baked('hoops-net'), hands = new THREE.Group(); lane.position.z = AT;
@@ -40,14 +40,14 @@ class Court {
       const held = this.ball(lane);
       return { lane, hoop, net, skin, hands, pair, held, balls: [] };
     });
-    this.gull = P.add(baked('summer-seagull')); this.crab = P.add(baked('summer-crab')); this.gull.scale.setScalar(0.6); this.crab.scale.setScalar(0.45);
+    this.gull = P.add(baked('summer-seagull')); this.crab = P.add(baked('summer-crab')); this.gull.scale.setScalar(1.1); this.crab.scale.setScalar(0.8);
   }
   ball(lane){
     const g = new THREE.Mesh(this.ballGeo, this.ballMat[0]); g.castShadow = true;
     const glow = new THREE.Sprite(this.glow); glow.scale.setScalar(3.6); g.add(glow); g.glow = glow; lane.add(g); return g;
   }
   put(m, b, gold, size = 1){ m.visible = size > 0.01; m.position.set(b.x, b.y, -b.z); m.scale.setScalar(BALL * Math.max(0.01, size)); m.material = this.ballMat[+gold]; m.glow.visible = gold; }
-  draw(W, H, dpr, { t, gold, gull, crab, kids, balls }){
+  draw(W, H, dpr, { t, gold, gull, crab, kids, balls, fin }){
     const P = this.place, cam = P.camera, fov = 2 * Math.atan(HALF * H / W) * 180 / Math.PI;
     P.resize(W, H, dpr); cam.fov = fov; cam.setViewOffset(W, H, 0, -LIFT * W / 2 / HALF, W, H);
     this.lanes.forEach((l, i) => {
@@ -63,11 +63,11 @@ class Court {
       /* the hands on the ball, or, with none in them, where the child's own are, the wrists let go forward */
       k.hands.forEach(([a, u], n) => {
         const side = n ? 1 : -1, wide = Math.max(0, a * side * 0.3 - BALL * 1.1) * up, g = l.pair[n];
-        g.position.set(x + side * wide, lerp(y, clamp(1.5 + 0.28 * u, 1.4, 1.9), up), -z - 0.12 * up); g.rotation.set(-0.3 * up * clamp(u + 0.2, 0, 1), 0, lerp(tilt, side * 0.08, up));
+        g.position.set(x + side * wide, lerp(y, fin ? 1.5 + Math.sin(t * 9 + k.i) * 0.06 : clamp(1.36 + 0.16 * u, 1.3, 1.52), up), -z - 0.12 * up); g.rotation.set(-0.3 * up * clamp(u + 0.2, 0, 1), 0, lerp(tilt, side * 0.08, up));
       });
     });
     const by = (m, u, [x0, x1], y, z, turn) => { m.visible = u > 0 && u < 6; if (m.visible){ m.position.set(lerp(x0, x1, u / 6), y, z); m.rotation.set(0, turn, 0); } };
-    by(this.gull, gull, [-9, 9], 4.2 + Math.sin(t * 2) * 0.2, -4, 0.2); by(this.crab, crab, [6, -6], Math.abs(Math.sin(t * 9)) * 0.05, 1.5, 0);
+    by(this.gull, gull, [-9, 9], 6.6 + Math.sin(t * 2) * 0.2, -4, 0.2); by(this.crab, crab, [6, -6], Math.abs(Math.sin(t * 9)) * 0.08, -1.5, 0);
     P.render(t);
   }
 }
