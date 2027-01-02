@@ -24,7 +24,7 @@
    only that hand's star - a little one who wobbles still earns one, and can
    keep up with a grown-up. A wobble of the body loses both.
    "Wobble!" is shown by the player who wobbled, not as one shared pill. */
-import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, Scene, Avatars, aiOn, pic, drawPic, newCanvas } from '../../../kit/index.js';
+import { color, alpha, Juice, fxState, tuned, pose, PLAYER_COLORS, MAX_PLAYERS, headOf, sfx, music, clamp, Scene, Avatars, aiOn, pic, drawPic, newCanvas } from '../../../kit/index.js';
 import { cover } from './cover.js';
 
 /* a 90 s short round (0079): dance first (the main move, taught from the start), then a freeze every 10 s or so, and a quicker finale */
@@ -320,13 +320,14 @@ class SleepyBear {
     c.fillStyle = glow; c.fillRect(cx - mouthH, gy - mouthH, mouthH * 2, mouthH * 2);
     const tip = Math.sin(b.roll * Math.PI) * 0.35;
     const jump = this.phase === 'freeze' && this.inPhase < 0.45 ? Math.sin(this.inPhase / 0.45 * Math.PI) * BEAR_JUMP : 0;
-    const id = b.wake > 0.5 ? 'bear-awake' : b.eye > 0.5 ? 'bear-sleep-peek' : 'bear-sleep';
-    const h = mouthH * (id === 'bear-awake' ? 1.15 : 0.92);
+    /* waking: the eye opens, and then he stands up out of the cave, the sleeping bear fading behind him */
+    const id = b.eye > 0.5 || b.wake > 0.1 ? 'bear-sleep-peek' : 'bear-sleep', up = clamp(b.wake * 2 - 1, 0, 1), h = mouthH * 1.5;
     /* out: from the cave's mouth to the grass in front of it, growing as he comes, then swaying and hopping to the music */
     const u = b.out * b.out * (3 - 2 * b.out), beat = this.t * 5, big = h + (H * 0.62 - h) * u;
     const x = cx + (W * 0.62 - cx) * u + Math.sin(beat) * W * 0.012 * u, y = floor + (H * 0.94 - floor) * u - Math.abs(Math.sin(beat)) * H * 0.03 * u;
-    c.save(); c.translate(x, y); c.rotate(tip * 0.5 + Math.sin(beat) * 0.08 * u); c.scale(1 + jump, 1 + jump);
-    drawPic(c, id, 0, -big / 2, big);
+    c.save(); c.translate(x, y); c.rotate(tip * 0.3 + Math.sin(beat) * 0.08 * u); c.scale(1 + jump, 1 + jump);
+    if (up < 1) drawPic(c, id, 0, -mouthH * 0.46, mouthH * 0.92, { alpha: 1 - up });
+    if (up > 0){ c.beginPath(); c.rect(-W, -H, W * 2, H + big * 0.02); c.clip(); drawPic(c, 'bear-awake', 0, big * (0.4 * (1 - up) ** 2 - 0.5), big, { alpha: Math.min(1, up * 2) }); }
     c.restore();
     if (this.phase === 'dance' && !this.party()){
       c.fillStyle = alpha('earth.snow', 0.8); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
@@ -359,7 +360,7 @@ class SleepyBear {
   needs(){ return this.over ? null : this.phase === 'dance' ? 'dance' : this.freezes === 1 ? 'freeze' : null; }
   hud(){
     const moment = this.phase === 'freeze' && this.inPhase < FREEZE_WORD && !this.over ? { text: 'Freeze!', t: this.inPhase, warn: false } : null;   /* (its own sound: the startle) */
-    return { score: this.score, nightClock: true, showLives: false, words: this.say, moment };
+    return { score: this.score, nightClock: true, softClock: true, showLives: false, words: this.say, moment };
   }
   /* both hands up is a dance move here; Back on the remote still pauses */
   pausable(){ return false; }
