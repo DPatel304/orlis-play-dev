@@ -43,6 +43,8 @@ class Hall extends Board3D {
     const { scene, sun, hemi } = this.A, lit = this.lit = litMaterial(LOOK), mesh = (g, m = lit) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
     this.mesh = mesh; this.put = (o) => { world.add(o); return o; };
     scene.fog = new THREE.Fog(strong(HALL.fog), 40, 95); scene.background = strong(HALL.out); sun.position.set(-9, 22, 12); sun.intensity *= HALL.light; sun.color.copy(strong(HALL.sun)); hemi.groundColor.copy(strong(HALL.sun)); hemi.intensity *= HALL.light * 1.1;
+    /* (the hall fills most of the picture: matt paint with the kit's same soft light, and a touch of sky on it; the shiny kind takes half as long again to draw) */
+    const matt = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: strong('earth.snow'), emissiveIntensity: 0.03 }); matt.onBeforeCompile = lit.onBeforeCompile; matt.customProgramCacheKey = lit.customProgramCacheKey;
     /* one stretch of the hall, repeated: a red carpet on a checkered floor, warm walls with a dark dado, columns, a beam over the top and a skylight */
     const stretch = lp(p => {
       for (let i = 0; i < 6; i++) for (const s of [-1, 1]) for (const k of [0, 1]) p.add(new THREE.BoxGeometry(1, 0.1, 2), strong(HALL.tiles[(i + k + (s > 0)) % 2]), { x: s * (3.7 + k), y: -0.05, z: -1 - i * 2 });
@@ -57,7 +59,7 @@ class Hall extends Board3D {
       }
       p.rb(HALF * 2, 0.5, 0.7, HALL.stone, { y: TALL - 0.1 });
     });
-    this.stretches = this.put(new THREE.InstancedMesh(stretch, lit, SEGS)); this.stretches.receiveShadow = true; this.stretches.frustumCulled = false;
+    this.stretches = this.put(new THREE.InstancedMesh(stretch, matt, SEGS)); this.stretches.receiveShadow = true; this.stretches.frustumCulled = false;
     /* gold frames with the library's painted pieces in them, two to a stretch, and an exhibit on a plinth under each */
     const frame = lp(p => { for (const s of [-1, 1]){ p.rb(0.16, 0.16, 2.6, 'ui.gold', { y: s * 0.95 }); p.rb(0.16, 2.06, 0.16, 'ui.gold', { z: s * 1.25 }); } });
     this.oils = PAINTINGS.map(([back, piece]) => {
