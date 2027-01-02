@@ -31,6 +31,7 @@ export const SPOTS = { high: [1, 0.8], mid: [1.35, 0], low: [1.1, -0.6], top: [0
 export const GIANT = 86.4, CLEAR = 2.4;      /* the captain's giant ball arrives, with no other ball so long before it (s) */
 export const SURPRISES = [[GOLD[0], 'gold'], [GOLD[1], 'gold'], [RAPID[0], 'rapid'], [BEACH, 'beach'], [GOLD[2], 'gold'], [RAPID[1], 'rapid'], [FINALE, 'finale'], [CELEBRATE, 'celebrate']];
 const RUN_ON = 0.25, RUN_UP = 0.3;      /* after a kick, and before the next, Cubo stands still (s) */
+const HELD = 0.4;     /* a saved giant ball wobbles in the gloves so long before it goes (s) */
 const HOP = 0.6;      /* how far along its way a 'hop' bounces */
 const SHOULDERS = 0.57, UP = 0.32, EDGE = 0.05;     /* where the shoulders are in the picture and a torso length up and down (shares of H); the room left at each end of the goal (share of W) */
 
@@ -84,7 +85,7 @@ class GoalieRush {
     this.kids = each(() => ({ home: null, size: null, dx: 0, run: 0, hands: [] }));
     this._deal(clamp(players || 1, 1, MAX_PLAYERS));
     this.next = 0; this.live = []; this.frame = 0; this.order = [];
-    this.t = 0; this.idle = 0; this.shake = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion();
+    this.t = 0; this.idle = 0; this.shake = 0; this.near = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion();
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
   }
   /* the goal is shared out, and the shots dealt, for n children */
@@ -156,10 +157,10 @@ class GoalieRush {
       if (who != null) this._save(b, who, y, this._blocks(who, b.x, y, b.r));
       else if (late > LATE){ b.gone = true; this.kids[b.seat].run = 0; this.shake = 1; sfx.rustle?.(); }
     }
-    this.live = this.live.filter(b => this.t < (b.saved ? b.saved.t : b.at + LATE) + 0.9);
+    this.live = this.live.filter(b => this.t < (b.saved ? b.saved.t + (b.kind === 'giant' ? HELD : 0) : b.at + LATE) + 0.9);
   }
   _save(b, i, y, hand){
-    const k = this.kids[i], v = POINTS[b.kind], away = Math.sign(b.x - this._place(i)) || b.side;
+    const k = this.kids[i], v = POINTS[b.kind], away = Math.sign(b.x - this.W / 2) || b.side;      /* (outward, clear of Cubo) */
     b.saved = { t: this.t, away }; this.score[i] += v; this.saves[i]++; k.run++; hand.pop = 1;
     sfx.pat?.(); if (v > 2) sfx.gold?.(); else sfx.gather?.(k.run % 6);
     this.j.score(b.x, y - b.r * 1.5, v, { color: PLAYER_COLORS[i], level: v });
@@ -178,19 +179,19 @@ class GoalieRush {
   get won(){ return this.lit.length === FLAGS; }
   /* where a ball is: x and up on the goal line (px), z how many times further off, r its size there, a how much of it is left. A saved one is knocked back up the pitch */
   where(b){
-    const v = (this.t - b.from) / (b.at - b.from), u = b.trick === 'float' && v < 1 ? v + Math.sin(v * 2 * Math.PI) * 0.13 : v, s = b.saved, f = s ? this.t - s.t : 0;
-    if (s) return { x: b.x + s.away * f * this.H * 0.7, up: Math.max(b.r, b.up + this.H * (1.2 * f - 1.4 * f * f)), z: 1 + f * 3.2, r: b.r, a: clamp((0.9 - f) * 4, 0, 1) };
+    const v = (this.t - b.from) / (b.at - b.from), u = b.trick === 'float' && v < 1 ? v + Math.sin(v * 2 * Math.PI) * 0.13 : v, s = b.saved, held = b.kind === 'giant' ? HELD : 0, f = s ? Math.max(0, this.t - s.t - held) : 0;
+    if (s) return { x: b.x + s.away * f * this.H * 0.7, up: Math.max(b.r, b.up + this.H * (1.2 * f - 1.4 * f * f)), z: 1 + f * 1.3, r: b.r * (held && !f ? 1 + Math.sin((this.t - s.t) * 30) * 0.05 : 1), a: clamp((0.9 - f) * 4, 0, 1) };
     const k = clamp(u, 0, 1), arc = Math.sin(k * Math.PI), h = (k - HOP) / (1 - HOP), z = u < 1 ? lerp(FAR, 1, u) : Math.max(0.55, 1 - (this.t - b.at) * 1.6);
-    const x = lerp(kickerX(this.W, b.from0), b.x, k) - (b.trick === 'curve' ? b.side * arc * this.W * 0.2 : 0);
+    const x = lerp(kickerX(this.W, b.from0), b.x, 1 - (1 - k) ** 2) - (b.trick === 'curve' ? b.side * arc * this.W * 0.2 : 0);
     const up = b.trick !== 'hop' ? lerp(b.r, b.up, k) + arc * this.H * 0.35 : h < 0 ? b.r + Math.sin(k / HOP * Math.PI) * this.H * 0.45 : lerp(b.r, b.up, h) + Math.sin(h * Math.PI) * this.H * 0.12;
-    return { x, up, z, r: b.r * (b.kind === 'giant' ? lerp(0.4, 1, k) : 1), a: b.gone ? clamp(1 - (this.t - b.at - LATE) * 5, 0, 1) : 1 };
+    return { x, up, z, r: b.r * lerp(b.kind === 'giant' ? 0.5 : 1.45, 1, k), a: b.gone ? clamp(1 - (this.t - b.at - LATE) * 5, 0, 1) : 1 };
   }
   /* Cubo: where he stands (share of W), run -1..1 as he goes to his next spot, back his leg swung back, swing the kick itself, joy at the end, and the ball at his feet */
   cubo(){
     const n = this.kicks.findIndex(k => k.from > this.t), next = this.kicks[n], last = n < 0 ? this.kicks.at(-1) : this.kicks[n - 1], to = next || last, was = last || next;
     const since = last ? this.t - last.from : 9, until = next ? next.from - this.t : 9, room = next && last ? next.from - last.from - RUN_UP - RUN_ON : 1, go = room > 0 ? clamp((since - RUN_ON) / room, 0, 1) : +(until < RUN_UP);
     const giant = to.kind === 'giant' && next, r = this.H * (giant ? 0.1 : SIZE.ball * 1.3), x = lerp(was.x, to.x, go);
-    return { x, run: go > 0 && go < 1 && Math.abs(to.x - was.x) > 0.02 ? Math.sign(to.x - was.x) : 0, back: clamp(1 - until / 0.3, 0, 1), swing: clamp(1 - since / 0.35, 0, 1), joy: this.t >= CELEBRATE,
+    return { x, run: go > 0 && go < 1 && Math.abs(to.x - was.x) > 0.02 ? Math.sign(to.x - was.x) : 0, back: clamp(1 - until / 0.3, 0, 1), swing: clamp(1 - since / 0.35, 0, 1), joy: this.t >= CELEBRATE, z: lerp(FAR, FAR * 0.45, this.near * this.near * (3 - 2 * this.near)),      /* (at the end he comes up close to cheer with them) */
       ball: next && since > 0.3 ? { x: kickerX(this.W, x) + this.H * 0.16, up: r, z: FAR * 0.95, r, turn: go * 9 } : null };
   }
 
@@ -198,6 +199,7 @@ class GoalieRush {
   _scene(dt){
     this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 23, reduced: this.reduced }); this.fx.step(dt);
     this.shake = Math.max(0, this.shake - dt * 2.5);
+    if (this.t >= CELEBRATE) this.near = Math.min(1, this.near + dt / 1.6);
     if (this.fin) return;
     for (const [at, kind] of SURPRISES) if (this.t >= at && this.t - dt < at){
       if (kind === 'gold') sfx.goldenAppears?.();
