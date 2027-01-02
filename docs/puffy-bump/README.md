@@ -9,7 +9,7 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 
 ## The Game Brief
 - **Type:** a fixed stage in the 3D kit, seen from above, and the Winter song. **Moods:** get moving, head to head. **Players:** 1 to 4, one at a time, one chance each ([0319](../decisions/0319-puffy-bump-gives-one-chance-and-only-a-fall-ends-it.md)). Only falling off the side ends it.
-- **Moves:** lean (how far counts) and jump. Nothing is touched (`noHands`). The others' Cubos wait on little floes in front, wave when their child does, and cheer a good go.
+- **Moves:** lean (how far counts) and jump. Nothing is touched (`noHands`). The others' Cubos wait on little floes in front, turn to watch whoever is on, gasp at a hard bump, a teeter or a fall, wave when their child does, and cheer a good go.
 - **The score** is how long you lasted, in whole seconds: big at the top while you are on, then small beside your Cubo. A star is with the longest; the same number shares it.
 - **Cubo is always one size** (`CUBO`): playing, waiting and swimming (the owner, 2027-01-02). Only the bubble round him changes.
 - **The bubble swells** for 15 s: heavier and harder to shift, but the ice tips under it. Then it trembles and lets its air out: small again, and the gust blows every penguin away. Cubo never leaves the ice for it.
