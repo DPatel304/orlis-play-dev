@@ -27,7 +27,7 @@ The base play pieces were the first made this way: `tools/blender/play-pieces.py
 **Another side (0220).** A side of a painted piece that has no picture yet comes from a Blender model of it, matched to the painting, turned and rendered flat.
 The first was the seagull: `app/tools/blender/seagull.py` (one model, `--turn 90` to compare it with the painting, `POSES` for each picture). Flat colours are
 emission materials in the painting's own colours, with pale grey where the white faces down. Without a graphics card, `pip install bpy` in a scratch
-environment and the Cycles engine do it in seconds; Eevee needs one. Save the pictures as webp in `app/src/assets/pictures/`, then run `node tools/asset-media.mjs` in `app/`.
+environment and the Cycles engine do it in seconds; Eevee needs one. Save the pictures as webp in `app/src/assets/pictures/`.
 
 **Look sheets.** Every character, creature or thing with both a 2D and a 3D version has a row on a look sheet, the two side by side with a verdict: `docs/kit3d/look-sheets/` (README there; data `kit3d/look-sheets.js`, pictures `node tools/look-sheets.mjs all`). One is needed before either version ships (new-game guide, rule 15).
 

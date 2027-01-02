@@ -7,13 +7,13 @@
    Sounds are made smaller for the page (mono MP3 at 32 kbps, which every browser plays, and a long song's first 60 s), and pictures bigger than 1024 x 512 are shrunk to fit it: the page is for listening and judging, not for
    shipping. The server cannot import the app and its exe has no loose files, so the bytes are in the module as base64.
 
-     node tools/asset-media.mjs            write the module (needs ffmpeg and Chromium)
-     node tools/asset-media.mjs --check    write nothing; say whether the module has the same assets, versions and sizes as the folders
-                                           (app/test/asset-media.test.mjs runs this) */
+   It is not kept in the code (11 MB, and it changed with every game: half of the repository's size): it is made when it is needed, always from today's files.
+     node tools/asset-media.mjs            write the module (needs ffmpeg and Chromium): the server's build does (.github/workflows/orlis-server-windows.yml)
+     node tools/asset-media.mjs --quick    the same with the files as they are, which needs neither: for the server's tests */
 import { execFileSync, spawn } from 'node:child_process';
 import { basename, dirname, resolve, relative, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { artFiles, usersOf, usersOfText } from './asset-use.mjs';
 import { GAMES, LABS } from '../src/games/index.js';
 import { DERIVED } from '../src/toolbox/art-slots.js';
@@ -25,7 +25,7 @@ import { clipUrl } from '../src/audio/voice.js';
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..'), repo = resolve(app, '..');
 const OUT = resolve(repo, 'server/src/assets-media.gen.js');
-const check = process.argv.includes('--check');
+const quick = process.argv.includes('--quick');
 const rel = (p) => relative(repo, p).split(sep).join('/');
 const pretty = (s) => s.replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 
@@ -67,21 +67,16 @@ const speaks = usersOfText('voice.');
 for (const [line, clip] of Object.entries(LINES)) sound('Voice & cues', cue('voice-' + clip.file), `${pretty(clip.who)}: "${line}"`, usersOfText(line.replace(/^\w+(?='s turn!$)/, '')).filter(g => speaks.includes(g)), clipUrl(clip));
 sound('Hits', 'hit.pop-party', 'Balloon pops', usersOfText('pop-party.ogg'), new URL('../src/assets/hits/pop-party.ogg', import.meta.url));
 
-if (check){
-  const { MEDIA } = existsSync(OUT) ? await import(OUT) : { MEDIA: [] }, say = (list) => list.map(r => `${r.keys} ${r.size}`);
-  const have = new Set(say(MEDIA)), want = new Set(say(rows)), off = [...want].filter(x => !have.has(x)).concat([...have].filter(x => !want.has(x)));
-  console.log(off.length ? `OUT OF STEP: ${off.slice(0, 5).join('; ')}. Run: cd app && node tools/asset-media.mjs` : `in step: ${rows.length} assets, ${Object.keys(files).length} files`);
-  process.exitCode = off.length ? 1 : 0;
-} else {
-  /* a picture for the page: one bigger than 1024 x 512 is shrunk to fit inside that (a WebP at quality 82), which is plenty to judge it on the
-     page and keeps the module under its size limit as the art grows; a smaller one goes in as it is, and so does any the shrink would not make smaller */
-  const preview = (path) => {
-    const raw = readFileSync(path);
-    try {
-      const small = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', path, '-vf', "scale='min(1024,iw)':'min(512,ih)':force_original_aspect_ratio=decrease", '-c:v', 'libwebp', '-quality', '82', '-f', 'webp', 'pipe:1'], { maxBuffer: 64 * 1024 * 1024 });
-      return small.length > 0 && small.length < raw.length ? small : raw;
-    } catch { return raw; }
-  };
+/* a picture for the page: one bigger than 1024 x 512 is shrunk to fit inside that (a WebP at quality 82), which is plenty to judge it on the
+   page and keeps the module under its size limit as the art grows; a smaller one goes in as it is, and so does any the shrink would not make smaller */
+const preview = (path) => {
+  const raw = readFileSync(path);
+  try {
+    const small = execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', path, '-vf', "scale='min(1024,iw)':'min(512,ih)':force_original_aspect_ratio=decrease", '-c:v', 'libwebp', '-quality', '82', '-f', 'webp', 'pipe:1'], { maxBuffer: 64 * 1024 * 1024 });
+    return small.length > 0 && small.length < raw.length ? small : raw;
+  } catch { return raw; }
+};
+if (!quick){
   /* the models' pictures are drawn by the app's own page (tools/model-pictures.html) */
   const { launch } = await import('./draw-common.mjs'), PORT = 6473, page = `http://127.0.0.1:${PORT}/tools/model-pictures.html`;
   const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: app, stdio: 'ignore', detached: true });
@@ -93,13 +88,13 @@ if (check){
     f.type = 'image/webp'; f.made = Buffer.from(url.split(',')[1], 'base64');
   }
   await browser.close();
-  const bytes = (f) => f.made || (f.type === 'audio/mpeg'
-    ? execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f.path, '-t', '60', '-ac', '1', '-ar', '24000', '-b:a', '32k', '-f', 'mp3', 'pipe:1'], { maxBuffer: 64 * 1024 * 1024 })
-    : preview(f.path));
-  const body = rows.map(r => '  ' + JSON.stringify(r)).join(',\n');
-  const pics = Object.keys(files).map(k => `  '${k}': { type: '${files[k].type}', data: '${bytes(files[k]).toString('base64')}' }`).join(',\n');
-  writeFileSync(OUT, `/* GENERATED FILE: do not edit by hand. Made by app/tools/asset-media.mjs (cd app && node tools/asset-media.mjs); make it again whenever a
-   picture or model in app/src/assets/ or a game's folder, or a sound, is added, changed or removed (app/test/asset-media.test.mjs checks it).
+}
+const bytes = (f) => quick ? readFileSync(f.path) : f.made || (f.type === 'audio/mpeg'
+  ? execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', f.path, '-t', '60', '-ac', '1', '-ar', '24000', '-b:a', '32k', '-f', 'mp3', 'pipe:1'], { maxBuffer: 64 * 1024 * 1024 })
+  : preview(f.path));
+const body = rows.map(r => '  ' + JSON.stringify(r)).join(',\n');
+const pics = Object.keys(files).map(k => `  '${k}': { type: '${files[k].type}', data: '${bytes(files[k]).toString('base64')}' }`).join(',\n');
+writeFileSync(OUT, `/* GENERATED FILE, not kept in git. Made by app/tools/asset-media.mjs${quick ? ' --quick' : ''}.
    The asset review page's pictures, 3D models and sounds (server/src/assets.js), each with its size and the games
    that use it. Sounds are mono 32 kbps MP3 copies (at most the first 60 s) for listening on the page, and pictures are previews at most 1024 x 512, not the files the games ship. */
 export const GAME_NAMES = ${JSON.stringify(GAME_NAMES)};
@@ -110,6 +105,5 @@ export const MEDIA_FILES = {
 ${pics}
 };
 `);
-  console.log(`wrote ${rel(OUT)}: ${rows.length} assets, ${Object.keys(files).length} files, ${(statSync(OUT).size / 1048576).toFixed(1)} MB`);
-  process.exit(0);
-}
+console.log(`wrote ${rel(OUT)}: ${rows.length} assets, ${Object.keys(files).length} files, ${(statSync(OUT).size / 1048576).toFixed(1)} MB`);
+process.exit(0);

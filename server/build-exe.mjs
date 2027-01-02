@@ -8,7 +8,7 @@
    carry; copy this Node program and stamp the blob into the copy. */
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, writeFileSync, chmodSync, existsSync, readdirSync, openSync, readSync, writeSync, closeSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync, chmodSync, existsSync, readFileSync, readdirSync, openSync, readSync, writeSync, closeSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -19,6 +19,7 @@ mkdirSync(out, { recursive: true });
 
 /* The asset review page's pictures, sounds and frames (src/*.gen.js, about 17 MB) go in the exe as data files beside the code, not in it: the
    code is held in memory the whole time the server runs, while a data file is only read when the owner opens that page (assets.js). */
+if (/--quick/.test(readFileSync('src/assets-media.gen.js', 'utf8').slice(0, 300))) throw new Error('src/assets-media.gen.js is the tests\' quick one: run node tools/asset-media.mjs in app/');
 const GEN = readdirSync('src').filter(f => f.endsWith('.gen.js'));
 const gen = {};
 for (const f of GEN){

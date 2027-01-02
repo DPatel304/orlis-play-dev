@@ -29,7 +29,7 @@ Run all of these from `app/`. Each one's first comment has its full usage.
 | `node tools/build-song.mjs --encode <id>`, `node tools/sfx-levels.mjs`, `node tools/loudness.mjs` | Only when the owner asks for a song or a sound changes. |
 | `node tools/replay.mjs <recording>` | A saved tracking recording through the real tracker (Settings > Testing > Save recording). |
 | `node tools/family-bodies.mjs <recordings...>` | Your family's real body sizes from those recordings, for the rig's `--family` (`docs/playtest/family-sessions.md`). |
-| `node tools/asset-thumbs.mjs`, `asset-scenes.mjs`, `asset-media.mjs` | After adding or changing a painted piece: the server's asset review page. |
+| `node tools/asset-thumbs.mjs`, `asset-scenes.mjs` (`asset-media.mjs` first; the server's build runs that one itself) | After adding or changing a painted piece: the server's asset review page. |
 | `node tools/pack-models.mjs`, `node tools/far-models.mjs`, `tools/blender/*.py` | 3D models (0153). |
 | `node tools/screen-tour.mjs` | Stills of every screen of the real app. |
 | `node tools/draw-bench.mjs`, `home-perf.mjs` | Drawing speed and how heavy Home is. |
