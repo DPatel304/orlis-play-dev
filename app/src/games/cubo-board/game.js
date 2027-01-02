@@ -35,6 +35,7 @@ export const MEET_GAP = 0.6, MEET_SECS = 0.4, FIRST_SHOW = 2.2;
 const ZOOM_NEAR = 118, ZOOM_FAR = 58;
 /* the roll is a moment (the owner, 2026-12-26): the die spins, fast then slower, for SPIN_SECS (SPINS faces), and lands on its number with a bounce and a drum;
    on a child's go the camera zooms in on their Cubo (NEAR times the whole board's zoom), a ring in their colour round its feet, and out again once they land */
+const TALL = 150;   /* how many pixels (at 1080) a unit of height is on the screen in the usual view behind a Cubo */
 export const SPIN_SECS = 1.1, SPINS = 12, NEAR = 2.05, PAIR_HOP = 0.75, PAIR_DX = 0.62;   /* (NEAR 1.8, then 2.3: the owner, 2026-12-26, "zoom in a bit more", then "the zoom is too much") */
 /* the phases of a child's go: the others stand aside meanwhile */
 const TURN = ['intro', 'roll', 'pause', 'hop', 'fork', 'space', 'land', 'buddy', 'reveal', 'resume'];
@@ -172,8 +173,8 @@ export class CuboBoard {
        so the one moving has the road to themselves (the owner, 2026-12-26) */
     if (this._aside(s) === false) return [here.X, here.Z];
     if (this._aside(s)){
-      const aside = this.seats.filter(o => o !== this.mover && this.r.at[o] === this.r.at[s]), o = (aside.indexOf(s) - (aside.length - 1) / 2) * 0.75, [ux, uz] = this._out(s);
-      return [here.X + ux * 1.6 - uz * o, here.Z + uz * 1.6 + ux * o];   /* (far enough out that the circling crystals pass inside them) */
+      const aside = this.seats.filter(o => o !== this.mover && this.r.at[o] === this.r.at[s]), j = aside.indexOf(s), o = (j - (aside.length - 1) / 2) * (this.round ? 1.1 : 0.75), d = 1.6 + (this.round ? j * 0.55 : 0), [ux, uz] = this._out(s);   /* (on the planet, where we look along the row, in a slant: every face shows) */
+      return [here.X + ux * d - uz * o, here.Z + uz * d + ux * o];   /* (far enough out that the circling crystals pass inside them) */
     }
     /* Cubos sharing a tile stand apart on it (the owner, 2026-12-15: "cubos shouldn't overlap when on the same tile"): two side by side, three or four in a little square */
     const same = this.seats.filter(o => this.r.at[o] === this.r.at[s]); const k = same.indexOf(s), n = same.length;
@@ -395,11 +396,11 @@ export class CuboBoard {
   /* whose turn it is, as their go begins: their Cubo's face and "Pink's turn!" in their colour, popping in and out */
   _drawTurn(c, W, H){
     const u = H / 1080, k = Math.min(ease((this.pt - SAY_AT) / 0.35), ease((INTRO_SECS - this.pt) / 0.3)), size = 150 * u * (0.6 + 0.4 * k), text = turnLine(this.mover);
-    c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 260 * u;      /* (clear of the players' faces along the top) */
+    c.save(); c.globalAlpha = clamp(k, 0, 1); c.font = `700 ${Math.round(size)}px Fredoka, Outfit, sans-serif`; const w = c.measureText(text).width, x = W / 2 + 100 * u * k, y = 260 * u;      /* (clear of the players' faces along the top) */
     portrait(c, x - w / 2 - 130 * u, y, 180 * u * k, this._lookOf(this.mover), this.t); this._words(c, text, x, y, size, PLAYER_COLORS[this.mover]); c.restore();
   }
   _words(c, text, x, y, size, fill = color('earth.snow')){
-    c.save(); c.font = `700 ${Math.round(size)}px Fredoka`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.save(); c.font = `700 ${Math.round(size)}px Fredoka, Outfit, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.lineJoin = 'round'; c.lineWidth = size * 0.16; c.strokeStyle = color('shade.ink'); c.strokeText(text, x, y); c.fillStyle = fill; c.fillText(text, x, y); c.restore();
   }
   _drawFront(c, W, H, t){
@@ -433,7 +434,7 @@ export class CuboBoard {
       const n = this.r.buddies[kd.seat], on = this._aside(kd.seat) === false, [ux, uz] = this._out(kd.seat);
       for (let b = 0; b < n; b++){
         const a = t * 0.7 + b * Math.PI * 2 / n, o = (b - (n - 1) / 2) * 0.3;
-        const p = on ? { X: kd.X + Math.cos(a) * 1.0, Z: kd.Z + Math.sin(a) * 1.0 * 0.8, h: 0.32 + (kd.air || 0) * 0.5 + 0.04 * Math.sin(t * 3 + b), size: 0.46, spin: t * 0.6 + b }
+        const p = on ? { X: kd.X + Math.cos(a) * 1.2, Z: kd.Z + Math.sin(a), h: 0.42 + (kd.air || 0) * 0.5 + 0.04 * Math.sin(t * 3 + b), size: 0.6, spin: t * 0.6 + b }
           : { X: kd.X + ux * 0.5 - uz * o, Z: kd.Z + uz * 0.5 + ux * o, h: 0.16, size: 0.24, spin: b };
         /* the new one, in the party: held up high over the Cubo, big and spinning, then down into the ring */
         if (this.phase === 'buddy' && kd.seat === this.mover && b === n - 1){ const q = this.pt / BUDDY_SECS, k = ease((q - 0.78) / 0.22), held = { X: kd.X, Z: kd.Z, h: 2.25 + 0.1 * Math.sin(t * 4), size: 0.8 * ease(q / 0.12), spin: t * 2.5 };
@@ -449,10 +450,13 @@ export class CuboBoard {
      bobbing towards it with a soft gold glow */
   _drawPointer(c, W, H, t){
     if (this.mover < 0 || !['intro', 'roll', 'pause', 'hop', 'fork'].includes(this.phase)) return;
-    const u = H / 1080, m = 150 * u, d = this.r.hops(this.r.at[this.mover]), i = this._waiting().map(([i]) => i).sort((a, b) => d[a] - d[b])[0];
+    const u = H / 1080, m = 175 * u, d = this.r.hops(this.r.at[this.mover]), i = this._waiting().map(([i]) => i).sort((a, b) => d[a] - d[b])[0];
     if (i == null) return; const g = this.spots[i], [x, y] = this.view.P(g.X, g.Z, 1), off = this.round ? this.view.away(g.X, g.Z) : x > 0 && x < W && y > 0 && y < H ? null : [x - W / 2, y - H / 2]; if (!off) return;
-    const [dx, dy] = off, k = Math.min((W / 2 - m) / Math.abs(dx || 1), (H / 2 - m) / Math.abs(dy || 1)), a = Math.atan2(dy, dx), bob = Math.abs(Math.sin(t * 5)) * 16 * u, r = 112 * u;
-    const bx = W / 2 + dx * k + Math.cos(a) * bob, by = H / 2 + dy * k + Math.sin(a) * bob;
+    const [dx, dy] = off, k = Math.min((W / 2 - m) / Math.abs(dx || 1), (H / 2 - m) / Math.abs(dy || 1)), a = Math.atan2(dy, dx), bob = Math.abs(Math.sin(t * 5)) * 16 * u, r = 96 * u;
+    let bx = W / 2 + dx * k + Math.cos(a) * bob, by = H / 2 + dy * k + Math.sin(a) * bob;
+    const [cx, cy] = this._screenOf(this.mover); if (Math.abs(bx - cx) < 300 * u && by > cy - 100 * u) bx = cx + (bx < cx ? -300 : 300) * u;   /* (beside the Cubo, never over them) */
+    if (this.phase === 'fork' && Math.abs(bx - W / 2) > W * 0.3) by = Math.min(by, H * 0.4);   /* (over the arrow that goes there) */
+    if (bx < W * 0.4) by = Math.max(by, 290 * u);   /* (under the players' faces) */
     c.save(); c.translate(bx, by);
     c.fillStyle = alpha('ui.gold', 0.35 + 0.2 * Math.sin(t * 6)); c.beginPath(); c.arc(0, 0, r * 1.35, 0, 7); c.fill();   /* (the glow) */
     c.beginPath(); c.arc(0, 0, r, a + 0.5, a - 0.5 + Math.PI * 2); c.lineTo(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6); c.closePath();   /* (a round bubble, its tail towards the cube) */
@@ -488,6 +492,8 @@ export class CuboBoard {
       const p = this.pair, left = p ? [Math.min(this.left, p[0]), this.left - p[0]] : [this.left];
       const aside = this.phase === 'buddy' ? -1.3 : 0;   /* (in the crystal's party, small and to one side: the crystal is the star) */
       left.forEach((n, k) => n > 0 && add(s, { size: aside ? 50 : 76, lift: aside ? 20 : 60, n }, aside + (p ? (k ? PAIR_DX : -PAIR_DX) * (aside ? 0.55 : 0.8) : 0))); }
+    /* looked at from above, a head hides more of the air over it: the die goes up as much higher */
+    const px = 1080 / this.H; for (const d of out){ const tall = (this.view.P(d.X, d.Z, d.h)[1] - this.view.P(d.X, d.Z, d.h + 1)[1]) * px; d.lift += clamp(TALL - tall, 0, TALL) * 1.5; }
     return out;
   }
   _drawWheel(c, W, H, t){
