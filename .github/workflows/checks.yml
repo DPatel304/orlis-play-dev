@@ -5,6 +5,8 @@ name: Checks
 
 on:
   pull_request:
+  schedule:
+    - cron: '30 8 * * *'      # nightly, 08:30 UTC: every test on main, for what a pull request left out
   workflow_dispatch:
 
 concurrency:
@@ -15,13 +17,32 @@ permissions:
   contents: read
 
 jobs:
-  # The app's tests, shared over five machines (each takes every fifth test file): nothing is left out, and "App tests" below passes only if all five did.
+  # What this change has to be checked on (tools/touches.mjs, only()): everything, unless it keeps to some games' own folders or to documents.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      only: ${{ steps.plan.outputs.only }}
+      parts: ${{ steps.plan.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            app/src/games
+      - id: plan
+        run: node tools/touches.mjs ${{ github.event_name == 'pull_request' && 'HEAD^1' || '4b825dc642cb6eb9a060e54bf8d69288fbee4904' }} HEAD --plan | tee -a "$GITHUB_OUTPUT"
+
+  # The app's tests, shared over five machines, or two when the change keeps to a game (each takes every fifth file); "App tests" below passes only if all of them did.
   app-part:
-    name: App tests (${{ matrix.part }} of 5)
+    name: App tests (${{ matrix.part }})
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -29,6 +50,8 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -59,15 +82,25 @@ jobs:
           echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_PATH=$(npm root -g)/playwright" >> "$GITHUB_ENV"
       # (npm test's own command; the part has to come before the files, or Node ignores it)
-      - run: node --import ./test/harness/register.mjs --test --test-shard=${{ matrix.part }}/5 'test/**/*.test.mjs'
+      - run: |
+          files=$(cd .. && node tools/touches.mjs ${{ github.event_name == 'pull_request' && 'HEAD^1' || '4b825dc642cb6eb9a060e54bf8d69288fbee4904' }} HEAD --tests)
+          [ -n "$files" ]
+          node --import ./test/harness/register.mjs --test --test-shard=${{ matrix.part }} $files
 
   app:
     name: App tests
     needs: app-part
     if: always()      # (a skipped check would count as passed)
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     steps:
       - run: '[ "${{ needs.app-part.result }}" = success ]'
+      - name: Tell about a problem found at night
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/issues" -f title="On main, a test fails" -f "labels[]=nightly" -f body="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
 
   server:
     name: Server tests
