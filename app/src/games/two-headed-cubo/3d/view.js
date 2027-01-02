@@ -240,9 +240,9 @@ export class House extends Board3D {
       f.position.copy(V(E1.x, y, fwd)); f.rotation.x = q.up * 4; f.shoe.visible = !b.boots[s]; ghost(f.boot, !!b.boots[s], here && !left && job?.how === 'wear'); f.visible = r.limbs.visible = true;
       const hip = on(sign(s) * 0.06, 0.01, 0); this._noodle(r, 2 + s, hip, V(E1.x * 1.15 + sign(s) * q.up * 0.5, (FLOOR - HIP + y) / 2 - q.up * 0.3, fwd / 2 + 0.03 + q.up * 0.5), V(E1.x, y - 0.04, fwd), 0.021);
     });
-    b.hands.forEach((h, s) => {
-      const x = h.x - b.x, f = this._reach(x), at = V(x, h.y, f), from = on(sign(s) * WIDE * 0.95, SHOULDER - HIP - 0.03, 0);
-      r.hands[s].position.copy(at); this._noodle(r, s, from, V(h.bend.x - b.x + sign(s) * 0.04, h.bend.y, f * 0.7 - 0.02), at, 0.0165);
+    b.hands.forEach((h, s) => {      /* (in the kart each keeps to its own side, clear of the seat) */
+      const own = (x) => driving ? lerp(x, sign(s) * Math.max(0.24, sign(s) * x), smooth(0, 0.4, g.t - p.home)) : x, x = own(h.x - b.x), f = this._reach(x), at = V(x, h.y, f), from = on(sign(s) * WIDE * 0.95, SHOULDER - HIP - 0.03, 0);
+      r.hands[s].position.copy(at); this._noodle(r, s, from, V(own(h.bend.x - b.x) + sign(s) * 0.04, h.bend.y, f * 0.7 - 0.02), at, 0.0165);
     });
     r.limbs.instanceMatrix.needsUpdate = true;
   }
