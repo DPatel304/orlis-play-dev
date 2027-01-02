@@ -57,7 +57,7 @@ export function shadow(c, x, y, w, a = 0.2){ c.fillStyle = alpha('shade.shadow',
 export const KINDS = {
   crumb: { r: 0.023, mess: 1, hits: 1, points: 1 },
   chip: { r: 0.032, mess: 3, hits: 3, points: 3 },
-  whole: { r: 0.09, mess: 9, hits: 5, each: true, points: 10 }
+  whole: { r: 0.075, mess: 9, hits: 5, each: true, points: 10 }
 };
 /* what falls off each dish: the colours of its crumbs, and its bigger bits (a drop, or a round one) */
 const BITS = [
