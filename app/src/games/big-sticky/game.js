@@ -48,10 +48,10 @@ export class BigSticky {
   _line(){ const all = this.rolling, starts = all.map((_, n) => startOf(n, all.length)); all.forEach((b, n) => Object.assign(b, starts[n], { view: starts[n].turn })); this.things = newField(rng(5), starts); }
   _come(){
     const fresh = Array.from({ length: this.players }, (_, i) => i).filter(i => !this.seen[i] && this._here(i)); if (!fresh.length) return;
-    const bears = this.rolling.filter(b => b.bear);
-    for (const i of fresh){ this.seen[i] = true; this.order.push(i); if (this.t){ const { x, z, turn, size } = bears.shift() || this.balls[this.order[0]]; Object.assign(this.balls[i], { x, z, turn, view: turn, size, r: size }); } }      /* (whoever comes in later takes over a cub's ball) */
+    const late = this.t && this.order.length, bears = this.rolling.filter(b => b.bear);
+    for (const i of fresh){ this.seen[i] = true; this.order.push(i); if (late){ const { x, z, turn, size } = bears.shift() || this.balls[this.order[0]]; Object.assign(this.balls[i], { x, z, turn, view: turn, size, r: size }); } }      /* (whoever comes in later takes over a cub's ball) */
     this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b);
-    if (!this.t) this._line();
+    if (!late) this._line();
   }
 
   step(dt, W, H){
@@ -117,7 +117,7 @@ export class BigSticky {
   /* it sticks where it was touched, and the ball grows: more from a big thing, and more for whoever is behind until the finale (a cub never gets as big as the biggest child) */
   _stick(b, o){
     v.set(o.x - b.x, Math.min(o.h * 0.5, b.r * 1.5) - b.r, o.z - b.z).normalize(); const inv = b.spin.clone().invert();
-    b.stuck.push({ kind: o.kind, h: Math.min(o.h, b.r), turn: q.setFromUnitVectors(UP, v).clone().premultiply(inv), dir: v.clone().applyQuaternion(inv), at: this.idle }); if (b.stuck.length > STUCK) b.stuck.shift();
+    b.stuck.push({ kind: o.kind, h: Math.min(o.h, b.r * clamp(1.1 - b.r * 0.07, 0.55, 1)), turn: q.setFromUnitVectors(UP, v).clone().premultiply(inv), dir: v.clone().applyQuaternion(inv), at: this.idle }); if (b.stuck.length > STUCK) b.stuck.shift();
     b.held = 0; b.fed = o.gone = this.t; o.x = o.x0; o.z = o.z0; o.pulled = false; if (o.once) o.gone = Infinity;
     const behind = 1 - b.size / this.lead, more = b.bear ? clamp(behind * 6, 0, 1) : this.all ? 1 : 1 + CATCH_UP * Math.max(0, behind); b.size = Math.min(HUGE, b.size * (1 + GROW * Math.min(1.05, o.h / b.size) ** 1.4 * more * (this.all ? 0.5 : 1) * clamp((1.7 - b.size / paceOf(this.t)) / 0.7, 0.1, this.all ? 1 : 2)));
     if (!b.bear) sfx.pop?.(clamp(o.h / 8, 0.15, 1));
@@ -170,7 +170,7 @@ export class BigSticky {
   }
   startStep(dt, W = this.W, H = this.H){ this.W = W; this.H = H; dt = Math.min(dt, 0.1); this._read(dt); this._scene(dt); }
   finish(W, H){ this.W = W; this.H = H; this.fin = true; this.final = this._sizes(); for (const p of this.panes()) this.fx?.confetti(p.x + p.w / 2, p.y + p.h * 0.3, 30, 1.2); }
-  holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this._scene(Math.min(dt, 0.1)); }
+  holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); dt = Math.min(dt, 0.1); for (const b of this.rolling) b.view += dt * 0.9; this._scene(dt); }      /* (a look all round what each has made) */
   resultsView(on){ this.hidePlayers = !!on; }
   panes(W = this.W, H = this.H){ return panesFor(this.poster ? 1 : this.seats.length, W, H); }
   draw(c, W, H){ this.W = W; this.H = H; this._come(); drawRoll(c, W, H, this, this.hidePlayers || fxState.hidePlayers); this.fx?.draw(c); this.j.draw(c, H); }
