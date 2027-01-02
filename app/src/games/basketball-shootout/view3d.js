@@ -21,7 +21,7 @@ export function picture(c, W, H, shown){
 
 class Court {
   constructor(W, H, dpr){
-    const P = this.place = createSummer3D({ W, H, dpr, world: model('summer-beach') && { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')],
+    const P = this.place = createSummer3D({ W, H, dpr, still: true, world: model('summer-beach') && { meadow: model('summer-beach'), clouds: [model('spring-cloud-a'), model('spring-cloud-b')],
       dressing: { palm: model('summer-palm'), shell: model('summer-shell'), starfish: model('summer-starfish') } } });
     P.look([0, EYE, AT], [0, EYE, AT - 1]);
     const baked = (slot) => P.baked(model(slot));
