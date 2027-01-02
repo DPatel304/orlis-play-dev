@@ -109,7 +109,7 @@ Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
 - The river and its things: `riverWorld`, `fishJump`, `dock`, `mist`, `splash`, `lilyPad`, `reeds` (`kit2d/rowing.js`);
   `raft`, `seatsFor`, `bladeNow`, `raftWake`, `noseWave`, `gem`, `coin`, `rubberDuck`, `buoy`, `gateLine`, `log`,
   `boulder`, `fallLip`, `plunge`, `ring`, `gateStar`, `rushLines`, `beachBall`, `swimRing`, `barrel`, `bumper`,
-  `crocodile` (`kit2d/raft.js`); `bird` (`kit2d/rocket.js`).
+  `crocodile` (`kit2d/raft.js`); `bird` (`kit2d/rocket.js`); `penguin` (`kit2d/penguin.js`).
 
 ## 9. Body angles
 
