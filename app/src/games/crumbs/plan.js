@@ -8,7 +8,7 @@ export function visit(n){
   return { n, who: 1 + n % 3, dish: 1 + n % (DISHES.length - 1), at, lands, leaves: lands + Math.min(8 + 3 * n, 3 * GAP - WALK - LEAVE - SET - 1) };
 }
 /* crumbs a second for each child, t s into the round with n giants eating */
-export const rate = (t, n) => (1.1 + 0.045 * t) * (1 + 0.25 * (n - 1));
+export const rate = (t, n) => (1.5 + 0.041 * t) * (1 + 0.25 * (n - 1));
 
 /* the pacing checker's timeline (src/games/pacing.js): the first 90 s, sweeping all the way through, with a new plate every GAP s */
 export function timeline(){

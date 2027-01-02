@@ -55,7 +55,7 @@ export function shadow(c, x, y, w, a = 0.2){ c.fillStyle = alpha('shade.shadow',
 
 /* what lies on the table: its size (half its width, share of H), how much of the table it takes, how many sweeps it needs (for each child, with `each`), and what it is worth */
 export const KINDS = {
-  crumb: { r: 0.019, mess: 1, hits: 1, points: 1 },
+  crumb: { r: 0.023, mess: 1, hits: 1, points: 1 },
   chip: { r: 0.032, mess: 3, hits: 3, points: 3 },
   whole: { r: 0.09, mess: 9, hits: 5, each: true, points: 10 }
 };
@@ -137,10 +137,11 @@ export function giantHead(c, H, i, g){
 }
 
 /* ---------- the children's Cubos ---------- */
-/* a broom held by a Cubo h tall standing at (x, y), its brush on the table at bx */
-export function broom(c, H, x, y, h, bx, col){
-  const s = clamp((bx - x) / h, -1, 1), hx = x + s * h * 0.16, hy = y - h * 0.24, fy = H * 0.9, dx = hx - bx, dy = hy - fy, l = Math.hypot(dx, dy), tx = hx + dx / l * h * 0.32, ty = hy + dy / l * h * 0.32;
-  c.save(); c.lineCap = 'round'; for (const [w, st] of [[0.062, INK()], [0.036, color('room.woodLight')]]){ c.lineWidth = h * w; c.strokeStyle = st; c.beginPath(); c.moveTo(bx, fy - h * 0.1); c.lineTo(tx, ty); c.stroke(); }
+/* a broom in both hands of a Cubo h tall standing at (x, y), its brush on the table at bx (or up px above it) */
+export function broom(c, H, x, y, h, bx, col, up = 0){
+  const s = clamp((bx - x) / h, -1, 1), hx = x + s * h * 0.16, hy = y - h * 0.24, fy = H * 0.9 - up, dx = hx - bx, dy = hy - fy, l = Math.hypot(dx, dy), on = (k) => [hx + dx / l * h * k, hy + dy / l * h * k];
+  c.save(); c.lineCap = 'round'; for (const [w, st] of [[0.062, INK()], [0.036, color('room.woodLight')]]){ c.lineWidth = h * w; c.strokeStyle = st; c.beginPath(); c.moveTo(bx, fy - h * 0.1); c.lineTo(...on(0.13)); c.stroke(); }
+  c.fillStyle = tone(col, 'light'); c.strokeStyle = INK(); c.lineWidth = h * 0.016; for (const k of [-0.07, 0.05]){ c.beginPath(); c.arc(...on(k), h * 0.05, 0, TAU); c.fill(); c.stroke(); }      /* (the hands, round the handle) */
   c.translate(bx, fy); c.rotate(Math.atan2(dx, -dy) * 0.5); c.lineJoin = 'round';
   c.beginPath(); c.moveTo(-h * 0.13, -h * 0.13); c.lineTo(h * 0.13, -h * 0.13); c.lineTo(h * 0.2, h * 0.08); c.lineTo(-h * 0.2, h * 0.08); c.closePath(); c.fillStyle = color('autumn.straw'); c.fill(); c.lineWidth = h * 0.02; c.strokeStyle = INK(); c.stroke();
   c.lineWidth = h * 0.014; for (let k = -2; k <= 2; k++){ c.beginPath(); c.moveTo(k * h * 0.045, -h * 0.05); c.lineTo(k * h * 0.07, h * 0.06); c.stroke(); }
@@ -149,10 +150,10 @@ export function broom(c, H, x, y, h, bx, col){
 /* the arms on the handle, leaning s (-1..1) the way it goes, in steps so the paper cut can keep the drawings */
 const HOLD = Array.from({ length: 9 }, (_, k) => { const s = k / 4 - 1; return { rot: s * 0.16, sho: { x: 0.2, y: 0.14 }, armsFront: true, arms: [[24 + 30 * s, 50 + 40 * s], [-24 + 30 * s, -50 + 40 * s]] }; });
 export const holding = (s) => HOLD[Math.round((clamp(s, -1, 1) + 1) * 4)];
-export const TUMBLE = { of: 'stand', arms: [[-128], [128]], legs: [[-28], [28]], aloft: true }, STIFF = { of: 'stand', arms: [[0], [0]] };
-export function cubo(c, x, y, h, look, t, pose, { rot = 0, face = null } = {}){
-  c.save(); c.translate(x, y - h * 0.44 * (rot ? 1 : 0)); if (rot) c.rotate(rot);
-  body(c, 0, rot ? h * 0.44 : 0, h, look, t, pose, { face }); c.restore();
+/* a child's look, startled (made once: the drawing keeps what it knows of a look by the object) */
+const startled = new WeakMap(), gasping = (look) => startled.get(look) || startled.set(look, { ...look, face: { ...look.face, eyes: 'wide', mouth: 'gasp', brow: 'up' } }).get(look);
+export function cubo(c, x, y, h, look, t, pose, gasp){
+  c.save(); c.translate(x, y); body(c, 0, 0, h, gasp ? gasping(look) : look, t, pose); c.restore();
 }
 /* the cover: a giant with a cookie, and one small Cubo with a lot to sweep, or (sides) two sweeping at each other */
 export function cover(c, W, H, sides = false){

@@ -7,7 +7,7 @@
 
    With the MOUSE there are no body points: the pointer is the broom. */
 import { clamp, color, createFx, crew, lerp, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
-import { broom, cover, cubo, food, FOOT, giantArm, giantBody, giantHead, GIANTS, HIGH, holding, KINDS, plate, PLATE, REST, room, shadow, STIFF, table, treat, TUMBLE } from './art.js';
+import { broom, cover, cubo, food, FOOT, giantArm, giantBody, giantHead, GIANTS, HIGH, holding, KINDS, plate, PLATE, REST, room, shadow, table, treat } from './art.js';
 import { BITE, LEAVE, rate, SET, timeline, visit, WALK } from './plan.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
@@ -19,7 +19,7 @@ export const ROOM = 30;                                 /* the mess each child's
 export const BURY = 1.2, BURIED = 3.4;                  /* s it has to stay full; s of being covered before the round ends */
 export const CATCH_UP = 3;                              /* (Crumb Clash) how much the side that is behind is let off: fewer new crumbs, and fewer from the other side */
 export const GONE = 4, HOP = 0.8;                       /* s off camera before the others take over that part; s in the air when a plate lands */
-const SPAN = [0.5, 0.8, 0.9, 0.9], SIDES = [[0.06, 0.475], [0.525, 0.94]];              /* the part of the table played on (shares of W) */
+const SPAN = [0.5, 0.8, 0.84, 0.84], SIDES = [[0.06, 0.475], [0.525, 0.94]];              /* the part of the table played on (shares of W) */
 const STEP = 0.7, UP = 0.9;                              /* s a giant's step takes; s its hand takes up to its mouth, and down again */
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -141,7 +141,7 @@ class Crumbs {
     this.things = this.things.filter(m => m.state !== 'go' || m.t <= 0.9);
     /* crumbs pile up where they lie thick */
     const pile = new Map();
-    for (const m of this.things) if (m.state === 'rest'){ const b = Math.round(m.x * 40), n = pile.get(b) || 0; m.heap = m.kind === 'crumb' ? Math.max(0, n - 3) * 0.0065 : 0; pile.set(b, n + KINDS[m.kind].mess); }
+    for (const m of this.things) if (m.state === 'rest'){ const b = Math.round(m.x * 40), n = pile.get(b) || 0; m.heap = m.kind === 'crumb' ? Math.max(0, n - 3) * 0.0065 : 0; if (m.kind === 'crumb') pile.set(b, n + 1); }
   }
   _mess(dt){
     const sum = [0, 0]; for (const m of this.things) if (m.state === 'rest') sum[this.sides && m.x > 0.5 ? 1 : 0] += KINDS[m.kind].mess;
@@ -181,24 +181,24 @@ class Crumbs {
   /* ---------- everything that only moves the picture ---------- */
   _scene(dt){ this.fx ||= createFx({ scale: this.H / 1080, seed: 23, reduced: this.reduced }); this.fx.step(dt); }
   holdStep(dt, W, H){ this.startStep(dt, W, H); }
-  startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; this._read(dt); for (const k of this.kids) k.at = this._follow(k, dt); this._things(dt); this._scene(dt); }
+  startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; this._read(dt); if (this.buried == null) for (const k of this.kids) k.at = this._follow(k, dt); this._things(dt); this._scene(dt); }
   resultsView(on){ this.hidePlayers = !!on; }
 
   /* giant i now, as art.js draws it: walking in and out all of it is to be seen, with the plate in its hands; at the table only its belly and arms */
   _giant(i, t){
     const g = this.giants[i], { near, set, dish } = this._seat(i), at = GIANTS[i], sg = at < 0.5 ? 1 : -1, grow = near ** 2.2, k = lerp(0.38, 1, grow), walk = near < 1 ? 1 : 0, step = Math.sin(t * Math.PI / STEP);
-    const x = lerp(at < 0.5 ? -0.12 : 1.12, at, 1 - (1 - near) ** 2) * this.W + 0.012 * Math.sin(t * 0.7 + i * 2) * this.H * near, y = lerp(0.27, -0.16, grow) - walk * 0.025 * k * Math.abs(step), rot = walk ? 0.03 * step : 0.012 * Math.sin(t * 0.8 + i), tray = lerp(y + 0.31 * k, PLATE, set);
+    /* (they come up behind the table in the middle, where no score is in front of their faces, and then over to their seat) */
+    const x = lerp(0.43, at, near ** 1.6) * this.W + 0.012 * Math.sin(t * 0.7 + i * 2) * this.H * near, y = lerp(0.27, -0.16, grow) + 0.35 * (1 - clamp(near * 7, 0, 1)) ** 2 - walk * 0.025 * k * Math.abs(step), rot = walk ? 0.03 * step : 0.012 * Math.sin(t * 0.8 + i), tray = lerp(y + 0.31 * k, PLATE, set);
     /* (the outer hand lies on the table; the other takes the food slowly up to a mouth nobody can see, and down again) */
     const up = set < 1 ? 0 : clamp(1 - g.bite / UP, 0, 1) || clamp(1 - (BITE - g.bite - 0.2) / UP, 0, 1), rise = up * up * (3 - 2 * up);
     return { i, near, k, in: sg, x, y, rot, dish, eats: set === 1, tray, hands: [[-sg * lerp(0.15 * k, 0.17, set), tray - 0.02], [lerp(sg * 0.15 * k, sg * 0.04, rise), lerp(tray - 0.02, -0.12, rise)]],
       head: { x: 0, y: y - 0.13 * k, k, rot, face: { blink: (t + i * 1.7) % 4 > 3.88, eyes: 'dot', mouth: 'smile', look: [sg * 0.6, 0.4] } } };
   }
-  /* child i's Cubo: { x, y (px), rot, pose, face, broom } */
+  /* child i's Cubo, with its broom: { x, y, up (px: how high a plate has thrown it), gasp, pose } */
   _cubo(i, h){
-    const k = this.kids[i], { W, H } = this, x = this._stands(i) * W, y = FOOT * H;
-    if (k.hop) return { x, y: y - Math.sin(k.hop / HOP * Math.PI) * H * 0.2, rot: 0.25 * Math.sin(k.hop * 9), pose: TUMBLE, face: { eyes: 'wide', mouth: 'gasp' } };
-    if (this.buried != null && this.side(i) === this.lost) return { x, y: y + h * 0.3, rot: 0, pose: STIFF, face: { eyes: 'wide', mouth: 'o', brow: 'up' } };
-    return { x, y: y - Math.abs(Math.sin(k.at * 9)) * h * 0.03, rot: 0, pose: holding((this.broomAt(i) * W - x) / h * 1.4), broom: true };
+    const k = this.kids[i], { W, H } = this, x = this._stands(i) * W, sunk = this.buried != null && this.side(i) === this.lost, up = k.hop ? Math.sin(k.hop / HOP * Math.PI) * H * 0.2 : 0;
+    const y = FOOT * H - up + (sunk ? h * 0.3 * clamp((this.t + this.idle - this.buried) / 0.5, 0, 1) : up ? 0 : -Math.abs(Math.sin(k.at * 9)) * h * 0.03);
+    return { x, y, up, gasp: sunk || up > 0, pose: holding((this.broomAt(i) * W - x) / h * 1.4) };
   }
 
   draw(c, W, H){
@@ -220,10 +220,10 @@ class Crumbs {
     const cubos = this.hidePlayers ? [] : this._row().map(i => [i, this._cubo(i, h)]);
     for (const [i, k] of cubos){
       if (this.kids[i].hop) shadow(c, this._stands(i) * W, FOOT * H, h * 0.2, 0.14);
-      cubo(c, k.x, k.y, h, crew.lookOf(i), t + i * 0.37, k.pose, k);
+      cubo(c, k.x, k.y, h, crew.lookOf(i), t + i * 0.37, k.pose, k.gasp);
     }
     lie(true);
-    for (const [i, k] of cubos) if (k.broom) broom(c, H, k.x, k.y, h, this.broomAt(i) * W, PLAYER_COLORS[i]);
+    for (const [i, k] of cubos) broom(c, H, k.x, k.y, h, this.broomAt(i) * W, PLAYER_COLORS[i], k.up * 1.15);
     if (this.buried != null) this._heap(c, W, H);
     for (const m of this.things) if (m.state !== 'rest') this._flying(c, W, H, m);
     this.fx?.draw(c);
@@ -238,7 +238,7 @@ class Crumbs {
   _heap(c, W, H){
     const up = clamp((this.t + this.idle - this.buried) / 0.7, 0, 1), [a, b] = this._area(this.lost);
     for (let row = 0; row < 7; row++) for (let n = 0; n < (b - a) * 46; n++){
-      const u = (n + (row % 2) / 2) / ((b - a) * 46), top = Math.sin(u * Math.PI) ** 0.2 * 0.16 * up, mix = (n * n * 7 + row * 5 + n * 3) % 97; food(c, H, { kind: 'crumb', look: mix, size: 1.5, dish: this._seat(mix % 4).dish }, lerp(a, b, u) * W, (REST[1] - 0.005 - top * (1 - row / 6)) * H, n);
+      const u = (n + (row % 2) / 2) / ((b - a) * 46), top = Math.sin(u * Math.PI) ** 0.2 * 0.16 * up, mix = (n * n * 7 + row * 5 + n * 3) % 97; food(c, H, { kind: 'crumb', look: mix, size: 1.5, dish: this._seat(mix % 4, this.buried).dish }, lerp(a, b, u) * W, (REST[1] - 0.005 - top * (1 - row / 6)) * H, n);
     }
   }
 
@@ -246,7 +246,7 @@ class Crumbs {
   howTo(){ return { move: 'broom', text: this.sides ? 'Sweep the crumbs to the other side!' : 'Sweep the crumbs off the table!', quiet: true }; }
   needs(){ return this.over ? null : 'broom'; }
   hud(){
-    const m = (s) => ({ icon: 'cookie', fill: clamp(this.mess[s], 0, 1), color: color(this.mess[s] > 0.65 ? 'touch.cherry' : 'touch.sunflower') });
+    const m = (s) => ({ icon: 'cookie', fill: clamp(this.mess[s], 0, 1), color: this.mess[s] > 0.65 ? 'touch.cherry' : 'touch.sunflower' });
     return { score: this.score, scoreStyle: 'face', showLives: false, hideClock: true, left: this.sides ? m(0) : null, right: m(this.sides ? 1 : 0), top: { badges: [{ icon: 'clock', value: clock(this.lasted), cells: 3 }] } };
   }
   pausable(){ return false; }
