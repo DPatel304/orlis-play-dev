@@ -98,7 +98,7 @@ class RollView extends Board3D {
       this._camera(n, g.poster ? all[0] : g.balls[seats[n]], p);
       const eye = this.views[n], at = eye.position, look = eye.to, dx = look.x - at.x, dz = look.z - at.z, len = Math.hypot(dx, dz) || 1, [ux, uz] = [dx / len, dz / len], wide = Math.tan(eye.fov * Math.PI / 360) * eye.aspect, me = eye.ball;
       /* what this view sees: not behind it, not far to the side, not too small to matter; and nothing tall between the camera and its own ball */
-      const sees = (x, z, h) => { const X = x - at.x, Z = z - at.z, on = X * ux + Z * uz, off = Math.abs(X * uz - Z * ux); return on > -h && on < 10 + h * 27 && off < on * wide * 1.15 + h * 2 + 3 && !(me && h > me.r && on < len * 0.45 && on < eye.back + h * 0.4 && off < me.r + h * 0.45); };
+      const sees = (x, z, h) => { const X = x - at.x, Z = z - at.z, on = X * ux + Z * uz, off = Math.abs(X * uz - Z * ux); return on > -h && on < 10 + h * 27 && off < on * wide * 1.15 + h * 2 + 3 && !(me && h > me.r && on < eye.back * 0.9 && off < me.r + h * 0.55); };
       for (const o of g.things) if (g._there(o) && sees(o.x, o.z, o.h)) this._thing(n, o, t, g);
       for (const o of g.cubes) if (g._there(o) && sees(o.x, o.z, 6)){ const up = ease((g.t - Math.max(o.born, o.gone + BACK)) * 2); this._put(n, 'cube', o.x, 1.9 + Math.sin(t * 3 + o.x) * 0.2, o.z, 3.4 * up, this.q.setFromAxisAngle(UP, t * 1.5)); this._put(n, 'shadow', o.x, 0.05, o.z, 1.2); }
       for (const b of all) if (sees(b.x, b.z, b.r * 3)){
@@ -135,8 +135,9 @@ class RollView extends Board3D {
   _aim(W, H){
     const { g } = this; if (!g || !this.A) return;
     this.camera.cameras = this.views.slice(0, g.panes(W, H).length);
-    /* the Cubos push: both arms out in front, on the ball */
-    for (const [, k] of this.kids) for (const arm of ['armL', 'armR']) k.R.m[arm].rotation.set(1.35, 0, 0);
+    /* the Cubos push: both arms out in front, on the ball; at the end they cheer */
+    const up = g.fin ? 2.75 + 0.25 * Math.sin(g.idle * 10) : 1.35;
+    for (const [, k] of this.kids) for (const arm of ['armL', 'armR']) k.R.m[arm].rotation.set(up, 0, 0);
   }
 }
 
