@@ -1,18 +1,17 @@
 /* Puffy Bump: one child at a time stands on a tipping slab of ice in a bubble, and penguins climb on and bump them about. Whoever stays on longest wins (docs/puffy-bump/README.md; the owner, 2027-01-02).
-   Lean to run at a penguin or back from the end, jump over one that comes sliding. The bubble swells until it bursts and starts small again. The others wait on little floes in front and cheer.
+   Lean to run at a penguin or back from the end, jump over one that comes sliding. The bubble swells until it lets its air out and starts small again. Everybody has one chance, and only falling off the side ends it. The others wait on little floes in front and cheer.
    The rules of the ice are in bump.js, the pictures in cover.js. */
-import { clamp, color, createFx, createHitStop, crew, Juice, JumpWatch, L, LeanWatch, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
+import { clamp, color, createFx, createHitStop, crew, JumpWatch, L, LeanWatch, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
 import { Apart } from './apart.js';
 import { CLIMB, Ice, newBird, newKid, radius, SEA, SMALL } from './bump.js';
-import { back, bird, bubble, cover, floe, front, ice, splash, stepApart, swimmer, track } from './cover.js';
+import { back, bird, bubble, cover, floe, front, ice, splash, stepApart, seconds, swimmer } from './cover.js';
 
-export const GOES = 2, GOES_ALONE = 3, LONGEST = 45, CRACKS = [8, 16, 24, 32];      /* goes each; the longest one can last (s); when a piece breaks off each end */
-const SHRINK = 0.08, EASY = 2.2, HOPS = 1.1, OUT = 2.6, WAIT = 5, SPLASH = 0.7;      /* EASY: a lean about half as far as in other games is full power. HOPS: from the floe to the ice; OUT: from falling off to the next one's go; WAIT: for a child who is not seen */
+const CRACK = 8, SHRINK = 0.08, LEAST = 0.2, EASY = 2.2, HOPS = 1.1, OUT = 2.6, WAIT = 5, SPLASH = 0.7;      /* CRACK: every so many s a piece (SHRINK) breaks off each end of the ice, until it is LEAST from its middle to its end: nobody can stay for ever. EASY: a lean about half as far as in other games is full power. HOPS: from the floe to the ice; OUT: from falling off to the next one's go; WAIT: for a child who is not seen */
 /* how the penguins come, `t` seconds into a go: how many waddle about, how hard they push, s between two that slide across and how hard those hit, and the big one */
 export const crowd = (t) => ({ walk: Math.min(6, 1 + Math.floor(t / 3.5)), push: Math.min(1.2, 0.5 + t / 35), dive: t < 5 ? 0 : Math.max(1.2, 4.2 - t * 0.09), papa: t > 20, ram: Math.max(0.8, (t - 7) * 0.25) });
 
 export default {
-  id: 'puffy-bump', name: 'Puffy Bump', moods: ['move', 'versus'], unit: 'seconds', stars: 1, accent: color('sky.bright'), secs: 150, endless: true, hideClock: true, noHands: true,      /* (secs: about how long; there is no clock) */
+  id: 'puffy-bump', name: 'Puffy Bump', moods: ['move', 'versus'], unit: 'seconds', stars: 1, accent: color('sky.bright'), secs: 90, endless: true, hideClock: true, noHands: true,      /* (secs: about how long; there is no clock) */
   theme: 'winter', moves: ['lean', 'jump'], lab: true,
   cover,
   create(n){ return new PuffyBump(n); }
@@ -21,10 +20,10 @@ export default {
 class PuffyBump {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); const each = (v) => Array(MAX_PLAYERS).fill(v);
-    this.best = each(0); this.goes = each(0); this.seen = each(false); this.moved = each(false); this.order = [];
+    this.best = each(0); this.went = each(false); this.seen = each(false); this.moved = each(false); this.order = [];
     this.t = this.idle = this.joy = 0; this.over = this.hidePlayers = this.fin = false; this.W = 1920; this.H = 1080;
     this.leans = new LeanWatch(); this.jumps = new JumpWatch(); this.apart = new Apart(); this.close = null; this.clicks = pose.mouse.clicks || 0;
-    this.splashes = []; this.pieces = []; this.j = new Juice(); this.hs = createHitStop(); this.fx = null; this._go(0);
+    this.splashes = []; this.pieces = []; this.hs = createHitStop(); this.fx = null; this._go(0);
   }
   _here(i){ return i < this.players && !!pose.players[i]?.present; }
   get seats(){ return this.order.length ? this.order : Array.from({ length: this.players }, (_, i) => i); }
@@ -39,8 +38,7 @@ class PuffyBump {
     this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b); if (this.phase === 'hop') this._next();
   }
   _next(){
-    const most = this.seats.length > 1 ? GOES : GOES_ALONE, left = this.seats.filter(i => this.goes[i] < most);
-    if (left.length) this._go(left.reduce((a, i) => this.goes[i] < this.goes[a] ? i : a)); else this.over = true;
+    const next = this.seats.find(i => !this.went[i]); if (next == null) this.over = true; else this._go(next);
   }
   _go(i){
     this.up = i; this.phase = 'hop'; this.u = this.wait = this.lasted = this.cracked = 0; this.minds = new Map(); this.nth = 0; this.due = { walk: 0.6, dive: 2, papa: 0 };
@@ -58,12 +56,13 @@ class PuffyBump {
       if (!this.u && !this._here(this.up) && !pose.mouse.active && (this.wait += dt) < WAIT) return;
       if (!this.u) sfx.boing?.(2); if ((this.u += dt) < HOPS) return; this.phase = 'on'; this.me.sqV = 6; sfx.pop?.(); sfx.chirp?.(2); return;
     }
-    if (this.phase === 'on'){ this.lasted += dt; this._penguins(dt); } else if ((this.u += dt) > OUT) return this._next();
+    if (this.phase === 'on'){
+      const top = this.top; if (top && this.lasted < top + 1 && this.lasted + dt >= top + 1){ this.fx?.confetti(this.W / 2, this.H * 0.2, 50, 1.3); sfx.fanfare?.(); sfx.hooray?.(); }      /* the time to beat is beaten */
+      this.lasted += dt; this._penguins(dt); } else if ((this.u += dt) > OUT) return this._next();
     const moves = this.ice.kids.map(k => k.bird ? this._mind(k, dt) : this.phase === 'on' ? move : {});
     /* in small steps, so a hard bump at a slow frame rate goes no deeper */
     for (let n = 0; n < 2; n++) this.ice.step(slow / 2, moves.map(m => n ? { ...m, jump: false } : m));
     this.ice.kids = this.ice.kids.filter(k => !k.bird || !k.wet || k.off - k.wet < 0.3);
-    if (this.phase === 'on' && this.lasted >= LONGEST) this._ends();
   }
   /* what the child does: their own lean and jump, or the mouse */
   _move(dt){
@@ -81,7 +80,7 @@ class PuffyBump {
     if (count('walk') < now.walk && (due.walk -= dt) <= 0){ climbs('walk'); due.walk = Math.max(0.5, 1.4 - this.lasted * 0.02); }
     if (now.dive && (due.dive -= dt) <= 0){ climbs('dive'); due.dive = now.dive * (0.8 + Math.random() * 0.4); }
     if (now.papa && !count('papa') && (due.papa -= dt) <= 0){ climbs('papa'); due.papa = 7; sfx.farStep?.(1); }
-    if (this.lasted > CRACKS[this.cracked]){ this.cracked++; for (const way of [-1, 1]) this.pieces.push({ s: way * this.ice.half, way, t: 0 }); this.ice.want -= SHRINK; sfx.crunch?.(); }
+    if (this.lasted > CRACK * (this.cracked + 1) && this.ice.want > LEAST){ this.cracked++; for (const way of [-1, 1]) this.pieces.push({ s: way * this.ice.half, way, t: 0 }); this.ice.want -= SHRINK; sfx.crunch?.(); }
   }
   /* a walker looks where the child is now and then, and waddles there */
   _mind(k, dt){
@@ -96,22 +95,20 @@ class PuffyBump {
     if (what === 'hop') sfx.boing?.(0.5);
     if (what === 'aboard') a.bird === 'papa' ? sfx.thud?.() : sfx.pop?.();
     if (what === 'land') this.fx?.dust(at(a)[0], at(a)[1] + radius(a) * H, 0, 'earth.snow', 5);
-    if (what === 'burst'){ this.fx?.sparkle(...at(a), 'earth.snow', 16); sfx.pop?.(); sfx.flyaway?.(); }
-    if (what === 'thump'){ this.fx?.dust(at(a)[0], at(a)[1], 0, 'earth.snow', 22); this.hs.trigger(90); sfx.farStep?.(1); sfx.boing?.(2); }
+    if (what === 'puff'){ const [x, y] = at(a); this.fx?.sparkle(x, y, 'earth.snow', 16); this.fx?.dust(x, y + radius(a) * H, 0, 'earth.snow', 22); this.hs.trigger(90); sfx.flyaway?.(); sfx.boing?.(2); }
     if (what === 'teeter' && mine) sfx.slowmo?.();
     if (what === 'bump' && hard > 0.4 && !(a.bird && b.bird)){ const [p, q] = [at(a), at(b)]; this.fx?.sparkle((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 'ui.gold', 8 + hard * 8); this.hs.trigger(60); sfx.boing?.(hard); }
     if (what === 'splash'){ this.splashes.push({ x: at(a)[0], s: (mine ? 0.3 + a.big * 0.25 : a.r * 4) * H, t: 0 }); sfx.splash?.(); }
     if (what === 'off' && mine) this._ends(); else if (what === 'off') sfx.chirp?.(1);
   }
+  /* the longest so far, in whole seconds as on the screen: the same number shares the star */
+  get top(){ return Math.max(...this.score); }
   _ends(){
-    if (this.phase !== 'on') return; const i = this.up, top = Math.max(...this.best), x = this.W / 2, y = this.H * 0.3;
-    this.phase = 'out'; this.u = 0; this.goes[i]++; this.joy = 1; sfx.flyaway?.(); this.j.score(x, y, Math.floor(this.lasted), { color: PLAYER_COLORS[i], level: 3 });
-    if (this.lasted > top && (top || this.lasted >= LONGEST)){ this.fx?.confetti(x, y, 60, 1.5); sfx.fanfare?.(); sfx.hooray?.(); }
-    this.best[i] = Math.max(this.best[i], this.lasted);
+    if (this.phase !== 'on') return; const i = this.up; this.phase = 'out'; this.u = 0; this.went[i] = true; this.joy = 1; sfx.flyaway?.(); this.best[i] = this.lasted;
   }
   /* what moves the picture, in the round and round it */
   _scene(dt, W, H){
-    this.W = W; this.H = H; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.j.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4);
+    this.W = W; this.H = H; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4);
     for (const s of this.splashes) s.t += dt; this.splashes = this.splashes.filter(s => s.t < SPLASH);
     for (const p of this.pieces) p.t += dt; this.pieces = this.pieces.filter(p => p.t < 6);
   }
@@ -136,13 +133,18 @@ class PuffyBump {
     }
     if (show && me.wet && !this.fin && me.off - me.wet > 0.5) swimmer(c, mine, X(clamp(me.x, -0.8, 0.8) + (this._floe(this.up) - clamp(me.x, -0.8, 0.8)) * (1 - Math.exp(-(me.off - me.wet - 0.5) * 2))), H * 0.945, H * 0.13, t);
     for (const s of this.splashes) splash(c, s.x, H * (SEA + 0.02), s.s, s.t / SPLASH);
-    this.fx?.draw(c); this.j.draw(c, H);
-    if (show && !this.fin) track(c, W, H, t, this.seats.map(i => ({ look: crew.lookOf(i), col: PLAYER_COLORS[i], best: this.best[i] / LONGEST, now: i === this.up && this.phase !== 'hop' ? this.lasted / LONGEST : null })));
+    this.fx?.draw(c);
+    if (show){
+      /* the seconds: big for whoever is on, and small beside everybody who has had their chance; the star is with the longest */
+      const { top, score } = this, now = this.phase !== 'hop', gone = Math.floor(this.lasted), leads = now && top && gone >= top;
+      if (now && !this.fin) seconds(c, W / 2, H * 0.12, H * (this.phase === 'out' ? 0.14 + 0.03 * Math.sin(Math.min(1, this.u * 3) * Math.PI) : 0.12), this.lasted, col, leads);
+      for (const i of this.seats) if (this.went[i] && (i !== this.up || this.fin)) seconds(c, X(this._floe(i) + 0.14), H * 0.9, H * 0.055, this.best[i], PLAYER_COLORS[i], score[i] === top && (this.fin || !leads || gone === top));
+    }
     if (this.close && show) stepApart(c, W, H, t, this.close.map(i => crew.lookOf(i)));
   }
   _cubo(c, k, look, col, X, H, t){
     const r = radius(k), [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + r * (1 - k.sq)), flail = k.off || k.hit || k.teeter || k.full > 1;
-    bubble(c, look, col, X(x + (k.full && !k.off ? Math.sin(t * 55) * 0.004 * k.full : 0)), y * H, r * H, { turn: (k.off ? 0 : this.ice.tip) + k.rot + k.lean * 0.12, sq: k.sq, t, bare: k.burst,
+    bubble(c, look, col, X(x + (k.full && !k.off ? Math.sin(t * 55) * 0.004 * k.full : 0)), y * H, r * H, { turn: (k.off ? 0 : this.ice.tip) + k.rot + k.lean * 0.12, sq: k.sq, t,
       face: flail ? { eyes: 'wide', mouth: k.teeter ? 'o' : 'gasp' } : { look: [clamp(k.lean, -1, 1), 0] }, arms: [0, 1].map(s => flail ? 0.75 + 0.25 * Math.sin(t * 17 + s * 2.6) : armUp(k.i, s)) });
   }
   _bird(c, k, X, H, t){

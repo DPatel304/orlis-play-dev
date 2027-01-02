@@ -329,3 +329,4 @@ Date: YYYY-MM-DD
 | 0316 | Every game finds the picture quality this machine can keep up with, and remembers it: 2D games are drawn at fewer pixels when slow (builds on 0131) | Accepted |
 | 0317 | Bowling Bash takes turns and has no clock: the same number of balls each, about 90 seconds (an exception to 0115) | Accepted |
 | 0318 | Puffy Bump takes turns against penguins and has no clock: the longest go wins (an exception to 0115) | Accepted |
+| 0319 | Puffy Bump gives everybody one chance, and only falling off the side ends it (changes part of 0318) | Accepted |

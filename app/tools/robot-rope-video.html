@@ -6,6 +6,7 @@
   body{ margin:0; }
 </style></head>
 <body><canvas id="c" width="1280" height="720"></canvas>
+<script>{ let s = 7; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; }      /* the same game every time: the film is made in parts, side by side */</script>
 <script type="module">
 /* One round of ?game=<id> (Robot Rope with none, played by a cast of its own), stepped by tools/robot-rope-video.mjs: __to(t) plays on to second t (a preview starts at 12 or so) and gives the picture (a jpeg data URL). */
 import { drawShellHud, PLAYER_COLORS, crew, installPaperCut } from '../kit/index.js';
