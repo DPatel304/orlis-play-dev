@@ -17,6 +17,8 @@ export const FLOCK = [[18, 32], [58, 72]];
 export const FINALE = ROUND - 18;
 /* how far ahead a new wonder appears (game units; the painted game's is 20 to 26) */
 export const SPAWN = [38, 44];
+/* the tall wonders (the long-neck, the bear, the flowers, the palm, the waterfall) stand this far beside the way (game units), so Pterry flies past them, never through them */
+export const BESIDE = [0, 4.5, 0, 4.5, 5.5, 0, 4.5, 6];
 /* FORWARD-ONLY FLIGHT (owner, 2026-12-09: "go-ahead"): Pterry always flies on along a route that bends gently by itself. Tipping your arms drifts Pterry
    left or right inside a wide lane (LANE either side of the route, game units); raising or lowering both arms climbs and dives as before. The route leans
    toward a volcano ahead so it passes beside it, and the wonders, rings, fruit and soft clouds are all placed on the route, inside the lane. */
@@ -41,13 +43,14 @@ export class PterrySky extends PteroFlight {
   constructor(n){ super(n); this.nextAt = 2; this.lat = 0; this.tick = 0; this.artTick = -1; this.dt = 1 / 60; this.friends = new Friends(); this.rainbow = null; }
   /* a wonder appears farther ahead than in the painted game (about 130 m in the scene, well inside the clear air) so it grows into view in the distance instead of popping up close by (owner, 2026-12-09) */
   _spawn(){
-    let lat, p;
+    const w = WONDERS[this.nth % WONDERS.length]; let lat, p, at;
     for (let n = 0; n < 8; n++){      /* (not on top of a friend, if it can be helped) */
       lat = (Math.random() * 2 - 1) * LANE * 0.6; p = this._routeAt(SPAWN[0] + Math.random() * (SPAWN[1] - SPAWN[0]), lat);
-      if (this.friends.free(this, p.x, p.z)) break;
+      const side = BESIDE[this.nth % WONDERS.length] * (lat < 0 ? -1 : 1); at = { x: p.x + Math.cos(p.h) * side, z: p.z - Math.sin(p.h) * side };
+      if (this.friends.free(this, at.x, at.z)) break;
     }
-    this.friends.clear(p.x, p.z);
-    this.wonders.push({ x: p.x, z: p.z, lat, w: WONDERS[this.nth % WONDERS.length], born: this.t });
+    this.friends.clear(at.x, at.z);
+    this.wonders.push({ x: p.x, z: p.z, at, lat, w, born: this.t });
     this.nth++;
   }
   /* a trail of rings and fruit along the route, weaving gently across the lane and drifting up and down */
@@ -135,7 +138,7 @@ export class PterrySky extends PteroFlight {
     return {
       t, f: Math.min(1, t / ROUND), x: this.x, z: this.z, head: this.head, alt: this.alt, bank: this.bank, pitch: this.pitch, flap: this.flap, wob: this.wob, flock: this.flock(),
       friends: this.friends.view(t), rainbow: this.rainbow && { ...this.rainbow, age: t - this.rainbow.born },
-      wonders: this.wonders.map(w => ({ x: w.x, z: w.z, kind: Math.max(0, WONDERS.indexOf(w.w)), got: !!w.got, age: w.got ? t - (w.goneAt ?? t) : t - w.born })),
+      wonders: this.wonders.map(w => ({ x: w.at.x, z: w.at.z, kind: Math.max(0, WONDERS.indexOf(w.w)), got: !!w.got, age: w.got ? t - (w.goneAt ?? t) : t - w.born })),
       treats: this.treats.map(q => ({ x: q.x, z: q.z, alt: q.alt, kind: q.kind, got: q.got, age: q.got ? t - q.goneAt : 0 })),
       puffs: this.puffs.map(q => ({ x: q.x, z: q.z, alt: q.alt, bumped: q.bumped, age: q.bumped ? t - q.goneAt : 0 }))
     };
