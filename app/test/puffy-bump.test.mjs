@@ -97,6 +97,11 @@ test('the lesson shows the lean, then the jump; help stops once they have moved;
   pose.mouse.clicks++; run(g, 0.1); assert.ok(g.kid(0).h > 0); pose.mouse.active = false;
 });
 
+test('whoever waits watches the one on the ice, and gasps at a hard bump', () => {
+  players(3); const g = onIce(game.create(3)), ahead = () => g._waits(1); g.me.s = 0.5; assert.ok(ahead().every(k => !k.gasps) && ahead()[0].eyes > ahead()[1].eyes); g.me.s = -0.6; assert.ok(ahead().every(k => k.eyes < 0));
+  g._tell('bump', g.me, newBird(100, 1, 0.7, 'walk'), 1); assert.ok(ahead().every(k => k.gasps)); run(g, 0.8); assert.ok(g.gasp < 0.7);
+});
+
 test('the entrance is a tiny round: a bump, a jump over a slider, a fall, the next one on the ice; then a clean start', () => {
   assert.equal(game.entrance, SECS); assert.ok(SECS < 12); assert.deepEqual(MOVES.map(m => m[2]), ['lean', 'lean', 'jump', 'lean']);
   const c = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient$/.test(k) ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 9 }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });

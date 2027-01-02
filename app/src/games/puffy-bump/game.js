@@ -23,7 +23,7 @@ class PuffyBump {
   constructor(players){
     this.players = clamp(players || 1, 1, MAX_PLAYERS); const each = (v) => Array(MAX_PLAYERS).fill(v);
     this.best = each(0); this.went = each(false); this.seen = each(false); this.moved = each(false); this.order = [];
-    this.t = this.idle = this.joy = 0; this.over = this.hidePlayers = this.fin = false; this.W = 1920; this.H = 1080;
+    this.t = this.idle = this.joy = this.gasp = 0; this.over = this.hidePlayers = this.fin = false; this.W = 1920; this.H = 1080;
     this.leans = new LeanWatch(); this.jumps = new JumpWatch(); this.apart = new Apart(); this.close = null; this.entering = this.demo = null; this.dt = 0; this.clicks = pose.mouse.clicks || 0;
     this.splashes = []; this.pieces = []; this.hs = createHitStop(); this.fx = null; this._go(0);
   }
@@ -98,6 +98,8 @@ class PuffyBump {
     if (what === 'aboard') a.bird === 'papa' ? sfx.thud?.() : sfx.pop?.();
     if (what === 'land') this.fx?.dust(at(a)[0], at(a)[1] + radius(a) * H, 0, 'earth.snow', 5);
     if (what === 'puff'){ const [x, y] = at(a); this.fx?.sparkle(x, y, 'earth.snow', 16); this.fx?.dust(x, y + radius(a) * H, 0, 'earth.snow', 22); this.hs.trigger(90); sfx.flyaway?.(); sfx.boing?.(2); }
+    /* everybody who waits gasps when the one on the ice is hit hard, teeters or falls */
+    if (what === 'bump' ? hard > 0.6 && !(a.bird && b.bird) : mine && (what === 'teeter' || what === 'off')) this.gasp = 0.7;
     if (what === 'teeter' && mine) sfx.slowmo?.();
     if (what === 'bump' && hard > 0.4 && !(a.bird && b.bird)){ const [p, q] = [at(a), at(b)]; this.fx?.sparkle((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 'ui.gold', 8 + hard * 8); this.hs.trigger(60); sfx.boing?.(hard); }
     if (what === 'splash'){ this.splashes.push({ x: a.x, s: mine ? 0.3 + a.big * 0.25 : a.r * 4, t: 0 }); sfx.splash?.(); }
@@ -110,7 +112,7 @@ class PuffyBump {
   }
   /* what moves the picture, in the round and round it */
   _scene(dt, W, H){
-    this.W = W; this.H = H; this.dt = dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4);
+    this.W = W; this.H = H; this.dt = dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4); this.gasp = Math.max(0, this.gasp - dt);
     for (const s of this.splashes) s.t += dt; this.splashes = this.splashes.filter(s => s.t < SPLASH);
     for (const p of this.pieces) p.t += dt; this.pieces = this.pieces.filter(p => p.t < 6);
   }
@@ -153,15 +155,17 @@ class PuffyBump {
     }
     if (this.close && show) stepApart(c, W, H, t, this.close.map(i => crew.lookOf(i)));
   }
-  /* who waits on a floe, and the one who hops from there to the ice: [i, its floe, how far across (0..1), how high it jumps for joy] */
+  /* who waits on a floe, and the one who hops from there to the ice: i, its floe, how far across (0..1), glad or gasping, which way it looks (-1..1: at whoever is on the ice), how high it jumps (for joy, or with the fright) */
   _waits(t){
-    return this.seats.map((i) => { const hops = i === this.up && this.phase === 'hop', u = hops ? clamp(this.u / HOPS, 0, 1) : 0; return i === this.up && !this.fin && !hops ? null : { i, x: this._floe(i), u, glad: u > 0 || this.joy > 0.3, jump: this.joy > 0.3 && (!u || u === 1) ? Math.abs(Math.sin(t * 8 + i)) * 0.03 : 0 }; }).filter(Boolean);
+    return this.seats.map((i) => { const hops = i === this.up && this.phase === 'hop', u = hops ? clamp(this.u / HOPS, 0, 1) : 0; if (i === this.up && !this.fin && !hops) return null;
+      const x = this._floe(i), gasps = !u && this.gasp > 0 && !this.fin, me = this.me, joy = this.joy > 0.3 && !gasps;
+      return { i, x, u, gasps, glad: u > 0 || joy, eyes: u || this.fin || i === this.up ? 0 : clamp(((me.off ? me.x : this.ice.at(me.s, 0)[0]) - x) * 1.5, -1, 1), jump: gasps ? Math.sin(Math.min(1, (0.7 - this.gasp) * 4) * Math.PI) * 0.03 : joy && (!u || u === 1) ? Math.abs(Math.sin(t * 8 + i)) * 0.03 : 0 }; }).filter(Boolean);
   }
   /* everything view3d.js draws */
   _above(t, show){
     const I = this.ice, me = this.me, swims = me.wet ? me.off - me.wet - 0.5 : -1, kids = [], spots = [];
     if (show){
-      for (const { i, x, u, glad, jump } of this._waits(t)) kids.push({ i, x: x * (1 - u), z: FRONT * (1 - u), y: FLOE + TALL * 0.5 + (SMALL - FLOE - TALL * 0.5) * u + jump + Math.sin(u * Math.PI) * 0.25, tall: TALL, r: u < 0.5 ? 0 : SMALL, arms: [0, 1].map(s => glad ? 0.9 : armUp(i, s)), wow: u > 0 && u < 1 });
+      for (const { i, x, u, glad, gasps, eyes, jump } of this._waits(t)) kids.push({ i, x: x * (1 - u), z: FRONT * (1 - u), y: FLOE + TALL * 0.5 + (SMALL - FLOE - TALL * 0.5) * u + jump + Math.sin(u * Math.PI) * 0.25, tall: TALL, r: u < 0.5 ? 0 : SMALL, lean: eyes * 1.4, arms: [0, 1].map(s => glad ? 0.9 : gasps ? 0.7 : armUp(i, s)), wow: gasps || u > 0 && u < 1 });
       if (this.phase !== 'hop' && !me.wet){ const k = this._me(t); kids.push({ ...k, x: clamp(k.x, -0.95, 0.95), y: TOP - k.y, tall: TALL, rot: k.turn }); if (!me.off) spots.push([me.s, k.r * clamp(1 - me.h, 0.5, 1)]); }
       if (swims > 0 && !this.fin){ const e = 1 - Math.exp(-swims * 2), x = clamp(me.x, -0.95, 0.95); kids.push({ i: this.up, x: x + (this._floe(this.up) - x) * e, z: FRONT * e, y: LOW + 0.02 + Math.sin(t * 2.4) * 0.006, tall: TALL, arms: [0.6, 0.6], swims: true }); }
     }
@@ -177,7 +181,7 @@ class PuffyBump {
     if (show && this.phase !== 'hop' && !me.wet){ const k = this._me(t); bubble(c, mine, col, X(k.x), k.y * H, k.r * H, { ...k, t, tall: CUBO * H, face: k.wow ? { eyes: 'wide', mouth: 'gasp' } : { look: [clamp(k.lean, -1, 1), 0] } }); }
     front(c, W, H, t); if (!show) return;
     for (const i of this.seats) floe(c, X(this._floe(i)), H * 0.965, H, t + i); const [x1, y1] = I.at(0, SMALL);
-    for (const { i, x, u, glad, jump } of this._waits(t)) bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(x + (x1 - x) * u), (0.875 - jump + (y1 - 0.875) * u - Math.sin(u * Math.PI) * 0.22) * H, SMALL * H, { t, tall: CUBO * H, bare: u < 0.5, arms: [0, 1].map(s => glad ? 0.9 : armUp(i, s)), face: glad ? { eyes: 'happy', mouth: 'open' } : undefined });
+    for (const { i, x, u, glad, gasps, eyes, jump } of this._waits(t)) bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(x + (x1 - x) * u), (0.875 - jump + (y1 - 0.875) * u - Math.sin(u * Math.PI) * 0.22) * H, SMALL * H, { t, tall: CUBO * H, bare: u < 0.5, arms: [0, 1].map(s => glad ? 0.9 : gasps ? 0.7 : armUp(i, s)), face: glad ? { eyes: 'happy', mouth: 'open' } : gasps ? { eyes: 'wide', mouth: 'o' } : { look: [eyes, -0.5] } });
     if (me.wet && !this.fin && me.off - me.wet > 0.5){ const x = clamp(me.x, -0.8, 0.8); swimmer(c, mine, X(x + (this._floe(this.up) - x) * (1 - Math.exp(-(me.off - me.wet - 0.5) * 2))), H * 0.945, CUBO * H, t); }
   }
   /* whoever is on, as both pictures need it */
