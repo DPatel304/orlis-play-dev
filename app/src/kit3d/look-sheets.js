@@ -112,11 +112,7 @@ export const LOOK_ROWS = [
 ];
 
 /* model slots that are places or parts, not a creature or thing of their own: no row needed (a part shows in its whole's row) */
-<<<<<<< HEAD
 export const NO_ROW = ['spring-meadow', 'summer-beach', 'spring-butterfly-wing', 'spring-bluebird-wing', 'pterry-cloud', 'pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-longneck-far', 'pterry-trike-far', 'spring-blossom-bush-far', 'spring-rocks-far', 'spring-cottage-far', 'base-squirrel-far', 'hoops-hand'];
-=======
-export const NO_ROW = ['spring-meadow', 'summer-beach', 'spring-butterfly-wing', 'spring-bluebird-wing', 'pterry-cloud', 'pterry-tree-round', 'pterry-tree-tall', 'pterry-bush', 'pterry-longneck-far', 'pterry-trike-far', 'spring-blossom-bush-far', 'spring-rocks-far', 'base-squirrel-far', 'hoops-hand'];
->>>>>>> origin/main
 
 /* the model slots a sheet's rows draw */
 export function slotsOf(rows = LOOK_ROWS){
