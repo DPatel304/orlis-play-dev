@@ -79,6 +79,7 @@ export { torsoLean, leanUnit, leanOf as riderLeanOf } from '../src/tracking/ride
 export { riverWorld, fishJump, dock, mist, splash, lilyPad, reeds } from '../src/kit2d/rowing.js';
 export { raft, seatsFor, bladeNow, raftWake, noseWave, gem, coin, rubberDuck, buoy, gateLine, log, boulder, fallLip, plunge, ring, gateStar, rushLines, beachBall, swimRing, barrel, bumper, crocodile } from '../src/kit2d/raft.js';
 export { bird } from '../src/kit2d/rocket.js';
+export { penguin } from '../src/kit2d/penguin.js';   /* the penguin of Pip's Way Home */
 
 /* ---------- 9. Body angles: a body's limbs as angles, compared with a shape (Toy Works, Dance Like Cubo, the tracking test) ---------- */
 export { limbAngles, angleDiff, visOf, SEEN } from '../src/tracking/body-angles.js';

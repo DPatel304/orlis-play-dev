@@ -3,7 +3,7 @@
    Rounded boxes, glows and the seeded random are Treasure Trail's (treasure-trail-art.js).
 
    Everything draws in LOGICAL units: 1080 high, W wide. begin(c, W) says which context and how wide; every function here draws on that context. */
-import { color, alpha, drawTheme, themeOn, winterLand, aiOn, pic, clamp } from '../../../kit/index.js';
+import { color, alpha, drawTheme, penguin as sharedPenguin, themeOn, winterLand, aiOn, pic, clamp } from '../../../kit/index.js';
 import * as TT from './treasure-trail-art.js';
 
 let c = null, W = 1920;
@@ -66,19 +66,8 @@ export function pip(x, base, s, { pose = 'stand', face = 'smile', dir = 1, bob =
   c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 6; fluffy(4, -122, 24, 22, 10, 6, 2); c.fill(); c.stroke();
   c.restore(); c.restore();
 }
-/* a grown-up penguin (Mum, and the colony): taller, a dark back, a white front, gold cheeks. pose 'stand' | 'flap' | 'hug' */
-export function penguin(x, base, s, { pose = 'stand', dir = 1, face = 'smile', bob = 0 } = {}){
-  c.save(); c.translate(x, base - bob * s * 0.06); c.scale(dir * s / 300, s / 300); c.lineJoin = 'round'; c.lineCap = 'round'; shadow(0, 0, 80);
-  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 6; for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 30, -8, 30, 12, 0, 0, TAU); c.fill(); c.stroke(); }
-  c.fillStyle = color('fur.charcoal'); c.lineWidth = 7; c.beginPath(); c.ellipse(0, -150, 74, 150, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = color('shade.card'); c.beginPath(); c.ellipse(4, -120, 52, 112, 0, 0, TAU); c.fill();
-  const ang = pose === 'flap' ? -2.2 : pose === 'hug' ? -0.9 : 0.25;
-  for (const d of [-1, 1]){ c.save(); c.translate(d * 66, -190); c.rotate(d * ang); c.fillStyle = color('fur.charcoal'); c.strokeStyle = INK(); c.lineWidth = 6; c.beginPath(); c.ellipse(0, 50, 18, 60, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); }
-  c.fillStyle = alpha(GOLD, 0.9); for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 44, -236, 16, 22, d * 0.3, 0, TAU); c.fill(); }
-  eyes(0, -250, 22, 9, face === 'happy');
-  c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 5; c.beginPath(); c.moveTo(-12, -232); c.lineTo(0, -196); c.lineTo(12, -232); c.closePath(); c.fill(); c.stroke();
-  c.restore();
-}
+/* a grown-up penguin (Mum, and the colony): the shared one */
+export const penguin = (x, base, s, o) => sharedPenguin(c, x, base, s, o);
 /* Tumble the snow hare: round and white, long ears with blue insides. pose 'stand' | 'hop' (ears back) | 'cheer' */
 export function hare(x, base, s, { dir = 1, pose = 'stand', face = 'smile', bob = 0, squash = 0 } = {}){
   c.save(); c.translate(x, base - bob * s * 0.12); c.scale(dir * s / 300 * (1 + squash * 0.25), s / 300 * (1 - squash * 0.4)); c.lineJoin = 'round'; c.lineCap = 'round';

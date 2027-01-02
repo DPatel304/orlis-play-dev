@@ -110,6 +110,7 @@ Shared by Rapid Riders, Big Swing, Apple Catch, Pip's Way Home and Tumble Town.
   `raft`, `seatsFor`, `bladeNow`, `raftWake`, `noseWave`, `gem`, `coin`, `rubberDuck`, `buoy`, `gateLine`, `log`,
   `boulder`, `fallLip`, `plunge`, `ring`, `gateStar`, `rushLines`, `beachBall`, `swimRing`, `barrel`, `bumper`,
   `crocodile` (`kit2d/raft.js`); `bird` (`kit2d/rocket.js`).
+- `penguin(c, x, base, s, { pose, dir, face, bob, shadow })`: The penguin of Pip's Way Home, for any snowy game: pose 'stand', 'flap' or 'hug', face 'smile' or 'happy'.
 
 ## 9. Body angles
 
