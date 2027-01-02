@@ -48,22 +48,43 @@ const penguin = () => parts(p => {
 });
 /* the sea: one blue with pale curls, over and over */
 function waves(){
-  const cv = newCanvas(512, 512), g = cv.getContext('2d'); g.fillStyle = color('sea.far'); g.fillRect(0, 0, 512, 512); g.lineCap = 'round';
-  for (let k = 0; k < 15; k++){ const x = 512 * (k * 0.618 % 1), y = 40 + 430 * (k * 0.377 % 1), l = 44 + 22 * (k % 3); g.strokeStyle = alpha('sea.sunlit', k % 3 ? 0.45 : 0.9); g.lineWidth = 7; for (const d of [0, -512]){ g.beginPath(); g.moveTo(x + d, y); g.quadraticCurveTo(x + d + l / 2, y - 18, x + d + l, y); g.stroke(); } }
+  const cv = newCanvas(512, 512), g = cv.getContext('2d'); g.fillStyle = color('shade.ink'); g.fillRect(0, 0, 512, 512); g.fillStyle = color('earth.snow'); g.globalAlpha = 0.93; g.fillRect(0, 0, 512, 512); g.globalAlpha = 1; g.lineCap = 'round';
+  for (let k = 0; k < 15; k++){ const x = 512 * (k * 0.618 % 1), y = 40 + 430 * (k * 0.377 % 1), l = 44 + 22 * (k % 3); g.strokeStyle = alpha('earth.snow', k % 3 ? 0.5 : 1); g.lineWidth = 7; for (const d of [0, -512]){ g.beginPath(); g.moveTo(x + d, y); g.quadraticCurveTo(x + d + l / 2, y - 18, x + d + l, y); g.stroke(); } }
   return Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 });
 }
 /* what floats about far from the ice: [x, z, how wide, how high] */
-const DRIFT = [[-1.42, -0.5, 0.2, 0.16], [-0.98, -0.85, 0.1, 0.06], [1.3, -0.72, 0.2, 0.2], [1.02, -0.42, 0.07, 0.05], [-1.16, 0.3, 0.08, 0.05], [1.2, 0.36, 0.1, 0.06], [0.15, -1.1, 0.15, 0.1], [-0.45, -0.8, 0.06, 0.05], [0.6, -0.95, 0.09, 0.06]];
+const DRIFT = [[-0.98, 0.25, 0.06, 0.05], [1.0, 0.3, 0.07, 0.05], [0.78, -0.72, 0.05, 0.05], [-0.6, -0.68, 0.05, 0.05]];
+
+/* the water at sunset: blue and violet where play is, rose and then gold far off, brightest under the sun */
+const SUN = 0.55, GLOW = [[0.5, 'sea.far'], [-0.1, 'dusk.high'], [-0.55, 'dusk.rose'], [-0.95, 'earth.peach'], [-1.3, 'sky.sunGlow']];
+function dusk(g){
+  const at = g.attributes.position, col = [], v = new THREE.Color(), gold = tone('sky.sunGlow');
+  for (let i = 0; i < at.count; i++){
+    const x = at.getX(i), z = at.getZ(i) - 0.22 * Math.max(0, 1 - Math.abs(x - SUN) / 0.8), k = GLOW.findIndex(([q]) => z >= q), a = GLOW[Math.max(0, (k < 0 ? GLOW.length : k) - 1)], b = GLOW[k < 0 ? GLOW.length - 1 : k], u = a === b ? 0 : (a[0] - z) / (a[0] - b[0]);
+    v.copy(tone(a[1])).lerp(tone(b[1]), u); if (z < -0.5) v.lerp(gold, 0.45 * Math.max(0, 1 - Math.abs(x - SUN) / 0.45)); v.toArray(col, i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); return g;
+}
+/* snowy islands round the edges, each with a few pines: [x, z, how wide], then its pines [x, z, tall] from its middle */
+const ISLES = [[-1.12, -0.42, 0.25, [-0.1, -0.03, 0.22], [0.02, -0.07, 0.28], [0.12, 0.02, 0.19], [-0.03, 0.07, 0.14]], [1.1, -0.44, 0.24, [-0.1, -0.02, 0.21], [0.0, -0.07, 0.29], [0.1, 0.01, 0.23]], [-0.28, -0.8, 0.13, [0.01, 0.01, 0.19]], [0.45, -0.82, 0.16, [-0.04, 0.02, 0.21], [0.06, 0.03, 0.15]]];
+const isles = () => parts(p => {
+  const ball = shapes.sphere(1, 16, 7), cone = shapes.cone(1, 1, 11);
+  for (const [x, z, w, ...pines] of ISLES){
+    p.add(ball, 'dusk.high', { x, y: LOW, z, sx: w * 1.02, sy: 0.05, sz: w * 0.72 }); p.add(ball, 'earth.snow', { x, y: LOW + 0.02, z, sx: w * 0.95, sy: 0.085, sz: w * 0.66 });
+    for (const [dx, dz, t] of pines) for (const [y, r, h] of [[0.3, 0.26, 0.42], [0.55, 0.2, 0.36], [0.78, 0.14, 0.32]]){
+      const o = { x: x + dx, z: z + dz }, base = LOW + 0.07; p.add(cone, 'meadow.deep', { ...o, y: base + y * t, sx: r * t, sy: h * t, sz: r * t }); p.add(cone, 'earth.snow', { ...o, y: base + (y + h * 0.13) * t, sx: r * t * 0.84, sy: h * t * 0.8, sz: r * t * 0.84 }); }
+  }
+});
 
 class Sea {
   constructor(){
     this.canvas = makeCanvas(2, 2); this.renderer = makeRenderer(this.canvas, LOOK); if (!this.renderer) return;
     this.renderer.shadowMap.enabled = false; this.renderer.setClearColor(color('sea.far'), 1); this.gov = new Governor({ tiers: [{ pr: 1 }, { pr: 0.75 }, { pr: 0.5 }] }); this.last = 0; this.key = '';
     this.v = new THREE.Vector3(); this.o = new THREE.Object3D(); this.o.rotation.order = 'ZYX'; this.m = new THREE.Matrix4(); this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-    const S = this.scene = new THREE.Scene(), sun = new THREE.DirectionalLight(tone('earth.snow').lerp(tone('sky.sunGlow'), 0.3), 1.9); sun.position.set(-4, 9, 5); S.add(sun, new THREE.HemisphereLight(color('earth.snow'), color('sky.clear'), 2.1));
+    const S = this.scene = new THREE.Scene(), sun = new THREE.DirectionalLight(tone('earth.snow').lerp(tone('earth.peach'), 0.45), 1.9); sun.position.set(-4, 9, 5); S.add(sun, new THREE.HemisphereLight(color('earth.snow'), color('dusk.high'), 2.1));
     const mesh = (g, m, o) => { const k = Object.assign(new THREE.Mesh(g, m), { frustumCulled: false }, o); S.add(k); return k; }, many = (g, m, n, o) => { const k = Object.assign(new THREE.InstancedMesh(g, m, n), { frustumCulled: false, count: 0 }, o); S.add(k); return k; };
-    const lit = litMaterial(LOOK), flat = (g) => g.rotateX(-Math.PI / 2);
-    this.sea = mesh(flat(new THREE.PlaneGeometry(9, 9)), plain({ map: waves() }), { renderOrder: -9 }); this.sea.position.y = LOW; this.sea.material.map.repeat.set(12, 12);
+    const lit = litMaterial(LOOK), flat = (g) => g.rotateX(-Math.PI / 2); mesh(isles(), lit);
+    this.sea = mesh(dusk(flat(new THREE.PlaneGeometry(9, 9, 36, 36))), plain({ map: waves(), vertexColors: true }), { renderOrder: -9 }); this.sea.position.y = LOW; this.sea.material.map.repeat.set(12, 12);
     /* paler water close round every piece of ice, then a white edge */
     const ring = (w, tint, a) => many(block(1, 0.72, [[0, 0, tint], [w, 0, tint]]), glass({ vertexColors: true, opacity: a }), MOST + DRIFT.length, { renderOrder: -8 }); this.foam = [ring(1.14, 'sea.sunlit', 0.55), ring(1.05, 'earth.snow', 0.85)];
     this.ice = mesh(block(0, DEEP, ICE(-LOW)), lit); this.floes = many(block(2, 0.72, ICE(0.3)), lit, MOST + DRIFT.length);
