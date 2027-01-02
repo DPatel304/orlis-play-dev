@@ -6,10 +6,10 @@
      node tools/undo-game.mjs leaf-pile off          the game's own code again (do this in the change that fixes it)
    Writes "hold" in the game's orlis.json. Once that is merged, the games feed sends the old version out again under a new number (kit/build-feed.mjs). */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { FEED } from '../../server/src/games-feed.js';
+import { fromFeed } from '../../server/src/games-feed.js';
 
 const file = (id) => new URL(`../src/games/${id}/orlis.json`, import.meta.url);
-const list = async (name) => { const r = await fetch(FEED + name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return new Map((await r.json()).games.map(g => [g.id, g])); };
+const list = async (name) => { const r = await fromFeed(name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return new Map((await r.json()).games.map(g => [g.id, g])); };
 
 /* an orlis.json's text, holding this version (null: none) */
 export const holding = (text, version) => {
@@ -25,7 +25,7 @@ if (process.argv[1]?.endsWith('undo-game.mjs')){
   for (const i of ids){
     if (!now.has(i)) throw new Error(`No game ${i} on Home`);
     const v = to === 'off' ? null : stable ? stable.get(i)?.version : to || before(now.get(i));
-    if (to !== 'off' && !(v && (await fetch(`${FEED}${i}-${v}.orlis`, { method: 'HEAD' })).ok)) throw new Error(`${i} has no version ${v || 'before this one'}. Before the one out now: ${(now.get(i).was || []).join(', ')}`);
+    if (to !== 'off' && !(v && (await fromFeed(`${i}-${v}.orlis`, { method: 'HEAD' })).ok)) throw new Error(`${i} has no version ${v || 'before this one'}. Before the one out now: ${(now.get(i).was || []).join(', ')}`);
     writeFileSync(file(i), holding(readFileSync(file(i), 'utf8'), v));
     console.log(v ? `${i}: back to ${v} (out now: ${now.get(i).version})` : `${i}: its own code again`);
   }

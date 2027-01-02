@@ -82,6 +82,12 @@ test('the songs, pictures and models the games use: each taken once, checked, pa
   } finally { await s.close(); }
 });
 
+test('a file is taken from "games", or, when that was full, from the one of 16 more its name belongs in', async () => {
+  const { fromFeed } = await import('../src/games-feed.js'), name = 'pop-party-270102.0700.orlis', asked = [];
+  const r = await fromFeed(name, {}, { fetchImpl: async (u) => { asked.push(u.split('/').at(-2)); return new Response('', { status: asked.length > 1 ? 200 : 404 }); } });
+  assert.equal(r.status, 200); assert.deepEqual(asked, ['games', 'games-' + sha256(name)[0]]);
+});
+
 test('nothing is taken from a list not signed with the key, or a file that does not match it', async () => {
   const key = keypair(), other = keypair();
   const { s, call, token } = await server(null);
