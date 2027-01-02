@@ -9,6 +9,10 @@ making the owner (Dharmesh) approve every small change.
 3. The **Checks** run: **App tests** (the app, phone pad and Store games must build, then the tests) and **Server tests** (`.github/workflows/checks.yml`), and **Owner OK** (`owner-ok.yml`).
 4. When all three pass (the owner's part of Owner OK always passes while the gate is paused, 0141), GitHub merges the PR by itself and deletes the branch. Nobody pushes to main directly.
 
+The app's tests are shared over five machines and the games over four (the repository is public, so GitHub charges nothing for them); **App tests** and
+**Games and Home** pass only if every part did. One test file is never split, so a file that takes over two minutes holds everybody up: split it, as
+`app/test/cubo-create-e2e-<n>.test.mjs` are (add one more file and the tests share themselves out again).
+
 If a test fails, fix it on the same branch. Never skip, disable or loosen a test to get green.
 
 ## The owner's OK is paused (0141)

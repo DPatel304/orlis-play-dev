@@ -12,11 +12,12 @@
 import { drawShellHud, PLAYER_COLORS, crew, installPaperCut } from '../kit/index.js';
 import { preview } from '../src/ui/loading/preview.js';
 import { byId, loadGame } from '../src/games/index.js';
+const whole = new URLSearchParams(location.search).has('whole');      /* (the round from its first second to its last) */
 const entering = new URLSearchParams(location.search).has('entrance');      /* (its entrance instead of its round) */
 const game = await loadGame(byId(new URLSearchParams(location.search).get('game') || 'robot-rope'));
 const cv = document.getElementById('c'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
 installPaperCut();
-const g = game.create(4, 3), p = entering ? { u: 0, draw: (...a) => g.draw(...a), step(dt, w, h){ g.entering = this.u += dt; g.startStep(dt, w, h); } } : game.id === 'robot-rope' ? cast() : preview(game, g, false);
+const g = game.create(4, 3), p = entering ? { u: 0, draw: (...a) => g.draw(...a), step(dt, w, h){ g.entering = this.u += dt; g.startStep(dt, w, h); } } : game.id === 'robot-rope' ? cast() : preview(whole ? { ...game, previewFrom: () => true } : game, g, false);
 /* Robot Rope's own cast: they jump every rope, until the one that catches each of them (OUT: the turn, for each child; the blue one gets to the end) */
 function cast(){
   const OUT = [99, 7, 12, 19], all = [0, 1, 2, 3]; g._here = () => true; g.watch.step = () => []; g.order = all;
@@ -27,8 +28,9 @@ function cast(){
   } };
 }
 await document.fonts.load('700 20px Outfit'); await new Promise(r => setTimeout(r, 2500));
+let at = 0;
 window.__to = (t) => {
-  while ((p.u ?? g.t) < t - 1e-6) p.step(1 / 30, W, H);
+  for (; (p.u ?? (whole ? at : g.t)) < t - 1e-6; at += 1 / 30) if (g.over && whole){ window.__over = (window.__over || 0) + 1 / 30; g.holdStep?.(1 / 30, W, H); } else p.step(1 / 30, W, H);
   p.draw(c, W, H);
   if (!entering) drawShellHud(c, W, H, g.hud(), { players: [0, 1, 2, 3], colors: PLAYER_COLORS, lookOf: (i) => crew.lookOf(i), present: () => true, now: 9000 + t * 1000, clock: { left: Math.max(0, game.secs - t), total: game.secs } });
   return cv.toDataURL('image/jpeg', 0.9);

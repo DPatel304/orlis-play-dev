@@ -30,7 +30,11 @@ const budget = JSON.parse(fs.readFileSync(new URL('../budget.json', import.meta.
 const CHANGED = { page: 0.01, game: 0.05, shown: { page: 0.001, game: 0.04 } };      /* (shown: on a kit change, the least that gets a before-and-after; below 0.04 a game is only moving) */       /* Home and All games: share of pixels; a game: lookDiff */
 fs.mkdirSync(OUT, { recursive: true });
 
-const read = (dir) => dir && fs.existsSync(path.join(dir, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')) : null;
+/* (one report.json, or a report-<n>.json from each machine that shared the games) */
+const read = (dir) => {
+  const files = dir && fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^report(-\d+)?\.json$/.test(f)) : [];
+  return files.length ? { targets: files.flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).targets).sort((a, b) => a.n - b.n) } : null;
+};
 const head = read(HEAD), base = read(BASE);
 if (!head) { console.error('no report.json in --head'); process.exit(2); }
 const baseOf = new Map((base?.targets || []).map(t => [t.id, t]));
@@ -102,16 +106,19 @@ if (sh){
   if (sb && sh.total > sb.total * (1 + budget.growthPercent / 100)) problems.push(`The app grew by ${Math.round((sh.total / sb.total - 1) * 100)}% in this change (${MB(sb.total)} to ${MB(sh.total)}), more than ${budget.growthPercent}%.`);
 }
 /* (main's times usually come from the cache, made on another machine on another day: when this run's machine is slower, every game is slower by
-   about the same factor. So each game is judged against main's time scaled by this run's machine: the median of now / main over all the games
+   about the same factor. So each game is judged against main's time scaled by this run's machine: the median of now / main over all the games it played
    (never below 1, so a faster machine does not make the check stricter). A game slower than its fellows by slowerFactor still fails.) */
-const both = rows.filter(r => r.b && r.t.ok && r.b.ok && r.b.ms > 0).map(r => r.t.ms / r.b.ms).sort((a, b) => a - b);
-const machine = both.length ? Math.max(1, both[Math.floor(both.length / 2)]) : 1;
+const machineOf = (shard) => {
+  const both = rows.filter(r => r.t.shard === shard && r.b && r.t.ok && r.b.ok && r.b.ms > 0).map(r => r.t.ms / r.b.ms).sort((a, b) => a - b);
+  return both.length ? Math.max(1, both[Math.floor(both.length / 2)]) : 1;
+};
+const machines = new Map(rows.map(r => [r.t.shard, machineOf(r.t.shard)]));
 /* (a game that was flat on main and is 3D now cannot be as quick as its flat self on a machine with no graphics card: the ones named in the
    budget's newIn3D are judged against the 3D game named there, by the same factor. The owner said yes for these two only, 2026-12-22.) */
 const like = rows.find(r => r.b?.ok && r.t.id === budget.newIn3D?.like)?.b.ms || 0;
 for (const r of rows){
   if (!r.b || !r.t.ok || !r.b.ok) continue;
-  const was = budget.newIn3D?.games.includes(r.t.id) ? Math.max(r.b.ms, like) : r.b.ms;
+  const machine = machines.get(r.t.shard), was = budget.newIn3D?.games.includes(r.t.id) ? Math.max(r.b.ms, like) : r.b.ms;
   if (r.t.ms > was * machine * budget.slowerFactor + budget.slowerMs) problems.push(`**${r.t.name}** got much slower to start and play: ${(r.b.ms / 1000).toFixed(1)} s on main, ${(r.t.ms / 1000).toFixed(1)} s now${machine > 1.05 ? ` (this run's machine was ${machine.toFixed(1)}x slower than main's for every game)` : ''}.`);
 }
 

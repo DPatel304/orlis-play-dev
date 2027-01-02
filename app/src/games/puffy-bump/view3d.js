@@ -7,7 +7,7 @@ import { blobTexture, buildCharacter, disposeCharacter, dprOf, Governor, litMate
 import { HALF, PLAY, SEA, TOP } from './bump.js';
 import { ballPic, flatCover } from './cover.js';
 
-export const LOW = TOP - SEA, FRONT = 0.55;      /* how far down the sea is; how far in front of the ice the children's floes float */
+export const LOW = TOP - SEA, FRONT = 0.52;      /* how far down the sea is; how far in front of the ice the children's floes float */
 const DEEP = 0.27, MOST = 16, SPOTS = 32, FLIP = new THREE.Vector3(0.22, 0.14, 0.02);      /* DEEP: from the middle of the ice to its front; the most penguins and dark spots at once; where a flipper grows */
 let art = null;
 
