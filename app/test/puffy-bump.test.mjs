@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
-import { CHEER, entrance, GANG, LEAVE, SECS } from '../src/games/puffy-bump/intro.js';
+import { MOVES, SECS } from '../src/games/puffy-bump/intro.js';
 import game, { crowd } from '../src/games/puffy-bump/game.js';
 import { Ice, newBird, newKid, plan, radius, CLIMB, FULL, GROW, LEAK } from '../src/games/puffy-bump/bump.js';
 
@@ -97,13 +97,13 @@ test('the lesson shows the lean, then the jump; help stops once they have moved;
   pose.mouse.clicks++; run(g, 0.1); assert.ok(g.kid(0).h > 0); pose.mouse.active = false;
 });
 
-test('the entrance: the penguins take the ice, every child playing gets a Cubo, and it ends on the picture play begins with', () => {
-  assert.equal(game.entrance, SECS); assert.ok(SECS < 8);
-  for (const xs of [[-0.66], [-0.68, -0.23, 0.23, 0.68]]){
-    const at = (u) => entrance(u, xs), end = at(SECS); assert.equal(at(1).birds.length, 1); assert.equal(at(LEAVE).birds.length, GANG.length); assert.ok(at(4).kids.every(k => k == null)); assert.ok(at(CHEER).kids.every(k => k != null)); assert.ok(at(1).cam.zoom > 2);
-    assert.deepEqual(end.cam, { x: 0, y: 0.5, zoom: 1 }); assert.ok(Math.abs(end.tip) < 1e-6); assert.ok(end.kids.every(k => k === 0)); assert.ok(end.birds.every(b => b.y > 0.9), 'every penguin is in the sea');
+test('the entrance is a tiny round: a bump, a jump over a slider, a fall, the next one on the ice; then a clean start', () => {
+  assert.equal(game.entrance, SECS); assert.ok(SECS < 12); assert.deepEqual(MOVES.map(m => m[2]), ['lean', 'lean', 'jump', 'lean']);
+  const c = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient$/.test(k) ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 9 }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  for (const [n, dt] of [[1, DT], [3, DT], [3, 1 / 20]]){
+    players(n); const g = game.create(n), told = [], tell = g._tell.bind(g); g._tell = (what, a, b, hard) => { if (what === 'off') told.push(a.bird ? 'penguin' : 'cubo'); if (what === 'bump' || what === 'hop') told.push(what); tell(what, a, b, hard); };
+    for (let u = 0; u < SECS; u += dt){ g.entering = u; g.startStep(dt, W, H); g.draw(c, W, H); }
+    assert.deepEqual(told, ['bump', 'penguin', 'hop', 'penguin', 'bump', 'cubo', 'penguin']); assert.equal(g.up, n > 1 ? 1 : 0); assert.equal(g.phase, 'hop');
+    g.entering = null; g.startStep(dt, W, H); g.draw(c, W, H); assert.equal(g.t, 0); assert.ok(g.score.every(v => !v) && !g.went.includes(true)); assert.equal(g.up, 0); assert.equal(g.phase, 'hop'); assert.equal(g.u, 0); assert.equal(g.ice.kids.length, 1);
   }
-  players(3); const g = game.create(3), c = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient$/.test(k) ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 9 }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
-  for (let u = 0; u < SECS; u += DT){ g.entering = u; g.startStep(DT, W, H); g.draw(c, W, H); } g.entering = null; g.startStep(DT, W, H); g.draw(c, W, H);
-  assert.equal(g.t, 0); assert.ok(g.score.every(v => !v)); assert.equal(g.cue, g.cues.length); assert.equal(g.phase, 'hop');
 });
