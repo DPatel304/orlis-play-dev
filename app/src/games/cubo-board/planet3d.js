@@ -13,7 +13,8 @@ const TILE = 3.6, PATH = 4.4, FOV = 36, NEAR = 10.5, AHEAD = 3, WHOLE = 118, SKY
 const SPACE = 'earth.plumRoof';   /* the spaces' colour: a soft plum that no player wears (the owner, 2026-12-27) */
 /* what grows where: [model, side, x, z, size, turn] (size: how tall, or how wide for WIDE). Nothing tall by the path; the sides nobody walks on have only trees, for the outline */
 const WIDE = ['spring-cottage', 'spring-pond'];
-const TREE = 'spring-tree', BIG = 'spring-tree-wide', BUSH = 'spring-blossom-bush', ROCKS = 'spring-rocks', POND = 'spring-pond', BEAR = 'base-bear', SQUIRREL = 'base-squirrel', CORAL = 'pterry-mushroom-coral', TEAL = 'pterry-mushroom-teal';
+/* (-far: the lighter copies, tools/far-models.mjs: for what stands small beside the path, eighty times) */
+const TREE = 'spring-tree', BIG = 'spring-tree-wide', BUSH = 'spring-blossom-bush-far', ROCKS = 'spring-rocks-far', POND = 'spring-pond', BEAR = 'base-bear', SQUIRREL = 'base-squirrel-far', CORAL = 'pterry-mushroom-coral', TEAL = 'pterry-mushroom-teal';
 const THINGS = [
   ['spring-cottage', 0, 5, -16, 4.6, 0.3], [BIG, 0, -14.5, -16, 8, 0.4], [TREE, 0, -8, -16.6, 4.4, 1], [TREE, 0, -2, -17, 3.6, 4], [TREE, 0, 12, -16.4, 4.8, 2], [TREE, 0, 17.4, -16, 3.6, 3], [BIG, 0, -16.5, 13, 5, 5], [TREE, 0, -11, 16, 3.4, 2],
   [POND, 0, 10.5, 9, 8.5, 0.6], [BUSH, 0, 16.8, 5, 1.7, 1], [BUSH, 0, 5, 1.6, 1.3, 2], [BUSH, 0, -5, 15, 1.6, 3], [BEAR, 0, -10.5, 5, 2.4, 0.6], [SQUIRREL, 0, -5, 0.5, 1.1, 0.8], [ROCKS, 0, -16, 3, 1.4, 1], [BUSH, 0, 16.5, 16, 1.7, 0],

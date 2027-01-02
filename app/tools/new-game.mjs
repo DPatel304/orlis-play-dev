@@ -24,10 +24,10 @@ export function filesFor(id, name){
   out[`../docs/${id}/README.md`] = mine(read(path.join(STARTER, 'README.md')));
   return out;
 }
-/* games/index.js with the game's line in SOURCES and its id in LABS */
+/* games/index.js with the game's line in SOURCES and in LABS, each in its A to Z place */
 export function listed(index, id){
-  return index.replace(/(export const SOURCES = \{[\s\S]*?)(,?)\n\};/, (_, all) => `${all},\n  '${id}': () => import('./${id}/game.js')\n};`)
-    .replace(/(export const LABS = \[)([^\]]*)\]/, (_, a, ids) => `${a}${ids}${ids.trim() ? ', ' : ''}'${id}']`);
+  const into = (name, end, line) => (src) => src.replace(new RegExp(`(export const ${name} = .\\n)([^]*?)\\n${end}`), (_, top, lines) => `${top}${[...lines.split(/,?\n/), line].sort((a, b) => a.split("'")[1] < b.split("'")[1] ? -1 : 1).join(',\n')}\n${end}`);
+  return into('LABS', ']', `  '${id}'`)(into('SOURCES', '}', `  '${id}': () => import('./${id}/game.js')`)(index));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)){
