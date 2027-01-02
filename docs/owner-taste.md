@@ -223,3 +223,5 @@ the line here points there. Keep this page short: one line each, no stories.
   the family watches and cheers, against a funny crowd, beats everybody shoving each other at once.
 - On the penguins (2027-01-02): "Looks good! The progress bar doesn't make sense to me. Also, the only reason I should get eliminated is if I fall off the side. Each player gets one chance and once they are eliminated the next person jumps in":
   a plain number beats a clever bar, and there is one way to lose, which everybody can see.
+- "Why is cubo big and small? He should be the same size regardless. Also, penguins coming on board needs to be more smooth and it can be slower" (Puffy Bump, 2027-01-02): Cubo is one size all through a game, whatever happens round him,
+  and nobody pops into a game: you see them come.

@@ -42,7 +42,7 @@ test('a bump throws the lighter one further', () => {
 
 test('a bubble swells, trembles and lets its air out: small again, still on the ice, and the penguins blown away', () => {
   let puffs = 0; const ice = iceOf(1, 5, (what) => { puffs += what === 'puff'; }), k = ice.kids[0], small = radius(k);
-  go(ice, GROW, []); assert.ok(radius(k) > small * 1.9); assert.equal(puffs, 0); const b = newBird(100, 1, ice.half, 'walk'); b.climb = 0; b.s = 0.3; ice.kids.push(b);
+  go(ice, GROW, []); assert.ok(radius(k) > small * 1.5); assert.equal(puffs, 0); const b = newBird(100, 1, ice.half, 'walk'); b.climb = 0; b.s = 0.3; ice.kids.push(b);
   while (!puffs && ice.t < 20) go(ice, DT, []); assert.ok(b.vs > 0.5); go(ice, LEAK + 0.1, []); assert.ok(!k.off && radius(k) < small * 1.1);
 });
 

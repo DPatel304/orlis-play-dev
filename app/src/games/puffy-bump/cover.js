@@ -22,12 +22,12 @@ const ballPic = (col, front) => sprite(`bump-bubble|${front}|${col}`, 440, 440, 
 const posed = (arms) => ({ of: 'stand', aloft: true, arms: arms.map((a, k) => [(k ? 1 : -1) * Math.round(8 + a * 140 >> 4) * 16]) });
 const faced = (look, face) => face ? { ...look, face: { ...look.face, ...face } } : look;
 
-/* one Cubo (look) standing in a bubble of this colour, its middle at (x, y) and its radius r (pixels): turn (radians), sq squashed (stretched below 0), arms how high the left and the right one are held, face; bare: no bubble */
-export function bubble(c, look, col, x, y, r, { turn = 0, sq = 0, arms = [0, 0], t = 0, face, bare = false } = {}){
-  sq = Math.min(sq, 0.25); const w = r * 2.2 * (1 + sq), h = r * 2.2 * (1 - sq), tall = Math.round(r * 1.5 * Math.min(1, 1 - sq) / 8) * 8;      /* (he ducks as it squashes, and grows in steps, so each drawing of him is kept) */
+/* one Cubo (look) standing in a bubble of this colour, its middle at (x, y) and its radius r (pixels): turn (radians), sq squashed (stretched below 0), arms how high the left and the right one are held, face, tall how tall he is; bare: no bubble */
+export function bubble(c, look, col, x, y, r, { turn = 0, sq = 0, arms = [0, 0], t = 0, face, bare = false, tall = r * 1.5 } = {}){
+  sq = Math.min(sq, 0.25); const w = r * 2.2 * (1 + sq), h = r * 2.2 * (1 - sq);
   c.save(); c.translate(x, y); c.rotate(turn);
   if (!bare) c.drawImage(ballPic(col, false), -w / 2, -h / 2, w, h);
-  body(c, 0, r * 0.8 * (1 - sq), tall, faced(look, face), t, posed(arms));
+  body(c, 0, tall * 0.53, tall, faced(look, face), t, posed(arms));
   if (!bare) c.drawImage(ballPic(col, true), -w / 2, -h / 2, w, h);
   c.restore();
 }

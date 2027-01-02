@@ -11,7 +11,9 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 - **Type:** a fixed stage in the 2D kit, side view, the Winter theme and its song. **Moods:** get moving, head to head. **Players:** 1 to 4, one at a time, one chance each ([0319](../decisions/0319-puffy-bump-gives-one-chance-and-only-a-fall-ends-it.md)). Only falling off the side ends it.
 - **Moves:** lean (how far counts) and jump. Nothing is touched (`noHands`). The others' Cubos wait on little floes in front, wave when their child does, and cheer a good go.
 - **The score** is how long you lasted, in whole seconds: big at the top while you are on, then small beside your Cubo. A star is with the longest; the same number shares it.
+- **Cubo is always one size** (`CUBO`): playing, waiting and swimming (the owner, 2027-01-02). Only the bubble round him changes.
 - **The bubble swells** for 15 s: heavier and harder to shift, but the ice tips under it. Then it trembles and lets its air out: small again, and the gust blows every penguin away. Cubo never leaves the ice for it.
+- **Penguins take 1.7 s to come aboard** (`CLIMB`): a head comes up beside the ice, then one easy hop over the edge, and half a second before they start pushing.
 - **A child who is not seen** holds nobody up: their go starts after 5 s.
 
 | Into a go | What comes |
@@ -28,7 +30,7 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 - The playtest rig's brain and probe are `puffy-bump` in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
 
 ## Does trying pay? (pretend players straight on the rules)
-Playing well lasts about twice as long as standing still, which beats waving about; the test holds that order. Through the real lean and jump reading (rig, 12 games, 28 goes): 12 to 27 seconds, the middle one 19.
+Playing well lasts about twice as long as standing still, which beats waving about; the test holds that order. Through the real lean and jump reading (rig, 12 games, 28 goes): 9 to 33 seconds, the middle one 18.
 A game took about 25 s for one child, 50 s for two and 90 s for four. A real hop takes about 0.7 s to be seen, which is why sliders start at the far end and warn first.
 
 ## Real children must not bump into each other (the owner asked, 2027-01-02)

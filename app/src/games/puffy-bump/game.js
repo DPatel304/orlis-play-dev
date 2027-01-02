@@ -3,7 +3,7 @@
    The rules of the ice are in bump.js, the pictures in cover.js. */
 import { clamp, color, createFx, createHitStop, crew, JumpWatch, L, LeanWatch, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
 import { Apart } from './apart.js';
-import { CLIMB, Ice, newBird, newKid, radius, SEA, SMALL } from './bump.js';
+import { CLIMB, CUBO, Ice, newBird, newKid, radius, SEA, SMALL } from './bump.js';
 import { back, bird, bubble, cover, floe, front, ice, splash, stepApart, seconds, swimmer } from './cover.js';
 
 const CRACK = 8, SHRINK = 0.08, LEAST = 0.2, EASY = 2.2, HOPS = 1.1, OUT = 2.6, WAIT = 5, SPLASH = 0.7;      /* CRACK: every so many s a piece (SHRINK) breaks off each end of the ice, until it is LEAST from its middle to its end: nobody can stay for ever. EASY: a lean about half as far as in other games is full power. HOPS: from the floe to the ice; OUT: from falling off to the next one's go; WAIT: for a child who is not seen */
@@ -84,7 +84,7 @@ class PuffyBump {
   }
   /* a walker looks where the child is now and then, and waddles there */
   _mind(k, dt){
-    const m = this.minds.get(k.i) || { in: 0, lean: 0 }; this.minds.set(k.i, m); if (k.bird === 'dive' || this.phase !== 'on') return {};
+    const m = this.minds.get(k.i) || { in: 0.5, lean: 0 }; this.minds.set(k.i, m); if (k.bird === 'dive' || this.phase !== 'on') return {};
     if ((m.in -= dt) <= 0){ m.in = 0.3 + Math.random() * 0.5; m.lean = Math.random() < 0.8 ? Math.sign(this.me.s - k.s) * crowd(this.lasted).push : 0; }
     return { lean: m.lean };
   }
@@ -129,9 +129,9 @@ class PuffyBump {
     if (show) for (const i of this.seats){
       const x = this._floe(i), hops = i === this.up && this.phase === 'hop', away = i === this.up && !this.fin && !hops; floe(c, X(x), H * 0.965, H, t + i);
       if (away) continue; const u = hops ? clamp(this.u / HOPS, 0, 1) : 0, jump = this.joy > 0.3 && !u ? Math.abs(Math.sin(t * 8 + i)) * 0.03 : 0, [x1, y1] = I.at(0, SMALL);
-      bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(x + (x1 - x) * u), (0.888 - jump + (y1 - 0.888) * u - Math.sin(u * Math.PI) * 0.22) * H, SMALL * H, { t, bare: u < 0.5, arms: [0, 1].map(s => u || this.joy > 0.3 ? 0.9 : armUp(i, s)), face: this.joy > 0.3 || u ? { eyes: 'happy', mouth: 'open' } : undefined });
+      bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(x + (x1 - x) * u), (0.875 - jump + (y1 - 0.875) * u - Math.sin(u * Math.PI) * 0.22) * H, SMALL * H, { t, tall: CUBO * H, bare: u < 0.5, arms: [0, 1].map(s => u || this.joy > 0.3 ? 0.9 : armUp(i, s)), face: this.joy > 0.3 || u ? { eyes: 'happy', mouth: 'open' } : undefined });
     }
-    if (show && me.wet && !this.fin && me.off - me.wet > 0.5) swimmer(c, mine, X(clamp(me.x, -0.8, 0.8) + (this._floe(this.up) - clamp(me.x, -0.8, 0.8)) * (1 - Math.exp(-(me.off - me.wet - 0.5) * 2))), H * 0.945, H * 0.13, t);
+    if (show && me.wet && !this.fin && me.off - me.wet > 0.5) swimmer(c, mine, X(clamp(me.x, -0.8, 0.8) + (this._floe(this.up) - clamp(me.x, -0.8, 0.8)) * (1 - Math.exp(-(me.off - me.wet - 0.5) * 2))), H * 0.945, CUBO * H, t);
     for (const s of this.splashes) splash(c, s.x, H * (SEA + 0.02), s.s, s.t / SPLASH);
     this.fx?.draw(c);
     if (show){
@@ -144,12 +144,16 @@ class PuffyBump {
   }
   _cubo(c, k, look, col, X, H, t){
     const r = radius(k), [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + r * (1 - k.sq)), flail = k.off || k.hit || k.teeter || k.full > 1;
-    bubble(c, look, col, X(x + (k.full && !k.off ? Math.sin(t * 55) * 0.004 * k.full : 0)), y * H, r * H, { turn: (k.off ? 0 : this.ice.tip) + k.rot + k.lean * 0.12, sq: k.sq, t,
+    bubble(c, look, col, X(x + (k.full && !k.off ? Math.sin(t * 55) * 0.004 * k.full : 0)), y * H, r * H, { turn: (k.off ? 0 : this.ice.tip) + k.rot + k.lean * 0.12, sq: k.sq, t, tall: CUBO * H,
       face: flail ? { eyes: 'wide', mouth: k.teeter ? 'o' : 'gasp' } : { look: [clamp(k.lean, -1, 1), 0] }, arms: [0, 1].map(s => flail ? 0.75 + 0.25 * Math.sin(t * 17 + s * 2.6) : armUp(k.i, s)) });
   }
   _bird(c, k, X, H, t){
     const tall = k.r * (k.bird === 'dive' ? 3.1 : 2.5), glad = this.fin || this.phase === 'out', walks = !k.off && Math.abs(k.vs) > 0.03;
-    if (k.climb > 0){ const u = 1 - k.climb / CLIMB, [x1, y1] = this.ice.at(k.s, k.r), x0 = k.s - k.way * 0.13; bird(c, X(x0 + (x1 - x0) * u), (SEA + 0.05 + (y1 - SEA - 0.05) * u - Math.sin(u * Math.PI) * 0.16) * H, tall * H, { pose: 'flap', turn: k.way * (1 - u) * 0.7 }); return; }
+    /* coming aboard: the head comes up out of the water beside the ice, looks, and then hops over the edge in one easy curve */
+    if (k.climb > 0){
+      const u = 1 - k.climb / CLIMB, up = ease(u / 0.4), v = ease((u - 0.4) / 0.6), hop = Math.sin(v * Math.PI), [x1, y1] = this.ice.at(k.s, k.bird === 'dive' ? tall / 2 : k.r), x0 = k.s - k.way * (0.1 + tall), y0 = 0.875 + tall * 0.6 * (1 - up) + Math.sin(t * 5 + k.i) * 0.004;
+      bird(c, X(x0 + (x1 - x0) * v), (y0 + (y1 - y0) * v - hop * 0.1) * H, tall * H, { pose: v > 0.03 ? 'flap' : 'stand', turn: this.ice.tip * v + k.way * hop * 0.25 }); return;
+    }
     const dives = k.bird === 'dive', lies = dives && k.wiggle <= 0, [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + (dives && !lies ? tall / 2 : k.r));
     bird(c, X(x), y * H, tall * H, { pose: k.off || k.hit || k.teeter || glad || dives ? 'flap' : 'stand', face: glad ? 'happy' : 'smile', dir: k.way, sq: k.sq * 0.6,
       turn: (k.off ? 0 : this.ice.tip) + (lies ? Math.sign(k.vs || k.way) * 1.45 : dives ? Math.sin(t * 38) * 0.12 - k.way * 0.15 : k.off ? k.rot : k.rot * 0.5 + (walks ? Math.sin(t * 13 + k.i) * 0.14 : 0)) });
@@ -166,6 +170,7 @@ class PuffyBump {
   winner(){ const s = this.score, top = Math.max(...s), won = this.seats.filter(i => s[i] === top); return this.order.length < 2 ? null : top && won.length === 1 ? won[0] : -1; }
   value(){ return Math.max(...this.score); }
 }
+const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 /* how high child i holds an arm (0 by their side, 1 straight up), from their own shoulder and wrist: their Cubo waves when they do */
 function armUp(i, side){
   const p = pose.players[i], lm = p?.present && p.lm, [s, w] = side ? [L.R_SHOULDER, L.R_WRIST] : [L.L_SHOULDER, L.L_WRIST];
