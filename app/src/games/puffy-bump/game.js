@@ -8,7 +8,7 @@ import { CAST, FADE, FALLS, look, moveAt, MOVES, SECS, STEP } from './intro.js';
 import { back, bird, bubble, floe, front, ice, pow, showsHow, splash, stepApart, seconds, swimmer } from './cover.js';
 import { cover, FRONT, LOW, picture, spotOf } from './view3d.js';
 
-const CRACK = 8, SHRINK = 0.08, LEAST = 0.2, EASY = 2.2, HOPS = 1.1, OUT = 2.6, LEAVE = 1.1, WAIT = 5, SPLASH = 0.7, POW = 0.25, HOME = 0.5, TALL = 0.17, FLOE = LOW + 0.045;      /* CRACK: every so many s a piece (SHRINK) breaks off each end of the ice, until it is LEAST from its middle to its end: nobody can stay for ever. EASY: a lean about half as far as in other games is full power. HOPS: from the floe to the ice; HOME: out of the water onto their floe; OUT: from falling off to the next one's go, and LEAVE when the penguins jump back into the sea; WAIT: for a child who is not seen. TALL: how tall a Cubo is seen from above; FLOE: how high the top of a little floe is there */
+const CRACK = 8, SHRINK = 0.08, LEAST = 0.2, EASY = 2.2, HOPS = 1.1, OUT = 2.6, LEAVE = 1.1, WAIT = 5, SPLASH = 0.7, POW = 0.25, HOME = 0.5, LANE = 0.36, TALL = 0.17, FLOE = LOW + 0.045;      /* CRACK: every so many s a piece (SHRINK) breaks off each end of the ice, until it is LEAST from its middle to its end: nobody can stay for ever. EASY: a lean about half as far as in other games is full power. HOPS: from the floe to the ice; HOME: out of the water onto their floe; OUT: from falling off to the next one's go, and LEAVE when the penguins jump back into the sea; WAIT: for a child who is not seen. TALL: how tall a Cubo is seen from above; FLOE: how high the top of a little floe is there */
 /* how the penguins come, `t` seconds into a go: how many waddle about, how hard they push, s between two that slide across and how hard those hit, and the big one */
 export const crowd = (t) => ({ walk: Math.min(6, 2 + Math.floor(t / 4.5)), push: Math.min(1.2, 0.5 + t / 35), dive: t < 5 ? 0 : Math.max(1.2, 4.2 - t * 0.09), papa: t > 20, ram: Math.max(0.8, (t - 7) * 0.25) });
 
@@ -189,8 +189,8 @@ class PuffyBump {
     const floes = this.seats.map(i => ({ x: this._floe(i), z: FRONT, r: 0.125 })).concat(this.pieces.map(p => ({ x: p.s + p.way * (0.05 + p.t * 0.09), z: 0, r: 0.09, y: -Math.max(0, p.t - 4) * 0.08, rot: -p.way * 0.25 * Math.exp(-p.t) * Math.cos(p.t * 5) })));
     return { t, dt: this.dt, half: I.half, tip: I.tip, floes, birds, kids, spots, cam: this._cam() };
   }
-  /* where the one who fell in is, secs into the swim: round the front of the ice, then along to their floe */
-  _swim(secs){ const s = Math.min(secs, this.me.off - this.me.wet - 0.3), e = 1 - Math.exp(-Math.max(0, s) * 2), x = clamp(this.me.x, -0.86, 0.86); return { x: x + (this._floe(this.up) - x) * ease((e - 0.3) / 0.7), z: FRONT * Math.min(1, e * 1.6) }; }
+  /* where the one who fell in is, secs into the swim: round the front of the ice, then along between it and the floes (LANE), so nobody is swum through */
+  _swim(secs){ const s = Math.min(secs, this.me.off - this.me.wet - 0.3), e = 1 - Math.exp(-Math.max(0, s) * 2), x = clamp(this.me.x, -0.86, 0.86); return { x: x + (this._floe(this.up) - x) * ease((e - 0.3) / 0.7), z: LANE * Math.min(1, e * 1.6) }; }
   /* where it is seen from, shaken a little by a hard bump */
   _cam(){ const at = { ...PLAY, ...this.demo != null && look(this.demo) }, { x, y, zoom } = this.life; return { ...at, x: at.x - x / 1080, y: at.y + y / 1080, far: at.far / zoom }; }
   /* the same from the side, flat: for a device without 3D */

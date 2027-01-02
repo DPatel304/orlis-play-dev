@@ -11,6 +11,7 @@
   `node tools/new-game.mjs <id> "<Name>"` (in `app/`) makes a new game's folder, already playing.
 - `docs/fun-guide.md` - what makes a game funny, fair and worth another go; the score sheet for a trial.
 - `docs/before-the-owner-sees-it.md` - 16 questions from the owner's own feedback; a fresh helper judges every new game's film by them first.
+- `docs/players-eye.md` - how to look at a game so nothing weird gets past: `app/tools/eye.mjs` plays a whole round and finds what jumps, pops or changes size, then a fresh helper looks.
 - `docs/art-bible.md` - what a new game looks like (Pop Party and Keep It Up as the model), and `app/tools/layout-check.mjs`, the check
   every new game passes for stacked, off-screen and unreachable pieces.
 - `docs/owner-taste.md` - what the owner sent back and what he likes, in his words. Read before a brief or a look; add a line whenever he sends something back.
