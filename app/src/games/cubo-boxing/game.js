@@ -31,10 +31,10 @@ const POOLS = [['straight'], ['straight', 'high'], ['straight', 'high', 'low'], 
 /* the ring, in metres: how far Cubo and his pads are; how tall he is; a glove's way out, how long it stays there, and its way back (s); how far a step goes, and the farthest */
 const CUBO = 10.6, PADS = 8.9, TALL = 4.6, FLY = 0.09, STAY = 0.08, HOME = 0.24, STEPS = 1.5, ROOM = 2.3, OFF = 1.15;
 /* stepping back: how far off he goes, and the seconds of each part: hopping back, resting or whirling, holding it (the moment before), coming at us, and getting over it; how near his glove has to be, and when a child may be down (s before it comes, and after) */
-const AWAY = 17.4, REST = [0.9, 1.35, 0.75], WHIRL = [0.9, 1.75, 0.35, 0.4, 0.9], WIDE = 0.9, DOWN_FROM = 0.3, LATE = 0.2, PLANS = { rest: REST, wind: WHIRL };
+const AWAY = 16.7, REST = [0.9, 1.35, 0.75], WHIRL = [0.9, 1.75, 0.35, 0.4, 0.9], WIDE = 0.9, DOWN_FROM = 0.3, LATE = 0.2, PLANS = { rest: REST, wind: WHIRL };
 /* the last round: when it starts and ends, how many punches from each child push him all the way, and how far that is */
 export const FINALE = 75, END = 86.5, PUSHES = 22, PUSHED = 6.5;
-const GUARD = [[-0.35, 0.15], [0.35, 0.15]], GLOVE = 4.4, FIST = 0.9, LOW = [1.36, 1.3, 1.26, 1.26], APART = [0.95, 0.6, 0.4, 0.29], BY = [0, 2.3, 1.68, 1.27], SIZE = [0.42, 0.35, 0.31, 0.28], SPREAD = 0.45;      /* gloves on guard: how far, how high, how far apart, from one child to the next, how big, by how many play; how far apart they land on one pad */
+const GUARD = [[-0.35, 0.15], [0.35, 0.15]], GLOVE = 4.4, FIST = [0.9, 0.78, 0.66, 0.58], SWAY = [0.5, 0.35, 0.25, 0.18], LOW = [1.36, 1.3, 1.26, 1.26], APART = [0.95, 0.6, 0.4, 0.29], BY = [0, 2.3, 1.68, 1.27], SIZE = [0.42, 0.35, 0.31, 0.28], SPREAD = 0.5;      /* gloves on guard: how far, how high, how far apart, from one child to the next, how big, by how many play; how far apart they land on one pad; how big one is at the pad, and how far it sways with its hand */
 
 const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ease = (u) => 1 - (1 - u) ** 3;
@@ -58,7 +58,7 @@ class CuboBoxing {
     this.watch = new DuckWatch(); this.act = null; this.acts = 0; this.low = 0; this.puffs = []; this.dizzy = 0; this.white = 0; this.free = false;
     /* Cubo: springs for how far he is pushed back, rocked back, tilted and turned; each pad: where it is, a spring for how far it is punched in and how far it is pushed back */
     this.cubo = { x: 0.3, back: spring(95, 9), rock: spring(110, 8), tilt: spring(90, 7), turn: spring(100, 9), wow: 0, bounce: null };
-    this.pads = [-1, 1].map(side => ({ side, x: side * 2.4, y: 2.3, out: 0, squash: spring(260, 13), back: spring(150, 12) }));
+    this.pads = [-1, 1].map(side => ({ side, x: side * 2.75, y: 2.3, out: 0, squash: spring(260, 13), back: spring(150, 12) }));
     this.call = null; this.next = FIRST; this.row = 0; this.rand = rng(31); this.side = 1; this.smack = null; this.push = spring(120, 13); this.joy = 0; this.eye = 0;
     this.clicks = pose.mouse.clicks || 0; this.t = 0; this.idle = 0; this.over = this.fin = this.hidePlayers = false; this.entering = null; this.cue = 0; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.stop = createHitStop(); this.reduced = reducedMotion();
   }
@@ -113,15 +113,15 @@ class CuboBoxing {
     }
     if (this.act || this.call || this.t < this.next || !here.length || this.t > FINALE - 1) return;
     const pool = POOLS[level], spot = SPOTS[pool[Math.floor(this.rand() * pool.length)]], gold = this.free || this.row % BIG === BIG - 1; this.free = false; if (this.rand() < 0.8) this.side = -this.side;
-    const pad = this.pads[(this.side + 1) / 2]; pad.x = this.side * (2.4 + (spot[0] - 0.7) * 1.6); pad.y = 2.55 + (spot[1] - 0.15) * 1.25;
+    const pad = this.pads[(this.side + 1) / 2]; pad.x = this.side * (2.75 + (spot[0] - 0.7) * 1.6); pad.y = 2.55 + (spot[1] - 0.15) * 1.25;
     this.call = { pad, reach: [this.side * spot[0], spot[1]], gold, from: this.t, until: this.t + LIT[level], by: new Set() }; if (gold) sfx.goldenAppears?.(); else sfx.spring?.(1);
   }
   _slip(k){ k.run = 0; k.level = Math.max(0, k.level - 1); }
   _land(i, { pad, call }){
-    const { gold, fast } = call, kid = this.kids[i], c = this.cubo, s = pad.side, k = gold ? 1 : fast ? 0.4 : 0.62 + 0.08 * Math.min(4, this.row), points = gold ? BIG_PAYS : fast ? 1 : PAYS[kid.level], q = this._see(this.padAt(pad)), big = this.H * (gold ? 0.36 : 0.24);
+    const { gold, fast } = call, kid = this.kids[i], c = this.cubo, s = pad.side, k = gold ? 1 : fast ? 0.4 : 0.62 + 0.08 * Math.min(4, this.row), points = gold ? BIG_PAYS : fast ? 1 : PAYS[kid.level], q = this._see(this.padAt(pad)), big = this.H * (gold ? 0.36 : fast ? 0.14 : 0.24);
     this.score[i] += points; this.hits[i]++; if (fast && this.act) this.act.hits++; else if (!fast && ++kid.run % STEP === 0 && kid.level < TOP) sfx.combo?.(++kid.level);
     pad.squash.x = 1; pad.squash.v = 2; pad.back.v += 14 * k; c.back.v += 9 * k; c.rock.v += 4.6 * k; c.tilt.v += s * 3.2 * k; c.turn.v += -s * 5.4 * k; c.wow = gold ? 1.5 : 0.45; this.push.v += 7 * k; this.joy = Math.max(this.joy, gold ? 1 : 0.35);
-    this.smack = { gold, t: 0, x: pad.x, y: pad.y, pad, size: gold ? 1.75 : 1.32, turn: this.rand() * 0.5, col: seatColour(i), px: q, r: big }; if (!fast) this.stop.trigger(gold ? 60 : 50);
+    this.smack = { gold, t: 0, x: pad.x, y: pad.y, pad, size: gold ? 1.75 : fast ? 0.9 : 1.32, turn: this.rand() * 0.5, col: seatColour(i), px: q, r: big }; if (!fast) this.stop.trigger(gold ? 60 : 50);
     sfx.thud?.(); if (fast){ if (this.hits[i] % 4 === 0) sfx.boing?.(2 + this.hits[i] / 4 % BIG); } else { sfx.thump?.(1.3); if (!gold) sfx.boing?.(2 + this.row % BIG); } this.fx?.confetti(q.x, q.y, gold ? 24 : fast ? 5 : 14, 1.1);
     for (let n = 0; n < (fast ? 3 : 8); n++) this.fx?.sparkle(q.x + Math.cos(n * 0.79) * big * 0.8, q.y + Math.sin(n * 0.79) * big * 0.8, n % 2 ? 'earth.snow' : 'ui.gold', 3);
     const own = gold && this._seats().length > 1;      /* (a big number goes over the child's own gloves) */
@@ -144,7 +144,7 @@ class CuboBoxing {
     if (a.part === 1 && beat !== a.beat){ a.beat = beat; if (a.kind === 'rest'){ sfx.breath?.(1); this.puffs.push({ t: 0, x: this.cubo.x + 0.25, y: 2.75, z: AWAY - 1.4 }); } else { sfx.handWhoosh?.(beat / 4); sfx.rise?.(beat / 5); } }
   }
   _part(a){
-    if (a.kind === 'flurry'){ if (a.part === 1){ for (const p of this.pads) Object.assign(p, { x: p.side * 2.2, y: 2.6 }); sfx.goldenAppears?.(); } else { this.cubo.bounce = 0; for (const p of this.pads) Object.assign(p, { x: p.side * 3, y: 3.6 }); } return; }
+    if (a.kind === 'flurry'){ if (a.part === 1){ for (const p of this.pads) Object.assign(p, { x: p.side * 2.5, y: 2.6 }); sfx.goldenAppears?.(); } else { this.cubo.bounce = 0; for (const p of this.pads) Object.assign(p, { x: p.side * 3, y: 3.6 }); } return; }
     if (a.kind === 'rest'){ if (a.part === 2) sfx.hey?.(); return; }
     if (a.part === 2) sfx.windup?.();
     if (a.part === 3){ a.aim = this.eye; sfx.whoosh?.(); sfx.slash?.(); }
@@ -163,7 +163,7 @@ class CuboBoxing {
   }
   /* what the act makes of Cubo: how far off he is, how he stands, his face, and the giant glove */
   _stance(){
-    const a = this.act, s = { z: 0, hop: 0, rock: 0, turn: 0, tilt: 0, puff: 0, droop: 0, face: this.dizzy > 0 ? 'wow' : 'smile', mitt: null }; if (!a) return s; if (a.kind === 'flurry'){ s.z = (a.far || 0) * (a.part > 1 ? Math.max(0, 1 - a.t * 1.2) : 1); s.hop = a.part > 1 && a.t > 1.4 ? Math.abs(Math.sin(a.t * 7)) * 0.4 : 0; s.face = s.hop ? 'smile' : 'wow'; return s; }
+    const a = this.act, s = { z: 0, hop: 0, rock: 0, turn: 0, tilt: 0, puff: 0, droop: 0, face: this.dizzy > 0 ? 'wow' : 'smile', mitt: null }; if (!a){ if (this.fin){ s.hop = Math.abs(Math.sin(this.now * 6)) * 0.55; s.tilt = Math.sin(this.now * 6) * 0.1; } return s; } if (a.kind === 'flurry'){ s.z = (a.far || 0) * (a.part > 1 ? Math.max(0, 1 - a.t * 1.2) : 1); s.hop = a.part > 1 && a.t > 1.4 ? Math.abs(Math.sin(a.t * 7)) * 0.4 : 0; s.face = s.hop ? 'smile' : 'wow'; return s; }
     const { part, u = 0, side } = a, soft = u * u * (3 - 2 * u), hops = (n) => Math.abs(Math.sin(Math.PI * n * u)) * 0.45, far = AWAY - CUBO, back = part === 0;
     if (a.kind === 'rest'){ s.z = far * (back ? soft : part === 1 ? 1 : 1 - soft); s.hop = part === 1 ? 0 : hops(3); s.droop = back ? soft : part === 1 ? 1 : 1 - soft; s.puff = part === 1 ? Math.sin(a.t * Math.PI * 2 / 0.7) * 0.045 : 0; s.rock = -0.2 * s.droop; s.face = part === 1 || back && u > 0.5 ? 'tired' : 'smile'; return s; }
     const q = this._whirl(a), x = this.cubo.x + side * 1.5, grow = back ? 0.6 + 0.4 * soft : 1 + 0.45 * Math.min(1, q / 25), r = 0.95 * grow; s.face = part < 4 ? 'fierce' : a.safe === false ? 'smile' : 'wow';
@@ -171,10 +171,10 @@ class CuboBoxing {
     if (part === 1){ s.z = far; s.hop = Math.abs(Math.sin(q)) * 0.1; s.tilt = Math.sin(q) * 0.07; s.mitt = { x: x + side * 0.4 + Math.sin(q) * 1.5 * side, y: 2.9 - Math.cos(q) * 1.6, z: AWAY - 0.9, r, side, ax: Math.cos(q) * side, ay: Math.sin(q), az: 0.35 }; return s; }
     /* pulled right back, a shiver, and then all of it at once */
     if (part === 2){ s.z = far + 0.5 * soft; s.turn = -side * 0.75 * soft; s.rock = 0.22 * soft; s.tilt = Math.sin(a.t * 60) * 0.015; s.mitt = { x: x + side * 1.5 * soft, y: lerp(1.3, 3.3, soft), z: AWAY + 0.6 * soft, r: r * (1 + 0.12 * soft), side, ax: -side * 0.3, ay: 0, az: 1 }; return s; }
-    if (part === 3){ const k = u ** 1.6; s.z = lerp(far, 0.4, Math.min(1, u * 1.15)); s.hop = Math.sin(Math.PI * u) * 0.6; s.turn = side * 0.7 * k; s.rock = -0.3 * k; s.mitt = { x: lerp(x + side * 1.5, a.aim - side * 0.15, k), y: lerp(3.3, 2.75, k), z: lerp(AWAY, 1.7, k), r: 1.55, side, ax: (a.aim - x) * 0.1, ay: 0, az: 1 }; return s; }
+    if (part === 3){ const k = u ** 1.6; s.z = lerp(far, 0.4, Math.min(1, u * 1.15)); s.hop = Math.sin(Math.PI * u) * 0.6; s.turn = side * 0.7 * k; s.rock = -0.3 * k; s.mitt = { x: lerp(x + side * 1.5, a.aim - side * 0.15, k), y: lerp(3.3, 2.75, k), z: lerp(AWAY, 2.5, k), r: 1.35, side, ax: (a.aim - x) * 0.1, ay: 0, az: 1 }; return s; }
     /* he has swung himself round, and gets his feet under him again */
     s.turn = side * 0.7 * (1 - soft); s.rock = -0.3 * (1 - soft); s.tilt = -side * 0.16 * (1 - soft); s.z = -0.6 * Math.sin(Math.PI * u);
-    if (u < 0.55){ const k = u / 0.55; s.mitt = { x: lerp(a.aim - side * 0.15, a.aim - side * 5.5, k), y: lerp(2.75, 3.4, k), z: lerp(1.7, 6, k), r: lerp(1.55, 1.1, k), side, ax: -side, ay: 0.2, az: 0.8 - k }; } return s;
+    if (u < 0.55){ const k = u / 0.55; s.mitt = { x: lerp(a.aim - side * 0.15, a.aim - side * 5.5, k), y: lerp(2.75, 3.4, k), z: lerp(2.5, 6, k), r: lerp(1.35, 1.1, k), side, ax: -side, ay: 0.2, az: 0.8 - k }; } return s;
   }
 
   /* ---------- where things are (m; z away from us) ---------- */
@@ -184,9 +184,9 @@ class CuboBoxing {
   _spot(i){ const s = this._seats(); return s.indexOf(i) - (s.length - 1) / 2; }
   gloveOf(i, n){
     const seats = this._seats(), many = seats.length - 1, k = this.kids[i], h = k.hands[n], side = n ? 1 : -1, r = SIZE[many], lift = Math.sin(this.now * 3 + n * 2 + i) * 0.025, reach = clamp(h.z, 0, 1);
-    const rest = { x: (many ? this._spot(i) * BY[many] + k.step * 0.6 : this.eye) + side * APART[many] + clamp(h.a - GUARD[n][0], -0.7, 0.7) * 0.5, y: LOW[many] - (many ? k.low * 0.4 : this.low) + clamp(h.u - 0.15, -0.5, 0.8) * 0.5 + lift + k.bonk.x, z: GLOVE + reach * 0.8 }, f = h.fly;
+    const rest = { x: (many ? this._spot(i) * BY[many] + k.step * 0.1 : this.eye) + side * APART[many] + clamp(h.a - GUARD[n][0], -0.7, 0.7) * SWAY[many], y: LOW[many] - (many ? k.low * 0.4 : this.low) + clamp(h.u - 0.15, -0.5, 0.8) * 0.5 + lift + k.bonk.x, z: GLOVE + reach * 0.8 }, f = h.fly;
     const out = !f ? 0 : f.t < FLY ? ease(f.t / FLY) : f.t < FLY + STAY ? 1 : 1 - ease((f.t - FLY - STAY) / HOME), to = f && this.padAt(f.pad);
-    return { i, side, col: seatColour(i), out, flat: f && f.t >= FLY && f.t < FLY + STAY ? 1 : 0, from: f && f.t < FLY + STAY ? rest : null, r: lerp(r, FIST, out), x: lerp(rest.x, (to?.x ?? 0) + this._spot(i) * SPREAD, out), y: lerp(rest.y, to?.y ?? 0, out), z: lerp(rest.z, (to?.z ?? 0) - 0.72 + 0.3 * (f?.pad.squash.x || 0), out) };
+    return { i, side, col: seatColour(i), out, flat: f && f.t >= FLY && f.t < FLY + STAY ? 1 : 0, from: f && f.t < FLY + STAY ? rest : null, r: lerp(r, FIST[many], out), x: lerp(rest.x, (to?.x ?? 0) + this._spot(i) * SPREAD, out), y: lerp(rest.y, (to?.y ?? 0) + (seats.indexOf(i) % 2 - 0.5) * 0.3 * many, out), z: lerp(rest.z, (to?.z ?? 0) - 0.72 + 0.3 * (f?.pad.squash.x || 0), out) };
   }
 
   /* ---------- everything that only moves the picture ---------- */
