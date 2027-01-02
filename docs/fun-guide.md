@@ -64,6 +64,20 @@ Score the trial, not the idea, and say what you saw. Under 10 of 14, change the 
 
 These are single makers' stories, and some are selling a game: ideas to try, not rules. Reddit is closed to Claude; the owner can paste threads in.
 
+## Two talks about feel (read from their transcripts, 2027-01-02)
+["Juice it or lose it"][jl] (Jonasson and Purho) and ["The art of screenshake"][ss] (Nijman). Both take a dull little game and improve it one small step at a time, never changing its idea. What fits games for children on a TV:
+- **Everything near a hit reacts,** not only the thing that was hit: what stands about hops, the line bends, whoever waits flinches.
+- **Eyes on things, looking where it matters.** A face that follows the ball and frowns when it gets away is the cheapest character there is. Anybody waiting watches whoever plays.
+- **Sound first.** The same two circles pass through each other without a sound and bounce with one. A weak hit often needs more bass, not new rules.
+- **Things arrive one after another.** They drop in, go a little too far and come back, each a moment after the last.
+- **Leave something behind.** Splats, footprints, a pile: the screen tells the story of the round. Draw them once into a kept picture, so they cost nothing each frame.
+- **A hit pushes back.** A few steps of knock-back also make the next second different, which is play, not decoration.
+- **Bigger and quicker than real,** and many weak rivals rather than one that takes ten hits.
+- **Look where the action goes, not at the player:** the camera leads a little.
+- **A reason not to do the move.** If doing it all the time is best, it is not a choice.
+- **Shake is strong, so small and rare.** Makers stop noticing their own, and Nijman's team had to add a switch because people felt sick. Big screen, small children: one short knock on the biggest hit.
+- **All of it sits on a game that can be lost.** Nijman adds the danger last and says that only then it means something.
+
 ## Measure first, judge after
 From four r/aigamedev posts the owner pasted in (2027-01-01). Their best idea: ask for numbers only, no advice, then decide whether a number is a problem.
 Take these from the filmed round with four pretend players:
@@ -98,6 +112,8 @@ Take these from the filmed round with four pretend players:
 - **Missing:** bumping each other about; passing something nobody wants; a run of very short silly challenges. The last is what Nex's second most played
   game of 2025 is, by minutes played ([Nex's own list][nex]); its first is a silly mirror.
 
+[jl]: https://www.youtube.com/watch?v=Fy0aCDmgnxg
+[ss]: https://www.youtube.com/watch?v=AJdEqssNZ-U
 [vs]: https://maxdemage.itch.io/vibestudio-idle-vibe-coder
 [pg]: https://www.pocketgamer.biz/public-play-5-lessons-learned-from-taking-games-out-and-about/
 [gm]: https://www.gamedeveloper.com/design/gurgamoth-lessons-in-iterative-game-development
