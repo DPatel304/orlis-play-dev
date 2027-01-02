@@ -148,9 +148,9 @@ class StackItHigh {
   _view(dt, wide){
     const y = this.yard; this.look = Math.max(0, this.look - dt);
     const up = wide ? 0 : Math.max(0, VIEW_TOP - y.top());
-    y.rise((up - y.up) * Math.min(1, dt * (wide ? 3 : 1.6)), dt);
+    y.rise((up - y.up) * Math.min(1, dt * (wide ? 2 : 1.6)), dt);
     const high = Math.min(y.top(), ...this.blocks.filter(b => b.state === 'tumble').map(b => b.Y - b.h / 2)) + y.up;
-    this.z += ((wide ? Math.min(1, (1 - CEILING) / (1 - high)) : 1) - this.z) * Math.min(1, dt * 4);
+    this.z += ((wide ? Math.min(1, (1 - CEILING) / (1 - high)) : 1) - this.z) * Math.min(1, dt * 2.5);
   }
 
   /* ---------- picking up ---------- */
@@ -323,7 +323,7 @@ class StackItHigh {
   }
   /* the tower leans, is saved, or topples */
   _tower(e){
-    if (e.type === 'tip'){ sfx.whoosh?.(); this.say = { icon: 'block', text: 'Balance it!', t: 0 }; }
+    if (e.type === 'tip'){ sfx.whoosh?.(); if (!this.warned) this.say = { icon: 'block', text: 'Balance it!', t: 0 }; this.warned = true; }      /* (said once: after that the lean says it) */
     if (e.type === 'saved'){ sfx.twinkle?.(); this.say = { icon: 'block', text: 'You saved it!', t: 0 }; }
     if (e.type === 'topple'){ sfx.thud?.(); this.j.kick(4); this.look = LOOK_SECS; this.mark = null; this.say = { icon: 'block', text: 'Build it again!', t: 0 }; }
   }
@@ -360,7 +360,7 @@ class StackItHigh {
     /* the meadow slides away below, and there is more sky above it */
     if (up > 0){ c.fillStyle = color('dusk.deep'); c.fillRect(0, 0, W, H); }
     c.save(); c.translate(0, up * H); this.scene.drawBack(c, W, H); c.restore();
-    for (const [x, y, h] of SKY) if (up > 0 && y - up < 1.2) drawPic(c, 'cloud-puffy', x * W, (0.1 - y + up) * H, h * H);
+    for (const [x, y, h] of SKY) if (up > 0 && y - up < 1.2) drawPic(c, 'cloud-puffy', x * W, (0.1 - y + up) * H, h * H, { alpha: 0.6 });
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     const view = (draw) => { c.save(); c.translate(W / 2, H); c.scale(this.z, this.z); c.translate(-this.A * H / 2, (up - 1) * H); draw(); c.restore(); };
     view(() => this._yard(c, H));

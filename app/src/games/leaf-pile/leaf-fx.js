@@ -17,7 +17,7 @@ const FONT = 'Fredoka, Outfit, ui-rounded, system-ui, sans-serif';
 export const rng = (seed = 1) => { let a = seed * 9301 + 49297; const next = () => ((a = (a * 16807) % 2147483647) / 2147483647); for (let k = 0; k < 12; k++) next(); return next; };
 
 /* the colours leaves come in (autumn group and earth, by name; the game's own are the same family) */
-export const LEAF_COLS = [color('autumn.amber'), color('autumn.rust'), color('ui.gold', 'shade'), color('earth.clay'), color('autumn.amber', 'shade'), color('earth.brick')];
+export const LEAF_COLS = ['autumn.amber', 'autumn.rust', 'ui.gold', 'earth.clay', 'autumn.amber', 'earth.brick'].map(n => color(n));
 
 /* a leaf: pointed at both ends, lit on top, its shadow side underneath, a vein (the leaf of the whole game: games/leaf-pile.js, the covers and the asset library draw it from here too) */
 /* edge: a thin ink edge and a soft shadow under it (0038: touchables have an ink edge): a leaf you can sweep, told apart from the pile and the scenery */
@@ -336,14 +336,12 @@ export function windStreaks(c, W, H, { t = 0, n = 9, k = 1, seed = 4, dir = 1, t
   const R = rng(seed);
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   for (let i = 0; i < n; i++){
-    const y = H * (top + R() * (0.9 - top)), len = W * (0.22 + R() * 0.3), x0 = ((R() + t * (0.08 + R() * 0.05)) % 1.3 - 0.2) * W, lw = H * (0.006 + R() * 0.006), curl = H * (0.025 + R() * 0.03);
+    const y = H * (top + R() * (0.9 - top)), len = W * (0.22 + R() * 0.3), x0 = ((R() + t * (0.08 + R() * 0.05)) % 1.3 - 0.2) * W, lw = H * (0.003 + R() * 0.003);
     const a = (0.35 + R() * 0.4) * k, wob = H * 0.02 * (R() - 0.5);
     const path = () => {
       c.beginPath(); c.moveTo(x0, y);
       c.bezierCurveTo(x0 + dir * len * 0.3, y + wob - 8, x0 + dir * len * 0.6, y - wob, x0 + dir * len * 0.85, y - 3);
-      c.arc(x0 + dir * len * 0.85, y - 3 - curl, curl, Math.PI / 2, Math.PI / 2 + dir * -Math.PI * 1.25, dir > 0);
     };
-    path(); c.strokeStyle = alpha('sky.mist', a * 0.6); c.lineWidth = lw * 2.6; c.stroke();
     path(); c.strokeStyle = alpha('earth.snow', a); c.lineWidth = lw; c.stroke();
   }
   c.restore();

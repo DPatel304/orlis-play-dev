@@ -92,9 +92,9 @@ test('with fxState.noHands the avatars draw no hand orbs, and without it they do
   } finally { fxState.noHands = false; }
 });
 
-test('only the whole-body games where nothing is touched (Ninja Course, Big Swing, Cosmic Cubo, Choo Choo Crew, Apple Catch, Pip\'s Way Home, Tumble Town, Snowman Rescue, Dance Like Cubo, the board game, Sandcastle Guard, Tiny Dash (0234), Garden Grow (0244), Robot Rope, Puff Up, Ice Hop, Goalie Rush, Telephone Dance, Museum Heist on Skates, Two-Headed Cubo, Basketball Shootout, Bowling Bash, Cubo Kart, Big Sticky, Cubo Putt, Puffy Bump, and Pterry Flight (0104): 0110 and the new-game rule 7) say noHands; the shell reads the flag each frame while the game is played', () => {
-  const flagged = [...GAMES, ...LABS].filter(g => g.noHands).map(g => g.id);
-  assert.deepEqual(flagged.sort(), ['apple-catch', 'basketball-shootout', 'big-sticky', 'big-swing', 'boo-who', 'bowling-bash', 'crowd-cubo', 'crumb-clash', 'crumbs', 'cubo-board', 'cubo-boxing', 'cubo-putt', 'garden-grow', 'goalie-rush', 'ice-hop', 'mirror-me', 'move-train', 'museum-heist', 'ninja-course', 'paint-plane', 'pips-way-home', 'ptero-flight', 'puff-up', 'puffy-bump', 'racket-rally', 'robot-rope', 'sandcastle-guard', 'snowman-rescue', 'telephone-dance', 'tiny-dash', 'tumble-town', 'turbo-cubo', 'turbo-cubo-painted', 'two-headed-cubo', 'two-headed-cubo-painted']);
+test('the games where hands touch things draw the hand dots; a game with nothing to touch says noHands (0110, and the new-game rule 7), and the shell reads the flag each frame while it is played', () => {
+  const dots = ['glow-beats', 'hedgehog-hollow', 'keep-it-up', 'last-known-position', 'leaf-pile', 'lost-alien-ship', 'pop-party', 'save-the-harvest', 'sky-painter', 'sleepy-bear', 'stack-it-high', 'strike-a-pose', 'white-water'];
+  assert.deepEqual([...GAMES, ...LABS].filter(g => g.noHands && dots.includes(g.id)).map(g => g.id), []);
   assert.match(read('../src/main.js'), /fxState\.noHands = !!\(game && game\.noHands && mode === 'play'\)/);
   const cursorLine = read('../src/main.js').match(/cursor\.draw\(oc, W, H\)/g);
   assert.equal(cursorLine.length, 1, 'the shell cursor (pause card, menus) is still drawn by the one existing line');

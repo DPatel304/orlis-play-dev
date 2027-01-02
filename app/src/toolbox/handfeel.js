@@ -46,7 +46,7 @@ const byte = (v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0');
 export const withAlpha = (hex, a) => hex.slice(0, 7) + byte(a * 255);
 /* a colour mixed toward a grey level (255 = white, 0 = black) by a */
 export const mixHex = (hex, to, a) => '#' + hexRgb(hex).map(v => byte(v + (to - v) * a)).join('');
-const WHITE = () => color('earth.snow'), GOLD = () => color('touch.sunflower'), SHADOW = () => color('shade.shadow'), INK = () => color('shade.ink');
+const WHITE = () => color('earth.snow'), GOLD = () => color('touch.sunflower'), INK = () => color('shade.ink');
 
 /* ---------- smoothing ---------- */
 const alphaOf = (cut, dt) => { const tau = 1 / (2 * Math.PI * cut); return 1 / (1 + tau / Math.max(dt, 1e-3)); };
@@ -189,19 +189,13 @@ export function drawTrail(c, W, H, o, col){
   }
 }
 
-/* The orb: a soft shadow, a breathing halo, a comet along the motion, and a bright core.
+/* The orb: a breathing halo, a comet along the motion, and a bright core.
    opts.boost: 0.. a streak's glow (a bigger, brighter halo); opts.flash: a combo flare; opts.progress: 0..1 hold ring round it;
    opts.phase: so two orbs don't breathe in step. */
 export function drawOrb(c, W, H, o, col, opts = {}){
   const R = H * FEEL.radius, boost = opts.boost || 0, flash = opts.flash || 0;
   const st = clamp((o.speed - FEEL.stretchFrom) / FEEL.stretchSpan, 0, 1), ang = Math.atan2(o.vy, o.vx);
   const x = o.x * W, y = o.y * H, sq = o.sq || 0;
-  /* the shadow on the "floor" under the hand (it does not tilt) */
-  c.save(); c.translate(x, y + R * 2 + R * 0.36 * clamp(o.speed / 1.9, 0, 1)); c.scale(1, 0.26);
-  const sg = c.createRadialGradient(0, 0, R * 0.18, 0, 0, R * 2);
-  sg.addColorStop(0, withAlpha(SHADOW(), 0.3)); sg.addColorStop(1, withAlpha(SHADOW(), 0));
-  c.fillStyle = sg; c.beginPath(); c.arc(0, 0, R * 2, 0, TAU); c.fill(); c.restore();
-
   c.save(); c.translate(x, y); c.scale(1 + sq, 1 - sq);
   /* halo: bigger and brighter on a streak, flaring on a new level */
   const breathe = 1 + 0.07 * Math.sin(o.t * FEEL.breathe + (opts.phase || 0));

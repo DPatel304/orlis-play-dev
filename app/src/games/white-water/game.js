@@ -445,6 +445,8 @@ class WhiteWater {
       if (o.spin) o.rot = (o.rot || 0) + o.spin * dt, o.spin *= Math.exp(-dt * 1.2);
       if (o.jel > 0) o.jel = Math.max(0, o.jel - dt / 0.9);
       if (o.laugh > 0 && o.kind === 'hippo') o.laugh = Math.max(0, o.laugh - dt / 1.6);
+      const edge = o.kind === 'rock' || o.kind === 'log' || isBoink(o.kind) ? this._edge(o, W, H) : null;
+      if (o.hit && edge) this._apart(o, edge, rx, ry, dt, W, H);
       if (o.state === 2 || o.state === 1 || o.state === 3){ o.k += dt; if (o.kind === 'croc') this._croc(o, dt, W, H); continue; }
       const px = o.x * W, py = o.y * H;
       if (o.kind === 'gate'){
@@ -452,10 +454,8 @@ class WhiteWater {
         continue;
       }
       if (o.kind === 'croc') this._croc(o, dt, W, H);
-      if (o.kind === 'rock' || o.kind === 'log' || isBoink(o.kind)){
-        const wide = o.kind === 'log' || o.kind === 'croc', len = o.len;
-        const hw = wide ? (len * W) / 2 + (o.kind === 'croc' ? 0.12 : 0.26) * S : 0.28 * S + o.r * H + (o.kind === 'rock' ? 0 : 0.02 * S);
-        const hl = o.kind === 'log' ? 0.34 * S + o.thick * H / 2 : o.kind === 'croc' ? 0.3 * S + len * W * 0.13 : 0.34 * S + o.r * H * 0.8;
+      if (edge){
+        const [hw, hl] = edge;
         if (!o.hit && o.y < 1 && ((px - rx) / hw) ** 2 + ((py - ry) / hl) ** 2 < 1){ o.hit = true; if (o.kind === 'rock' || o.kind === 'log') this._bump(o, px, py, W, H); else this._boink(o, px, py, W, H); }
         continue;
       }
@@ -464,6 +464,19 @@ class WhiteWater {
       if (tx * tx + ty * ty < 1) this._collect(o, px, py, W, H);
     }
     this.items = this.items.filter(o => o.y < 1.2 && o.x > -0.3 && o.x < 1.3 && !(o.state === 1 && o.k > 0.6));
+  }
+  /* how near the raft's middle a solid thing's middle may come: [across, along], in pixels */
+  _edge(o, W, H){
+    const S = SIZE * H, long = o.kind === 'log' || o.kind === 'croc';
+    return [long ? o.len * W / 2 + (o.kind === 'croc' ? 0.12 : 0.26) * S : 0.28 * S + o.r * H + (o.kind === 'rock' ? 0 : 0.02 * S),
+      o.kind === 'log' ? 0.34 * S + o.thick * H / 2 : o.kind === 'croc' ? 0.3 * S + o.len * W * 0.13 : 0.34 * S + o.r * H * 0.8];
+  }
+  /* after the knock, the raft and the thing never slide through each other: what is heavy shoulders the raft aside, and the raft shoulders the rest */
+  _apart(o, [hw, hl], rx, ry, dt, W, H){
+    const dx = this.x * W - o.x * W, v = (o.y * H - ry) / hl, over = hw * Math.sqrt(Math.max(0, 1 - v * v)) - Math.abs(dx);
+    if (o.kind === 'log' || over <= 0) return;      /* (a log is as wide as half the river: the raft goes over it) */
+    const by = (dx < 0 ? -1 : 1) * over / W * Math.min(1, dt * 9);
+    if (o.kind === 'rock' || o.kind === 'hippo' || o.kind === 'croc') this.x = clamp(this.x + by, X_MIN, X_MAX); else o.x -= by;
   }
   _spawn(c){
     const o = { kind: c.kind, x: c.x, y: SPEED.spawnY, r: R[c.kind], state: 0, k: 0, gem: c.gem || 0 };
@@ -541,7 +554,7 @@ class WhiteWater {
     const hitX = (px + rx) / 2, hitY = (py + (this.ry + this.dy) * H) / 2;
     this.rings.push({ x: hitX, y: hitY, r: S * 0.8, k: 0, len: 0.55, gold: true }, { x: hitX, y: hitY, r: S * 0.5, k: 0, len: 0.4 });
     if (this.fx){ this.fx.sparkle(hitX, hitY, 'ui.gold', 12); this.fx.dust(hitX, hitY, dir, 'earth.snow', 4); }
-    if (this.t - this.boingAt > 2.5){ this.boingAt = this.t; this.j.pop?.(hitX, hitY - S * 0.22, POPS.boing, color('ui.gold'), 1); }
+    if (this.t - this.boingAt > 2.5){ this.boingAt = this.t; this.j.pop?.(hitX, hitY - S * 0.5, POPS.boing, color('ui.gold'), 1); }
     /* the sound: one every 0.22 s at most, and its own for each thing */
     if (this.t - this.boinkAt > 0.22){
       this.boinkAt = this.t;

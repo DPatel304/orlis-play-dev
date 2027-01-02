@@ -172,14 +172,14 @@ const standing = (x, hip, torso) => {
   return lm;
 };
 
-test('each player has their own reach band, from their hips, so a grown-up sweeps higher than a child', () => {
+test('each player has their own reach band, from their hips, so a grown-up sweeps higher than a child, and never above the lawn, where a leaf would hang in the sky', () => {
   pose.mouse.active = false;
   const adult = { present: true, lm: standing(0.25, 0.575, 0.25), centre: { x: 0.25, y: 0.45 }, scale: 0.6 };
   const child = { present: true, lm: standing(0.7, 0.77, 0.15), centre: { x: 0.7, y: 0.7 }, scale: 0.36 };
   const a = bandOf(adult), c = bandOf(child);
-  assert.ok(a.top < 0.6 && a.bottom < 0.68, 'a grown-up: about hip to upper thigh ' + JSON.stringify(a));
+  assert.ok(a.top > 0.68 && a.top < 0.7 && a.bottom < 0.83, 'a grown-up: the top of the lawn, where hanging hands are ' + JSON.stringify(a));
   assert.ok(c.top > 0.7, 'a child: lower ' + JSON.stringify(c));
-  assert.ok(a.bottom < c.top, 'and the two bands are different heights');
+  assert.ok(a.top < c.top && a.bottom <= c.bottom + 0.03, 'and the grown-up\'s is the higher');
   assert.ok(a.bottom - a.top > 0.05 && BAND[0] < 0 && BAND[1] > 0);
   assert.equal(bandOf({ present: false }), null);
 });
@@ -511,5 +511,5 @@ test('the camera pulls back as the pile grows (the owner, 2026-12-23): close up 
   assert.ok(seen < 0.7, 'under the score pills: ' + seen);
   players(1);
   const g = leafPile.create(1); g.pile = 1200; g.t = 60; run(g, 3); assert.ok(g.zoom < 0.2, 'far back for a towering pile');
-  g.t = SWEEP_END; run(g, JUMP_WAIT + 3); assert.equal(g.zoom, 1, 'and close up again once it has burst');
+  g.t = SWEEP_END; run(g, JUMP_WAIT + 3); assert.ok(g.zoom < 0.2, 'and it stays there while the leaves rain (the trees swelled back in two seconds)');
 });

@@ -304,7 +304,7 @@ export function stageFloor(c2, W, H, id, S){
   const list = dashy ? SCENERY.floor2 : SCENERY.floor1;
   scenery(st, c2, P, list, z, { t, maxS: city || dashy ? 1e9 : CITY0 });
   if (!dashy){
-    for (const s of TRACK_S){ const Zt = s - z; if (Zt > -3 && Zt < 58) st.push(Zt + 0.01, () => A.track(c2, P, Zt)); }
+    for (const s of TRACK_S){ const Zt = s - z; if (Zt > -3 && Zt < 58) st.push(Math.max(Zt, 0.05) + 0.01, () => A.track(c2, P, Zt));      /* (flat on the floor: always under the runners' feet) */ }
     if (id === 'start' || id === 'rug' && z < 40){
       const rel = BOX0.S - z;
       if (rel > -14) st.push(rel + 0.2, () => put(c2, P, 'crayonbox', BOX0.X, rel, { s: BOX0.scale }));
@@ -314,9 +314,10 @@ export function stageFloor(c2, W, H, id, S){
     const rb = BRIDGE.S - z;
     if (rb > -4 && rb < 62){
       const Zp = A.passZ(rb), a = 1 - smooth(rb, 50, 60);
-      st.push(rb, () => A.bridge(c2, P, Zp, a));
-      const tau0 = tau - BRIDGE.over, tx = -BRIDGE.speed * tau0, ay = Math.abs(tx) <= 9 ? BRIDGE.deck : Math.max(0, BRIDGE.deck * (1 - (Math.abs(tx) - 9) / 6.5));
-      if (Math.abs(tx) < 26) st.push(rb - 0.05, () => put(c2, P, 'train', tx, Zp, { s: 0.6, flip: true, y: ay + 0.3, alpha: a }));
+      /* (the deck runs on past both legs, so the train comes and goes on it) */
+      st.push(rb, () => { for (const x of [-19, 19]) put(c2, P, 'bridgedeck', x, Zp, { y: 1.8, alpha: a }); A.bridge(c2, P, Zp, a); });
+      const tau0 = tau - BRIDGE.over, tx = -BRIDGE.speed * tau0;
+      if (Math.abs(tx) < 26) st.push(rb - 0.05, () => put(c2, P, 'train', tx, Zp, { s: 0.6, flip: true, y: BRIDGE.deck + 0.3, alpha: a }));
     }
     /* the bed's front at the end of the city: a blanket hem with a fringe, a bed leg each side, and under it the dark: a window of the bed's room that grows till the hem goes over us */
     if (id === 'city'){ const rh = BED_FRONT - z; if (rh < 64) st.push(rh, () => bedFront(c2, W, H, P, dx, rh)); }
@@ -479,28 +480,31 @@ function belowRoom(c2, P, Pb, z, f){
 
 /* ======================================================================== along the top of the shelf, and the slide down the blanket */
 /* the slide: seconds 0.5 .. 3.7 the camera comes down, eased */
+const RISE = 0.7;
 export const slideF = (u) => smooth(u, 0.5, 3.7);
 export function stageShelf(c2, W, H, id, S){
   const dx = dxFor(S.n, W), z = S.z, u = S.u, slide = id === 'slide';
-  const f = slide ? slideF(u) : 0, g2 = slide ? smooth(u, 2.4, 3.8) : 0;
+  const f = slide ? slideF(u) : 0, g2 = slide ? smooth(u, 2.9, 3.6) : 0;
+  /* the shelf comes up from below under their feet, in front of the rug's room (RISE seconds) */
+  const up = slide ? 1 : smooth(u, 0, RISE), low = Math.round((1 - up) * H * 0.6);
   /* (the camera comes down to the final dash's own: hz 0.5, the runners' feet at FEET, so the dash begins on the same picture) */
   const P = camera(W, H, { hz: lerp(SHELF_CAM.hz, 0.5, f), dx }), st = newStage(c2, P, W, H);
   const Pb = camera(W, H, { ...SHELF_CAM, up: BELOW_UP, dx });
-  /* backdrops: the shelf-top room moves up out of view as the camera comes down; the dash's floor room comes up under it (a split, the blanket's lip between) */
-  const ys = Math.round((1 - g2) * H), dys = Math.round(f * 0.3 * H);
-  if (ys > 0){
-    const sh = roomPic('shelf', W, H, dx);
-    c2.save(); c2.beginPath(); c2.rect(0, 0, W, ys); c2.clip();
-    c2.drawImage(sh, 0, -dys);
-    if (H - dys < ys) c2.drawImage(sh, 0, H - 1, W, 1, 0, H - dys, W, ys - (H - dys));           /* (the picture's last row stretched to fill what the shift left bare) */
-    c2.restore();
+  /* backdrops: the shelf-top room, sliding up as the camera comes down; the rug's room gives way to it at the start, and it gives way to the dash's at the end */
+  const dys = Math.round(f * 0.3 * H), sh = roomPic('shelf', W, H, dx);
+  if (up < 1) floorRoom(c2, 'rug', W, H, dx);
+  if (sh && g2 < 1 && up > 0){
+    c2.globalAlpha = up; c2.drawImage(sh, 0, -dys); c2.globalAlpha = 1;
+    if (dys) c2.drawImage(sh, 0, H - 1, W, 1, 0, H - dys, W, dys);           /* (the picture's last row stretched to fill what the shift left bare) */
   }
-  if (ys < H){ floorRoom(c2, 'dash', W, H, dx, { dy: ys }); c2.fillStyle = c('zone.cream'); c2.fillRect(0, ys - 14, W, 14); c2.fillStyle = c('zone.cream', 'shade'); c2.fillRect(0, ys - 4, W, 4); }   /* (the blanket's lip where the two meet) */
+  if (g2 > 0){ c2.globalAlpha = g2; floorRoom(c2, 'dash', W, H, dx); c2.globalAlpha = 1; }
   probe('room copy');
+  if (low){ c2.save(); c2.translate(0, low); }
   if (!slide || f < 0.5) belowRoom(c2, P, Pb, z, f);
   plank(c2, P, z);
+  if (low) c2.restore();
   probe('plank');
-  scenery(st, c2, P, SCENERY.shelf, z, { alpha: slide ? 1 - smooth(u, 0.2, 1.6) : 1, t: S.t });
+  scenery(st, c2, P, SCENERY.shelf, z, { alpha: slide ? 1 - smooth(u, 0.2, 1.6) : up, t: S.t });
   if (slide) blanket(c2, P, z, f, g2, W, H);
   if (g2 > 0.3){
     /* the floor's toys come up out of the floor as we land */
@@ -748,10 +752,12 @@ export function moments(st, c2, P, G){
       if (i >= n) continue;
       const s = o.s[i]; if (s === 2 || s === 5 || s === 4) continue;
       const d = G._dtA(o, i), rel = d * v; if (rel > 90 || rel < -3) continue;
-      const a = G._ghost(i) ? 0.45 : 1, X = o.x, pu = pop ? pop(o, rel) : 1;
+      /* (one that was run into flies off to the side) */
+      const gone = s === 3 ? 1 - G.pl[i].bump / 0.7 : 0; if (gone >= 1) continue;
+      const a = G._ghost(i) ? 0.45 : 1, X = o.x + (i % 2 ? 14 : -14) * gone, y = 2.5 * Math.sin(Math.PI * gone), pu = pop ? pop(o, rel) : 1;
       st.push(rel, () => {
         if (o.k === 'ball') A.ball(c2, P, X, rel, o.width / 2 * pu, -rel * 1.3 / (o.width / 2));
-        else if (o.k === 'crayon') put(c2, P, 'crayon', X, rel, { s: Math.max(o.width, 2.2) / 3.2 * pu, alpha: a });
+        else if (o.k === 'crayon') put(c2, P, 'crayon', X, rel, { s: Math.max(o.width, 2.2) / 3.2 * pu, y, alpha: a });
         else if (o.k === 'fallen') put(c2, P, 'fallen', X, rel, { s: Math.max(o.width, 1.8) / 2.3 * pu, alpha: a });
         else if (o.k === 'sock') put(c2, P, 'sock', X, rel, { s: Math.max(o.width, 2.2) / 3.6 * pu, alpha: a });
         else if (o.k === 'paint') A.puddle(c2, P, X, rel, o.width, 1.7);

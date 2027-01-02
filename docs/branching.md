@@ -9,9 +9,12 @@ making the owner (Dharmesh) approve every small change.
 3. The **Checks** run: **App tests** (the app, phone pad and Store games must build, then the tests) and **Server tests** (`.github/workflows/checks.yml`), and **Owner OK** (`owner-ok.yml`).
 4. When all three pass (the owner's part of Owner OK always passes while the gate is paused, 0141), GitHub merges the PR by itself and deletes the branch. Nobody pushes to main directly.
 
-The app's tests are shared over five machines and the games over four (the repository is public, so GitHub charges nothing for them); **App tests** and
-**Games and Home** pass only if every part did. One test file is never split, so a file that takes over two minutes holds everybody up: split it, as
-`app/test/cubo-create-e2e-<n>.test.mjs` are (add one more file and the tests share themselves out again).
+**What is checked** (`tools/touches.mjs`, `only()`): a change that keeps to a game's own folder, tests and docs, or to documents, runs the shared tests and that game's, and plays Home,
+the screens and that game. The fences below keep every other game out of its reach. Anything else (the toolbox, shared art, the screens, the checks themselves, a file it does not know) runs every test and plays every game.
+Main is checked in full: every game after each merge, every test each night (08:30 UTC), and a problem opens an issue labelled `nightly`.
+
+A one-game change runs on one machine for the tests and one for playing. A full run shares the app's tests over five machines and the games over four; **App tests** and **Games and Home** pass only if every part did. The repository is public, so GitHub charges nothing, but it lends about
+20 machines at once, so work saved is waiting saved for everybody. A test file is never split: one that takes over two minutes holds everybody up, so split it, as `app/test/cubo-create-e2e-<n>.test.mjs` are (add one more file and the tests share themselves out again).
 
 If a test fails, fix it on the same branch. Never skip, disable or loosen a test to get green.
 

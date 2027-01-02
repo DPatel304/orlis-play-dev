@@ -2,67 +2,69 @@
    returning an object with step/draw/hud/tally/winner/value. The shell owns
    the camera, the clock, the HUD, pausing and every screen around the round -
    adding a game means adding its folder, a line in SOURCES and in its list
-   below, and running node tools/build-catalogue.mjs. */
+   below, and running node tools/build-catalogue.mjs (tools/new-game.mjs does all
+   three). SOURCES and LABS are in A to Z order, a line a game, so two games
+   made at once do not land on the same line. */
 import DATA from './catalogue.gen.json' with { type: 'json' };
 
 /* Each game's code, loaded only when the game starts (loadGame): at start the app has only the catalogue, what each game is (its name, moods,
    colours, players: catalogue.gen.json, written from the games by `node tools/build-catalogue.mjs`), so 500 games cost Home no more than 30. */
 export const SOURCES = {
-  'pop-party': () => import('./pop-party/game.js'),
-  'last-known-position': () => import('./last-known-position/game.js'),
-  'sleepy-bear': () => import('./sleepy-bear/game.js'),
-  'leaf-pile': () => import('./leaf-pile/game.js'),
-  'stack-it-high': () => import('./stack-it-high/game.js'),
-  'sky-painter': () => import('./sky-painter/game.js'),
-  'keep-it-up': () => import('./keep-it-up/game.js'),
-  'save-the-harvest': () => import('./save-the-harvest/game.js'),
-  'pad-lab': () => import('./labs/pad-lab.js'),
-  'mirror-cubo': () => import('./labs/mirror-cubo.js'),
-  'phone-cam': () => import('./labs/phone-cam.js'),
-  'strike-a-pose': () => import('./strike-a-pose/game.js'),
-  'mirror-me': () => import('./mirror-me/game.js'),
-  'lost-alien-ship': () => import('./lost-alien-ship/game.js'),
-  'snowman-rescue': () => import('./snowman-rescue/game.js'),
-  'spring-sandbox': () => import('./spring-sandbox/game.js'),
-  'summer-sandbox': () => import('./summer-sandbox/game.js'),
-  'tiny-dash': () => import('./tiny-dash/game.js'),
-  'ninja-course': () => import('./ninja-course/game.js'),
-  'white-water': () => import('./white-water/game.js'),
-  'glow-beats': () => import('./glow-beats/game.js'),
-  'big-swing': () => import('./big-swing/game.js'),
-  'paint-plane': () => import('./paint-plane/game.js'),
-  'move-train': () => import('./move-train/game.js'),
   'apple-catch': () => import('./apple-catch/game.js'),
-  'pips-way-home': () => import('./pips-way-home/game.js'),
-  'tumble-town': () => import('./tumble-town/game.js'),
-  'ptero-flight': () => import('./ptero-flight/game.js'),
-  'garden-grow': () => import('./garden-grow/game.js'),
-  'hedgehog-hollow': () => import('./hedgehog-hollow/game.js'),
-  'sandcastle-guard': () => import('./sandcastle-guard/game.js'),
-  'ice-hop': () => import('./ice-hop/game.js'),
-  'robot-rope': () => import('./robot-rope/game.js'),
-  'goalie-rush': () => import('./goalie-rush/game.js'),
-  'telephone-dance': () => import('./telephone-dance/game.js'),
-  'puff-up': () => import('./puff-up/game.js'),
-  'crumbs': () => import('./crumbs/game.js'),
-  'crumb-clash': () => import('./crumbs/versus.js'),
-  'crowd-cubo': () => import('./crowd-cubo/game.js'),
-  'museum-heist': () => import('./museum-heist/game.js'),
   'basketball-shootout': () => import('./basketball-shootout/game.js'),
-  'bowling-bash': () => import('./bowling-bash/game.js'),
-  'two-headed-cubo': () => import('./two-headed-cubo/3d/game.js'),
-  'two-headed-cubo-2d': () => import('./two-headed-cubo/game.js'),
-  'two-headed-cubo-painted': () => import('./two-headed-cubo/painted/game.js'),
-  'turbo-cubo-painted': () => import('./turbo-cubo/painted/game.js'),
-  'turbo-cubo': () => import('./turbo-cubo/game.js'),
   'big-sticky': () => import('./big-sticky/game.js'),
+  'big-swing': () => import('./big-swing/game.js'),
   'boo-who': () => import('./boo-who/game.js'),
+  'bowling-bash': () => import('./bowling-bash/game.js'),
+  'crowd-cubo': () => import('./crowd-cubo/game.js'),
+  'crumb-clash': () => import('./crumbs/versus.js'),
+  'crumbs': () => import('./crumbs/game.js'),
   'cubo-board': () => import('./cubo-board/game.js'),
   'cubo-board-3d': () => import('./cubo-board/game3d.js'),
   'cubo-boxing': () => import('./cubo-boxing/game.js'),
   'cubo-putt': () => import('./cubo-putt/game.js'),
+  'garden-grow': () => import('./garden-grow/game.js'),
+  'glow-beats': () => import('./glow-beats/game.js'),
+  'goalie-rush': () => import('./goalie-rush/game.js'),
+  'hedgehog-hollow': () => import('./hedgehog-hollow/game.js'),
+  'ice-hop': () => import('./ice-hop/game.js'),
+  'keep-it-up': () => import('./keep-it-up/game.js'),
+  'last-known-position': () => import('./last-known-position/game.js'),
+  'leaf-pile': () => import('./leaf-pile/game.js'),
+  'lost-alien-ship': () => import('./lost-alien-ship/game.js'),
+  'mirror-cubo': () => import('./labs/mirror-cubo.js'),
+  'mirror-me': () => import('./mirror-me/game.js'),
+  'move-train': () => import('./move-train/game.js'),
+  'museum-heist': () => import('./museum-heist/game.js'),
+  'ninja-course': () => import('./ninja-course/game.js'),
+  'pad-lab': () => import('./labs/pad-lab.js'),
+  'paint-plane': () => import('./paint-plane/game.js'),
+  'phone-cam': () => import('./labs/phone-cam.js'),
+  'pips-way-home': () => import('./pips-way-home/game.js'),
+  'pop-party': () => import('./pop-party/game.js'),
+  'ptero-flight': () => import('./ptero-flight/game.js'),
+  'puff-up': () => import('./puff-up/game.js'),
+  'puffy-bump': () => import('./puffy-bump/game.js'),
   'racket-rally': () => import('./racket-rally/game.js'),
-  'puffy-bump': () => import('./puffy-bump/game.js')
+  'robot-rope': () => import('./robot-rope/game.js'),
+  'sandcastle-guard': () => import('./sandcastle-guard/game.js'),
+  'save-the-harvest': () => import('./save-the-harvest/game.js'),
+  'sky-painter': () => import('./sky-painter/game.js'),
+  'sleepy-bear': () => import('./sleepy-bear/game.js'),
+  'snowman-rescue': () => import('./snowman-rescue/game.js'),
+  'spring-sandbox': () => import('./spring-sandbox/game.js'),
+  'stack-it-high': () => import('./stack-it-high/game.js'),
+  'strike-a-pose': () => import('./strike-a-pose/game.js'),
+  'summer-sandbox': () => import('./summer-sandbox/game.js'),
+  'telephone-dance': () => import('./telephone-dance/game.js'),
+  'tiny-dash': () => import('./tiny-dash/game.js'),
+  'tumble-town': () => import('./tumble-town/game.js'),
+  'turbo-cubo': () => import('./turbo-cubo/game.js'),
+  'turbo-cubo-painted': () => import('./turbo-cubo/painted/game.js'),
+  'two-headed-cubo': () => import('./two-headed-cubo/3d/game.js'),
+  'two-headed-cubo-2d': () => import('./two-headed-cubo/game.js'),
+  'two-headed-cubo-painted': () => import('./two-headed-cubo/painted/game.js'),
+  'white-water': () => import('./white-water/game.js')
 };
 /* a game's catalogue entry (a copy, so filling it in never changes the data) */
 const entry = (id) => ({ ...(DATA[id] || { id }) });
@@ -113,7 +115,21 @@ export const GAMES = [
 /* (Bowling Bash, everyone bowls at once, a lane each (docs/bowling-bash/README.md); a test game until the owner has played it, 2026-12-31) */
 /* (Boo Who, a haunted house by flashlight: an arm is the light (docs/boo-who/README.md); a test game until the owner has played it, 2026-12-30) */
 /* (Cubo Putt, eight holes of mini golf in a dinosaur valley, in turns (docs/cubo-putt/README.md); a test game until the owner has played it, reworked 2027-01-01) */
-export const LABS = ['puff-up', 'ice-hop', 'goalie-rush', 'bowling-bash', 'crumb-clash', 'two-headed-cubo-painted', 'turbo-cubo-painted', 'big-sticky', 'boo-who', 'cubo-boxing', 'cubo-putt', 'racket-rally', 'puffy-bump'].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276), the Wednesday playtest's on 2026-12-29 (the owner, 0284). game ids, as in GAMES: new test games join here until the owner promotes them.) */
+export const LABS = [
+  'big-sticky',
+  'boo-who',
+  'bowling-bash',
+  'crumb-clash',
+  'cubo-boxing',
+  'cubo-putt',
+  'goalie-rush',
+  'ice-hop',
+  'puff-up',
+  'puffy-bump',
+  'racket-rally',
+  'turbo-cubo-painted',
+  'two-headed-cubo-painted'
+].map(entry);   /* (Sandcastle Guard left for Home on 2026-12-23 (the owner, 0222), Basketball Shootout on 2026-12-28 (the owner, 0276), the Wednesday playtest's on 2026-12-29 (the owner, 0284). game ids, as in GAMES: new test games join here until the owner promotes them.) */
 /* Not a game and never in any list: the pad lab ("Phone stick", labs/pad-lab.js) is the smallest phone game, kept only as the fixture the
    pad tests open with ?game=pad-lab (test/pads-shell.node.mjs), so the join card, the pause pill and Trusted phones stay tested end to end.
    It left LABS with Peekaboo Garden's 3D test, Look-off and Colour It In (0119); Peekaboo Garden itself was removed on 2026-12-12 (the owner, 0143). */

@@ -54,7 +54,8 @@ test('a signed feed puts its games in the Store, marked to arrive by themselves;
     let list = await call('GET', '/api/store', token);
     const g = list.games.find(x => x.id === 'bop-the-bears');
     assert.ok(g && g.auto, 'in the Store, to arrive by itself'); assert.equal(g.version, '261217.1850');
-    assert.deepEqual(await f.look(), [], 'the same version is not taken twice');
+    const asked = [], real = fetchImpl; fetchImpl = (u) => { asked.push(u.split('/').pop()); return real(u); };
+    assert.deepEqual(await f.look(), [], 'the same version is not taken twice'); assert.deepEqual(asked, ['games.json.sig'], 'and the list is not fetched again');
     fetchImpl = release(key, [['bop-the-bears', '261217.1900']]);
     assert.deepEqual(await f.look(), ['bop-the-bears']);
     list = await call('GET', '/api/store', token);
@@ -79,6 +80,12 @@ test('the songs, pictures and models the games use: each taken once, checked, pa
     assert.equal(await got(song, mum.token), 404);
     await look(put([moon])); assert.equal(await got(song, token), 404); assert.equal(await got(moon, token), 'a moon');
   } finally { await s.close(); }
+});
+
+test('a file is taken from "games", or, when that was full, from the one of 16 more its name belongs in', async () => {
+  const { fromFeed } = await import('../src/games-feed.js'), name = 'pop-party-270102.0700.orlis', asked = [];
+  const r = await fromFeed(name, {}, { fetchImpl: async (u) => { asked.push(u.split('/').at(-2)); return new Response('', { status: asked.length > 1 ? 200 : 404 }); } });
+  assert.equal(r.status, 200); assert.deepEqual(asked, ['games', 'games-' + sha256(name)[0]]);
 });
 
 test('nothing is taken from a list not signed with the key, or a file that does not match it', async () => {
