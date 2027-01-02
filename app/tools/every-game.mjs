@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Play Home, the other screens and every game for a moment, on the real page in headless Chromium, and keep a picture of each (the safeguards, 2026-12-13).
 
-   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only id,id] [--jobs 3] [--play ms] [--laptop] [--packed] [--shard 1/4]
+   Usage (from app/):  node tools/every-game.mjs --out <folder> [--only pages,id] [--jobs 3] [--play ms] [--laptop] [--packed] [--shard 1/4]
 
    For Home, the All games page, each of the other screens (SCREENS: a change to one part must not change another, 0311) and each game in GAMES and LABS: a fresh page, on a stopped clock with a seeded Math.random (so the same build
    draws the same picture every time), a scripted person standing in the middle; the game is started the way Home starts it, played through
@@ -110,7 +110,7 @@ try {
   const games = await s.page.evaluate(async () => { const m = await import('/src/games/index.js'); return [...m.GAMES, ...m.LABS].map(g => ({ id: g.id, name: g.name })); });
   await s.ctx.close();
   const targets = [{ id: 'home', name: 'Home', kind: 'home' }, { id: 'all-games', name: 'All games', kind: 'page' }, ...SCREENS.map(x => ({ ...x, kind: 'page' })), ...games.map(g => ({ ...g, kind: 'game' }))]
-    .filter(t => !ONLY || ONLY.includes(t.id));
+    .filter(t => !ONLY || ONLY.includes(t.id) || (t.kind !== 'game' && ONLY.includes('pages')));      /* (pages: Home, All games and the screens) */
   /* (games drawn in 3D take far longest in a headless browser, which has no graphics card. They are played ONE AT A TIME on a lane of their own,
      the other games share the remaining lanes: a 3D game's time then never depends on which other heavy games happen to be running beside it,
      so a game added to or removed from the catalogue cannot make another 3D game look slower (2026-12-15: Pop Party 3D's removal did, to Summer Sandbox)) */

@@ -92,7 +92,8 @@ test('the song and the music start on GO, not when the card or the round is made
 test('play again skips How to play: Ready, Set, GO! over the blurred world; the buttons that mean it say so', () => {
   assert.match(main, /playAgain = againNext; againNext = false/);
   assert.match(main, /new StartRun\(\{ how: !playAgain && !viaPicker,/);   /* (and after the song picker, 0193: How to play came before it) */
-  assert.equal([...main.matchAll(/againNext = true; toGame\(game\)/g)].length, 2, 'the results stage\'s Play again and the plain results card\'s');
+  assert.match(main, /function again\(\)\{[^\n]*againNext = true; toGame\(game\); \}/);
+  assert.ok(main.includes('onAgain: again,') && main.includes('results(game, again,'), 'the results stage\'s Play again and the plain results card\'s');
   const again = new StartRun({ how: false, sound: recorder() });
   const { c, t } = words(); again.step(1.0);
   drawStartOver(c, W, H, again);

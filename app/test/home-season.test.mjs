@@ -14,6 +14,7 @@ globalThis.removeEventListener = () => {};
 const { homeSeason, homeLook, setHomeLook, homeTheme, LOOKS, SEASONS } = await import('../src/toolbox/home-theme.js');
 const { seasonReady, seasonPicture } = await import('../src/toolbox/home-season.js');
 const { menu, discoverPage, hooks } = await import('../src/ui/menu/home.js');
+const { remote } = await import('../src/toolbox/remote.js'), { hearted } = await import('../src/toolbox/hearts.js');
 const { doors } = await import('../src/services/doors.js'); doors.settings = (await import('../src/ui/profiles/settings.js')).openSettings;      /* (as main.js does) */
 hooks.world = (g) => `world:${g.id}`;
 const q = (root, sel) => root.querySelector(sel), qa = (root, sel) => root.querySelectorAll(sel);
@@ -118,7 +119,7 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
     assert.ok(box.length >= 3 && box.every(t => t.getAttribute('data-slot')), 'every tile in the box has its fixed spot');
     assert.equal(box[0].getAttribute('data-slot'), 'big', 'the first game is the big spot');
     assert.ok(box.length > 5 && box.every(t => t.classList.contains('game')), 'only games in it: the trending ones after the big one, more than one block (the owner, 2026-12-29, 0289)');
-    assert.equal(q(secs[0], '.hlab').textContent, 'Trending', 'a title over them (0290)');
+    assert.equal(q(secs[0], '.hlab').textContent, 'Games to try', 'a title over them (0290, 0320: with nothing played yet)');
     const all = q(s, '.hall'), arrow = q(s, '.hmore'); assert.equal(all.textContent, 'All games', 'the way down says where it leads'); assert.ok(!all.classList.contains('title') && !arrow.classList.contains('on'), 'a button, not yet the title');
     page.focusAt({ row: 1, col: 0 }, { remote: true }); assert.ok(all.classList.contains('title') && !arrow.classList.contains('on'), 'below the box the same words, with their arrow, are the page\'s title');
     page.focusAt({ row: 2, col: 0 }, { remote: true }); assert.ok(arrow.classList.contains('on'), 'further down, the small arrow says there is more');
@@ -142,13 +143,23 @@ test('Home with a season is the bento box (0156, in place of 0150\'s bento row):
   try { assert.ok(!s.classList.contains('bentohome') && !q(s, '.hcubo')); } finally { page.leave(); }
 });
 
-test('Favorites (the owner, 2026-12-16): no tile on Home; a Favorites row first under the box, while the family has favourites (0303)', () => {
+test('Favorites (the owner, 2026-12-16): no tile on Home; a Favorites row first under the box, while a game is hearted (0303, 0320); the box is the family\'s favorites once it has three', () => {
   const ui = resetDom(); El.prototype.getContext = () => null;
-  localStorage.setItem('orlis.plays', JSON.stringify({ 'pop-party': 5, 'sky-painter': 2 }));
+  localStorage.setItem('orlis.plays', JSON.stringify({ 'pop-party': 5, 'sky-painter': 2 })); localStorage.setItem('orlis.hearts', '{"leaf-pile":1}');
   setHomeLook('winter');
-  const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, nav: { home(){}, store(){}, all(){}, create(){} } });
+  let drawn = 0;
+  const page = menu({ onPlay(){}, onRecalibrate(){}, onWho(){}, onFresh(){ drawn++; }, nav: { home(){}, store(){}, all(){}, create(){} } });
   const s = q(ui, '.home'), secs = qa(s, '.hsec');
   try {
+  assert.equal(page.rows[0].title, 'Your family\'s favorites');
+  assert.deepEqual(page.rows[0].items.slice(1, 4).map(i => i.g.id), ['leaf-pile', 'pop-party', 'sky-painter']);
+  assert.deepEqual(page.rows[1].items.map(i => i.g.id), ['leaf-pile'], 'only what was hearted');
+  /* the remote's Menu key hearts the lit game; the next row down then comes with the Favorites row as it is now */
+  page.focusAt({ row: 0, col: 2 }, { remote: true });
+  El.prototype.click = function(){ this.dispatchEvent({ type: 'click', preventDefault(){}, stopPropagation(){}, stopImmediatePropagation(){} }); }; remote.key({ key: 'ContextMenu' });
+  assert.ok(hearted('pop-party') && page.items[2].el.classList.contains('loved'));
+  page.focusAt({ row: 0, col: 3 }, { remote: true }); assert.equal(drawn, 0);
+  page.focusAt({ row: 1, col: 0 }, { remote: true }); assert.equal(drawn, 1);
   assert.equal(secs[1].getAttribute('data-row'), 'grp:fav', 'the Favorites row is first');
-  } finally { page.leave(); localStorage.removeItem('orlis.plays'); }
+  } finally { page.leave(); localStorage.removeItem('orlis.plays'); localStorage.removeItem('orlis.hearts'); hooks.forget(); }
 });
