@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../src/tracking/pose.js';
+import { CHEER, entrance, GANG, LEAVE, SECS } from '../src/games/puffy-bump/intro.js';
 import game, { crowd } from '../src/games/puffy-bump/game.js';
 import { Ice, newBird, newKid, plan, radius, CLIMB, FULL, GROW, LEAK } from '../src/games/puffy-bump/bump.js';
 
@@ -94,4 +95,15 @@ test('the lesson shows the lean, then the jump; help stops once they have moved;
   assert.deepEqual(g.howTo().steps.map(s => s.move), ['lean', 'jump']); assert.equal(g.teach(1), true); assert.equal(g.needs(0), 'lean');
   pose.mouse.active = true; pose.mouse.x = 0.9; run(g, 0.5); assert.ok(g.kid(0).lean > 0.5); assert.equal(g.needs(0), null);
   pose.mouse.clicks++; run(g, 0.1); assert.ok(g.kid(0).h > 0); pose.mouse.active = false;
+});
+
+test('the entrance: the penguins take the ice, every child playing gets a Cubo, and it ends on the picture play begins with', () => {
+  assert.equal(game.entrance, SECS); assert.ok(SECS < 8);
+  for (const xs of [[-0.66], [-0.68, -0.23, 0.23, 0.68]]){
+    const at = (u) => entrance(u, xs), end = at(SECS); assert.equal(at(1).birds.length, 1); assert.equal(at(LEAVE).birds.length, GANG.length); assert.ok(at(4).kids.every(k => k == null)); assert.ok(at(CHEER).kids.every(k => k != null)); assert.ok(at(1).cam.zoom > 2);
+    assert.deepEqual(end.cam, { x: 0, y: 0.5, zoom: 1 }); assert.ok(Math.abs(end.tip) < 1e-6); assert.ok(end.kids.every(k => k === 0)); assert.ok(end.birds.every(b => b.y > 0.9), 'every penguin is in the sea');
+  }
+  players(3); const g = game.create(3), c = new Proxy({}, { get: (o, k) => k in o ? o[k] : /Gradient$/.test(k) ? () => ({ addColorStop(){} }) : k === 'measureText' ? () => ({ width: 9 }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  for (let u = 0; u < SECS; u += DT){ g.entering = u; g.startStep(DT, W, H); g.draw(c, W, H); } g.entering = null; g.startStep(DT, W, H); g.draw(c, W, H);
+  assert.equal(g.t, 0); assert.ok(g.score.every(v => !v)); assert.equal(g.cue, g.cues.length); assert.equal(g.phase, 'hop');
 });
