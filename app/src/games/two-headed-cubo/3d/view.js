@@ -1,4 +1,4 @@
-/* Two-Headed Cubo's 3D picture, seen from behind: the house is a corridor of rooms that runs away from us, with no ceiling; the walls between the rooms sink into the floor once they are through the door.
+/* Two-Headed Cubo's 3D picture, seen from behind: the house is a corridor of rooms that runs away from us, with no ceiling; the walls between the rooms slide apart once they are through the door.
    One house and one set of things: show() puts a pair's things in place and draws their part of the screen, and then the other pair's. The renderer, the polish and the light are the kit's (Board3D).
    Places come in the game's units (art.js): how far to the side, y down from the ceiling (the floor at FLOOR), how far along the house. A unit is K in the scene, and along the house is -Z.
    The fruit, trees, fences, cottages, car and animals are the asset library's models; Cubo is the kit's, his shared body, the furniture, the shirt, the boots and the toast simple shapes. */
@@ -44,10 +44,10 @@ function dyed(geo, hex){
 
 /* ---------- the house ---------- */
 const leafGeo = () => lp(p => { box(p, 'room.wood', DOOR.w / 2, DOOR.h / 2, 0, DOOR.w, DOOR.h, 0.035); for (const h of [0.2, 0.52]) box(p, 'room.woodDark', DOOR.w / 2, h, 0, DOOR.w * 0.62, 0.22, 0.045); p.sp(0.024 * K, 'ui.gold', { x: DOOR.w * 0.86 * K, y: 0.34 * K, z: 0.035 * K }); });
-/* the wall at a room's end, round its door */
-const wallGeo = (c) => lp(p => {
-  const side = HALF - DOOR.w / 2; for (const s of [-1, 1]){ box(p, c, s * (DOOR.w / 2 + side / 2), WALL / 2, 0, side, WALL, 0.05, 0.002); box(p, col('room.woodDark'), s * (DOOR.w / 2 + 0.02), DOOR.h / 2, 0, 0.045, DOOR.h, 0.08); box(p, col('earth.snow'), s * (DOOR.w / 2 + 0.04 + side / 2), 0.03, 0, side - 0.04, 0.06, 0.07); }
-  box(p, c, 0, (WALL + DOOR.h) / 2, 0, DOOR.w, WALL - DOOR.h, 0.05, 0.002); box(p, col('room.woodDark'), 0, DOOR.h + 0.02, 0, DOOR.w + 0.085, 0.045, 0.08);
+/* half the wall at a room's end (s -1 the left, 1 the right), with half its door frame */
+const wallGeo = (c, s) => lp(p => {
+  const side = HALF - DOOR.w / 2; box(p, c, s * (DOOR.w / 2 + side / 2), WALL / 2, 0, side, WALL, 0.05, 0.002); box(p, col('room.woodDark'), s * (DOOR.w / 2 + 0.02), DOOR.h / 2, 0, 0.045, DOOR.h, 0.08); box(p, col('earth.snow'), s * (DOOR.w / 2 + 0.04 + side / 2), 0.03, 0, side - 0.04, 0.06, 0.07);
+  box(p, c, s * DOOR.w / 4, (WALL + DOOR.h) / 2, 0, DOOR.w / 2 + 0.01, WALL - DOOR.h, 0.05, 0.002); box(p, col('room.woodDark'), s * (DOOR.w + 0.085) / 4, DOOR.h + 0.02, 0, (DOOR.w + 0.085) / 2 + 0.01, 0.045, 0.08);
 });
 const WALLS = [['toy.pink', 'earth.snow', 0.55], ['touch.mint', 'earth.snow', 0.5]].map(([a, b, k]) => () => col(a).clone().lerp(col(b), k));
 function floor(p, k){
@@ -120,10 +120,11 @@ export class House extends Board3D {
     const board = (strength) => !this.painted ? lit : paint(litMaterial(LOOK), { tile: 'wood', by: 'world', size: 2.6, strength, rim: 0, top: 0, shade: new THREE.Color(0.6, 0.5, 0.66), light: new THREE.Color(1.02, 0.96, 0.9), extra: `
       diffuseColor.rgb *= mix(vec3(0.62, 0.52, 0.7), vec3(1.0), smoothstep(0.0, 0.75, ${wide} - abs(pAt.x))); { float rz = mod(-pAt.z, ${long}), sx = pAt.x + ${wide}; for (int i = 0; i < 3; i++){ float wz = (i == 0 ? 0.95 : i == 1 ? 2.6 : 4.3) * ${K.toFixed(1)}; vec2 q = vec2(sx - 1.75, rz - wz - (sx - 1.75) * 0.35); vec2 e = smoothstep(vec2(0.0), vec2(0.14), vec2(0.95, 0.52) - abs(q)); float bar = smoothstep(0.02, 0.07, abs(q.x)) * smoothstep(0.02, 0.07, abs(q.y)); diffuseColor.rgb *= 1.0 + vec3(0.42, 0.34, 0.16) * e.x * e.y * bar; } }` });
     const turf = !this.painted ? lit : paint(litMaterial(LOOK), { tile: 'grass', by: 'world', size: 5, strength: 0.9, rim: 0, top: 0, shade: new THREE.Color(0.4, 0.55, 0.62), light: new THREE.Color(1.0, 1.0, 0.9) });
-    const z = (k, n) => k * ROOM + STATIONS[n] + AHEAD, stuff = [(p) => { bedroom(p); furniture.shirt(p, z(0, 0)); furniture.hat(p, z(0, 1)); furniture.boot(p, z(0, 2)); }, (p) => { kitchen(p); furniture.fruit(p, z(1, 0)); furniture.toaster(p, z(1, 1)); }];
+    const z = (k, n) => k * ROOM + STATIONS[n] + AHEAD, stuff = [(p) => { bedroom(p); furniture.hat(p, z(0, 1)); furniture.boot(p, z(0, 2)); }, (p) => { kitchen(p); furniture.fruit(p, z(1, 0)); furniture.toaster(p, z(1, 1)); }];
     this.rooms = SIDES.map(k => { const g = this.put(new THREE.Group()); g.add(Object.assign(this.mesh(lp(p => floor(p, k)), board(k ? 0.35 : 0.75), false), { receiveShadow: true }), this.mesh(lp(p => room(p, k)), plain, false), this.mesh(lp(stuff[k]))); return g; });
+    this.rail = this.put(this.mesh(lp(p => furniture.shirt(p, z(0, 0)))));
     const leaf = leafGeo();
-    this.ends = SIDES.map(k => { const g = this.put(new THREE.Group()), w = this.mesh(wallGeo(WALLS[k]()), plain, false), l = this.mesh(leaf); l.position.x = -DOOR.w / 2 * K; g.position.z = -(k + 1) * ROOM * K; g.add(w, l); return Object.assign(g, { leaf: l }); });
+    this.ends = SIDES.map(k => { const g = this.put(new THREE.Group()), halves = [-1, 1].map(s => this.mesh(wallGeo(WALLS[k](), s), plain, false)), l = this.mesh(leaf); l.position.x = -DOOR.w / 2 * K; g.position.z = -(k + 1) * ROOM * K; g.add(...halves); halves[0].add(l); return Object.assign(g, { leaf: l, halves }); });
     /* the yard: a lawn, a sandy path and stepping stones */
     this.yard = this.put(new THREE.Group());
     this.yard.add(this.mesh(lp(p => {
@@ -172,7 +173,7 @@ export class House extends Board3D {
     this.gate = SIDES.map(s => { const m = stand(half, sign(s) * 0.37, at, s ? Math.PI : 0); return m; });
     this.yard.add(this.mesh(lp(p => { for (const s of [-1, 1]){ box(p, 'room.woodDark', s * 0.4, 0.2, yard + at, 0.06, 0.4, 0.06); p.sp(0.045 * K, 'toy.yellow', { x: s * 0.4 * K, y: 0.43 * K, z: -(yard + at) * K }); } })));
     for (const s of [-1, 1]) stand(fence, s * 0.75, at, 0, 1.05);
-    this.car = this.put(new THREE.Group()); this.kart = this.mesh(sized('base-kart', CAR.long * K, { stand: true, ry: -Math.PI / 2 })); this.car.add(this.kart); if (this.painted) inked(this.kart);
+    this.car = this.put(new THREE.Group()); this.kart = this.mesh(sized('base-kart', CAR.long * K, { stand: true, ry: Math.PI / 2 })); this.car.add(this.kart); if (this.painted) inked(this.kart);
     this.visitors = { squirrel: this.put(this.mesh(sized('base-squirrel', 0.17 * K, { up: true, stand: true }))), bird: this.put(this.mesh(sized('spring-bluebird', 0.16 * K))), ball: this.put(this.mesh(sized('base-ball', 0.17 * K))) };
     return true;
   }
@@ -200,7 +201,7 @@ export class House extends Board3D {
       pyjamas: torso(p => { base(p, col('earth.snow')); for (const u of [0.24, 0.52, 0.8]) box(p, 'toy.blue', 0, tall * u, 0, WIDE * 2 + 0.008, 0.022, 0.208, 0.01); }),
       shirt: torso(p => { base(p, 'thing.teal'); box(p, col('earth.snow'), 0, tall * 0.35, 0, WIDE * 2 + 0.008, 0.026, 0.208, 0.01); for (const s of [-1, 1]) box(p, 'thing.teal', s * (WIDE + 0.012), tall * 0.78, 0, 0.06, 0.065, 0.1, 0.025); }),
       heads: looks.map((look, s) => {
-        const R = buildCharacter(LOOK, look), g = new THREE.Group(), h = R.m.head, hats = Object.entries(this.hatGeo).map(([id, geo]) => { const m = this.mesh(dyed(geo, PLAYER_COLORS[who[s]])); m.position.y = HEAD * 1.8 * K; g.add(m); return Object.assign(m, { hat: id }); });
+        const R = buildCharacter(LOOK, look), g = new THREE.Group(), h = R.m.head, hats = Object.entries(this.hatGeo).map(([id, geo]) => { const m = this.mesh(dyed(geo, PLAYER_COLORS[who[s]])); m.position.y = HEAD * 1.8 * K; if (id === 'sun-hat') m.scale.multiplyScalar(0.86); g.add(m); return Object.assign(m, { hat: id }); });
         h.position.set(0, HEAD * 0.9 * K, 0); h.scale.setScalar(HK); g.add(h); body.add(g); g.position.set(sign(s) * NECK * K, (SHOULDER - HIP) * K, 0); return { R, g, hats };
       }),
       feet: SIDES.map(s => { const g = new THREE.Group(), shoe = this.mesh(lp(p => box(p, 'shade.ink', 0, 0.016, 0.01, 0.068, 0.032, 0.095, 0.012))), boot = this.mesh(dyed(this.bootGeo, PLAYER_COLORS[who[s]])); g.add(shoe, boot); root.add(g); return Object.assign(g, { shoe, boot }); }),
@@ -232,7 +233,7 @@ export class House extends Board3D {
       const to = g.poster ? sign(s) * 0.25 : feed ? -sign(s) * (Math.PI - 0.35) : chat || driving ? sign(s) * 2 : 0; r.turn[s] = lerp(r.turn[s], to, 1 - Math.exp(-dt * 9)); head.rotation.set(0, r.turn[s], 0);
       head.rotation.z = -b.nod * (s ? 1.3 : 0.9); head.position.y = (SHOULDER - HIP + 0.006 * Math.sin(t * 2.4 + s * 1.7)) * K;
       const wow = !left && b.feet[s].since < 0.3; R.m.faceWow.visible = wow || sat; R.m.face.visible = !R.m.faceWow.visible;
-      for (const h of hats){ ghost(h, b.hats[s]?.id === h.hat, here && !left && job?.to === 'head' && !b.hats[s] && job.things[g._mate(p, s)].id === h.hat); h.rotation.z = -(b.hats[s]?.rot || 0) * 0.6; }
+      for (const h of hats){ ghost(h, b.hats[s]?.id === h.hat, here && !left && job?.to === 'head' && !b.hats[s] && job.things[g._mate(p, s)].id === h.hat); h.rotation.z = -(b.hats[s]?.rot || 0) * 0.6 - sign(s) * (h.hat === 'sun-hat' ? 0.24 : 0.06);      /* (worn a little to the outside: its brim clear of the other head) */ }
     });
     r.feet.forEach((f, s) => {
       const q = b.feet[s], wide = sign(s) * (sat ? 0.17 : 0.075), E1 = E[s] ??= { x: wide }; E1.x = lerp(E1.x, wide, 1 - Math.exp(-dt * 14)); const fwd = clamp(q.x - b.x - sign(s) * (Math.abs(q.x - b.to) > 0.12 ? 0.17 : 0.07), -0.16, 0.16), y = FLOOR - q.up;
@@ -256,15 +257,15 @@ export class House extends Board3D {
     b.shy = p.score !== last[p.n] ? 1.1 : Math.max(0, (b.shy || 0) - dt); last[p.n] = p.score;
     this.rigs.forEach((r, n) => { if (r) r.root.visible = n === p.n; });
     if (this.hills){ const F = this.far2D; this.hills.visible = p.stage === 2; if (!F.done){ const g2 = F.cv.getContext('2d'); F.done = F.scene2D.draw(g2, 2048, 1024, { t: 0 }); F.map.needsUpdate = true; } this.hills.position.set(0, 7.4, -(this._along(p) + 24) * K); }
-    const side = drive * CAR.x, at = z + drive * CAR.z - drive * 0.02; this._cubo(g, p, t, dt, at, drive * 0.075 + (drive > 0 && drive < 1 ? Math.sin(drive * Math.PI) * 0.15 : 0), side);
+    const side = drive * CAR.x, at = drive ? lerp(z, 2 * ROOM + STATIONS[2] + CAR.z + p.drive - 0.07, drive) : z; this._cubo(g, p, t, dt, at, drive * 0.15 + (drive > 0 && drive < 1 ? Math.sin(drive * Math.PI) * 0.15 : 0), side);
     if (drive > 0.5){ const r = this.rigs[p.n]; r.feet.forEach(f => { f.visible = false; }); }
     this.under.position.set(side * K, 0.012 * K, -at * K); this.under.visible = !g.hidePlayers && !drive;
     /* the camera, and the sun with it */
     const S = this.spot ||= [null, null]; S[p.n] ??= { z, x: 0 }; S[p.n].z = Math.abs(S[p.n].z - at) > 3 ? at : lerp(S[p.n].z, at, 1 - Math.exp(-dt * (going ? 4 : 7))); S[p.n].x = side * 0.7; this.eye = { ...S[p.n], poster: g.poster, tight: g.pairs.length > 1 };
     const { sun } = this.A; sun.target.position.set(0, 0, -(at + 0.6) * K); sun.position.set(-4, 11, -(at + 0.6) * K + 6); sun.target.updateMatrixWorld();
-    /* the doors: open as they come, and then the wall sinks away */
+    /* the doors: open as they come, and then the wall slides apart to both sides, like a stage set */
     this.ends.forEach((e, k) => {
-      const through = p.stage > k + 1 || p.stage === k + 1 && !going, u = p.stage === k + 1 ? p.pan / PAN : through ? 1 : 0; e.leaf.rotation.y = smooth(0, 0.18, u) * 1.75; e.position.y = -smooth(0.58, 0.76, u) * (WALL + 0.1) * K; e.visible = u < 1 && p.stage >= k && !g.poster;
+      const through = p.stage > k + 1 || p.stage === k + 1 && !going, u = p.stage === k + 1 ? p.pan / PAN : through ? 1 : 0; e.leaf.rotation.y = smooth(0, 0.18, u) * 1.75; e.halves.forEach((h, s) => { h.position.x = sign(s) * smooth(0.4, 0.72, u) * (HALF + 0.1) * K; }); e.visible = u < 1 && p.stage >= k && !g.poster;
     });
     this.rooms.forEach((r, k) => { r.visible = !g.poster && (p.stage === k || p.stage === k + 1 && p.pan < PAN * 1.6); }); this.yard.visible = p.stage === 2; if (this.yard.visible) this._roll(g.poster ? at - 7 : at);
     this.used = 0;
@@ -296,10 +297,10 @@ export class House extends Board3D {
       if (job === now && (busy || o.state === 'floor') && (o.state === 'floor' || o.state === 'fly' || o.state === 'wait' && job.how !== 'catch')) this._glow(x, m.position.y + (o.kind === 'boot' ? 0.045 * K : 0), along, 0.2, t);
     });
     /* the shirt hangs by its sleeves until both pull */
-    const [shirt] = p.stage ? [] : p.jobs, hung = shirt && !(shirt.half[0] && shirt.half[1]); this.shirt.visible = !!hung; if (hung){ this.shirt.position.set(0, Y(0.3), -(shirt.x + AHEAD) * K); this.shirt.rotation.z = (shirt.held[0] - shirt.held[1]) * 0.25; }
+    const [shirt] = p.stage ? [] : p.jobs, hung = shirt && !(shirt.half[0] && shirt.half[1]); this.shirt.visible = !!hung; this.rail.visible = !!shirt && !g.poster && (hung || shirt.since < 0.6); this.rail.position.y = hung || !shirt ? 0 : -smooth(0, 0.5, shirt.since) * 0.8 * K;      /* (its rail sinks away, so he does not walk through it) */ if (hung){ this.shirt.position.set(0, Y(0.3), -(shirt.x + AHEAD) * K); this.shirt.rotation.z = (shirt.held[0] - shirt.held[1]) * 0.25; }
     /* the gate swings away, the pump goes down and the tyres fill */
     const gate = p.stage === 2 && p.jobs[1], open = gate && gate.half[0] ? smooth(0, 0.6, gate.since) : 0; this.gate.forEach((m, s) => { m.rotation.y = s ? Math.PI - open * 1.9 : open * 1.9; });
-    const pump = p.stage === 2 && p.jobs[2], air = pump ? (pump.jumps[0] + pump.jumps[1]) / (2 * pump.times) : 0, on = !!pump && (pump.held[0] || pump.held[1]); this.handle.position.y = (0.25 - 0.11 * (pump ? pump.bump : 0)) * K; this.hoses.forEach((h, n) => { h.visible = (n === 1) === on; });
+    const pump = p.stage === 2 && p.jobs[2], air = pump ? (pump.jumps[0] + pump.jumps[1]) / (2 * pump.times) : 0, on = !!pump && (pump.held[0] || pump.held[1]); this.handle.position.y = (0.25 - 0.11 * (pump ? pump.bump : 0)) * K; this.hoses.forEach((h, n) => { h.visible = p.home == null && (n === 1) === on; });
     this.kart.scale.set(1 + 0.1 * (1 - air), 0.62 + 0.38 * clamp(air, 0, 1), 1);
     if (!busy || !now) return;
     /* where to put a hand, where to take what is held, and whose jump it is */
