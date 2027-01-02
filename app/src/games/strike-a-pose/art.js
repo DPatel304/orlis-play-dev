@@ -444,23 +444,6 @@ function partIcon(c, x, y, r, part, on){
   else star(c, 0, 0, r * 1.05);
   c.restore();
 }
-/* The build tray under a belt: five part slots, the ones the toy has filled in the child's colour (no numbers: 0088). */
-export function buildTray(c, x, y, s, col, stage){
-  const w = s * 7, h = s * 2, px = Math.round(x - w / 2), py = Math.round(y - h / 2), im = sprite(['toy-tray', s, col, stage].join('|'), w, h, (g) => paintTray(g, w / 2, h / 2, s, col, stage));
-  if (im) c.drawImage(im, px, py); else paintTray(c, x, y, s, col, stage);
-}
-function paintTray(c, x, y, s, col, stage){
-  const n = PARTS.length, gap = s * 1.18, w = gap * n + s * 0.4, h = s * 1.3, ink = color('shade.ink');
-  c.save();
-  c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h * 0.4); c.fillStyle = alpha('shade.card', 0.92); c.fill(); c.strokeStyle = ink; c.lineWidth = Math.max(1.5, s * 0.06); c.stroke();
-  for (let i = 0; i < n; i++){
-    const px = x - w / 2 + s * 0.2 + gap * (i + 0.5), on = i < stage;
-    c.beginPath(); c.arc(px, y, s * 0.46, 0, TAU); c.fillStyle = on ? col : color('shade.line'); c.fill();
-    if (on){ c.strokeStyle = ink; c.lineWidth = Math.max(1, s * 0.05); c.stroke(); }
-    partIcon(c, px, y, s * 0.3, PARTS[i], on);
-  }
-  c.restore();
-}
 /* The robot arm beside a belt that adds the part: its base on the floor at (bx, by), folded up (reach 0) or with its claw at (tx, ty) (reach 1), holding the
    part (a disc in the child's colour with the part's picture) until it lets go. side: -1 the arm is left of the belt, 1 right. T: the toy's torso, for size. */
 export function robotArm(c, bx, by, tx, ty, reach, T, side, part, col){

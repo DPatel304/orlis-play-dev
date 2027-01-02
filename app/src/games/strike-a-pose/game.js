@@ -15,7 +15,7 @@
    hole are drawn through the same kidBody() and drawKid(); the camera's angles come through body-angles.js limbAngles, unchanged. No song of its own (the Orlis music plays). */
 import { awaySign, CubeKid, seatColour, shown, unseen, color, alpha, Juice, fxState, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, MomentSlot } from '../../../kit/index.js';
 import { ROUND, DANCE, APPROACH, CUE, STAND, anglesOf, ZONES, zoneAt, planWalls, timeline, bodyAngles, matchShape, kidBody, drawnAngles, SURPRISES, WALL_SURPRISES, POSES } from './poses.js';
-import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, buildTray, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET, cover } from './art.js';
+import { backdrop, laneSizes, laneX, bakeWall, drawWall, drawGuide, drawGuideFill, drawToy, robotArm, doneStamp, toyShelf, PARTS, peeker, dizzy, approachAt, wallDust, gantryBeam, testerX, HALL_SPEED, HORIZON, FEET, cover } from './art.js';
 
 /* the feel: how long a wall stands at the child (the "fit check", s), how long it takes to whoosh past, how long before its arrival the best match counts
    (a child holding the shape a moment early still fits), and how long the dizzy stars and the squash last */
@@ -98,12 +98,16 @@ class StrikeAPose {
       if (next && m && m.overall != null && this.t >= next.t - WINDOW){
         if (!this.best[i] || m.overall > this.best[i].overall || (m.fit && !this.best[i].fit)) this.best[i] = m;
       }
-      const want = m && m.overall != null ? Math.max(0, Math.min(1, (m.overall - 40) / 40)) : 0;
+      /* (full gold only when it really fits, so a gold rim never fails) */
+      const want = m && m.overall != null ? (m.fit ? 1 : 0.5 * Math.max(0, Math.min(1, (m.overall - 40) / 40))) : 0;
       this.glow[i] += (want - this.glow[i]) * Math.min(1, dt * 8);
       this.dizzy[i] = Math.max(0, this.dizzy[i] - dt);
       this.squash[i] = Math.max(0, this.squash[i] - dt * 2.5);
       /* a finished toy rides off and a fresh bare one comes down the line */
-      if (this.parts[i] >= PARTS.length && this.t - this.doneAt[i] >= DONE_HOLD) this.parts[i] = 0;
+      if (this.parts[i] >= PARTS.length && this.t - this.doneAt[i] >= DONE_HOLD){
+        this.parts[i] = 0; this.squash[i] = 1;
+        if (this.laneOf[i] >= 0) this.j.burst(laneX(W, this.lanes, this.laneOf[i]), L.floor - L.torso * 1.9, color('earth.snow'), 22, 1.1);
+      }
     }
     /* the preview: which wall's shape is up, and since when (from the moment it sets off, or the one before it arrives if they overlap) */
     if ((next && next.t) !== (this._preview && this._preview.at)) this._preview = next ? { id: next.id, at: next.t, since: this.t } : null;
@@ -124,8 +128,9 @@ class StrikeAPose {
       const p = pose.players[i];
       if (p && p.present && p.lm){ this.seenAt[i] = this.t; if (p.centre) this.lastX[i] = p.centre.x; }
       if (this.t - this.seenAt[i] <= LANE_GRACE || (shown(i) && this.seenAt[i] >= 0)) xs.push([i, this.lastX[i]]);
-      else this.laneOf[i] = -1;
     }
+    if (!xs.length && this.laneOf.some(k => k >= 0)) xs.push([this.laneOf.findIndex(k => k >= 0), 0.5]);      /* (nobody in view: one toy waits on the belt, so it is never empty) */
+    this.laneOf.fill(-1);
     xs.sort((a, b) => a[1] - b[1] || a[0] - b[0]).forEach(([i], k) => { this.laneOf[i] = k; });
     this.lanes = Math.max(1, xs.length);
   }
@@ -200,6 +205,7 @@ class StrikeAPose {
     const nx = this._next(), pv = this.preview;
     const guideK = nx && pv ? Math.min(1, pv.pop) * (this.t >= nx.t - CUE ? 1 : GUIDE_EARLY) : 0;
     if (nx && nx.baked && guideK > 0) for (let k = 0; k < lanes; k++) drawGuideFill(c, nx.baked, laneX(W, lanes, k), L.floor, L.wallW, L.wallH, guideK);
+    if (!fxState.hidePlayers && !this.dance) for (let i = 0; i < this.players; i++) this._drawShelf(c, W, L, i);
     if (!fxState.hidePlayers) for (let i = 0; i < this.players; i++) this._drawChild(c, W, H, L, i);
     if (nx && nx.baked && guideK > 0) for (let k = 0; k < lanes; k++){
       const who = this._seatInLane(k);
@@ -280,7 +286,12 @@ class StrikeAPose {
     c.restore();
     if (unseen(i)) awaySign(c, x, L.floor - L.torso * 3.6, H * 0.075, PLAYER_COLORS[i]);
   }
-  /* the arm by each belt (folded beside a lone child; it swings in when it has a part to add), the gold stamp on a finished toy, and the build tray under the belt */
+  /* the toys this child has finished, on a shelf on the belt's left, behind the child; a toy just finished joins it as the fresh one comes */
+  _drawShelf(c, W, L, i){
+    if (this.laneOf[i] < 0) return;
+    toyShelf(c, laneX(W, this.lanes, this.laneOf[i]) - Math.min(L.laneW * 0.22, L.torso * 1.2), L.floor - L.torso * 0.05, L.torso, PLAYER_COLORS[i], this.toys[i] - (this.parts[i] >= PARTS.length ? 1 : 0), -1);
+  }
+  /* the arm by each belt (folded beside a lone child; it swings in when it has a part to add), the gold stamp on a finished toy */
   _drawFactory(c, W, H, L, i){
     if (this.laneOf[i] < 0) return;
     const x = laneX(W, this.lanes, this.laneOf[i]), T = L.torso, side = 1;        /* (every arm on its belt's right, so two never meet between belts) */
@@ -289,16 +300,14 @@ class StrikeAPose {
       const reach = busy ? Math.sin(u * Math.PI) : 0, b = this.bodies[i];
       const lm = b ? kidBody(b.draw, T, x, L.floor - T * FEET) : null;
       const tx = lm ? (lm.shoulderL.x + lm.shoulderR.x) / 2 + side * T * 0.5 : x, ty = lm ? (lm.shoulderL.y + lm.hipL.y) / 2 : L.floor - T * 2.4;
-      robotArm(c, x + side * Math.min(L.laneW * 0.4, T * 3.2), L.floor - T * 0.3, tx, ty, reach, T, side, busy && u < 0.5 ? this.armPart[i] : null, PLAYER_COLORS[i]);
+      /* (with two or more children it comes up out of the floor and goes back down) */
+      const sunk = this.lanes === 1 ? 0 : 1 - Math.min(1, u * 5, (1 - u) * 5);
+      robotArm(c, x + side * Math.min(L.laneW * 0.4, T * 3.2), L.floor - T * 0.3 + sunk * T * 4, tx, ty, reach, T, side, busy && u < 0.5 ? this.armPart[i] : null, PLAYER_COLORS[i]);
     }
     if (this.parts[i] >= PARTS.length){
       const k = Math.min(1, (this.t - this.doneAt[i]) / 0.25);
       doneStamp(c, x + side * T * (this.lanes === 1 ? 1.5 : 0.9), L.floor - T * (this.lanes === 1 ? 2.9 : 3.3), T * (this.lanes === 1 ? 0.55 : 0.38), k);
     }
-    /* the toys this child has finished, on a shelf on the belt's left (the arm is on its right); a toy just finished joins it as the fresh one comes */
-    const shelved = this.toys[i] - (this.parts[i] >= PARTS.length ? 1 : 0);
-    toyShelf(c, x - Math.min(L.laneW * 0.22, T * 1.2), L.floor - T * 0.05, T, PLAYER_COLORS[i], shelved, -1);
-    buildTray(c, x, H * 0.972, Math.min(H * 0.03, L.laneW * 0.045), PLAYER_COLORS[i], this.parts[i]);
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
