@@ -85,6 +85,22 @@ export function scenery(c, W, H, { t = 0, d = 0, reduced = false } = {}){
   c.restore();
 }
 
+/* what the train goes by, on the grass between the sea and the track: [picture, height, how far its middle is from the last one's] (design units), the whole row over and over.
+   It slides a little slower than the track, for it is further off. None stands by the water the train crosses (sea: that stretch of the picture). */
+const BY = [['palm-tree', 270, 0], ['umbrella', 120, 300], ['beach-stall', 190, 420], ['beach-rock', 80, 360], ['palm-tree', 230, 340], ['sandcastle', 110, 260], ['beach-stall', 190, 460], ['blossom-bush', 110, 290], ['palm-tree', 290, 330], ['umbrella', 130, 240]];
+const BY_ALL = BY.reduce((sum, b) => sum + b[2], 420), BY_SPEED = 0.6;
+export function passing(c, W, H, d){
+  const u = H / 1080, foot = H * RAIL - 44 * u; let at = 0;
+  for (const [id, h, gap] of BY){
+    at += gap; const im = pic(id); if (!im) continue;
+    const half = h * im.width / im.height / 2, x0 = ((at - d * BY_SPEED) % BY_ALL + BY_ALL) % BY_ALL;
+    for (let x = x0 - BY_ALL; (x - half) * u < W; x += BY_ALL) if ((x + half) * u > 0){
+      c.fillStyle = alpha('shade.shadow', 0.14); c.beginPath(); c.ellipse(x * u, foot, half * 0.8 * u, 9 * u, 0, 0, TAU); c.fill();
+      drawPic(c, id, x * u, foot - h * u / 2 + 4 * u, h * u);
+    }
+  }
+}
+
 /* ---------- small things ---------- */
 export function puff(c, x, y, s, a = 0.95){
   c.save(); c.fillStyle = color('earth.snow'); c.globalAlpha = a;
@@ -187,16 +203,16 @@ export function cow(c, x, y, s, face = 1, step = 0){
   c.fillStyle = color('earth.snow'); c.beginPath(); c.ellipse(52, -98, 6, 11, -0.6, 0, TAU); c.fill(); c.stroke();
   c.restore();
 }
-/* a bridge: water under the track, with a trestle and a rail; k: 0..1 how far in; d: the scroll */
-export function bridge(c, W, H, k, d = 0, t = 0, L){
-  if (k <= 0) return;
+/* a bridge: water under the track, with a trestle and a rail, from x0 to x1 across the picture (it comes and goes with the track); d: the scroll */
+export function bridge(c, W, H, x0, x1, d = 0, t = 0, L){
+  if (x0 >= W || x1 <= 0) return;
   const u = L.u, y0 = L.wy + 20 * u, y1 = L.wy + 130 * u;
-  c.save(); c.globalAlpha = clamp(k, 0, 1);
+  c.save(); c.beginPath(); c.moveTo(x0, y0 - 14 * u); c.lineTo(x1, y0 - 14 * u); c.lineTo(x1 - 60 * u, y1); c.lineTo(x0 + 60 * u, y1); c.closePath(); c.clip();      /* (a sloping bank at each end) */
   c.fillStyle = color('sea.sunlit'); c.fillRect(0, y0, W, y1 - y0);
-  c.strokeStyle = color('earth.snow'); c.lineWidth = 4 * u; c.lineCap = 'round'; c.globalAlpha *= 0.8;
+  c.strokeStyle = color('earth.snow'); c.lineWidth = 4 * u; c.lineCap = 'round'; c.globalAlpha = 0.8;
   const per = 170 * u, off = (d * 1.2 * u) % per;
   for (let x = -per - off; x < W + per; x += per){ const w = Math.sin(t * 2 + x * 0.01) * 5 * u; c.beginPath(); c.moveTo(x, y0 + 36 * u + w); c.quadraticCurveTo(x + 40 * u, y0 + 24 * u + w, x + 80 * u, y0 + 36 * u + w); c.stroke(); c.beginPath(); c.moveTo(x + 50 * u, y0 + 78 * u - w); c.quadraticCurveTo(x + 90 * u, y0 + 66 * u - w, x + 130 * u, y0 + 78 * u - w); c.stroke(); }
-  c.globalAlpha = clamp(k, 0, 1);
+  c.globalAlpha = 1;
   c.fillStyle = color('earth.bark'); const tp = 240 * u, to = (d * u) % tp;
   for (let x = -tp - to; x < W + tp; x += tp){ c.fillRect(x, y0 - 6 * u, 20 * u, y1 - y0 + 6 * u); c.fillRect(x - 34 * u, y0 + 30 * u, 88 * u, 12 * u); }
   c.fillRect(0, y0 - 14 * u, W, 16 * u);
