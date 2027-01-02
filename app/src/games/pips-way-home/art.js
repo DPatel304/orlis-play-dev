@@ -43,10 +43,10 @@ export function fish(x, y, s, rot = 0, col = 'thing.teal'){
 
 /* ======================= the characters ======================= */
 /* Pip: (x, base) feet, s height. A round pale chick with a dark hood, a white face, an orange beak and feet, a red bobble hat.
-   pose: 'stand' | 'wave' | 'flap' | 'slide' (on the tummy). face: 'smile' | 'happy' | 'oh'. bob: a little hop (0..1) */
+   pose: 'stand' | 'wave' | 'flap' | 'slide' (along the ice, head first). face: 'smile' | 'happy' | 'oh'. bob: a little hop (0..1) */
 export function pip(x, base, s, { pose = 'stand', face = 'smile', dir = 1, bob = 0, tilt = 0 } = {}){
   c.save(); c.translate(x, base - bob * s * 0.1); c.rotate(tilt); c.scale(dir * s / 300, s / 300); c.lineJoin = 'round'; c.lineCap = 'round';
-  if (pose === 'slide'){ c.translate(0, -60); c.rotate(-Math.PI / 2 + 0.15); c.translate(0, 150); }
+  if (pose === 'slide'){ c.translate(0, -60); c.rotate(Math.PI / 2 - 0.15); c.translate(0, 150); }
   else shadow(0, bob * 30, 100);
   c.fillStyle = color('thing.orange'); c.strokeStyle = INK(); c.lineWidth = 7;
   for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * 40, -10, 36, 16, d * 0.15, 0, TAU); c.fill(); c.stroke(); }
@@ -103,10 +103,10 @@ export function walrus(x, base, s, { dir = 1, face = 'smile', bob = 0, fish: has
 export function whale(x, sea, s, { dir = 1, spout = 0, t = 0 } = {}){
   c.save(); c.translate(x, sea); c.scale(dir * s / 300, s / 300); c.lineJoin = 'round'; c.lineCap = 'round';
   c.fillStyle = color('sea.far'); c.strokeStyle = INK(); c.lineWidth = 8;
-  c.beginPath(); c.moveTo(-300, 20); c.bezierCurveTo(-300, -170, 260, -200, 300, 20); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(-280, 130); c.bezierCurveTo(-330, -190, 270, -230, 300, 20); c.quadraticCurveTo(300, 90, 260, 130); c.fill(); c.stroke();      /* (its belly is under the water) */
   c.beginPath(); c.moveTo(-290, -10); c.quadraticCurveTo(-380, -60, -400, -120); c.quadraticCurveTo(-350, -70, -330, -110); c.quadraticCurveTo(-320, -40, -280, 0); c.closePath(); c.fill(); c.stroke();
-  eyes(200, -70, 0, 13, true); cheeks(220, -40, 0, 16);
-  c.strokeStyle = INK(); c.lineWidth = 7; c.beginPath(); c.arc(220, -10, 40, 0.15 * Math.PI, 0.6 * Math.PI); c.stroke();
+  eyes(185, -72, 0, 13, true); cheeks(190, -38, 0, 16);
+  c.strokeStyle = INK(); c.lineWidth = 7; c.beginPath(); c.arc(232, -46, 34, 0.15 * Math.PI, 0.75 * Math.PI); c.stroke();
   if (spout > 0){ const h = 200 * spout; c.fillStyle = alpha('sea.sunlit', 0.95); c.strokeStyle = INK(); c.lineWidth = 6;
     c.beginPath(); c.moveTo(80, -140); c.quadraticCurveTo(70, -140 - h * 0.6, 40, -140 - h); c.quadraticCurveTo(80, -140 - h * 0.8, 120, -140 - h); c.quadraticCurveTo(90, -140 - h * 0.6, 100, -140); c.closePath(); c.fill(); c.stroke();
     for (let k = 0; k < 5; k++){ const a = k / 4 * Math.PI, r = 16 + 6 * Math.sin(t * 6 + k); c.fillStyle = color('sea.sunlit'); c.beginPath(); c.arc(80 + Math.cos(a) * 70, -140 - h + Math.sin(a) * -30, r, 0, TAU); c.fill(); c.stroke(); } }
@@ -202,7 +202,7 @@ export function drift(x, base, w, h){
 export function igloo(x, base, s, { open = 0, glow: gl = 0 } = {}){
   c.save(); c.translate(x, base); c.scale(s / 300, s / 300); c.lineJoin = 'round';
   if (gl > 0) glow(0, -120, 300, GOLD, 0.35 * gl);
-  c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 8; c.beginPath(); c.moveTo(-200, 0); c.bezierCurveTo(-200, -260, 200, -260, 200, 0); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = color('sky.low'); c.strokeStyle = INK(); c.lineWidth = 8; c.beginPath(); c.moveTo(-200, 0); c.bezierCurveTo(-200, -260, 200, -260, 200, 0); c.closePath(); c.fill(); c.stroke();
   c.strokeStyle = alpha('sky.mid', 0.9); c.lineWidth = 5; for (const y of [-60, -120, -170]){ const hw = Math.sqrt(Math.max(0, 1 - Math.pow((y + 0) / -200, 2))) * 196; c.beginPath(); c.moveTo(-hw, y); c.lineTo(hw, y); c.stroke(); }
   c.fillStyle = color('shade.card'); c.strokeStyle = INK(); c.lineWidth = 8; c.beginPath(); c.moveTo(-80, 0); c.lineTo(-80, -70); c.bezierCurveTo(-80, -140, 80, -140, 80, -70); c.lineTo(80, 0); c.closePath(); c.fill(); c.stroke();
   c.fillStyle = color(open > 0 ? 'room.glow' : 'sea.shade'); c.beginPath(); c.moveTo(-54, 0); c.lineTo(-54, -64); c.bezierCurveTo(-54, -110, 54, -110, 54, -64); c.lineTo(54, 0); c.closePath(); c.fill();
