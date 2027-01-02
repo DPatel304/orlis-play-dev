@@ -70,7 +70,7 @@ test('everybody gets one chance, in the order they stand; the longest wins', () 
 });
 
 test('only falling off the side ends a go: no time does, and the ice gets so small that nobody stays for ever', () => {
-  players(1); const g = onIce(game.create(1)); g._penguins = () => {}; run(g, 100); assert.equal(g.phase, 'on'); assert.ok(!g.me.off);
+  players(1); const g = onIce(game.create(1)); g._penguins = () => {}; g.ice.kids.length = 1; run(g, 100); assert.equal(g.phase, 'on'); assert.ok(!g.me.off);
   delete g._penguins; run(g, 90); assert.equal(g.over, true); assert.ok(g.ice.half < 0.3 && g.score[0] > 100); assert.equal(g.winner(), null);
 });
 
@@ -111,4 +111,11 @@ test('the entrance is a tiny round: a bump, a jump over a slider, a fall, the ne
     assert.deepEqual(told, ['bump', 'penguin', 'hop', 'penguin', 'bump', 'cubo', 'penguin']); assert.equal(g.up, n > 1 ? 1 : 0); assert.equal(g.phase, 'hop');
     g.entering = null; g.startStep(dt, W, H); g.draw(c, W, H); assert.equal(g.t, 0); assert.ok(g.score.every(v => !v) && !g.went.includes(true)); assert.equal(g.up, 0); assert.equal(g.phase, 'hop'); assert.equal(g.u, 0); assert.equal(g.ice.kids.length, 1);
   }
+});
+
+test('a slider jumped over is cheered, and whoever fell in climbs out onto their floe', () => {
+  const told = [], ice = iceOf(1, 5, (what) => told.push(what)), k = ice.kids[0], b = Object.assign(newBird(100, -1, ice.half, 'dive'), { climb: 0, wiggle: 0, s: -0.3 }); ice.kids.push(b); ice.step(DT, [{ jump: true }]);
+  go(ice, 0.7, []); assert.equal(told.filter(w => w === 'over').length, 1); assert.ok(!k.hit);
+  players(2); const g = onIce(game.create(2)); g._tell('over', g.me); assert.ok(g.proud && g._waits(1)[0].glad);
+  g.ice._fall(g.me, 1); while (g.phase !== 'hop') g.step(DT, W, H); assert.equal(g.home.i, 0); run(g, 0.6); assert.equal(g.home, null);
 });
