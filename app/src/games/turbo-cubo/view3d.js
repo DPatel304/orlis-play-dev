@@ -166,7 +166,7 @@ class RaceView extends Board3D {
     /* the karts, each in its driver's colour, and the cubs */
     const line = (m) => this.painted ? inked(m) : m; for (const k of ['cube', 'ball', 'cone', 'rocket', 'star']) line(this.pools[k]);
     this.kart = (paint) => line(new THREE.Mesh(racer(paint), this.lit));
-    this.bear = () => line(new THREE.Mesh(geo['base-bear'], this.lit)); this.drivers = new Map();
+    this.bear = () => line(new THREE.Mesh(geo['base-bear'], this.lit)); this.drivers = new Map(); this.meet = 2;
     return true;
   }
   /* ---------- every frame ---------- */
@@ -261,6 +261,8 @@ class RaceView extends Board3D {
       /* (whoever is right behind this child would fill their picture: not drawn in it) */
       for (const [q, m] of this.drivers){ const gap = k ? q.d - k.d : 0, body = this.kids.get(q.i)?.R.root; for (const o of [m, body]) o?.traverse(b => { b.layers.disable(0); b.layers[k && gap < -1.6 && gap > -8 || b.isInk && m.position.distanceTo(v.position) > 26 ? 'disable' : 'enable'](n + 1); }); }
     });
+    /* (the first picture is of every kart and stretch, seen or not: one met later would stop the race while the graphics chip takes it in) */
+    if (this.meet){ this.meet--; for (const o of [...this.stretches, ...this.drivers.values()]) o.traverse(b => { b.frustumCulled = !this.meet && o.isGroup; if (this.meet) b.layers.enableAll(); }); }
   }
 }
 
