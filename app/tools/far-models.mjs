@@ -12,8 +12,8 @@ import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'models'), ERROR = 0.2;
-/* slot -> the share of its triangles to keep, and the game whose copy it is when no other uses it: the dinosaurs are seen far off; the bush, the rocks and the squirrel stand small beside the path of Cubo's Board Game, eighty of them (2027-01-02) */
-const FAR = { 'pterry-longneck': [0.2], 'pterry-trike': [0.2], 'spring-blossom-bush': [0.4, 'cubo-board'], 'spring-rocks': [0.45, 'cubo-board'], 'base-squirrel': [0.3] };
+/* slot -> the share of its triangles to keep, and the game whose copy it is when no other uses it: the dinosaurs are seen far off; the bush, the rocks and the squirrel stand small beside the path of Cubo's Board Game, eighty of them; the cottages are Big Sticky's far ones (2027-01-02) */
+const FAR = { 'pterry-longneck': [0.2], 'pterry-trike': [0.2], 'spring-blossom-bush': [0.4, 'cubo-board'], 'spring-rocks': [0.45, 'cubo-board'], 'base-squirrel': [0.3], 'spring-cottage': [0.48, 'big-sticky'] };
 await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions([EXTMeshoptCompression]).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 for (const slot of process.argv[2]?.split(',') || Object.keys(FAR)){
