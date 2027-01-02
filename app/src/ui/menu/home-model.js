@@ -24,7 +24,7 @@
 import { KINDS, kindOf, MOODS, MOOD_TITLES, MADE_TITLE, moodGames, moodsOf } from '../../services/moods.js';
 import { giftRow } from '../../services/gift-rules.js';
 import { SEASON_TITLES } from './season-games.js';
-export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Trending', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
+export const TITLES = { waiting: 'Waiting for your OK', gifts: '', play: 'Play', ways: '', bento: 'Your family\'s favorites', start: 'Games to try', fresh: 'New for you', made: MADE_TITLE, ...MOOD_TITLES, testing: 'Testing', families: 'From other families', updates: 'Updates', grownups: 'Grown-ups' };
 /* the fixed order of Home's rows (0098) */
 export const ROW_ORDER = ['gifts', 'play', 'ways', 'fresh', ...MOODS, 'made', 'testing'];
 /* the family's make slots (decision 0056): with this many made games none is open */
@@ -168,7 +168,8 @@ export function moodItems({ pool = [], played = {}, last = null, unique = false 
 }
 
 /* Favorites (the owner, 2026-12-16: "swap 'made by us' with favorites"): the family's hearted games (hearts: ids, latest first), then its most played games on this TV, most plays first (then the latest played), up to `max`.
-   plays { id: n } counts every round started from Home; a family that played before the count existed has only `played` { id: when }: each of those counts once. */
+   With no plays and no played it is the hearted games alone: Home's Favorites row.
+   plays { id: n } counts every round started (services/game-counts.js); a family that played before the count existed has only `played` { id: when }: each of those counts once. */
 export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10, hearts = [] } = {}){
   const n = (g) => plays[g.id] || (played[g.id] ? 1 : 0);
   /* hearted games first (toolbox/hearts.js, 2026-12-16), the latest hearted first, played or not; then the most played */
@@ -179,22 +180,16 @@ export function favouriteGames({ pool = [], plays = {}, played = {}, max = 10, h
     .slice(0, max);
 }
 
-/* The trending games in Home's box (0289), each once, none in `skip` (the big game), at most `max`: the owner's `picks` (season-games.js ROW_PICKS), then the games new on this TV
-   (`fresh`), the hearted ones, those played most recently, the family's favourites (most played), then `fallback` (the season's games, for a family with little or no history).
-     played { id: when };  fav  favouriteGames()'s list;  hearts  hearted ids, latest first */
-export function trendingGames({ pool = [], played = {}, fav = [], fallback = [], skip = [], max = 12, recent = 4, hearts = [], pinned = 4, fresh = [], picks = [] } = {}){
+/* The games in Home's box (0289), each once, none in `skip` (the big game), at most `max`. Until enough families play for a real Trending, they are the family's favorites (0320):
+   `lead` of favouriteGames()'s list, then the games new on this TV (`fresh`), the owner's `picks` (season-games.js ROW_PICKS), then `fallback` (the season's games, then all of them). */
+export function trendingGames({ fav = [], fresh = [], picks = [], fallback = [], skip = [], max = 12, lead = 8 } = {}){
   const out = [], seen = new Set(skip);
-  const add = (g) => { if (g && !g.discover && !seen.has(g.id) && out.length < max){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}) }); } };
-  /* hearted games (toolbox/hearts.js, 2026-12-16: "hearted games pinned near the front"): up to `pinned`, the rest after the recent ones */
-  const loved = hearts.map(id => pool.find(g => g && g.id === id)).filter(Boolean);
-  [...picks, ...fresh].forEach(add);
-  loved.slice(0, pinned).forEach(add);
-  pool.filter(g => g && played[g.id] > 0).sort((a, b) => played[b.id] - played[a.id]).slice(0, recent).forEach(add);
-  loved.slice(pinned).forEach(add);
-  fav.forEach(add);
-  fallback.forEach(add);
+  for (const g of [...fav.slice(0, lead), ...fresh, ...picks, ...fallback])
+    if (g && !g.discover && !seen.has(g.id) && out.length < max){ seen.add(g.id); out.push({ kind: 'game', g, ...(g.made ? { made: true } : {}) }); }
   return out;
 }
+/* how many favorites it takes for the box to say so; with fewer it says "Games to try" */
+export const FAV_MIN = 3;
 
 /* Every group of games, for Home's rows and their walls (ui/menu/game-wall.js): Favorites, the moods, the kinds, the worlds (season-games.js worldSections), then all of them A to Z. In each the games played here come first, the latest leading,
    then the rest in the pool's own order. [{ key, title, games, letters }] */
@@ -237,11 +232,11 @@ export function waysItems({ season = null, games = [], gifts = 0, all = false, m
 
 /* The rows (0098), in the fixed order of ROW_ORDER: play (playItems(), then the All games tile when `all`), fresh (newForYou() picks, then the Discover tile when `discover`), the four mood rows
    (`moods`: moodItems()), made (madeItems(), or null), testing: games a creator is trying on this TV. A row with nothing in it is not shown. */
-export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null, groups = [], settings = false } = {}){
+export function homeRows({ play = [], fresh = [], discover = false, all = false, moods = {}, made = null, testing = [], gifts = [], ways = [], bento = null, bentoTitle = TITLES.bento, groups = [], settings = false } = {}){
   const rows = [];
   /* the bento Home (0156): the box first (0289: the big game and the trending ones), then only what is not a group: the gifts while any is left, Testing, and the Grown-ups row */
   if (bento && bento.length){
-    rows.push({ id: 'bento', title: TITLES.bento, items: bento });
+    rows.push({ id: 'bento', title: bentoTitle, items: bento });
     /* the groups of games as rows below the box, each a title over its games (the owner picked "section rows", 2026-12-16: a group must not look like a game, so no group tiles) */
     for (const g of groups) if (g && g.items && g.items.length) rows.push({ id: 'grp:' + g.key, title: g.title, items: g.items, group: g.key });
     if (gifts.length) rows.push({ id: 'gifts', title: 'Gifts', items: gifts });

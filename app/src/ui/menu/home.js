@@ -53,9 +53,10 @@ import { frameAt } from '../../games/figure.js';
 import { reduced } from '../../toolbox/reduced.js';
 import { calmerMotion } from '../../toolbox/motion.js';
 import { SECTION_DOT, SECTION_ICON, sectionOf } from './section-colours.js';
-import { heartedIds } from '../../toolbox/hearts.js';
+import { heartedIds, onHeart } from '../../toolbox/hearts.js';
+import { playsMap } from '../../services/game-counts.js';
 import { dressTile } from './game-tile.js';
-import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, allGroups, groupRows, trendingGames, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, titled, PLAY_BIG, TITLES } from './home-model.js';
+import { newMarks, waysItems, bentoItems, bentoPan, BOX_SHOWN, homeRows, discoverRows, giftItems, playItems, newForYou, madeItems, moodItems, favouriteGames, allGroups, groupRows, trendingGames, FAV_MIN, playsLine, mayCreate, startFocus, step, jumpRow, heroOf, bigHero, rowY, gridY, gridShown, GRID_SCALE, GRID_LIT, rowShown, howYouPlay, titled, PLAY_BIG, TITLES } from './home-model.js';
 import { squareOf, makeSquare, makeSquares, pictureReady } from './squares.js';
 import { layout as storeLayout, newer } from '../../services/store.js';
 import { seesWaiting, tryIt } from '../../services/submissions.js';
@@ -82,12 +83,8 @@ export const remembered = () => { try { return localStorage.getItem(LAST); } cat
 const PLAYED = 'orlis.played';
 const SEEN = 'orlis.seenGames';      /* (when each game first showed on this TV, for the new games in the first row) */
 export const playedMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYED) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
-/* How many rounds of each game were started here ({ id: n }), for Favorites (2026-12-16) */
-const PLAYS = 'orlis.plays';
-export const playsMap = () => { try { const m = JSON.parse(localStorage.getItem(PLAYS) || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
 export const remember = (id, made = false) => {
   try { if (!made) localStorage.setItem(LAST, id); const m = playedMap(); m[id] = Date.now(); localStorage.setItem(PLAYED, JSON.stringify(m)); } catch {}
-  try { const c = playsMap(); c[id] = (c[id] || 0) + 1; localStorage.setItem(PLAYS, JSON.stringify(c)); } catch {}
 };
 
 /* ---------- the worlds: each game's wide painted picture, made once ---------- */
@@ -96,7 +93,7 @@ const jpeg = (cv) => { try { return cv.toDataURL('image/jpeg', 0.78); } catch { 
 /* (the pictures can be stood in for, in the tests: hooks.world) */
 /* Coming back from the All games page (0098): Home opens on its All games tile; a game started there is the pick Home returns to. */
 let backFromAll = false;
-/* Home drawn again because the server's answer came (onFresh): the tile lit now ({ id: its row's id, col, at: when }; good for two seconds, so a redraw that never came cannot move focus later) stays lit on the new page, whatever kind of tile it is. */
+/* Home drawn again because the server's answer came (onFresh): the tile lit now ({ ids: its row's id (the first of them there is), col, at: when }; good for two seconds, so a redraw that never came cannot move focus later) stays lit on the new page, whatever kind of tile it is. */
 let keepAt = null;
 export const hooks = { world: null, forget(){ sessionPick = null; backFromAll = false; keepAt = null; }, backFromAll(key = null){ backFromAll = key || true; }, pick(id){ sessionPick = { id, row: null }; } };   /* (forget: the pick made this session, for the tests) */
 export function worldOf(g){
@@ -129,7 +126,7 @@ function familyGames(){
 /* every group of them (home-model.js allGroups), for Home's rows and the wall each opens */
 export function familyGroups({ pool, madeGames, shared } = familyGames()){
   const all = pool.concat(madeGames, shared), played = playedMap();
-  return allGroups({ pool: all, played, fav: favouriteGames({ pool: all, plays: playsMap(), played, hearts: heartedIds(), max: 60 }), worlds: worldSections(all) });
+  return allGroups({ pool: all, played, fav: favouriteGames({ pool: all, hearts: heartedIds(), max: 60 }), worlds: worldSections(all) });
 }
 
 /* nav: { home(), store(), create() } */
@@ -207,10 +204,10 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
     const fav = favouriteGames({ pool: pool.concat(madeGames, shared), plays: playsMap(), played, hearts: heartedIds() });
     const newGames = pool.filter(g => g && newIds.has(g.id) && !g.discover).sort((a, b) => (seenAt(b.id) - seenAt(a.id)));
     const big = featuredGames(season, pool)[0] || (play[0] && play[0].g);
-    const box = bentoItems({ big, trending: trendingGames({ pool: pool.concat(madeGames, shared), played, fav, hearts: heartedIds(), fallback: seasonGames(season, pool).concat(pool), skip: big ? [big.id] : [], picks: rowPicks(pool), fresh: newGames }) });
+    const box = bentoItems({ big, trending: trendingGames({ fav, fallback: seasonGames(season, pool).concat(pool), skip: big ? [big.id] : [], picks: rowPicks(pool), fresh: newGames }) });
     const groups = [...(seesWaiting() && !appMode.creator() ? [{ key: 'waiting', title: TITLES.waiting, items: (week.waiting || []).map(e => ({ kind: 'try', g: waitingTile(e) })) }] : []),
       { key: 'families', title: TITLES.families, items: shared.map(g => ({ kind: 'game', g, made: true })) }, ...groupRows(familyGroups({ pool, madeGames, shared }))];
-    rows = homeRows({ bento: box, groups, gifts: giftTiles, testing: week.drafts || [] });
+    rows = homeRows({ bento: box, bentoTitle: fav.length < FAV_MIN ? TITLES.start : TITLES.bento, groups, gifts: giftTiles, testing: week.drafts || [] });
     s.classList.add('grows');
   }
   else rows = homeRows({ gifts: giftTiles, play, ways: waysItems({ season, games: seasonGames(season, pool), gifts: giftTiles.length, all: !!nav.all && !waiting, make: canMake }), fresh, discover: false, all: !!nav.all && !waiting, moods: waiting ? {} : moodItems({ pool: pool.concat(madeGames, shared), played, last: lastId }), made: madeItems({ made: madeGames, open: canMake }), testing: waiting ? [] : (week.drafts || []) });
@@ -433,8 +430,10 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   /* ---------- focus ---------- */
   let pos = startFocus(rows, { session: sessionPick && sessionPick.id, sessionRow: sessionPick && sessionPick.row, all: backFromAll });
   backFromAll = false;
-  if (keepAt && Date.now() - keepAt.at < 2000){ const r = rows.findIndex(x => x.id === keepAt.id); if (r >= 0) pos = { row: r, col: Math.min(keepAt.col, rows[r].items.length - 1) }; keepAt = null; }
+  if (keepAt && Date.now() - keepAt.at < 2000){ const r = rows.findIndex(x => keepAt.ids.includes(x.id)); if (r >= 0) pos = { row: r, col: Math.min(keepAt.col, rows[r].items.length - 1) }; keepAt = null; }
   const mem = {};
+  let heartsChanged = false;
+  const unheart = onHeart(() => { heartsChanged = true; });
   let going = null, getting = false, bg = 0, lastWorld = null;
   const current = () => tiles[pos.row][pos.col];
   const currentEl = () => current().el;
@@ -569,6 +568,8 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   }
   function focusAt(p, { pointer = false, remote: fromRemote = false, quiet = false } = {}){
     if (pos.row === p.row && pos.col === p.col && !quiet){ return; }
+    /* a heart pressed or let go here: the next step to another row draws Home again, with the Favorites row as it is now (not at once: the tile would jump away from under the finger) */
+    if (heartsChanged && !pointer && p.row !== pos.row && onFresh){ keepAt = { ids: [...(pos.row ? [] : ['grp:fav']), rows[p.row].id], col: p.col, at: Date.now() }; return onFresh(); }
     const was = pos; pos = p; mem[p.row] = p.col;
     items.forEach(t => t.el.classList.toggle('on', t.row === p.row && t.col === p.col));
     const t = current();
@@ -782,7 +783,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   /* this week's featured, gifts and the family's made games, fresh from the server (shown again if they changed - not mid-pick); the redraw keeps the focus (sessionPick, or the All games tile). */
   const freshAnswer = (changed) => {
     if (!changed || !onFresh || going || getting || !s.isConnected) return;
-    if (rows[pos.row]) keepAt = { id: rows[pos.row].id, col: pos.col, at: Date.now() };
+    if (rows[pos.row]) keepAt = { ids: [rows[pos.row].id], col: pos.col, at: Date.now() };
     onFresh();
   };
   if (onFresh && !discovering && !waiting && account.signedIn) creations.refresh().then((changed) => freshAnswer(changed), () => {});
@@ -826,7 +827,7 @@ function build({ onPlay, onRecalibrate, onWho, onQuit = null, nav = {}, arrive =
   return {
     /* the remote's Back on Home (main.js): Home's own category menu, if open, closes first (true); only then does Back ask "Quit Orlis?" */
     back(){ if (!cats) return false; sfx.back?.(); closeCats(); return true; },
-    leave(){ left = true; if (closet){ closet.__closet.close(); closet.remove(); closet = null; } if (cuboT) clearInterval(cuboT); clearTimeout(seaT); clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
+    leave(){ left = true; unheart(); if (closet){ closet.__closet.close(); closet.remove(); closet = null; } if (cuboT) clearInterval(cuboT); clearTimeout(seaT); clearTimeout(bakeT); clearTimeout(settle); stopShots(); sqq.stop(); idleFace.stop(); if (DEV_HOOK) delete window.__cuboFace; removeEventListener('keydown', keys, true); },
     get focus(){ return items.indexOf(current()); },
     get pos(){ return pos; },
     /* the element of a game's tile on this page, where it would shrink back to (0095): the one picked this session if it is on this page, else the first */
