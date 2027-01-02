@@ -13,7 +13,7 @@ import { fadeOutLayer, OVERLAY_S, PAGE_MS } from './toolbox/transition.js';
 import { toast } from './toolbox/toast.js';
 import { shortRound, handsUpOn } from './services/testing.js';
 import { JoinIn } from './ui/loading/join-in.js';
-import { crashLog } from './services/crash.js';
+import { crashLog, NOTES_KEY, stuttered } from './services/crash.js';
 import { pose } from './tracking/pose.js';
 import { shown, unseen } from './tracking/away.js';
 import { saveRound, autoRecordOn } from './tracking/recorder.js';
@@ -378,7 +378,7 @@ function toGame(g){
   const begin = () => {
     const at = mode, still = () => game === g && mode === at;      /* (gone back Home while it was downloading: it does not start by itself) */
     /* (a game with a song of its own, or its theme's, opens it now, so it can start on GO; the music and the song start there, 0091) */
-    loaded.then(() => { if (still()){ songPlayer.prepare(g.id, g.theme); lineUpThenPlay(); } }, (e) => { if (still()){ toMenu(); toast(e.message, { bad: true }); } });
+    loaded.then(() => { if (still()){ songPlayer.prepare(g.id, g.theme); lineUpThenPlay(); } }, (e) => { notes.record(e, { game: g.id, mode: 'download' }); if (still()){ toMenu(); toast(e.message, { bad: true }); } });
   };
   /* the preparation that can block (the phones' session) waits for the same moment as the camera */
   const prepare = () => { if (usesPads(g)) preparePads(g); else stopPads(); };
@@ -505,7 +505,7 @@ function drawMoveCard(c, W, H, dt){
   if (k) figureCard(c, W, H, k.pose, k.age, { age: k.age, left: k.left });
 }
 /* How smoothly a round ran: every frame's time, kept for the owner's Settings line (the real games and the experiments, side by side). */
-const frameMs = [];
+const frameMs = [], stops = [];      /* (stops: the ones of a second and more) */
 let lastReport = '';
 function makeReport(){
   return buildReport({ build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev', game: game ? `${game.name} [${game.id}]` : '', mode: inst && inst.stage ? inst.stage.mode : '', frames: frameMs,
@@ -513,7 +513,7 @@ function makeReport(){
     round: game ? `${Math.round(played)} s of a ${game.endless ? 'no-limit' : game.secs + ' s'} round` : '', pose: { fps: pose.fps, inferMs: pose.inferMs, people: pose.personCount, worker: !!pose.worker }, stagePerf: inst && inst.stage && inst.stage.perfLine ? inst.stage.perfLine() : '' });
 }
 function startRound(){
-  frameMs.length = 0;
+  frameMs.length = stops.length = 0;
   joined = new Set();
   if (pose.recorder) pose.recorder.clear();      /* (a recording is one round: saved at its end, or dropped here) */
   stillUp = false; idle.reset();
@@ -617,6 +617,7 @@ function endRound(){
 /* A round's over (or left): a game being tried from Create hears how it
    went - how long, and anything that went wrong. */
 function roundDone(){
+  const why = game && inst && (inst.failed || stuttered(frameMs, stops)); if (why) notes.record(why, { game: game.id, mode });
   if (!game || !game.onDone || !inst) return;
   const f = game.onDone;
   try { f({ secs: Math.round(played), failed: inst.failed || null }); } catch {}
@@ -935,7 +936,7 @@ let vsync = 1000 / 60, lastRaf = 0, vsyncN = 0;
 const drawEvery = () => Math.max(1, Math.floor(1000 / vsync / 60 + 0.1));
 /* The crash catcher (the safeguards, 2026-12-13; services/crash.js): a problem in a frame never stops the loop. In a game, the app writes it down and goes
    back to Home with a short note, instead of freezing on the TV; anywhere else it is written down and the next frame carries on. */
-const crashes = window.__crashes = crashLog();
+const crashes = window.__crashes = crashLog(), notes = window.__notes = crashLog(undefined, undefined, NOTES_KEY);      /* (the notes are never sent) */
 const sendCrashes = () => { if (account.needed && account.signedIn) crashes.send(e => account.call('POST', '/api/crashes', { ...e, build: typeof __BUILD__ === 'string' ? __BUILD__ : 'dev' })); };
 setTimeout(sendCrashes, 30000);            /* (what couldn't go last time) */
 const IN_A_GAME = new Set([...INTO_GAME, 'outro', 'results']);
@@ -1033,6 +1034,7 @@ function frame(now){
       roundEnd.step(dt, 0);       /* "Finished!": nothing scores now (0087) */
     } else {
     inst.step(dt, W, H);
+    if (rawMs >= 1000 && rawMs < 10000) stops.push(rawMs);
     if (frameMs.length < 40000 && rawMs < 1000) frameMs.push(rawMs);      /* (for the owner's "Last round" line in Settings) */
     roundLeft -= dt; played += dt;
     moving.step(dt, pose.players, players, pose.mouse);
@@ -1239,7 +1241,7 @@ addEventListener('keydown', (e) => {
   if ((e.key === 'h' || e.key === 'H') && account.isOwner && !e.ctrlKey && !e.metaKey && !e.altKey){ cycleHands(); toast(`Hands on screen: ${handsName()}`, { ms: 1800 }); }
   /* R copies a performance report for the last round (or the one being played) to paste to the assistant - for the owner */
   if ((e.key === 'r' || e.key === 'R') && account.isOwner){
-    const text = mode === 'play' || !lastReport ? makeReport() : lastReport;
+    const text = [mode === 'play' || !lastReport ? makeReport() : lastReport, ...notes.list().map(n => `${n.at} ${n.game}: ${n.message} (${n.mode}, ${n.count} times) ${n.stack.split('\n')[0]}`)].join('\n');
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Performance report copied. Paste it to Claude.', { ms: 4000 }), () => toast('Could not copy the report.', { ms: 4000 }));
   }
 });

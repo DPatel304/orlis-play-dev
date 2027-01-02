@@ -54,5 +54,6 @@ test('picked, downloaded, played, kept; a new game arrives by itself', { timeout
     await plays(page, 'cubo-board');
     await pick(page, 'crumbs');
     await until(page, () => window.__mode() === 'menu' && /can't be reached/.test(document.body.innerText), 'why it can\'t be played');
+    assert.deepEqual(await page.evaluate(() => [window.__notes.list().at(-1), window.__crashes.list()].map(x => x.game ? [x.game, x.mode] : x)), [['crumbs', 'download'], []], 'noted here, and not among what is sent');
   } finally { await rig.close(); }
 });
