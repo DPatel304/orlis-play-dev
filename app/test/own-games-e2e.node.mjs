@@ -35,10 +35,11 @@ test('picked, downloaded, played, kept; a new game arrives by itself', { timeout
     assert.deepEqual(files(), [], 'nothing is downloaded before it is picked');
     await plays(page, 'leaf-pile'); await plays(page, 'cubo-board'); await plays(page, 'leaf-pile');
     assert.deepEqual(files(), ['leaf-pile', 'cubo-board'], 'each downloaded once');
-    const sha = (n) => full.files[n].sha256, art = () => store.calls.filter(c => c.includes('/api/game-files/')).map(c => c.split('/').pop()).filter(s => !covers.some(c => sha(c) === s));
+    const sha = (n) => full.files[n].sha256, art = () => store.calls.filter(c => c.includes('/api/game-files/')).map(c => c.split('/').pop()).filter(s => !Object.keys(full.files).some(n => /^(cover|clip)\//.test(n) && sha(n) === s));
     assert.deepEqual(art(), [sha('picture/brand-new')], 'the shared files come with the app, but for the one it lacks');
     assert.ok(await page.evaluate(async () => !!(await import('/src/toolbox/art-slots.js')).pic('brand-new')), 'which is up');
-    await plays(page, 'glow-beats');
+    const wide = () => page.evaluate(async () => (await import('/src/toolbox/covers.js')).coverPics('glow-beats').wide);
+    assert.equal(await wide(), null, 'a wide scene is not in the app'); await plays(page, 'glow-beats'); assert.match(await wide(), /^blob:/, 'and comes when the game is picked');
     assert.equal(art().at(-1), sha('song/glow-beats'), 'a song only one game plays comes with it');
     assert.match(await page.evaluate(async () => (await import('/src/audio/songs.js')).songFor('glow-beats').src), /^blob:/);
     /* a new game */

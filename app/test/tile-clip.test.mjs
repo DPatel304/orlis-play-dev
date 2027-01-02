@@ -24,6 +24,12 @@ test('moving on before the second is up loads nothing, and a tile with no clip s
   c.light(tile('s', 'season')); c.tick(10); c.tick(12); assert.deepEqual(asked, ['b'], 'only a game has one');
 });
 
+test('a clip not on this TV yet is fetched and plays if its tile is still lit', async () => {
+  let here = false; const c = tileClip(() => here && 'x.webm', async () => (here = true)), a = tile('a'), b = tile('b');
+  c.light(a); c.tick(0); c.tick(CLIP_AFTER); await new Promise(r => setTimeout(r)); assert.equal(clips(a), 1);
+  here = false; c.light(b); c.tick(5); c.tick(5 + CLIP_AFTER); c.light(null); await new Promise(r => setTimeout(r)); assert.equal(clips(b), 0, 'moved on');
+});
+
 test('the clips are the games\' own, small, and every game Home leads with has one (node tools/cover-clips.mjs)', () => {
   const ids = [...GAMES, ...LABS].map(g => g.id);
   for (const id of withClip){ assert.ok(ids.includes(id), id); assert.ok(statSync(clipAt(id)).size < 260_000, id + ': small'); }

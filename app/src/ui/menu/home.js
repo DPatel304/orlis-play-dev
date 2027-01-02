@@ -107,6 +107,7 @@ export function worldOf(g){
   try {
     if (hasArt(g.id)){
       const p = coverPics(g.id);
+      if (p && !p.wide) return p.square;           /* (the wide one is not on this TV yet: it comes when the game is picked. Home blurs this anyway) */
       if (p) url = p.wide;
       else if (liveNow(g.id)){ const made = drawCover(g, WORLD); url = made && jpeg(made.art); }
       else { liveArt(g.id); return null; }         /* (drawn live: its game's code is on its way; asked again, it is there) */
