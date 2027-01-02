@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { crashLog, CRASH_KEY, CRASH_KEEP } from '../src/services/crash.js';
+import { readFileSync } from 'node:fs';
+import { crashLog, CRASH_KEY, CRASH_KEEP, NOTES_KEY, stuttered } from '../src/services/crash.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
 
@@ -25,6 +26,15 @@ test('the same problem again only counts up; the log keeps the newest few; it ca
   const bad = crashLog({ getItem(){ throw new Error('no'); }, setItem(){ throw new Error('full'); }, removeItem(){ throw new Error('no'); } });
   assert.equal(bad.record('just a string').message, 'just a string'); assert.deepEqual(bad.list(), []); bad.clear();
   assert.equal(crashLog(null).record(undefined).message, 'unknown problem');
+});
+
+test('the notes are a log of their own, which nothing sends; a round is noted only when it stuttered or stopped', () => {
+  const s = mem(), log = crashLog(s), notes = crashLog(s, undefined, NOTES_KEY);
+  notes.record('no Wi-Fi', { game: 'g', mode: 'download' }); assert.deepEqual(log.list(), []); assert.equal(notes.list()[0].message, 'no Wi-Fi');
+  assert.doesNotMatch(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /notes\.send/);
+  const ms = (slow) => Array.from({ length: 1000 }, (_, i) => i < slow ? 70 : 16);
+  assert.equal(stuttered(ms(40)), null); assert.equal(stuttered(ms(60)).message, 'The picture stuttered'); assert.equal(stuttered(ms(900).slice(0, 200)), null, 'too short to say');
+  assert.match(stuttered(ms(0), [1200, 2300]).stack, /stopped 2 times, at most 2\.3 s/);
 });
 
 test('each problem is sent once, oldest first; one that cannot go waits', async () => {
