@@ -6,6 +6,8 @@ import { blobTexture, Board3D, col, crystalCube3D, faceted, glassMaterial, litMa
 import { color, crew, drawHelper, lerp, PLAYER_COLORS } from '../../../kit/index.js';
 import { BACK, ease, EDGE, KINDS, startOf } from './field.js';
 
+/* a house further off than FAR times its height is drawn from its lighter copy */
+const HOUSE = 'spring-cottage', FAR_HOUSE = HOUSE + '-far', FAR = 8;
 const CUBS = ['toy.orange', 'toy.cream', 'outer.coral'], MANY = { shadow: 240, bit: 260, cube: 10 };
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -66,13 +68,13 @@ class RollView extends Board3D {
 
   /* ---------- what waits for the models ---------- */
   stand(){
-    const slots = [...KINDS, 'spring-cloud-a'], geo = Object.fromEntries(slots.map(s => [s, model(s)])); if (modelsOn() && slots.some(s => !geo[s])) return false;
-    for (const s of KINDS){
+    const kept = [...KINDS, FAR_HOUSE], slots = [...kept, 'spring-cloud-a'], geo = Object.fromEntries(slots.map(s => [s, model(s)])); if (modelsOn() && slots.some(s => !geo[s])) return false;
+    for (const s of kept){
       geo[s] = faceted(geo[s] || new Parts().add(shapes.sphere(0.5), 'toy.orange', { y: 0.5 }).build());
       if (s === 'base-apple'){ const red = strong('touch.cherry'), c = (geo[s] = geo[s].clone()).attributes.color; for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - c.getY(i)) < 0.12 && c.getZ(i) > 0.3) c.setXYZ(i, c.getX(i) * red.r, c.getY(i) * red.g, c.getZ(i) * red.b); }          /* (the kit's apple is pale, for a game to colour) */
     }
     if (geo['spring-cloud-a']){ const sky = new Parts(); for (let k = 0; k < 9; k++){ const a = k * 0.7 + 0.3; sky.append(geo['spring-cloud-a'], { x: Math.cos(a) * 300, z: Math.sin(a) * 300, y: 95 + k * 5 % 23 * 2, ry: -a + Math.PI / 2, sx: 9, sy: 7, sz: 5 }); } this.air = new THREE.Mesh(sky.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, color: new THREE.Color(1.7, 1.85, 1.65) })); this.world.add(this.air); }
-    const dark = glassMaterial(col('shade.shadow'), 0.4, { map: blobTexture(true), offset: true }), kinds = { ...Object.fromEntries(KINDS.map(s => [s, [geo[s], this.lit]])), cube: [cubeGeo(), this.flat], shadow: [new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), dark], bit: [shapes.box(1, 1, 1), new THREE.MeshBasicMaterial()] };
+    const dark = glassMaterial(col('shade.shadow'), 0.4, { map: blobTexture(true), offset: true }), kinds = { ...Object.fromEntries(kept.map(s => [s, [geo[s], this.lit]])), cube: [cubeGeo(), this.flat], shadow: [new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), dark], bit: [shapes.box(1, 1, 1), new THREE.MeshBasicMaterial()] };
     this.pools = this.views.map((_, n) => Object.fromEntries(Object.entries(kinds).map(([kind, [g, mat]]) => { const m = new THREE.InstancedMesh(g, mat, MANY[kind] || 120); m.count = 0; m.frustumCulled = false; m.layers.set(n + 1); this.world.add(m); return [kind, m]; })));
     /* a ball: its child's colour, with soft paler swirls so it is seen to roll */
     this.balls = new Map(); this.ball = (paint) => new THREE.Mesh(tinted(new THREE.SphereGeometry(1, 48, 32), (at, i, c) => c.copy(paint).lerp(this._tint('earth.snow'), 0.3 * ease(0.5 + 0.7 * Math.sin(Math.atan2(at.getZ(i), at.getX(i)) * 3 + at.getY(i) * 4)))), this.lit);
@@ -110,9 +112,9 @@ class RollView extends Board3D {
   /* a thing lying or walking about: it grows in, falls in a shower, wobbles when bumped, and hops as it walks */
   _thing(n, o, t, g){
     const age = g.t - o.born - (o.fall || 0); if (o.once && age < 0) return;
-    const eye = this.views[n], near = !eye.ball ? 1 : Math.min(1, (10 + o.h * 27 - Math.hypot(o.x - eye.position.x, o.z - eye.position.z)) / (1 + o.h * 2)), grown = near * (o.once ? 1 : ease((g.t - Math.max(o.born, o.gone + BACK)) * 2.5)), drop = o.once ? Math.max(0, 1 - age * 1.8) ** 1.5 * (8 + o.h * 5) + Math.abs(Math.sin(age * 9)) * Math.exp(-age * 5) * o.h : 0, hop = o.step ? Math.abs(Math.sin(o.step * 7 + o.phase)) * o.h * 0.07 : 0;
-    const wob = o.wob ? Math.sin((g.t - o.wob) * 16) * Math.exp(-(g.t - o.wob) * 4) * 0.16 : 0, tilt = this.r.setFromAxisAngle(this.s.set(Math.cos(o.phase), 0, Math.sin(o.phase)), wob), faces = o.kind.slot === 'base-bear' ? 0 : -Math.PI / 2;          /* (a bear is made looking at +Z, a dinosaur at +X) */
-    this._put(n, o.kind.slot, o.x, drop + hop - (o.kind.slot.startsWith('pterry-tree') ? o.h * 0.075 : 0), o.z, grown * o.h / o.kind.high, tilt.multiply(this.q.setFromAxisAngle(UP, o.turn + (o.step ? faces : 0)))); this._put(n, 'shadow', o.x, 0.03, o.z, grown * Math.min(o.w * 1.3, o.h) / (1 + drop * 0.1));
+    const eye = this.views[n], off = Math.hypot(o.x - eye.position.x, o.z - eye.position.z), near = !eye.ball ? 1 : Math.min(1, (10 + o.h * 27 - off) / (1 + o.h * 2)), grown = near * (o.once ? 1 : ease((g.t - Math.max(o.born, o.gone + BACK)) * 2.5)), drop = o.once ? Math.max(0, 1 - age * 1.8) ** 1.5 * (8 + o.h * 5) + Math.abs(Math.sin(age * 9)) * Math.exp(-age * 5) * o.h : 0, hop = o.step ? Math.abs(Math.sin(o.step * 7 + o.phase)) * o.h * 0.07 : 0;
+    const wob = o.wob ? Math.sin((g.t - o.wob) * 16) * Math.exp(-(g.t - o.wob) * 4) * 0.16 : 0, tilt = this.r.setFromAxisAngle(this.s.set(Math.cos(o.phase), 0, Math.sin(o.phase)), wob), faces = o.kind.slot === 'base-bear' ? 0 : -Math.PI / 2, slot = o.kind.slot === HOUSE && off > o.h * FAR ? FAR_HOUSE : o.kind.slot;          /* (a bear is made looking at +Z, a dinosaur at +X) */
+    this._put(n, slot, o.x, drop + hop - (o.kind.slot.startsWith('pterry-tree') ? o.h * 0.075 : 0), o.z, grown * o.h / o.kind.high, tilt.multiply(this.q.setFromAxisAngle(UP, o.turn + (o.step ? faces : 0)))); this._put(n, 'shadow', o.x, 0.03, o.z, grown * Math.min(o.w * 1.3, o.h) / (1 + drop * 0.1));
   }
   _ball(b, t, hide){
     let o = this.balls.get(b.i);
