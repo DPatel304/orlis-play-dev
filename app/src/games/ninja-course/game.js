@@ -36,6 +36,7 @@ const STAR = 0.35, STAR_UP = { fly: 1.06, held: 1.3 };        /* a star flies ba
 const FAR = `ninja-course-${COURSE}`;             /* (what the furthest place is kept under) */
 const LOST = 2;                                 /* a child the camera loses is not judged for this long */
 const BACK_FROM = 5;                            /* u behind their place that a returning child comes running in from */
+const CLIMB_AT = 0.8;                            /* (seconds after the last stumble) */
 const TAIL = 1.6;                                /* seconds from the last stumble to "Finished!" */
 const LESSONS = [['reach', 'armsup', 'Reach up and swing!'], ['jump', 'jump', 'Jump!'], ['duck', 'duck', 'Duck!']];      /* the trail's move, Cubo's, and what is said */
 
@@ -172,6 +173,15 @@ class NinjaCourse {
     const gap = this._gapAt(r.at), wet = gap?.k === 'pond' && gap.s[i] !== 1, through = gap && !r.out && !ended && gap.s[i] !== 2;
     if (wet) l.dip = 0.35;                                                    /* (wading through) */
     else if (gap && (r.out || ended || gap.s[i] === 2)) l.dip = clamp(hurt / 0.35, 0, 1) ** 2 * (gap.k === 'hole' ? 0.5 + 1.1 * Math.sin(Math.PI * u) : 0.33 + 1.75 * Math.sin(Math.PI * u));        /* (down into the net, and there he stays) */
+    /* (at the end whoever is down in a net climbs out and cheers on the deck) */
+    const out = ended && gap ? clamp((this.endT - CLIMB_AT) / 0.6, 0, 1) : 0;
+    if (out){
+      const down = this.seats.filter(s => this._gapAt(this.R[s].at) === gap), full = this.seats.some(s => this.R[s].at >= gap.x1 && this.R[s].at < gap.x1 + 1);
+      /* (on the near side instead when friends already stand on the far one) */
+      const to = full ? gap.x - 0.3 - down.filter(s => this.R[s].at > r.at).length * SLOT : gap.x1 + 0.3 + down.filter(s => this.R[s].at < r.at).length * SLOT;
+      if (out < 1) return Object.assign(l, { pose: 'leap', p: out, x: r.at + (to - r.at) * out, dip: l.dip * (1 - out), up: 0.5 * Math.sin(Math.PI * out) });
+      return Object.assign(l, { pose: 'cheer', x: to, dip: 0 });
+    }
     if (seg.kind === 'wall') l.wall = { seg, u, fall: r.out || ended ? clamp(hurt / 0.4, 0, 1) : 0 };        /* (out between the walls: down on to the deck below) */
     if (this.t === 0) l.pose = 'stand';
     else if (hurt < STUMBLE_SECS) Object.assign(l, { pose: 'stumble', p: hurt / STUMBLE_SECS });
