@@ -23,7 +23,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href){
   await import('../test/harness/register.mjs');          /* (the games are read as the tests read them) */
   const { SOURCES } = await import(new URL('../src/games/index.js', import.meta.url).href);      /* (not by its plain name: vite.config.js uses saysOf, and would bundle every game with it) */
   const data = {};
-  for (const [id, load] of Object.entries(SOURCES)) data[id] = entryOf((await load()).default);
+  for (const [id, load] of Object.entries(SOURCES).sort(([a], [b]) => a < b ? -1 : 1)) data[id] = entryOf((await load()).default);
   writeFileSync(new URL('../src/games/catalogue.gen.json', import.meta.url), `{\n${Object.entries(data).map(([id, d]) => ` ${JSON.stringify(id)}: ${JSON.stringify(d)}`).join(',\n')}\n}\n`);
   console.log(`${Object.keys(data).length} games in src/games/catalogue.gen.json`);
 }

@@ -10,7 +10,7 @@
    - Feeder: feeds the detections through the REAL tracker (pose._assign: who is a player, who joins, who is a "watcher", the
      one-per-person merging, the smoothing) and tells you who is in which place.
    - BRAINS: how each game is played (chase balloons, freeze, sweep leaves, carry blocks, paint, do the animal's move,
-     bat the ball, steer, copy the card).
+     bat the ball, steer, copy the card). A new game's is in a file of its own, players/<id>.mjs (racket-rally.mjs shows how).
 
    UNITS. Picture positions are fractions of the picture (x of the width, y of the height), as the games use them. Where a
    distance matters (reach, speed) it is in "H" units (picture heights; 1 W = 16/9 H) and metres are mapped with the person's
@@ -1420,18 +1420,6 @@ export const BRAINS = {
       const T = p.armLen * p.k * 1.08, right = b.side > 0, [ax, up] = b.reach, x = (p.J.lSh.x + p.J.rSh.x) / 2 + b.side * ax * T / A;
       if (b.both) (right ? p.L : p.R).goal(p.J.lSh.x + p.J.rSh.x - x, p.J.shY - up * T, now); else (right ? p.L : p.R).release(now);
       (right ? p.R : p.L).goal(x, p.J.shY - up * T, now);
-    }
-  },
-  /* ------------------------------------------------------------ Racket Rally: the hand on the ball's side waits outside it, then swings through as it arrives (a child's timing is looser); a grown-up aims away from Cubo */
-  'racket-rally': {
-    act(ctx, p, now){
-      const g = ctx.inst, b = g.ballFor(p.slot >= 0 ? p.slot : p.idx), m = p.mem; p.cmd.hold = false; p.state = 'on';
-      if (b !== m.rrBall || b?.at !== m.rrAt){ m.rrBall = b; m.rrAt = b?.at; m.rrOff = (p.rng() - 0.5) * (p.isChild ? 0.3 : 0.12) + (p.rng() < (p.isChild ? 0.15 : 0.05) ? 1 : 0); m.rrSwung = false; }
-      if (!b) return;
-      const T = p.torso(), [a, up] = b.reach, right = b.side > 0, cx = (p.J.lSh.x + p.J.rSh.x) / 2, go = g.now > b.at - p.delay - 0.27 + m.rrOff;
-      if (go && !m.rrSwung){ m.rrSwung = true; m.rrWay = !p.isChild && g.cubo.x * b.side < -0.5 ? 1.7 : -0.3; }
-      const x = go ? (m.rrWay > 0 ? a * 1.7 : -a * 0.3) : m.rrWay > 0 && p.isChild === false && g.cubo.x * b.side < -0.5 ? a * 0.3 : a * 1.35;
-      (right ? p.R : p.L).goal(cx + x * T / A, p.J.shY - (up * 0.8 - (go ? 0 : 0.25)) * T, now); (right ? p.L : p.R).release(now);
     }
   },
   /* each child is one arm (both hands together, where the game says) and one leg (a jump); they do their part a moment after they see it is their turn */
