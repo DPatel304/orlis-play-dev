@@ -38,6 +38,7 @@ export const HINT_AT = 3, HELP_AT = 5, AUTO_AT = 5;                             
 export const HOLD = 1.0;                                                             /* seconds of leaning one way to choose it */
 export const WAVE_TURNS = 8;                                                         /* wave turns a child (the meter is the team's share) */
 export const ROLL_SECS = 0.9, SHOW_SECS = 0.8, SUN_SECS = 0.9, HOP_SECS = 0.5, LAND_SECS = 1.1, PUFF_SECS = 1.6;
+const PART_GAP = 0.6;                                                                /* parts that go on together go on one after the other, and the team has a moment to cheer */
 export const WIN_SECS = 6, MELT_SECS = 4.5, AGAIN_SECS = 1.2;
 /* a typical game (for the music's build-up and the playtest rig): about four minutes */
 export const TYPICAL = 240;
@@ -147,7 +148,7 @@ class SnowmanRescue {
       case 'show': if (this.pt >= SHOW_SECS + (this.face === 'sun' ? SUN_SECS : 0)){ if (this.b.melted) return this._melt(); this._phase('choose');  } break;
       case 'choose': this._choose(dt, lean); break;
       case 'hop': this._hop(dt); break;
-      case 'land': if (this.pt >= LAND_SECS) this._afterLand(); break;
+      case 'land': if (this.pt >= (this.landed.put.length ? 0.9 * (1 + PART_GAP * (this.landed.put.length - 1)) + 0.9 : LAND_SECS)) this._afterLand(); break;
       case 'wave': this._wave(dt); break;
       case 'puff': if (this.pt >= PUFF_SECS) this._nextTurn(); break;
       case 'win': if (this.pt >= WIN_SECS) this.over = true; break;
@@ -209,7 +210,7 @@ class SnowmanRescue {
     const r = this.b.land(i); this.landed = r; this._phase('land');
     const u = this.H / 1080, p = this._spot(i);
     if (r.put.length){
-      r.put.forEach((k, j) => this.fly.push({ kind: k, from: j === 0 ? { x: p.x, y: p.y } : this._basketXY(), basket: j > 0, k: -j * 0.35, slot: PART_OF[k] }));
+      r.put.forEach((k, j) => this.fly.push({ kind: k, from: j === 0 ? { x: p.x, y: p.y } : this._basketXY(), basket: j > 0, k: -j * PART_GAP, slot: PART_OF[k] }));
       sfx.pop?.(); sfx.chime?.(); this._give(this.active, r.put.length); this._kick(3);
       if (this.fx) this.fx.sparkle(p.x, p.y - 40 * u, 'ui.gold', 14);
     } else if (r.saved){ this.fly.push({ kind: r.saved, from: { x: p.x, y: p.y }, k: 0, slot: 0 }); sfx.pop?.(); this._give(this.active, 1); }
@@ -276,13 +277,14 @@ class SnowmanRescue {
       t, end, u: end === 'melt' ? ease(this.pt / 1.6) : 0, parts: end === 'melt' ? PARTS.length : b.parts - flying, ways,
       lit: end || !need ? [] : SPACES.map((k, i) => k === need ? i : -1).filter(i => i >= 0),
       waiting: b.waiting.filter(k => !this.fly.some(q => q.kind === k && !q.slot)), fly: this.fly, lost: this.lostThing && this.t - this.lostAt < 1.6 ? { kind: this.lostThing, k: (this.t - this.lostAt) / 1.6 } : null,
-      team: { i: hopping ? wrap(this.from + this.dir * j) : b.at, to: hopping ? wrap(this.from + this.dir * (j + 1)) : b.at, f: hopping ? f : 0, lean: choosing ? this.leaning : 0 },
+      team: { i: hopping ? wrap(this.from + this.dir * j) : b.at, to: hopping ? wrap(this.from + this.dir * (j + 1)) : b.at, f: hopping ? f : 0, lean: choosing ? this.leaning : 0 }, cheer: this.phase === 'land' && !!this.landed?.put.length,
       kids: [this.active, ...seats.filter(s => s !== this.active)].filter(s => seats.includes(s)).map(seat => ({ seat, look: lookOf(seat) }))
     });
     if (!ok) return false;
     if (choosing) for (const d of [1, -1]) hopPath(c, (i) => this.view.spot(i, 0.5), u, n, b.at, this.hops, d, 0.9);
     if (end === 'melt') sun(c, W * 0.5, H * 0.2, 120 * u, { shades: true });
-    if (end || this.phase === 'again') snowfall(c, W, H, t, end === 'melt' ? 60 : 40, end === 'win' ? 1 : end ? Math.max(0, (this.pt - (MELT_SECS - 1.2)) / 1.2) : 1 - this.pt / AGAIN_SECS);
+    if (!end && this.phase !== 'again') snowfall(c, W, H, t, 22);
+    else snowfall(c, W, H, t, end === 'melt' ? 60 : 40, end === 'win' ? 1 : end ? Math.max(0, (this.pt - (MELT_SECS - 1.2)) / 1.2) : 1 - this.pt / AGAIN_SECS);
     return true;
   }
   _drawScene(c, W, H, scene, t, old = false){
@@ -341,7 +343,7 @@ class SnowmanRescue {
       if (this.face === 'sun'){ const k = ease((this.pt - SHOW_SECS * 0.5) / SUN_SECS), m = this._sunMeter(W, H); sun(c, ax + (m.x - ax) * k, dz.y + (m.y - dz.y) * k - Math.sin(k * Math.PI) * 170 * u, (50 - 20 * k) * u); }   /* the sun off the die flies to its meter */
       for (let q = 0; q < 4; q++) sparkle(c, ax - 150 * u + q * 100 * u, dz.y - 160 * u - (q % 2) * 30 * u, 16 * u, q % 2 ? 'earth.snow' : 'ui.gold', t * 2 + q);
     } else if (this.phase === 'choose'){
-      die(c, B.cx - 260 * u, B.cy + 165 * u, 52 * u, this.face, {});
+      die(c, B.cx - 185 * u, B.cy + 125 * u, 46 * u, this.face, {});
       const want = b.best(this.hops);
       for (const [k, s] of [[0, -1], [1, 1]]){ const d = this._dirOfSide(s), i = b.landing(this.hops, d), lead = d === want && b.worth(i) >= 2;
         wayCard(c, (this._is3D() ? this.view.P(0, 0)[0] : B.cx) + s * 270 * u, B.cy - 40 * u, u, SPACES[i], s, { fill: this.fill[k], lead, t, bounce: this.pt > HINT_AT && d === want ? 1 : 0 }); }
