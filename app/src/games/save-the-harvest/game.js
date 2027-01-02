@@ -46,6 +46,7 @@ const WHEEL_COL = [color('touch.cherry', 'light'), color('touch.sunflower', 'lig
 
 export default {
   id: 'save-the-harvest', moods: ['team'], unit: 'fruit', name: 'Save the Harvest', stars: 1, accent: color('earth.brick'), secs: 150, endless: true,
+  layoutAllow: [['raven', 'pear']],   /* (the raven lands on the tree to nibble) */
   theme: 'spring',   /* its theme (toolbox/themes.js): with no song of its own, it plays the theme's (audio/songs.js) */
   moves: ['reach', 'jump', 'squat', 'flap'], keepSitters: true,
   cover,
