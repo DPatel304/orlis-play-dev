@@ -15,10 +15,10 @@ export class TwoHeaded3D extends TwoHeaded {
   get stages(){ return STAGES_3D; }
   /* the hands meet over the heads, where they can be seen */
   _meet(b){ return onBody(b, 0, 0.42); }
-  /* the arms come along when he hops: from behind, a hand that lags is not to one side */
+  /* the arms come along when he hops: from behind, a hand that lags is not to one side (a door takes them along by itself) */
   _body(p, dt, playing){
-    const x = p.b.x; super._body(p, dt, playing);
-    for (const h of p.b.hands) for (const o of [h, h.bend]) o.x += p.b.x - x;
+    const { stage, b: { x } } = p; super._body(p, dt, playing);
+    if (p.stage === stage) for (const h of p.b.hands) for (const o of [h, h.bend]) o.x += p.b.x - x;
   }
   _tumble(p, o, s){ super._tumble(p, o, s); o.base = p.b.to; }
 
