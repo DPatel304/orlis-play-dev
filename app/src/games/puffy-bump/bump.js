@@ -10,7 +10,7 @@ const UNIT = 0.072, GRAV = 2.6, TIP = 0.28, PUSH = 1.2, HOP = 1.0, RIM = 0.2, GR
 const body = (i, s) => ({ i, s, h: 0, vs: 0, vh: 0, big: 0, sq: 0, sqV: 0, rot: 0, rotV: 0, lean: 0, x: 0, y: 0, off: 0, wet: 0, want: 0, teeter: 0, full: 0, leaks: false, hit: 0, byT: -9 });
 export const newKid = body;
 /* a penguin: it jumps out of the sea onto the end `side` (-1, 1) of the ice. kind: 'walk' waddles after the child, 'dive' wiggles and then shoots across on its belly, 'papa' is a big heavy walker. ram: how many times its weight a slider hits with */
-export const newBird = (i, side, half, kind, ram = 1) => ({ ...body(i, side * (half - 0.09)), bird: kind, ram, r: kind === 'papa' ? PAPA : kind === 'dive' ? 0.044 : BIRD, way: -side, climb: CLIMB, wiggle: kind === 'dive' ? WIGGLE : 0 });
+export const newBird = (i, side, half, kind, ram = 1) => ({ ...body(i, side * (half - 0.09)), bird: kind, ram, r: kind === 'papa' ? PAPA : kind === 'dive' ? 0.05 : BIRD, way: -side, climb: CLIMB, wiggle: kind === 'dive' ? WIGGLE : 0 });
 export const radius = (k) => k.r || SMALL + (BIG - SMALL) * k.big;
 const dashing = (k) => k.bird === 'dive' && k.wiggle <= 0;
 const mass = (k) => (radius(k) / UNIT) ** 2 * (dashing(k) ? k.ram : 1);      /* (one that slides hits hard: jump!) */
@@ -86,7 +86,8 @@ export class Ice {
     this.tell('puff', k);
   }
   _fly(k, dt){
-    k.off += dt; k.x += k.vs * dt; k.y += k.vh * dt; k.vh += GRAV * dt; k.rot += k.rotV * dt;
+    k.off += dt; if (!k.bird) k.big = Math.max(0, k.big - dt * 2);      /* (the bubble lets its air out on the way down) */
+    k.x += k.vs * dt; k.y += k.vh * dt; k.vh += GRAV * dt; k.rot += k.rotV * dt;
     if (!k.wet && k.y > SEA){ k.wet = k.off; this.tell('splash', k); }
   }
   /* two meet: they spring apart, the lighter one further */
