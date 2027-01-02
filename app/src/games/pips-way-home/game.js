@@ -20,10 +20,11 @@ export const CURTAIN = 1.6, SHUT = 0.5;       /* the curtains open or close over
 export const SPARK = 1.2;                     /* a child doing the move sparkles this often */
 export const LEAN_ON = 0.3;
 export const SURPRISE = 3.4;                  /* a wrong igloo's silly surprise, before another can open */
-export const PATIENCE = 8;                    /* nobody picks for this long: an igloo opens by itself */
+export const PATIENCE = 6;                    /* nobody picks for this long: an igloo opens by itself */
 export const FOUND = 8;                       /* Pip is out, and hugs Mum, before the curtains close */
 export const IGLOOS = [0.45, 0.66, 0.87];
 export const SURPRISES = ['seal', 'snowmen'];
+const DOORS = [836, 812, 846], HUG_AT = 3.4;   /* where each igloo stands; Pip has run to Mum this long after coming out */
 const THIRD = 0.12, NEAR = 0.15;              /* the middle igloo's half width in the picture; the closest two Cubos stand */
 
 const { smooth } = S;
@@ -166,8 +167,12 @@ class PipsWayHome {
     if (act.join?.pick) this._drawIgloos(c, SW, t);
     const arches = act.ride ? BEATS.map(b => SW * 0.5 + (act.join.at + b - k) * RIDE).filter(x => x > -500 && x < SW + 500) : [];
     A.begin(c, SW); for (const x of arches) A.arch(x, S.FEET - 15, 1.9, 'back');
-    for (const p of act.cast) this._puppet(c, SW, p, stateAt(p, k), t, a, q);
-    if (act.ride && scroll < SW){ A.begin(c, SW); A.drift(SW * 0.66 - scroll, 850, 420, 110); }
+    act.cast.forEach((p, n) => {
+      this._puppet(c, SW, p, stateAt(p, k), t, a, q);
+      /* (the mound the friend hides behind: the sled comes by in front of it) */
+      if (!n && act.ride && scroll < SW){ A.begin(c, SW); A.drift(SW * 0.66 - scroll, 850, 420, 110); }
+    });
+    if (this.found && act.join?.pick) this._drawPip(c, SW, t);
     A.begin(c, SW); for (const x of arches) A.arch(x, S.FEET - 15, 1.9, 'front');
     if (act.id === 'sea') for (const b of BEATS){ const x = SW * 0.62 + (act.join.at + b - k) * 420; if (x > -300 && x < SW + 300) S.bigWave(c, x, 900); }
     if (act.front){ S.waves(c, SW, 860, t, 'sea.far'); S.waves(c, SW, 925, t + 2, 'sea.sunlit', -1); }
@@ -183,11 +188,12 @@ class PipsWayHome {
     else if (!rolls && o.pose !== 'stand' && o.face === 'happy') o.y += Math.abs(Math.sin(t * 5 + o.x * 9)) * 14;
     if (o.going < 0 && !rolls) o.dir = -1;
     if (p.joins && a){
-      if (a.move === 'jump') o.y += 170 * smooth(beat(q, 0.75));
-      else if (a.move === 'duck'){ if (o.who !== 'sled') o.squash = smooth(beat(q, 0.7) * 1.5); }
+      if (a.move === 'jump') o.y += this.act.join.pick ? 110 * smooth(Math.sin(q * 3.4)) : 170 * smooth(beat(q, 0.75));
+      else if (a.move === 'duck'){ if (o.who !== 'sled') o.squash = smooth(beat(q - (0.5 - o.x) * SW / RIDE, 1.05) * 2.2); }      /* (down while the arch is over them: it gets to each in turn) */
       else if (a.move === 'lean') o.tilt += Math.sin(q * 2) * 0.16;
       else if (p.floats) o.pose = q % 1.4 < 0.7 ? 'wave' : 'stand';
     }
+    if (this.found && o.who === 'mum' && this.act.join?.pick && this.t - this.openAt[this.pipAt] > HUG_AT) o.pose = 'hug';
     S.puppet(c, { ...o, x: o.x * SW }, base);
   }
   _drawIgloos(c, SW, t){
@@ -195,19 +201,25 @@ class PipsWayHome {
     A.begin(c, SW);
     IGLOOS.forEach((u, i) => {
       /* (a clue: Pip's igloo gives a little shake now and then) */
-      const shut = this.openAt[i] == null, shake = shut && i === this.pipAt && this.k > 6 && this.k % 2.4 < 0.6 ? Math.sin(this.k * 40) * 5 : 0;
-      A.igloo(u * SW + shake, 840, 270, { open: shut ? 0 : 1, glow: i === this.pipAt && !shut ? smooth(pipK) : 0 });
+      const shut = this.openAt[i] == null, shake = shut && i === this.pipAt && this.k > 6 && this.k % 2.4 < 0.6 ? Math.sin(this.k * 40) * 12 : 0;
+      A.igloo(u * SW + shake, DOORS[i], 270, { open: shut ? 0 : 1, glow: i === this.pipAt && !shut ? smooth(pipK) : 0 });
     });
     IGLOOS.forEach((u, i) => {
       if (this.openAt[i] == null) return;
-      const k = this.t - this.openAt[i], rise = smooth(k / 0.5), x = u * SW;
-      if (this.inside[i] === 'seal') S.puppet(c, { who: 'seal', x, s: 170, rise, sneeze: k > 0.5 && k < 1.2 ? 0.3 : 0 }, S.FEET);
-      else if (this.inside[i] === 'snowmen') for (const d of [-1, 1]) S.puppet(c, { who: 'snowman', x: x + d * 70, s: 170, rise, hat: d < 0 ? 'thing.teal' : 'thing.orange', tilt: d * 0.12 * Math.sin(k * 5) * Math.max(0, 1 - k / SURPRISE) }, S.FEET);
-      else { /* Pip pops out, and runs to Mum for a hug */
-        const go = clamp((k - 1.4) / 2.2, 0, 1), px = u + (0.31 - u) * go, run = go > 0 && go < 1;
-        S.puppet(c, { who: 'pip', x: px * SW, s: 270, rise, pose: 'flap', face: 'happy', dir: -1, y: Math.abs(Math.sin(t * (run ? 9 : 5))) * 16 }, S.FEET + 14);
-      }
+      const k = this.t - this.openAt[i];
+      if (this.inside[i] === 'seal') this._comeOut(c, u * SW, i, k, { who: 'seal', s: 190, sneeze: k > 0.7 && k < 1.4 ? 0.3 : 0 });
+      else if (this.inside[i] === 'snowmen') for (const d of [-1, 1]) this._comeOut(c, u * SW, i, k, { who: 'snowman', s: 170, hat: d < 0 ? 'thing.teal' : 'thing.orange', tilt: d * 0.12 * Math.sin(k * 5) * Math.max(0, 1 - k / SURPRISE) }, d * 70);
     });
+  }
+  /* Pip comes out, and runs to Mum for a hug */
+  _drawPip(c, SW, t){
+    const i = this.pipAt, k = this.t - this.openAt[i], go = clamp((k - 1.4) / (HUG_AT - 1.4), 0, 1), run = go > 0 && go < 1, u = IGLOOS[i];
+    this._comeOut(c, (u + (0.3 - u) * go) * SW, i, k, { who: 'pip', s: 230, pose: 'flap', face: 'happy', dir: -1, y: Math.abs(Math.sin(t * (run ? 9 : 5))) * 16 });
+  }
+  /* a puppet comes out of igloo i's door: small in the doorway, and bigger as it steps up to the front (dx: how far to one side it ends) */
+  _comeOut(c, x, i, k, p, dx = 0){
+    const u = smooth(k / 0.7), z = 0.4 + 0.6 * u;
+    c.save(); c.translate(x + dx * u, DOORS[i] + (S.FEET + 10 - DOORS[i]) * u); c.scale(z, z); S.puppet(c, { ...p, x: 0 }, 0); c.restore();
   }
   _drawKids(c, t, LW){
     const party = this.act.id === 'home' && this.k > 4;
