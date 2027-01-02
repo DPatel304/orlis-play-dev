@@ -46,7 +46,8 @@ test('a move a moment late still counts; later is a fall into the hole, and alon
   const lateBy = (s) => manual(make(1), (g, c, q) => { if (c.move === 'jump') q.jump = c.dtA <= -s; else right(c, q); }, g => g.mile.length);
   assert.equal(lateBy(lateAt(18) - 0.08).mile[0].ok, true);
   const g = lateBy(lateAt(18) + 0.1); assert.equal(g.mile[0].ok, false); assert.ok(g.R[0].out && g.endT != null);
-  play(g); assert.ok(g.over && g.look(0).dip > 0.5, 'down in the net');
+  while (g.endT < 0.6) g.step(1 / 30, 1920, 1080); assert.ok(g.look(0).dip > 0.5, 'down in the net');
+  play(g); assert.ok(g.over); assert.deepEqual([g.look(0).pose, g.look(0).dip], ['cheer', 0], 'and out again for the cheer');
 });
 
 test('too early is a miss as well, and the window gets smaller as the run goes on', () => {
