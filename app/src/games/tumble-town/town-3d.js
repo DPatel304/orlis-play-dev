@@ -19,6 +19,8 @@ const walk = (a, b, u) => { const e = ease(clamp(u, 0, 1)); return [a[0] + (b[0]
 const rngOf = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export const SPRINKLES = 1100, PUFFS = 90, DYN_MAX = 160;
 const WHITE = new THREE.Color(1, 1, 1);
+/* about where every piece of the town is, flying ones too: while the ball is wound up far away, none of it is near the trebuchet's shadows, so it is not drawn into them */
+const ALL = new THREE.Sphere(new THREE.Vector3(0, 0, (TOWN.z0 + TOWN.z1) / 2), 150);
 
 /* Candy Town (the owner, 2026-12-12): with the theme's pictures, the hills all round are three painted strips (far, middle, near), the meadow's
    lollipops, canes and gumdrops are painted cut-outs that always face the camera, and the town stands on the same sunny grass (0209). The town's pieces stay 3D. */
@@ -270,7 +272,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     for (const [key, g] of groups){
       let geo = geoCache.get(key);
       if (!geo){ geo = g.k.geo(); geoCache.set(key, geo); S.geos.add(geo); }
-      const dyn = key === 'lava' || key === 'gum', m = new THREE.InstancedMesh(geo, g.k.mat, dyn ? DYN_MAX : g.items.length); m.count = g.items.length; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+      const dyn = key === 'lava' || key === 'gum', m = new THREE.InstancedMesh(geo, g.k.mat, dyn ? DYN_MAX : g.items.length); m.count = g.items.length; m.castShadow = true; m.receiveShadow = true; m.boundingSphere = ALL;
       g.items.forEach((o, i) => { if (g.k.colour) m.setColorAt(i, kindColour(o)); place(m, o, i, tmp); });
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
       S.scene.add(m); g.mesh = m; S.kinds.set(key, g);

@@ -36,7 +36,7 @@ test('picked, downloaded, played, kept; a new game arrives by itself', { timeout
     await plays(page, 'leaf-pile'); await plays(page, 'cubo-board'); await plays(page, 'leaf-pile');
     assert.deepEqual(files(), ['leaf-pile', 'cubo-board'], 'each downloaded once');
     const sha = (n) => full.files[n].sha256, art = () => store.calls.filter(c => c.includes('/api/game-files/')).map(c => c.split('/').pop()).filter(s => !covers.some(c => sha(c) === s));
-    assert.deepEqual(art(), [sha('picture/brand-new')], 'the shared files come with the app, but for the one it lacks');
+    assert.deepEqual(art(), ['picture/brand-new', 'model/spring-blossom-bush-far', 'model/spring-rocks-far'].map(sha), 'the shared files come with the app, but for the one it lacks; the board game brings its own two');
     assert.ok(await page.evaluate(async () => !!(await import('/src/toolbox/art-slots.js')).pic('brand-new')), 'which is up');
     await plays(page, 'glow-beats');
     assert.equal(art().at(-1), sha('song/glow-beats'), 'a song only one game plays comes with it');

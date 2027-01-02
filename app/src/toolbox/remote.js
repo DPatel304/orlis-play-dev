@@ -112,6 +112,12 @@ export const remote = {
       next.dispatchEvent(new CustomEvent('remotefocus'));
       return true;
     }
+    /* Menu (a controller's X): hearts the game whose tile is lit, as a click on its heart does (toolbox/hearts.js) */
+    if (e.key === 'ContextMenu'){
+      const heart = this.cur && this.cur.querySelector('.hheart');
+      if (heart && !e.repeat) heart.click();
+      return !!heart;
+    }
     if (BACK.has(e.key)){
       e.preventDefault?.();
       const layer = this.layer();
@@ -139,6 +145,7 @@ export const remote = {
   install(back){
     this.back = back;
     addEventListener('keydown', (e) => this.key(e));
+    addEventListener('contextmenu', (e) => { if (document.body.classList.contains('remote')) e.preventDefault(); });      /* (the Menu key hearts a game: no browser menu) */
     /* a sign-in box that gets the cursor (a new screen's first box) takes the highlight too */
     addEventListener('focusin', (e) => { const t = e.target; if (t && t.closest && t.closest('.acctform') && t.tagName === 'INPUT' && document.body.classList.contains('remote')) this.mark(t); });
     if (typeof window !== 'undefined') window.__remote = this;
