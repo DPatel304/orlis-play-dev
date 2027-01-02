@@ -15,8 +15,13 @@ permissions:
   contents: read
 
 jobs:
-  app:
-    name: App tests
+  # The app's tests, shared over five machines (each takes every fifth test file): nothing is left out, and "App tests" below passes only if all five did.
+  app-part:
+    name: App tests (${{ matrix.part }} of 5)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -53,7 +58,16 @@ jobs:
           playwright install --with-deps chromium
           echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_PATH=$(npm root -g)/playwright" >> "$GITHUB_ENV"
-      - run: npm test
+      # (npm test's own command; the part has to come before the files, or Node ignores it)
+      - run: node --import ./test/harness/register.mjs --test --test-shard=${{ matrix.part }}/5 'test/**/*.test.mjs'
+
+  app:
+    name: App tests
+    needs: app-part
+    if: always()      # (a skipped check would count as passed)
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[ "${{ needs.app-part.result }}" = success ]'
 
   server:
     name: Server tests

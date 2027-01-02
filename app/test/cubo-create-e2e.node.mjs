@@ -11,14 +11,17 @@
 
    Steady under load: every wait ends the moment its thing happens, and its deadline scales with how busy the machine is (harness/slowness.mjs T(), used by
    until() and the rig); waits for "a moment of the page" use the page's own clock (s.pageWait), which runs as slowly as the page does, so nothing is a fixed sleep.
-   Run by cubo-create-e2e.test.mjs in a plain Node process (see pad-page.test.mjs); set CUBO_E2E_SHOTS=<folder> to also keep pictures (docs/calm/cubo2-*.png). */
-import test, { before, after } from 'node:test';
+   Run by cubo-create-e2e-<n>.test.mjs, a part each, in a plain Node process (see pad-page.test.mjs); set CUBO_E2E_SHOTS=<folder> to also keep pictures (docs/calm/cubo2-*.png). */
+import nodeTest, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startCuboRig, until, SHOTS, PROFILES } from './harness/cubo-rig.mjs';
 import * as F from '../src/create/cubo-flow.js';
 import { T } from './harness/slowness.mjs';
 
-let rig;
+/* (E2E_PART=2/6: every sixth test, from the second; cubo-create-e2e-<n>.test.mjs run them all side by side) */
+const [PART, OF] = (process.env.E2E_PART || '1/1').split('/').map(Number);
+let nth = 0, rig;
+const test = (name, fn) => { if (nth++ % OF === PART - 1) nodeTest(name, fn); };
 before(async () => { rig = await startCuboRig(); });
 after(async () => { await rig?.close(); });
 
