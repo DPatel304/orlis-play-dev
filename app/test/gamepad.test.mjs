@@ -145,3 +145,10 @@ test('the keys it sends are the remote\'s: A presses the lit button, B is Back, 
   assert.match(main, /e\.key === 'GamepadStart' && mode === 'play'/, 'Start pauses a game');
   assert.match(main, /installGamepad\(\{ allow: \(\) => !\(mode === 'play' && !paused && !lost\) \|\| !!\(join && !join\.done\) \}\)/, 'and in play nothing else passes, but for "start now" while players join (0285)');
 });
+
+test('X (the left or the top face button) is the Menu key, which hearts the lit game (0320)', () => {
+  for (const b of [2, 3]) assert.deepEqual(names(pad(XBOX, { down: [b] })), ['heart']);
+  const sent = [], g = makeGamepad({ getPads: () => [now], send: (k) => sent.push(k) }); let now = pad(XBOX);
+  g.poll(0); now = pad(XBOX, { down: [2] }); g.poll(0.1); g.poll(2);
+  assert.deepEqual(sent, ['ContextMenu'], 'once, however long it is held');
+});

@@ -3,7 +3,7 @@
    against what it saw on main, and writes a summary in Markdown.
 
    Usage (from app/):
-     node tools/games-check.mjs --head <pictures> [--base <pictures>] [--touches <json>] [--dist dist] [--base-dist <dist>] [--out <folder>] [--summary <file.md>]
+     node tools/games-check.mjs --head <pictures> [--base <pictures>] [--touches <json>] [--dist dist] [--base-dist <dist>] [--out <folder>] [--summary <file.md>] [--only <what was played>]
 
    Fails (exit 1) when:
      1. Home, All games or a game no longer plays cleanly (a page error, a console error, never reaching play, a blank picture) and it did on main;
@@ -83,7 +83,7 @@ try {
       }
     }
   }
-  for (const [id, b] of baseOf) if (!head.targets.some(t => t.id === id)) notes.push(`${b.name} is no longer in the catalogue`);
+  for (const [id, b] of baseOf) if (!arg('only') && !head.targets.some(t => t.id === id)) notes.push(`${b.name} is no longer in the catalogue`);
 } finally { await browser.close(); }
 
 /* 3. the budget: sizes, and how long each game takes to start */
@@ -131,6 +131,7 @@ const scope = wide ? `This change touches ${[touches.home && 'Home', touches.kit
   : touches.games.length ? `This change touches only ${touches.games.join(', ')}: Home, the other screens and every other game must look the same as on main.` : 'This change touches no game, Home or shared code.';
 const md = [
   `## Games and Home ${problems.length ? '- problems' : '- all good'}`, '', scope, '',
+  ...(arg('only') ? ['Only these were played: nothing else can have changed. Main plays every game after the merge.', ''] : []),
   ...(problems.length ? ['### Problems', ...problems.map(p => `- ${p}`), ''] : []),
   ...(notes.length ? ['### Notes', ...notes.map(p => `- ${p}`), ''] : []),
   '| | Plays cleanly | Looks | Start and 3 s of play |', '|---|---|---|---|',

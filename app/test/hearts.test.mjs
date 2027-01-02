@@ -9,7 +9,7 @@ const El = document.createElement('div').constructor;
 El.prototype.getContext = () => null;
 globalThis.requestAnimationFrame = () => 0;
 const { hearted, heartedIds, setHeart, toggleHeart, onHeart } = await import('../src/toolbox/hearts.js');
-const { trendingGames, playsLine } = await import('../src/ui/menu/home-model.js');
+const { playsLine } = await import('../src/ui/menu/home-model.js');
 const { planFrom } = await import('../src/games/results-stage.js');
 const { resultsStage } = await import('../src/ui/results/results.js');
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -31,16 +31,6 @@ test('a heart is kept on this TV, the latest hearted first, and listeners hear e
   localStorage.removeItem('orlis.hearts');
 });
 
-test('trending games: up to four hearted games, then the recent ones, then the other hearts', () => {
-  const g = (id) => ({ id, name: id });
-  const pool = ['a', 'b', 'c', 'd', 'e', 'f', 'h1', 'h2', 'h3', 'h4', 'h5'].map(g);
-  const by = (id) => pool.find(x => x.id === id);
-  const row = trendingGames({ pool, played: { a: 9, b: 8, c: 7 }, hearts: ['h1', 'h2', 'h3', 'h4', 'h5', 'a'], fav: [by('d')], fallback: [by('e')], max: 12 });
-  assert.deepEqual(row.map(i => i.g.id), ['h1', 'h2', 'h3', 'h4', 'a', 'b', 'c', 'h5', 'd', 'e']);
-  assert.deepEqual(trendingGames({ pool, hearts: ['gone', 'b'], max: 3 }).map(i => i.g.id), ['b'], 'a hearted game no longer here is left out');
-  assert.deepEqual(trendingGames({ pool, hearts: ['b'], skip: ['b'], fallback: [by('c')] }).map(i => i.g.id), ['c'], 'nor the big one');
-});
-
 test('the play count on Home: none for a game never played, "1 play", "12 plays"', () => {
   assert.equal(playsLine(0), null); assert.equal(playsLine(undefined), null);
   assert.deepEqual(playsLine(1), { text: '1 play', label: 'Played once on this TV' });
@@ -49,12 +39,24 @@ test('the play count on Home: none for a game never played, "1 play", "12 plays"
   assert.ok(home.includes('playsLine(') && home.includes("hearts: heartedIds()"), 'Home shows the count and pins the hearts');
 });
 
-test('the results stage has no Love it (0202: calmer); the plain results card keeps it', () => {
-  const ui = resetDom(); El.prototype.getContext = () => null;
+test('the results stage has a heart beside Home (0320), pressed like its other buttons; none for a game being tried', () => {
   const kid = (seat, name, value) => ({ seat, name, look: null, color: '#f00', value });
-  resultsStage({ id: 'pop-party', name: 'Pop Party', accent: '#fff' }, planFrom({ kids: [kid(0, 'A', 5), kid(1, 'B', 9)], winner: 1 }), { onAgain(){}, onMenu(){}, sound: {} });
-  assert.equal(ui.querySelector('.heartbtn'), null);
-  assert.ok(read('main.js').includes('heart: lovable(game)'), 'the plain card still asks for it');
+  const stage = (o) => { const ui = resetDom(); El.prototype.getContext = () => null; const s = resultsStage({ id: 'pop-party', name: 'Pop Party', accent: '#fff' }, planFrom({ kids: [kid(0, 'A', 5), kid(1, 'B', 9)], winner: 1 }), { onAgain(){}, onMenu(){}, sound: {}, ...o }); return { s, b: ui.querySelector('.heartbtn') }; };
+  assert.equal(stage({}).b, null);
+  const { s, b } = stage({ heart: true });
+  assert.equal(b.disabled, true, 'not before the other buttons'); s.skip(); assert.equal(b.disabled, false);
+  b.dispatchEvent(new CustomEvent('pick')); assert.ok(hearted('pop-party') && b.classList.contains('loved'));
+  setHeart('pop-party', false);
+});
+
+test('the counts: a total for each game on this TV, with its heart, the most started first; a broken record is no counts', async () => {
+  const { count, countsOf, gameCounts, playsMap } = await import('../src/services/game-counts.js');
+  for (const k of ['plays', 'started', 'finished', 'again', 'hearts']) localStorage.removeItem('orlis.' + k);
+  count('started', 'a'); count('started', 'b'); count('started', 'b'); count('finished', 'b'); count('again', 'b'); setHeart('c', true);
+  assert.deepEqual(gameCounts(), [{ id: 'b', started: 2, finished: 1, again: 1, heart: false }, { id: 'a', started: 1, finished: 0, again: 0, heart: false }, { id: 'c', started: 0, finished: 0, again: 0, heart: true }]);
+  localStorage.setItem('orlis.plays', '{"b":4}'); assert.deepEqual(playsMap(), { b: 6, a: 1 }, 'the plays from before still count on Home'); assert.equal(gameCounts()[0].started, 2, 'not on the page');
+  localStorage.setItem('orlis.started', 'not json'); assert.deepEqual(countsOf('started'), {});
+  for (const k of ['plays', 'started', 'finished', 'again', 'hearts']) localStorage.removeItem('orlis.' + k);
 });
 
 test('Favorites: the hearted games first (latest hearted first, played or not), then the most played', async () => {
