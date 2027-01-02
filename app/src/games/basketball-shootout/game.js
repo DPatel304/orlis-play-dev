@@ -168,7 +168,7 @@ class BasketballShootout {
     const k = this.kids[b.i], { x, y, k: m } = project(this.W, this.H, this.yaw(b.i), this.hoopX(b.i), RIM_Y, FAR), up = ++k.run % STEP === 0 && k.level < TOP;
     k.swish = 1; if (up) k.level++;
     sfx.rustle?.(); up ? sfx.combo?.(k.level) : b.gold ? sfx.gold?.() : sfx.gather?.(k.run % 6);
-    this.j.score(x, y - m * 0.75, b.points, { color: PLAYER_COLORS[b.i], level: clamp(b.points, 1, 3) });
+    this.j.score(x, y - m * 0.35, b.points, { color: PLAYER_COLORS[b.i], level: clamp(b.points, 1, 3) });
     this.fx?.sparkle(x, y, b.gold || up ? 'ui.gold' : 'earth.snow', up ? 24 : 6);
   }
   _surprise(kind){
@@ -183,7 +183,7 @@ class BasketballShootout {
   /* ---------- everything that moves the picture ---------- */
   _scene(dt){
     this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 23, reduced: this.reduced }); this.fx.step(dt);
-    for (const k of this.kids){ k.swish = Math.max(0, k.swish - dt * 2.2); if (k.ready && !k.reload) k.held = Math.min(1, k.held + dt * 8); const to = swayOf(this.C, k.level); k.sway = k.sway == null ? to : lerp(k.sway, to, Math.min(1, dt * 0.5)); }
+    for (const k of this.kids){ k.swish = Math.max(0, k.swish - dt * 2.2); if (this.fin) k.held = Math.max(0, k.held - dt * 5); else if (k.ready && !k.reload) k.held = Math.min(1, k.held + dt * 8); const to = swayOf(this.C, k.level); k.sway = k.sway == null ? to : lerp(k.sway, to, Math.min(1, dt * 0.5)); }
     this._fly();
   }
   _confetti(){ for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(this.W * x, this.H * 0.3, 40, 1.4); }
@@ -200,7 +200,7 @@ class BasketballShootout {
     this.W = W; this.H = H; this._places();
     const since = (k) => this.t - SURPRISES[k].t, gull = this.t < 40 ? since(1) : since(5), crab = since(3);
     const kids = this._seats().map(i => ({ i, col: seatColour(i), yaw: this.yaw(i), hoopX: this.hoopX(i), swish: this.kids[i].swish, hands: this.hidePlayers && this.fin ? null : this.kids[i].shown, held: this.kids[i].held, ball: this.ballAt(i) }));
-    const shown = { t: this.now, C: this.C, gold: goldAt(this.t), gull, crab, kids, balls: this.balls.map(b => ({ ...b, yaw: this.yaw(b.i), fade: b.landed ? clamp((b.landed + 0.8 - this.now) / 0.4, 0, 1) : 1 })) };
+    const shown = { t: this.now, C: this.C, gold: goldAt(this.t), gull, crab, kids, fin: this.fin, balls: this.balls.map(b => ({ ...b, yaw: this.yaw(b.i), fade: b.landed ? clamp((b.landed + 0.8 - this.now) / 0.4, 0, 1) : 1 })) };
     if (!picture(c, W, H, shown)) flat(c, W, H, shown);
     for (const { i, yaw, hands, ball } of kids) if (hands && unseen(i)){ const p = project(W, H, yaw, ball.x, ball.y + BALL * 1.3, ball.z); awaySign(c, p.x, p.y, H * 0.075, PLAYER_COLORS[i]); }
     this.fx?.draw(c); this.j.draw(c, H);
