@@ -369,10 +369,10 @@ export function clockPill(c, W, H, secsLeft, total = 0, soft = false, night = fa
   /* the last ten seconds (0087): bigger, red and popping each second; it grows about its top right corner, so it stays inside the right margin */
   if (st.scale !== 1){ const ax = cs.x + cs.w, ay = cs.cy - h * 0.5;   /* (about its top right corner: it grows down and left, never off the screen) */ c.translate(ax, ay); c.scale(st.scale, st.scale); c.translate(-ax, -ay); }
   c.font = font;
-  const right = cs.x + cs.w, tw = c.measureText(text).width, rr = h * 0.27, rx = right - tw - h * 0.3 - rr, ry = cs.cy, k = total > 0 ? Math.min(1, Math.max(0, secsLeft / total)) : 1;
+  const edge = cs.x + cs.w, right = st.last ? edge - h * 0.34 : edge, tw = c.measureText(text).width, rr = h * 0.27, rx = right - tw - h * 0.3 - rr, ry = cs.cy, k = total > 0 ? Math.min(1, Math.max(0, secsLeft / total)) : 1;
   /* the last ten seconds: a soft white backing under the ring and the numbers (owner, 2026-12-04), so the grown red clock reads over a balloon, a cloud or a bright sky alike */
   if (st.last){
-    const bx = rx - rr - h * 0.42, bw = right + h * 0.08 - bx;      /* (it stops at the right margin: the clock grows about its top right corner, so nothing of it leaves the screen) */
+    const bx = rx - rr - h * 0.42, bw = edge + h * 0.08 - bx;      /* (as much room right of the number as left of the ring; it stops at the right margin: the clock grows about its top right corner, so nothing of it leaves the screen) */
     c.save(); c.shadowColor = palAlpha('earth.snow', 0.5); c.shadowBlur = h * 0.3; c.fillStyle = palAlpha('earth.snow', 0.55);
     c.beginPath(); c.roundRect(bx, cs.cy - h * 0.5, bw, h * 1.0, h * 0.5); c.fill(); c.restore();
   }
