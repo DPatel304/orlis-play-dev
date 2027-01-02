@@ -50,14 +50,18 @@ const index = () => readFileSync(join(GAMES, 'index.js'), 'utf8');
 const everyGame = (src = index()) => new Map([...src.matchAll(/'([a-z0-9-]+)':\s*\(\)\s*=>\s*import\('\.\/([^']+)'\)/g)].map(m => [m[1], m[2]]));
 /* the games on Home: id -> its game file, for the ones listed in GAMES. A game in LABS, or
    in a folder no list names, is never sent out: an unfinished game stays in LABS until the owner promotes it. */
-export function homeGames(src = index()){
+export const homeGames = (src = index()) => inList('GAMES', src);
+export const labsGames = () => inList('LABS', index());
+function inList(name, src){
   const file = everyGame(src);
-  const list = (src.match(/export const GAMES\s*=\s*\[([^\]]*)\]/) || [])[1] || '';
+  const list = (src.match(new RegExp(`export const ${name}\\s*=\\s*\\[([^\\]]*)\\]`)) || [])[1] || '';
   return new Map([...list.matchAll(/'([a-z0-9-]+)'/g)].filter(m => file.has(m[1])).map(m => [m[1], file.get(m[1])]));
 }
 
 /* one game, packed: { id, manifest, code, needs, files, game }. was: its code as it was, for a game put back to an older version */
-export async function packGame(id, file = homeGames().get(id), files, was){
+const LANES = Array(8).fill(Promise.resolve()); let turn = 0;      /* (so many at a time: 500 games packed at once run the computer out of memory) */
+export const packGame = (...of) => { const i = turn++ % LANES.length, done = LANES[i].then(() => pack(...of)); LANES[i] = done.catch(() => {}); return done; };
+async function pack(id, file = homeGames().get(id), files, was){
   const game = CATALOGUE()[id], { hold, ...says } = saysOf(id);
   const code = was || await bundleOwn(join(GAMES, file)), needs = needsOf(code);
   return { id, code, needs, files: await filesOf(game, code, files || await allFiles()), game, manifest: { by: 'Orlis Play', ...says, format: FORMAT, kit: KIT, id, name: game.name, moods: game.moods } };
@@ -103,7 +107,7 @@ export async function buildFeed({ out, get = published, heldAt = (id) => saysOf(
   for (const f of all.values()) if (!had.has(f.sha256)) copyFileSync(f.path, join(out, f.sha256 + '.bin'));
   const files = Object.fromEntries([...all].map(([name, { path, shared, ...f }]) => [name, f]));
   const feed = { at: new Date().toISOString(), files, games };
-  writeFileSync(join(out, 'games.json'), JSON.stringify(feed, null, 1));
+  writeFileSync(join(out, 'games.json'), JSON.stringify(feed));
   for (const g of games) log(`${written.includes(g.file) ? 'new ' : 'same'} ${g.id.padEnd(22)} ${g.version}${g.hold ? ` (put back to ${g.hold})` : ''}`);
   return { feed, written };
 }
