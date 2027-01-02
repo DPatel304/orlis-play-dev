@@ -217,8 +217,9 @@ gl_Position = projectionMatrix * mvPosition;`); };
 
   /* ---------- the town's pieces: one InstancedMesh per kind ---------- */
   /* the town's pieces are drawn a hundred or a thousand at a time, so their shapes are lighter than the scenery's (fewer segments: about 110 triangles for a block, 120 for a ball) */
-  const r1 = (p, w, h, d, c, o = {}, r = 0.12) => p.add(shapes.rbox(w, h, d, Math.min(r, Math.min(w, h, d) * 0.3), 1), typeof c === 'string' ? tint(c) : c, o);
-  const s1 = (p, r, c, o = {}) => p.add(shapes.sphere(r, r < 0.7 ? 6 : 10, r < 0.7 ? 4 : 7), typeof c === 'string' ? tint(c) : c, o);
+  let far = false;      /* (making the pieces for while the town is far off: their thin trim has square edges, which is too small to see) */
+  const r1 = (p, w, h, d, c, o = {}, r = 0.12) => p.add(far && Math.min(w, h, d) < Math.max(w, h, d) * 0.2 ? shapes.box(w, h, d) : shapes.rbox(w, h, d, Math.min(r, Math.min(w, h, d) * 0.3), 1), typeof c === 'string' ? tint(c) : c, o);
+  const s1 = (p, r, c, o = {}) => p.add(shapes.sphere(r, r < 0.7 ? 6 - far : 10, r < 0.7 ? 4 - far : 7), typeof c === 'string' ? tint(c) : c, o);
   const y1 = (p, rt, rb, h, c, o = {}) => p.add(shapes.cyl(rt, rb, h, 10), typeof c === 'string' ? tint(c) : c, o);
   const o1 = (p, r, h, c, o = {}) => p.add(shapes.cone(r, h, 10), typeof c === 'string' ? tint(c) : c, o);
   const unitBox = () => { const g = shapes.rbox(1, 1, 1, 0.15, 1).toNonIndexed(); whiten(g); return g; };
@@ -271,11 +272,11 @@ gl_Position = projectionMatrix * mvPosition;`); };
     for (const key of ['lava|1', 'gum|0|1']) if (![...groups.values()].some(g => g.k.key === key.split('|')[0])){ const k = kindOf(key); groups.set(k.key, { k, items: [] }); }
     for (const [key, g] of groups){
       let geo = geoCache.get(key);
-      if (!geo){ geo = g.k.geo(); geoCache.set(key, geo); S.geos.add(geo); }
-      const dyn = key === 'lava' || key === 'gum', m = new THREE.InstancedMesh(geo, g.k.mat, dyn ? DYN_MAX : g.items.length); m.count = g.items.length; m.castShadow = true; m.receiveShadow = true; m.boundingSphere = ALL;
+      if (!geo){ geo = [false, true].map(f => { far = f; return g.k.geo(); }); far = false; geoCache.set(key, geo); geo.forEach(q => S.geos.add(q)); }
+      const dyn = key === 'lava' || key === 'gum', m = new THREE.InstancedMesh(geo[0], g.k.mat, dyn ? DYN_MAX : g.items.length); m.count = g.items.length; m.castShadow = true; m.receiveShadow = true; m.boundingSphere = ALL;
       g.items.forEach((o, i) => { if (g.k.colour) m.setColorAt(i, kindColour(o)); place(m, o, i, tmp); });
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      S.scene.add(m); g.mesh = m; S.kinds.set(key, g);
+      S.scene.add(m); g.mesh = m; g.geo = geo; S.kinds.set(key, g);
     }
     /* the set pieces (volcanoes, soda rocket) are their own meshes */
     S.setpieces = S.setpieces || [];
@@ -485,7 +486,9 @@ gl_Position = projectionMatrix * mvPosition;`); };
     if (view.cut || (mode !== 'crash' && camPos.distanceTo(wantPos) > 100)){ camPos.copy(wantPos); camAt.copy(wantAt); state.lens = lens; if (mode === 'crash' && town) front.set(SET.LAND[0], 2, SET.LAND[1]); }
     camPos.lerp(wantPos, k); camAt.lerp(wantAt, k); state.lens += (lens - state.lens) * k;
     cam.position.copy(camPos).add(V((rnd() - 0.5) * shake, (rnd() - 0.5) * shake, 0)); cam.lookAt(camAt);
-    cam.fov = state.lens - 9 * state.punch; cam.updateProjectionMatrix();
+    const off = +(camPos.z < BEHIND.pos[2] / 2); cam.near = off ? 20 : 0.1; cam.fov = state.lens - 9 * state.punch; cam.updateProjectionMatrix();
+    /* (from behind the trebuchet the town is half a kilometre off: lighter pieces, and nothing measured up close, or the windows look chipped) */
+    if (S.off !== off || S.shown !== S.town){ S.off = off; S.shown = S.town; for (const g of S.kinds.values()) g.mesh.geometry = g.geo[off]; }
     S.sun.position.set(camAt.x - 40, 80, camAt.z - 30); S.sun.target.position.copy(camAt);
     state.view = view;
   }
