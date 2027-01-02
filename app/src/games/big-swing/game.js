@@ -19,7 +19,7 @@
 import {
   color, alpha, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, MomentSlot, sfx, crew, swingOf, newPaddler, paddleStep, readFlow, shoulders, handsMid,
   clamp, lerp } from '../../../kit/index.js';
-import { batter, ball, ring, burst, boing, swoosh, firework, confetto, sparkle } from './ballpark.js';
+import { batter, ball, ring, burst, swoosh, firework, confetto, sparkle } from './ballpark.js';
 import { field, view, project, HOME_CAM, FIELDERS, FENCE, FENCE_H, MOUND_Z, inPond } from './ballfield.js';
 import { pitcher, fielder, pawAt } from './animal-team.js';
 import { cover } from './cover.js';
@@ -57,6 +57,10 @@ export const LEVELS = [
 ];
 export const TRICK = { slow: 1.35, chance: 0.35, bend: 1.1, push: 0.08, strict: 0.1 };
 /* two or more batting: the still moments between balls are shorter (the wind-up and the camera's flight with the ball stay as they are) */
+/* a home run's fireworks get this much longer before the camera goes back */
+const HOMER_SHOW = 0.9;
+/* a batter runs off, and the next on, in this long each */
+const WALK = 0.45;
 export const BRISK = { gap: 0.3, turn: 1.0, afterStrike: 0.8, afterLand: 1.0, back: 0.5 };
 /* a swing: a stroke from the stroke reading, or the hands moving sideways faster than this (shoulder widths a second); one swing at most every GAP s */
 export const SWING = { fast: 3.2, gap: 0.35, show: 0.5 };
@@ -191,7 +195,7 @@ class BigSwing {
     } else if (this.phase === 'hit'){
       const b = this.ball;
       if (b.state === 'air' && this.t >= b.tL) this._land();
-      if (b.state !== 'air' && this.t - b.landAt >= this.pause('afterLand')) this._to('back');
+      if (b.state !== 'air' && this.t - b.landAt >= this.pause('afterLand') + (b.kind === 'homer' ? HOMER_SHOW : 0)) this._to('back');
     } else if (this.phase === 'back'){
       if (since >= this.pause('back')){ this.ball = null; this._afterPitch(); }
     } else if (this.phase === 'strike'){
@@ -213,8 +217,7 @@ class BigSwing {
   }
   _nextBatter(){
     const n = this.upNext(); this.pitches = 0;
-    if (n != null){ this.batter = n; this.upAt = this.t; noise(() => sfx.chime(2)); }
-    else if (this.batter != null && this.turns[this.batter] >= this.turnsEach) this.batter = null;
+    if (n != null){ this.before = this.batter; this.batter = n; this.upAt = this.t; noise(() => sfx.chime(2)); }
   }
   _finish(){ this.done = true; this.doneAt = this.t; this.cheer = 1; this.fwAt = this.t; noise(() => sfx.hooray()); }
   _strike(){
@@ -289,12 +292,13 @@ class BigSwing {
     else if (this.phase === 'hit' && b && b.land){
       /* a chase camera: behind the ball (on the line from home), a little below it, looking ahead between the ball and where it will land */
       const k = ease((this.t - b.at) / 0.6);
-      let p = this.ballPos(), L = b.land;
+      const at = this.ballPos(); let p = at, L = b.land;
       /* an ordinary home run: the camera stays inside the park (the ball and its landing held at the fence, not too high) and watches it land in the meadow */
       if (!b.reveal){ const inPark = (q, cap) => { const r = Math.hypot(q[0], q[2]), s = r > FENCE - 6 ? (FENCE - 6) / r : 1; return [q[0] * s, Math.min(q[1], cap), q[2] * s]; }; p = inPark(p, 9); L = inPark(L, 0); }
       const dx = L[0] - b.from[0], dz = L[2] - b.from[2], l = Math.hypot(dx, dz) || 1, D = 16 + Math.min(20, l * 0.12);
       const chaseP = [p[0] - dx / l * D, Math.max(4, p[1] * 0.7 + 7), p[2] - dz / l * D];
-      const chaseT = [lerp(p[0], L[0], 0.4), Math.max(0, p[1] * 0.72), lerp(p[2], L[2], 0.4)];
+      /* (it always looks at the ball itself, however high it goes) */
+      const chaseT = [lerp(at[0], L[0], 0.3), Math.max(0, at[1] * 0.85), lerp(at[2], L[2], 0.3)];
       P = lerp3(H0.P, chaseP, k); T = lerp3(H0.T, chaseT, k);
       f = lerp(H0.f, 1.2, k); rate = 9;
     } else if (this.phase === 'back'){ rate = 2.6; }
@@ -320,10 +324,9 @@ class BigSwing {
     if (!this.hidePlayers && this.batter != null) things.push({ z: BATTER[2], d: () => this._batter(c, v, t) });
     things.sort((a, q) => q.z - a.z).forEach(o => o.d());
     if (b && b.state === 'down' && b.splash) for (let n = 0; n < 3; n++){ const k = ((t - b.landAt) * 0.8 + n / 3) % 1, q = project(v, b.land); if (q){ c.strokeStyle = alpha('earth.snow', 0.8 * (1 - k)); c.lineWidth = Math.max(1, q.s * 0.25); c.beginPath(); c.ellipse(q.x, q.y, q.s * 6 * k, q.s * 2.2 * k, 0, 0, TAU); c.stroke(); } }
-    if (b && b.state === 'down' && (b.kind !== 'homer' || b.reveal)) this._flag(c, v, b, t);      /* (an ordinary home run's distance is the big moment) */
+    if (b && b.state === 'down') this._flag(c, v, b, t);
     for (const p of this.bits) confetto(c, p.x, p.y, H * 0.008, p.a, p.col);
     for (const q of this.bursts) burst(c, q.x, q.y, q.s, PLAYER_COLORS[q.i], (t - q.at) / 0.45);
-    if (b && b.state === 'miss'){ const s = project(v, RING); if (s) boing(c, s.x - H * 0.02, s.y + H * 0.05, H * 0.05, (t - b.at) / 1.2); }
     /* the plate view's extras: the strike and out dots */
     const home = this.homeness();
     if (home > 0.01 && !this.hidePlayers){ c.save(); c.globalAlpha *= home; this._dots(c, W, H); c.restore(); }
@@ -345,7 +348,7 @@ class BigSwing {
   }
   _ball(c, v, p, t){
     const b = this.ball, s = project(v, p); if (!s) return;
-    const r = Math.max(s.s * 0.2, this.H * 0.013);
+    const r = Math.max(s.s * 0.2, this.H * 0.018);
     /* its shadow on the grass, so you can see where it will come down */
     const g = project(v, [p[0], 0, p[2]]);
     if (g && p[1] > 0.2){ c.fillStyle = alpha('shade.shadow', 0.22); c.beginPath(); c.ellipse(g.x, g.y, r * 1.1, r * 0.4, 0, 0, TAU); c.fill(); }
@@ -361,7 +364,7 @@ class BigSwing {
   /* a little flag where the ball came down: how far it went, in the batter's colour; a gold star on a new longest */
   _flag(c, v, b, t){
     const p = project(v, b.catcher ? [b.land[0] + 0.7, 0, b.land[2]] : b.land); if (!p) return;      /* (beside the catcher, not over its mitt) */
-    const H = this.H, k = H / 1080, up = ease((t - b.landAt) / 0.3), x = p.x, y = p.y, h = 120 * k * up;
+    const H = this.H, k = H / 1080 * (b.kind === 'homer' ? 1.7 : 1), up = ease((t - b.landAt) / 0.3), x = p.x, y = p.y, h = 120 * k * up;
     c.save(); c.lineCap = 'round';
     c.strokeStyle = color('shade.ink'); c.lineWidth = 5 * k; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - h); c.stroke();
     const w = 150 * k, fh = 62 * k;
@@ -373,22 +376,29 @@ class BigSwing {
     c.restore();
   }
   _batter(c, v, t){
-    const i = this.batter, p = project(v, BATTER); if (!p) return;
-    const h = p.s * BATTER_H, since = t - this.swingAt[i], pop = this.upAt != null ? ease((t - this.upAt) / 0.35) : 1;
+    /* the end: everyone runs on and cheers together */
+    if (this.done) return this.order.forEach((i, n) => this._stand(c, v, i, lerp(7, (n - (this.order.length - 1) / 2) * 1.5, ease((t - this.doneAt - n * 0.12) / 0.6)), 'cheer', t));
+    const i = this.batter, since = t - this.swingAt[i], walk = this.upAt == null ? WALK * 2 : t - this.upAt;
+    /* the one before runs off, then the next runs on, from the right */
+    if (walk < WALK && this.before != null) return this._stand(c, v, this.before, BATTER[0] + 6 * ease(walk / WALK), 'bat-ready', t);
     const ps = this.cheer > 0.5 || (this.ball && this.ball.kind === 'homer' && this.ball.state === 'down') ? 'cheer' : since < 0.14 ? 'bat-swing' : since < SWING.show ? 'bat-through' : 'bat-ready';
-    if (pop < 1) burst(c, p.x, p.y - h * 0.5, h * 0.7, PLAYER_COLORS[i], pop);      /* (a new batter: whose turn it is) */
-    if (since < SWING.show) swoosh(c, p.x, p.y - h * 0.45, h, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1));
-    batter(c, p.x, p.y, h * (0.85 + 0.15 * pop), lookOf(i), ps, t);
+    if (since < SWING.show){ const p = project(v, BATTER); if (p) swoosh(c, p.x, p.y - p.s * BATTER_H * 0.45, p.s * BATTER_H, PLAYER_COLORS[i], clamp(since / SWING.show, 0, 1)); }
+    this._stand(c, v, i, BATTER[0] + 6 * (1 - ease(walk / WALK - 1)), ps, t);
   }
-  /* the batter's balls this turn (three dots, lit as used) and turns (three dots), bottom left, in their colour */
+  /* child i at world x; on the way there (or off) in little hops */
+  _stand(c, v, i, x, ps, t){
+    const off = Math.abs(x - BATTER[0]) > 0.05 && !this.done, p = project(v, [x, off ? Math.abs(Math.sin(t * 14)) * 0.18 : 0, BATTER[2]]);
+    if (p) batter(c, p.x, p.y, p.s * BATTER_H, lookOf(i), ps, t);
+  }
+  /* the balls the batter still has this turn, bottom left, in a card of their colour */
   _dots(c, W, H){
-    if (this.batter == null) return;
-    const k = H / 1080, x = W * 0.03, y = H * 0.86, r = 15 * k, col = PLAYER_COLORS[this.batter];
+    if (this.batter == null || this.done) return;
+    const k = H / 1080, n = this.swingsEach, x = W * 0.03, y = H * 0.88, w = (28 + n * 64) * k;
     c.save();
-    c.fillStyle = alpha('shade.card', 0.88); c.beginPath(); if (c.roundRect) c.roundRect(x, y, 178 * k, 112 * k, 22 * k); else c.rect(x, y, 178 * k, 112 * k); c.fill();
-    c.strokeStyle = col; c.lineWidth = 5 * k; c.stroke();
-    const rows = [[this.pitches, this.swingsEach, color('ui.gold')], [this.turns[this.batter] + 1, this.turnsEach, color('thing.teal')]];
-    rows.forEach(([on, n, fillc], row) => { for (let d = 0; d < n; d++){ const cx = x + 44 * k + d * 46 * k, cy = y + 32 * k + row * 48 * k; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fillStyle = d < on ? fillc : alpha('shade.ink', 0.12); c.fill(); c.lineWidth = 3 * k; c.strokeStyle = color('shade.ink'); c.stroke(); } });
+    c.fillStyle = alpha('shade.card', 0.88); c.beginPath(); c.roundRect(x, y, w, 76 * k, 24 * k); c.fill();
+    c.strokeStyle = PLAYER_COLORS[this.batter]; c.lineWidth = 5 * k; c.stroke();
+    const left = n - this.pitches;
+    for (let d = 0; d < n; d++){ c.globalAlpha = d < left ? 1 : 0.15; ball(c, x + (46 + d * 64) * k, y + 38 * k, 23 * k, (this.pitches + d) % 4, 0.4); }
     c.restore();
   }
   _fireworks(c, v, W, H){
