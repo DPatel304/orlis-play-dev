@@ -32,7 +32,7 @@ export class CuboPutt {
     this.players = clamp(players || 1, 1, MAX_PLAYERS); const each = (f) => Array.from({ length: MAX_PLAYERS }, (_, i) => f(i));
     this.score = each(() => 0); this.seen = each(() => false); this.order = [];
     /* a child: where the ball lies, putts so far, in when it is down; aim (rad, 0 is straight away from the tee, + to the right), hand their putter, back how far it is drawn as we see it */
-    this.kids = each(() => ({ putts: 0, all: 0, in: false, hand: newPutter(), back: 0, side: -1 })); this.up = this.wait = 0; this._tee(0); this.bumped = 9;
+    this.kids = each(() => ({ putts: 0, all: 0, in: false, hand: newPutter(), back: 0, side: -1 })); this.up = this.wait = 0; this.came = 9; this._tee(0); this.bumped = 9;
     this.t = this.idle = this.joy = this.cue = this.far = 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion(); this.clicks = pose.mouse.clicks || 0; this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null; this.cam = this._home();
   }
   get now(){ return this.t + this.idle; }
@@ -46,7 +46,7 @@ export class CuboPutt {
     if (this.order.length !== was){ this.order.sort((a, b) => (pose.players[a].centre?.x ?? 0) - (pose.players[b].centre?.x ?? 0) || a - b); if (!this.ball && !this.show) this._pick(); }
   }
   /* the next turn: whoever is not in yet and has had the fewest putts, left to right */
-  _pick(){ const left = this.seats.filter(i => !this.kids[i].in); if (!left.length) return false; this.up = left.reduce((a, i) => this.kids[i].putts < this.kids[a].putts ? i : a); this.swung = 9; this._cut(); return true; }
+  _pick(){ const left = this.seats.filter(i => !this.kids[i].in); if (!left.length) return false; this.came = 0; this.up = left.reduce((a, i) => this.kids[i].putts < this.kids[a].putts ? i : a); this.swung = 9; this._cut(); return true; }
 
   /* to where the next putt is: a glide, or a cut when it is far, so that we never fly through a dinosaur */
   _cut(){ const home = this._home(), m = this.cam; if (m && Math.hypot(m.x - home.x, m.z - home.z) > 11) this.cam = { ...home, duck: 0 }; }
@@ -63,7 +63,7 @@ export class CuboPutt {
 
   step(dt, W, H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.t += dt; this._come(); this._turn(dt); this._scene(dt); }
   _turn(dt){
-    const k = this.kids[this.up]; this.swung += dt;
+    const k = this.kids[this.up]; this.swung += dt; this.came += dt;
     if (this.arrive < ARRIVES){ this.arrive += dt; return; }
     if (this.show) return this._shown(dt);
     if (this.ball) return this.swung > HIT && this._rolls(dt);
@@ -97,7 +97,7 @@ export class CuboPutt {
     }
     if (past(TILTS)) this._cut();
     if (past(TILTS + 0.7)) sfx.hooray?.(), this.joy = 1, this.fx?.confetti(this.W * 0.3, this.H * 0.25, 40, 1.4), this.fx?.confetti(this.W * 0.75, this.H * 0.25, 40, 1.4);
-    if (s.t > SHOWS){ if (this.seats.some(i => !this.kids[i].in)){ this.show = null; this.rest = 0.01; } else if (this.n < HOLES.length - 1){ this._tee(this.n + 1); this._pick(); sfx.whoosh?.(); sfx.chirp?.(2); } else this.over = true; }      /* (the last one in goes on cheering) */
+    const more = this.seats.some(i => !this.kids[i].in); if (s.t > SHOWS - 1.2 * more){ if (more){ this.show = null; this.rest = 0.01; } else if (this.n < HOLES.length - 1){ this._tee(this.n + 1); this._pick(); sfx.whoosh?.(); sfx.chirp?.(2); } else this.over = true; }      /* (the last one in goes on cheering) */
   }
 
   /* ---------- what moves the picture ---------- */
@@ -117,18 +117,18 @@ export class CuboPutt {
   }
   /* the Cubo whose turn it is, side-on to its ball: its arms swing as the child's do, and through; it looks down at the ball, and up after it. When it is in: jumping for joy on the same spot, and round to us */
   _cubo(){
-    const k = this.kids[this.up], s = this.show, { put, head, b } = this._stand(), hit = this.ball || s || this.rest > 0, u = this.swung < 9 ? lerp(k.back * BACKS, -THROUGH, ease(this.swung / 0.2)) * (1 - ease((this.swung - 1.6) / 0.6)) : k.back * BACKS, [x,, z] = put(-BESIDE, 0, BEHIND - 0.45), me = { i: this.up, x, z, floor: b.floor, tall: KID, y: 0, turn: -head - Math.PI / 2, swing: u, gaze: hit ? ease((this.swung - 0.15) / 0.3) : k.back > 0.15 ? 0 : 0.45 + 0.45 * Math.sin(this.now * 1.3) };
+    const k = this.kids[this.up], s = this.show, { put, head, b } = this._stand(), hit = this.ball || s || this.rest > 0, u = this.swung < 9 ? lerp(k.back * BACKS, -THROUGH, ease(this.swung / 0.2)) * (1 - ease((this.swung - 1.6) / 0.6)) : k.back * BACKS, [x,, z] = put(-BESIDE, 0, BEHIND - 0.45), on = clamp(this.came / 0.4, 0, 1), me = { i: this.up, x, z, floor: b.floor, tall: KID * lerp(0.3, 1, ease(on * 2)), y: 2.4 * on * (1 - on), turn: -head - Math.PI / 2, swing: u, gaze: hit ? ease((this.swung - 0.15) / 0.3) : k.back > 0.15 ? 0 : 0.45 + 0.45 * Math.sin(this.now * 1.3) };
     if (!s || s.t < BURSTS) return me; return { ...me, swing: null, lift: 1, y: Math.abs(Math.sin(s.t * 7)) * 0.7, turn: -head + lerp(-0.5, 0.3 - Math.PI, ease((s.t - TILTS - 1) / 0.4)) };
   }
   /* the others wait beside the tee, and watch */
-  _others(){ const [x, z] = this.hole.tee; return this.seats.filter(i => i !== this.up).map((i, k) => ({ i, x: x - 3.8, z: z - 1.5 - k * 1.5, floor: 0, tall: KID, y: this.joy > 0.3 ? Math.abs(Math.sin(this.now * 8 + k)) * 0.5 : 0, turn: -1.1, lift: ease(this.joy * 3) })); }
+  _others(){ const [x, z] = this.hole.tee; return this.seats.filter(i => i !== this.up).map((i, k) => ({ i, x: x - 4.2 - k * 0.3, z: z - 2.6 - k * 2, floor: 0, tall: KID, y: this.joy > 0.3 ? Math.abs(Math.sin(this.now * 8 + k)) * 0.5 : 0, turn: -1.1, lift: ease(this.joy * 3) })); }
   shown(){
     const k = this.kids[this.up], s = this.show, b = this.ball, balls = [], axis = (q) => { const v = Math.hypot(q.vx, q.vz) || 1; return { nx: -q.vz / v, nz: q.vx / v }; };
     if (b && b.hid == null) balls.push({ i: b.i, ...this._on(b), ...axis(b), r: BALL, spin: b.spin, tail: b.tail });
     else if (s?.t < 0){ const u = 1 + s.t / HOPS, f = s.from.hop, q = s.from; balls.push({ i: s.i, x: lerp(f.x, q.x, u), y: lerp(f.y, q.y, u) + 5 * u * (1 - u), z: lerp(f.z, q.z, u), nx: 1, nz: 0, r: BALL, spin: u * 9, floor: null, tail: [] }); }
     else if (s && s.t < 0.3){ const u = s.t / 0.16, [x, z] = this.hole.cup, f = s.from; balls.push({ i: s.i, x: lerp(f.x, x, Math.min(1, u)), y: f.y - 0.5 * u * u, z: lerp(f.z, z, Math.min(1, u)), ...axis(f), r: BALL * clamp(2.2 - u, 0, 1), spin: s.spin + s.t * 9, floor: null, tail: [] }); }
     else if (!b && !s && !this.fin && !k.in && this.rest <= 0) balls.push({ i: this.up, ...this._on(k), nx: 1, nz: 0, r: BALL, spin: 0.6, tail: [] });
-    const since = s ? s.t - BURSTS : -1, up = since > 0 && since < 1.2 ? { x: s.from.x, y: s.from.y + 1.5 * ease(since / 0.5) + 0.3 - 2.4 * clamp(since - 0.95, 0, 1), z: s.from.z } : null; if (up) balls.push({ i: s.i, ...up, nx: 1, nz: 0, r: BALL * 1.5 * clamp((1.2 - since) * 6, 0, 1), spin: s.t * 7, floor: null, tail: [] });      /* (it hops out again for a moment, glad) */
+    const since = s ? s.t - BURSTS : -1, up = since > 0 && since < 1.2 ? { x: s.from.x, y: s.from.y + 1.5 * ease(since / 0.5) + 0.3 - 2.4 * clamp(since - 0.95, 0, 1), z: s.from.z } : null;
     const shown = { t: this.now, dt: this.dt || 0, cam: this.cam, balls, kids: this.hidePlayers ? [] : [this._cubo(), ...this._others()], gulp: b?.hid != null ? b.hid / 1.3 : null, pull: since > 0 ? Math.max(0, 1.6 * Math.sin(Math.min(1, since / 0.9) * Math.PI)) : 0, star: up && { ...up, size: 0.95 * ease(since / 0.25) * clamp((1.1 - since) * 4, 0, 1), turn: s.t * 0.4 }, joy: this.joy, bumped: this.bumped };
     if (this.entering != null){ const e = entrance(this.entering, this.seats.length); Object.assign(shown, e, { balls: this.entering < MEET - 0.5 ? [] : balls, kids: e.kids.map((q, n) => ({ ...q, i: this.seats[n] })) }); }
     return shown;

@@ -36,7 +36,7 @@ export const THINGS = {
   },
   stools(v, hole){
     const list = hole.posts.map(([x, z], k) => { const m = v.add(v.smooth('pterry-mushroom-' + (k % 2 ? 'teal' : 'coral')), v.lit), y = floorAt(hole, x, z); m.position.set(x, y - 0.05, z); v.dark(x, y + 0.03, z, 2, 1.3); return m; });
-    return ({ bumped }) => list.forEach(m => { const q = Math.exp(-bumped * 5) * Math.cos(bumped * 22) * 0.3; m.scale.set(0.24 * (1 + q * 0.5), 0.13 * (1 - q), 0.24 * (1 + q * 0.5)); });
+    return ({ bumped }) => list.forEach(m => { const q = Math.exp(-bumped * 5) * Math.cos(bumped * 22) * 0.3; m.scale.set(0.19 * (1 + q * 0.5), 0.13 * (1 - q), 0.19 * (1 + q * 0.5)); });
   },
   egg(v, hole){
     const g = v.smooth('base-egg').clone().center(), m = v.add(g, v.lit), y = floorAt(hole, 0, EGG.z); g.computeBoundingBox(); const size = EGG.r / g.boundingBox.max.y, spot = v.dark(0, y + 0.03, EGG.z, 2.6, 1.8); m.scale.setScalar(size);
