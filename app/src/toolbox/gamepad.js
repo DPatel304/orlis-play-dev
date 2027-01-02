@@ -4,6 +4,7 @@
 
      D-pad, left stick (dead zone)  ->  arrow keys, held = key repeat (400 ms, then every 120 ms, as a held key)
      A  -> OK (Enter)      B  -> Back (Escape)       - by the button's LABEL, not its place (below)
+     X  -> Menu (ContextMenu): hearts the lit game (the left or the top face button: the one labelled X depends on the pad)
      Start   -> 'GamepadStart'  (main.js: pause a game / carry on)       Select -> 'GamepadSelect' (Home and All games: the profile sheet)
      L / R   -> PageUp / PageDown (Home: the row above / below, its first tile; All games: the section above / below)
 
@@ -42,7 +43,7 @@ const RAW_NINTENDO = { A: 1, B: 0, SELECT: 10, START: 11, L: 6, R: 7, hat: 9 }; 
 
 const down = (b) => !!b && (typeof b === 'object' ? (b.pressed || b.value > 0.5) : b > 0.5);
 
-/* What is a controller holding? A set of: left right up down ok back start select l r. */
+/* What is a controller holding? A set of: left right up down ok back heart start select l r. */
 export function actionsOf(pad){
   const out = new Set();
   if (!pad || pad.connected === false) return out;
@@ -53,6 +54,7 @@ export function actionsOf(pad){
   const okI = std ? (nin ? 1 : 0) : m.A, backI = std ? (nin ? 0 : 1) : m.B;
   if (btn(okI)) out.add('ok');
   if (btn(backI)) out.add('back');
+  if (std && (btn(2) || btn(3))) out.add('heart');
   if (btn(m.START)) out.add('start');
   if (btn(m.SELECT)) out.add('select');
   if (btn(m.L)) out.add('l');
@@ -81,7 +83,7 @@ export function actionsOf(pad){
   return out;
 }
 
-const KEY = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', ok: 'Enter', back: 'Escape', start: 'GamepadStart', select: 'GamepadSelect', l: 'PageUp', r: 'PageDown' };
+const KEY = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', ok: 'Enter', back: 'Escape', heart: 'ContextMenu', start: 'GamepadStart', select: 'GamepadSelect', l: 'PageUp', r: 'PageDown' };
 const MOVES = ['left', 'right', 'up', 'down'];
 const ALWAYS = ['start', 'back'];
 
