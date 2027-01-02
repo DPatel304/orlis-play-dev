@@ -71,7 +71,7 @@ class MirrorMe {
     /* dancing along: notes float off a child who moves with the music */
     if (!this.frozen && beatAt(this.t, SONG).beat > beat) for (const i of this._present()) if (this.groove[i] > GROOVE) this.notesT[i] = 1;
     for (let i = 0; i < MAX_PLAYERS; i++){
-      const m = this.live[i], want = m && m.overall != null ? Math.max(0, Math.min(1, (m.overall - 40) / 40)) : 0;
+      const m = this.live[i], want = m && m.overall != null ? (m.fit ? 1 : 0.45 * Math.max(0, Math.min(1, (m.overall - 40) / 40))) : 0;      /* (gold, past a half, only when it really fits) */
       this.glow[i] += (want - this.glow[i]) * Math.min(1, dt * 8);
       for (const k of ['dizzy', 'crownT', 'notesT']) this[k][i] = Math.max(0, this[k][i] - dt);
     }
@@ -92,8 +92,9 @@ class MirrorMe {
       const p = pose.players[i];
       if (p && p.present && p.lm){ this.seenAt[i] = this.t; if (p.centre) this.lastX[i] = p.centre.x; }
       if (this.t - this.seenAt[i] <= LANE_GRACE || (shown(i) && this.seenAt[i] >= 0)) xs.push([i, this.lastX[i]]);
-      else this.laneOf[i] = -1;
     }
+    if (!xs.length && this.laneOf.some(k => k >= 0)) xs.push([this.laneOf.findIndex(k => k >= 0), 0.5]);      /* (nobody in view: one dancer waits, so the place is never empty) */
+    this.laneOf.fill(-1);
     xs.sort((a, b) => a[1] - b[1] || a[0] - b[0]).forEach(([i], k) => { this.laneOf[i] = k; });
     this.lanes = Math.max(1, xs.length);
   }
@@ -181,11 +182,11 @@ class MirrorMe {
     }
     const party = t >= PARTY, up = this.leapT > 0 ? Math.sin(this.leapT / LEAP * Math.PI) : 0, down = this.toppleT > 0 ? Math.min(1, (TOPPLE - this.toppleT) * 3, this.toppleT * 3) : 0;
     const ang = !st ? fullPose(STAND) : this.trickT > 0 ? fullPose(cuboPose(TRICK_POSE)) : up ? fullPose(cuboPose('star')) : danceAt(party ? 'pump' : st.dance, n);
-    c.save(); c.translate(pod.x, pod.y - up * T * 0.7); c.rotate(down * 1.35);
+    c.save(); c.translate(pod.x - down * T * 1.5, pod.y - up * T * 0.7 - down * T * 0.75); c.rotate(down * 1.35);      /* (he falls over on his stage, not off it) */
     if (this.wobbleT > 0){ const q = Math.sin(t * 9) * Math.sin(this.wobbleT / WOBBLE * Math.PI); c.transform(1 + q * 0.2, 0, q * 0.15, 1 - q * 0.16, 0, 0); }
     drawCutout(c, null, ang, T, CUBO_COLOUR, 0, 0);
     c.restore();
-    if (down === 1) dizzy(c, pod.x + T * 2.3, pod.y - T * 0.9, T * 0.7, t, 1);
+    if (down === 1) dizzy(c, pod.x + T * 0.9, pod.y - T * 1.9, T * 0.7, t, 1);
   }
   _ghost(torso){
     const key = Math.round(torso);

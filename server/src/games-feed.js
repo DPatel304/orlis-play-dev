@@ -13,13 +13,18 @@ import { genuine, PUBKEY } from './update.js';
 import { readOrlis, manifestOf, sha256 } from './orlis-file.js';
 
 export const FEED = 'https://github.com/DPatel304/orlis-play-dev/releases/download/games/';
+/* A file of the feed. GitHub holds 1000 files a release: once "games" is nearly full, a new file goes to one of 16 more, games-0 to games-f, by its name's hash (games-feed.yml, Publish) */
+export async function fromFeed(name, how, { fetchImpl = fetch, feed = FEED } = {}){
+  const file = '/' + encodeURIComponent(name), r = await fetchImpl(feed.slice(0, -1) + file, how);
+  return r.status === 404 && /\.(orlis|bin)$/.test(name) ? fetchImpl(`${feed.slice(0, -1)}-${sha256(name)[0]}${file}`, how) : r;
+}
 export const EVERY = 2 * 60 * 1000;          /* how often it asks */
 export const MAX_BYTES = 8 * 1024 * 1024;    /* the most a game file may be */
 
 export function gamesFeed({ shop, log = console.log, fetchImpl = fetch, feed = FEED, pub = PUBKEY, every = EVERY, status = {} }){
   let timer = null, first = null, busy = false, seen = null;      /* (seen: the signature of the last list taken whole) */
   const get = async (name) => {
-    const r = await fetchImpl(feed + encodeURIComponent(name), { redirect: 'follow', signal: AbortSignal.timeout(60 * 1000) });
+    const r = await fromFeed(name, { redirect: 'follow', signal: AbortSignal.timeout(60 * 1000) }, { fetchImpl, feed });
     if (!r.ok) throw new Error(`${name}: ${r.status}`);
     return Buffer.from(await r.arrayBuffer());
   };

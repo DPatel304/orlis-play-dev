@@ -98,6 +98,21 @@ The TV's PC may have a weak graphics chip. Keep the scene cheap:
 - Never build geometry or materials while playing; build once, move things, and free in `dispose()`.
 - No outlines (a second hull per object would double the cost anyway). Post-processing only through the polish kit (below), which steps itself down.
 
+### The light check: before the owner sees a 3D game (owner, 2027-01-02)
+"As a game developer, I want you to think of stuff like this before me." Go through these yourself, on every new or reworked 3D game, and say in the report what you found and fixed.
+Count first: `node tools/what-3d-draws.mjs <id>` (in `app/`) lists what a frame is made of, heaviest first.
+
+1. **Flat behind, 3D in front.** What nobody touches and nobody walks round is a flat picture: the sky, far hills, clouds. Under a camera that never moves, make the whole place one
+   picture: `createSummer3D({ still: true })`, or `flatPicture` (`kit3d/flat.js`). Under one that moves, put the far land on painted strips (Tumble Town's `ring`). A flat thing must look the same from every
+   place the camera goes, so anything the camera passes close by stays 3D. Few and solid, never a pile of big see-through sheets: those cost more than the 3D they replace. Keep it only if it counts lighter.
+2. **Small or far, fewer triangles.** Anything drawn ten times or more, or only ever seen far off, gets a lighter copy (`tools/far-models.mjs`) and looks the same beside the full one.
+3. **Nothing drawn that can't be seen:** hidden in the dark or the fog, behind the camera, or so far from the sun's shadow box that its shadow falls nowhere.
+4. **Ready before "go".** Every model, picture and shape is built and drawn once before play starts. The tool's "handed over during play" is 0, or the report says why.
+5. **Plain paint on big things.** The ground and walls use `MeshLambertMaterial`, or `MeshBasicMaterial` with baked light; the shiny lit kind is for characters and things held close.
+6. **Shadows only from what moves or matters.** Small things cast none. What stands still has its shadow drawn once (`sunOnce`) or painted in.
+
+Painting near things first is done for every game already (`nearFirst`, `kit3d/gl.js`).
+
 ## The 3D check
 
 Settings > Testing > Speed check ends with a 3D step: it draws the playroom rug scene with four runners and toys (`kit3d/bench.js`, what Tiny Dash in 3D would draw) at 1920 x 1080 for about 8 seconds, on the screen, and reports the real frames a second, the slowest frames, and the quality tier the governor settled on. A check that had to step the picture down is not called smooth. With no WebGL it says so. Headless software rendering says nothing about a real graphics chip: run it on the TV PC.

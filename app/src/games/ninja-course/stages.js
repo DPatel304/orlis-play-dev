@@ -118,6 +118,8 @@ function backdrop(c, G, M, cam, t){
       const x = (j + 0.5 * hash(j + par)) * step - at, w = wide * kv * (0.8 + 0.4 * hash(j * 3 + par));
       /* (one tree after another turns to the next world's colours) */
       const world = next.woods && (hash(j * 11 + par) < turn || !now.woods) ? next : now, tone = world.tones[row];
+      /* (a rounded foot in a little shade, for when the trail climbs and it can be seen) */
+      if (foot < H){ c.fillStyle = alpha('meadow.deep', 0.18); c.beginPath(); c.ellipse(x, foot, w * 0.95, w * 0.2, 0, 0, TAU); c.fill(); c.fillStyle = color(tone); c.beginPath(); c.ellipse(x, foot - 1, w / 2, w * 0.16, 0, 0, TAU); c.fill(); }
       c.fillStyle = color(tone); c.fillRect(x - w / 2, 0, w, Math.min(H, foot)); c.fillStyle = alpha('meadow.deep', 0.16); c.fillRect(x + w * 0.15, 0, w * 0.35, Math.min(H, foot));
       /* (its leaves: a clump every few levels, from a little way up) */
       const each = 3.2 * lv, q0 = Math.floor((foot - H) / each) - 1;
@@ -135,7 +137,8 @@ function backdrop(c, G, M, cam, t){
     hills('layer-near', ground + 2, 330 * k, 1, 0.3);
     c.fillStyle = color('meadow.grass'); c.fillRect(0, ground, W, H - ground); c.fillStyle = color('meadow.lawn'); c.fillRect(0, ground, W, 16 * k);
     const step = 420 * k, at = cam.x * M.px;
-    for (let j = Math.floor(at / step) - 2; j * step - at < W + step; j++){ const [id, h] = GARDEN[((j % 7) + 7) % 7]; drawPic(c, id, (j + 0.6 * hash(j)) * step - at + M.sx, ground - (26 + h / 2) * k, h * k, { flip: j % 2 === 0 }); if (j % 3 === 0) drawPic(c, GARDEN[((j % 5) + 5) % 5][0], (j + 0.5) * step * 1.25 - at * 1.25 + M.sx, ground + 330 * k, 230 * k); }
+    /* (from one step beyond the left edge: M.sx is how far in the runners are) */
+    for (let j = Math.floor((at - M.sx) / step) - 2; j * step - at < W + step; j++){ const [id, h] = GARDEN[((j % 7) + 7) % 7]; drawPic(c, id, (j + 0.6 * hash(j)) * step - at + M.sx, ground - (26 + h / 2) * k, h * k, { flip: j % 2 === 0 }); if (j % 3 === 0) drawPic(c, GARDEN[((j % 5) + 5) % 5][0], (j + 0.5) * step * 1.25 - at * 1.25 + M.sx, ground + 330 * k, 230 * k); }
   }));
   /* the trail's trees: each deck is round one */
   const vis0 = cam.x - (M.sx + 900) / M.px, vis1 = cam.x + (W - M.sx + 900) / M.px, tw = Math.round(TRUNK * k), th = Math.round(700 * k), foot = Math.min(H, ground - 0.7 * tw);
@@ -267,7 +270,7 @@ function vineOf(M, o){
   /* the hands sail from the take-off edge to the landing one in a shallow dip (a long vine from high up: the swing never drops into the net) */
   const k = M.k, mid = (o.x + o.x1) / 2, ax = M.X(mid), ay = Math.min(M.Y(o.x), M.Y(o.x1)) - (o.k === 'pond' ? 1500 : 820) * k;
   const p0 = [M.X(o.x) + 0.1 * M.S, M.Y(o.x) - HAND * M.S], p1 = [M.X(o.x1) - 0.05 * M.S, M.Y(o.x1) - HAND * M.S];       /* (where the hands are at take-off and landing) */
-  const at = (u) => { const s = smooth(u); return [p0[0] + (p1[0] - p0[0]) * s, p0[1] + (p1[1] - p0[1]) * s + Math.sin(Math.PI * s) * 70 * k]; };
+  const at = (u) => { const s = smooth(u); return [p0[0] + (p1[0] - p0[0]) * s, p0[1] + (p1[1] - p0[1]) * s + Math.sin(Math.PI * s) * (o.k === 'pond' ? -45 : 70) * k]      /* (over a pond a little up, so the feet stay dry) */; };
   return { ax, ay, at, mid };
 }
 function vines(c, G, M, t, hands){

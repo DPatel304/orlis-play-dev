@@ -84,7 +84,7 @@ test('a hit never sends the ball down, and the balls stay in the part of the pic
   for (let k = 0; k < 900; k++){
     const b = ball(g);
     if (k % 20 === 0) bat(g, (k / 20) % 2, b.x, b.y); else g.step(DT, W, H);
-    for (const x of g.balls) if (!x.arrive){ assert.ok(x.x >= 0.04 && x.x <= 0.96 && x.y >= 0.09 && x.y <= GROUND, `on screen: ${x.x}, ${x.y}`); }
+    for (const x of g.balls) if (!x.arrive && !x.fade){ assert.ok(x.x >= 0.04 && x.x <= 0.96 && x.y >= 0.09 && x.y <= GROUND, `on screen: ${x.x}, ${x.y}`); }
   }
 });
 

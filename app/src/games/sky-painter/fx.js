@@ -45,9 +45,10 @@ export function gallery(c, cx, cy, rowW, items, { t = 0 } = {}){
   c.beginPath(); c.moveTo(left - fw * 0.05, cy - fh * 0.78); c.quadraticCurveTo(cx, cy - fh * 0.6, left + rowW + fw * 0.05, cy - fh * 0.78); c.stroke(); c.restore();
   items.forEach((it, i) => {
     const x = left + i * (fw + gap) + fw / 2, sway = Math.sin(t * 1.4 + i * 1.3) * 0.006, tilt = ((i % 2) ? 0.025 : -0.025) + (i === (n >> 1) ? 0 : 0) + sway;
-    const top = cy - fh / 2 + Math.sin(i * 1.9) * fh * 0.02;
+    const u = (x - left + fw * 0.05) / (rowW + fw * 0.1), rope = cy - fh * (0.78 - 0.36 * u * (1 - u));
+    const drop = Math.max(0, 1 - (t - i * 0.18) / 0.5) ** 3 * (cy + fh), top = cy - fh / 2 + Math.sin(i * 1.9) * fh * 0.02 - drop;      /* (each drops in, one after the other, and hangs on the string) */
     c.save(); c.translate(x, top); c.rotate(tilt); c.translate(0, fh * 0.5);
-    c.strokeStyle = alpha('earth.bark', 0.6); c.lineWidth = Math.max(2, fw * 0.008); c.beginPath(); c.moveTo(-fw * 0.12, -fh * 0.5); c.lineTo(0, -fh * 0.5 - fh * 0.1); c.lineTo(fw * 0.12, -fh * 0.5); c.stroke();
+    c.strokeStyle = alpha('earth.bark', 0.6); c.lineWidth = Math.max(2, fw * 0.008); c.beginPath(); c.moveTo(-fw * 0.12, -fh * 0.5); c.lineTo(0, rope - cy); c.lineTo(fw * 0.12, -fh * 0.5); c.stroke();
     c.fillStyle = alpha('shade.shadow', 0.28); c.beginPath(); c.roundRect(-fw / 2 + fw * 0.02, -fh / 2 + fh * 0.03, fw, fh, fw * 0.06); c.fill();
     const g = c.createLinearGradient(-fw / 2, -fh / 2, fw / 2, fh / 2); g.addColorStop(0, tone(color('earth.clay'), 'light')); g.addColorStop(1, color('earth.clay'));
     c.fillStyle = g; c.beginPath(); c.roundRect(-fw / 2, -fh / 2, fw, fh, fw * 0.06); c.fill();

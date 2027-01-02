@@ -151,8 +151,14 @@ export class Scene {
   /* A flower comes up in the meadow under every pop, in the balloon's
      colour (a colour code, the animal's own colour for a balloon animal). Over five minutes the meadow becomes a record of the round. */
   pop(x, hue){
-    this.flowers.push({ x: Math.max(0.02, Math.min(0.98, x + (Math.random() - 0.5) * 0.04)),
-                        y: 0.905 + Math.random() * 0.075, hue, age: 0, s: 0.8 + Math.random() * 0.5 });
+    /* (the roomiest of a few places close by, so they make a meadow and not a heap) */
+    let best = null, room = -1;
+    for (let k = 0; k < 8; k++){
+      const at = { x: Math.max(0.02, Math.min(0.98, x + (Math.random() - 0.5) * 0.03 * (k + 1))), y: 0.9 + Math.random() * 0.085 };
+      const near = Math.min(1, ...this.flowers.map(f => Math.hypot((f.x - at.x) * 16 / 9, f.y - at.y)));
+      if (near > room){ room = near; best = at; }
+    }
+    this.flowers.push({ ...best, hue, age: 0, s: 0.8 + Math.random() * 0.5 });
   }
 
   _shift(depth, W){ return -(this.look + Math.sin(this.t * 0.04) * 0.08) * depth * W; }

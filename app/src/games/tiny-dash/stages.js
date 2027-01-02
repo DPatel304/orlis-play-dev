@@ -60,6 +60,8 @@ function drawBed(g, c, W, H){
   st.run(c);
 }
 
+/* a missed gap (dip runs 0.6 to 0): a short drop into it, then a bounce back out */
+const gapBounce = (dip) => { const u = 1 - dip / 0.6; return dip <= 0 ? 0 : u < 0.2 ? -0.45 * Math.sin(Math.PI * u / 0.2) : 0.5 * Math.sin(Math.PI * (u - 0.2) / 0.8); };
 /* along the top of the shelf, and the slide down the blanket */
 function drawShelf(g, c, W, H){
   const z = g.zone, n = g.players, S = g._S(), st = Z.stageShelf(c, W, H, z.id, S), P = st.P, u = S.u, t = g.t;
@@ -68,7 +70,7 @@ function drawShelf(g, c, W, H){
     if (z.id === 'slide' && u >= 0.45){
       const look = crew.lookOf(i), X = g._lane(i) + Math.sin(u * 4 + i * 1.3) * 0.12, away = g._ghost(i);
       st.push(0, () => { if (away) c.globalAlpha *= 0.75; A.runner(c, P, X, 0, look, (Math.floor((t + i * 0.2) * 5) % 4 + 0.5) / 5, 'cheer', 0.05 * Math.abs(Math.sin(u * 7 + i))); if (away) c.globalAlpha /= 0.75; });
-    } else st.push(0, () => g._drawRunner(c, P, i, { air: -g.pl[i].dip * (g.pl[i].dip > 0 ? 1.5 : 0) }));
+    } else st.push(0, () => g._drawRunner(c, P, i, { air: g.pl[i].air > 0.05 ? 0 : gapBounce(g.pl[i].dip) }));
   }
   st.run(c);
 }

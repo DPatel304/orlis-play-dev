@@ -11,7 +11,6 @@
      lobPath(c, pts, r)             the dotted path of a lob
      trail(c, x0, y0, xm, ym, x1, y1, r, col)  the streak behind a hit ball
      burst(c, x, y, s, col)         the "crack!" star at the bat
-     boing(c, x, y, s, t)           a missed ball's soft boing: a squiggle and three little stars
      swoosh(c, x, y, h, col, k)     the swing's swoosh, in the child's colour
      puppy(c, x, y, s, t, dir)      the puppy that runs across the outfield
      gull(c, x, y, s, t, dir)       the seagull that swoops by
@@ -224,14 +223,6 @@ export function burst(c, x, y, s, col, k = 0){
   c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, s * 0.35, 0, TAU); c.fill();
   c.strokeStyle = col; c.lineWidth = s * 0.08; c.lineCap = 'round';
   for (let n = 0; n < 8; n++){ const a = n * Math.PI / 4 + 0.2; c.beginPath(); c.moveTo(Math.cos(a) * s * 1.15, Math.sin(a) * s * 1.15); c.lineTo(Math.cos(a) * s * 1.5, Math.sin(a) * s * 1.5); c.stroke(); }
-  c.restore();
-}
-export function boing(c, x, y, s, k = 0){
-  c.save(); c.globalAlpha *= Math.max(0, 1 - k);
-  c.strokeStyle = INK(); c.lineWidth = s * 0.08; c.lineCap = 'round'; c.lineJoin = 'round';
-  c.beginPath(); for (let n = 0; n <= 12; n++) c.lineTo(x + s * 0.9 + n * s * 0.09, y - s * 0.5 + (n % 2 ? -1 : 1) * s * 0.18 - n * s * 0.05); c.stroke();
-  const up = k * s * 0.5;
-  for (const [dx, dy] of [[-0.9, -0.9], [0.1, -1.3], [1.0, -0.8]]) star(c, x + dx * s, y + dy * s - up, s * 0.22, color('ui.gold'));
   c.restore();
 }
 

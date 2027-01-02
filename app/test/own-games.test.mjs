@@ -7,7 +7,7 @@ import { builtInSources, homeGames, mergedAt, packGame } from '../kit/build-feed
 import { split } from '../kit/download-build.mjs';
 import { needsOf } from '../kit/live.mjs';
 import { FILES } from '../src/toolbox/art-slots.js';
-import { clipOf, coverPics } from '../src/toolbox/covers.js';
+import { clipOf, coverPics, wanted } from '../src/toolbox/covers.js';
 import { songById } from '../src/audio/songs.js';
 import { writeOrlis, sha256 } from '../../server/src/orlis-file.js';
 
@@ -118,15 +118,17 @@ test('a game in the app whose music and art are not: they come when it is picked
   await own.updateOwn(); assert.equal(disk.file.size, 1);
 });
 
-test('a new game\'s covers come before it is on Home, once, and are there after a restart with no server; they go with the game', async () => {
-  const sha = file('cover/t-new', 'its cover'), clip = file('clip/t-new', 'its preview'), g = { ...pack('t-new', '261202.0000'), covers: ['cover/t-new', 'clip/t-new'] };
-  serve(g); net.files[clip] = Buffer.from('spoiled');
-  await own.refreshOwn();
-  assert.ok(byId('t-new'), 'one that does not come does not keep the game away'); assert.ok(coverPics('t-new')?.square); assert.equal(clipOf('t-new'), null);
-  net.files[clip] = Buffer.from('its preview'); asked = [];
-  await own.refreshOwn(); assert.deepEqual(asked, [clip], 'only what is missing'); assert.ok(clipOf('t-new'));
+test('a new game\'s tile comes before it is on Home, its wide scene and preview when they are wanted, each once; all are there after a restart with no server, and go with the game', async () => {
+  const sha = file('cover/t-new', 'its cover'), wide = file('cover/t-new-wide', 'its scene'), clip = file('clip/t-new', 'its preview'), g = { ...pack('t-new', '261202.0000'), covers: ['cover/t-new', 'cover/t-new-wide', 'clip/t-new'] };
+  serve(g); net.files[sha] = Buffer.from('spoiled');
+  await own.refreshOwn(); assert.ok(byId('t-new'), 'one that does not come does not keep the game away'); assert.equal(coverPics('t-new'), null);
+  net.files[sha] = Buffer.from('its cover'); asked = [];
+  await own.refreshOwn(); assert.deepEqual(asked, [sha], 'only the tile'); assert.ok(coverPics('t-new').square); assert.equal(coverPics('t-new').wide, null); assert.equal(clipOf('t-new'), null);
   assert.equal(await own.refreshOwn(), null, 'and then nothing more');
-  net.down = true; await open(); assert.ok(byId('t-new')); assert.deepEqual([...disk.file.keys()], [sha, clip]);
+  net.down = true; assert.equal(await wanted('clip/t-new'), false); net.down = false; await new Promise(r => setTimeout(r)); asked = [];
+  assert.deepEqual(await Promise.all([wanted('clip/t-new'), wanted('clip/t-new'), wanted('cover/t-new-wide')]), [true, true, true]); assert.ok(clipOf('t-new') && coverPics('t-new').wide);
+  assert.deepEqual(asked.sort(), [clip, wide].sort(), 'each once'); assert.equal(await wanted('clip/t-gone'), false);
+  net.down = true; await open(); assert.ok(byId('t-new')); assert.deepEqual([...disk.file.keys()].sort(), [sha, wide, clip].sort()); assert.equal(await wanted('clip/t-new'), true, 'from this PC');
   net.down = false; serve(); await own.refreshOwn(); assert.equal(disk.file.size, 0);
 });
 

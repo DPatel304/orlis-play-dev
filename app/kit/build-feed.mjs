@@ -24,7 +24,7 @@ import { bundleOwn } from './build-orlis.mjs';
 import { needsOf } from './live.mjs';
 import { allFiles, coversOf, filesOf } from './game-files.mjs';
 import { saysOf } from '../tools/build-catalogue.mjs';
-import { FEED } from '../../server/src/games-feed.js';
+import { fromFeed } from '../../server/src/games-feed.js';
 import { writeOrlis, readOrlis, manifestOf, sha256, FORMAT } from '../../server/src/orlis-file.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -78,7 +78,7 @@ export async function builtInSources(){
 
 /* A game put back to an older version ("hold" in its orlis.json, tools/undo-game.mjs, 0305): the code of that version, from the feed's own files. It goes out again under a
    new number, so every server and TV takes it as they take any update. */
-const published = async (name) => { const r = await fetch(FEED + name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
+const published = async (name) => { const r = await fromFeed(name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
 const codeOf = async (name, get) => Buffer.from(readOrlis(await get(name))['game.js']).toString('utf8');
 
 export async function buildFeed({ out, get = published, heldAt = (id) => saysOf(id).hold, prev = null, version = mergedAt(), only = null, log = console.log }){

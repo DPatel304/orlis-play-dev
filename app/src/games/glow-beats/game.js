@@ -310,6 +310,9 @@ export default {
   timeline(){ return timeline(); }
 };
 
+/* how solid an empty socket is while no pad is on its way to it */
+const SOCKET_IDLE = 0.35;
+
 class GlowBeats {
   constructor(players, songId = 'glow-beats'){
     this.players = players;
@@ -477,7 +480,7 @@ class GlowBeats {
         any = true; n++;
         pad.by.set(i, frac); pad.bursts.push({ i, age: 0 });
         if (frac >= 0.5){ this.hits[i]++; this.combo[i]++; } else { this.misses[i]++; this.combo[i] = 0; }
-        this.j.score(clamp(x + (i - 1.5) * R * 0.9, W * 0.05, W * 0.95), Math.max(y - R * 1.45, H * 0.15 + 100), Math.round(HOLD_POINTS * frac), { color: PLAYER_COLORS[i], level: 1 });
+        if (HOLD_POINTS * frac >= 0.5) this.j.score(clamp(x + (i - 1.5) * R * 0.9, W * 0.05, W * 0.95), Math.max(y - R * 1.45, H * 0.15 + 100), Math.round(HOLD_POINTS * frac), { color: PLAYER_COLORS[i], level: 1 });
       } else if (this._here(i)){ this.misses[i]++; this.combo[i] = 0; }
     }
     pad.state = any ? 'hit' : 'miss'; pad.hitAt = this.bt;
@@ -521,13 +524,13 @@ class GlowBeats {
     this.grooveK = lerp(this.grooveK, this.groove, 3);
     for (const w of this.waves) w.z += WAVE_SPEED * dt; this.waves = this.waves.filter(w => w.z < 14);
     this.wild = lerp(this.wild, Math.max(wild, this.heat / 4, this.groove * 0.8), 2); this.calm = lerp(this.calm, calm, 1.5);
-    this.moonK = lerp(this.moonK, t >= at(4) ? 1 : 0, 0.7);
+    this.moonK = lerp(this.moonK, t >= at(4) ? 1 : 0, 0.5);
     this.flashK = Math.max(0, this.flashK - dt / 0.5);
     for (const f of this.fw) f.k += dt / 1.1; this.fw = this.fw.filter(f => f.k < 1);
-    if (this.fx && !this.fin && t >= at(6) && t < at(7) && t >= this.nextFw){
+    if (this.fx && !this.fin && (t >= at(6) && t < at(7) || t >= CELEBRATE_AT) && t >= this.nextFw){
       const x = 0.12 + 0.76 * this.rand(), y = 0.14 + 0.16 * this.rand(), col = FW_COLS[Math.floor(this.rand() * FW_COLS.length)];
       this.fw.push({ x, y, k: 0, col }); this.fx.sparkle(x * W, y * H, col, 8);
-      this.nextFw = t + 1.0;
+      this.nextFw = t + (t >= CELEBRATE_AT ? 0.35 : 1);
     }
   }
 
@@ -572,8 +575,10 @@ class GlowBeats {
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     for (const f of this.fw) firework(c, f.x * W, f.y * H, H * 0.13, clamp(f.k, 0, 1), f.col);
     const R = SPOT_R * H;
-    /* the eight empty sockets, always */
-    for (const [id] of SPOTS){ const [x, y] = spotPx(id, W, H); drawSocket(c, x, y, R); }
+    /* the eight empty sockets: faint, each brighter as a pad comes to it, and gone once no more will come */
+    const near = {}; for (const p of this.pads) if (!p.closed) near[p.spot] = Math.max(near[p.spot] || 0, padFlight(bt, p.beatT, this.P));
+    const left = this.fin || bt > this.P.celebrateAt ? 0 : 1; this.socketK = (this.socketK ?? 1) + (left - (this.socketK ?? 1)) * 0.06;
+    for (const [id] of SPOTS){ const [x, y] = spotPx(id, W, H), a = this.socketK * (SOCKET_IDLE + (1 - SOCKET_IDLE) * Math.min(1, near[id] || 0)); if (a > 0.02) drawSocket(c, x, y, R, a); }
     /* the pads, far to near, the snakes' tubes under every head. A pad is solid at every size; it lands (stops dead) on its beat; a hit is one small burst in the hitter's colour; a miss fades away softly. */
     const flying = this.pads.filter(p => !p.closed && p.state === 'live').sort((a, b) => padFlight(bt, a.beatT, this.P) - padFlight(bt, b.beatT, this.P));
     for (const p of this.pads) if (p.hold && p.state === 'live' && !p.closed){ const s = snakeAt(bt, p.beatT, this.P); drawSnake(c, W, H, p.x, p.y, R, s.eH, s.eT, s.marks); }
@@ -590,7 +595,7 @@ class GlowBeats {
     this.j.draw(c, H);
     if (this.fx) this.fx.draw(c);
     if (shook) c.restore();
-    if (this.flashK > 0){ c.save(); c.globalAlpha = this.flashK * 0.25; c.fillStyle = color('earth.snow'); c.fillRect(0, 0, W, H); c.restore(); }
+    if (this.flashK > 0){ c.save(); c.globalAlpha = this.flashK * 0.12; c.fillStyle = color('earth.snow'); c.fillRect(0, 0, W, H); c.restore(); }
     /* the hands go on top of everything, so a child never loses them (and are gone behind the results stage, 0088) */
     this.avatars.drawMitts(c, W, H, this.players);
   }

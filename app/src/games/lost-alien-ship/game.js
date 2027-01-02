@@ -28,6 +28,8 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 const ASPECT = 16 / 9;
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
+const DOOR_X = [0.5, 0.88, 0.9, 0.5];                      /* each room's door, across the screen */
+
 /* ---------- the rules ---------- */
 export const ROOMS = ['wires', 'fuel', 'antenna', 'launch'];
 export const HINT_AT = 3, NUDGE_AT = 8, AUTO_AT = 14;     /* seconds of nothing happening before the hint, the help, and (a plug) plugging itself in */
@@ -41,10 +43,10 @@ export const PLUG_OUT = 0.95;                             /* ... and how far out
 export const PLUG_REACH = 0.88;                           /* a plug sits this far along the character's arm from its shoulder (a stretch, not a full lock) */
 export const TOUCH_ARM = 0.5, TOUCH_MIN = 0.035;          /* a hand this close to a plug lights it: half the character's arm, at least this many screen heights */
 /* THE CHILDREN AS THEIR OWN CHARACTERS (the owner, 2026-12-09: the see-through silhouettes covered the rooms): each child's Orlis character stands on the deck under them,
-   posed as they are (ui/avatar-art figure), FIG_K of their size in the camera (FIG_MIN..FIG_MAX of the screen's height). Their hands are read on the character:
+   posed as they are (ui/avatar-art figure), all of them FIG of the screen's height, all game. Their hands are read on the character:
    a hand's place from the child's shoulder, scaled from the child's arm to the character's, so a stretched arm puts the character's fist on the plug.
    Neighbours keep room for their arms and a wire between them (_spread), so characters never hide each other */
-export const FIG_K = 0.5, FIG_MIN = 0.24, FIG_MAX = 0.38, FLOOR = 0.95;
+export const FIG = 0.33, FLOOR = 0.95;
 export const FUEL_BASE = 10, FUEL_EACH = 4, FUEL_TEAM = 12;/* jumps to fill the tank: FUEL_BASE + FUEL_EACH a child + FUEL_TEAM for each extra one (14 alone, 30, 46, 62 for four) */
 export const BLOB_SECS = 0.9;                             /* a blob of fuel riding its pipe into the tank */
 export const HOMES = [0.6, -0.6, 0.85, -0.3, -0.85, 0.35];/* where home is, in turn, as the dish's aim (-1 left .. 1 right) */
@@ -54,7 +56,7 @@ export const lockSecs = (n) => LOCK_SECS + LOCK_EACH * (Math.max(1, n) - 1);
 export const AIM_RATE = 2.5;                              /* how fast the dish follows the lean (per second) */
 export const LAUNCH_BASE = 6, LAUNCH_EACH = 2, LAUNCH_TEAM = 4, GAUGE = 5;   /* jumps to fire the engines (8 alone, 14, 20, 26 for four); lamps on the gauge */
 export const DRIP_AT = 4, DRIP_SECS = 25;                 /* after DRIP_AT s with no jump the tank (and the gauge) fill on their own, all of it in DRIP_SECS */
-export const OPEN_SECS = 1.4;                             /* the door sliding open and Zib cheering, before the next room fades in */
+export const OPEN_SECS = 1.9, WALK_AT = 0.6;              /* the door slides open and Zib cheers, and from WALK_AT the children walk through it into the light; then the next room fades in */
 /* the blast off, once the gauge is full: three big lamps light one by one while the ship rumbles and steams (BULB s apart), then the engines fire and it lifts off
    on a trail of flame (LIFTOFF), hovers while Zib waves (GOODBYE) and flies away. Then the end. */
 export const BULBS = 3, BULB = 0.8, COUNTDOWN = BULBS * BULB, LIFTOFF = 3.4, GOODBYE = 2.4;
@@ -165,28 +167,25 @@ class LostAlienShip {
     const f = this.fig[i], W = this.W, H = this.H, lm = p.lm;
     const was = f.ok, a = was ? Math.min(1, dt * 4) : 1;
     if (pose.mouse.active || !lm || !lm[11] || !lm[12]){
-      f.ok = false; const x = (p.centre ? p.centre.x : this.kid[i].x) * W, S = 0.36 * H;
+      f.ok = false; const x = (p.centre ? p.centre.x : this.kid[i].x) * W, S = FIG * H;
       f.cx += (x - f.cx) * (f.seenOnce ? Math.min(1, dt * 6) : 1); f.S = S; f.lean = 0; f.seenOnce = true; return;
     }
     const seen = (k) => lm[k] && (lm[k].v ?? lm[k].visibility ?? 1) > 0.3, P = (k) => [lm[k].x * W, lm[k].y * H];
     const ls = P(11), rs = P(12), sw = Math.hypot(ls[0] - rs[0], ls[1] - rs[1]); if (!(sw > 6)) return;
     const ms = [(ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2], hipOf = (k, s0) => (seen(k) ? P(k) : [s0[0], s0[1] + sw * 1.5]);
     const lh = hipOf(23, ls), rh = hipOf(24, rs), mh = [(lh[0] + rh[0]) / 2, (lh[1] + rh[1]) / 2];
-    const nose = seen(0) ? P(0) : [ms[0], ms[1] - sw * 0.8];
-    const D = Math.max(sw * 1.6, Math.min(sw * 4, Math.hypot(nose[0] - mh[0], nose[1] - mh[1])));
-    const S = clamp(FIG_K * D / 0.475, FIG_MIN * H, FIG_MAX * H);
-    if (!was && !f.seenOnce){ f.cx = mh[0]; f.S = S; }
-    f.cx += (mh[0] - f.cx) * a; f.S += (S - f.S) * (was ? Math.min(1, dt * 1.5) : 1);
+    if (!was && !f.seenOnce) f.cx = mh[0];
+    f.cx += (mh[0] - f.cx) * a; f.S = FIG * H;
     f.lean = clamp(Math.atan2(-(mh[0] - ms[0]), mh[1] - ms[1]), -0.5, 0.5);
     f.sl = ls[0] <= rs[0] ? -1 : 1; f.real = [ls, rs]; f.ok = true; f.seenOnce = true;
   }
   /* where a character's feet are (px): on the deck, or on top of its pump in the fuel room */
   _floor(i){
     const H = this.H, u = H / 1080;
-    if (this.roomName === 'fuel' && !this.fade) return H * 0.985 - (120 - ease(this.pumps[i].p) * 55) * u + 6 * u;
+    if (this.roomName === 'fuel') return H * 0.985 - (120 - ease(this.pumps[i].p) * 55) * u + 6 * u;
     return H * FLOOR;
   }
-  _figX(i){ const f = this.fig[i]; return this.roomName === 'fuel' && !this.fade ? this.pumps[i].x * this.W : f.placed ? f.dx : f.cx; }
+  _figX(i){ const f = this.fig[i]; return this.roomName === 'fuel' ? this.pumps[i].x * this.W : f.placed ? f.dx : f.cx; }
   /* the character's shoulder joint (px) for the camera's left (which 0) or right (1) shoulder, as ui/avatar-art figure() places it (standing on its floor, leaning as the child does) */
   _charSh(i, which){
     const f = this.fig[i], S = f.S, side = which === 0 ? f.sl : -f.sl, cs = Math.cos(f.lean), sn = Math.sin(f.lean);
@@ -298,7 +297,7 @@ class LostAlienShip {
   }
 
   /* ---------- the door: open, cheer, then the next room fades in (toolbox/transition.js's page fade) ---------- */
-  _open(){ if (this.opening >= 0) return; this.opening = 0; this.lamps = this.roomName === 'wires' ? this.sets : this.roomName === 'antenna' ? this.homes.length : 3; sfx.whoosh?.(); sfx.tada?.(); this.zibPose.cheer = 1.5; if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.35, 30, 1.1); }
+  _open(){ if (this.opening >= 0) return; this.opening = 0; this.lamps = this.roomName === 'wires' ? this.sets : this.roomName === 'antenna' ? this.homes.length : 3; if (this.roomName === 'wires') this.fixed = 1; sfx.whoosh?.(); sfx.tada?.(); this.zibPose.cheer = 1.5; if (this.fx) this.fx.confetti(this.W * 0.5, this.H * 0.35, 30, 1.1); }
   _opening(dt){
     this.opening += dt;
     if (this.opening >= OPEN_SECS) this._enter(this.room + 1);
@@ -306,7 +305,7 @@ class LostAlienShip {
   _enter(r){
     this.fade = { k: 0, from: this.roomName, snap: this._snap() };
     this.room = r; this.roomT = 0; this.opening = -1; this.lamps = 0; this.lastJump = 0; this.lastGain = 0;
-    if (this.roomName === 'fuel'){ this.need = fuelNeed(this._team()); }
+    if (this.roomName === 'fuel'){ this.need = fuelNeed(this._team()); this.pumps.forEach((pm, i) => { pm.x = (this.fig[i].placed ? this.fig[i].dx : this.fig[i].cx) / this.W; }); }
     if (this.roomName === 'antenna'){ this.home = 0; this.ring = 0; this.homes = HOMES.slice(0, homesFor(this._team())); this.lock = lockSecs(this._team()); }
     if (this.roomName === 'launch'){ this.powerNeed = launchNeed(this._team()); }
   }
@@ -443,21 +442,24 @@ class LostAlienShip {
   /* each child as their own character, standing in the room under them and posed as they are; a jump is a hop (stretch up, squash down), a lean in the
      antenna room tips them the same way; in the fuel room they stand on their pumps (drawn first) */
   _drawKids(c, W, H, t){
-    if (this.roomName === 'fuel' && !this.fade) this._drawPumps(c, W, H, t);
-    const u = H / 1080;
+    const u = H / 1080, out = this.opening >= 0 ? this.opening - WALK_AT : -1, go = ease(out / 1.1), door = W * DOOR_X[this.room], come = this.fade ? ease(this.fade.k) : 1;
+    if (this.fade && this.fade.from === 'fuel') this._drawPumps(c, W, H, t, 1 - come);
+    if (this.roomName === 'fuel') this._drawPumps(c, W, H, t, come);
     for (let i = 0; i < this.players; i++) if (shown(i)){
-      const f = this.fig[i], p = pose.players[i], x = this._figX(i), base = this._floor(i), S = f.S;
+      const f = this.fig[i], p = pose.players[i], x0 = this._figX(i), base0 = this._floor(i), S = f.S;
+      /* (through the open door: to its foot, smaller, and into the light) */
+      const x = x0 + (door - x0) * go, base = base0 + (H * WALL_BASE + 8 * u - base0) * go, far = 1 - 0.3 * go;
       const h = this.t - f.hopAt, air = h >= 0 && h < HOP_SECS ? Math.sin(Math.PI * h / HOP_SECS) : 0, land = h >= HOP_SECS && h < HOP_SECS + SQUASH_SECS ? Math.sin(Math.PI * (h - HOP_SECS) / SQUASH_SECS) : 0;
       const lift = this.reduced ? 0 : air * S * 0.22, sy = this.reduced ? 1 : 1 + air * 0.07 - land * 0.14, sx = this.reduced ? 1 : 1 - air * 0.04 + land * 0.12;
       f.tilt += ((this.roomName === 'antenna' && !this.fade ? clamp(this.leans[i], -1, 1) * 0.08 : 0) - f.tilt) * 0.2;
-      c.save();
-      c.translate(x, base - lift); if (f.tilt) c.rotate(f.tilt); c.scale(sx, sy); c.translate(-x, -base);
+      c.save(); c.globalAlpha *= come * (1 - ease((out - 0.9) / 0.35));
+      c.fillStyle = alpha('shade.shadow', 0.16); c.beginPath(); c.ellipse(x, base, S * 0.26 * far * (1 - air * 0.3), S * 0.04 * far, 0, 0, Math.PI * 2); c.fill();
+      c.translate(x, base - lift - (go > 0 && go < 1 && !this.reduced ? Math.abs(Math.sin(out * 11 + i)) * 12 * u : 0)); if (f.tilt) c.rotate(f.tilt); c.scale(sx * far, sy * far); c.translate(-x, -base);
       const look = this._look(i);
       let drawn = false;
       if (f.ok && p.present){ const m = standLandmarks(p.clm || p.lm, W, H, x, base, S); if (m){ try { figure(c, m, W, H, look, t + i * 1.7); drawn = true; } catch (e){ drawn = false; } } }
       if (!drawn) body(c, x, base, S, look, t + i * 1.7, 'stand', { face: { blink: blinkAt(t + i * 1.3), look: null } });
       c.restore();
-      void u;
     }
     /* the hands, in the wires room: a small mitt in the child's colour where their hand is, on the end of the character's arm */
     if (this.roomName === 'wires' && this.opening < 0){
@@ -476,28 +478,29 @@ class LostAlienShip {
     room(c, W, H, name);
     const z = this.zibPose, bob = Math.sin(t * 2.2) * 8 * u;
     if (name === 'wires'){
-      shipDoor(c, W / 2, wb, u, s.lamps, this.sets, open, t);
+      shipDoor(c, W * DOOR_X[0], wb, u, s.lamps, this.sets, open, t);
       panel(c, W * 0.875, H * 0.3, u, s.fixed, t);
       petVent(c, W * 0.06 + 70 * u, H * 0.3, u, this.petAt >= 0 && !snap ? ease((this.roomT - this.petAt) / 0.5) * (this.roomT - this.petAt < 4 ? 1 : ease((5 - (this.roomT - this.petAt)) / 1)) : 0, t);
       zib(c, W * 0.692, H * 0.3 + bob, 215 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: 0.4, t });
       if (!snap) this._drawWires(c, W, H, t);
     } else if (name === 'fuel'){
-      shipDoor(c, W * 0.88, wb, u, s.lamps, 3, open, t);
+      shipDoor(c, W * DOOR_X[1], wb, u, s.lamps, 3, open, t);
       this._drawFuel(c, W, H, t, s, !!snap);
-      zib(c, W * 0.695, H * 0.3 + bob, 185 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: -0.6, t, tilt: z.cheer > 0 && s.fill >= 1 ? t * 6 : 0 });
+      zib(c, W * 0.695, H * 0.3 + bob, 185 * u, { face: z.face, arm: z.arm, arm2: z.arm2, look: -0.6, t, tilt: snap || this.opening < 0 ? 0 : Math.PI * 4 * ease(this.opening / 1.4) });
     } else {
       this._drawAntenna(c, W, H, t, s, !!snap);
     }
   }
   _drawWires(c, W, H, t){
-    const u = H / 1080, R = 32 * u;
+    const u = H / 1080, R = 32 * u, me = this.wires[0], alone = this.wires.length === 1 && me.a.owner === me.b.owner;
     for (const w of this.wires){
       const ax = w.a.x * W, ay = w.a.y * H, bx = w.b.x * W, by = w.b.y * H;
       const la = w.a.lit ? clamp((this.roomT - w.a.litAt) / 0.4, 0, 1) * (w.b.lit ? 1 : 0.5) : 0, lb = w.b.lit ? clamp((this.roomT - w.b.litAt) / 0.4, 0, 1) * (w.a.lit ? 1 : 0.5) : 0;
       const fadeDone = w.done ? clamp(1 - (this.roomT - w.doneAt - 0.6) / 0.5, 0, 1) : 1;
       if (fadeDone <= 0) continue;
       c.save(); c.globalAlpha *= fadeDone * Math.min(w.a.k, w.b.k);
-      wire(c, ax, ay, bx, by, u * 0.8, la, lb, t);
+      /* (a child playing alone stands in front of their own wire: it arches over their head) */
+      wire(c, ax, ay, bx, by, u * 0.8, la, lb, t, alone ? 2 * (this._floor(me.a.owner) - this.fig[me.a.owner].S * 1.1) - (ay + by) / 2 - Math.max(ay, by) : undefined);
       for (const q of [w.a, w.b]) plug(c, q.x * W, q.y * H, R, q.lit ? 'done' : 'lit', t + q.side);
       c.restore();
     }
@@ -515,9 +518,11 @@ class LostAlienShip {
     for (const b of this.bubbles) bubble(c, b.x * W, b.y * H, b.r * u);
   }
   /* the pumps: the children's characters stand on them */
-  _drawPumps(c, W, H, t){
+  _drawPumps(c, W, H, t, a){
+    c.save(); c.globalAlpha *= a;
     const u = H / 1080, base = H * 0.985, hint = this.roomT - this.lastJump > HINT_AT ? 0.5 + 0.5 * Math.sin(t * 6) : 0;
     for (const i of this.present) pump(c, this.pumps[i].x * W, base, u, ease(this.pumps[i].p), hint);
+    c.restore();
   }
   _drawAntenna(c, W, H, t, s, snap){
     const u = H / 1080, sx = W * 0.5, sy = H * 0.355, sw = Math.min(1100 * u, W * 0.62), sh = 430 * u,     /* (under the badges) */
@@ -527,7 +532,7 @@ class LostAlienShip {
     const shown = snap ? s.aim : (this.shown ?? this.aim), on = Math.abs(shown - target) < AIM_WINDOW ? 1 : 0;
     const done = s.home >= homes.length;
     screen(c, sx, sy, sw, sh, u, { hx, hy, ring: done ? 1 : s.ring, on: on || done ? 1 : 0, t, wave: !snap && this.roomT - this.waveAt < 1.6 ? 1 : 0 });
-    shipDoor(c, W * 0.9, wb, u, s.lamps, homes.length, !snap && this.opening >= 0 ? ease(this.opening / 0.8) : snap ? 1 : 0, t);
+    shipDoor(c, W * DOOR_X[2], wb, u, s.lamps, homes.length, !snap && this.opening >= 0 ? ease(this.opening / 0.8) : snap ? 1 : 0, t);
     /* the ship's dish, seen on the screen at its foot; it points where the team leans */
     const dx = sx, dy = sy + sh / 2 - 34 * u, boing = !snap && this.roomT - this.boingAt < 1 ? Math.sin((this.roomT - this.boingAt) * 25) * 0.12 * (1 - (this.roomT - this.boingAt)) : 0;
     const tilt = shown * 1.0 + boing, k = 0.8;
@@ -551,19 +556,20 @@ class LostAlienShip {
   _drawLaunch(c, W, H, t){
     const u = H / 1080, b = this._blast(), fk = b.fireK;
     garden(c, W, H);
-    const ground = H * 0.5 + 118 * u, x0 = W * 0.5, y0 = H * 0.47;
-    const climb = b.up * H * 0.28 + b.away * H * 0.62, sx = x0 + b.away * W * 0.3, sy = y0 - climb, sc = 0.8 * u * (1 - b.away * 0.6);
+    const ground = H * 0.685, x0 = W * 0.5, y0 = ground - 112 * u;      /* (the ship stands on the grass, a little crooked until it is mended) */
+    const climb = b.up * H * 0.35 + b.away * H * 0.68, sx = x0 + b.away * W * 0.3, sy = y0 - climb, sc = 0.8 * u * (1 - b.away * 0.6);
     const shakeA = this.reduced ? 0 : (b.rumble * (this.liftAt >= 0 ? 7 : 3) + (this.liftAt >= 0 ? this.bulbs * 1.5 : 0)) * u;
     const shx = Math.sin(t * 47) * shakeA, shy = Math.cos(t * 61) * shakeA * 0.5;
     /* the steam round the engines, building as the gauge fills, billowing in the countdown, rolling out along the ground as the engines fire */
     const steamK = this.liftAt < 0 ? this.power : fk < 0 ? 1 : Math.max(0, 1 - fk / 1.6);
+    c.fillStyle = alpha('shade.shadow', 0.22 * (1 - b.up)); c.beginPath(); c.ellipse(x0, ground, 250 * u, 20 * u, 0, 0, Math.PI * 2); c.fill();
     if (steamK > 0) steam(c, x0, ground, u, steamK, t);
     if (fk >= 0 && fk < 2.6) groundCloud(c, x0, ground, u, fk / 2.6);
     /* the flame trail from the engines, down toward the garden as it climbs */
-    if (fk >= 0){ const ey = sy + 80 * sc, len = clamp(ground + 40 * u - ey, H * 0.15, H * 0.6); flameTrail(c, sx + shx, ey, len, sc / (0.8 * u), u, t); }
+    if (fk >= 0 && b.away < 1){ const ey = sy + 80 * sc, len = clamp(ground + 40 * u - ey, H * 0.15, H * 0.6) * (1 - b.away); flameTrail(c, sx + shx, ey, len, sc / (0.8 * u), u, t); }
     if (b.up > 0) for (let q = 0; q < 10; q++) sparkle(c, sx + Math.sin(q * 1.7 + t) * 70 * u * (sc / (0.8 * u)), sy + (150 + ((q * 37 + t * 400) % 360)) * u * (sc / (0.8 * u)), (9 + (q % 3) * 4) * u, q % 2 ? 'ui.gold' : 'earth.snow', t * 3 + q);
     const hover = fk > LIFTOFF * 0.8 ? Math.sin(t * 2.5) * 0.06 : 0;
-    ship(c, sx + shx, sy + shy, sc, { flame: fk >= 0 ? this.flame * 1.5 : this.flame, zib: true, wave: fk >= 0 ? 2 : this.liftAt >= 0 ? 0 : 1, lights: this.liftAt >= 0 ? 1 : this.power, t, smoke: 0, tilt: hover });
+    ship(c, sx + shx, sy + shy, sc, { flame: fk >= 0 ? this.flame * 1.5 : this.flame, zib: true, wave: fk >= 0 ? 2 : this.liftAt >= 0 ? 0 : 1, lights: this.liftAt >= 0 ? 1 : this.power, t, smoke: 0, tilt: fk < 0 ? 0.07 * (1 - this.power) : hover });
   }
   /* over the garden: the engine gauge while the team jumps, then the three countdown lamps */
   _drawGauge(c, W, H, t){

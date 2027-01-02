@@ -401,7 +401,7 @@ function treeHouse(c, x, y, s, t, a){
 }
 function ladybug(c, x, y, s, t, a){
   const P = pens(c, x, y, s), open = a ? Math.min(1, a / 0.5) : 0, fl = a ? Math.sin(a * 22) : 0;
-  P.e(0, 190, 320, 50, color('meadow.fresh'), 0); P.e(-40, 188, 150, 18, alpha('shade.shadow', 0.12));
+  P.e(0, 204, 190, 20, alpha('shade.shadow', 0.16 * (1 - open)));      /* (its shadow stays behind when it flies) */
   P.ln([-100, 100, -190, 150, -200, 190], color('fur.charcoal'), 12); P.ln([100, 100, 190, 150, 200, 190], color('fur.charcoal'), 12);
   P.ln([-110, 20, -220, 20, -250, 70], color('fur.charcoal'), 12); P.ln([110, 20, 220, 20, 250, 70], color('fur.charcoal'), 12);
   P.ln([-80, 130, -120, 200, -90, 220], color('fur.charcoal'), 12); P.ln([80, 130, 120, 200, 90, 220], color('fur.charcoal'), 12);
@@ -415,7 +415,7 @@ function ladybug(c, x, y, s, t, a){
     Q.ball(d * (84 + spread * 0.3), 90, 110, 150, color('touch.cherry'), d * 0.05);
     for (const [px, py, r] of [[34, 50, 22], [58, 138, 18], [24, 180, 14]]) Q.e(d * (px + 80 - 24 + spread * 0.3), py + 20, r, r, color('fur.charcoal'));
     c.restore(); }
-  P.ln([0, -100, 0, 200], color('fur.charcoal'), 8);
+  P.ln([0, -100, 0, 130], color('fur.charcoal'), 8);
 }
 
 /* a picture's coming alive: where it has got to (dx, dy in drawing units times s) */
@@ -426,7 +426,7 @@ export const PICS = [
     draw: (c, x, y, s, t, a) => whale(c, x, y, s, false, t), go: (a) => ({ dx: 40 + a * 300, dy: -Math.sin(a * 2) * 28 }), sound: (f) => { f.splash?.(); f.warble?.(0.3); } },
   { id: 'balloon', air: true, wide: 260, name: 'hot-air balloon', say: 'a hot-air balloon', icon: 'balloonemoji', sky: 'sky.mid', extent: [-230, 320],
     draw: (c, x, y, s, t, a) => hotAir(c, x, y, s, false), go: (a, t) => ({ dx: Math.sin(t * 0.8) * 8 + a * 70, dy: -a * a * 70 }), sound: (f) => { f.whoosh?.(); f.rise?.(0.3); } },
-  { id: 'butterfly', air: true, wide: 260, name: 'butterfly', say: 'a butterfly', icon: 'butterfly', sky: 'meadow.far', extent: [-225, 150],
+  { id: 'butterfly', air: true, wide: 260, name: 'butterfly', say: 'a butterfly', icon: 'butterfly', sky: 'sky.clear', extent: [-225, 150],
     draw: (c, x, y, s, t, a) => butterfly(c, x, y, s, a ? t : 0), go: (a) => ({ dx: a * 190 + Math.sin(a * 3) * 48, dy: -a * 70 + Math.sin(a * 5) * 18 }), sound: (f) => { f.chirp?.(2); f.flyaway?.(); } },
   { id: 'rocket', air: true, wide: 140, name: 'rocket', say: 'a rocket', icon: 'rocket', sky: 'dusk.high', extent: [-250, 196], draw: rocket,
     go: (a) => ({ dy: -(a * a * 330 + a * 24) }), sound: (f) => { f.liftoff?.(); } },
@@ -434,7 +434,7 @@ export const PICS = [
     go: (a) => ({ dy: -ease(a, 1.2) * 40, sc: 1 + ease(a, 1.2) * 0.08 }), sound: (f) => { f.rainbow?.(); } },
   { id: 'turtle', air: true, wide: 330, name: 'turtle', say: 'a turtle', icon: 'turtle', sky: 'sea.sunlit', extent: [-160, 190], draw: turtle,
     go: (a) => ({ dx: a * a * 150 + a * 40, dy: Math.sin(a * 3) * 10 }), sound: (f) => { f.splash?.(); f.pat?.(); } },
-  { id: 'dinosaur', wide: 400, name: 'dinosaur', say: 'a dinosaur', icon: 'dinosaur', sky: 'meadow.far', extent: [-240, 216], draw: dinosaur,
+  { id: 'dinosaur', wide: 400, name: 'dinosaur', say: 'a dinosaur', icon: 'dinosaur', sky: 'sky.clear', extent: [-240, 216], draw: dinosaur,
     go: (a) => ({ dx: a * a * 90 + a * 20, dy: -Math.abs(Math.sin(a * 5)) * 10 }), sound: (f) => { f.grumble?.(); } },
   { id: 'icecream', air: true, wide: 140, name: 'ice-cream cone', say: 'an ice-cream cone', icon: 'icecream', sky: 'sky.low', extent: [-300, 230], draw: iceCream,
     go: (a) => ({ dy: -ease(a, 1.5) * 24 + Math.sin(a * 6) * 6 }), sound: (f) => { f.boing?.(2); f.tada?.(2); } },
@@ -448,19 +448,19 @@ export const PICS = [
     go: (a) => ({ dx: a * a * 170 }), sound: (f) => { f.choo?.(); } },
   { id: 'owl', wide: 300, name: 'owl', say: 'an owl', icon: 'owl', sky: 'dusk.high', extent: [-190, 200], draw: owl,
     go: (a) => ({ dy: -a * a * 120 - a * 10, dx: a * 30 }), sound: (f) => { f.hoot?.(); } },
-  { id: 'elephant', wide: 330, name: 'elephant', say: 'an elephant', icon: 'elephant', sky: 'meadow.far', extent: [-200, 214], draw: elephant,
+  { id: 'elephant', wide: 330, name: 'elephant', say: 'an elephant', icon: 'elephant', sky: 'sky.clear', extent: [-200, 214], draw: elephant,
     go: (a) => ({ dx: -a * a * 70 - a * 10 }), sound: (f) => { f.trumpet?.(); } },
   { id: 'penguin', wide: 190, name: 'penguin', say: 'a penguin', icon: 'penguin', sky: 'sea.sunlit', extent: [-230, 230], draw: penguin,
     go: (a) => ({ dx: a * a * 90 + a * 30, dy: -Math.abs(Math.sin(a * 6)) * 8 }), sound: (f) => { f.quack?.(); f.quack?.(); } },
-  { id: 'snail', wide: 340, name: 'snail', say: 'a snail', icon: 'snail', sky: 'meadow.far', extent: [-220, 190], draw: snail,
+  { id: 'snail', wide: 340, name: 'snail', say: 'a snail', icon: 'snail', sky: 'sky.clear', extent: [-220, 190], draw: snail,
     go: (a) => ({ dx: a * 55 }), sound: (f) => { f.warble?.(0.2); f.nibble?.(); } },
   { id: 'cupcake', air: true, wide: 190, name: 'cupcake', say: 'a cupcake', icon: 'cupcake', sky: 'sky.low', extent: [-260, 224], draw: cupcake,
     go: (a) => ({ dy: -Math.abs(Math.sin(a * 5)) * 16 }), sound: (f) => { f.tada?.(0); f.sparkles?.(); } },
   { id: 'robot', wide: 200, name: 'robot', say: 'a robot', icon: 'robot', sky: 'dusk.high', extent: [-390, 226], draw: robot,
     go: (a) => ({ dx: a * a * 70, dy: -Math.abs(Math.sin(a * 8)) * 8 }), sound: (f) => { f.trill?.(); } },
-  { id: 'treehouse', wide: 330, name: 'tree house', say: 'a tree house', icon: 'roundtree', sky: 'meadow.far', extent: [-400, 244], draw: treeHouse,
+  { id: 'treehouse', wide: 330, name: 'tree house', say: 'a tree house', icon: 'roundtree', sky: 'sky.clear', extent: [-400, 244], draw: treeHouse,
     go: (a) => ({ sc: 1 + ease(a, 1.5) * 0.05 }), sound: (f) => { f.rustle?.(); f.chirp?.(1); } },
-  { id: 'ladybug', air: true, wide: 270, name: 'ladybug', say: 'a ladybug', icon: 'ladybug', sky: 'meadow.far', extent: [-290, 230], draw: ladybug,
+  { id: 'ladybug', wide: 270, name: 'ladybug', say: 'a ladybug', icon: 'ladybug', sky: 'sky.clear', extent: [-290, 230], draw: ladybug,
     go: (a) => ({ dx: a * a * 80, dy: -a * a * 130 - a * 14 }), sound: (f) => { f.flyaway?.(); f.chirp?.(3); } }
 ];
 export const PIC_IDS = PICS.map(p => p.id);

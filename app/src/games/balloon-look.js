@@ -2,10 +2,11 @@
    for variety - stripes, polka dots, stars, hearts, a band - or a two-tone cap in a second object colour. No `touch` colour and no player colour is ever used for a balloon.
 
    A balloon's look is a small record, { c, p, c2 }: c the body colour (an index into OBJECT), p the pattern (one of PATTERNS) and c2 the cap's colour (for the cap only).
+   `big` is for a balloon that fills the screen (Pop Party's giant): broad even stripes, a thin rim and a tied knot, as what is plain on a small balloon looks crude that large.
    Patterns scale down on small balloons so they are not fussy: fewer, larger marks (the `small` flag).
 
    Drawing a pattern path by path costs more than a flat balloon, so a balloon is painted once into a small canvas (a sprite, one per colour, pattern, size bucket and pixel ratio) and stamped; the
-   rainbow balloon, which moves, and the giant, which is one of one and huge, are painted directly. */
+   rainbow balloon, which moves, is painted directly. */
 import { color, alpha } from './assets/palette.js';
 import { newCanvas } from '../toolbox/draw-cache.js';
 
@@ -58,6 +59,16 @@ export const PATTERN = {
       }
     }
   },
+  /* (the big balloon's: broad stripes, every other one white, each narrower toward the edge as on a round thing) */
+  gores(c, r){
+    const edge = (k) => r * 0.86 * Math.sin(k * Math.PI / 9);
+    c.fillStyle = color('earth.snow'); c.beginPath();
+    for (const d of [-1, 1]) for (const k of [0.5, 2.5]){
+      c.moveTo(0, -r); c.bezierCurveTo(d * edge(k) * 1.3, -r, d * edge(k) * 1.3, r * 0.45, 0, r);
+      c.bezierCurveTo(d * edge(k + 1) * 1.3, r * 0.45, d * edge(k + 1) * 1.3, -r, 0, -r);
+    }
+    c.fill();
+  },
   dots(c, r, small){
     c.fillStyle = color('earth.snow');
     const lats = small ? [-0.45, 0.2] : [-0.62, -0.2, 0.22, 0.62], lons = small ? [-0.8, 0, 0.8] : [-1.05, -0.35, 0.35, 1.05], dot = small ? 0.17 : 0.115;
@@ -101,7 +112,7 @@ function bodyPath(c, r){
 
 /* the shading every balloon shares, over the pattern, in the balloon's own deeper colour (so white patterns turn warm or cool with it, never grey): round toward the lower right, a crisp
    shade along that edge, the light coming through low on the shaded side, and a thin sky-bright rim */
-function shading(c, r, name = 'thing.scarlet'){
+function shading(c, r, name = 'thing.scarlet', rim = 0.05){
   const deep = color(name, 'shade');
   c.save(); c.globalCompositeOperation = 'multiply';
   const g = c.createRadialGradient(-r * 0.34, -r * 0.42, r * 0.25, -r * 0.12, -r * 0.1, r * 1.35);
@@ -113,7 +124,7 @@ function shading(c, r, name = 'thing.scarlet'){
   const bl = c.createRadialGradient(r * 0.36, r * 0.5, 0, r * 0.36, r * 0.5, r * 0.62);
   bl.addColorStop(0, alpha('sky.sunGlow', 0.42)); bl.addColorStop(1, alpha('sky.sunGlow', 0));
   c.fillStyle = bl; c.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.5);
-  bodyPath(c, r); c.lineWidth = r * 0.05; c.strokeStyle = alpha('sky.bright', 0.35); c.stroke();
+  bodyPath(c, r); c.lineWidth = r * rim; c.strokeStyle = alpha('sky.bright', 0.35); c.stroke();
 }
 const alphaOf = (h, a) => h + Math.round(a * 255).toString(16).padStart(2, '0');
 function shine(c, r){
@@ -128,17 +139,24 @@ function knot(c, r, fill){
   c.beginPath(); c.moveTo(r * 0.12, r * 1.18); c.lineTo(-r * 0.12, r * 1.18); c.lineTo(0, r * 0.96); c.closePath(); c.fill();
 }
 
+/* the big balloon's knot: a gathered neck and a rolled lip, in the balloon's own shade */
+function bigKnot(c, r, name){
+  c.fillStyle = color(name, 'shade');
+  c.beginPath(); c.moveTo(-r * 0.05, r * 0.95); c.quadraticCurveTo(-r * 0.03, r * 1.05, -r * 0.1, r * 1.11); c.lineTo(r * 0.1, r * 1.11); c.quadraticCurveTo(r * 0.03, r * 1.05, r * 0.05, r * 0.95); c.closePath(); c.fill();
+  c.fillStyle = color(name); c.beginPath(); c.ellipse(0, r * 1.115, r * 0.11, r * 0.03, 0, 0, TAU); c.fill();
+}
+
 /* paint a balloon at the origin, `r` its radius, straight onto `c` (the knot is just under the body) */
 export function paintLook(c, r, look, small = false){
   const name = OBJECT[look.c];
-  knot(c, r, color(name));
+  if (look.big) bigKnot(c, r, name); else knot(c, r, color(name));
   bodyPath(c, r);
   const g = c.createRadialGradient(-r * 0.32, -r * 0.38, r * 0.1, -r * 0.1, -r * 0.1, r * 1.35);
   g.addColorStop(0, color(name, 'light')); g.addColorStop(0.45, color(name)); g.addColorStop(1, color(name, 'shade'));
   c.fillStyle = g; c.fill();
   c.save(); bodyPath(c, r); c.clip();
   if (PATTERN[look.p]) PATTERN[look.p](c, r, small, look);
-  shading(c, r, name);
+  shading(c, r, name, look.big ? 0.012 : undefined);
   c.restore();
   shine(c, r);
 }
@@ -165,12 +183,12 @@ export function paintRainbow(c, r, t){
 }
 
 /* ---- the sprites ---- */
-const BUCKETS = [10, 13, 17, 22, 28, 36, 46, 58, 74, 94, 120, 150, 190, 240, 300];       /* radii in device pixels */
+const BUCKETS = [10, 13, 17, 22, 28, 36, 46, 58, 74, 94, 120, 150, 190, 240, 300], BIG = 560;       /* radii in device pixels */
 const cache = new Map();
 let bytes = 0;
 const LIMIT = 96e6;
 function sprite(look, R, small){
-  const key = `${look.c}|${look.p}|${look.p === 'cap' ? look.c2 : 0}|${R}|${small ? 1 : 0}`;
+  const key = `${look.c}|${look.p}|${look.p === 'cap' ? look.c2 : 0}|${R}|${small ? 1 : 0}|${look.big ? 1 : 0}`;
   let s = cache.get(key);
   if (s !== undefined) return s;
   s = null;
@@ -191,11 +209,11 @@ function sprite(look, R, small){
 }
 
 /* draw a balloon at the origin, the caller having moved there: `r` its radius in the current units, `H` the picture's height (so a balloon is "small" when it is a small part of it). It is stamped from a
-   sprite when it can be, and painted directly when it is huge (the giant) or no canvas is to be had. */
+   sprite when it can be, and painted directly when it is huge or no canvas is to be had. */
 export function drawLook(c, r, look, H = 1080){
   const small = r < H * 0.05;
   const m = typeof c.getTransform === 'function' ? c.getTransform() : null, sc = m ? Math.hypot(m.a, m.b) || 1 : 1, dev = r * sc;
-  const R = BUCKETS.find(b => b >= dev);
+  const R = look.big ? BIG : BUCKETS.find(b => b >= dev);
   const s = R && typeof document !== 'undefined' ? sprite(look, R, small) : null;
   if (!s){ paintLook(c, r, look, small); return; }
   const k = dev / s.R / sc;

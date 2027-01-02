@@ -285,7 +285,7 @@ export function party(c, W, H, st){
   }
   c.globalAlpha = 1;
   if (moon > 0.01){
-    const mx = W * MOON.x, my = H * (MOON.y + 0.1 * (1 - ease(moon))), r = H * MOON.r;
+    const mx = W * MOON.x, my = H * (MOON.y + 0.2 * (1 - ease(moon))), r = H * MOON.r;
     c.globalAlpha = ease(moon);
     glowDot(c, 'moon', mx, my, r * 3.2, color('night.moon'), 0.55);
     if (outerOn() && aiOn('moon')) drawPic(c, 'moon', mx, my, r * 2);
@@ -544,15 +544,19 @@ export const flightE = (t, t0, flightS) => { const u = (t - t0) / flightS; retur
 export const flyPoint = (W, H, fx, fy, e) => [W * (FLY.x + (fx - FLY.x) * e), H * (FLY.y + (fy - FLY.y) * e)];
 
 /* an empty socket: a dim hex outline with a faint dish inside, so the child learns where a pad will land */
-export function drawSocket(c, x, y, R){
-  c.save(); c.translate(x, y); c.lineJoin = 'round';
+export function drawSocket(c, x, y, R, a = 1){
+  const r = Math.ceil(R * 1.5), im = sprite('glow-socket|' + r, r * 2, r * 2, (g) => { g.translate(r, r); paintSocket(g, R); });
+  if (!im) return;
+  c.save(); c.globalAlpha *= a; c.drawImage(im, Math.round(x) - r, Math.round(y) - r); c.restore();
+}
+function paintSocket(c, R){
+  c.lineJoin = 'round';
   const g = c.createRadialGradient(0, 0, 0, 0, 0, R * 1.5); g.addColorStop(0, alpha('earth.snow', 0.1)); g.addColorStop(1, alpha('earth.snow', 0));
   c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.5, 0, TAU); c.fill();
   c.beginPath(); hexPath(c, R, 1); c.fillStyle = alpha('night.shade', 0.5); c.fill();
   c.strokeStyle = alpha('night.shade', 0.9); c.lineWidth = R * 0.12; c.stroke();
   c.beginPath(); hexPath(c, R, 1); c.strokeStyle = alpha('thing.orange', 0.85); c.lineWidth = Math.max(3, R * 0.075); c.stroke();
   c.beginPath(); hexPath(c, R, 0.55); c.strokeStyle = alpha('thing.orange', 0.4); c.lineWidth = Math.max(1.5, R * 0.03); c.stroke();
-  c.restore();
 }
 /* the plain orange pad, solid and unchanged at every size (fade 0..1: a missed pad fading away softly) */
 export const drawSolidPad = (c, x, y, r, fade = 0) => drawPad(c, x, y, r, PAD_COLS.pad, { k: 1, kind: 'pad', cue: null, pulse: 0, fade });

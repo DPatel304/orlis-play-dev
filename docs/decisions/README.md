@@ -331,3 +331,4 @@ Date: YYYY-MM-DD
 | 0318 | Puffy Bump takes turns against penguins and has no clock: the longest go wins (an exception to 0115) | Accepted |
 | 0319 | Puffy Bump gives everybody one chance, and only falling off the side ends it (changes part of 0318) | Accepted |
 | 0320 | One heart a game, "Your family's favorites" on Home until there is a Trending, and four counts a game kept on the TV (amends 0202, 0289, 0290, 0303) | Accepted |
+| 0321 | Room for 500 games' files: the app brings each game's tile, the rest of its pictures come when wanted, and published files spread out (amends 0304) | Accepted |

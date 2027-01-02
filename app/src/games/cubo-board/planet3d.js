@@ -35,13 +35,14 @@ const lam = (n) => new THREE.MeshLambertMaterial({ color: strong(n) }), _m = new
 function standAt(X, Z, h = 0){ const at = place(X, Z, h); return new THREE.Matrix4().makeBasis(vec(at.x), vec(at.up), vec(at.z)).setPosition(vec(at.p)); }
 /* one draw for all of a kind: at each matrix */
 function many(g, geo, mat, list, shadow = true){ const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; }
-/* things growing on the planet */
+/* things growing on the planet: for each kind, its one draw and where each of them stands ({ at, ball: the room it takes with its shadow, tip: its top }), for _sight */
 function grow(g, things){
   const mat = painted(new THREE.MeshBasicMaterial({ vertexColors: true }));
-  for (const slot of new Set(things.map(t => t[0]))){ const geo = model(slot); if (!geo) continue;
+  return [...new Set(things.map(t => t[0]))].filter(model).map(slot => { const geo = model(slot);
     geo.computeBoundingBox(); const b = geo.boundingBox, s = b.getSize(new THREE.Vector3());
-    many(g, geo, mat, things.filter(t => t[0] === slot).map(([, side, x, z, size, turn]) => { const k = size / (WIDE.includes(slot) ? Math.max(s.x, s.z) : s.y);
-      _o.position.set(0, -b.min.y * k, 0); _o.rotation.set(0, turn, 0); _o.scale.setScalar(k); _o.updateMatrix(); return standAt(side * SIDE + x, z).multiply(_o.matrix); })); }
+    const all = things.filter(t => t[0] === slot).map(([, side, x, z, size, turn]) => { const k = size / (WIDE.includes(slot) ? Math.max(s.x, s.z) : s.y), up = (h) => vec(place(side * SIDE + x, z, h).p);
+      _o.position.set(0, -b.min.y * k, 0); _o.rotation.set(0, turn, 0); _o.scale.setScalar(k); _o.updateMatrix(); return { at: standAt(side * SIDE + x, z).multiply(_o.matrix), ball: new THREE.Sphere(up(0), Math.max(s.x, s.y, s.z) * k * 2), tip: up(s.y * k) }; });
+    return { all, m: many(g, geo, mat, all.map(o => o.at)) }; });
 }
 
 /* a ball with soft swirls of three colours */
@@ -132,7 +133,7 @@ class Planet3D extends View3D {
   stand(){
     const sky = pic('planet-sky'); if (!sky || !this.modelsIn(MODELS)) return false;
     const { scene } = this.A, t = new THREE.CanvasTexture(sky); t.colorSpace = THREE.SRGBColorSpace; t.repeat.y = SKY; scene.background = t; scene.fog = new THREE.Fog(strong('space.glow'), 170, 340);   /* (only the far-off planets are deep enough in it to fade) */
-    grow(this.world, [...THINGS, ...this._verge()]);
+    this.grown = grow(this.world, [...THINGS, ...this._verge()]);
     /* what hangs in the sky goes wherever the camera looks */
     scene.add(this.camera); const put = (o) => { this.camera.add(o); return o; };
     this.far = FAR.map(([x, y, size, turn, names, tight]) => { const m = put(swirled(size, names, tight)); m.rotation.set(...turn); this._hang(m, x, y); return m; });
@@ -151,12 +152,19 @@ class Planet3D extends View3D {
   _hang(o, x, y, behind = 0){ const h = Math.tan(FOV * Math.PI / 360) * (AWAY + behind); o.position.set(x * h * 16 / 9, y * h, -AWAY - behind); }
 
   /* ---------- every frame ---------- */
+  /* of what grows, only what can be seen is drawn: nothing off the screen, nothing behind the planet */
+  _sight(){
+    const c = this.camera, pv = _m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); if (this.saw?.equals(pv)) return;
+    (this.saw ||= new THREE.Matrix4()).copy(pv); _f.setFromProjectionMatrix(pv); _ray.origin.copy(c.position);
+    const behind = (tip) => _ray.intersectBox(CORE, _hit) && _ray.origin.distanceToSquared(_hit) < _ray.origin.distanceToSquared(tip);
+    for (const { m, all } of this.grown){ m.count = 0; for (const o of all) if (_f.intersectsSphere(o.ball) && !behind(_ray.lookAt(o.tip) && o.tip)) m.setMatrixAt(m.count++, o.at); m.instanceMatrix.needsUpdate = true; }
+  }
   /* something posed at (X, h, Z) as if the ground were flat: put where that is on the planet */
   _stand(o){ const { x, z } = o.position; o.matrixAutoUpdate = false; o.updateMatrix(); o.matrix.premultiply(_m.makeTranslation(-x, 0, -z)).premultiply(standAt(x, z)); o.matrixWorldNeedsUpdate = true; }
   /* which way the camera is, on the flat map there */
   toCamera(p, out){ return out.copy(this.camera.position).applyMatrix4(standAt(p.x, p.z).invert()).sub(_v.set(0, p.y, 0)).normalize(); }
   frame(scene, t, dt){
-    this._aim(this.W, this.H); super.frame(scene, t, dt);
+    this._aim(this.W, this.H); this._sight(); super.frame(scene, t, dt);
     for (const m of this.glows) m.position.y = BOARD3D.tileTop + 0.02;
     for (const o of [this.ring, ...this.glows, ...this.crystals, ...Object.values(this.dieMeshes)]) if (o.visible) this._stand(o);
     this.A.scene.background.offset.y = (1 - SKY) * Math.min(1, Math.max(0, (this.camera.position.length() - 45) / 45));   /* (close in, the sky slides up, so its glow stands on the planet's edge) */
@@ -178,4 +186,4 @@ class Planet3D extends View3D {
     for (const k of this.kids.values()) this._stand(k.R.root);
   }
 }
-const _p = new THREE.Vector3();
+const _p = new THREE.Vector3(), _f = new THREE.Frustum(), _ray = new THREE.Ray(), _hit = new THREE.Vector3(), CORE = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3().setScalar(2 * HALF - 5));   /* CORE: the planet, a little smaller, so what peeks over an edge stays */

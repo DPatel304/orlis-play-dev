@@ -17,6 +17,7 @@ import PARTS from 'virtual:orlis-live';
 import { GAMES, LABS, SOURCES, byId, listed } from '../games/index.js';
 import { account } from './account.js';
 import { give, inApp } from './game-files.js';
+import { coversFrom } from '../toolbox/covers.js';
 import { readOrlis, sha256 } from '../toolbox/orlis-file.js';
 import { newer } from './store.js';
 
@@ -47,7 +48,7 @@ export const io = {
 };
 
 let list = new Map(), files = {}, said = '';            /* the signed list: its games by id, its files by name; and as it came */
-let covers = [], dressed = true;            /* the covers and moving previews here, of games newer than this app; are they all here? */
+let covers = [], dressed = true;            /* the covers and moving previews here, of those this app does not carry; is every game's tile among them? */
 const here = new Map(), running = new Map();  /* on this PC: id -> its info;  started: 'id version' -> the game */
 
 /* newer than the copy built into this app (or put back to an older version: "hold", kit/build-feed.mjs)? */
@@ -79,22 +80,38 @@ function take(rec){
   return came;
 }
 
-/* The covers and moving previews of the listed games this app does not carry, given to Home before the games are on it, so a new one is there whole. ask: the server for
-   those not here; one that does not come is tried again with the next look, and until then Home draws the game a cover. */
+/* The tiles of the listed games this app does not carry, given to Home before the games are on it. ask: the server for those not here; one that does not come is tried again
+   with the next look, and until then Home draws the game a cover. A game's wide scene and moving preview wait until they are wanted (cover, below). */
+const onTile = (name) => name.startsWith('cover/') && !name.endsWith('-wide');
 async function dress({ games, files: all = {} }, ask){
-  const had = covers, shas = kept(), fresh = new Map(), got = [];
+  const had = covers, shas = kept(), fresh = new Map(); let got = [];
   dressed = true;
   for (const f of games.flatMap(g => g.covers || []).filter(n => all[n] && !inApp(n)).map(name => ({ name, ...all[name] }))) try {
+    if (!onTile(f.name)){ if (shas.has(f.sha256)) got.push(f); continue; }
     let blob = shas.has(f.sha256) && await io.blob(f.sha256);
     if (!blob && ask) fresh.set(f.sha256, blob = new Blob([await download(`/api/game-files/${f.sha256}`, f.sha256)]));
     if (!blob){ dressed = false; continue; }
     await give(f, async () => blob); got.push(f);
   } catch { dressed = ask = false; }
-  covers = got;
+  covers = got = got.concat(covers.filter(f => !had.includes(f)));      /* (and those wanted meanwhile) */
   if (got.length === had.length && !fresh.size) return;
   const now = kept();
   await io.put({ id: COVERS, files: got }, null, fresh).catch(() => {});
   await io.drop('', had.map(f => f.sha256).filter(sha => !now.has(sha))).catch(() => {});
+}
+
+/* A wide scene or a moving preview, wanted now: from this PC, else from the server, and kept. Is it here? One that can't be had is not asked for again for a minute. */
+const coming = new Map();
+export const cover = async (name) => { if (!coming.has(name) && files[name]) coming.set(name, fetchCover(name)); return !!await coming.get(name); };
+coversFrom(cover);
+async function fetchCover(name){
+  const f = { name, ...files[name] };
+  try {
+    const old = kept().has(f.sha256) && await io.blob(f.sha256), blob = old || new Blob([await download(`/api/game-files/${f.sha256}`, f.sha256)]);
+    await give(f, async () => blob);
+    if (!old){ covers = covers.filter(c => c.name !== name).concat(f); await io.put({ id: COVERS, files: covers }, null, new Map([[f.sha256, blob]])).catch(() => {}); }
+    return true;
+  } catch { io.wait(60000).then(() => coming.delete(name)); return false; }
 }
 
 /* As the app starts: what is on this PC, and the last list, so Home is whole with no server in reach. */

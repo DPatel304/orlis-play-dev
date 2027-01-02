@@ -331,7 +331,7 @@ export class PopParty {
         }
         sw.x = hand.x; sw.y = hand.y;
         const an = this.animal;
-        if (an && an.popT < 0 && touches(an, hand.x, hand.y, W, H)) this._hitAnimal(i, W, H);
+        if (an && an.popT < 0 && an.x > 0.08 && an.x < 0.92 && touches(an, hand.x, hand.y, W, H)) this._hitAnimal(i, W, H);
       }
     }
 
@@ -523,7 +523,7 @@ export class PopParty {
 
   _giant(){
     const b = this._make(0.5 + (Math.random() - 0.5) * 0.2);
-    Object.assign(b, { giant: true, kind: 'normal', look: { c: 3, p: 'stripes', c2: 0 }, r: GIANT_R, rise: 0.075, worth: 25,
+    Object.assign(b, { giant: true, kind: 'normal', look: { c: 3, p: 'gores', c2: 0, big: true }, r: GIANT_R, rise: 0.075, worth: 25,
                        motion: 'float', f: 0.5, by: 1.05 + GIANT_R,
                        wob: 0, need: GIANT_SLAPS + GIANT_MORE * (this._people() - 1) });
     return b;
@@ -572,9 +572,9 @@ export class PopParty {
     const seg = r * 0.42, pts = b.str;
     if (!pts.length) for (let i = 0; i < STR_N; i++) pts.push({ x:ax, y:ay + i * seg, px:ax, py:ay + i * seg });
     pts[0].x = pts[0].px = ax; pts[0].y = pts[0].py = ay;
-    const g = 600 * (H / 1080) / 3600;
+    const g = 2400 * (H / 1080) / 3600;
     for (let i = 1; i < pts.length; i++){
-      const p = pts[i], vx = (p.x - p.px) * 0.94, vy = (p.y - p.py) * 0.94;
+      const p = pts[i], vx = (p.x - p.px) * 0.92, vy = (p.y - p.py) * 0.92;
       p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + g;
     }
     for (let k = 0; k < 3; k++){
@@ -624,7 +624,7 @@ export class PopParty {
       }
     };
     this.fx.push({ k:'ring', x, y, r, age:0, life:0.35 });
-    if (this.beatOn && !b.giant) this.fx.push({ k:'splash', x, y, r:r * 1.15, rot:Math.random() * 6.28, col:cols[0], age:0, life:0.9 });
+    if (this.beatOn && !b.giant) this.fx.push({ k:'splash', x, y, r:r * 1.15, rot:Math.random() * 6.28, col:cols[0], age:0, life:0.6 });
     fly('drop', 7, 0.6, 330, () => ({ s:r * (0.06 + Math.random() * 0.1) }));
     if (cut == null || b.giant) fly('shard', shards, 0.5, 180, () => ({ s:r * (0.16 + Math.random() * 0.17) }));
     else {
@@ -784,7 +784,7 @@ export class PopParty {
     /* Popping runs through the parts one after another, face last. */
     an.popT += sdt;
     const parts = animalParts(an, W, H);
-    while (an.popped < parts.length && an.popT >= an.popped * 0.08){
+    while (an.popped < parts.length && an.popT >= an.popped * 0.04){
       const p = parts[an.popped];
       const mx = (p.a[0] + p.b[0]) / 2, my = (p.a[1] + p.b[1]) / 2;
       this.fx.push({ k:'ring', x:mx, y:my, r:p.w * 0.8, age:0, life:0.3 });
@@ -797,7 +797,7 @@ export class PopParty {
       sfx.burst(0.2, an.popped);
       an.popped++;
     }
-    if (an.popped >= parts.length && an.popT > parts.length * 0.08 + 0.3) this.animal = null;
+    if (an.popped >= parts.length && an.popT > parts.length * 0.04 + 0.3) this.animal = null;
   }
 
   _hitAnimal(who, W, H){
@@ -861,20 +861,15 @@ export class PopParty {
     }
     if (!blob) return;
     const gy = H * 0.93, up = Math.max(0, Math.min(1, (gy - b.y * H) / (H * 0.9))), r = b.r * H * (1.5 - up * 0.6);
-    c.globalAlpha = 0.5 - up * 0.28; c.drawImage(blob, b.x * W + b.r * H * (0.4 + up * 0.8) - r, gy - r * 0.22, r * 2, r * 0.44); c.globalAlpha = 1;
+    c.globalAlpha = 0.45 * (1 - up) ** 2; c.drawImage(blob, b.x * W + b.r * H * (0.4 + up * 0.8) - r, gy - r * 0.22, r * 2, r * 0.44); c.globalAlpha = 1;
   }
 
-  /* near: 0..1, how close a hand is - the balloon grows up to 8% and glows (only drawn so; what pops it is unchanged) */
+  /* near: 0..1, how close a hand is - the balloon grows up to 8% (only drawn so; what pops it is unchanged) */
   /* how much bigger than its size a balloon is drawn: only the giant, swelling a little with every slap (GIANT_SWELL); what touches it is unchanged */
   _swell(b){ return 1 + (b.giant ? GIANT_SWELL : BIG_SWELL) * Math.min(b.slaps || 0, this._need(b)); }
 
   _balloon(c, b, W, H, near = 0){
     const x = b.x * W, y = b.y * H, r = b.r * this._swell(b) * H;
-    if (near > 0.01){
-      const gl = c.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1);
-      gl.addColorStop(0, alpha('sky.sunGlow', 0.55 * near)); gl.addColorStop(1, alpha('sky.sunGlow', 0));
-      c.fillStyle = gl; c.beginPath(); c.arc(x, y, r * 2.1, 0, 6.2832); c.fill();
-    }
     /* A slow breath in the rubber, out of step between balloons. */
     const br = 1 + Math.sin(this.t * 2.6 + b.ph) * 0.018 + (b.wob ? Math.sin(this.t * 32) * 0.07 * b.wob : 0) + Math.sin(this.t * 2.6 + b.ph) * 0.03 + Math.sin(this.t * 5.3 + b.ph * 2) * 0.012;
     /* on the beat: a small squash (a little wider, a little shorter) and a tiny tilt either way, out of step between balloons */
@@ -962,7 +957,7 @@ export class PopParty {
     if (k < 0.02) return;
     const g = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.05);
     g.addColorStop(0, `rgba(120,200,255,${0.1 * k})`);
-    g.addColorStop(1, `rgba(50,100,210,${0.62 * k})`);
+    g.addColorStop(1, `rgba(50,100,210,${0.3 * k})`);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
 

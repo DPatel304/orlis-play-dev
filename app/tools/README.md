@@ -12,6 +12,7 @@ Run all of these from `app/`. Each one's first comment has its full usage.
 |---|---|
 | `node tools/pacing-check.mjs <id \| brief.json>` | The 90 s pacing rules (0070, 0115) on a game's timeline or a brief's. |
 | `node tools/layout-check.mjs <id>` | Plays a whole 2D round and fails stacked, off-screen, covered or unreachable pieces (rule 16). |
+| `node tools/what-3d-draws.mjs <id>` | A 3D game: what a frame is made of, heaviest first, for the light check (`docs/kit-3d.md`). |
 | `node tools/eye.mjs <id> <folder> [--who 1a]` | A whole round on film, in sheets, and close up wherever something jumps, pops or changes size (`docs/players-eye.md`). |
 | `node tools/playtest.mjs --games <id> --lineups 1c,2m,4m` | The playtest rig: scripted children and adults play the game; numbers per player. `--family` plays with bodies measured from your family's recordings. |
 | `node tools/round-capture.mjs <id> <lineup> --dpr 2` | A round frame by frame, at pixel ratio 1 or 2, for stills and transform drift. |

@@ -90,8 +90,8 @@ function paintGarden(g, W, H){
   g.fillStyle = color('meadow.leaf'); g.beginPath(); g.moveTo(0, H * 0.78); g.bezierCurveTo(W * 0.4, H * 0.74, W * 0.7, H * 0.8, W, H * 0.76); g.lineTo(W, H); g.lineTo(0, H); g.fill();
 }
 /* the garden on the Strange Planet theme (the owner, 2026-12-12: "Strange planet. Let's put lost alien ship in strange planet too"): the theme's sky, planet and hills, and its painted
-   neighbours watching the launch from the edges, clear of the ship in the middle (GARDEN: [slot, x, foot y, height], shares of W and H) */
-export const GARDEN = [['dino-long', 0.17, 0.7, 0.2], ['giant-fern', 0.05, 1.02, 0.4], ['gumdrop-green', 0.27, 0.98, 0.17], ['alien-plant', 0.95, 1.02, 0.46], ['block-bot', 0.79, 0.98, 0.2], ['gumdrop-pink', 0.68, 1.0, 0.13]];
+   neighbours watching the launch from the hill behind the children, clear of the ship in the middle (GARDEN: [slot, x, foot y, height], shares of W and H) */
+export const GARDEN = [['dino-long', 0.17, 0.7, 0.2], ['giant-fern', 0.05, 1.02, 0.4], ['gumdrop-green', 0.29, 0.69, 0.11], ['alien-plant', 0.95, 1.02, 0.46], ['block-bot', 0.8, 0.69, 0.14], ['gumdrop-pink', 0.71, 0.68, 0.09]];
 export function planetGarden(c, W, H, t = 0){
   if (!themeOn('outer') || !drawTheme(c, W, H, 'outer', { t })) return false;
   for (const [id, x, foot, h] of GARDEN) if (aiOn(id)) drawPic(c, id, W * x, H * (foot - h / 2), H * h, { flip: x > 0.5 && id !== 'alien-plant' });
@@ -110,9 +110,9 @@ export function shipDoor(c, x, base, u, lamps, of, open = 0, t = 0){
   c.save(); c.lineJoin = 'round';
   c.fillStyle = color('shade.mid'); rr(c, x - w / 2 - 24 * u, base - h - 24 * u, w + 48 * u, h + 24 * u, 70 * u); c.fill();
   c.fillStyle = color('space.deep'); rr(c, x - w / 2, base - h, w, h, 56 * u); c.fill();
-  if (open > 0){ /* the light of the next room through the gap */
-    const g = c.createRadialGradient(x, base - h * 0.5, 10 * u, x, base - h * 0.5, w); g.addColorStop(0, alpha('ui.gold', 0.7 * open)); g.addColorStop(1, alpha('ui.gold', 0));
-    c.fillStyle = g; rr(c, x - w / 2, base - h, w, h, 56 * u); c.fill();
+  if (open > 0){ /* the light of the next room, out through the gap and over the deck */
+    c.fillStyle = alpha('sky.sunGlow', open); c.fill();
+    c.fillStyle = alpha('sky.sunGlow', 0.45 * open); c.beginPath(); c.moveTo(x - w / 2, base); c.lineTo(x + w / 2, base); c.lineTo(x + w * 0.85, base + 150 * u); c.lineTo(x - w * 0.85, base + 150 * u); c.fill();
   }
   const half = (w / 2) * (1 - open);
   c.fillStyle = color('toy.steel'); c.strokeStyle = INK(); c.lineWidth = 5 * u;
@@ -200,9 +200,9 @@ export function wirePoint(ax, ay, bx, by, sag, f){
   const mx = (ax + bx) / 2, my = Math.max(ay, by) + sag;
   return [(1 - f) ** 2 * ax + 2 * (1 - f) * f * mx + f * f * bx, (1 - f) ** 2 * ay + 2 * (1 - f) * f * my + f * f * by];
 }
-/* a wire from plug a to plug b; litA / litB how far it glows from each end (0..1); done: both ends in and it sparks */
-export function wire(c, ax, ay, bx, by, u, litA, litB, t = 0){
-  const sag = 90 * u, mx = (ax + bx) / 2, my = Math.max(ay, by) + sag;
+/* a wire from plug a to plug b (sag: how far it droops; less than 0, it arches up); litA / litB how far it glows from each end (0..1); done: both ends in and it sparks */
+export function wire(c, ax, ay, bx, by, u, litA, litB, t = 0, sag = 90 * u){
+  const mx = (ax + bx) / 2, my = Math.max(ay, by) + sag;
   c.save(); c.lineCap = 'round';
   c.strokeStyle = INK(); c.lineWidth = 20 * u; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke();
   c.strokeStyle = color(OBJ, 'shade'); c.lineWidth = 11 * u; c.stroke();
@@ -216,10 +216,9 @@ export function wire(c, ax, ay, bx, by, u, litA, litB, t = 0){
 export function panel(c, x, y, u, fixed, t = 0){
   c.save();
   c.fillStyle = color('toy.steel'); c.strokeStyle = INK(); c.lineWidth = 6 * u; rr(c, x - 170 * u, y - 110 * u, 340 * u, 220 * u, 30 * u); c.fill(); c.stroke();
-  for (let i = 0; i < 6; i++){ const on = (i + 0.5) / 6 < fixed; c.fillStyle = on ? color('ui.gold') : color('shade.shadow'); c.beginPath(); c.arc(x - 120 * u + i * 48 * u, y - 60 * u, 15 * u, 0, TAU); c.fill(); c.lineWidth = 4 * u; c.stroke(); }
-  c.fillStyle = color('space.deep'); rr(c, x - 130 * u, y - 25 * u, 260 * u, 105 * u, 18 * u); c.fill();
+  c.fillStyle = color('space.deep'); rr(c, x - 138 * u, y - 78 * u, 276 * u, 156 * u, 22 * u); c.fill();
   c.strokeStyle = color('ui.gold'); c.lineWidth = 6 * u; c.beginPath();
-  for (let k = 0; k <= 40; k++){ const xx = x - 115 * u + k * 5.75 * u, yy = y + 28 * u + Math.sin(k * 0.6 - t * 4) * 26 * u * Math.max(0.05, fixed); if (k) c.lineTo(xx, yy); else c.moveTo(xx, yy); }
+  for (let k = 0; k <= 40; k++){ const xx = x - 115 * u + k * 5.75 * u, yy = y + Math.sin(k * 0.6 - t * 4) * 48 * u * Math.max(0.05, fixed); if (k) c.lineTo(xx, yy); else c.moveTo(xx, yy); }
   c.stroke(); c.restore();
 }
 

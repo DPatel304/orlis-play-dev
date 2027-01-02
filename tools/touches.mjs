@@ -86,8 +86,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)){
   const [base, head = 'HEAD'] = process.argv.slice(2).filter(a => !a.startsWith('--'));
   if (!base) { console.error('usage: node tools/touches.mjs <base> [head] [--one-thing | --plan | --tests]'); process.exit(2); }
   const files = execFileSync('git', ['diff', '--name-only', '--no-renames', ...(oneThing ? ['--diff-filter=MD'] : []), base, head], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
-  const parts = (n) => JSON.stringify(Array.from({ length: n }, (_, i) => `${i + 1}/${n}`));
-  if (plan){ const g = only(files); console.log(`only=${g ? ['pages', ...g] : ''}\nplay=${parts(g ? 1 : 4)}\ntests=${parts(g ? 2 : 5)}`); }
+  if (plan){ const g = only(files); console.log(`only=${g ? ['pages', ...g] : ''}`); }
   else if (tests) console.log(testFiles(only(files)).join('\n'));
   else if (!oneThing) console.log(JSON.stringify(classify(files)));
   else {
