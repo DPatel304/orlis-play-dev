@@ -13,6 +13,13 @@ export const radius = (k) => k.r || SMALL + (BIG - SMALL) * k.big;
 const dashing = (k) => k.bird === 'dive' && k.wiggle <= 0;
 const mass = (k) => (radius(k) / UNIT) ** 2 * (dashing(k) ? k.ram : 1);      /* (one that slides hits hard: jump!) */
 
+export const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+/* how a penguin `tall` comes aboard, u 0..1 through it: its head comes up out of the water beside the ice, looks, and it hops over the edge in one easy curve to `to` (x, y), heading `way` */
+export function aboard(u, tall, way, to, tip, t){
+  const up = ease(u / 0.4), v = ease((u - 0.4) / 0.6), hop = Math.sin(v * Math.PI), from = [to[0] - way * (0.1 + tall), 0.875 + tall * 0.6 * (1 - up) + Math.sin(t * 5) * 0.004];
+  return { x: from[0] + (to[0] - from[0]) * v, y: from[1] + (to[1] - from[1]) * v - hop * 0.1, pose: v > 0.03 ? 'flap' : 'stand', turn: tip * v + way * hop * 0.25 };
+}
+
 export class Ice {
   constructor(rand, tell = () => {}){ this.rand = rand; this.tell = tell; this.half = this.want = HALF; this.tip = this.tipV = 0; this.kids = []; this.t = 0; }
   /* a place on the ice, in screen heights from the middle of the screen across and from its top down */

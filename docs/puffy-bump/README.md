@@ -16,6 +16,9 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 - **Penguins take 1.7 s to come aboard** (`CLIMB`): a head comes up beside the ice, then one easy hop over the edge, and half a second before they start pushing.
 - **A child who is not seen** holds nobody up: their go starts after 5 s.
 
+- **The entrance** (`intro.js`, 7.9 s, the owner, 2027-01-02: "similar to how we did for boxing and golf"): close by, one penguin climbs onto the quiet ice; back, and the whole gang and a papa take it over; the children's Cubos hop onto
+  their floes and cheer; the penguins slide off into the sea to wait. It plays after How to play; Play again skips it.
+
 | Into a go | What comes |
 |---|---|
 | 0 s | one penguin that waddles after you; one more every 3.5 s, up to six, and they push harder |
@@ -25,7 +28,7 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 | 20 s | the big papa penguin |
 
 ## Where it is
-- `app/src/games/puffy-bump/`: `bump.js` the ice, the penguins' bodies and the bouncing (no drawing), `game.js` the goes and how the penguins come (`crowd`), `cover.js` the pictures. Tests: `app/test/puffy-bump.test.mjs`.
+- `app/src/games/puffy-bump/`: `bump.js` the ice, the penguins' bodies and the bouncing (no drawing), `intro.js` the entrance, `game.js` the goes and how the penguins come (`crowd`), `cover.js` the pictures. Tests: `app/test/puffy-bump.test.mjs`.
 - No new art or sounds. The penguin is the one of Pip's Way Home, now in the kit (`penguin`).
 - The playtest rig's brain and probe are `puffy-bump` in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
 
