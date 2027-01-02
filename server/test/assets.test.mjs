@@ -1,15 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { start } from '../src/app.js';
 import { CATALOGUE, PICTURES } from '../src/assets-catalogue.gen.js';
 import { NOTE_MAX, assetsData } from '../src/assets.js';
-const { ASSETS } = await assetsData();
-import { MEDIA, MEDIA_FILES, GAME_NAMES } from '../src/assets-media.gen.js';
 import { STEPS, openDb } from '../src/db.js';
+/* (the files' module is not kept in git: made here the first time) */
+if (!existsSync(new URL('../src/assets-media.gen.js', import.meta.url))) execFileSync(process.execPath, [fileURLToPath(new URL('../../app/tools/asset-media.mjs', import.meta.url)), '--quick']);
+const { ASSETS } = await assetsData(), { MEDIA, MEDIA_FILES, GAME_NAMES } = await import('../src/assets-media.gen.js');
 
 async function fresh(){
   const s = await start({ dataDir: mkdtempSync(join(tmpdir(), 'orlis-assets-')), port: 0, discoveryPort: false, internetPort: 0, tailscaleJoin: () => false, approveJoins: true, notify: () => {},
@@ -244,7 +247,7 @@ test('migration 17 on a fresh server, and through openDb, leaves no picks and no
   db.close();
 });
 
-test('the files: art slots with their versions, songs and cues, each with the games that use it; the generated module is in step and not too big', () => {
+test('the files: art slots with their versions, songs and cues, each with the games that use it', () => {
   const ids = MEDIA.map(a => a.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.some(id => id.startsWith('art.')) && ids.some(id => id.startsWith('song.')) && ids.some(id => id.startsWith('cue.')));
@@ -260,8 +263,6 @@ test('the files: art slots with their versions, songs and cues, each with the ga
   assert.ok(MEDIA.filter(a => a.from.length).length > MEDIA.length * 0.8, 'most assets have a game that uses them');
   const tree = MEDIA.find(a => a.id === 'art.autumn-tree');
   if (tree) assert.ok(tree.versions.length > 1 && tree.versions[0] === 'in use', 'a slot lists its tries');
-  /* (10 MB since the themes' own songs joined the page, 2026-12-12: each 90 s song is about 0.48 MB here; 12 MB since Glow Beats' two more songs, 2026-12-17, the same way; songs are cut at 60 s since the 3D models and spoken lines joined, 2026-12-30) */
-  assert.ok(readFileSync(new URL('../src/assets-media.gen.js', import.meta.url)).length < 12 * 1024 * 1024, 'under 12 MB');
   assert.ok(ASSETS.every(a => Array.isArray(a.from)));
 });
 

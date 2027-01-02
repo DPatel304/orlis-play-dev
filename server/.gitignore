@@ -3,3 +3,4 @@ node_modules
 dist/
 data/
 starter/
+src/assets-media.gen.js

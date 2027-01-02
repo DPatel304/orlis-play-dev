@@ -40,8 +40,8 @@ and this page is brought into line.
    2. Can one we have do the job in another color, size or direction, or two of them together? Do that in code: `drawPic` takes `h`, `flip` and `rot`,
       `drawRecoloured` colors a grey picture, and `DERIVED` in `app/src/toolbox/art-slots.js` makes a whole new slot from another one's picture.
       It must look right and cost nothing while playing: made once and kept, never per frame.
-   3. Only then ask for something new, and say in the pull request what you looked at and why nothing fit. Save it no bigger than it is drawn on the TV,
-      then run `cd app && node tools/asset-media.mjs` so it is on the asset page.
+   3. Only then ask for something new, and say in the pull request what you looked at and why nothing fit. Save it no bigger than it is drawn on the TV.
+      (It is on the asset page by itself, from the server's next build.)
 7. **One theme, one season.** Don't mix pieces from two themes in one scene (a palm tree in the snow).
 8. **Calm when it's busy.** Effects are short (a pop, a sparkle, a few confetti bits) and never cover a thing to touch for longer than the
    burst. No flashing and no shaking of the whole screen.

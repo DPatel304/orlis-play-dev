@@ -2,7 +2,7 @@
    that use it, and the owner's word on each: Keep, Not now or not looked at yet, and feedback in their own words. The kept ones are "the Orlis set".
    Two kinds of asset:
      - the 2D assets drawn in code (assets-catalogue.gen.js, made from the app's drawing code by app/tools/asset-thumbs.mjs), a PNG preview each;
-     - the pictures, 3D models and sounds that are files (assets-media.gen.js, made by app/tools/asset-media.mjs), each with its size: the AI
+     - the pictures, 3D models and sounds that are files (assets-media.gen.js, made by app/tools/asset-media.mjs when the server is built or tested, not kept in git), each with its size: the AI
        art slots with their versions, the models (shown as pictures), the songs, the recorded cues, spoken lines and hits.
    Everything here is the owner's (owner(headers, ip): signed in as the owner from anywhere, or the management page on the server's laptop).
    The picks are in the database (table asset_picks), so they are in its backups.
@@ -94,7 +94,7 @@ export function assetLibrary(db, now = () => new Date()){
     const out = [
       'Asset feedback for Orlis Play (repo DPatel304/orlis-play-dev), from the owner\'s asset review page.',
       'Please make these changes. "Not now" means take the asset out of the games that use it, or replace it with something better; say what each removal changes in those games. A "Pick" is the version of an art slot I chose: make it the slot\'s file.',
-      'Where the feedback asks for a new look, change the asset where it lives and keep the games working. Regenerate the review page\'s files afterwards (cd app && node tools/asset-thumbs.mjs for drawn assets, node tools/asset-media.mjs for files).',
+      'Where the feedback asks for a new look, change the asset where it lives and keep the games working. Regenerate the review page\'s files afterwards (cd app && node tools/asset-thumbs.mjs, for drawn assets; files need nothing).',
       '',
       `${mine.length} asset${mine.length === 1 ? '' : 's'}:`
     ];
