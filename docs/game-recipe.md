@@ -141,6 +141,8 @@ What the engine already does for it: the runners from behind, lanes and the lane
 
 **No hand dots (0110):** a game played with the whole body, where nothing is touched, says `noHands: true` on the game object (Ninja Course sets it). The shell (`main.js`) reads it each frame while the game is played and sets `fxState.noHands` (`games/common.js`), and `Avatars.drawMitts` then draws no glow orbs (0062). The shell's own cursor is untouched, so the pause card still shows hands to point at Resume, and How to play and the menus are as before. A Run game that wants the same sets `noHands: true` where it builds its game object (`createRunGame` does not pass it through yet).
 
+**Last, a fresh pair of eyes:** a helper that did not build the game judges its film by `docs/before-the-owner-sees-it.md`; every "no" is fixed first.
+
 ## 5. The owner's review
 The owner gets stills of every zone, a full-round video, the rig numbers and 3-5 things to try on the TV. Feedback goes back into the brief (a new row, a changed zone) and the loop repeats.
 
