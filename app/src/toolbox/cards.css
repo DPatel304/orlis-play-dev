@@ -116,4 +116,5 @@
 
 /* the heart on the results (toolbox/hearts.js, 2026-12-16): an outline-free heart in ink until pressed, then the heart goes red */
 .cbtn.heartbtn .i{ color:var(--ink); opacity:.55; transition:color var(--t-base) var(--ease), opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
+.rstage .heartbtn .lbl > span{ display:none; }
 .cbtn.heartbtn.loved .i{ color:#e84855; opacity:1; transform:scale(1.12); }
