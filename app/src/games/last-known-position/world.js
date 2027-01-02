@@ -1065,7 +1065,7 @@ export function worldStraightOn(c, W, H, L, z, a = 1){
   Ls.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); for (let i = N; i >= 0; i--) c.lineTo(Rs[i].x, Rs[i].y);
   c.closePath(); c.fill();
   /* worn in two tracks, as the path they're on */
-  const rg = c.createLinearGradient(0, y0, 0, y1); rg.addColorStop(0, rgba(L.trunk[0], 0)); rg.addColorStop(0.3, rgba(L.trunk[0], 0.2)); rg.addColorStop(0.8, rgba(L.trunk[0], 0));
+  const rg = c.createLinearGradient(0, y0, 0, y1); for (const [u, k] of [[0, 0], [0.3, 0.2], [0.8, 0]]) rg.addColorStop(u, rgba(L.trunk[0], k));
   c.fillStyle = rg; for (const r of ruts){ c.beginPath(); r.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.closePath(); c.fill(); }
   /* its edge stones */
   for (let i = 4; i <= N; i++) for (const q of [Ls[i], Rs[i]]){ c.fillStyle = mix('#9d98a6', L.haze, Math.min(0.7, i / N)); circ(c, q.x, q.y, H * 0.006 * q.k + 0.5); }
