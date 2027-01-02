@@ -4,3 +4,4 @@ docs/sweep/
 __pycache__/
 site/media/
 .family/
+.vite-eye/
