@@ -110,7 +110,7 @@ export const MOMENTS = [
   { zone: 'rug', list: [M('ball', 26.0), M('sweet', 27.7, 'each', { n: 3, gap: LINE }), M('crayon', 30.0, 'pairs'), M('star', 32.0, 'each', { n: 3, gap: LINE }), M('ball', 34.0), M('sweet', 36.0, 'each', { n: 3, gap: LINE }), M('crayon', 38.0, 'pairs'),
     M('star', 40.0, 'each', { n: 3, gap: LINE }), M('ball', 42.0), M('sweet', 44.0, 'each', { n: 3, gap: LINE }), M('ball', 46.0), M('star', 48.0, 'each', { n: 2, gap: LINE }), M('crayon', 50.0, 'pairs')] },
   /* the train bridge: the toy train crosses over; duck (the second move, its card at 0:54) */
-  { zone: 'bridge', list: [M('bridge', 56.0, 'all')] },
+  { zone: 'bridge', list: [M('bridge', 56.0, 'all'), M('star', 57.6, 'each', { n: 3, gap: LINE }), M('sweet', 59.6, 'each', { n: 2, gap: LINE })] },
   /* along the shelf-top: jump the gaps, duck the mobile */
   { zone: 'shelf', list: [M('gap', 63.5, 'all'), M('star', 65.0, 'each', { n: 3 }), M('mobile', 66.5, 'all'), M('star', 68.0, 'each', { n: 3 }), M('gap', 69.5, 'all')] },
   /* the final dash: jump a ball, a shower of sweets, a last ball */
