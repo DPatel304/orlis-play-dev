@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { alpha, clamp, color, crew, drawPic, fxState, lerp, newCanvas, pic, PLAYER_COLORS } from '../../../kit/index.js';
 import { Board3D, buildCharacter, disposeCharacter, inked, LOOK, lookKey, LP, model, paint, Parts, poseCharacter, smoothed, strong } from '../../../kit/3d.js';
-import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, LIGHT, LONG, ROOMS, STOP, TILT, TOP } from './house.js';
+import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, GONE, LIGHT, LONG, ROOMS, STOP, TILT, TOP } from './house.js';
 import { seatX } from './art.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), DOWN = V(0, -1, 0), GHOSTS = 14, BED = 0.92, KID = 1.12, REACH = 14, STRIDE = 4.4;      /* BED: how high the bed is; REACH: how far off a light ends; STRIDE: metres between two beams of a ceiling */
@@ -33,8 +33,9 @@ function torchlit(m){
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, beams);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uAt[4]; uniform vec3 uCol[4]; uniform vec3 uWarm; uniform vec2 uRes;')
-      .replace('#include <opaque_fragment>', `{ vec2 q = gl_FragCoord.xy / uRes.y; float nl = 0.4 + 0.6 * abs(dot(normalize(normal), normalize(vViewPosition))), far = clamp(18.0 / length(vViewPosition), 0.35, 1.1);
-        for (int i = 0; i < 4; i++){ float d = distance(q, uAt[i].xy) / uAt[i].z; outgoingLight += (diffuseColor.rgb * uWarm * (1.0 - smoothstep(0.84, 1.0, d)) * nl * far * 0.62 + (0.25 + diffuseColor.rgb) * uCol[i] * smoothstep(0.76, 0.88, d) * (1.0 - smoothstep(0.92, 1.0, d)) * 0.55) * uAt[i].w; } }\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `{ vec2 q = gl_FragCoord.xy / uRes.y; float most = 0.0, nl = 0.4 + 0.6 * abs(dot(normalize(normal), normalize(vViewPosition))), far = clamp(18.0 / length(vViewPosition), 0.35, 1.1);
+        for (int i = 0; i < 4; i++){ float d = distance(q, uAt[i].xy) / uAt[i].z; most = max(most, (1.0 - smoothstep(0.84, 1.0, d)) * uAt[i].w); outgoingLight += (0.12 + diffuseColor.rgb) * uCol[i] * smoothstep(0.76, 0.88, d) * (1.0 - smoothstep(0.92, 1.0, d)) * 0.6 * uAt[i].w; }
+        outgoingLight += diffuseColor.rgb * uWarm * most * nl * far * 0.62; }\n#include <opaque_fragment>`);
   };
   return m;
 }
@@ -125,13 +126,13 @@ class House extends Board3D {
   _hall(R, half, tall, long){
     this._rug(R, 3.6, 10, long + 10);
     for (let z = 0; z > -long + 3; z -= 9){ R.window(-half + 0.02, 3.3, z, -1, 3.4, 1.8); R.door(half - 0.02, z - 4.6, 1, 0.5); R.picture(half - 0.06, 3.5, z - 0.4, 1); R.picture(-half + 0.06, 3.5, z - 4.6, -1); R.candle(half - 0.35, 2.7, z - 2.3); R.candle(-half + 0.35, 2.7, z - 2.3); }
-    R.armchair(-half + 1.3, -7.3, 0.75, 'toy.green'); R.clock(-half + 0.8, -11.6, Math.PI / 2 - 0.3); R.clock(half - 0.8, -18.2, -Math.PI / 2 + 0.2); R.armchair(half - 1.3, -27.4, -0.75, 'toy.orange'); R.chandelier(0, tall - 1.1, -14, 0.8); R.chandelier(0, tall - 1.1, -31, 0.8);
+    R.armchair(-half + 1.3, -7.3, 0.75, 'toy.green'); R.clock(-half + 0.8, -11.6, Math.PI / 2 - 0.3); R.clock(half - 0.8, -18.2, -Math.PI / 2 + 0.2); R.armchair(half - 1.3, -27.4, -0.75, 'toy.orange'); for (const z of [-14, -31]) R.chandelier(0, tall - 0.7, z, 0.55);
   }
   _library(R, half, tall, long, r){
     this._rug(R, 5, -2, long - 4);
     for (const s of [-1, 1]) for (let z = -3; z > -long + 2; z -= 3.9) if ((-z - 3) % 15.6 < 11) R.shelf(s * (half - 0.5), z, -s * Math.PI / 2, r, 3.6, 5.2); else { R.window(s * (half - 0.02), 3.6, z, s, 4, 2); R.candle(s * (half - 0.35), 2.7, z + 1.6); R.armchair(s * (half - 1.6), z, -s * 0.8, s > 0 ? 'toy.orange' : 'toy.green'); }
     for (const z of [-9, -27]) R.put(p => { for (const s of [-1, 1]) p.rb(0.12, 5.6, 0.12, 'room.wood', { z: s * 0.35, y: 2.7 }); for (let i = 0; i < 8; i++) p.rb(0.1, 0.09, 0.7, 'room.wood', { y: 0.4 + i * 0.62 }); }, { x: half - 1.5, z, rz: -0.13 });
-    R.chandelier(0, tall - 1.2, -12, 0.9); R.chandelier(0, tall - 1.2, -30, 0.9); R.clock(-half + 1.2, -long + 1.2, 0.5);
+    for (const z of [-12, -30]) R.chandelier(0, tall - 0.8, z, 0.6); R.clock(-half + 1.2, -long + 1.2, 0.5);
   }
   _attic(R, half, tall, long, r){
     for (let z = 2; z > -long + 1; z -= STRIDE) for (const s of [-1, 1]) R.put(p => p.rb(0.34, 5.4, 0.34, 'room.woodDark'), { x: s * (half - 1.5), y: tall - 1.5, z, rz: s * 0.95 }, true);
@@ -193,8 +194,11 @@ class House extends Board3D {
     const s = g.spot(o), off = o.off ? g.t - o.off : 0, tickle = o.lit && !o.off ? Math.sin(t * 24 + o.n) * 0.05 : 0, grow = clamp((g.t - o.born) / 0.4, 0, 1) || +!!g.poster; G.visible = true; G.position.set(s.x, s.y, s.z); G.scale.setScalar(o.size * grow); G.rotation.set(0, -s.x * 0.08, 0);
     G.faces.forEach((f, k) => { f.visible = k === (o.lit || o.off ? 2 : o.n % 2); });
     /* the ghost: a sway and a giggle; found, it whirls up and away like a coat */
-    const S = G.sheet; S.visible = off < 0.9; S.position.set(off * 1.6, off * 5.5, -off * 1.5); S.rotation.set(0, off * 3, tickle + Math.sin(t * 1.6 + o.n) * 0.06 - off * 1.3); S.scale.set(1 + tickle * 0.6, 1 - tickle * 0.6, 1).multiplyScalar(1 - clamp(off - 0.4, 0, 0.5) * 1.8);
-    const [slot, size, by, turn] = FRIENDS[o.friend], F = G.friend; F.visible = !!o.off; F.geometry = this._sized(slot, size, by); const hop = o.off ? Math.abs(Math.sin(off * 7)) * 0.35 : 0, go = clamp((off - 1.2) / 0.5, 0, 1); F.position.set(0, hop - 0.12 - go * go * 5, 0); F.rotation.y = turn + (o.off ? Math.sin(off * 9) * 0.25 : 0); F.scale.setScalar(o.off ? 0.6 + 0.6 * settle(off / 0.5) : 0.6);
+    const S = G.sheet; S.visible = off < 0.6; S.position.set(off * 1.6, off * 5.5, -off * 1.5); S.rotation.set(0, off * 3, tickle + Math.sin(t * 1.6 + o.n) * 0.06 - off * 0.5); S.scale.set(1 + tickle * 0.6, 1 - tickle * 0.6, 1).multiplyScalar(1 - clamp(off - 0.1, 0, 0.5) * 2);
+    const [slot, size, by, turn] = FRIENDS[o.friend], F = G.friend; F.visible = !!o.off; F.geometry = this._sized(slot, size, by); /* and the friend hops down to the floor and scampers off to the nearer side */
+    const floor = -s.y / o.size, fall = clamp((off - 0.35) / 0.45, 0, 1), run = Math.max(0, off - 0.9), way = s.x < 0 ? -1 : 1;
+    F.position.set(way * run * 3.5, Math.max(0, floor) + Math.min(0, floor) * fall * fall + Math.sin(Math.PI * clamp(off / 0.35, 0, 1)) * 0.3 + Math.abs(Math.sin(run * 11)) * 0.35, 0);
+    F.rotation.y = turn + (o.off ? Math.sin(off * 9) * 0.25 : 0); F.scale.setScalar(o.off ? (0.6 + 0.6 * settle(off / 0.5)) * clamp((GONE - off) / 0.25, 0, 1) : 0.6);
   }
   stand(){
     if (!NEEDED.map(model).every(Boolean)) return false;
@@ -224,13 +228,13 @@ class House extends Board3D {
   }
   _boss(g, t, lit){
     const b = g.giant, G = this.boss, S = GIANT_TALL / TOP; G.visible = !!b && g.party < 1.6; this.crowd.visible = !!b && g.party > 0; G.friend.visible = false; if (!b) return;
-    const up = 1 - (1 - clamp(b.t / 1.3, 0, 1)) ** 3, off = g.party, jolt = b.lit ? Math.sin(t * 20) * 0.02 * b.lit : 0; G.position.set(GIANT_AT[0], lerp(-9, GIANT_AT[1], up) + Math.sin(t * 1.4) * 0.15 + off * off * 9, GIANT_AT[2] - off * 2); G.scale.setScalar(S); G.sheet.rotation.set(0, off * 1.6, Math.sin(t * 1.1) * 0.04 + jolt - off * 0.6); G.faces.forEach((f, k) => { f.visible = k === (off || b.lit > 1 ? 2 : b.lit ? 0 : 1); });
-    if (lit) this.guests.forEach((o, k) => { const u = g.party * 1.6 - k * 0.12; o.scale.setScalar(Math.max(0.001, settle(u))); o.position.y = Math.abs(Math.sin(t * 4.5 + k * 1.1)) * 0.35; o.rotation.z = Math.sin(t * 4.5 + k) * 0.06; }); this.flags.position.y = (1 - settle(g.party)) * 5;
+    const up = 1 - (1 - clamp(b.t / 1.3, 0, 1)) ** 3, off = g.party, jolt = b.lit ? Math.sin(t * 20) * 0.02 * b.lit : 0; G.position.set(GIANT_AT[0], lerp(-9, GIANT_AT[1], up) + Math.sin(t * 2.4) * 0.3 + off * off * 16, GIANT_AT[2] + off * 2); G.scale.setScalar(S); G.sheet.rotation.set(0, off * 1.6, Math.sin(t * 1.2) * 0.1 + jolt - off * 0.6); G.faces.forEach((f, k) => { f.visible = k === (off || b.lit > 1 ? 2 : b.lit ? 0 : 1); });
+    if (lit) this.guests.forEach((o, k) => { const u = (g.party - 0.6) * 1.8 - k * 0.12; o.scale.setScalar(Math.max(0.001, settle(u))); o.position.y = Math.abs(Math.sin(t * 4.5 + k * 1.1)) * 0.35; o.rotation.z = Math.sin(t * 4.5 + k) * 0.06; }); this.flags.position.y = (1 - settle(g.party - 0.6)) * 5;
   }
   _flock(g, t){
     const f = g.flight; this.books.forEach((o, k) => {
       o.visible = f != null; if (f == null) return; const flap = Math.sin(t * 13 + k * 2), s = k % 2 ? 1 : -1;
-      o.position.set((k - 3) * 1.05 * (0.6 + 0.4 * f), 2.4 + (k % 2) * 0.4 - flap * 0.12, lerp(-34, 1.5, f) - (k % 3) * 1.6); o.rotation.set(0.75, s * 0.15, s * 0.1); o.wings.forEach((w, n) => { w.rotation.z = (n ? 1 : -1) * (0.25 + flap * 0.6); });
+      const up = Math.max(0, f - 0.7); o.position.set((k - 3) * 1.05 * (0.6 + 0.4 * f), 2.4 + (k % 2) * 0.4 - flap * 0.12 + up * up * 30, lerp(-34, 1.5, f) - (k % 3) * 1.6); o.rotation.set(0.75, s * 0.15, s * 0.1); o.wings.forEach((w, n) => { w.rotation.z = (n ? 1 : -1) * (0.25 + flap * 0.6); });
     });
   }
 }
