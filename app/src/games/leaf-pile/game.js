@@ -83,7 +83,7 @@ export const SWEEP_GAP = 0.5, MAX_SLIDE = 0.6, STEER = 0.5;
 /* where leaves lie when nobody is there to say (the start, or an empty room), and the most a swept leaf can wander */
 const GROUND_TOP = 0.7, GROUND_BOTTOM = 0.9;
 export const MAX_LEAVES = 300;
-const WANDER_TOP = 0.4, WANDER_BOTTOM = 0.92;
+const LAWN = 0.69, WANDER_TOP = LAWN, WANDER_BOTTOM = 0.92;
 /* leaves lie, and are blown, no nearer the sides than this (a hand starts a sweep a little way outside the leaf, so it has to be in the picture): at the very edges they drift back in */
 const EDGE = 0.12;
 /* (a place that is too near a side is folded back in, not stacked up against the side) */
@@ -186,7 +186,9 @@ export function bandOf(p){
     torso = p.scale / 2.4; hip = p.centre.y + torso / 2;
   }
   if (hip == null || !(torso > 0.02)) return null;
-  return { top: hip + BAND[0] * torso, bottom: hip + BAND[1] * torso, x: p.centre ? p.centre.x : 0.5 };
+  /* (never above the lawn: a leaf lying at a tall player's hips hung in the sky) */
+  const down = Math.max(0, LAWN - hip - BAND[0] * torso);
+  return { top: hip + BAND[0] * torso + down, bottom: Math.max(hip + BAND[1] * torso + down, LAWN + 0.13), x: p.centre ? p.centre.x : 0.5 };
 }
 
 const bell = (t, a, b) => t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
@@ -232,13 +234,13 @@ const leafTile = () => aiOn('leaf') ? sprite('leaf-pile-tile', TILE, TILE, (g) =
    round"): wide at the foot with soft slopes, a peak a little off the middle, lumps along the top, and `edge` leaves of `size` along it (every fourth one along the foot). Close up its body is the painted pile; far off
    (`far` 0 to 1) that turns into many small leaves with the light from the left */
 function heap(c, W, H, { hw, top, size, edge, far = 0, wob = 0, bounce = 0 }){
-  const cx = PILE.x * W, cy = PILE.y * H, r = hw / 1.5, U = H / 900, lift = top + bounce;
+  const cx = PILE.x * W, cy = PILE.y * H, r = hw / 1.5, U = H / 900, lift = top + bounce, foot = hw * 0.07;      /* (foot: how far its front bulges toward us, or it stands on a ruler) */
   /* (a light soft shadow under it: it was a heavy dark one) */
   c.fillStyle = alpha('shade.shadow', 0.07); c.beginPath(); c.ellipse(cx + r * 0.15, cy + r * 0.06, hw * 1.08, r * 0.24, 0, 0, 6.2832); c.fill();
   c.save(); c.translate(cx, cy); c.scale(1 + wob, 1 - wob * 0.8);
   c.save(); c.beginPath(); c.moveTo(-hw, 2);
   for (let i = 0; i <= 64; i++){ const u = -1 + i / 32; c.lineTo(u * hw, -lift * heapAt(u)); }
-  c.lineTo(hw, 2); c.closePath();
+  c.quadraticCurveTo(0, foot * 2, -hw, 2); c.closePath();
   const tile = far > 0 && leafTile(), pile = aiOn('leaf-pile');
   if (!pile && !tile){ c.fillStyle = COLS[4]; c.fill(); }
   if (pile && !(tile && far === 1)){
@@ -258,7 +260,7 @@ function heap(c, W, H, { hw, top, size, edge, far = 0, wob = 0, bounce = 0 }){
   let sd = 0x2f6e2b1; const R = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const band = 0.22 * Math.min(1, size);
   for (let i = 0; i < edge; i++){
-    const u = ((i * 0.618034 % 1) * 2 - 1) * 0.96, x = u * hw, y = -lift * (i % 4 ? heapAt(u) * (1 + band * (R() - 0.636)) : 0), rot = R() * 6.28, sz = (1.15 + R() * 0.5) * size * U, col = COLS[i % COLS.length];
+    const u = ((i * 0.618034 % 1) * 2 - 1) * 0.96, x = u * hw, y = -lift * (i % 4 ? heapAt(u) * (1 + band * (R() - 0.636)) : -foot / lift * (1 - u * u)), rot = R() * 6.28, sz = (1.15 + R() * 0.5) * size * U, col = COLS[i % COLS.length];
     if (!drawTinted(c, 'leaf', col, x, y, sz * 50, { rot })) leaf(c, x, y, sz, rot, col);
   }
   c.restore();
@@ -274,9 +276,9 @@ class LeafPile {
     this.score = Array.from({ length: MAX_PLAYERS }, () => 0);      /* each player's own count */
     this.swept = Array.from({ length: MAX_PLAYERS }, () => 0);      /* leaves (for the playtest; never shown) */
     this.leaves = []; this.bands = []; this.bandBy = [];
+    this.pile = 0; this.piles = 0; this.peak = 0; this.finale = 0; this.kS = 0;      /* (piles: 1 once it has burst; kS: the size it is drawn at, eased) */
     /* the lawn at the start: the tuned number for one player (46), more for more of the people who are here (each extra person adds 0.4 of that: more hands, more leaves for them to find) */
     for (let i = 0, n = Math.round(this.k.leaves * (0.6 + 0.4 * Math.max(1, this._present().length))); i < n; i++) this._leaf(true);
-    this.pile = 0; this.piles = 0; this.peak = 0; this.finale = 0; this.kS = 0;      /* (piles: 1 once it has burst; kS: the size it is drawn at, eased) */
     this.ready = 0;             /* seconds since JUMP IN! (0: not yet, or already burst) */
     this.jumped = new Set();
     this.burstT = 0; this.burstAge = 99;
@@ -328,7 +330,8 @@ class LeafPile {
       if (worst < 0) return null;
       this.leaves.splice(worst, 1);
     }
-    const away = Math.abs(x - PILE.x) < 0.12 ? (x < PILE.x ? -0.14 : 0.14) : 0;
+    /* (beside the pile, however wide it is by now, not inside it) */
+    const clear = Math.max(0.12, this._pileR() * 9 / 16 + 0.02), away = Math.abs(x - PILE.x) < clear ? (x < PILE.x ? -clear : clear) : 0;
     const L = {
       x: inside(x + away), y: y ?? (onGround ? this._restY(x + away, own) : -0.05),
       vx: 0, vy: 0, rot: Math.random() * 6.28, spin: 0, s: 0.8 + Math.random() * 0.5,
@@ -419,7 +422,7 @@ class LeafPile {
       this.fallT += (a + Math.random() * (b - a)) * (this.wind > 0.05 ? 0.5 : 1) / Math.sqrt(Math.max(1, here.length));
       const who = here.length ? here[(Math.random() * here.length) | 0] : -1;
       const wide = shower && Math.random() < 0.4;
-      const near = who >= 0 && !wide ? pose.players[who].centre.x + (Math.random() - 0.5) * 0.3 : EDGE + (1 - 2 * EDGE) * Math.random();
+      const near = who >= 0 && !wide ? pose.players[who].centre.x + (Math.random() + Math.random() - 1) * 0.2 : EDGE + (1 - 2 * EDGE) * Math.random();
       const L = this._leaf(false, inside(near), shower ? 0.12 + Math.random() * 0.2 : null, wide ? -1 : who);
       if (L && shower){ L.vx = 0.04 + Math.random() * 0.06; L.s *= 1.1; }
     }
@@ -584,7 +587,7 @@ class LeafPile {
   _k(){ return Math.max(1 - Math.exp(-((this.pile / GROW) ** 1.3)), PILE_FLOOR * Math.min(1, this.t / PILE_BY)); }
   /* how tall the pile is close up (screen heights, eased), how far the camera has pulled back for it, and how tall that makes it on screen */
   get tall(){ return 0.035 + this.kS * TALLEST; }
-  get zoom(){ return zoomFor(this.tall); }
+  get zoom(){ return this.stay || zoomFor(this.tall); }      /* (stay: where the camera was at the jump; it holds there while the leaves rain, or the trees swell back) */
   get seen(){ return this.tall * this.zoom; }
   /* how far from its middle a leaf has to be to count as in (screen heights) */
   _pileR(){ return 0.04 + 0.28 * Math.min(1, this.seen / 0.6); }
@@ -597,7 +600,7 @@ class LeafPile {
   }
   /* everyone jumped in: the pile bursts, and comes down all over */
   _burst(){
-    this.piles++; this.ready = 0; this.burstT = 1.5; this.burstAge = 0; this.finale = 0;
+    this.stay = this.zoom; this.piles++; this.ready = 0; this.burstT = 1.5; this.burstAge = 0; this.finale = 0;
     const n = Math.min(Math.max(this.pile, 60), 240);
     for (let k = 0; k < n; k++){
       const L = this._leaf(false, PILE.x + (Math.random() - 0.5) * 0.1, PILE.y - 0.02);
