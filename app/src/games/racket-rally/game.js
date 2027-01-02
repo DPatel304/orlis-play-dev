@@ -23,7 +23,8 @@ export const BACK = 1, PAST = 3, TOP = 4, STEP = 2;                 /* points; t
 export const RUNS = [3.5, 5, 6.5, 8, 9.5], REACH = 0.9;           /* how fast Cubo runs for a child's ball on each level (m/s), and how far he reaches */
 export const SWING = 2.5, EARLY = 0.28, LATE = 0.25;                  /* a swing: torso lengths a second; from so long before the ball is there to so long after (the tracker is a moment late) */
 const PAUSE = 0.6, SWEPT = 0.2, RECENT = 0.12;                      /* from a ball's end to the next serve; how much of the racket's way counts as the swing, and over how long its speed is taken (s) */
-const SHOULDERS = 2.6, REST = [0.75, -0.35], SIZE = 0.66;            /* the shoulders' height on the court (m); where a racket waits [across, up]; half the height of a racket's head (m, one child playing) */
+const WAIT = 0.35;      /* between the first serves of two children, so their balls do not all come and go together (s) */
+const SHOULDERS = 2.6, REST = [0.75, -0.55], SIZE = 0.66;            /* the shoulders' height on the court (m); where a racket waits [across, up]; half the height of a racket's head (m, one child playing) */
 const HAND = 1.9, HIGH = 2.4, DIVE = 1.5, FLOP = 1.9;               /* Cubo's racket: how far beside him, and how high, it meets the ball (m); how long a dive takes (s), and how far it carries him */
 const stance = (x) => x - (x < 0 ? -HAND : HAND);                   /* where he stands to hit a ball at x */
 /* where a ball comes, from the middle of a child's shoulders, in their torso lengths: [across, up]. The wide ones join at level 1 */
@@ -59,7 +60,7 @@ class RacketRally {
     this.score = each(() => 0); this.seen = each(() => false); this.sent = each(() => 0); this.past = each(() => 0); this.missed = each(() => 0);
     /* a child: home where they usually stand and size their torso (shares of the camera's picture), dx how far they have stepped (m), hands each hand's last moments [{ t, a, u }] ([across, up] in torso lengths),
        side which one is the racket, usual how hard they swing, level and run as above, next when they may be served, due the kind of ball they are owed, last the side the last ball came to, pop a hit just now 1..0 */
-    this.kids = each(() => ({ home: null, size: null, dx: 0, hands: [[], []], side: 1, usual: 0, level: 0, run: 0, next: 0.6, due: null, last: -1, pop: 0, click: 0 }));
+    this.kids = each((i) => ({ home: null, size: null, dx: 0, hands: [[], []], side: 1, usual: 0, level: 0, run: 0, next: 0.6 + i * WAIT, due: null, last: -1, pop: 0, click: 0 }));
     this.balls = []; this.cubo = { x: 0, plan: [], swing: -9, side: 1, hand: 1, oops: -9, dive: null }; this.eye = 0; this.push = spring(120, 13); this.smack = null; this.stop = createHitStop();      /* (plan: where he has to be, and when: [{ x, t, miss }]) */
     this.t = 0; this.idle = 0; this.frame = 0; this.clicks = pose.mouse.clicks || 0; this.over = this.fin = this.hidePlayers = false; this.reduced = reducedMotion();
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
@@ -206,19 +207,21 @@ class RacketRally {
   }
   finish(W, H){ this.W = W; this.H = H; this.fin = true; this._confetti(); }
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); this.balls = this.balls.filter(b => this.now < b.at + 0.9); }
-  startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; if (!this.t) for (const k of this.kids) k.next = this.now + 0.6; this._read(dt); this._scene(dt); }
+  startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; if (!this.t) this.kids.forEach((k, i) => { k.next = this.now + 0.6 + i * WAIT; }); this._read(dt); this._scene(dt); }
   resultsView(on){ this.hidePlayers = !!on; }
 
   /* ---------- drawing ---------- */
   draw(c, W, H){
     if (W !== this.W || H !== this.H){ this.W = W; this.H = H; this._read(0); }
     const now = this.now, dt = clamp(now - this.frame, 0, 0.1), { x, run = 0, swing, next, dive, hand } = this.cubo, { smack, big } = this, alone = this.n === 1; this.frame = now; const u = smack && smack.t / 0.32;
-    const balls = this.balls.filter(b => b.t0 != null).map(b => { const at = (t) => along(b, (t - b.t0) / (b.at - b.t0)), p = at(now); return { ...p, kind: b.kind, r: BALL * big * (b.kind === 'beach' ? 1.7 : 1), a: b.leg === 'done' ? clamp((b.at + 0.9 - now) * 3, 0, 1) : 1, turn: (now - b.t0) * 8, hot: b.leg === 'out' && b.hot, col: alone ? color('meadow.sunlit') : seatColour(b.i), zest: alone, from: b.leg === 'serve' || b.leg === 'done' ? null : at(Math.max(b.t0, now - 0.16)) }; });
-    const kids = this.kids.map((k, i) => this.hidePlayers || !this._plays(i) ? null : { col: seatColour(i), size: SIZE * big * (1 + k.pop * 0.15), pop: k.pop, ...this.racket(i, this._hand(k)) });
+    const balls = this.balls.filter(b => b.t0 != null).map(b => { const at = (t) => along(b, (t - b.t0) / (b.at - b.t0)), p = at(now); return { ...p, kind: b.kind, r: BALL * big * (b.kind === 'beach' ? 1.7 : 1) * lerp(1, 1.9, clamp((p.z - ME) / (HIM - ME), 0, 1)),      /* (bigger far off, where it would be a speck) */
+       a: b.leg === 'done' ? clamp((b.at + 0.45 - now) * 4, 0, 1) : 1, turn: (now - b.t0) * 8, hot: b.leg === 'out' && b.hot, col: alone ? color('meadow.sunlit') : seatColour(b.i), zest: alone, from: b.leg === 'serve' || b.leg === 'done' ? null : at(Math.max(b.t0, now - 0.16)) }; });
+    const top = this.fin && Math.max(...this.score);      /* (at the end the best score's racket jumps for joy) */
+    const kids = this.kids.map((k, i) => { if (this.hidePlayers || !this._plays(i)) return null; const r = this.racket(i, this._hand(k)), up = top && this.score[i] === top ? Math.abs(Math.sin(now * 5)) * 0.7 : 0; return { col: seatColour(i), size: SIZE * big * (1 + k.pop * 0.15), pop: k.pop, ...r, y: r.y + up, hand: { ...r.hand, y: r.hand.y + up } }; });
     const shown = { t: now, dt, eye: this.eye, push: this.push.x, balls, kids, smack: smack && { ...smack, u }, flash: smack && smack.smash ? { ...smack, a: 1 - u } : null,
-      cubo: { x, run, hand, ready: next && !next.miss ? clamp(1 - (next.t - now) / 0.35, 0, 1) : 0, swing: clamp(1 - (now - swing) / 0.35, 0, 1), dive: dive && { u: clamp((now - dive.at) / DIVE, 0, 1), side: dive.side }, joy: this.t >= CELEBRATE } };
+      cubo: { x, run, hand, ready: next && !next.miss ? clamp(1 - (next.t - now) / 0.35, 0, 1) : 0, swing: clamp(1 - (now - swing) / 0.35, 0, 1), dive: dive && { u: clamp((now - dive.at) / DIVE, 0, 1), side: dive.side }, joy: this.fin } };
     if (!picture(c, W, H, shown)) flat(c, W, H, shown);
-    for (const b of this.balls) if (b.leg === 'in'){ const n = clamp(1 - (b.at - now) / 0.75, 0, 1), p = this._see(b.to); if (n > 0) ring(c, p.x, p.y, BALL * big * p.k, n, seatColour(b.i)); }
+    for (const b of this.balls) if (b.leg === 'in'){ const n = clamp(1 - (b.at - now) / 0.6, 0, 1), p = this._see(b.to); if (n > 0) ring(c, p.x, p.y, BALL * big * p.k, n, seatColour(b.i)); }
     if (smack){ const p = this._see(smack), r = H * 0.12 * smack.size; c.save(); c.globalAlpha *= 1 - u; for (const [k, w, tint] of [[1, 0.012, color('earth.snow')], [1.25, 0.006, smack.col]]){ c.lineWidth = H * w; c.strokeStyle = tint; c.beginPath(); c.arc(p.x, p.y, r * (k + u), 0, 7); c.stroke(); } c.restore(); }
     if (!this.hidePlayers) this.kids.forEach((k, i) => {
       if (!this._plays(i)) return;

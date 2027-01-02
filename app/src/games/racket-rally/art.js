@@ -22,7 +22,7 @@ export function lawn(c, fill, wide, near = 1){
 
 /* where and when to swing: a ring in the child's colour that closes on the ball's place (n 0..1) */
 export function ring(c, x, y, r, n, col){
-  c.save(); c.globalAlpha *= 0.25 + 0.75 * n; r *= lerp(2.3, 1.45, n);
+  c.save(); c.globalAlpha *= 0.15 + 0.85 * n; r *= lerp(1.9, 1.45, n);
   for (const [k, w, st] of [[1, 0.17, color('earth.snow')], [1.17, 0.12, col]]){ c.lineWidth = r * w; c.strokeStyle = st; c.beginPath(); c.arc(x, y, r * k, 0, TAU); c.stroke(); }
   c.restore();
 }
