@@ -107,11 +107,11 @@ export const SPEC = {
     },
     pop: (c, x, y, r, u, p) => splat(c, x, y, r, u, p && p.seat != null ? PLAYER_COLORS[p.seat] : null),
     drop: spark, splash: sparkPuff,
-    shot: (c, x, y, r, fill) => dot(c, x, y, r, fill),
+    shot: (c, x, y, r, fill) => dot(c, x, y, r * 1.5, fill),
     gift: (c, x, y, r, kind, t) => powerUp(c, x, y + Math.sin(t * 3) * r * 0.12, r * 0.95, kind, t),
     pod: (c, x, y, k, o) => { flyer(c, x, y - k * 0.1, k * 0.8, crew.lookOf(o.seat), { tilt: o.tilt, boing: o.boing, glow: o.glow, charge: o.charge, t: o.t }); if (o.lives != null) hearts(c, x, y + k * 0.83, o.lives, o.maxLives || LIVES, k * 0.5); pips(c, x, y + k * 1.06, o.power, k * 0.5); },
-    superStar: (c, x, y, r, rot, s) => { if (s && s.burst) rainbowRings(c, x, y, r * 3, Math.min(1, Math.max(0, s.t - 0.4))); else rainbowBall(c, x, y, r * 0.8, rot); },
-    boss(g, c, x, y, s){ if (y > -s * 2) robotKing(c, x, y, s, { giggle: g.boss.giggle, flash: g.boss.flash, t: g.t }); }
+    superStar: (c, x, y, r, rot, s) => { if (s && s.burst) rainbowRings(c, x, y, r, r / Math.max(s.ring, 1e-3)); else rainbowBall(c, x, y, r * 0.8, rot); },
+    boss(g, c, x, y, s){ const far = g.boss.away || 0; if (y > -s * 2 && far < 1) robotKing(c, x, y, s * (1 - far) ** 1.5, { spin: far * far * 14, giggle: g.boss.giggle, flash: g.boss.flash, t: g.t }); }
   }
 };
 

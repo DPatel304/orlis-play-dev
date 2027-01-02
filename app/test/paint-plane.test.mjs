@@ -209,9 +209,10 @@ test('touching a grey thing pops the plane too; a painted, happy one does not', 
   run(g, 0.5);
   g.things.push({ id: 900, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: true, happy: true, drip: 99, snakeX: null, nudge: 0, ph: 0 });
   run(g, 0.3); assert.equal(g.pods[0].knocks, 0, 'a happy one floats by');
-  g.things = []; g.things.push({ id: 901, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, nudge: 0, ph: 0 });
-  g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 0, 'while they learn to steer (the first 30 s) it only boings (0274)'); assert.ok(g.pods[0].bump > 0);
-  g.t = SPEC.fireBack.from; g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 1, 'after that, flying into an alien pops it');
+  const bump = () => { g.things = []; g.things.push({ id: 901, kind: 'mini', x: g.pods[0].x, x0: g.pods[0].x, y: g.pod.y - 0.01, vy: 0, r: KINDS.mini.r, hp: 1, pts: 1, t: 0, flash: 0, done: false, happy: false, drip: 99, snakeX: null, nudge: 0, ph: 0 }); };
+  bump();
+  g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 0, 'while they learn to steer (the first 30 s) it only boings (0274)'); assert.ok(g.pods[0].bump > 0); assert.ok(g.things[0].flee, 'and the alien swims back up');
+  bump(); g.t = SPEC.fireBack.from; g.shots = []; run(g, 0.05); assert.equal(g.pods[0].knocks, 1, 'after that, flying into an alien pops it');
 });
 
 test('the aliens fire back from 0:30, aimed at a child: one spark each on screen at first, never more than three each for children doing well (0274), and two more from the Giant Alien', () => {

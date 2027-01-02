@@ -48,7 +48,7 @@ const reducedMotion = () => { try { return typeof matchMedia === 'function' && !
 
 /* the flyers: their line, size (picture heights; smaller with three or four), how the body's x maps to the screen (GAIN about the middle:
    a child need not walk to the edge of the room to reach the edge of the sky), and how fast the flyer follows (seconds) */
-export const POD = { y: 0.84, k: [0.15, 0.15, 0.13, 0.12], gain: 1.6, edge: 0.08, tau: 0.12, hit: 0.055, apart: 0.09 };      /* apart: two flyers are at least this far from each other */
+export const POD = { y: 0.84, k: [0.15, 0.15, 0.13, 0.12], gain: 1.6, edge: 0.08, tau: 0.12, hit: 0.055, apart: 0.09, over: 1.15 };      /* apart: two flyers are at least this far from each other */
 /* the shots: one every FIRE.every seconds, how fast they climb (heights a second), their size; the triple's spread (widths a second) */
 export const FIRE = { every: 0.3, vy: 1.5, r: 0.018, spread: 0.22, tripleFor: 8, buddyFor: 10 };
 /* the stacking power-up (gift kind 'power', owner 2026-12-09, decision 0134): each one a child catches takes them a step up, kept all round
@@ -59,7 +59,7 @@ export const ARRIVE = { y: 0.42, top: -0.1, bottom: 1.12 };
 /* a shot only lands on a thing that has come this far down: before, four flyers popped whole waves over the top edge, and the sky looked empty */
 export const SEEN = 0.05;
 /* things that come close slide apart, at most this fast (heights a second), to this many times their sizes put together */
-export const APART = { vy: 0.35, gap: 1.2 };
+export const APART = { vy: 0.35, gap: 1.35 };
 /* drops: dripped by a sturdy thing every DRIP.every seconds while it is on screen and not yet cheered; how fast they fall; their size */
 export const DRIP = { every: 3.2, vy: 0.3, r: 0.022 };
 /* fire back (spec.fireBack): the defaults */
@@ -71,7 +71,7 @@ export const BUMP = { secs: 0.7 };
 /* gift stars: how fast they fall, their size */
 export const GIFT = { vy: 0.16, r: 0.045 };
 /* the Super Star: how fast it rises, where it bursts, the share of the boss's bar it fills, its size */
-export const SUPER = { vy: 1.3, burstY: 0.42, boss: 0.12, r: 0.09 };
+export const SUPER = { vy: 1.3, burstY: 0.42, boss: 0.12, r: 0.09, out: 2 };      /* out: how fast its ring goes out (heights a second) */
 /* the boss: where he waits, how long he takes to come in, his size (heights), the points a landed star is worth */
 /* steering by leaning (spec.steer 'lean'): a lean of LEAN.full body widths or more moves the flyer LEAN.speed widths a second; under LEAN.dead
    it stays where it is. Far gentler than tracking/lean.js's own scale (0.3 to 0.85 body widths, wide enough to ignore a runner's sway): nobody
@@ -137,10 +137,10 @@ class ScrollGame {
     this.popped = Array.from({ length: MAX_PLAYERS }, () => 0);
     this.reach = reaches(MAX_PLAYERS); this.armsUp = new ArmsUpWatch(); this.leanW = new LeanWatch(); this.steer = spec.steer || 'side';
     this.lives = spec.lives || 0; this.soloLives = spec.soloLives || 0; this.fireBack = spec.fireBack ? { ...FIREBACK, ...spec.fireBack } : null; this.knock = spec.knockOut ? { ...KNOCK, ...spec.knockOut } : null;
-    this.pods = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ x: 0.5, seen: false, fire: i * 0.07, bump: 0, out: 0, safe: 0, knocks: 0, lives: spec.lives || 0, power: 0, heat: 0, triple: 0, buddy: 0, charge: 0, supers: 0, glow: 0, up: 0, tilt: 0, lastX: 0.5 }));
+    this.pods = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ x: 0.5, seen: false, fire: i * 0.07, bump: 0, out: 0, safe: 0, knocks: 0, lives: spec.lives || 0, power: 0, heat: 0, triple: 0, buddy: 0, charge: 0, supers: 0, glow: 0, up: 0, over: 0, tilt: 0, lastX: 0.5 }));
     this.things = []; this.shots = []; this.drops = []; this.gifts = []; this.supers = []; this.pops = []; this.splashes = [];
-    this.beats = beatsOf(spec); this.waved = new Set(); this.fired = new Set(); this.nid = 0; this.turn = 0;
-    this.boss = null; this.cheer = 0; this.showerN = 0; this.celebrated = null; this.bossFlush = 0; this.bossPts = Array.from({ length: MAX_PLAYERS }, () => 0);
+    this.beats = beatsOf(spec); this.waved = new Set(); this.fired = new Set(); this.nid = 0; this.shotN = 0; this.turn = 0;
+    this.boss = null; this.cheer = 0; this.showerN = 0; this.celebrated = null;
     this.say = { icon: '', text: spec.quiet ? '' : spec.hint(1), t: 0 };
     this.shotR = spec.shotR || FIRE.r;
     this.j = new Juice(); this.moment = new MomentSlot(); this.fx = null;
@@ -202,6 +202,16 @@ class ScrollGame {
       pd.up += ((up ? 1 : 0) - pd.up) * Math.min(1, dt * 10);
       if (ready && a && a.fired) this._super(i);
     });
+    this._rise(dt, here);
+  }
+  /* a flyer's height in the picture: where two would be on top of each other, one flies over the other (OVER of their size higher) until they are past */
+  _podY(i){ return this.pod.y - this.pods[i].over; }
+  _rise(dt, here){
+    const lift = this.podK() * POD.over;
+    here.forEach((i, n) => {
+      const to = here.slice(0, n).reduce((m, j) => { const near = clamp((POD.apart - Math.abs(this.pods[i].x - this.pods[j].x)) / 0.04, 0, 1); return near ? Math.max(m, this.pods[j].over + lift * near) : m; }, 0);
+      this.pods[i].over += (to - this.pods[i].over) * Math.min(1, dt * 10);
+    });
   }
   /* how far child i leans, in body widths. Two cues, the stronger one wins (owner, 2026-12-09, on the TV: "lean to steer doesn't seem to work at all"):
      - the shoulders against the hips (LeanWatch's smoothed reading; with the hips out of sight, the shoulders against where the hips were last seen,
@@ -244,24 +254,29 @@ class ScrollGame {
   _super(i){
     const pd = this.pods[i];
     pd.charge = 0; pd.supers++;
-    this.supers.push({ seat: i, x: pd.x, y: this.pod.y - this.podK() * 0.6, t: 0 });
+    this.supers.push({ seat: i, x: pd.x, y: this._podY(i) - this.podK() * 0.6, t: 0 });
     sfx.whoosh?.(); sfx.sparkles?.();
     if (!this.superSaid){ this.superSaid = true; if (this.spec.superWord !== null) this.moment.say(this.spec.superWord || 'Super Star!', { warn: false }); }
   }
   _burst(s, W, H){
+    s.ring = 0; s.past = new Set();
+    for (const d of this.drops){ this.pops.push({ x: d.x, y: d.y, r: d.r * 1.4, u: 0, kind: 'drop' }); }
+    this.drops = [];
+    this.fx.confetti(s.x * W, SUPER.burstY * H, 40, 1.2); this.j.kick(6); sfx.tada?.(1);
+  }
+  /* its ring goes out over the whole sky, and each thing goes as the ring gets to it */
+  _ring(s, dt, W, H){
+    s.ring += SUPER.out * dt;
+    const at = (o) => !s.past.has(o) && Math.hypot((o.x - s.x) * W / H, o.y - SUPER.burstY) < s.ring && s.past.add(o);
     let pts = 0;
     for (const th of this.things){
-      if (th.done || th.y < -0.05 || th.y > 1) continue;
+      if (th.done || th.y < -0.05 || th.y > 1 || !at(th)) continue;
       const hold = this.spec.kinds[th.kind].hold;
       if (hold && th.hp > (hold.burst || 8)){ th.hp -= hold.burst || 8; th.flash = 1; pts += hold.burst || 8; continue; }
       pts += this._pop(th, s.seat, W, H, true);
     }
-    for (const d of this.drops){ this.pops.push({ x: d.x, y: d.y, r: d.r * 1.4, u: 0, kind: 'drop' }); }
-    this.drops = [];
-    if (this.boss && this.boss.state === 'on'){ this.cheer = Math.min(1, this.cheer + SUPER.boss); pts += this.spec.boss.superPoints || 5; this.boss.flash = 1; }
-    this.score[s.seat] += pts - 0;
-    if (pts) this._scored(s.x * W, SUPER.burstY * H, pts, s.seat, 3);
-    this.fx.confetti(s.x * W, SUPER.burstY * H, 40, 1.2); this.j.kick(6); sfx.tada?.(1);
+    if (this.boss && this.boss.state === 'on' && at(this.boss)){ this.cheer = Math.min(1, this.cheer + SUPER.boss); pts += this.spec.boss.superPoints || 5; this.boss.flash = 1; }
+    this.score[s.seat] += pts;
   }
 
   /* the words, the gifts and the surprises */
@@ -278,7 +293,8 @@ class ScrollGame {
       this.fired.add('g' + n);
       /* over each child in turn (a gift for everyone: one per child, spread out) */
       const seats = here.length ? here : [0];
-      for (const i of seats) this.gifts.push({ x: clamp(this.pods[i].x + (this.rand() - 0.5) * 0.1, 0.1, 0.9), y: ARRIVE.top, kind: g.kind, t: 0 });
+      const xs = spreadOut(seats.map(i => clamp(this.pods[i].x + (this.rand() - 0.5) * 0.1, 0.1, 0.9)), 0.11, 0.1, 0.9);
+      for (const x of xs) this.gifts.push({ x, y: ARRIVE.top, kind: g.kind, t: 0 });
       sfx.giftIn?.();
     });
     sp.surprises.forEach((s, n) => {
@@ -377,10 +393,10 @@ class ScrollGame {
       if (pd.fire > 0 || this.t >= this.secs) continue;
       if (pd.out > 0){ pd.fire = FIRE.every; continue; }
       pd.fire += FIRE.every * POWER.gap[pd.power];
-      const y = this.pod.y - this.podK() * 0.62;
-      this.shots.push({ seat: i, x: pd.x, y, vx: 0, rot: this.rand() * TAU });
-      if (pd.triple > 0 || pd.power >= POWER.triple) for (const d of [-1, 1]) this.shots.push({ seat: i, x: pd.x, y, vx: d * FIRE.spread, rot: this.rand() * TAU });
-      if (pd.buddy > 0) this.shots.push({ seat: i, x: pd.x + this.podK() * 0.9 / (this.dims.W / this.dims.H), y: y - this.podK() * 0.5, vx: 0, rot: 0 });
+      const y = this._podY(i) - this.podK() * 0.62;
+      this.shots.push({ seat: i, x: pd.x, y, vx: 0, rot: this.rand() * TAU, n: this.shotN++ });
+      if (pd.triple > 0 || pd.power >= POWER.triple) for (const d of [-1, 1]) this.shots.push({ seat: i, x: pd.x, y, vx: d * FIRE.spread, rot: this.rand() * TAU, n: this.shotN++ });
+      if (pd.buddy > 0) this.shots.push({ seat: i, x: pd.x + this.podK() * 0.9 / (this.dims.W / this.dims.H), y: y - this.podK() * 0.5, vx: 0, rot: 0, n: this.shotN++ });
     }
   }
 
@@ -395,9 +411,14 @@ class ScrollGame {
       if (!holds(b)) b.nudge += holds(a) ? step * 2 : step;
     }
   }
+  /* (and none in front of the boss) */
+  _offBoss(dt, A){
+    const b = this.boss; if (!b || b.state !== 'on') return;
+    for (const th of this.things){ const dx = (th.x - b.x) * A; if (Math.abs(th.y - b.y) < BOSS.s + th.r && Math.abs(dx) < BOSS.s * 0.8 + th.r) th.nudge += APART.vy * 2 * dt / A * (dx < 0 ? -1 : 1); }
+  }
   _move(dt, A, W, H){
     const k = this.podK(), here = this._present();
-    this._apart(dt, A);
+    this._apart(dt, A); this._offBoss(dt, A);
     for (const th of this.things){
       th.t += dt; th.flash = Math.max(0, th.flash - dt * 4);
       if (th.happy){ th.y -= 0.2 * dt; th.x += Math.sin(th.t * 2 + th.ph) * 0.02 * dt; if (th.y < -0.2) th.gone = true; continue; }
@@ -427,8 +448,9 @@ class ScrollGame {
         if (Math.hypot((th.x - s.x) * A, th.y - s.y) < th.r + this.shotR){ s.gone = true; this._hit(th, s.seat, W, H); break; }
       }
       if (!s.gone && this.boss && this.boss.state === 'on'){
-        const b = this.boss, dx = (s.x - b.x) * A / (BOSS.s * 1.5), dy = (s.y - b.y) / (BOSS.s * 0.75);
-        if (dx * dx + dy * dy < 1){ s.gone = true; this._bossHit(s.seat); }
+        /* (each lands somewhere on him, from his feet to his forehead) */
+        const b = this.boss, dx = (s.x - b.x) * A / BOSS.s, land = b.y + BOSS.s * (0.75 - 1.3 * (s.n * 0.618 % 1));
+        if (Math.abs(dx) < 1.5 && s.y < land && s.y > land - BOSS.s * 0.5){ s.gone = true; this._splat(s.seat, clamp(dx, -0.45, 0.45), land - b.y); this._bossHit(s.seat); }
       }
     }
     for (const d of this.drops){
@@ -436,17 +458,17 @@ class ScrollGame {
       if (d.y > 1.05 || d.x < -0.05 || d.x > 1.05){ d.gone = true; continue; }
       for (const i of here){
         const pd = this.pods[i];
-        if (this.knock && (d.aimed || this.knock.drops !== false)){ if (pd.out <= 0 && pd.safe <= 0 && Math.hypot((pd.x - d.x) * A, this.pod.y - d.y) < this.pod.hit + d.r){ d.gone = true; this._knockOut(i, W, H, d.aimed ? 'blob' : 'drop'); break; } continue; }
-        if (Math.hypot((pd.x - d.x) * A, this.pod.y - d.y) < this.pod.hit + d.r && pd.bump <= 0){ d.gone = true; pd.bump = BUMP.secs; this.splashes.push({ x: d.x, y: d.y, r: d.r, u: 0 }); sfx.boing?.(1); this.j.burst(d.x * W, d.y * H, color(this.spec.dropTint || 'sea.sunlit'), 6, 0.5); break; }
+        if (this.knock && (d.aimed || this.knock.drops !== false)){ if (pd.out <= 0 && pd.safe <= 0 && Math.hypot((pd.x - d.x) * A, this._podY(i) - d.y) < this.pod.hit + d.r){ d.gone = true; this._knockOut(i, W, H, d.aimed ? 'blob' : 'drop'); break; } continue; }
+        if (Math.hypot((pd.x - d.x) * A, this._podY(i) - d.y) < this.pod.hit + d.r && pd.bump <= 0){ d.gone = true; pd.bump = BUMP.secs; this.splashes.push({ x: d.x, y: d.y, r: d.r, u: 0 }); sfx.boing?.(1); this.j.burst(d.x * W, d.y * H, color(this.spec.dropTint || 'sea.sunlit'), 6, 0.5); break; }
       }
     }
     if (this.knock) for (const i of here){
       const pd = this.pods[i]; if (pd.out > 0 || pd.safe > 0) continue;
       for (const th of this.things){
         if (th.done || th.happy || this.spec.kinds[th.kind].ground) continue;
-        if (Math.hypot((pd.x - th.x) * A, this.pod.y - th.y) < this.pod.hit + th.r * this.knock.touch){
+        if (Math.hypot((pd.x - th.x) * A, this._podY(i) - th.y) < this.pod.hit + th.r * this.knock.touch){
           if (this.t >= this.fireBack.from) this._knockOut(i, W, H, 'thing');
-          else if (pd.bump <= 0){ pd.bump = BUMP.secs; sfx.boing?.(1); }      /* still learning to steer: only a boing (0274) */
+          else if (pd.bump <= 0){ pd.bump = BUMP.secs; th.done = th.flee = true; sfx.boing?.(1); }      /* still learning to steer: only a boing, and it swims back up (0274) */
           break;
         }
       }
@@ -456,15 +478,15 @@ class ScrollGame {
       if (g.y > 1.05){ g.gone = true; continue; }
       for (const i of here){
         const pd = this.pods[i];
-        if (pd.out <= 0 && Math.hypot((pd.x - g.x) * A, this.pod.y - g.y) < k * 0.7 + GIFT.r){ g.gone = true; if (g.kind === 'power') pd.power = Math.min(POWER.max, pd.power + 1); else if (g.kind === 'triple') pd.triple = FIRE.tripleFor; else pd.buddy = FIRE.buddyFor; this.j.burst(g.x * W, g.y * H, color('ui.gold'), 12, 0.9); sfx.gold?.(); break; }
+        if (pd.out <= 0 && Math.hypot((pd.x - g.x) * A, this._podY(i) - g.y) < k * 0.7 + GIFT.r){ g.gone = true; if (g.kind === 'power') pd.power = Math.min(POWER.max, pd.power + 1); else if (g.kind === 'triple') pd.triple = FIRE.tripleFor; else pd.buddy = FIRE.buddyFor; this.j.burst(g.x * W, g.y * H, color('ui.gold'), 12, 0.9); sfx.gold?.(); break; }
       }
     }
     for (const s of this.supers){
       s.t += dt; s.y -= SUPER.vy * dt;
       if (s.y <= SUPER.burstY && !s.burst){ s.burst = true; this._burst(s, W, H); }
-      if (s.burst && s.t > 1.4) s.gone = true;
+      if (s.burst){ this._ring(s, dt, W, H); if (s.ring > 2) s.gone = true; }
     }
-    for (const p of this.pops){ p.u += dt * 2.2; if (p.u >= 1) p.gone = true; }
+    for (const p of this.pops){ p.u += dt * (p.seat == null ? 2.2 : 1.3); if (p.u >= 1) p.gone = true; }
     for (const p of this.splashes){ p.u += dt * 2.5; if (p.u >= 1) p.gone = true; }
     const live = (a) => a.filter(o => !o.gone);
     this.things = live(this.things); this.shots = live(this.shots); this.drops = live(this.drops); this.gifts = live(this.gifts); this.supers = live(this.supers); this.pops = live(this.pops); this.splashes = live(this.splashes);
@@ -493,12 +515,12 @@ class ScrollGame {
     /* a child playing alone (the only one here when popped) gets spec.soloLives instead, topped up once (Cosmic Cubo, the playtest 2026-12-11: with three a lone child was out at about 84 s of 180) */
     if (this.lives && this.soloLives > this.lives && !pd.solo && this._present().length <= 1){ pd.solo = true; pd.lives += this.soloLives - this.lives; }
     if (this.lives){ pd.lives = Math.max(0, pd.lives - 1); if (!pd.lives){ pd.out = 1e9; /* (out for good: a long finite wait, not Infinity, so the state stays a plain number) */ pd.done = true; pd.charge = 0; if (this._present().every(j => this.pods[j].done)) this.over = true; } } pd.bump = 0; (pd.why || (pd.why = {}))[why] = (pd.why[why] || 0) + 1;
-    this.fx.confetti(pd.x * W, this.pod.y * H, 28, 0.9); this.j.burst(pd.x * W, this.pod.y * H, PLAYER_COLORS[i], 14, 0.8);
-    this.splashes.push({ x: pd.x, y: this.pod.y, r: DRIP.r * 2, u: 0 }); sfx.boing?.(0.6);
+    this.fx.confetti(pd.x * W, this._podY(i) * H, 28, 0.9); this.j.burst(pd.x * W, this._podY(i) * H, PLAYER_COLORS[i], 14, 0.8);
+    this.splashes.push({ x: pd.x, y: this._podY(i), r: DRIP.r * 2, u: 0 }); sfx.boing?.(0.6);
   }
   _hit(th, seat, W, H){
     th.hp--; th.flash = 1; th.lastSeat = seat; this._charge(seat);
-    if (this.spec.kinds[th.kind].hold){ this.score[seat] += 1; this.bossPts[seat] += 1; }
+    if (this.spec.kinds[th.kind].hold)this.score[seat] += 1;
     if (th.hp > 0){ sfx.pat?.(); return; }
     this._pop(th, seat, W, H, false);
   }
@@ -515,10 +537,12 @@ class ScrollGame {
 
   /* ---------- the boss ---------- */
   _bossIn(){ this.boss = { x: 0.5, y: -0.3, state: 'in', t: 0, flash: 0, giggle: 0, fan: 1, hits: this._team(this.spec.boss.hits) }; sfx.grumble?.(); }
+  /* paint on the boss (dx, dy from his middle, in his sizes and in heights): it stays on him a moment */
+  _splat(seat, dx, dy){ this.pops.push({ x: dx, y: dy, r: BOSS.s * 0.17, u: 0, seat, on: this.boss }); }
   _bossHit(seat){
     const b = this.boss;
     this.cheer = Math.min(1, this.cheer + 1 / b.hits); b.flash = 1; this._charge(seat, this.spec.superStar.bossWeight ?? 1);
-    this.score[seat] += 1; this.bossPts[seat] += 1;
+    this.score[seat] += 1;
   }
   _bossStep(dt, here, W, H){
     const b = this.boss; if (!b) return;
@@ -537,19 +561,17 @@ class ScrollGame {
     }
     if (b.state === 'away') b.y -= 0.35 * dt;
     if (b.state === 'happy'){
-      if (sp.leave && this.t - b.beamAt > 2.5){ b.y -= 0.16 * dt; b.x += (0.5 - b.x) * Math.min(1, dt); }
-      else { b.y += ((BOSS.y - 0.04) - b.y) * Math.min(1, dt * 2); b.x += (0.5 - b.x) * Math.min(1, dt * 2); }
-    }
-    /* the points from hits on him, shown together about twice a second in each child's colour */
-    this.bossFlush -= dt;
-    if (this.bossFlush <= 0){
-      this.bossFlush = 0.6;
-      for (let i = 0; i < MAX_PLAYERS; i++) if (this.bossPts[i]){ this._scored((b.x + (i - 1.5) * 0.06) * W, (b.y + BOSS.s * 0.9) * H, this.bossPts[i], i, 1); this.bossPts[i] = 0; }
+      const since = this.t - b.beamAt;
+      if (sp.leave){
+        /* beaten: a last shower of everyone's paint shakes him, then he whirls off into the sky, smaller and smaller, and is a twinkle */
+        if (since < 1.5){ b.giggle = 1; if (since > b.wet * 0.1 && here.length){ const a = b.wet++ * 2.4; this._splat(here[b.wet % here.length], Math.cos(a) * 0.4, Math.sin(a) * BOSS.s * 0.6); sfx.pat?.(); } }
+        else if (b.away < 1){ b.away = Math.min(1, b.away + dt / 1.6); b.y -= 0.16 * dt; if (b.away === 1){ this.j.burst(b.x * W, b.y * H, color('ui.gold'), 24, 1.2); sfx.twinkle?.(); b.y = -1; } }
+      } else { b.y += ((BOSS.y - 0.04) - b.y) * Math.min(1, dt * 2); b.x += (0.5 - b.x) * Math.min(1, dt * 2); }
     }
   }
   _beam(W, H){
     if (this.fired.has('beam') || !this.boss) return;
-    this.fired.add('beam'); this.cheer = 1; this.boss.state = 'happy'; this.boss.beamAt = this.t;
+    this.fired.add('beam'); this.cheer = 1; this.boss.state = 'happy'; this.boss.beamAt = this.t; this.boss.wet = this.boss.away = 0;
     for (const d of this.drops) this.pops.push({ x: d.x, y: d.y, r: d.r * 1.4, u: 0, kind: 'drop' });
     this.drops = [];
     this.fx.confetti(this.boss.x * W, this.boss.y * H, 60, 1.6); this.j.kick(8); sfx.fanfare?.();
@@ -572,7 +594,7 @@ class ScrollGame {
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     if (this.boss) art.boss(this, c, this.boss.x * W, this.boss.y * H, BOSS.s * H);
     for (const th of this.things) art.thing(this, c, th, th.x * W, th.y * H, th.r * H);
-    for (const p of this.pops) art.pop(c, p.x * W, p.y * H, p.r * H, p.u, p);
+    for (const p of this.pops) art.pop(c, p.on ? p.on.x * W + p.x * BOSS.s * H : p.x * W, (p.on ? p.on.y + p.y : p.y) * H, p.r * H, p.u, p);
     for (const d of this.drops) art.drop(c, d.x * W, d.y * H, d.r * H);
     for (const g of this.gifts) art.gift(c, g.x * W, g.y * H, GIFT.r * H, g.kind, g.t);
     for (const s of this.shots) art.shot(c, s.x * W, s.y * H, this.shotR * H, PLAYER_COLORS[s.seat], s.rot);
@@ -582,14 +604,14 @@ class ScrollGame {
         if (pd.out > 0 && pd.out > 0.45) continue;
         const inY = pd.out > 0 ? (pd.out / 0.45) * k * 1.6 : 0;
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) { c.save(); c.globalAlpha *= 0.35; }
-        art.pod(c, pd.x * W, this.pod.y * H + b * k * 0.12 + inY, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, power: pd.power, lives: this.lives ? pd.lives : null, maxLives: pd.solo ? this.soloLives : this.lives, t: this.t });
+        art.pod(c, pd.x * W, this._podY(i) * H + b * k * 0.12 + inY, k, { seat: i, tint: PLAYER_COLORS[i], up: pd.up, tilt: pd.tilt + (pd.bump > 0 ? Math.sin(pd.bump * 25) * 0.15 : 0), boing: b * 0.6, glow: pd.glow, charge: pd.charge, triple: pd.triple > 0, power: pd.power, lives: this.lives ? pd.lives : null, maxLives: pd.solo ? this.soloLives : this.lives, t: this.t });
         if (pd.safe > 0 && Math.floor(pd.safe * 8) % 2) c.restore();
-        if (unseen(i)) awaySign(c, pd.x * W, this.pod.y * H - k * 0.55, H * 0.07, PLAYER_COLORS[i]);
+        if (unseen(i)) awaySign(c, pd.x * W, this._podY(i) * H - k * 0.55, H * 0.07, PLAYER_COLORS[i]);
         if (pd.buddy > 0) art.buddy(c, (pd.x * W) + k * 0.9, this.pod.y * H - k * 0.5 + Math.sin(this.t * 4) * k * 0.06, k * 0.22, this.t);
       }
     }
     for (const p of this.splashes) art.splash(c, p.x * W, p.y * H, p.r * H, p.u);
-    for (const s of this.supers) if (!s.burst || s.t < 1.4) art.superStar(c, s.x * W, (s.burst ? SUPER.burstY : s.y) * H, SUPER.r * H * (s.burst ? 1 + (s.t - (this.pod.y - SUPER.burstY) / SUPER.vy) * 0.6 : 1), s.t * 2, s);
+    for (const s of this.supers) art.superStar(c, s.x * W, (s.burst ? SUPER.burstY : s.y) * H, (s.burst ? s.ring : SUPER.r) * H, s.t * 2, s);
     if (art.front) art.front(this, c, W, H);
     this.j.draw(c, H);
     this.fx && this.fx.draw(c);
@@ -607,7 +629,7 @@ class ScrollGame {
   /* a game with no words has no move cards either: a child who stands still is shown the move, and arms up while their Super Star is ready (0298) */
   get needs(){ return this.spec.quiet ? (i) => (this.over ? null : this._ready(i) ? 'armsup' : this.steer === 'lean' ? 'lean' : 'side') : undefined; }
   hud(){
-    const goal = this.boss && this.boss.state !== 'in' ? clamp(this.cheer, 0, 1) : null;
+    const b = this.boss, goal = b && (b.state === 'on' || b.state === 'happy' && this.t - b.beamAt < 1.5) ? clamp(this.cheer, 0, 1) : null;
     const ready = this._present().some(i => this._ready(i));
     const words = ready && !this.fired.has('upSaid') && this.spec.superHint !== null ? (this.fired.add('upSaid'), this.say = { icon: '', text: this.spec.superHint || 'Arms up for a Super Star!', t: 0 }) : this.say;
     return { score: this.score, showLives: false, goal, words: { ...words }, moment: this.moment.spec, ...(this.spec.hideClock ? { hideClock: true } : {}) };
