@@ -7,7 +7,7 @@ sent back (their words and dates are in `docs/owner-taste.md`), so a "no" here i
 sentence on what the game is and how it is moved, a frame each of Pop Party and Keep It Up, photos of the real thing if there is one (a
 putter, a racket), and this page; nothing else. A first-moment film skips lines 4 and 16.
 **How:** film the intro, then one whole round, with 1 player and with the most it takes, at normal speed, with a miss or a fall in it. Film
-it in one go (`PARTS=1` with `robot-rope-video.mjs`): stretches from different rounds joined together look like jumps and wrong scores. The helper looks at it as
+it in one go (`WHOLE=1` with `app/tools/robot-rope-video.mjs`): stretches from different rounds joined together look like jumps and wrong scores. The helper looks at it as
 sheets, one picture a second, then four a second wherever something enters, falls, is held or changes:
 `ffmpeg -i film.mp4 -vf "fps=1,scale=480:-1,tile=5x5" sheet%02d.jpg` (add `-ss 20 -t 6` and `fps=4` for the closer look).
 **Answers:** yes, no, or "can't tell", each with the second it was seen. A "no" is fixed and looked at again by another fresh helper.
