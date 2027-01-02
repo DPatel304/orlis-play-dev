@@ -35,7 +35,7 @@ export const ZONES = [
 export const FINALE = 75;
 /* a bear's life, in seconds: popping up (no warning: the owner, 2026-12-23), then up; nobody bops it: a giggle and it ducks; bopped: a quick
    dizzy squash and it is gone */
-export const LIFE = { rise: 0.15, giggle: 0.5, duck: 0.35, dizzy: 0.15, gone: 0.12 };
+export const LIFE = { rise: 0.15, giggle: 0.5, duck: 0.35, dizzy: 0.28, gone: 0.12 };
 /* a bop calls the next bear this soon, while there are fewer bears out than children: the quicker they bop, the quicker it goes */
 export const NEXT = 0.7;
 /* how long one stays up: the warm-up is the gentlest (big targets, a gentle pace), the party the quickest */
@@ -69,8 +69,10 @@ const HOW = 'Bop the bears!';   /* (only on the How to play screen: no words in 
 const upAt = (t) => t >= FINALE ? UP.party : t < 25 ? UP.warm : UP.main;
 /* the colours of the leaves, falling and on the ground */
 const LEAVES = ['autumn.rust', 'autumn.amber'];
-/* the far trees, smaller than the theme's own (zoomed out) */
-const TREES = THEMES.autumn.trees.map(([x, h, sink, flip]) => [x, h / 1.5, sink / 1.5, flip]);
+/* the far trees, a little bigger than the theme's own, and none growing out of a stump */
+const TREES = THEMES.autumn.trees.filter(([x]) => SPOTS.every(sp => sp.side || Math.abs(x - sp.x) > 0.07)).map(([x, h, sink, flip]) => [x, h * 1.3, sink * 1.3, flip]);
+/* each bear has a bright scarf, no two alike side by side */
+const SCARVES = ['thing.scarlet', 'thing.teal', 'touch.grape', 'earth.snow', 'thing.orange'];
 
 export default {
   id: 'hedgehog-hollow', moods: ['move', 'versus'], unit: 'bops', name: 'Bop the Bears', stars: 1, accent: color('autumn.amber'), secs: ROUND,
@@ -98,6 +100,13 @@ export function faceOf(b, W = 1920, H = 1080){
   return { x: f.x / W, y: f.y / H, r: Math.max(MIN_REACH, bearS(H) * REACH / H) };
 }
 
+/* a knitted scarf round a bear's neck, its end hanging down one side; (x, y) the middle of the neck, r half its width */
+function scarf(c, x, y, r, col){
+  c.fillStyle = col; c.strokeStyle = color('shade.ink'); c.lineWidth = r * 0.09; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(x + r * 0.2, y); c.lineTo(x + r * 0.72, y); c.lineTo(x + r * 0.8, y + r * 1.05); c.lineTo(x + r * 0.32, y + r * 1.1); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(x - r, y - r * 0.28); c.quadraticCurveTo(x, y + r * 0.12, x + r, y - r * 0.28); c.quadraticCurveTo(x + r * 1.2, y, x + r, y + r * 0.2); c.quadraticCurveTo(x, y + r * 0.62, x - r, y + r * 0.2); c.quadraticCurveTo(x - r * 1.2, y, x - r, y - r * 0.28); c.fill(); c.stroke();
+}
+
 class BopTheBears {
   constructor(players){
     this.players = players;
@@ -108,7 +117,8 @@ class BopTheBears {
     this.bears = [];               /* { spot, born, upFor, state: 'rise'|'up'|'dizzy'|'giggle'|'duck', st, up, gold, hitBy: Set } */
     this.rand = rng(23);
     this.beats = [...BEATS.map(t => ({ t, n: 1 })), ...PARTY_BEATS.map(t => ({ t, n: 0 }))];
-    this.next = 0; this.sched = 0; this.extras = [];
+    this.next = 0; this.sched = 0; this.extras = []; this.nextScarf = 0;
+    this.served = each(0);         /* when each child last had a bear sent their way */
     this.flyers = [];              /* the bird, butterfly and squirrel crossing: { kind, t0, dir, y } */
     this.j = new Juice(); this.fx = null; this.avatars = new Avatars();
     this.bg = startTheme('autumn', 'side');
@@ -135,12 +145,17 @@ class BopTheBears {
     this.lastUsed ||= SPOTS.map(() => -99);
     let pick = spot != null && free.includes(spot) ? spot : null;
     if (pick == null){
-      const sorted = free.slice().sort((a, b) => this.lastUsed[a] - this.lastUsed[b]);
-      const pool = sorted.slice(0, Math.max(1, Math.ceil(sorted.length / 2)));
+      const sorted = free.slice().sort((a, b) => this.lastUsed[a] - this.lastUsed[b]), here = this._present();
+      let pool = sorted.slice(0, Math.max(1, Math.ceil(sorted.length / 2)));
+      /* (with two or more, each child in turn gets one near them, so nobody has to reach across anybody) */
+      if (here.length > 1){
+        const who = here.reduce((a, i) => this.served[i] < this.served[a] ? i : a), x = pose.players[who].centre.x, far = (i) => Math.abs(bearX(i, 1, 1920, 1080) / 1920 - x);
+        this.served[who] = at; pool = sorted.sort((a, b) => far(a) - far(b)).slice(0, 2).sort((a, b) => this.lastUsed[a] - this.lastUsed[b]).slice(0, 1);
+      }
       pick = pool[Math.floor(this.rand() * pool.length)];
     }
     this.lastUsed[pick] = at;
-    const b = { spot: pick, upFor: gold ? UP.golden : upAt(at), state: 'rise', st: 0, up: 0, gold, hitBy: new Set() };
+    const b = { spot: pick, upFor: gold ? UP.golden : upAt(at), state: 'rise', st: 0, up: 0, gold, hitBy: new Set(), scarf: color(SCARVES[this.nextScarf++ % SCARVES.length]) };
     this.bears.push(b); sfx.rustle?.();
     return b;
   }
@@ -159,7 +174,7 @@ class BopTheBears {
       const b = this.beats[this.next++];
       const party = b.t >= FINALE;
       const count = party ? (n >= 3 ? 3 : 2) : 1;
-      for (let k = 0; k < count; k++) this._pop(b.t);
+      for (let k = 0; k < count && !this.party; k++) this._pop(b.t);
       /* between beats in the middle of the round: one more for each extra child, spread through the gap */
       /* (from the second beat; from 15 s until the playtest, 2026-12-16: with four, kids went 12 to 16 s without a bop) */
       if (!party && b.t >= BEAT.first + BEAT.every && n > 1) for (let k = 1; k < n; k++) this.extras.push(b.t + BEAT.every * k / n);
@@ -172,6 +187,8 @@ class BopTheBears {
       const s = SCHEDULE[this.sched++];
       this._surprise(s, W, H);
     }
+
+    if (this.goldDue && !this.party){ this.goldDue = !this._golden(); }
 
     /* each bear's life */
     for (const b of this.bears){
@@ -186,13 +203,13 @@ class BopTheBears {
     this.bears = this.bears.filter(b => !(b.state === 'duck' && b.up <= 0));
 
     /* the bops: any hand near a bear's face that is up (or nearly) */
-    if (!this.over) for (const i of here){
+    if (!this.over && !this.party) for (const i of here){
       const p = pose.players[i];
       const hands = pose.mouse.active ? [p.hands.right] : [p.hands.left, p.hands.right];
       for (const hand of hands){
         if (!hand) continue;
         for (const b of this.bears){
-          if (b.up < 0.45 || b.state === 'duck' || b.state === 'dizzy') continue;
+          if (b.wave || b.up < 0.45 || b.state === 'duck' || b.state === 'dizzy') continue;
           if (b.gold && b.hitBy.has(i)) continue;
           if (b.state === 'giggle' && b.st > 0.25) continue;
           const f = faceOf(b, W, H);
@@ -205,11 +222,16 @@ class BopTheBears {
     for (const d of this.drift){ d.y += d.v * dt; d.sway += dt * 1.3; d.spin += dt * 1.6; if (d.y > 0.86){ d.y = 0.14; d.x = this.rand(); } }
   }
 
+  /* the golden bear comes up in the middle: as soon as a stump there is free (with four children every stump can be taken) */
+  _golden(){
+    const free = this._free(), spot = [4, 1, 2].find(i => free.includes(i)); if (spot == null) return false;
+    sfx.twinkle?.(); return !!this._pop(this.t + LIFE.rise, { gold: true, spot });
+  }
   _surprise(s, W, H){
     const t = this.t;
-    if (s.kind === 'bird'){ this.flyers.push({ kind: 'bird', t0: t, dir: -1, y: 0.16 }); sfx.bird?.(); }
+    if (s.kind === 'bird'){ this.flyers.push({ kind: 'bird', t0: t, dir: -1, y: 0.25 }); sfx.bird?.(); }
     else if (s.kind === 'butterfly'){ this.flyers.push({ kind: 'butterfly', t0: t, dir: this.rand() < 0.5 ? 1 : -1, y: 0.3 }); sfx.chime?.(1); }
-    else if (s.kind === 'squirrel'){ this.flyers.push({ kind: 'squirrel', t0: t, dir: 1, y: 0.74 }); sfx.squeak?.(); }
+    else if (s.kind === 'squirrel'){ this.flyers.push({ kind: 'squirrel', t0: t, dir: 1, y: 0.9 }); sfx.squeak?.(); }
     else if (s.kind === 'twins'){
       const free = new Set(this._free());
       const ok = PAIRS.filter(([a, b]) => free.has(a) && free.has(b));
@@ -217,15 +239,13 @@ class BopTheBears {
       this._pop(s.at, { spot: a }); this._pop(s.at, { spot: b });
     }
     else if (s.kind === 'golden'){
-      const free = this._free();
-      this._pop(s.at, { gold: true, spot: [4, 1, 2].find(i => free.includes(i)) ?? null });
-      sfx.twinkle?.();
+      this.goldDue = true;
     }
     else if (s.kind === 'party'){ for (const x of [0.25, 0.75]) this.fx.confetti(W * x, H * 0.08, 18, 0.6); sfx.fanfare?.(); }
     else if (s.kind === 'celebrate'){
-      /* every bear pops up and waves until the end */
-      for (const b of this.bears) if (b.state !== 'duck'){ b.wave = true; }
-      for (let i = 0; i < SPOTS.length; i++){ const b = this._pop(this.t + LIFE.rise, { spot: i }); if (b) b.wave = true; }
+      /* every bear pops up and waves until the end, and a bop only tickles */
+      this.party = true; this.extras = [];
+      for (let i = 0; i < SPOTS.length; i++){ const b = this.bears.find(x => x.spot === i) || this._pop(t + LIFE.rise, { spot: i }); if (!b) continue; b.wave = true; if (b.state !== 'rise'){ b.state = 'rise'; b.st = b.up * LIFE.rise; } }
       for (const [x, y] of [[0.25, 0.3], [0.5, 0.22], [0.75, 0.3]]) this.fx.confetti(W * x, H * y, 40, 1.2);
       this.j.kick(6); sfx.hooray?.();
     }
@@ -252,20 +272,22 @@ class BopTheBears {
     if (c.createLinearGradient){ const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, alpha('sky.sunGlow', 0.08)); g.addColorStop(1, alpha('autumn.amber', 0.25)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     const shook = this.j.applyShake ? this.j.applyShake(c) : false;
     this._flyers(c, W, H, 'sky');
-    this._flyers(c, W, H, 'ground');
     for (const l of this.fallen){ c.save(); c.globalAlpha *= 0.5; c.translate(l.x * W, l.y * H); c.scale(1, 0.5); drawTinted(c, 'leaf', color(l.col), 0, 0, H * l.s, { rot: l.rot }); c.restore(); }
     /* back to front: the bears of a stump, then the stump over them (each meadow bear cut at its stump's foot) */
     for (const i of [0, 6, 1, 2, 3, 4, 5]){
       for (const b of this.bears.filter(x => x.spot === i)){
-        const x = bearX(i, b.up, W, H), top = bearTop(i, b.up, W, H) - (b.wave ? Math.abs(Math.sin(t * 6 + i)) * s * 0.05 : 0);
+        const x = bearX(i, b.up, W, H), top = bearTop(i, b.up, W, H) - (b.wave ? Math.abs(Math.sin(t * 6 + i)) * s * 0.16 : 0), rock = b.wave ? Math.sin(t * 6 + i) * 0.14 : 0;
         c.save();
         if (!isSide(i)){ c.beginPath(); c.rect(0, 0, W, feetY(i, H)); c.clip(); }
         if (b.gold && b.up > 0.5) goldGlow(c, x, top, s, t);
+        c.translate(x, top + s); c.rotate(rock); c.translate(-x, -top - s);
         popBear(c, x, top, s, { mood: this._mood(b), gold: b.gold, squash: b.squash || 0 });
+        if (!b.gold) scarf(c, x, top + s * 0.72, s * 0.27, b.scarf);
         c.restore();
       }
       this._stump(c, i, W, H);
     }
+    this._flyers(c, W, H, 'ground');
     /* dizzy stars over the stumps */
     for (const b of this.bears) if (b.state === 'dizzy' || (b.gold && b.hitBy.size))
       dizzyStars(c, bearX(b.spot, b.up, W, H), bearTop(b.spot, b.up, W, H) + s * 0.95, s, t, 0.8);
@@ -297,8 +319,9 @@ class BopTheBears {
         const y = f.y * H + Math.sin(f.age * 2.2) * H * 0.05;
         if (aiOn('butterfly')) drawPic(c, 'butterfly', x, y, H * 0.05, { sx: 0.35 + 0.65 * Math.abs(Math.cos(f.age * 4 * Math.PI)) });
       } else if (layer === 'ground' && f.kind === 'squirrel'){
-        const y = f.y * H - Math.abs(Math.sin(f.age * 9)) * H * 0.025;
-        if (aiOn('squirrel-run')) drawPic(c, 'squirrel-run', x, y, H * 0.09, { flip: f.dir < 0 });
+        const y = f.y * H - Math.abs(Math.sin(f.age * 9)) * H * 0.04;
+        c.fillStyle = alpha('earth.bark', 0.25); c.beginPath(); c.ellipse(x, (f.y + 0.07) * H, H * 0.07, H * 0.012, 0, 0, TAU); c.fill();
+        if (aiOn('squirrel-run')) drawPic(c, 'squirrel-run', x, y, H * 0.15, { flip: f.dir < 0 });
       }
     }
   }
