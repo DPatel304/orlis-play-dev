@@ -188,8 +188,8 @@ export function createSkyArt(look = LOOK, pics = null, models = null){
   }
   function buildChunks(){
     landColours();
-    /* the shore, drawn by height for every pixel so it stays crisp from any distance: pale shallows, a line of foam, clean sand and a sunlit lip of grass (0209) */
-    const m = S.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), g3 = (c) => `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(3))})`; S.mats.add(m);
+    /* the shore, drawn by height for every pixel so it stays crisp from any distance: pale shallows, a line of foam, clean sand and a sunlit lip of grass (0209). Plain matt paint with a touch of sky on it: it fills most of the picture, and the shiny kind took a fifth longer to draw for the same look (2027-01-02) */
+    const m = S.landMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: col('earth.snow'), emissiveIntensity: 0.022 }), g3 = (c) => `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(3))})`; S.mats.add(m);
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand;').replace('#include <color_fragment>', `#include <color_fragment>
