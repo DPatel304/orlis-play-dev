@@ -41,7 +41,7 @@ export { whale, hotAir, butterfly };
 export const ROUND = 90, FINALE = 8;
 /* the brush (screen heights across), how much worn through finishes a picture, and how long a picture plays after it is uncovered before the next
    cover rolls in (ROLL seconds to roll in; a hand can't wear it until it has) */
-export const BRUSH = 0.36, DONE = 0.8, ALIVE = 3, ROLL = 0.7;
+export const BRUSH = 0.36, DONE = 0.8, ALIVE = 3, ROLL = 0.7, LATE = 6;
 /* how thick the covers are: every layer's thickness (in the covers' table, in passes of a hand over a spot) times this, times the number of players (PLAYERS)
    and less for more paper. 2026-12-03 (0093, owner: three layers, harder to get through but with progress to see): there are no tough patches any more, so the three
    layers carry the whole work; tuned with the playtest rig (docs/sky-painter/game/rig.md); the stall help (SPREAD) is scaled with it */
@@ -141,7 +141,7 @@ export function reachTop(p){
   return sh - torso * ARM;
 }
 /* the paper: never higher than this (a tall person can reach almost to the top; the sun stays up there), never lower than this */
-const TOP_MIN = 0.04, TOP_MAX = 0.56, BOTTOM = 0.94, TREETOPS = 0.7;
+const TOP_MIN = 0.04, TOP_MAX = 0.56, BOTTOM = 0.94, TREETOPS = 0.7, GRASS = 0.84;
 
 class SkyPainter {
   constructor(players){
@@ -275,7 +275,7 @@ class SkyPainter {
     const s = Math.min(H / 900, free / (e1 - e0));
     /* (one that floats is lifted clear of the trees, as far as they can reach) */
     const y = mid - s * (e0 + e1) / 2, lift = Math.max(top * H - s * e0, TREETOPS * H - s * e1);
-    this.fit = { key, row, at: this.age, s, x: W * 0.5, y: pc.air ? Math.min(y, lift) : y };
+    this.fit = { key, row, at: this.age, s, x: W * 0.5, y: pc.air ? Math.min(y, lift) : Math.max(y, GRASS * H - s * e1) };      /* (one that stands has its feet on the near grass, however high they reach) */
     /* what each cell of paper counts for: all of it where the picture is (its box, with a margin), AROUND as much elsewhere */
     const bx = pc.wide * s * MARGIN / W, by0 = (this.fit.y + e0 * s * MARGIN) / H, by1 = (this.fit.y + e1 * s * MARGIN) / H;
     this.wsum = 0; this.wpaint = 0;
@@ -301,7 +301,9 @@ class SkyPainter {
       this._finale(dt, W, H);
     } else if (this.alive){
       this.alive += dt;
-      if (this.alive > ALIVE){ this.nextPic(); this._fresh(); sfx.whoosh?.(); }
+      /* (no new picture in the last seconds before the finale: nobody could uncover it) */
+      if (this.alive > ALIVE && this.t > this.span - FINALE - LATE) this.alive = ALIVE;
+      else if (this.alive > ALIVE){ this.nextPic(); this._fresh(); sfx.whoosh?.(); }
     } else {
       this.roll += dt;
       if (this.roll >= ROLL) this._scrub(dt, aspect);
@@ -547,6 +549,8 @@ class SkyPainter {
   _bake(W, H){
     const cv = this.cv, [gx, gy] = GRID;
     if (this.cvFresh){
+      /* (what was there stays under the new cover as it rolls in) */
+      if (this.was){ const b = cv.sub.getContext('2d'); b.clearRect(0, 0, W, H); b.drawImage(cv.bg, 0, 0); paint(b, W, H, ...this.was); this.was = null; this.under = true; }
       this.cvFresh = false; this.refit = false;
       this.bgOk = false; this.subOk = false; this.texOk = [false, false, false]; this.visOk = [false, false, false];
       this.drawn = [0, 1, 2].map(() => new Uint8Array(gx * gy));
@@ -605,7 +609,8 @@ class SkyPainter {
       if (!inGallery){
       /* the picture: nothing of it is drawn until some of it is uncovered (and then it only shows through the holes) */
       const gift = f && f.gift && f.t >= SWEEP, giftAge = gift ? f.t - SWEEP : 0;
-      if (this.alive) paint(c, W, H, pic, this.t, this.alive, fit);
+      if (this.alive){ this.was = [pic, this.t, this.alive, fit]; paint(c, W, H, ...this.was); }
+      else if (this.under && this.roll < ROLL) c.drawImage(cv.sub, 0, 0);
       else if (gift) paint(c, W, H, pic, this.t, giftAge + 0.001, fit);
       else if ((this.started[0] > 0 || this.painted > 0 || f) && this.subOk){ c.drawImage(cv.sub, 0, 0); this.shown++; }
       /* the covers, the deepest layer first (a layer only matters once the one above has begun to wear; when it's alive they melt away; in the finale they sweep off) */
