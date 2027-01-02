@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { alpha, clamp, color, crew, drawPic, fxState, lerp, newCanvas, pic, PLAYER_COLORS } from '../../../kit/index.js';
 import { Board3D, buildCharacter, disposeCharacter, inked, LOOK, lookKey, LP, model, paint, Parts, poseCharacter, smoothed, strong } from '../../../kit/3d.js';
-import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, GONE, LIGHT, LONG, ROOMS, STOP, TILT, TOP } from './house.js';
+import { away, EYE, FOV, FRIENDS, GIANT_AT, GIANT_TALL, GONE, LIGHT, LONG, roomAt, ROOMS, STOP, TILT, TOP } from './house.js';
 import { seatX } from './art.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), DOWN = V(0, -1, 0), GHOSTS = 14, BED = 0.92, KID = 1.12, REACH = 14, STRIDE = 4.4;      /* BED: how high the bed is; REACH: how far off a light ends; STRIDE: metres between two beams of a ceiling */
@@ -197,7 +197,7 @@ class House extends Board3D {
     const S = G.sheet; S.visible = off < 0.6; S.position.set(off * 1.6, off * 5.5, -off * 1.5); S.rotation.set(0, off * 3, tickle + Math.sin(t * 1.6 + o.n) * 0.06 - off * 0.5); S.scale.set(1 + tickle * 0.6, 1 - tickle * 0.6, 1).multiplyScalar(1 - clamp(off - 0.1, 0, 0.5) * 2);
     const [slot, size, by, turn] = FRIENDS[o.friend], F = G.friend; F.visible = !!o.off; F.geometry = this._sized(slot, size, by); /* and the friend hops down to the floor and scampers off to the nearer side */
     const floor = -s.y / o.size, fall = clamp((off - 0.35) / 0.45, 0, 1), run = Math.max(0, off - 0.9), way = s.x < 0 ? -1 : 1;
-    F.position.set(way * run * 3.5, Math.max(0, floor) + Math.min(0, floor) * fall * fall + Math.sin(Math.PI * clamp(off / 0.35, 0, 1)) * 0.3 + Math.abs(Math.sin(run * 11)) * 0.35, 0);
+    F.position.set(way * Math.min(run * 3.5, Math.max(0, (roomAt(g.t).half - 1.2 - Math.abs(s.x)) / o.size)), Math.max(0, floor) + Math.min(0, floor) * fall * fall + Math.sin(Math.PI * clamp(off / 0.35, 0, 1)) * 0.3 + Math.abs(Math.sin(run * 11)) * 0.35, 0);
     F.rotation.y = turn + (o.off ? Math.sin(off * 9) * 0.25 : 0); F.scale.setScalar(o.off ? (0.6 + 0.6 * settle(off / 0.5)) * clamp((GONE - off) / 0.25, 0, 1) : 0.6);
   }
   stand(){
