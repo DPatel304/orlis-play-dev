@@ -328,3 +328,4 @@ Date: YYYY-MM-DD
 | 0315 | A cheap box to sell; Orlis runs on a small ready-made system, Android and Linux tried side by side; tracking on the box's AI chip (replaces the no-box part of 0066) | Accepted |
 | 0316 | Every game finds the picture quality this machine can keep up with, and remembers it: 2D games are drawn at fewer pixels when slow (builds on 0131) | Accepted |
 | 0317 | Bowling Bash takes turns and has no clock: the same number of balls each, about 90 seconds (an exception to 0115) | Accepted |
+| 0318 | Puffy Bump takes turns against penguins and has no clock: the longest go wins (an exception to 0115) | Accepted |

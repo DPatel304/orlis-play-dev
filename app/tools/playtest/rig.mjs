@@ -1483,10 +1483,11 @@ export const BRAINS = {
   /* ------------------------------------------------------------ Puffy Bump: lean after the nearest one and back from the ends, a hop now and then; a child thinks slower */
   'puffy-bump': {
     act(ctx, p, now, dt){
-      const g = ctx.inst, m = p.mem, k = g.kid(p.slot >= 0 ? p.slot : p.idx); p.cmd.hold = false; p.state = 'on'; p.releaseHands(now);
+      const g = ctx.inst, m = p.mem, seat = p.slot >= 0 ? p.slot : p.idx, k = g.kid(seat); p.cmd.hold = false; p.state = 'on'; p.releaseHands(now);
       /* (too close to a neighbour: the game shows the two stepping apart, and they do) */
-      const side = g.close ? g.close.indexOf(k?.i) : -1; if (side >= 0){ if (p.walkGoal == null) p.walkTo(p.x + (side ? 0.05 : -0.05)); p.cmd.lean = 0; return; }
-      if (k && !(now < m.pbNext)){ m.pbNext = now + (p.isChild ? 0.4 : 0.25) + p.rng() * 0.2; m.pbGo = planBump(g.ice, k, p.rng); if (ctx.cue === 'lean') m.pbGo.jump = false; if (ctx.cue === 'jump') m.pbGo.jump = p.rng() < 0.3; if (m.pbGo.jump) p.hop(p.kind.jumpM * p.amp.jump); }
+      const side = g.close ? g.close.indexOf(seat) : -1; if (side >= 0){ if (p.walkGoal == null) p.walkTo(p.x + (side ? 0.05 : -0.05)); p.cmd.lean = 0; return; }
+      if (!k){ m.pbGo = m.pbLean = p.cmd.lean = 0; return; }
+      if (!(now < m.pbNext)){ m.pbNext = now + (p.isChild ? 0.4 : 0.25) + p.rng() * 0.2; m.pbGo = planBump(g.ice, k, p.rng, 1); if (ctx.cue === 'lean') m.pbGo.jump = false; if (ctx.cue === 'jump'){ m.pbGo = { ...planBump(g.ice, k, () => 0, 1.15), lean: Math.abs(k.s + k.vs * 0.7) > 0.12 ? -0.45 * Math.sign(k.s + k.vs * 0.7) : 0 }; m.pbNext = now + (m.pbGo.jump ? 1 : 0); } if (m.pbGo.jump) p.hop(p.kind.jumpM * p.amp.jump); }
       m.pbLean = (m.pbLean || 0) + ((m.pbGo?.lean || 0) * LEAN_SIGN - (m.pbLean || 0)) * Math.min(1, dt * (p.isChild ? 6 : 9)); p.cmd.lean = m.pbLean * p.amp.lean;
     }
   },

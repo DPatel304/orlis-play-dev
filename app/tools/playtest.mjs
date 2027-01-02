@@ -482,6 +482,9 @@ PROBES['racket-rally'] = (ctx) => ({ frame(){ for (const k of ctx.inst.kids) k.l
 /* Bowling Bash: balls, strikes and points per seat, and how long the round took */
 PROBES['bowling-bash'] = (ctx) => ({ frame(){}, finish(){ const g = ctx.inst; return { tries: g.balls.reduce((a, b) => a + b), strikes: g.strikes, balls: g.balls, secs: +g.t.toFixed(0), perSeat: g.score.map((x, i) => g.seen[i] ? x : null) }; } });
 
+/* Puffy Bump: how long every go lasted, the share of the time it stood still because two were too close, and how long it all took */
+PROBES['puffy-bump'] = (ctx) => { const goes = []; let was, close = 0, n = 0; return { frame(){ const g = ctx.inst; n++; close += +!!g.close; if (was === 'on' && g.phase === 'out') goes.push(Math.round(g.lasted)); was = g.phase; }, finish(){ const g = ctx.inst; return { goes, close: r2(close / n), secs: +g.t.toFixed(0), best: g.score }; } }; };
+
 /* Choo Choo Crew: the share of bridges and bells each child met that won a star, the stars from rolling, how hard they rolled, stars per seat */
 PROBES['move-train'] = (ctx) => {
   let power = 0, frames = 0;
