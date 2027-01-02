@@ -332,8 +332,19 @@ class AppleCatch {
     }
   }
 
+  /* two children's apples that come down in one place ease apart, so each is one whole apple */
+  _apart(dt, aspect){
+    const it = this.items;
+    for (let i = 0; i < it.length; i++) for (let k = i + 1; k < it.length; k++){
+      const a = it[i], b = it[k], want = (a.r + b.r) * 1.6, dx = (b.x - a.x) * aspect, over = want - Math.abs(dx);
+      if (over <= 0 || Math.abs(b.y - a.y) > want) continue;
+      const by = (dx < 0 ? -1 : 1) * over / aspect * Math.min(0.5, dt * 2.5);
+      for (const [q, d] of [[a, -by], [b, by]]){ const { lo, hi } = this.basket(q.seat); q.v += d / (hi - lo); }
+    }
+  }
   _move(dt, W, H){
     const t = this.t, list = this.holders();
+    this._apart(dt, W / H);
     for (const a of this.items){
       a.t += dt;
       const b = list.includes(a.seat) ? this.basket(a.seat) : null;
