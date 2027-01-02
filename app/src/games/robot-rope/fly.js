@@ -17,8 +17,8 @@ export const TRIPS = {
   },
   /* splat against the glass of the screen, and a slow squeaky slide down it */
   splat(s, o){
-    const u = part(s, 0, 0.32), hit = s - 0.32, wob = hit > 0 ? Math.exp(-hit * 7) * Math.cos(hit * 32) : 0, slide = part(s, 0.8, 1.6), k = mix(1, 2.9, u * u), mid = clamp(o.x, o.h * 1.3, o.W - o.h * 1.3);
-    return { x: mix(o.x, mid, u), y: mix(o.y, o.H * 0.46, u) + slide ** 2.2 * o.H * 1.2, turn: hit < 0 ? u * TAU * o.d : o.d * 0.12 * Math.sin(slide * 7), k, sx: hit > 0 ? 1.1 + wob * 0.2 : 1, sy: hit > 0 ? 0.92 - wob * 0.2 + slide * 0.12 : 1,
+    const u = part(s, 0, 0.32), hit = s - 0.32, wob = hit > 0 ? Math.exp(-hit * 7) * Math.cos(hit * 32) : 0, slide = part(s, 0.8, 1.6), k = mix(1, 2.2, u * u), mid = clamp(o.x, o.h * 1.3, o.W - o.h * 1.3);
+    return { x: mix(o.x, mid, u), y: mix(o.y, o.H * 0.36, u) + slide ** 2.2 * o.H * 1.2, turn: hit < 0 ? u * TAU * o.d : o.d * 0.12 * Math.sin(slide * 7), k, sx: hit > 0 ? 1.1 + wob * 0.2 : 1, sy: hit > 0 ? 0.92 - wob * 0.2 + slide * 0.12 : 1,
       pose: STAR, face: hit < 0 ? WOW : slide > 0 ? SLIDE : SPLAT, layer: 'front' };
   },
   /* flung off one side, right round the little planet (a tiny Cubo whizzing over the hills) */

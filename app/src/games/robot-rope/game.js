@@ -112,7 +112,7 @@ class RobotRope {
     }
     if (this.t < b.t + LATE) return;
     const caught = this._seats().filter(i => this.kids[i].fly?.t < 0);
-    for (const i of caught){ this.kids[i].fly.t = 0; this.fx?.dust(this._spot(i) * this.W, FOOT * this.H, 0, 'earth.snow', 8); }
+    for (const i of caught){ this.kids[i].fly.t = 0; for (const side of [-1, 1]) this.fx?.dust(this._spot(i) * this.W, FOOT * this.H, side, 'earth.sand', 6); }
     this.tries += caught.length + this.done.size; this.cleared += this.done.size;
     if (caught.length) this.run = 0; else if (this.done.size) this.best = Math.max(this.best, ++this.run);
     if (!caught.length && this.done.size && this.run % 5 === 0){ sfx.cheer?.(); this._confetti(24); }
@@ -149,7 +149,7 @@ class RobotRope {
   }
   _confetti(n){ for (const x of [0.25, 0.5, 0.75]) this.fx?.confetti(this.W * x, this.H * 0.3, n, 1.3); }
 
-  finish(W, H){ this.W = W; this.H = H; this.fin = true; this._confetti(40); }
+  finish(W, H){ this.W = W; this.H = H; this.fin = true; if (this.t >= ROUND) this._confetti(40); }
   /* the Cubos still hop with the children through "Finished!", behind How to play and on Ready Set GO; the rope waits */
   holdStep(dt, W, H){ if (!this.fin) this.finish(W, H); this.startStep(dt, W, H); }
   startStep(dt, W = this.W, H = this.H){ dt = Math.min(dt, 0.1); this.W = W; this.H = H; this.idle += dt; this._jumps(dt); this._scene(dt); for (const k of this.kids) k.jumped = null; }
@@ -180,16 +180,16 @@ class RobotRope {
     scene(c, W, H, t);
     const j = (this.t - JELLY[0]) / (JELLY[1] - JELLY[0]); if (j > 0 && j < 1) drawPic(c, 'sky-jelly', (1.1 - j * 1.2) * W, (0.3 + 0.02 * Math.sin(t * 2)) * H, H * 0.16);
     kids('back');
+    FRIENDS.forEach(([id, x], k) => {
+      const since = this.t - FRIENDS_AT[k]; if (since < 0) return;
+      const u = clamp((this.t - b.t + 0.45) / 0.9, 0, 1), out = 1 - Math.min(1, since / 0.6);      /* (they hop in from the side and then along with every rope, behind it, where it can't go through them) */
+      standing(c, W, H, id, x + (k ? 1 : -1) * out * 0.3, 0.13, { lift: 0.12 * 4 * u * (1 - u) + 0.1 * Math.sin(out * Math.PI), foot: FOOT - 0.1 });
+    });
     robots(c, W, H, angle);
     /* two faint ropes trail the real one while it swings */
     const ropes = () => { if (!this.reduced && Math.abs(angle) < 3) for (const d of [0.09, 0.05]) rope(c, W, H, ropeAt(this.turns, Math.max(0, this.t - d)), { ...look, a: 0.22 }); rope(c, W, H, angle, look); };
     const front = angle > 0 && angle < Math.PI;
     if (!front) ropes();
-    FRIENDS.forEach(([id, x], k) => {
-      const since = this.t - FRIENDS_AT[k]; if (since < 0) return;
-      const u = clamp((this.t - b.t + 0.45) / 0.9, 0, 1), out = 1 - Math.min(1, since / 0.6);      /* (they hop in from the side, then over every rope, just as it comes) */
-      standing(c, W, H, id, x + (k ? 1 : -1) * out * 0.3, 0.15, { lift: 0.12 * 4 * u * (1 - u) + 0.1 * Math.sin(out * Math.PI), foot: FOOT + 0.005 });
-    });
     for (const [i, k] of cubos) if (!(this.kids[i].fly?.t >= 0)) shadow(c, k.x, FOOT * H, h * 0.27 * (1 - Math.min(0.6, this._lift(i) * 1.8)));
     kids('mid');
     if (front) ropes();
