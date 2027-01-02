@@ -8,8 +8,8 @@
 
    THE MOVES are read by the existing detectors only: arm rolls (CrankWatch), a duck held (DuckWatch) and both arms up (ArmsUpWatch).
    With the MOUSE there are no body points: a quick sweep is a roll, a click is a duck and a reach for a moment. */
-import { shown, color, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, CrankWatch, DuckWatch, ArmsUpWatch, crew, body } from '../../../kit/index.js';
-import { scenery, engine, carriage, posts, over, halfOf, bridge, cow, speedLines, layout, KID, cover } from './art.js';
+import { awaySign, unseen, color, Juice, pose, PLAYER_COLORS, MAX_PLAYERS, sfx, createFx, CrankWatch, DuckWatch, ArmsUpWatch, crew, body } from '../../../kit/index.js';
+import { scenery, passing, puff, engine, carriage, posts, over, halfOf, bridge, cow, speedLines, layout, KID, cover } from './art.js';
 
 const reducedMotion = () => { try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e){ return false; } };
 
@@ -72,7 +72,7 @@ class MoveTrain {
     this.riders = null;            /* the seats in the carriages, the front one first; set by the first children there */
     this.t = 0; this.idle = 0; this.dist = 0; this.power = 0; this.next = 0; this.things = [];
     this.over = false; this.fin = false; this.celebrated = false; this.hidePlayers = false; this.reduced = reducedMotion();
-    this.seaK = 0; this.steamK = 0; this.cuboLow = 0; this.toot = 0; this.chimney = 0; this.cowed = this.steamed = false;
+    this.sea = [Infinity, Infinity]; this.smoke = []; this.steamK = 0; this.cuboLow = 0; this.toot = 0; this.chimney = 0; this.cowed = this.steamed = false;
     this.W = 1920; this.H = 1080; this.j = new Juice(); this.fx = null;
     this.tries = 0; this.cleared = 0; this.rollStars = 0;      /* (for the playtest rig) */
   }
@@ -158,13 +158,17 @@ class MoveTrain {
   _scene(dt){
     const t = this.t, L = this._L(), on = (k, want, rate) => k + ((want ? 1 : 0) - k) * Math.min(1, dt * rate);
     this.j.step(dt); this.fx ||= createFx({ scale: this.H / 1080, seed: 19, reduced: this.reduced }); this.fx.step(dt);
-    this.seaK = on(this.seaK, t >= SEA[0] && t < SEA[1], 3); this.steamK = on(this.steamK, t >= STEAM_AT && !this.fin, 3); this.toot = Math.max(0, this.toot - dt);
+    /* (the water begins and ends at the picture's right edge, and comes by with the track) */
+    SEA.forEach((at, n) => { if (t >= at && this.sea[n] === Infinity) this.sea[n] = this.dist + this.W; });
+    this.steamK = on(this.steamK, t >= STEAM_AT && !this.fin, 3); this.toot = Math.max(0, this.toot - dt);
     const cab = L.engineX + 75 * L.tu; this.cuboLow = on(this.cuboLow, this.things.some(q => MOVE[q.kind] === 'duck' && Math.abs(q.x - 0.15 * this._speed() - cab) < halfOf(q.kind, L)), 12);
+    for (const p of this.smoke){ p.age += dt; p.x -= this._speed() * 0.45 * dt; p.y -= 95 * L.tu * dt; }
+    this.smoke = this.smoke.filter(p => p.age < 1.5);
     for (const k of this.kids){ k.low += ((k.duck || k.bump ? 1 : 0) - k.low) * Math.min(1, dt * 14); k.bump = Math.max(0, k.bump - dt); }
     if (this.fin) return;
-    /* the chimney puffs with the arms */
+    /* the chimney puffs with the arms; each puff drifts up and back over the train, and thins out */
     this.chimney -= dt * (0.4 + this.power * 2 + this.steamK);
-    if (this.chimney <= 0 && !this.reduced){ this.chimney = 0.3; this.fx.dust(L.engineX + 285 * L.tu, L.wy - 270 * L.tu, 0, 'earth.snow', 4); }
+    if (this.chimney <= 0 && !this.reduced){ this.chimney = 0.3; this.smoke.push({ x: L.engineX + 285 * L.tu, y: L.wy - 275 * L.tu, age: 0 }); }
     if (!this.cowed && t >= COW_AT){ this.cowed = true; this.toot = 1; sfx.honk?.(); }
     if (!this.steamed && t >= STEAM_AT){ this.steamed = true; this.toot = 1; sfx.fanfare?.(); this.fx.confetti(this.W * 0.5, this.H * 0.25, 40, 1.3); }
     if (!this.celebrated && t >= CELEBRATE_AT){ this.celebrated = true; this.toot = 1; sfx.hooray?.(); this._confetti(); }
@@ -184,16 +188,19 @@ class MoveTrain {
     this.W = W; this.H = H;
     const L = this._L(), { u, tu } = L, t = this.t + this.idle, d = this.dist / u, rot = d * 0.03;
     scenery(c, W, H, { t, d, reduced: this.reduced });
-    bridge(c, W, H, this.seaK, d, t, L);
+    passing(c, W, H, d);
+    bridge(c, W, H, this.sea[0] - this.dist, this.sea[1] - this.dist, d, t, L);
     if (!this.reduced) speedLines(c, W, t, this.steamK * 0.9, L);
     for (const q of this.things) posts(c, q.kind, q.at - this.dist, L);
+    for (const p of this.smoke) puff(c, p.x, p.y, (13 + 22 * p.age) * tu, 0.85 * (1 - p.age / 1.5));
     this._riders().forEach((i, slot) => {
       const k = this.kids[i];
-      if (shown(i) && !this.hidePlayers){
+      if (!this.hidePlayers){      /* (a child the camera has lost stands and waits in their carriage) */
         /* (a held move is drawn as one still, so it does not pump) */
         const [what, at] = k.low > 0.4 ? ['duck', 1] : k.reach ? [ARMS_UP, 1] : [k.roll ? 'scrub' : 'stand', t * (k.roll ? 1.6 : 1) + i * 0.7];
         body(c, L.kidX(slot), L.rim + (KID.in + KID.duck * k.low) * tu, KID.h * tu, crew.lookOf(i), at, what);
       }
+      if (unseen(i) && !this.hidePlayers) awaySign(c, L.kidX(slot), L.rim - (KID.h - KID.in + 20) * tu, 70 * tu, PLAYER_COLORS[i]);
       carriage(c, L.slotX(slot), L.wy, tu, { rot, wob: k.bump ? Math.sin(this.t * 40) * 0.02 : 0 });
     });
     engine(c, L.engineX, L.wy, tu, { rot, t, toot: this.toot, duck: this.cuboLow });
