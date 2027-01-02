@@ -4,7 +4,8 @@
 # Play's update key (the same key the app and the server update with), last. Each family's Orlis Server checks games.json every few minutes
 # (server/src/games-feed.js): it takes a game only if games.json is signed with that key and the file's hash matches. The newest 8 files
 # of each game stay up, so a server part-way through a download never loses its file; older ones are deleted (GitHub holds 1000 files a release,
-# and the feed filled it: the owner, 2026-12-22). Runs on GitHub's machines: no Claude tokens.
+# and the feed filled it: the owner, 2026-12-22). Once "games" holds 900, new files go to 16 more releases, games-0 to games-f, by their name's hash
+# (server/src/games-feed.js fromFeed looks in both), so there is room for thousands of games. Runs on GitHub's machines: no Claude tokens.
 name: Games feed
 
 on:
@@ -60,8 +61,10 @@ jobs:
       - name: Make room (the newest 8 files of each game stay, and the stable one)
         run: |
           [ -f "$RUNNER_TEMP/prev/games.json" ] || exit 0
-          files="repos/$GITHUB_REPOSITORY/releases/$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/games" --jq .id)/assets?per_page=100"
-          gh api --paginate --slurp "$files" > "$RUNNER_TEMP/files.json"
+          for r in games games-{0..9} games-{a..f}; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$r" --jq .id 2>/dev/null) || continue
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100"
+          done | jq -s . > "$RUNNER_TEMP/files.json"
           gh release download games -R "$GITHUB_REPOSITORY" -p stable.json -D "$RUNNER_TEMP" 2>/dev/null || echo "no stable list yet"
           cat "$RUNNER_TEMP/prev/games.json" $(ls "$RUNNER_TEMP/stable.json" 2>/dev/null) > "$RUNNER_TEMP/named.json"
           jq -r --slurpfile now "$RUNNER_TEMP/named.json" -f app/kit/feed-old.jq "$RUNNER_TEMP/files.json" > "$RUNNER_TEMP/old.txt"
@@ -74,10 +77,14 @@ jobs:
       - name: Publish
         run: |
           cd "$RUNNER_TEMP/feed"
-          if ! gh release view games -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create games -R "$GITHUB_REPOSITORY" --prerelease --title "Orlis games" --notes "The games feed: Orlis Servers take new and updated games from here (games.json, signed). Not a download for people." --target "$GITHUB_SHA"
-          fi
+          up(){      # up <release> <files>
+            gh release view "$1" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$1" -R "$GITHUB_REPOSITORY" --prerelease --title "Orlis $1" --notes "The games feed: Orlis Servers take new and updated games from here (games.json, signed). Not a download for people." --target "$GITHUB_SHA"
+            gh release upload "$@" -R "$GITHUB_REPOSITORY" --clobber
+          }
           # the games first, then the list that names them (so a server never reads a list whose files are not up yet)
+          room=$((900 - $(gh release view games -R "$GITHUB_REPOSITORY" --json assets --jq '.assets | length' 2>/dev/null || echo 0)))
           files=$(ls *.orlis *.bin 2>/dev/null || true)
-          if [ -n "$files" ]; then gh release upload games -R "$GITHUB_REPOSITORY" $files --clobber; fi
-          gh release upload games -R "$GITHUB_REPOSITORY" games.json.sig games.json --clobber
+          here=$(echo "$files" | head -n "$((room > 0 ? room : 0))")
+          if [ -n "$here" ]; then up games $here; fi
+          for f in $(echo "$files" | tail -n "+$((room > 0 ? room + 1 : 1))"); do up "games-$(printf %s "$f" | sha256sum | cut -c1)" "$f"; done
+          up games games.json.sig games.json
