@@ -1,7 +1,7 @@
-/* Puffy Bump's pictures: the puffy suit (drawn once a colour, then only stretched) and the ice in the sea, all else from painted pieces. */
-import { alpha, color, drawPic, drawTheme, genericLook, head, pic, PLAYER_COLORS, sprite } from '../../../kit/index.js';
+/* Puffy Bump's pictures: the bubbles (drawn once a colour, then only stretched) and the ice in the sea, all else from painted pieces. */
+import { alpha, body, color, drawPic, drawTheme, genericLook, pic, PLAYER_COLORS, sprite, swimRing } from '../../../kit/index.js';
 
-const TAU = Math.PI * 2, INK = () => color('shade.ink'), INSIDE = color('toy.cream');
+const TAU = Math.PI * 2, INK = () => color('shade.ink');
 /* a colour part of the way (k) to another by its palette name, over and over the same few: each worked out once */
 const mixed = new Map();
 function mix(hex, name, k){
@@ -10,34 +10,41 @@ function mix(hex, name, k){
   return mixed.get(key);
 }
 
-/* the suit, 400 across, middle at the picture's middle: blown-up panels like a hot-air balloon, a white belt, a star, a stopper, a shine */
-const suitPic = (col) => sprite('puffy-suit|' + col, 440, 440, (g) => {
-  const R = 200, path = () => { g.beginPath(); g.ellipse(0, 0, R, R * 0.97, 0, 0, TAU); }; g.translate(220, 220);
-  path(); g.fillStyle = col; g.fill(); g.save(); g.clip();
-  g.fillStyle = mix(col, 'earth.snow', 0.34); for (const [a, b] of [[-0.98, -0.66], [-0.24, 0.24], [0.66, 0.98]]){ g.beginPath(); g.ellipse(0, 0, Math.abs(b) * R, R, 0, -TAU / 4, TAU / 4, b < 0); g.ellipse(0, 0, Math.abs(a) * R, R, 0, TAU / 4, -TAU / 4, a >= 0); g.fill(); }
-  g.fillStyle = mix(col, 'shade.ink', 0.3); g.globalAlpha = 0.55; g.beginPath(); g.ellipse(0, 0, R * 1.02, R * 1.02, 0, 0, TAU); g.ellipse(-22, -34, R * 0.98, R * 0.97, 0, 0, TAU, true); g.fill('evenodd'); g.globalAlpha = 1;
-  g.strokeStyle = mix(col, 'shade.ink', 0.35); g.lineWidth = 5; for (const a of [0.24, 0.66]){ g.beginPath(); g.ellipse(0, 0, a * R, R, 0, 0, TAU); g.stroke(); }
-  g.fillStyle = INSIDE; g.strokeStyle = INK(); g.lineWidth = 6; g.beginPath(); g.moveTo(-R - 9, 26); g.quadraticCurveTo(0, 104, R + 9, 26); g.lineTo(R + 9, 62); g.quadraticCurveTo(0, 144, -R - 9, 62); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = alpha('earth.snow', 0.75); g.beginPath(); g.ellipse(-98, -96, 46, 24, -0.75, 0, TAU); g.fill(); g.beginPath(); g.arc(-142, -40, 11, 0, TAU); g.fill(); g.restore();
-  g.fillStyle = color('ui.gold'); g.strokeStyle = INK(); g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < 10; i++){ const r = i % 2 ? 21 : 44, a = -TAU / 4 + i * TAU / 10; g.lineTo(Math.cos(a) * r, 84 + Math.sin(a) * r); } g.closePath(); g.stroke(); g.fill();
-  g.lineWidth = 11; path(); g.stroke();
+/* a bubble in this colour, 400 across: behind its Cubo a see-through ball, in front of him its thick edge and its shines */
+const ballPic = (col, front) => sprite(`bump-bubble|${front}|${col}`, 440, 440, (g) => {
+  const R = 200, ring = (r, w, style) => { g.strokeStyle = style; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }; g.translate(220, 220);
+  if (!front){ g.globalAlpha = 0.5; g.fillStyle = mix(col, 'earth.snow', 0.45); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); return; }
+  g.globalAlpha = 0.35; ring(R - 30, 26, col); g.globalAlpha = 1; ring(R - 11, 18, col); ring(R, 9, INK());
+  g.strokeStyle = alpha('earth.snow', 0.9); g.lineCap = 'round'; g.lineWidth = 20; g.beginPath(); g.arc(0, 0, 150, TAU * 0.53, TAU * 0.66); g.stroke(); g.beginPath(); g.arc(0, 0, 150, TAU * 0.7, TAU * 0.71); g.stroke();
+  g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 152, TAU * 0.07, TAU * 0.15); g.stroke();
 });
-/* a puffy sleeve, 100 long, from its shoulder at (20, 40) to the mitt */
-const armPic = (col) => sprite('puffy-arm|' + col, 150, 80, (g) => {
-  g.strokeStyle = INK(); g.lineWidth = 7; for (const [x, r, f] of [[38, 27, col], [74, 25, mix(col, 'earth.snow', 0.34)], [110, 27, INSIDE]]){ g.fillStyle = f; g.beginPath(); g.arc(x, 40, r, 0, TAU); g.fill(); g.stroke(); }
-});
+/* his arms (0 down, 1 straight up) in steps, so the paper cut keeps each drawing */
+const posed = (arms) => ({ of: 'stand', aloft: true, arms: arms.map((a, k) => [(k ? 1 : -1) * Math.round(8 + a * 140 >> 4) * 16]) });
+const faced = (look, face) => face ? { ...look, face: { ...look.face, ...face } } : look;
 
-/* one Cubo (look) in a suit of this colour, its middle at (x, y): r its radius and hr the head's (pixels), turn (radians), sq squashed (stretched below 0), arms how high the left and the right one are held (0 down, 1 straight up), face */
-export function puffy(c, look, col, x, y, r, hr, { turn = 0, sq = 0, arms = [0, 0], t = 0, face } = {}){
-  const sx = 1 + sq, sy = 1 - sq, a = hr * 0.021;
+/* one Cubo (look) standing in a bubble of this colour, its middle at (x, y) and its radius r (pixels): turn (radians), sq squashed (stretched below 0), arms how high the left and the right one are held, face; burst: no bubble */
+export function bubble(c, look, col, x, y, r, { turn = 0, sq = 0, arms = [0, 0], t = 0, face, burst = false } = {}){
+  sq = Math.min(sq, 0.25); const w = r * 2.2 * (1 + sq), h = r * 2.2 * (1 - sq), tall = Math.round(r * (burst ? 2.4 : 1.5) * Math.min(1, 1 - sq) / 8) * 8;      /* (he ducks as it squashes, and grows in steps, so each drawing of him is kept) */
   c.save(); c.translate(x, y); c.rotate(turn);
-  c.strokeStyle = INK(); c.lineWidth = hr * 0.11; c.fillStyle = mix(col, 'shade.ink', 0.45);
-  for (const d of [-1, 1]){ c.beginPath(); c.ellipse(d * r * 0.4 * sx, r * sy * 0.97, hr * 0.55, hr * 0.34, 0, 0, TAU); c.fill(); c.stroke(); }
-  for (const d of [-1, 1]){ c.save(); c.translate(d * r * 0.8 * sx, -r * 0.3 * sy); c.scale(d, 1); c.rotate(0.75 - arms[d > 0 ? 1 : 0] * 1.9); c.drawImage(armPic(col), -20 * a, -40 * a, 150 * a, 80 * a); c.restore(); }
-  c.drawImage(suitPic(col), -r * 1.1 * sx, -r * 1.1 * sy, r * 2.2 * sx, r * 2.2 * sy);
-  /* a soft collar, and the head in it */
-  const top = -r * sy; c.fillStyle = INSIDE; c.lineWidth = hr * 0.12; c.beginPath(); c.ellipse(0, top + hr * 0.1, hr * 0.98, hr * 0.34, 0, 0, TAU); c.fill(); c.stroke();
-  head(c, 0, top - hr * 0.72, hr, look, t, { face }); c.restore();
+  if (!burst) c.drawImage(ballPic(col, false), -w / 2, -h / 2, w, h);
+  body(c, 0, burst ? tall / 2 : r * 0.8 * (1 - sq), tall, faced(look, face), t, posed(arms));
+  if (!burst) c.drawImage(ballPic(col, true), -w / 2, -h / 2, w, h);
+  c.restore();
+}
+/* one waiting in the water at (x, y), h tall: a swimming ring round him, and over his head a ring that fills (u 0..1) until he may go back */
+export function swimmer(c, look, col, x, y, h, t, u){
+  const by = y + Math.sin(t * 2.4) * h * 0.04, R = h * 0.15, up = by - h * 0.98, top = [by - h * 1.5, h * 1.5], low = [by, h];
+  const ring = (y0, tall) => { c.save(); c.beginPath(); c.rect(x - h, y0, h * 2, tall); c.clip(); c.translate(x, by); c.scale(1, 0.36); swimRing(c, 0, 0, h * 0.5, 0); c.restore(); };
+  ring(...top); c.save(); c.beginPath(); c.rect(x - h, by - h * 1.5, h * 2, h * 1.58); c.clip(); body(c, x, by + h * 0.3, h, look, t, posed([0.55, 0.55])); c.restore(); ring(...low);
+  c.lineWidth = R * 0.75; c.strokeStyle = INK(); c.beginPath(); c.arc(x, up, R, 0, TAU); c.stroke(); c.lineWidth = R * 0.5; c.strokeStyle = color('earth.snow'); c.stroke();
+  c.strokeStyle = col; c.beginPath(); c.arc(x, up, R, -TAU / 4, -TAU / 4 + TAU * u); c.stroke();
+}
+
+/* stand further apart: the two who are too close (looks, the left one first), each taking a big step outwards, over a picture gone pale */
+export function stepApart(c, W, H, t, looks){
+  c.fillStyle = alpha('earth.snow', 0.55); c.fillRect(0, 0, W, H);
+  const u = Math.min(1, (t % 1.6) / 0.9), out = 0.14 + 0.24 * u * u * (3 - 2 * u);
+  looks.forEach((look, k) => { c.save(); c.translate(W / 2 + (k ? 1 : -1) * out * H, H * 0.72); if (!k) c.scale(-1, 1); body(c, 0, 0, H * 0.42, look, t, 'side', { arrows: true }); c.restore(); });
 }
 
 const strip = (c, W, H, y, h, dx) => { const im = pic('sea-strip'); if (!im) return; const w = h * im.width / im.height; for (let x = -((dx % w) + w) % w; x < W; x += w - 1) c.drawImage(im, x, y, w, h); };
@@ -45,7 +52,7 @@ const strip = (c, W, H, y, h, dx) => { const im = pic('sea-strip'); if (!im) ret
 export function back(c, W, H, t){ drawTheme(c, W, H, 'winter', { t }); strip(c, W, H, H * 0.77, H * 0.26, W * 0.3 + Math.sin(t * 0.6) * H * 0.02); }
 export function front(c, W, H, t){ strip(c, W, H, H * 0.875, H * 0.15, -W * 0.1 - Math.sin(t * 0.8) * H * 0.03); }
 /* the slab of ice, its top through (x, y), half as wide as `half` (pixels), tipped (radians) */
-export function ice(c, x, y, half, tip, H){ c.save(); c.translate(x, y); c.rotate(tip); drawPic(c, 'ice-floe-big', 0, H * 0.03, H * 0.25, { w: half * 2.3 }); c.restore(); }
+export function ice(c, x, y, half, tip, H){ c.save(); c.translate(x, y); c.rotate(tip); drawPic(c, 'ice-floe-big', 0, H * 0.035, H * 0.29, { w: half * 2.3 }); c.restore(); }
 
 /* a crown of water where somebody went in, s tall, u 0..1 through it */
 export function splash(c, x, y, s, u){
@@ -64,8 +71,8 @@ export function splash(c, x, y, s, u){
 /* the picture on Home: node tools/cover-pictures.mjs puffy-bump */
 export function cover(c, W, H){
   const tip = 0.2, x = W / 2, y = H * 0.7, at = (s, h) => [x + (Math.cos(tip) * s + Math.sin(tip) * h) * H, y + (Math.sin(tip) * s - Math.cos(tip) * h) * H];
-  const one = (i, s, h, r, o) => puffy(c, genericLook(i), PLAYER_COLORS[i], ...at(s, h + r), r * H, H * 0.075, { ...o, turn: tip + (o.turn || 0) });
-  back(c, W, H, 1); ice(c, x, y, H * 0.62, tip, H);
-  one(1, 0.3, 0, 0.24, { turn: 0.14, arms: [1, 0.7], face: { eyes: 'wide', mouth: 'o' } }); one(0, -0.16, 0.16, 0.125, { turn: -0.35, arms: [0.9, 1], face: { eyes: 'happy', mouth: 'open' } });
+  const one = (i, s, h, r, o) => bubble(c, genericLook(i), PLAYER_COLORS[i], ...at(s, h + r), r * H, { ...o, turn: tip + (o.turn || 0) });
+  back(c, W, H, 1); ice(c, x, y, H * 0.66, tip, H);
+  one(1, 0.3, 0, 0.26, { turn: 0.14, arms: [1, 0.7], face: { eyes: 'wide', mouth: 'o' } }); one(0, -0.18, 0.14, 0.19, { turn: -0.35, arms: [0.9, 1], face: { eyes: 'happy', mouth: 'open' } });
   front(c, W, H, 1);
 }
