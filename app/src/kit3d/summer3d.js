@@ -8,12 +8,14 @@
 
      const place = createSummer3D({ W, H, dpr, pics: { cloud: [...], sun }, world });
      place.add(thing); place.render(t); show3D(ctx, place.canvas, W, H); ... place.dispose();
+   still: true, for a game whose camera never moves: the beach itself is drawn once, as one flat picture laid behind what the game adds (drawn again when the size changes).
    Units: about a child's (Cubo's) height. The play area is flat sand (y = 0) for x within 26 and z from -3 to 15; the sea starts at about z = -7. */
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { litMaterial, makeCanvas, makeRenderer, glassMaterial, blobTexture, Governor } from './gl.js';
 import { createPolish, POLISH_TIERS, pictureSize, skyFog } from './polish.js';
 import { col, disposeTree } from './geo.js';
+import { flatPicture } from './flat.js';
 import { SUNNY, sunnyPlace, painted } from './sunny.js';
 
 /* Summer as data: the colours (palette names, the 2D Summer theme's) and where things stand */
@@ -59,7 +61,7 @@ export function beachH(x, z){
   return h + dune + side;
 }
 
-export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov = 40, antialias = true, dpr = 1, world = null, sky: ownSky = true, sunny = true } = {}){
+export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov = 40, antialias = true, dpr = 1, world = null, sky: ownSky = true, sunny = true, still = false } = {}){
   const S = SUMMER3D, scene = new THREE.Scene(), l = look.light, c = new THREE.Color();
   /* the sky: a dome from the beach's blue down to its pale horizon */
   const top = col(S.sky.top), hor = col(S.sky.horizon);
@@ -119,7 +121,8 @@ export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov 
   const gov = new Governor({ tiers: POLISH_TIERS }); let pix = pictureSize(W, H, dpr, gov.cfg);
   const canvas = makeCanvas(pix.pw, pix.ph), renderer = makeRenderer(canvas, look, antialias);
   let polish = null, lastNow = 0;
-  const applyTier = () => { if (!renderer) return; pix = pictureSize(me.W, me.H, me.dpr, gov.cfg); renderer.setSize(pix.pw, pix.ph, false); polish.resize(pix.pw, pix.ph, gov.cfg); if (sunnyL) sunnyL.tier(gov.cfg); };
+  const flat = still ? flatPicture(scene, sunnyL && sunnyL.sh.catcher) : null;
+  const applyTier = () => { if (!renderer) return; pix = pictureSize(me.W, me.H, me.dpr, gov.cfg); renderer.setSize(pix.pw, pix.ph, false); polish.resize(pix.pw, pix.ph, gov.cfg); if (sunnyL) sunnyL.tier(gov.cfg); flat?.again(); };
   if (renderer){
     renderer.shadowMap.enabled = false; renderer.setSize(pix.pw, pix.ph, false);
     polish = createPolish(renderer, sunnyL ? { look: SUNNY.polish } : undefined); polish.resize(pix.pw, pix.ph, gov.cfg);
@@ -144,6 +147,7 @@ export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov 
       if (!renderer) return false;
       cards.forEach((s, i) => { if (i < S.clouds.length) s.position.x = S.clouds[i][0] + Math.sin(t * 0.04 + i * 2) * 4; });
       if (sunnyL) sunnyL.follow(camera.position.x);
+      flat?.draw(renderer, camera, pix.pw, pix.ph);
       polish.render(scene, camera);
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
       if (lastNow){ const f = now - lastNow; me.stats.frameMs += (Math.min(f, 200) - me.stats.frameMs) * 0.1; if (gov.frame(f)) applyTier(); }
@@ -151,7 +155,7 @@ export function createSummer3D({ W = 1280, H = 720, look = LOOK, pics = {}, fov 
       return true;
     },
     dispose(){
-      if (me.dead) return; me.dead = true;
+      if (me.dead) return; me.dead = true; flat?.again();
       disposeTree(scene); for (const t of texs) t.dispose(); blobGeo.dispose(); blobMat.dispose(); if (blobMap) blobMap.dispose();
       if (polish) polish.dispose();
       if (sunnyL) sunnyL.dispose();
