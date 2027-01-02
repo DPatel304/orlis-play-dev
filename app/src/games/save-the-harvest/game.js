@@ -20,10 +20,13 @@ import {
 
 import { triesOf } from './tries.js';
 import { cover } from './cover.js';
+import { drawRaven } from './raven.js';
 
 export const FRUIT_EACH = 4, PER_PICK = 2, RAVEN_STEPS = 6, RAVEN_START = 1;
 /* tries a round needs: this many per player present, and never fewer than the least */
 export const TRIES_EACH = 3, TRIES_LEAST = 4;
+/* how long the wheel stays after it stops, while the move starts, so everyone sees where it landed */
+const WHEEL_STAYS = 0.7;
 export const SPIN = 0.9, MOVE_MAX = 9, RESULT = 1, END = 5;
 /* the whole game's time limit (seconds): the round is over at the next gap after it, with the fruit saved so far */
 export const TIME_LIMIT = 130;
@@ -63,6 +66,8 @@ const SLOTS = {
 };
 /* how big it hangs and flies (the owner, 2026-12-24: much bigger fruit, 0244) */
 const SIZE = { apple: 88, pear: 88, berry: 78 };
+/* the last apple, left on the grass for the raven (the basket stays full: the harvest is saved) */
+const TREAT = [725, 622];
 const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -71,6 +76,14 @@ export function plantedTree(c){
   c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(TREE[0], FOOT, 150, 15, 0, 0, 7); c.fill();
   c.save(); c.beginPath(); c.rect(0, 0, VW, FOOT - 4); c.ellipse(TREE[0], FOOT - 4, 60, 9, 0, 0, 7); c.clip();
   drawPic(c, 'tree-green', TREE[0], 425, 860, { w: 700 }); c.restore();
+}
+
+/* the strawberry plant a berry grows on: seven leaves in a fan, their tips over the berry's top */
+function leaves(c, x, y){
+  for (let i = 0; i < 7; i++){
+    c.save(); c.translate(x, y + 34); c.rotate((i - 3) * 0.48); c.fillStyle = i % 2 ? LEAF : LEAF_SHADE;
+    c.beginPath(); c.ellipse(0, -42, 15, 36, 0, 0, 7); c.fill(); c.restore();
+  }
 }
 
 class SaveTheHarvest {
@@ -103,7 +116,7 @@ class SaveTheHarvest {
     this.sector = WHEEL.map((k, i) => k === this.kind ? i : -1).filter(i => i >= 0);
     this.sector = this.sector[Math.floor(Math.random() * this.sector.length)];
     this.phase = 'spin'; this.pt = 0; this.tries = 0; this.fill = 0; this.reachOk = false;
-    this._say('Watch the wheel!', 'dice');
+    if (!this.t) this._say('Watch the wheel!', 'dice');      /* (said once; after that the wheel says it) */
   }
   _say(text, icon = ''){ this.say = { icon, text, t: 0 }; }
   _present(){ return pose.players.slice(0, this.players).filter(p => p && p.present).length; }
@@ -172,7 +185,7 @@ class SaveTheHarvest {
     for (let i = 0; i < n; i++) this.flights.push({ kind: k, slot: this.taken[k] + i, age: -i * 0.18, len: 1.1 });
     this.taken[k] += n;
     this.j.kick(4); sfx.hooray?.();
-    this._say('Into the basket!', 'basket');
+    this._say('');      /* (the fruit flying shows it; a sign stood over it) */
   }
 
   _after(snacked = false){
@@ -220,11 +233,11 @@ class SaveTheHarvest {
   }
 
   /* a painted library icon (e is its id) at a size, turned and faded */
-  _emoji(c, e, x, y, size, rot = 0, a = 1){
+  _emoji(c, e, x, y, size, rot = 0, a = 1, back = true){
     /* the apple is the painted one when the art is on (Apple Catch's grey apple, in red); pear, strawberry and feather wait for theirs */
     /* things to touch pop (the kit's touch-pop: a soft glow behind, a soft shadow under, richer colours) */
-    if (e === 'apple' && aiOn('apple-grey')){ popBehind(c, x, y, size * 0.95, size * 0.9, { alpha: a }); if (drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, size * 0.95, { rot, alpha: a })) return; }
-    if ((e === 'pear' || e === 'strawberry') && aiOn(e)){ drawPop(c, e, x, y, size * (e === 'pear' ? 1.15 : 0.95), { rot, alpha: a }); return; }
+    if (e === 'apple' && aiOn('apple-grey')){ if (back) popBehind(c, x, y, size * 0.95, size * 0.9, { alpha: a }); if (drawRecoloured(c, 'apple-grey', color('thing.scarlet'), x, y, size * 0.95, { rot, alpha: a })) return; }
+    if ((e === 'pear' || e === 'strawberry') && aiOn(e)){ drawPop(c, e, x, y, size * (e === 'pear' ? 1.15 : 0.95), { rot, alpha: a, back }); return; }
     assets.draw(c, e, x, y, size, { rotate: rot, alpha: a });
   }
 
@@ -240,10 +253,6 @@ class SaveTheHarvest {
       for (let x = -40; x <= VW + 40; x += 20) c.lineTo(x, 290 + 26 * Math.sin(x / 180 + 1));
       c.lineTo(VW + 40, VH + 40); c.lineTo(-40, VH + 40); c.fill();
     }
-    /* the raven's road: stepping stones across the sky to the tree */
-    c.strokeStyle = alpha('earth.snow', 0.5); c.lineWidth = 4; c.setLineDash([4, 12]); c.lineCap = 'round'; c.beginPath();
-    RAVEN.forEach((p, i) => i ? c.lineTo(p[0], p[1] + 34) : c.moveTo(p[0], p[1] + 34)); c.stroke(); c.setLineDash([]);
-    for (let i = 0; i < RAVEN.length - 1; i++){ c.fillStyle = alpha('earth.snow', 0.7); c.beginPath(); c.ellipse(RAVEN[i][0], RAVEN[i][1] + 34, 20, 9, 0, 0, 7); c.fill(); }
     /* the tree: the painted bushy green tree (the owner's pick from the style set); or the drawn one */
     if (aiOn('tree-green')) plantedTree(c);
     else {
@@ -265,10 +274,11 @@ class SaveTheHarvest {
     /* the fruit still on the tree - the kind being picked trembles */
     for (const k of ['apple', 'pear', 'berry']){
       SLOTS[k].forEach((p, i) => {
+        if (k === 'berry') leaves(c, TREE[0] + p[0], TREE[1] + p[1]);
         if (i < this.taken[k]) return;
-        const shake = this.phase === 'move' && this.kind === k ? Math.sin(t * 10 + i) * 3 : 0;
+        const shake = this.phase === 'move' && this.kind === k ? Math.sin(t * 10 + i) * (3 + 7 * this.fill) : 0;      /* (looser with every try) */
         const bob = k === 'berry' ? 0 : Math.sin(t * 2 + i + k.length) * 3;
-        this._emoji(c, KINDS[k].e, TREE[0] + p[0] + shake, TREE[1] + p[1] + bob, SIZE[k]);
+        this._emoji(c, KINDS[k].e, TREE[0] + p[0] + shake, TREE[1] + p[1] + bob, SIZE[k], 0, 1, false);
       });
       /* ...and the ones in the air, on their way to the basket */
       for (const f of this.flights){
@@ -288,7 +298,7 @@ class SaveTheHarvest {
     else { c.fillStyle = color('earth.clay'); c.beginPath(); c.roundRect(-100, -34, 200, 24, 12); c.fill(); }
     c.restore();
     this._raven(c);
-    if (this.phase === 'spin') this._wheel(c);
+    if (this.phase === 'spin' || (this.phase === 'move' && this.pt < WHEEL_STAYS)) this._wheel(c, this.phase === 'spin' ? this.pt : this.k.spin + this.pt);
   }
 
   /* the raven: flat, friendly, a big eye; he hops along his stones, flaps harder when he's being shooed, and at the end flies down for the last apple */
@@ -296,10 +306,11 @@ class SaveTheHarvest {
     const t = this.t, rs = clamp(this.ravenShown, 0, RAVEN_STEPS), i = Math.min(RAVEN_STEPS - 1, Math.floor(rs)), f = rs - i;
     let x = RAVEN[i][0] + (RAVEN[i + 1][0] - RAVEN[i][0]) * f, y = RAVEN[i][1] + (RAVEN[i + 1][1] - RAVEN[i][1]) * f + Math.sin(t * 6) * 5;
     let flap = Math.sin(t * (this.phase === 'move' && this.kind === 'raven' ? 16 : 7)) * 0.5 + 0.5;
-    if (this.phase === 'end' && this.win){ const k = ease(clamp(this.pt / 2.6)); x += (BASKET[0] - 30 - x) * k; y += (BASKET[1] - 120 - y) * k; flap = Math.sin(t * 14) * 0.5 + 0.5; }
+    if (this.phase === 'end' && this.win){ const k = ease(clamp(this.pt / 2.6)); x += (TREAT[0] + 118 - x) * k; y += (TREAT[1] - 50 - y) * k; flap = Math.sin(t * 14) * 0.5 + 0.5; }
     if (this.phase === 'snack'){ x = TREE[0] + 90; y = TREE[1] - 150 + Math.sin(t * 8) * 4; flap = Math.sin(t * 12) * 0.5 + 0.5; }
-    /* the painted raven (facing left, wings up): his flap squashes him a little */
-    if (aiOn('raven')){ drawPic(c, 'raven', x, y - 6, 190 * (1 - 0.12 * flap), { sx: 1 + 0.04 * flap }); }
+    const down = this.phase === 'end' && this.win && this.pt > 2.6;
+    if (down){ c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.ellipse(x - 10, TREAT[1] + 34, 80, 10, 0, 0, 7); c.fill(); }
+    if (drawRaven(c, x, y - 6, 190, flap, down)){ /* drawn: his wings beat, and fold once he stands by his apple */ }
     else {
     c.save(); c.translate(x, y); c.scale(0.9, 0.9); c.lineJoin = 'round'; c.strokeStyle = color('shade.ink'); c.lineWidth = 5; c.fillStyle = color('fur.charcoal');
     c.beginPath(); c.ellipse(0, 0, 44, 30, 0, 0, 7); c.fill(); c.stroke();
@@ -309,14 +320,14 @@ class SaveTheHarvest {
     c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(-38, -24, 7, 0, 7); c.fill(); c.fillStyle = color('shade.ink'); c.beginPath(); c.arc(-40, -24, 3.5, 0, 7); c.fill();
     c.restore();
     }
-    if (this.phase === 'end' && this.win && this.pt > 2.6) this._emoji(c, KINDS.apple.e, BASKET[0] + 30, BASKET[1] - 110, 40);
+    if (this.phase === 'end' && this.win) this._emoji(c, KINDS.apple.e, TREAT[0], TREAT[1], 64);
   }
 
-  _wheel(c){
-    const R = 130, cx = 1010, cy = 405, k = clamp(this.pt / this.k.spin), a = this.pt < this.k.spin - 0.25 ? 1 : 1 - (this.pt - (this.k.spin - 0.25)) / 0.25;
-    const rest = -Math.PI / 2 - (this.sector + 0.5) * (Math.PI * 2 / 6), ang = rest - (1 - ease(clamp(this.pt / (this.k.spin * 0.85)))) * Math.PI * 6;
+  _wheel(c, pt){
+    const R = 130, cx = 1010, cy = 405, a = clamp((this.k.spin + WHEEL_STAYS - pt) / 0.25);
+    const rest = -Math.PI / 2 - (this.sector + 0.5) * (Math.PI * 2 / 6), ang = rest - (1 - ease(clamp(pt / (this.k.spin * 0.85)))) * Math.PI * 6;
     c.save(); c.globalAlpha = Math.max(0, a); c.translate(cx, cy);
-    c.shadowColor = alpha('shade.shadow', 0.4); c.shadowBlur = 24; c.shadowOffsetY = 10; c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, R + 14, 0, 7); c.fill(); c.shadowBlur = 0; c.shadowOffsetY = 0;
+    c.fillStyle = alpha('shade.shadow', 0.18); c.beginPath(); c.arc(0, 8, R + 16, 0, 7); c.fill(); c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, R + 14, 0, 7); c.fill();
     c.rotate(ang);
     WHEEL.forEach((kind, i) => {
       const a0 = i * Math.PI * 2 / 6, a1 = (i + 1) * Math.PI * 2 / 6;
@@ -325,7 +336,6 @@ class SaveTheHarvest {
     });
     c.restore();
     c.save(); c.globalAlpha = Math.max(0, a); c.fillStyle = color('shade.ink'); c.beginPath(); c.moveTo(cx, cy - R - 30); c.lineTo(cx - 18, cy - R - 2); c.lineTo(cx + 18, cy - R - 2); c.closePath(); c.fill(); c.restore();
-    void k;
   }
 
   howTo(){ const steps = Object.values(KINDS).map(({ move, text }) => ({ move, text, secs: 2 })); return { ...steps[0], steps }; }
