@@ -26,15 +26,15 @@ export function sea(c, W, H, t){
   tiled(c, 'sea-strip', W, y, H - y, t * H * 0.012);
 }
 /* the bear cub drifting by on a little sheet of ice; k: how far across, 0..1 */
-export function bear(c, W, H, k, t){
+export function bear(c, W, H, k, t, big = 1){
   const x = W * (-0.1 + 1.2 * k), y = H * 0.7 + Math.sin(t * 2) * H * 0.004;
-  drawPic(c, 'ice-floe-small', x, y, H * 0.05); drawPic(c, 'bear-awake', x, y - H * 0.065, H * 0.14, { rot: Math.sin(t * 2) * 0.05 });
+  drawPic(c, 'ice-floe-small', x, y, H * 0.065 * big); drawPic(c, 'bear-awake', x, y - H * 0.085 * big - (big > 1 ? Math.abs(Math.sin(t * 5)) * H * 0.025 : 0), H * 0.19 * big, { rot: Math.sin(t * 2) * 0.05 });
 }
 /* a sheet of ice, its top at L.foot. deep: 0 up, 1 sunk; shiver: 0..1, just before it goes */
 export function ice(c, L, f, deep, t, shiver = 0){
   if (deep >= 1) return;
   const im = pic('ice-floe-big'), h = L.ice * (im ? im.height / im.width : 0.36);
-  drawPic(c, 'ice-floe-big', L.x(f), L.foot + h * 0.12 + deep * h * 0.7 + Math.sin(t * 1.6 + f * 2) * h * 0.012, h, { alpha: 1 - deep, rot: Math.sin(t * 38) * 0.012 * shiver });
+  drawPic(c, 'ice-floe-big', L.x(f), L.foot + h * 0.12 + deep * h * 0.7 + Math.sin(t * 1.6 + f * 2) * h * 0.012, h, { alpha: Math.min(1, (1 - deep) * 3), rot: Math.sin(t * 38) * 0.012 * shiver });
 }
 /* rings on the water: round a wet Cubo, or spreading where ice went down (k: 0..1 as they spread and fade) */
 export function ripple(c, x, y, r, k = 0){
@@ -51,10 +51,10 @@ export function cubo(c, W, H, { x, y, s, lm, look, t, wet, water }){
 }
 export const shadow = (c, x, y, s) => { c.fillStyle = alpha('shade.shadow', 0.2); c.beginPath(); c.ellipse(x, y, s * 0.27, s * 0.05, 0, 0, TAU); c.fill(); };
 /* the card with the picture to find; k: 0..1 as it pops in */
-export function card(c, { x, y, r }, id, golden, k){
-  const pop = k < 1 ? k * (1 + Math.sin(k * Math.PI) * 0.3) : 1;
+export function card(c, { x, y, r }, id, golden, k, t = 0){
+  const pop = (k < 1 ? k * (1 + Math.sin(k * Math.PI) * 0.3) : 1) * (golden ? 1.12 + 0.05 * Math.sin(t * 9) : 1);
   c.save(); c.translate(x, y); c.scale(pop, pop);
-  c.fillStyle = color('earth.snow'); c.strokeStyle = color(golden ? 'ui.gold' : 'shade.ink'); c.lineWidth = r * (golden ? 0.14 : 0.07);
+  c.fillStyle = color('earth.snow'); c.strokeStyle = color(golden ? 'ui.gold' : 'shade.ink'); c.lineWidth = r * (golden ? 0.2 : 0.07);
   c.beginPath(); c.roundRect(-r, -r, r * 2, r * 2, r * 0.38); c.fill(); c.stroke();
   drawPop(c, id, 0, 0, r * 1.4, { back: false });             /* (the very same colours as the picture over the ice) */
   c.restore();

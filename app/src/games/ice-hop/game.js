@@ -115,10 +115,11 @@ class IceHop {
     const { t, turn } = this, L = layout(W, H, Math.max(1, this.order.length)), left = turn.judge - t;
     backdrop(c, W, H); sea(c, W, H, t);
     for (const at of BEARS) if (t > at && t < at + BEAR_SECS) bear(c, W, H, (t - at) / BEAR_SECS, t);
-    const rings = (t - this.sankAt) / RINGS;
+    if (t >= CELEBRATE) bear(c, W, H, Math.min(0.5, (t - CELEBRATE) / 3), t, 1.5);      /* (the bear cub comes to the party) */
+    const rings = (t - this.sankAt - SINK * 0.6) / RINGS;
     for (const f of [-1, 0, 1]){
       ice(c, L, f, this.deep[f + 1], t, turn.at !== f && left > 0 && left < SHIVER ? 1 : 0);
-      if (turn.judged && f !== turn.at && rings < 1) ripple(c, L.x(f), L.water, L.ice * 0.3, rings);
+      if (turn.judged && f !== turn.at && rings > 0 && rings < 1) ripple(c, L.x(f), L.water, L.ice * 0.3, rings);
     }
     if (!this.onStage) for (const i of this.order) this._cubo(c, W, H, i);
     if (t < CELEBRATE && !this.over) this._pictures(c, L);
@@ -131,13 +132,13 @@ class IceHop {
     if (wet) ripple(c, x, water, s * 0.3, clamp((this.t - kid.splash) / RINGS, 0, 0.4));
   }
   _pictures(c, L){
-    const { t, turn } = this, show = turn.judged ? 1 - (t - turn.judge) / 0.25 : this.k ? (t - turn.up) / 0.25 : 1, trade = swapped(turn, t), e = trade * trade * (3 - 2 * trade);
+    const { t, turn } = this, past = t - turn.judge, show = turn.judged ? 1 - past / 0.25 : this.k ? (t - turn.up) / 0.25 : 1, trade = swapped(turn, t), e = trade * trade * (3 - 2 * trade);
     turn.pics.forEach((id, k) => {
       const f = k - 1, other = turn.swap?.includes(f) ? turn.swap.find(v => v !== f) : f;
       /* (two that trade places pass one over the other) */
-      picture(c, id, L.x(f + (other - f) * e), L.pic.y - Math.sin(e * Math.PI) * Math.sign(other - f) * L.pic.h * 0.6 + Math.sin(t * 2 + k * 2) * L.pic.h * 0.04, L.pic.h, clamp(show, 0, 1));
+      picture(c, id, L.x(f + (other - f) * e), L.pic.y - Math.sin(e * Math.PI) * Math.sign(other - f) * L.pic.h * 0.6 + Math.sin(t * 2 + k * 2) * L.pic.h * 0.04, L.pic.h, turn.judged && f === turn.at ? clamp((0.7 - past) / 0.2, 0, 1) * (1 + 0.3 * clamp(past / 0.15, 0, 1)) : clamp(show, 0, 1));      /* (the right one stays a moment, bigger) */
     });
-    if (this.called) card(c, L.card, turn.id, turn.golden, clamp((t - turn.call) / 0.2, 0, 1));
+    if (t >= turn.call) card(c, L.card, turn.id, turn.golden, clamp(Math.min((t - turn.call) / 0.2, (0.7 - past) / 0.2), 0, 1), t);
   }
 
   /* ------------------------------------------------------------------------------------------------ the shell's questions */
