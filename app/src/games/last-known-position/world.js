@@ -1048,22 +1048,28 @@ export function worldFountain(c, W, H, rel, lane, t, len, L){
    the main path, on ahead past the turning - from the corner (rel) on,
    while the way they're taking bends away (lkp-art.js BEND: the corner's
    bend undone, so this stays straight). */
-export function worldStraightOn(c, W, H, L, z){
-  if (BEND.corner == null || BEND.corner > 1) return;
-  const c0 = BEND.corner, N = 24, Ls = [], Rs = [];
+export function worldStraightOn(c, W, H, L, z, a = 1){
+  if (a <= 0 || BEND.corner == null || BEND.corner > 1) return;
+  const c0 = BEND.corner, N = 24, Ls = [], Rs = [], ruts = [[], []];
+  c.save(); c.globalAlpha *= a;
   for (let i = 0; i <= N; i++){
     const rel = c0 + (0.98 - c0) * (i / N), off = -BEND.dir * (rel - c0) * (rel - c0) * 70 * BEND.sharp;
     const half = PATH_HALF + (roadHalf(z + c0) - PATH_HALF) * (1 - i / N) ** 3;   /* (as wide as the road at the corner, then its own width) */
     Ls.push(P(-half + off, rel, W, H)); Rs.push(P(half + off, rel, W, H));
+    [-1, 1].forEach((d, k) => { ruts[k][i] = P(d * half * 0.55 + off, rel, W, H); ruts[k][2 * N + 1 - i] = P(d * half * 0.2 + off, rel, W, H); });
   }
   /* (coming in softly from the path they're on) */
   const y0 = Ls[0].y, y1 = Ls[N].y, near = mix(L.path[0], L.path[1], Math.max(0, Math.min(1, (y0 / H - HORIZON) / (1 - HORIZON)))), pg = c.createLinearGradient(0, y0, 0, y1);
-  pg.addColorStop(0, rgba(near, 0)); pg.addColorStop(0.3, near); pg.addColorStop(1, mix(L.path[0], L.haze, 0.4 * FOG));
+  pg.addColorStop(0, rgba(near, 0)); pg.addColorStop(0.3, near); pg.addColorStop(0.8, mix(L.path[0], L.haze, 0.4 * FOG)); pg.addColorStop(1, rgba(mix(L.path[0], L.haze, 0.4 * FOG), 0));      /* (and lost in the haze at its far end) */
   c.fillStyle = pg; c.beginPath();
   Ls.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); for (let i = N; i >= 0; i--) c.lineTo(Rs[i].x, Rs[i].y);
   c.closePath(); c.fill();
+  /* worn in two tracks, as the path they're on */
+  const rg = c.createLinearGradient(0, y0, 0, y1); for (const [u, k] of [[0, 0], [0.3, 0.2], [0.8, 0]]) rg.addColorStop(u, rgba(L.trunk[0], k));
+  c.fillStyle = rg; for (const r of ruts){ c.beginPath(); r.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.closePath(); c.fill(); }
   /* its edge stones */
   for (let i = 4; i <= N; i++) for (const q of [Ls[i], Rs[i]]){ c.fillStyle = mix('#9d98a6', L.haze, Math.min(0.7, i / N)); circ(c, q.x, q.y, H * 0.006 * q.k + 0.5); }
+  c.restore();
 }
 
 /* A footprint of the giant's, pressed deep into the ground at lane, rel:

@@ -425,7 +425,7 @@ export class Intro {
   }
   _outside(c, W, H){
     const g = this.g;
-    g.introCrew = g.here.map((i, k) => { const a = this._act(i, k); return { i, lane: this._lane(i), rel: RUN_AT, down: 0, ground: a.ground || 0, pose: a.pose, look: a.look, bob: a.bob || 0, body: a.body || null, sq: a.sq || 1, nod: a.nod || 0 }; });
+    g.introCrew = g.cast.map((i, k) => { const a = this._act(i, k); return { i, lane: this._lane(i), rel: RUN_AT, down: 0, ground: a.ground || 0, pose: a.pose, look: a.look, bob: a.bob || 0, body: a.body || null, sq: a.sq || 1, nod: a.nod || 0 }; });
     g.inIntro = true;
     g._drawPlay(c, W, H);
     g.inIntro = false; g.introCrew = null;

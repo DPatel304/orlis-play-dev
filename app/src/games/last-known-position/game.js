@@ -276,7 +276,9 @@ class LastKnownPosition {
 
   /* The children here, in order: they share the corridor side by side,
      each with their own stretch of it; one alone has all of it. */
-  get here(){ return pose.players.slice(0, this.players).map((_, i) => i).filter(i => pose.players[i].present); }
+  get here(){ const l = pose.players.slice(0, this.players).map((_, i) => i).filter(i => pose.players[i].present); if (l.length) this.last = l; return l; }
+  /* who is to be seen: whoever's here, or, with nobody in view for a moment, the ones who were (faint, drawCrew's lost) */
+  get cast(){ const { here } = this; return here.length ? here : this.last || here; }
   _home(i){ const here = this.here, n = here.length, k = here.indexOf(i); return n < 2 || k < 0 ? 0 : HOMES[n][k]; }
   get reach(){ return REACH[Math.max(1, this.here.length)]; }
   get phase(){ return this.seg.kind; }
@@ -972,7 +974,7 @@ class LastKnownPosition {
     const f = roadHalf(this.z + RUN) / PATH_HALF;
     /* the herd taking up the right: everyone over on the left */
     const q = this.herdPush;
-    if (q > 0) return clamp(x * f * (1 - 0.62 * q) - 0.6 * q, -f, f);
+    if (q > 0) return clamp(x * f * (1 - 0.42 * q) - 0.72 * q, -f - 0.15 * q, f);      /* (room enough for each of them) */
     return clamp(x * f, -f, f);
   }
 
@@ -1520,7 +1522,7 @@ class LastKnownPosition {
     /* (splashing through one: round their feet) */
     if (this.splashT != null && !this.rest && this.t - this.splashT < 1.1) for (const i of this.here){ const p = P(this.crew[i].x, RUN, W, H); splash(c, p.x, p.y, H * CREW_SIZE, (this.t - this.splashT) / 1.1, i); }
     /* (where they turn off the main path: the main path carrying on, straight ahead) */
-    if (seg.corner && seg.corner.straightOn && PAL.world && seg.corner.at == null) worldStraightOn(c, W, H, PAL.world, this.z);
+    if (seg.corner && seg.corner.straightOn && PAL.world) worldStraightOn(c, W, H, PAL.world, this.z, seg.corner.at == null ? 1 : 1 - (this.t - seg.corner.at) * 2.5);
     /* Springs are part of the floor: under everything, there all the way
        along until the last of them has gone by. */
     for (const th of this.things) if (th.kind === 'fountain'){
@@ -1740,9 +1742,13 @@ class LastKnownPosition {
     if (!at && this.zip) p = { ...p, y: p.y + this.zip.fallY(H, i) };
     /* in a bubble: floating along - up with the riders while they're on the line */
     const bub = !at && rn.bubble && (!this.zip || this.zip.bubbled(i));
+    /* in a pond: up to their knees in it */
+    const wade = at ? 0 : Math.max(0, ...this.things.map(th => th.kind === 'pond' ? clamp((LAKE / 2 - Math.abs(th.d - this.z - RUN)) / 0.06, 0, 1) : 0));
+    c.save(); if (wade > 0 && !(rn.air > 0)){ c.beginPath(); c.rect(0, 0, W, p.y + h * 0.02); c.clip(); p = { ...p, y: p.y + h * 0.15 * wade }; }
     if (bub) p = { ...p, y: p.y - H * (0.1 + 0.015 * Math.sin(this.t * 2 + i)) - (this.zip ? this.zip.drop * H * 0.38 : 0) };
     drawCrew(c, p.x, p.y, h, this.t + i * 0.37, crew.lookOf(i),
-      { side: at && at.side != null ? at.side : !!this.wing, facing: !!(at && at.facing), air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: rn.air > 0.6 || !!rn.bubble || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean, hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (this.depot && this.depot.holding(i) ? 'hang' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
+      { side: at && at.side != null ? at.side : !!this.wing, facing: !!(at && at.facing), air: rn.air * h * 0.55 + (at ? at.bob : 0), flying: !!(at && at.flying) || rn.air > 0.6 || !!rn.bubble || !!(this.zip && (this.zip.holding(i) || this.zip.phase === 'fall')), duck: rn.duck, lean: rn.lean, hit: rn.hit, heal: rn.heal || 0, run: rn.run || 0, runPh: rn.runPh || 0, pose: (at && at.pose) || (this.depot && this.depot.holding(i) ? 'hang' : rn.pose), look: (at && at.look) || rn.look || 0, nod: (at && at.nod) || rn.nod || 0, sq: (at && at.sq) || 1, ground: (at && at.ground) || rn.ground || 0, body: (at && at.body) || null, blink: rn.safe > 0, lost: !here, down: at && at.down != null ? at.down : this.lying ? this.lying[i] : rn.down });
+    c.restore();
     if (unseen(i)) awaySign(c, p.x, p.y - h * 1.1, h * 0.34, PLAYER_COLORS[i]);
     /* The rescue bubble round them, and how many claps it's had. */
     if (bub){
