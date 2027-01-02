@@ -14,7 +14,7 @@ const edge = (c, w = 1) => { c.strokeStyle = INK(); c.lineWidth = Math.max(1, UH
 export function flyer(c, x, y, s, look, { tilt = 0, boing = 0, glow: ready = 0, charge = 0, t = 0 } = {}){
   const h = s * 1.95;
   c.save();
-  if (charge > 0 && charge < 1){ c.strokeStyle = alpha('ui.gold', 0.85); c.lineWidth = Math.max(2, s * 0.1); c.lineCap = 'round'; c.beginPath(); c.arc(x, y, s * 1.2, Math.PI, Math.PI * (1 + charge)); c.stroke(); }
+  if (charge > 0 && charge < 1){ c.lineWidth = Math.max(2, s * 0.1); c.lineCap = 'round'; for (const [to, a] of [[1, 0.2], [charge, 0.85]]){ c.strokeStyle = alpha('ui.gold', a); c.beginPath(); c.arc(x, y, s * 1.2, Math.PI, Math.PI * (1 + to)); c.stroke(); } }
   if (ready > 0) glow(c, x, y, s * 1.9, color('ui.gold'), ready);
   c.translate(x, y); c.rotate(tilt); c.scale(1 + boing * 0.2, 1 - boing * 0.2);
   /* the wind off his hands */
@@ -44,7 +44,7 @@ export const sparkPuff = (c, x, y, r, u) => glow(c, x, y, r * (2 + u * 3), color
 /* ---------- the enemies: painted pictures in their own glow ---------- */
 /* each kind's picture, its height in its own sizes, and the colour of its glow */
 const LOOKS = {
-  mini: ['sky-jelly', 2.6, 'toy.pink'], alien: ['gumdrop-yellow', 2.6, 'toy.orange'], chunky: ['gumdrop-pink', 2.7, 'touch.bubblegum'], gold: ['star', 2.1, 'ui.gold'],
+  mini: ['sky-jelly', 3.2, 'toy.pink'], alien: ['gumdrop-yellow', 3.1, 'toy.orange'], chunky: ['gumdrop-pink', 3, 'touch.bubblegum'], gold: ['star', 2.5, 'ui.gold'],
   big: ['gumdrop-purple', 3.6, 'touch.skyBlue'], king: ['block-bot', 2, 'touch.skyBlue']
 };
 /* flash (0..1, just hit): a squash and a brighter glow */
@@ -53,9 +53,9 @@ export function enemy(c, kind, x, y, r, { rot = 0, flash = 0 } = {}){
   glow(c, x, y, h * (0.85 + hit * 0.2), color(col), 0.6 + hit * 0.4);
   drawPic(c, id, x, y, h, { rot, sx: 1 + hit * 0.12, sy: 1 - hit * 0.08 });
 }
-/* the boss: a giant robot in a gold crown, rocking (giggle shakes it) */
-export function robotKing(c, x, y, s, { giggle = 0, flash = 0, t = 0 } = {}){
-  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2) * 0.05 + giggle * Math.sin(t * 30) * 0.05);
+/* the boss: a giant robot in a gold crown, rocking (giggle shakes it, spin turns it) */
+export function robotKing(c, x, y, s, { giggle = 0, flash = 0, t = 0, spin = 0 } = {}){
+  c.save(); c.translate(x, y); c.rotate(spin + Math.sin(t * 2) * 0.05 + giggle * Math.sin(t * 30) * 0.05);
   enemy(c, 'king', 0, 0, s, { flash }); bearCrown(c, 0, -s * 0.78, s * 1.5);
   c.restore();
 }
@@ -78,7 +78,7 @@ export function pips(c, x, y, n, s){
   for (let k = 0; k < 3; k++){ c.beginPath(); c.arc(x + (k - 1) * s * 0.5, y, s * 0.16, 0, TAU); c.fillStyle = k < n ? color('ui.gold') : alpha('shade.mid', 0.25); c.fill(); if (k < n){ edge(c, 0.6); c.stroke(); } }
 }
 
-/* ---------- the sky: night, with the ringed planet and the moon hanging still, stars and moonlit clouds sliding down. wy: how far up they have flown, in picture heights ---------- */
+/* ---------- the sky: night, with the ringed planet and the moon far off and slow, stars and moonlit clouds sliding down. wy: how far up they have flown, in picture heights ---------- */
 export function nightSky(c, W, H, wy){
   unit(H);
   const g = c.createLinearGradient(0, 0, 0, H); [['night.sky', 0], ['night.dusk', 0.65], ['dusk.deep', 1]].forEach(([n, at]) => g.addColorStop(at, color(n))); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -87,8 +87,9 @@ export function nightSky(c, W, H, wy){
     for (let i = 0; i < 110; i++){ s.globalAlpha = 0.35 + hash(i) * 0.5; s.beginPath(); s.arc(hash(i * 3) * W, hash(i * 7) * H, H * (0.0014 + hash(i * 11) * 0.0022), 0, TAU); s.fill(); }
   });
   if (stars) for (const k of [0, 1]) c.drawImage(stars, 0, ((wy * 0.3) % 1 - k) * H);
-  glow(c, W * 0.14, H * 0.34, H * 0.3, color('space.nebula'), 0.6); drawPic(c, 'planet-day', W * 0.14, H * 0.34, H * 0.2, { alpha: 0.85, rot: -0.2 });
-  glow(c, W * 0.88, H * 0.2, H * 0.26, color('night.moon'), 0.5); drawPic(c, 'moon', W * 0.88, H * 0.2, H * 0.14);
+  const slide = (y, k) => ((y + 0.3 + wy * k) % 1.6 - 0.3) * H, py = slide(0.34, 0.06), my = slide(0.2, 0.045);      /* (off the bottom, and round again from above) */
+  glow(c, W * 0.14, py, H * 0.3, color('space.nebula'), 0.6); drawPic(c, 'planet-day', W * 0.14, py, H * 0.2, { alpha: 0.85, rot: -0.2 });
+  glow(c, W * 0.88, my, H * 0.26, color('night.moon'), 0.5); drawPic(c, 'moon', W * 0.88, my, H * 0.14);
   /* a cloud every 0.6 heights, at the left and right edges in turn */
   for (let n = Math.floor((wy - 1.2) / 0.6); n * 0.6 < wy + 0.2; n++){
     const id = hash(n + 0.6) < 0.5 ? 'cloud-puffy' : 'cloud-small'; if (!aiOn(id)) continue;
