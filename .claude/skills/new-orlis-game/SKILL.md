@@ -180,7 +180,7 @@ reply from the owner, and they stop most revision rounds before they start.
      re-run the known flaky ones alone before calling them a failure (`docs/handoff-opus.md`);
    - stills at pixel ratio 1 and 2 (`app/tools/round-capture.mjs --dpr 2`, no transform drift);
    - the layout check: `node tools/layout-check.mjs <id>` in `app/` (rule 16);
-   - the playtest rig for 1c, 2m and 4m, and the other games' rig results unchanged;
+   - the playtest rig for 1c, 2m and 4m (how its people play the game goes in `app/tools/playtest/players/<id>.mjs`), and the other games' rig results unchanged;
    - **`docs/before-the-owner-sees-it.md`**: a fresh helper that did not build the game judges its film by that page. Do this before the
      owner is shown anything: the first moment's film, then the whole game. Fix every "no" first; list each "can't tell" in the report.
 5. **Write it up** in `docs/<id>/README.md`, in the shape of White Water's: pitch, brief,

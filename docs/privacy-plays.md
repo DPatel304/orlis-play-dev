@@ -16,8 +16,8 @@ Only while a grown-up's account is signed in, and only to the family's own Orlis
 Never sent: a child's nickname, profile, avatar or which child played or pressed the heart; anything from the camera; anything typed.
 A family's hearts are deleted with the family (`ON DELETE CASCADE`).
 
-On the TV itself, `orlis.plays` (rounds per game) and `orlis.hearts` (hearted games) stay in the app's local storage for Home's
-Favorites, Jump back in and the play count on the lit tile.
+On the TV itself, in the app's local storage and sent nowhere: how often each game was started, finished and played again (`orlis.started`, `orlis.finished`, `orlis.again`;
+`orlis.plays` is the older count) and the hearted games (`orlis.hearts`). They are for Home's favorites, the play count on the lit tile and the owner's Game counts page (0320).
 
 ## Who sees it
 

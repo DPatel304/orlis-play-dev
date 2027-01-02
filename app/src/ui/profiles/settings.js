@@ -309,6 +309,9 @@ function settings(onRecalibrate){
     row('Tuning', small('Open', () => { sfx.select?.(); openTuning({ under: s }); }, 'hands'));
     hint = 'Plays each game for 20 seconds with test players and reports how smoothly it ran here.';
     row('Speed check', small('Start', () => { sfx.select?.(); openSpeedCheck({ under: s, reopen: () => settings(onRecalibrate) }); }, 'hands'));
+    /* how each game does on this TV (counts-screen.js) */
+    hint = 'How often each game was started, finished and played again on this TV, and its heart.';
+    row('Game counts', small('Open', async () => { sfx.select?.(); (await import('./counts-screen.js')).openCounts({ under: s }); }, 'hands'));
     /* how the last round ran (it was a line on the results screen; the family's screen has no numbers on it now) */
     hint = lastRound.line ? `${lastRound.game ? lastRound.game + ': ' : ''}${lastRound.line}.` : 'Play a game and its smoothness shows here.';
     row('Last round', h('span', 'keyhint lastround', lastRound.fps ? `Ran at ${lastRound.fps} frames a second` : 'No round yet'));

@@ -9,6 +9,7 @@
    shared  anything else in the app that more than one game can reach (app/src outside a game's folder, the build, packages)
    With --one-thing it checks instead that the change keeps to one game, or to none (0311): a change to a game's folder that also edits another game's, the UI
    or shared code fails, unless the pull request's description (PR_BODY) has a line "Shared on purpose: <why>". New files break nothing, so they never count.
+   With --plan it prints what the checks have to do, for GITHUB_OUTPUT, and with --tests the test files to run (from app/): see only().
    Used by the Owner OK workflow (labels) and by the Games and Home check (which pictures may change). */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -57,14 +58,38 @@ export function mixed(files){
   const shared = files.filter(f => !gameOf(f) && !LISTS.test(f) && [...HOME, ...KIT, ...SHARED].some(x => x.test(f)));
   return games.length > 1 || (games.length && shared.length) || files.some(f => f.startsWith('app/src/assets/')) ? { games, shared } : null;
 }
+/* The games a change keeps to, when it touches nothing else that runs: their folders, tests, docs and lines in the generated catalogue, and documents. The fences
+   (app/test/game-imports.test.mjs) keep every other game out of its reach, so the checks play Home, the screens and these games, and leave out the other games' tests
+   and the browser tests of the rest of the app. null: anything else, so everything is checked. Main is checked in full: the games after each merge, the tests each night. */
+const QUIET = /^(docs|mockups|trailer|\.claude)\/|^[^/]+\.md$|^app\/src\/games\/catalogue\.gen\.json$|^app\/tools\/[\w-]*video\.(mjs|html)$/;
+export function only(files){
+  const games = new Set();
+  for (const f of files){
+    const r = classify([f]);
+    if (r.games.length === 1 && !r.kit) games.add(r.games[0]); else if (!QUIET.test(f)) return null;
+  }
+  return [...games].sort();
+}
+const TESTS = 'app/test', BROWSER = /URL\('\.\/([\w-]+\.node\.mjs)'|harness\/create-e2e\.mjs/;
+export function testFiles(games){
+  return readdirSync(TESTS, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => f.endsWith('.test.mjs')).sort().filter(f => {
+    if (!games) return true;
+    const text = readFileSync(`${TESTS}/${f}`, 'utf8'), browser = text.match(BROWSER), other = classify([`${TESTS}/${f}`]).games[0];
+    if (!browser && !other) return true;
+    return games.includes(other) || games.some(id => (text + (browser?.[1] ? readFileSync(`${TESTS}/${browser[1]}`, 'utf8') : '')).includes(id));
+  }).map(f => `test/${f}`);
+}
 export const onPurpose = (body) => /^\s*\**Shared on purpose:\**\s*\S/im.test(body || '');
 
 if (process.argv[1] === fileURLToPath(import.meta.url)){
-  const oneThing = process.argv.includes('--one-thing');
-  const [base, head = 'HEAD'] = process.argv.slice(2).filter(a => a !== '--one-thing');
-  if (!base) { console.error('usage: node tools/touches.mjs <base> [head] [--one-thing]'); process.exit(2); }
+  const [oneThing, plan, tests] = ['--one-thing', '--plan', '--tests'].map(a => process.argv.includes(a));
+  const [base, head = 'HEAD'] = process.argv.slice(2).filter(a => !a.startsWith('--'));
+  if (!base) { console.error('usage: node tools/touches.mjs <base> [head] [--one-thing | --plan | --tests]'); process.exit(2); }
   const files = execFileSync('git', ['diff', '--name-only', '--no-renames', ...(oneThing ? ['--diff-filter=MD'] : []), base, head], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
-  if (!oneThing) console.log(JSON.stringify(classify(files)));
+  const parts = (n) => JSON.stringify(Array.from({ length: n }, (_, i) => `${i + 1}/${n}`));
+  if (plan){ const g = only(files); console.log(`only=${g ? ['pages', ...g] : ''}\nplay=${parts(g ? 1 : 4)}\ntests=${parts(g ? 2 : 5)}`); }
+  else if (tests) console.log(testFiles(only(files)).join('\n'));
+  else if (!oneThing) console.log(JSON.stringify(classify(files)));
   else {
     const m = mixed(files);
     if (!m) console.log('One thing at a time: yes.');
