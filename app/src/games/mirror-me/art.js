@@ -175,7 +175,7 @@ export function bakeGhost(pose, torso){
 /* the cut-out with its feet at (x, footY); a soft shadow; pop: 0..1 grows in. Without a bake: the figure drawn plainly. */
 export function drawCutout(c, b, pose, torso, col, x, footY, o = {}){
   c.save();
-  const pop = o.pop == null ? 1 : o.pop, s = pop < 1 ? 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.15 : 1;
+  const pop = o.pop == null ? 1 : o.pop, s = pop < 1 ? 0.92 + 0.08 * pop + Math.sin(pop * Math.PI) * 0.1 : 1;
   c.translate(x, footY); if (s !== 1) c.scale(s, s); if (o.alpha != null) c.globalAlpha *= o.alpha;
   if (b){ c.shadowColor = alpha('shade.ink', 0.3); c.shadowBlur = torso * 0.3; c.shadowOffsetY = torso * 0.12; c.drawImage(b.cv, -b.w / 2, -b.foot); }
   else drawKid(c, kidBody(fullPose(pose), torso, 0, 0), col);
