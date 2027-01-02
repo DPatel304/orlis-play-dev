@@ -226,3 +226,5 @@ the line here points there. Keep this page short: one line each, no stories.
 - "Why is cubo big and small? He should be the same size regardless. Also, penguins coming on board needs to be more smooth and it can be slower" (Puffy Bump, 2027-01-02): Cubo is one size all through a game, whatever happens round him,
   and nobody pops into a game: you see them come.
 - "Can we add a short intro to this game, similar to how we did for boxing and golf" (Puffy Bump, 2027-01-02): the third game to get one. A game with characters opens by bringing them on, then the children's own Cubos.
+- "The level looks weird. I think we need to see more water on the left and right side, the angle should be a bit more top down like tower defense game. The intro should be more intentional, perhaps visually show a tiny and short round being
+  played so it shows how the game is played" (Puffy Bump, 2027-01-02): when falling off is the danger, show what you fall into; and an intro earns its seconds by showing how to play, not just who is in it.

@@ -10,10 +10,11 @@ function mix(hex, name, k){
   return mixed.get(key);
 }
 
-/* a bubble in this colour, 400 across: behind its Cubo a see-through ball, in front of him its thick edge and its shines */
-const ballPic = (col, front) => sprite(`bump-bubble|${front}|${col}`, 440, 440, (g) => {
+/* a bubble in this colour, 400 across: behind its Cubo a see-through ball, in front of him its thick edge and its shines ('all': both in one, for the view from above) */
+export const ballPic = (col, front) => sprite(`bump-bubble|${front}|${col}`, 440, 440, (g) => {
   const R = 200, ring = (r, w, style) => { g.strokeStyle = style; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }; g.translate(220, 220);
-  if (!front){ g.globalAlpha = 0.5; g.fillStyle = mix(col, 'earth.snow', 0.45); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); return; }
+  if (front !== true){ g.globalAlpha = front ? 0.14 : 0.5; g.fillStyle = mix(col, 'earth.snow', front ? 0.8 : 0.45); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); }
+  if (!front) return;
   g.globalAlpha = 0.35; ring(R - 30, 26, col); g.globalAlpha = 1; ring(R - 11, 18, col); ring(R, 9, INK());
   g.strokeStyle = alpha('earth.snow', 0.9); g.lineCap = 'round'; g.lineWidth = 20; g.beginPath(); g.arc(0, 0, 150, TAU * 0.53, TAU * 0.66); g.stroke(); g.beginPath(); g.arc(0, 0, 150, TAU * 0.7, TAU * 0.71); g.stroke();
   g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 152, TAU * 0.07, TAU * 0.15); g.stroke();
@@ -57,6 +58,12 @@ export function stepApart(c, W, H, t, looks){
   const u = Math.min(1, (t % 1.6) / 0.9), out = 0.14 + 0.24 * u * u * (3 - 2 * u);
   looks.forEach((look, k) => { c.save(); c.translate(W / 2 + (k ? 1 : -1) * out * H, H * 0.72); if (!k) c.scale(-1, 1); body(c, 0, 0, H * 0.42, look, t, 'side', { arrows: true }); c.restore(); });
 }
+/* how you play, on a round sign, its middle at (x, y) and r its radius: a big Cubo makes the move ('lean' to the side `way`, or 'jump'), u seconds into it */
+export function showsHow(c, x, y, r, look, move, way, u){
+  const k = Math.min(1, u * 5); c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = color('earth.snow'); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.lineWidth = r * 0.07; c.strokeStyle = INK(); c.stroke();
+  const lean = move === 'lean'; c.translate(0, r * 0.72 - (lean ? 0 : Math.sin(Math.min(1, u / 0.7) * Math.PI) * r * 0.35)); if (lean) c.rotate(way * (0.34 + 0.06 * Math.sin(u * 9)) * Math.min(1, u * 3));
+  body(c, 0, 0, r * 1.3, look, u, posed(lean ? [0.3, 0.3] : [1, 1])); c.restore();
+}
 
 const strip = (c, W, H, y, h, dx) => { const im = pic('sea-strip'); if (!im) return; const w = h * im.width / im.height; for (let x = -((dx % w) + w) % w; x < W; x += w - 1) c.drawImage(im, x, y, w, h); };
 /* the sea behind the ice, with the pieces that broke off (s, way, t) floating away, and the nearer water everybody falls into */
@@ -82,8 +89,8 @@ export function splash(c, x, y, s, u){
   }
 }
 
-/* the picture on Home: node tools/cover-pictures.mjs puffy-bump */
-export function cover(c, W, H){
+/* the picture on Home where there is no 3D (view3d.js has the real one) */
+export function flatCover(c, W, H){
   const tip = 0.2, x = W / 2, y = H * 0.7, at = (s, h) => [x + (Math.cos(tip) * s + Math.sin(tip) * h) * H, y + (Math.sin(tip) * s - Math.cos(tip) * h) * H];
   const birds = [[-0.42, 0.17, -0.1, 'flap'], [-0.24, 0.15, 0.12, 'stand'], [0.45, 0.16, 0.5, 'flap']];
   back(c, W, H, 1); ice(c, x, y, H * 0.66, tip, H);

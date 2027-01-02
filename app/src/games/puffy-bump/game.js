@@ -1,13 +1,14 @@
 /* Puffy Bump: one child at a time stands on a tipping slab of ice in a bubble, and penguins climb on and bump them about. Whoever stays on longest wins (docs/puffy-bump/README.md; the owner, 2027-01-02).
    Lean to run at a penguin or back from the end, jump over one that comes sliding. The bubble swells until it lets its air out and starts small again. Everybody has one chance, and only falling off the side ends it. The others wait on little floes in front and cheer.
-   Before the first round the penguins take the ice and the children's Cubos arrive (intro.js). The rules of the ice are in bump.js, the pictures in cover.js. */
-import { clamp, color, createFx, createHitStop, crew, JumpWatch, L, LeanWatch, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
+   Before the first round a tiny one shows how it goes (intro.js). The rules of the ice are in bump.js; the ice seen from above is in view3d.js, the signs over it and the flat picture for a device without 3D in cover.js. */
+import { alpha, clamp, color, createFx, createHitStop, crew, JumpWatch, L, LeanWatch, MAX_PLAYERS, PLAYER_COLORS, pose, sfx } from '../../../kit/index.js';
 import { Apart } from './apart.js';
-import { aboard, CLIMB, CUBO, Ice, newBird, newKid, radius, SEA, SMALL } from './bump.js';
-import { CHEER, CUT, entrance, GANG, GLAD, lands, LEAVE, SECS, SPLASHES, THUMP } from './intro.js';
-import { back, bird, bubble, cover, floe, front, ice, splash, stepApart, seconds, swimmer } from './cover.js';
+import { aboard, CLIMB, CUBO, Ice, newBird, newKid, radius, SEA, SMALL, TOP } from './bump.js';
+import { CAST, FADE, FALLS, look, moveAt, MOVES, SECS, STEP } from './intro.js';
+import { back, bird, bubble, floe, front, ice, showsHow, splash, stepApart, seconds, swimmer } from './cover.js';
+import { cover, FRONT, LOW, picture, spotOf } from './view3d.js';
 
-const CRACK = 8, SHRINK = 0.08, LEAST = 0.2, EASY = 2.2, HOPS = 1.1, OUT = 2.6, WAIT = 5, SPLASH = 0.7;      /* CRACK: every so many s a piece (SHRINK) breaks off each end of the ice, until it is LEAST from its middle to its end: nobody can stay for ever. EASY: a lean about half as far as in other games is full power. HOPS: from the floe to the ice; OUT: from falling off to the next one's go; WAIT: for a child who is not seen */
+const CRACK = 8, SHRINK = 0.08, LEAST = 0.2, EASY = 2.2, HOPS = 1.1, OUT = 2.6, WAIT = 5, SPLASH = 0.7, TALL = 0.14, FLOE = LOW + 0.045;      /* CRACK: every so many s a piece (SHRINK) breaks off each end of the ice, until it is LEAST from its middle to its end: nobody can stay for ever. EASY: a lean about half as far as in other games is full power. HOPS: from the floe to the ice; OUT: from falling off to the next one's go; WAIT: for a child who is not seen. TALL: how tall a Cubo is seen from above; FLOE: how high the top of a little floe is there */
 /* how the penguins come, `t` seconds into a go: how many waddle about, how hard they push, s between two that slide across and how hard those hit, and the big one */
 export const crowd = (t) => ({ walk: Math.min(6, 1 + Math.floor(t / 3.5)), push: Math.min(1.2, 0.5 + t / 35), dive: t < 5 ? 0 : Math.max(1.2, 4.2 - t * 0.09), papa: t > 20, ram: Math.max(0.8, (t - 7) * 0.25) });
 
@@ -23,7 +24,7 @@ class PuffyBump {
     this.players = clamp(players || 1, 1, MAX_PLAYERS); const each = (v) => Array(MAX_PLAYERS).fill(v);
     this.best = each(0); this.went = each(false); this.seen = each(false); this.moved = each(false); this.order = [];
     this.t = this.idle = this.joy = 0; this.over = this.hidePlayers = this.fin = false; this.W = 1920; this.H = 1080;
-    this.leans = new LeanWatch(); this.jumps = new JumpWatch(); this.apart = new Apart(); this.close = null; this.entering = null; this.cue = 0; this.clicks = pose.mouse.clicks || 0;
+    this.leans = new LeanWatch(); this.jumps = new JumpWatch(); this.apart = new Apart(); this.close = null; this.entering = this.demo = null; this.dt = 0; this.clicks = pose.mouse.clicks || 0;
     this.splashes = []; this.pieces = []; this.hs = createHitStop(); this.fx = null; this._go(0);
   }
   _here(i){ return i < this.players && !!pose.players[i]?.present; }
@@ -46,7 +47,7 @@ class PuffyBump {
     this.ice = new Ice(Math.random, (...a) => this._tell(...a)); this.ice.kids = [newKid(i, 0)];
   }
   step(dt, W, H){
-    dt = Math.min(dt, 0.1); this.t += dt; this._come(); const move = this._move(dt), slow = this.hs.step(dt);
+    dt = Math.min(dt, 0.1); this.t += dt; this._come(); const move = this._move(dt), slow = this.hs.step(dt); if (this.demo != null) this._shown();
     /* two real people too close together: everything stands still until they have stepped apart */
     this.close = pose.mouse.active || this.phase !== 'on' ? null : this.apart.step(dt, pose.players, this.players, this.up);
     if (!this.close) this._play(dt, slow, move);
@@ -92,34 +93,40 @@ class PuffyBump {
 
   /* ---------- what happened: sounds, sparks, and the end of a go ---------- */
   _tell(what, a, b, hard){
-    const H = this.H, at = (k) => { const [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + radius(k)); return [this.W / 2 + x * H, y * H]; }, mine = !a.bird;
+    const H = this.H, at = (k) => this._px(...(k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + radius(k)))), mine = !a.bird;
     if (what === 'hop') sfx.boing?.(0.5);
     if (what === 'aboard') a.bird === 'papa' ? sfx.thud?.() : sfx.pop?.();
     if (what === 'land') this.fx?.dust(at(a)[0], at(a)[1] + radius(a) * H, 0, 'earth.snow', 5);
     if (what === 'puff'){ const [x, y] = at(a); this.fx?.sparkle(x, y, 'earth.snow', 16); this.fx?.dust(x, y + radius(a) * H, 0, 'earth.snow', 22); this.hs.trigger(90); sfx.flyaway?.(); sfx.boing?.(2); }
     if (what === 'teeter' && mine) sfx.slowmo?.();
     if (what === 'bump' && hard > 0.4 && !(a.bird && b.bird)){ const [p, q] = [at(a), at(b)]; this.fx?.sparkle((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 'ui.gold', 8 + hard * 8); this.hs.trigger(60); sfx.boing?.(hard); }
-    if (what === 'splash'){ this.splashes.push({ x: at(a)[0], s: (mine ? 0.3 + a.big * 0.25 : a.r * 4) * H, t: 0 }); sfx.splash?.(); }
+    if (what === 'splash'){ this.splashes.push({ x: a.x, s: mine ? 0.3 + a.big * 0.25 : a.r * 4, t: 0 }); sfx.splash?.(); }
     if (what === 'off' && mine) this._ends(); else if (what === 'off') sfx.chirp?.(1);
   }
   /* the longest so far, in whole seconds as on the screen: the same number shares the star */
   get top(){ return Math.max(...this.score); }
   _ends(){
-    if (this.phase !== 'on') return; const i = this.up; this.phase = 'out'; this.u = 0; this.went[i] = true; this.joy = 1; sfx.flyaway?.(); this.best[i] = this.lasted;
+    if (this.phase !== 'on') return; const i = this.up; this.phase = 'out'; this.u = 0; sfx.flyaway?.(); if (this.demo != null) return; this.went[i] = true; this.joy = 1; this.best[i] = this.lasted;
   }
   /* what moves the picture, in the round and round it */
   _scene(dt, W, H){
-    this.W = W; this.H = H; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4);
+    this.W = W; this.H = H; this.dt = dt; this.fx ||= createFx({ scale: H / 1080, seed: 7 }); this.fx.step(dt); this.joy = Math.max(0, this.joy - dt * 0.4);
     for (const s of this.splashes) s.t += dt; this.splashes = this.splashes.filter(s => s.t < SPLASH);
     for (const p of this.pieces) p.t += dt; this.pieces = this.pieces.filter(p => p.t < 6);
   }
-  startStep(dt, W, H){ dt = Math.min(dt, 0.1); this.idle += dt; this._come(); this._move(dt); this._scene(dt, W, H); if (this.entering) this._comesOn(this.entering); }
-  /* the entrance's sounds and splashes, each once */
-  _comesOn(u){
-    const n = this.seats.length; this.cues ||= [[0.15, () => sfx.splash?.(0.4)], [0.8, () => sfx.chirp?.(1)], ...GANG.slice(0, -1).map((b, k) => [b.at + CLIMB, () => { sfx.pop?.(); sfx.chirp?.(k); }]), [THUMP, () => { sfx.farStep?.(1); sfx.boom?.(); }], [GLAD + 0.1, () => { sfx.chirp?.(2); sfx.cheer?.(); }], [CUT, () => sfx.whoosh?.()],
-      ...this.seats.map((_, k) => [lands(k, n), () => { sfx.thump?.(0.7); sfx.boing?.(2 + k * 2); }]), [CHEER, () => sfx.tada?.()], [LEAVE, () => sfx.whoosh?.()], ...SPLASHES.map(s => [s.at, () => { this.splashes.push({ x: this.W / 2 + s.x * this.H, s: s.r * 4 * this.H, t: 0 }); sfx.splash?.(); }])].sort((a, b) => a[0] - b[0]);
-    while (this.cue < this.cues.length && u >= this.cues[this.cue][0]) this.cues[this.cue++][1]();
+  startStep(dt, W, H){ dt = Math.min(dt, 0.1); this.idle += dt; this._come(); this._move(dt); if (this.entering) this._show(this.entering); else if (this.demo != null) this._shown(); this._scene(dt, W, H); }
+  /* the tiny round that shows how it goes, up to second u, by the same rules as a real one; the next child's Cubo hops on at the end */
+  _show(u){
+    if (this.demo == null){ this.demo = 0; this._go(this.seats[0]); this.phase = 'on'; this.me.s = -0.1; }
+    for (; this.demo < u; this.demo += STEP){
+      const t = this.demo, me = this.me;
+      if (this.phase === 'on') this.lasted = t; else if ((this.u += STEP) > FALLS && this.phase === 'out') this._go(this.seats[1] ?? this.seats[0]); else if (this.phase === 'hop' && this.u > HOPS && !this.joy){ this.joy = 1; sfx.pop?.(); sfx.tada?.(); }
+      if (!me.off && this.phase !== 'hop') CAST.forEach((b, n) => { if (b.at >= t && b.at < t + STEP) this.ice.kids.push(Object.assign(newBird(100 + n, b.side, this.ice.half, b.kind, b.ram), { climb: b.climb }, b.wiggle && { wiggle: b.wiggle })); });
+      this.ice.step(STEP, this.ice.kids.map(k => k.bird ? { lean: k.bird === 'walk' ? Math.sign(me.s - k.s) * 0.5 : 0 } : this.phase === 'on' ? moveAt(t) : {}));
+    }
   }
+  /* it is over: a clean start */
+  _shown(){ this.demo = null; this.joy = 0; this.splashes = []; this._go(this.seats[0]); }
   finish(){ if (this.fin) return; this.fin = true; this.joy = 9; for (const x of [0.2, 0.5, 0.8]) this.fx?.confetti(this.W * x, this.H * 0.3, 40, 1.3); }
   holdStep(dt, W, H){ this.finish(); this.idle += dt; this._scene(Math.min(dt, 0.1), W, H); }
   resultsView(on){ this.hidePlayers = !!on; }
@@ -127,54 +134,64 @@ class PuffyBump {
   /* ---------- the picture ---------- */
   /* where child i's own little floe is (screen heights from the middle) */
   _floe(i){ const n = this.seats.length; return n > 1 ? (this.seats.indexOf(i) - (n - 1) / 2) * Math.min(1.1, 1.36 / (n - 1)) : -0.66; }
-  /* the entrance: the same pieces, seen from closer by */
-  _enter(c, W, H, t){
-    const xs = this.seats.map(i => this._floe(i)), { cam, tip, birds, kids } = entrance(this.entering, xs), X = (x) => W / 2 + x * H, side = W / H / 2 * (1 - 1 / cam.zoom), high = 0.5 * (1 - 1 / cam.zoom), x = clamp(cam.x, -side, side), y = clamp(cam.y, 0.5 - high, 0.5 + high);
-    /* (the land is kept as one picture a size, so it is painted at its own size and then that picture is enlarged: painted again at every step of the zoom it cost ten times as much) */
-    back(c, W, H, t); const m = cam.zoom > 1 && c.getTransform?.(), z = cam.zoom; if (m) c.drawImage(c.canvas, m.a * (X(x) - W / 2 / z) + m.e, m.d * (y * H - H / 2 / z) + m.f, m.a * W / z, m.d * H / z, 0, 0, W, H);
-    c.save(); c.translate(W / 2, H / 2); c.scale(cam.zoom, cam.zoom); c.translate(-X(x), -y * H);
-    ice(c, X(0), this.ice.at(0, 0)[1] * H, this.ice.half * H, tip, H); for (const b of birds) bird(c, X(b.x), b.y * H, b.tall * H, b); front(c, W, H, t);
-    this.seats.forEach((i, n) => {
-      floe(c, X(xs[n]), H * 0.965, H, t + i); if (kids[n] == null) return; const up = this.entering > CHEER || kids[n] > 0.02;
-      bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(xs[n]), (0.875 - kids[n]) * H, SMALL * H, { t, tall: CUBO * H, bare: true, arms: up ? [0.9, 0.9] : [0.25, 0.25], face: up ? { eyes: 'happy', mouth: 'open' } : undefined });
-    });
-    for (const s of this.splashes) splash(c, s.x, H * (SEA + 0.02), s.s, s.t / SPLASH);
-    c.restore();
-  }
+  /* a place (as bump.js has it, z towards us) on the screen: [x, y, how long 1 is there] in pixels */
+  _px(x, y, z = 0){ return spotOf(this.W, this.H, x, TOP - y, z) || [this.W / 2 + x * this.H, y * this.H, this.H]; }
   draw(c, W, H){
-    this.W = W; this.H = H; const t = this.t + this.idle, I = this.ice, me = this.me, X = (x) => W / 2 + x * H, show = !this.hidePlayers, mine = crew.lookOf(this.up), col = PLAYER_COLORS[this.up];
-    if (this.entering != null) return this._enter(c, W, H, t);
-    back(c, W, H, t, this.pieces); ice(c, X(0), I.at(0, 0)[1] * H, I.half * H, I.tip, H);
-    for (const k of I.kids) if (k.bird) this._bird(c, k, X, H, t);
-    if (show && this.phase !== 'hop' && !me.wet) this._cubo(c, me, mine, col, X, H, t);
-    front(c, W, H, t);
-    if (show) for (const i of this.seats){
-      const x = this._floe(i), hops = i === this.up && this.phase === 'hop', away = i === this.up && !this.fin && !hops; floe(c, X(x), H * 0.965, H, t + i);
-      if (away) continue; const u = hops ? clamp(this.u / HOPS, 0, 1) : 0, jump = this.joy > 0.3 && !u ? Math.abs(Math.sin(t * 8 + i)) * 0.03 : 0, [x1, y1] = I.at(0, SMALL);
-      bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(x + (x1 - x) * u), (0.875 - jump + (y1 - 0.875) * u - Math.sin(u * Math.PI) * 0.22) * H, SMALL * H, { t, tall: CUBO * H, bare: u < 0.5, arms: [0, 1].map(s => u || this.joy > 0.3 ? 0.9 : armUp(i, s)), face: this.joy > 0.3 || u ? { eyes: 'happy', mouth: 'open' } : undefined });
-    }
-    if (show && me.wet && !this.fin && me.off - me.wet > 0.5) swimmer(c, mine, X(clamp(me.x, -0.8, 0.8) + (this._floe(this.up) - clamp(me.x, -0.8, 0.8)) * (1 - Math.exp(-(me.off - me.wet - 0.5) * 2))), H * 0.945, CUBO * H, t);
-    for (const s of this.splashes) splash(c, s.x, H * (SEA + 0.02), s.s, s.t / SPLASH);
+    this.W = W; this.H = H; const t = this.t + this.idle, show = !this.hidePlayers, shows = this.demo != null && this.demo;
+    const above = picture(c, W, H, this._above(t, show)); if (!above) this._side(c, W, H, t, show);
+    for (const s of this.splashes){ const [x, y, k] = this._px(s.x, SEA + (above ? 0 : 0.02)); splash(c, x, y, s.s * k, s.t / SPLASH); }
     this.fx?.draw(c);
     if (show){
       /* the seconds: big for whoever is on, and small beside everybody who has had their chance; the star is with the longest */
       const { top, score } = this, now = this.phase !== 'hop', gone = Math.floor(this.lasted), leads = now && top && gone >= top;
-      if (now && !this.fin) seconds(c, W / 2, H * 0.12, H * (this.phase === 'out' ? 0.14 + 0.03 * Math.sin(Math.min(1, this.u * 3) * Math.PI) : 0.12), this.lasted, col, leads);
-      for (const i of this.seats) if (this.went[i] && (i !== this.up || this.fin)) seconds(c, X(this._floe(i) + 0.14), H * 0.9, H * 0.055, this.best[i], PLAYER_COLORS[i], score[i] === top && (this.fin || !leads || gone === top));
+      if (now && !this.fin) seconds(c, W / 2, H * 0.12, H * (this.phase === 'out' ? 0.14 + 0.03 * Math.sin(Math.min(1, this.u * 3) * Math.PI) : 0.12), this.lasted, PLAYER_COLORS[this.up], leads);
+      for (const i of this.seats) if (this.went[i] && (i !== this.up || this.fin)){ const [x, y] = above ? spotOf(W, H, this._floe(i) + 0.15, FLOE, FRONT) : [W / 2 + (this._floe(i) + 0.14) * H, H * 0.9]; seconds(c, x, y, H * 0.055, this.best[i], PLAYER_COLORS[i], score[i] === top && (this.fin || !leads || gone === top)); }
+    }
+    if (shows){
+      const m = this.phase === 'on' && MOVES.find(([a, b]) => shows >= a && shows < b); if (m) showsHow(c, W * 0.9, H * 0.19, H * 0.15, crew.lookOf(this.up), m[2], m[3], shows - m[0]);
+      const pale = Math.max(1 - shows / 0.3, 1 - (SECS - shows) / FADE); if (pale > 0){ c.fillStyle = alpha('earth.snow', Math.min(1, pale)); c.fillRect(0, 0, W, H); }
     }
     if (this.close && show) stepApart(c, W, H, t, this.close.map(i => crew.lookOf(i)));
   }
-  _cubo(c, k, look, col, X, H, t){
-    const r = radius(k), [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + r * (1 - k.sq)), flail = k.off || k.hit || k.teeter || k.full > 1;
-    bubble(c, look, col, X(x + (k.full && !k.off ? Math.sin(t * 55) * 0.004 * k.full : 0)), y * H, r * H, { turn: (k.off ? 0 : this.ice.tip) + k.rot + k.lean * 0.12, sq: k.sq, t, tall: CUBO * H,
-      face: flail ? { eyes: 'wide', mouth: k.teeter ? 'o' : 'gasp' } : { look: [clamp(k.lean, -1, 1), 0] }, arms: [0, 1].map(s => flail ? 0.75 + 0.25 * Math.sin(t * 17 + s * 2.6) : armUp(k.i, s)) });
+  /* who waits on a floe, and the one who hops from there to the ice: [i, its floe, how far across (0..1), how high it jumps for joy] */
+  _waits(t){
+    return this.seats.map((i) => { const hops = i === this.up && this.phase === 'hop', u = hops ? clamp(this.u / HOPS, 0, 1) : 0; return i === this.up && !this.fin && !hops ? null : { i, x: this._floe(i), u, glad: u > 0 || this.joy > 0.3, jump: this.joy > 0.3 && (!u || u === 1) ? Math.abs(Math.sin(t * 8 + i)) * 0.03 : 0 }; }).filter(Boolean);
   }
-  _bird(c, k, X, H, t){
-    const tall = k.r * (k.bird === 'dive' ? 3.1 : 2.5), glad = this.fin || this.phase === 'out', walks = !k.off && Math.abs(k.vs) > 0.03;
-    if (k.climb > 0){ const a = aboard(1 - k.climb / CLIMB, tall, k.way, this.ice.at(k.s, k.bird === 'dive' ? tall / 2 : k.r), this.ice.tip, t + k.i); bird(c, X(a.x), a.y * H, tall * H, a); return; }
-    const dives = k.bird === 'dive', lies = dives && k.wiggle <= 0, [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + (dives && !lies ? tall / 2 : k.r));
-    bird(c, X(x), y * H, tall * H, { pose: k.off || k.hit || k.teeter || glad || dives ? 'flap' : 'stand', face: glad ? 'happy' : 'smile', dir: k.way, sq: k.sq * 0.6,
-      turn: (k.off ? 0 : this.ice.tip) + (lies ? Math.sign(k.vs || k.way) * 1.45 : dives ? Math.sin(t * 38) * 0.12 - k.way * 0.15 : k.off ? k.rot : k.rot * 0.5 + (walks ? Math.sin(t * 13 + k.i) * 0.14 : 0)) });
+  /* everything view3d.js draws */
+  _above(t, show){
+    const I = this.ice, me = this.me, swims = me.wet ? me.off - me.wet - 0.5 : -1, kids = [], spots = [];
+    if (show){
+      for (const { i, x, u, glad, jump } of this._waits(t)) kids.push({ i, x: x * (1 - u), z: FRONT * (1 - u), y: FLOE + TALL * 0.5 + (SMALL - FLOE - TALL * 0.5) * u + jump + Math.sin(u * Math.PI) * 0.25, tall: TALL, r: u < 0.5 ? 0 : SMALL, arms: [0, 1].map(s => glad ? 0.9 : armUp(i, s)), wow: u > 0 && u < 1 });
+      if (this.phase !== 'hop' && !me.wet){ const k = this._me(t); kids.push({ ...k, x: clamp(k.x, -0.95, 0.95), y: TOP - k.y, tall: TALL, rot: k.turn }); if (!me.off) spots.push([me.s, k.r * clamp(1 - me.h, 0.5, 1)]); }
+      if (swims > 0 && !this.fin){ const e = 1 - Math.exp(-swims * 2), x = clamp(me.x, -0.95, 0.95); kids.push({ i: this.up, x: x + (this._floe(this.up) - x) * e, z: FRONT * e, y: LOW + 0.02 + Math.sin(t * 2.4) * 0.006, tall: TALL, arms: [0.6, 0.6], swims: true }); }
+    }
+    const birds = I.kids.filter(k => k.bird).map((k) => { const b = this._bird(k, t); if (!k.off && !(k.climb > 0) && Math.abs(k.s) < I.half) spots.push([k.s, k.r, k.bird === 'walk' ? (k.i * 0.382 % 1 - 0.5) * 0.12 : 0]); return { x: b.x, y: TOP - b.y, z: k.bird === 'walk' ? (k.i * 0.382 % 1 - 0.5) * 0.12 : 0, tall: b.tall, yaw: b.lies ? b.lies * Math.PI / 2 : b.dir * 0.75, lie: Math.abs(b.lies || 0), rot: b.turn, flap: b.pose === 'flap', sq: b.sq || 0 }; });
+    const floes = this.seats.map(i => ({ x: this._floe(i), z: FRONT, r: 0.11 })).concat(this.pieces.map(p => ({ x: p.s + p.way * (0.05 + p.t * 0.09), z: 0, r: 0.09, y: -Math.max(0, p.t - 4) * 0.08, rot: -p.way * 0.25 * Math.exp(-p.t) * Math.cos(p.t * 5) })));
+    return { t, dt: this.dt, half: I.half, tip: I.tip, floes, birds, kids, spots, cam: this.demo != null ? look(this.demo) : undefined };
+  }
+  /* the same from the side, flat: for a device without 3D */
+  _side(c, W, H, t, show){
+    const I = this.ice, me = this.me, X = (x) => W / 2 + x * H, mine = crew.lookOf(this.up), col = PLAYER_COLORS[this.up];
+    back(c, W, H, t, this.pieces); ice(c, X(0), I.at(0, 0)[1] * H, I.half * H, I.tip, H);
+    for (const k of I.kids) if (k.bird){ const b = this._bird(k, t); bird(c, X(b.x), b.y * H, b.tall * H, { ...b, turn: b.turn + (b.lies || 0) * 1.45 }); }
+    if (show && this.phase !== 'hop' && !me.wet){ const k = this._me(t); bubble(c, mine, col, X(k.x), k.y * H, k.r * H, { ...k, t, tall: CUBO * H, face: k.wow ? { eyes: 'wide', mouth: 'gasp' } : { look: [clamp(k.lean, -1, 1), 0] } }); }
+    front(c, W, H, t); if (!show) return;
+    for (const i of this.seats) floe(c, X(this._floe(i)), H * 0.965, H, t + i); const [x1, y1] = I.at(0, SMALL);
+    for (const { i, x, u, glad, jump } of this._waits(t)) bubble(c, crew.lookOf(i), PLAYER_COLORS[i], X(x + (x1 - x) * u), (0.875 - jump + (y1 - 0.875) * u - Math.sin(u * Math.PI) * 0.22) * H, SMALL * H, { t, tall: CUBO * H, bare: u < 0.5, arms: [0, 1].map(s => glad ? 0.9 : armUp(i, s)), face: glad ? { eyes: 'happy', mouth: 'open' } : undefined });
+    if (me.wet && !this.fin && me.off - me.wet > 0.5){ const x = clamp(me.x, -0.8, 0.8); swimmer(c, mine, X(x + (this._floe(this.up) - x) * (1 - Math.exp(-(me.off - me.wet - 0.5) * 2))), H * 0.945, CUBO * H, t); }
+  }
+  /* whoever is on, as both pictures need it */
+  _me(t){
+    const k = this.me, r = radius(k), [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + r * (1 - k.sq)), wow = !!(k.off || k.hit || k.teeter || k.full > 1);
+    return { i: k.i, x: x + (k.full && !k.off ? Math.sin(t * 55) * 0.004 * k.full : 0), y, r, turn: (k.off ? 0 : this.ice.tip) + k.rot + k.lean * 0.12, lean: k.lean, sq: k.sq, wow, arms: [0, 1].map(s => wow ? 0.75 + 0.25 * Math.sin(t * 17 + s * 2.6) : armUp(k.i, s)) };
+  }
+  /* a penguin, as both pictures need it; lies: on its belly, its head to this side (-1, 1) */
+  _bird(k, t){
+    const dives = k.bird === 'dive', tall = k.r * (dives ? 3.1 : 2.5), glad = this.fin || this.phase === 'out', walks = !k.off && Math.abs(k.vs) > 0.03;
+    if (k.climb > 0) return { tall, dir: k.way, ...aboard(1 - k.climb / CLIMB, tall, k.way, this.ice.at(k.s, dives ? tall / 2 : k.r), this.ice.tip, t + k.i) };
+    const lies = dives && k.wiggle <= 0 ? Math.sign(k.vs || k.way) : 0, [x, y] = k.off ? [k.x, k.y] : this.ice.at(k.s, k.h + (dives && !lies ? tall / 2 : k.r));
+    return { x, y, tall, lies, pose: k.off || k.hit || k.teeter || glad || dives ? 'flap' : 'stand', face: glad ? 'happy' : 'smile', dir: k.way, sq: k.sq * 0.6,
+      turn: (k.off ? 0 : this.ice.tip) + (lies ? 0 : dives ? Math.sin(t * 38) * 0.12 - k.way * 0.15 : k.off ? k.rot : k.rot * 0.5 + (walks ? Math.sin(t * 13 + k.i) * 0.14 : 0)) };
   }
 
   /* ---------- what the app asks: the lesson on the loading screen, the help for a child who is stuck, the scores ---------- */

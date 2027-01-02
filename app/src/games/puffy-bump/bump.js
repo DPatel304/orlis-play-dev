@@ -3,6 +3,7 @@ import { clamp } from '../../../kit/index.js';
 
 export const TOP = 0.7, SEA = 0.9, HALF = 0.74, CUBO = 0.115, SMALL = 0.077, BIG = 0.124, GROW = 15, FULL = 2.5, LEAK = 0.5, TEETER = 0.9, CLIMB = 1.7, WIGGLE = 0.9, BIRD = 0.046, PAPA = 0.095;
 /* (CUBO: how tall Cubo is, always the same: only the bubble round him swells, the owner, 2027-01-02. UNIT: the radius that weighs 1) */
+export const PLAY = { x: 0, y: -0.04, z: 0.1, far: 2.4, down: 0.87 };      /* where play is seen from: what we look at, from how far, and how steeply down (radians) */
 const UNIT = 0.059, GRAV = 2.6, TIP = 0.28, PUSH = 1.2, HOP = 1.0, RIM = 0.2, GRIP = 14, SPRING = 0.3, KICK = 2.2, DRAG = 2, SLIDE = 1.1, DASH = 0.8;
 
 const body = (i, s) => ({ i, s, h: 0, vs: 0, vh: 0, big: 0, sq: 0, sqV: 0, rot: 0, rotV: 0, lean: 0, x: 0, y: 0, off: 0, wet: 0, want: 0, teeter: 0, full: 0, leaks: false, hit: 0, byT: -9 });

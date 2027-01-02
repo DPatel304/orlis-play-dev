@@ -8,7 +8,7 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 **The funny moment, in one sentence:** a huge bubble with a tiny Cubo in it slides slowly off the end, arms going round, with five penguins leaning on it.
 
 ## The Game Brief
-- **Type:** a fixed stage in the 2D kit, side view, the Winter theme and its song. **Moods:** get moving, head to head. **Players:** 1 to 4, one at a time, one chance each ([0319](../decisions/0319-puffy-bump-gives-one-chance-and-only-a-fall-ends-it.md)). Only falling off the side ends it.
+- **Type:** a fixed stage in the 3D kit, seen from above, and the Winter song. **Moods:** get moving, head to head. **Players:** 1 to 4, one at a time, one chance each ([0319](../decisions/0319-puffy-bump-gives-one-chance-and-only-a-fall-ends-it.md)). Only falling off the side ends it.
 - **Moves:** lean (how far counts) and jump. Nothing is touched (`noHands`). The others' Cubos wait on little floes in front, wave when their child does, and cheer a good go.
 - **The score** is how long you lasted, in whole seconds: big at the top while you are on, then small beside your Cubo. A star is with the longest; the same number shares it.
 - **Cubo is always one size** (`CUBO`): playing, waiting and swimming (the owner, 2027-01-02). Only the bubble round him changes.
@@ -16,8 +16,10 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 - **Penguins take 1.7 s to come aboard** (`CLIMB`): a head comes up beside the ice, then one easy hop over the edge, and half a second before they start pushing.
 - **A child who is not seen** holds nobody up: their go starts after 5 s.
 
-- **The entrance** (`intro.js`, 7.9 s, the owner, 2027-01-02: "similar to how we did for boxing and golf"): close by, one penguin climbs onto the quiet ice; back, and the whole gang and a papa take it over; the children's Cubos hop onto
-  their floes and cheer; the penguins slide off into the sea to wait. It plays after How to play; Play again skips it.
+- **Seen from above** (`view3d.js`, the owner, 2027-01-02: "more water on the left and right side", "a bit more top down like tower defense game"): about 50 degrees down, real 3D, the ice about 60% of the screen wide with open sea all round it.
+  The rules stay on one line along the ice. A device without 3D gets the flat side view.
+- **The entrance** (`intro.js`, 10.7 s, the owner, 2027-01-02: "a tiny and short round being played so it shows how the game is played"): the first child's Cubo leans at a penguin and bumps it into the sea, hops over a slider, is knocked off the side by
+  the next one, and the next child's Cubo hops on. It runs on the real rules (`bump.js`), and a round sign shows the move a child makes. It plays after How to play; Play again skips it.
 
 | Into a go | What comes |
 |---|---|
@@ -28,8 +30,8 @@ turns against penguins on 2027-01-02 ([0318](../decisions/0318-puffy-bump-takes-
 | 20 s | the big papa penguin |
 
 ## Where it is
-- `app/src/games/puffy-bump/`: `bump.js` the ice, the penguins' bodies and the bouncing (no drawing), `intro.js` the entrance, `game.js` the goes and how the penguins come (`crowd`), `cover.js` the pictures. Tests: `app/test/puffy-bump.test.mjs`.
-- No new art or sounds. The penguin is the one of Pip's Way Home, now in the kit (`penguin`).
+- `app/src/games/puffy-bump/`: `bump.js` the ice, the penguins' bodies and the bouncing (no drawing), `intro.js` the entrance, `game.js` the goes and how the penguins come (`crowd`), `view3d.js` the picture from above, `cover.js` the signs over it and the flat picture. Tests: `app/test/puffy-bump.test.mjs`.
+- No art or sound files. The 3D penguin, ice and floes are made in code in `view3d.js`; the penguin follows the painted one of Pip's Way Home (`penguin` in the kit), with white round its eyes so they show from up there.
 - The playtest rig's brain and probe are `puffy-bump` in `app/tools/playtest/rig.mjs` and `app/tools/playtest.mjs`.
 
 ## Does trying pay? (pretend players straight on the rules)
