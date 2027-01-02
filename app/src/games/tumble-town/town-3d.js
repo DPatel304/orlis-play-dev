@@ -14,7 +14,7 @@ import { SET, TOWN, BALL_R, TAU } from './world.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u);
 const tint = (n) => strong(n);      /* the bright look (kit3d/look.js, 0130) */
-const SPOT = { start: [0.5, 0, -11], winch: [-7.4, 0, -4.6], wheelFoot: [5.9, 0, -6.6], wheel: [5.9, 0.99, -2.5], rope: [-3.4, 0, -5.4] };
+const SPOT = { start: [0.5, 0, -11], winch: [-7.4, 0, -4.6], wheelFoot: [7.4, 0, -6.6], wheel: [7.4, 0.99, -2.5], rope: [-3.4, 0, -5.4] };
 const walk = (a, b, u) => { const e = ease(clamp(u, 0, 1)); return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e]; };
 const rngOf = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export const SPRINKLES = 1100, PUFFS = 90, DYN_MAX = 160;
@@ -27,9 +27,9 @@ const ALL = new THREE.Sphere(new THREE.Vector3(0, 0, (TOWN.z0 + TOWN.z1) / 2), 1
 export const CANDY3D = { rings: [['far', 1000, 5, -85, 0.6], ['mid', 760, 6, -60, 0.6], ['near', 520, 10, -8, 0.55]], centre: [0, 0, 220], trees: { lolly: 6.5, cotton: 8, cane: 6, bush: 4.2 } };
 /* the picture from behind the trebuchet: very far back through a long lens, so the town stands big behind it (2026-12-24), and aimed so the whole trebuchet is clear of the move card on the left;
    it slides MATE.see over for each child winding beside it */
-const BEHIND = { pos: [2.6, 13, -190], at: [1.6, 8.7, 0], lens: 6.8 };
+const BEHIND = { pos: [2.6, 13, -190], at: [2.2, 8, 0], lens: 5.7 };
 /* the others wind too, in a row beside the winch: one long axle with a handle each, at x (first one) and every `gap` */
-const MATE = { x: -11.5, gap: 3.6, z: -6.1, see: -1.8 };
+const MATE = { x: -11.5, gap: 3.6, z: -6.1, see: -2.2 };
 export function createTownArt(look = LOOK, pics = null){
   const P = pics || {};
   const A = { disposed: false, dead: false, renderer: null, canvas: null, gov: new Governor({ tiers: POLISH_TIERS }), polish: null, dpr: 1, scene: null, stats: { calls: 0, triangles: 0, ms: 0, frameMs: 16 }, lastNow: 0 };
@@ -142,7 +142,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     const lolly = (p, x, z, h, c) => { CY(p, 0.18, 0.18, h, 'earth.snow', { x, y: h / 2, z }); CY(p, h * 0.28, h * 0.28, 0.5, c, { x, y: h + h * 0.2, z, rx: Math.PI / 2 }); TO(p, h * 0.17, 0.12, 'earth.snow', { x, y: h + h * 0.2, z: z - 0.27 }); TO(p, h * 0.08, 0.1, 'earth.snow', { x, y: h + h * 0.2, z: z - 0.27 }); };
     const cane = (p, x, z, h) => { for (let j = 0; j < 8; j++) CY(p, 0.3, 0.3, h / 8, j % 2 ? 'earth.snow' : 'thing.scarlet', { x, y: h / 16 + j * h / 8, z }, 12); TO(p, 0.9, 0.3, 'thing.scarlet', { x: x + 0.9, y: h, z }); };
     mesh((p) => { for (let k = 0; k < 150; k++){ const s = rd() < 0.5 ? -1 : 1, x = s * (16 + rd() * 70), z = -10 + rd() * 270; if (Math.abs(z - 92) < 9 || Math.abs(z - 205) < 9) continue; const h = 3 + rd() * 4; if (k % 3) lolly(p, x, z, h, ['thing.scarlet', 'thing.teal', 'thing.orange', 'dusk.rose'][k % 4]); else cane(p, x, z, h + 1); } });
-    for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = 0; j < 5; j++) Sp(p, 5 + rd() * 5, 'earth.snow', { x: j * 6 - 12, y: rd() * 4, z: rd() * 5 }); }, { cast: false, receive: false, pos: [x, y, z] })); }
+    cloudsOn(rd);
     /* gummy bears watching from safe hills on both sides of the town (they only cheer) */
     bearsOn();
   }
@@ -165,8 +165,13 @@ gl_Position = projectionMatrix * mvPosition;`); };
     for (let k = 0; k < 150; k++){ const sd = rd() < 0.5 ? -1 : 1, x = sd * (16 + rd() * 70), z = -10 + rd() * 270; if (Math.abs(z - 92) < 9 || Math.abs(z - 205) < 9) continue; const s = 0.75 + rd() * 0.6; (k % 3 ? (k % 2 ? lolly : cotton) : cane).push([x, z, s]); }
     for (const a of [lolly, cotton, cane, bush]) a.splice(0, a.length, ...a.filter(([x, z]) => z < 60 ? Math.abs(x) > 20 : Math.abs(x) > 50));      /* (an open view of the town down the road) */
     cards(P.lolly, C.trees.lolly, lolly); cards(P.cotton, C.trees.cotton, cotton); cards(P.cane, C.trees.cane, cane); cards(P.bush, C.trees.bush, bush);
-    for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = 0; j < 5; j++) Sp(p, 5 + rd() * 5, 'earth.snow', { x: j * 6 - 12, y: rd() * 4, z: rd() * 5 }); }, { cast: false, receive: false, pos: [x, y, z] })); }
+    cloudsOn(rd);
     bearsOn();
+  }
+  /* soft white clouds, a glow of their own on the side away from the sun (plain, they were grey marbles), the middle puffs the biggest */
+  function cloudsOn(rd){
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: col('sky.bright'), emissiveIntensity: 0.55 }); S.mats.add(m);
+    for (let k = 0; k < 26; k++){ const x = (k % 2 ? -1 : 1) * (38 + rd() * 90), y = 45 + rd() * 60, z = 40 + rd() * 240; S.clouds.push(mesh((p) => { for (let j = -2; j < 3; j++) Sp(p, 8.5 - Math.abs(j) * 2 + rd() * 1.5, 'earth.snow', { x: j * 5.5, y: -Math.abs(j), z: rd() * 3, sy: 0.75 }); }, { cast: false, receive: false, pos: [x, y, z] })); S.clouds.at(-1).material = m; }
   }
   function bearsOn(){
     for (let k = 0; k < 14; k++){
@@ -198,9 +203,10 @@ gl_Position = projectionMatrix * mvPosition;`); };
     /* a mate's stretch of the axle, with its handle and a post to stand on */
     S.axles = [0, 1, 2].map(k => { const x = MATE.x + 1.8 - k * MATE.gap, post = mesh((p) => { R(p, 0.35, 2, 0.35, 'thing.orange', { y: 1 }); }), a = mesh((p) => { CY(p, 0.24, 0.24, MATE.gap + (k ? 0 : 3), 'thing.teal', { rz: Math.PI / 2, x: k ? 0 : 1.5 }); R(p, 0.25, 1.6, 0.25, 'earth.snow', { y: 0.8 }); Sp(p, 0.36, 'thing.scarlet', { y: 1.6 }); });
       a.position.set(x, 2, -4.6); post.position.set(x - MATE.gap / 2, 0, -4.6); return [a, post]; });
-    S.wheel = mesh((p) => { TO(p, 2.2, 0.22, 'ui.gold', { ry: Math.PI / 2 }); TO(p, 2.2, 0.22, 'ui.gold', { ry: Math.PI / 2, x: 1.4 }); for (let j = 0; j < 14; j++){ const a = j / 14 * TAU; CY(p, 0.09, 0.09, 1.4, 'earth.snow', { x: 0.7, y: Math.cos(a) * 2.2, z: Math.sin(a) * 2.2, rz: Math.PI / 2 }); } }, { parent: TB });
-    S.wheel.position.set(5.0, 3.6, -2.5); S.wheel.scale.setScalar(1.25);
-    mesh((p) => { CY(p, 0.2, 0.2, 0.9, 'thing.cocoa', { x: 4.75, y: 3.6, z: -2.5, rz: Math.PI / 2 }); R(p, 0.4, 3.8, 0.4, 'earth.snow', { x: 4.4, y: 1.9, z: -2.5 });      /* (the wheel's post stands behind it: in front it hid Cubo running) */ }, { parent: TB });
+    /* the wheel stands with its open side to us, so the child running in it is seen from the side; its post is behind it */
+    const turned = new THREE.Group(); turned.position.set(7.4, 3.6, -3.4); turned.rotation.y = -Math.PI / 2; turned.scale.setScalar(1.25); TB.add(turned);
+    S.wheel = mesh((p) => { for (const x of [0, 1.4]) TO(p, 2.2, 0.22, 'ui.gold', { ry: Math.PI / 2, x }); for (let j = 0; j < 14; j++){ const a = j / 14 * TAU; CY(p, 0.09, 0.09, 1.4, 'earth.snow', { x: 0.7, y: Math.cos(a) * 2.2, z: Math.sin(a) * 2.2, rz: Math.PI / 2 }); if (j % 2) Sp(p, 0.3, 'thing.scarlet', { x: -0.1, y: Math.cos(a) * 2.2, z: Math.sin(a) * 2.2 }); } }, { parent: turned });
+    mesh((p) => { for (const s of [-1, 1]) R(p, 0.4, 4.2, 0.4, 'thing.teal', { x: 7.4 + s * 1.1, y: 1.8, z: -1.2, rz: s * 0.5 }); CY(p, 0.4, 0.4, 0.5, 'thing.scarlet', { x: 7.4, y: 3.6, z: -1.3, rx: Math.PI / 2 }); }, { parent: TB });
     S.rope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), new THREE.MeshStandardMaterial({ color: col('earth.snow') })); S.scene.add(S.rope); S.mats.add(S.rope.material);
     S.ring = new THREE.Mesh(new THREE.TorusGeometry(4, 0.45, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: col('ui.gold'), transparent: true, opacity: 0.9 })); S.ring.visible = false; S.scene.add(S.ring);
   }
@@ -311,8 +317,8 @@ gl_Position = projectionMatrix * mvPosition;`); };
     const sg = new THREE.CapsuleGeometry(0.08, 0.35, 2, 6); S.geos.add(sg);
     const sm = new THREE.MeshStandardMaterial({ roughness: 0.6 }); S.mats.add(sm);
     S.sprink = new THREE.InstancedMesh(sg, sm, SPRINKLES); S.sprink.frustumCulled = false; S.sprink.count = 0; S.sprink.setColorAt(0, col('earth.snow')); S.scene.add(S.sprink);
-    const pg = new THREE.SphereGeometry(1, 12, 8); S.geos.add(pg);
-    const pm = new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.8 }); S.mats.add(pm);
+    const lump = new Parts(); for (const [x, y, z, r] of [[0, 0, 0, 0.75], [0.6, -0.15, 0.2, 0.5], [-0.55, -0.1, -0.25, 0.55], [0.05, 0.5, 0.1, 0.5]]) lump.add(shapes.sphere(r, 8, 6), tint('earth.snow'), { x, y, z }); const pg = lump.build();      /* a lump of icing sugar */ S.geos.add(pg);
+    const pm = new THREE.MeshStandardMaterial({ roughness: 1 }); S.mats.add(pm);
     S.puff = new THREE.InstancedMesh(pg, pm, PUFFS); S.puff.frustumCulled = false; S.puff.count = 0; S.puff.setColorAt(0, col('earth.snow')); S.scene.add(S.puff);
     S.lavaMat = new THREE.MeshStandardMaterial({ color: col('thing.orange'), emissive: col('thing.scarlet'), emissiveIntensity: 0.6, roughness: 0.4 }); S.mats.add(S.lavaMat);
     S.sprinkCols = ['thing.scarlet', 'thing.teal', 'ui.gold', 'earth.snow', 'thing.orange', 'dusk.rose'].map(n => col(n));
@@ -340,7 +346,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
     let m = 0;
     for (let i = parts.puffs.length - 1; i >= 0; i--){ const q = parts.puffs[i]; q.age += dt; q.life -= dt; if (q.life <= 0) parts.puffs.splice(i, 1); }
     for (const q of parts.puffs){
-      const u = q.age / q.life0, k = q.r * (0.3 + u * 0.9) * (u > 0.65 ? 1 - (u - 0.65) / 0.35 : 1); q.y += dt * 1.5;
+      const u = q.age / q.life0, k = q.r * 0.55 * (0.4 + u * 0.6) * (u > 0.5 ? 2 - u * 2 : 1); q.y += dt * 1.5;
       S.puff.setMatrixAt(m, tmp.compose(_p.set(q.x, q.y, q.z), _q.identity(), _s.set(k, k, k))); S.puff.setColorAt(m, q.kind === 'lava' ? S.lavaCol : S.fizz); m++;
     }
     S.puff.count = m; S.puff.instanceMatrix.needsUpdate = true; if (S.puff.instanceColor) S.puff.instanceColor.needsUpdate = true;
@@ -404,7 +410,7 @@ gl_Position = projectionMatrix * mvPosition;`); };
       else if (mode === 'walk2'){ pose = 'stomp'; ph = t * 1.6 * (view.pace || 1);
         if (u < 0.7){ pos = walk(SPOT.winch, SPOT.wheelFoot, u / 0.7); turn = towards(SPOT.winch, SPOT.wheelFoot); }
         else { const v = (u - 0.7) / 0.3; pos = [SPOT.wheelFoot[0], SPOT.wheel[1] * v + Math.sin(Math.PI * v) * 1.2, SPOT.wheelFoot[2] + (SPOT.wheel[2] - SPOT.wheelFoot[2]) * v]; turn = 0; pose = 'hop'; ph = v * 0.8; } }
-      else if (mode === 'run'){ pos = SPOT.wheel; pose = view.run > 0.05 ? 'stomp' : 'stand'; turn = Math.PI; ph = t * 1.4; }
+      else if (mode === 'run'){ pos = SPOT.wheel; pose = view.run > 0.05 ? 'stomp' : 'stand'; turn = -Math.PI / 2; ph = t * 1.4; }
       else if (mode === 'walk3'){ pose = 'stomp'; ph = t * 1.6 * (view.pace || 1);
         if (u < 0.3){ const v = u / 0.3; pos = [SPOT.wheel[0], SPOT.wheel[1] * (1 - v) + Math.sin(Math.PI * v) * 1.2, SPOT.wheel[2] + (SPOT.wheelFoot[2] - SPOT.wheel[2]) * v]; pose = 'hop'; ph = v * 0.8; turn = Math.PI; }
         else { pos = walk(SPOT.wheelFoot, SPOT.rope, (u - 0.3) / 0.7); turn = towards(SPOT.wheelFoot, SPOT.rope); } }
@@ -466,17 +472,16 @@ gl_Position = projectionMatrix * mvPosition;`); };
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     /* the town up close before the shot: a slow glide in over the meadow toward the plaza (the playtest, 2026-12-16) */
     if (mode === 'look'){ const u = clamp(view.u || 0, 0, 1); wantPos = V(-22 + 14 * u, 24 - 6 * u, 222 + 26 * u); wantAt = V(-2 + 2 * u, 5, 330); k = 1; }
-    else if (mode === 'run' && !S.mates.length){ wantPos = V(18, 6, -9.6); wantAt = V(5.2, 4, -2.5); }        /* (through the wheel's open side, so Cubo running inside is not behind its rungs: the playtest, 2026-12-16) */
     else if (mode === 'fly' && fl){
       const b = fl.pos, u = fl.u;
       /* close behind, swinging out to the side at the top so the height shows, then high behind looking down at the town as it comes in */
       const side = Math.sin(Math.PI * clamp((u - 0.25) / 0.45, 0, 1)), down = clamp((u - 0.72) / 0.2, 0, 1);
-      wantPos = V(b.x + 3 + side * 14, b.y + 4 + side + down * 10, b.z - 13 + side * 4 - down * 8); wantAt = V(b.x, b.y - 2 - down * 14, b.z + 14 + down * 18); k = 1 - Math.pow(0.0004, dt);
+      wantPos = V(b.x + 3 + side * 9, b.y + 4 + side + down * 10, b.z - 12 + side * 4 - down * 8); wantAt = V(b.x, b.y - 2 - down * 14, b.z + 14 + down * 18); k = 1 - Math.pow(0.0004, dt);
     } else if (mode === 'crash' && town){
       const s = town.s, cur = [...town.events].reverse().find(e => s - e.s0 < e.dur), lead = town.leadPoint();
-      if (!cur && lead) front.lerp(V(lead.x, 1.5, lead.z), 1 - Math.pow(0.85, dt * 60));      /* (0.15 a frame at 60 a second, the same pace at 30: frame-rate.js) */
-      else if (!cur){ const recent = town.hitsLog.filter(h => s - h.s < 0.8); if (recent.length){ const m = V(0, 0, 0); let ws = 0; for (const h of recent){ const w = 1 + (h.s - s + 0.8) * 3; m.addScaledVector(V(h.x, h.y, h.z), w); ws += w; } m.multiplyScalar(1 / ws); front.lerp(m, 1 - Math.pow(0.5, dt * 60)); } }
-      const F = cur ? cur.p : front, close = cur && !cur.minor ? 1 : cur ? 0.6 : 0, a = -0.45 + 0.025 * s, dist = 30 - close * 7, hgt = 25 - close * 7;
+      if (!cur && lead) front.lerp(V(lead.x, 1.5, lead.z), 1 - Math.pow(0.94, dt * 60));      /* (0.15 a frame at 60 a second, the same pace at 30: frame-rate.js) */
+      else if (!cur){ const recent = town.hitsLog.filter(h => s - h.s < 0.8); if (recent.length){ const m = V(0, 0, 0); let ws = 0; for (const h of recent){ const w = 1 + (h.s - s + 0.8) * 3; m.addScaledVector(V(h.x, h.y, h.z), w); ws += w; } m.multiplyScalar(1 / ws); front.lerp(m, 1 - Math.pow(0.88, dt * 60)); } }
+      const F = !cur ? front : cur.minor ? V(0, 0, 0).lerpVectors(front, cur.p, 0.4) : cur.p, close = cur && !cur.minor ? 1 : cur ? 0.6 : 0, a = -0.45 + 0.025 * s, dist = 30 - close * 7, hgt = 25 - close * 7;
       const last = town.events.at(-1), end = town.goneGold && last && s - last.s0 > 3.2;
       if (end){ const u = clamp((s - last.s0 - 3.2) / 3, 0, 1); wantPos = V(Math.sin(a) * (60 + 40 * u), 40 + 30 * u, 400 - Math.cos(a) * (60 + 40 * u)); wantAt = V(0, 0, 395); k = 1 - Math.pow(0.15, dt); }
       else { wantPos = V(F.x + Math.sin(a) * dist, F.y + hgt, F.z - Math.cos(a) * dist); wantAt = V(F.x, F.y + 1.5, F.z); k = 1 - Math.pow(cur && s - cur.s0 < 0.5 && !cur.minor ? 0.004 : 0.05, dt); }
