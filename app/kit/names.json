@@ -3,7 +3,6 @@
   "core": [
    "ArmsUpWatch",
    "Avatars",
-   "CUBO_COLOUR",
    "CUBO_PLAYS",
    "CrankWatch",
    "CubeKid",
@@ -92,6 +91,7 @@
    "COUNTDOWN_CUE",
    "COUNTDOWN_WORDS",
    "CUBO",
+   "CUBO_COLOUR",
    "CUE_FAR",
    "ClapWatch",
    "ClimbWatch",
@@ -451,6 +451,7 @@
    "dressMeadow",
    "dxFor",
    "faceTo",
+   "flatPicture",
    "floorAt",
    "fromWorld",
    "hatColour",
