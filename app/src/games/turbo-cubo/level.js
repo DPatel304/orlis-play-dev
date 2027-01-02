@@ -132,7 +132,7 @@ export function sceneryOf(geo, count, painted){
     for (let q = 0; q < 7; q++){ const a = q * 2.4, h = q / 7 * 1.6 - 0.6, w = Math.sqrt(1 - h * h * 0.8); part(d).add(shapes.sphere(0.2, 8, 6), moss, { x: p.X + Math.cos(a) * w * s * 0.96, y: y + s * (1.1 + h * 1.25), z: p.Z + Math.sin(a) * w * s * 0.96 }); } }
   /* a hollow log right over the road, with moss and mushrooms of light on it */
   for (let k = 0; k < 6; k++){ const d = LOG * LAP + k * 3, p = placeAt(d), o = { x: p.X, y: p.Y - 0.6, z: p.Z, ry: p.turn }, R = 9.6;
-    part(d).add(shapes.torus(R, 0.85, 7, 24, Math.PI), bark, { ...o, sz: 2.1 });
+    part(d).add(shapes.torus(R, 0.85, 7, 24, Math.PI), strong('earth.bark').clone().lerp(strong('earth.sand'), 0.35), { ...o, sz: 2.1 });      /* (light wood: in its own shade dark bark was a black wall) */
     for (const a of [0.7, 1.2, 1.75, 2.3]) part(d).add(shapes.sphere(1, 9, 6), moss, { x: p.X + Math.cos(a + k * 0.1) * (R + 0.6) * Math.cos(p.turn), y: p.Y - 0.6 + Math.sin(a + k * 0.1) * (R + 0.6), z: p.Z - Math.cos(a + k * 0.1) * (R + 0.6) * Math.sin(p.turn), sx: 1.5, sy: 0.6, sz: 1.5 }); }
   return parts.filter(p => p.list.length);
 }

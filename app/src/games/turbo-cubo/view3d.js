@@ -54,7 +54,7 @@ function raceSigns(c, p, race, k){
     return;
   }
   if (race.t < 0.9) return bigWord(c, 'GO!', x, p.y + u * 0.45, size * 1.5, race.t, 'touch.sunflower');
-  if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * (p.h < race.H ? 0.38 : 0.24), size * 1.2, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
+  if (k.home) return bigWord(c, ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][k.place - 1], x, p.y + u * 0.86, size * 1.1, race.t - k.home, k.place === 1 ? 'touch.sunflower' : 'earth.snow');
   if (race.painted && k.turbo && race.t - k.boom?.t < BOOM) comicWord(c, p, k.boom, race.t - k.boom.t);
   const lap = race.lapOf(k), since = (k.d - (lap - 1) * LAP) / 17; speedDial(c, k, p.x + p.w - u * 0.13, p.y + u * 0.87, u * 0.085);
   if (race.teaching) return;
@@ -83,6 +83,14 @@ class Paint {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.cols, 3)); g.setAttribute('uv2d', new THREE.Float32BufferAttribute(this.uv, 2)); g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
+}
+
+/* a thing on the road shrinks away as it comes between a camera and that child's kart (each of the views has its own camera, so the card does it), else one ball or cube filled the picture */
+function shy(mat, to){
+  const m = mat.clone(), was = mat.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    transformed *= smoothstep(${(to - 0.8).toFixed(1)}, ${to.toFixed(1)}, -(modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).z);`); };
+  m.customProgramCacheKey = () => 'shy' + to + mat.customProgramCacheKey(); return m;
 }
 
 /* the kit's rainbow cube as one mesh, so all of them on the road are one draw */
@@ -165,6 +173,7 @@ class RaceView extends Board3D {
     this.pools.ramp = pool(wedge.build(), this.lit, 5);
     /* the karts, each in its driver's colour, and the cubs */
     const line = (m) => this.painted ? inked(m) : m; for (const k of ['cube', 'ball', 'cone', 'rocket', 'star']) line(this.pools[k]);
+    for (const [k, to] of Object.entries({ cube: 4.6, ball: 4.6, cone: 4.2, rocket: 5, star: 4.2, flame: 4.2, bit: 4.2 })) this.pools[k].traverse(m => { m.material = shy(m.material, to); });
     this.kart = (paint) => line(new THREE.Mesh(racer(paint), this.lit));
     this.bear = () => line(new THREE.Mesh(geo['base-bear'], this.lit)); this.drivers = new Map(); this.meet = 2;
     return true;
@@ -258,8 +267,8 @@ class RaceView extends Board3D {
         const [d, , , side] = GUIDES[seat - GUIDE], way = placeAt(d - 22).turn; root.setRotationFromAxisAngle(this._v.set(Math.sin(way), 0, Math.cos(way)), -side * (0.36 + (race.reduced ? 0 : 0.14 * Math.sin(race.idle * 4))));
         const see = root.position.distanceTo(v.position) < 60; root.traverse(o => { o.layers.disable(0); o.layers[see ? 'enable' : 'disable'](n + 1); });
       }
-      /* (whoever is right behind this child would fill their picture: not drawn in it) */
-      for (const [q, m] of this.drivers){ const gap = k ? q.d - k.d : 0, body = this.kids.get(q.i)?.R.root; for (const o of [m, body]) o?.traverse(b => { b.layers.disable(0); b.layers[k && gap < -1.6 && gap > -8 || b.isInk && m.position.distanceTo(v.position) > 26 ? 'disable' : 'enable'](n + 1); }); }
+      /* (whoever is between this child and the camera would fill their picture: not drawn in it) */
+      for (const [q, m] of this.drivers){ const close = k && q !== k && -(this._v ||= new THREE.Vector3()).copy(m.position).applyMatrix4(v.matrixWorldInverse).z < 4.9, body = this.kids.get(q.i)?.R.root; for (const o of [m, body]) o?.traverse(b => { b.layers.disable(0); b.layers[close || b.isInk && m.position.distanceTo(v.position) > 26 ? 'disable' : 'enable'](n + 1); }); }
     });
     /* (the first picture is of every kart and stretch, seen or not: one met later would stop the race while the graphics chip takes it in) */
     if (this.meet){ this.meet--; for (const o of [...this.stretches, ...this.drivers.values()]) o.traverse(b => { b.frustumCulled = !this.meet && o.isGroup; if (this.meet) b.layers.enableAll(); }); }
